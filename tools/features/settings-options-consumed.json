@@ -1,0 +1,30 @@
+{
+  "id": "settings-options-consumed",
+  "subject": "Honour the saved update interval and drop the metadata switch nothing read",
+  "requires": [
+    "settings-schema",
+    "settings-page",
+    "app-composition",
+    "translations-de",
+    "translations-english-catalogue",
+    "translations-es",
+    "translations-fr",
+    "translations-it",
+    "translations-ja",
+    "translations-ko",
+    "translations-legacy-keys",
+    "translations-locale-switch-script",
+    "translations-nl",
+    "translations-pl",
+    "translations-pt-br",
+    "translations-ru",
+    "translations-sv",
+    "translations-tr",
+    "translations-uk",
+    "translations-zh-cn",
+    "translations-zh-tw"
+  ],
+  "tests": ["test_settings_options_consumed.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

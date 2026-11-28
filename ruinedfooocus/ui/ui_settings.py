@@ -631,14 +631,6 @@ def create_settings(*, models_in_settings=True):
                         value=settings.default_settings.get("interrogator", "florence"),
                     )
                     add_setting("interrogator", interrogator)
-                    save_metadata = gr.Checkbox(
-                        label=t("Save metadata"),
-                        info=t(
-                            "Embed generation prompt, model, and settings inside saved image files."
-                        ),
-                        value=settings.default_settings.get("save_metadata", True),
-                    )
-                    add_setting("save_metadata", save_metadata)
 
                     meta_comment = gr.Textbox(
                         label=t("Metadata comment (text added to the metadata)"),

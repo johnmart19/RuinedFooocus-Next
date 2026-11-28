@@ -1311,7 +1311,9 @@ def generate_request(values):
                     gr.Warning(product["error"])
                     product = []
                 yield display(update_results(product))
-            time.sleep(0.1)
+            time.sleep(
+                max(0.01, float(shared.settings.default_settings.get("update_interval", 0.1)))
+            )
     finally:
         if not finished:
             worker.interrupt_processing(task_id)

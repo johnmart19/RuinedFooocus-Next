@@ -97,7 +97,6 @@ BOOLEAN_FIELDS = {
     "gguf_patch_on_device",
     "cpu_everywhere",
     "llm_use_model_defaults",
-    "save_metadata",
     "vae_tiled",
     "moss_image_slg",
     "cfg_norm_pre_cfg",
