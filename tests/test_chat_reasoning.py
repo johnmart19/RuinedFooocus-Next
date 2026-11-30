@@ -140,7 +140,7 @@ class ChatReasoningTests(unittest.TestCase):
         scope = {
             "settings": SimpleNamespace(default_settings={"enable_llm_tools": True}),
             "DEFAULT_MODEL": "fixture.gguf",
-            "worker": SimpleNamespace(add_result=Mock()),
+            "worker": SimpleNamespace(add_result=Mock(), check_interrupt=Mock()),
             "selected_image_reference": lambda *args: (None, ""),
             "json": json,
             "IMAGE_TOOL": IMAGE_TOOL,

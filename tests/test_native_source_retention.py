@@ -102,11 +102,10 @@ class NativeSourceRetentionTests(unittest.TestCase):
 
         worker.prepare_image_data = remove_before_prepare
         worker._process = Mock(side_effect=AssertionError("no compute admission"))
-        with (
-            patch.object(assets, "prepare_image_assets", side_effect=self.prepare),
-            self.assertRaises(FileNotFoundError),
-        ):
-            self.api.client.post("/images/generations", json=self.payload())
+        with patch.object(assets, "prepare_image_assets", side_effect=self.prepare):
+            response = self.api.client.post("/images/generations", json=self.payload())
+        # A file that vanished is the caller's to restore: not found, not a server fault.
+        self.assertEqual(response.status_code, 404, response.text)
         self.assertEqual(len(captured), 1)
         self.service.submit.assert_not_called()
         worker._process.assert_not_called()

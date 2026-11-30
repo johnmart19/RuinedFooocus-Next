@@ -286,7 +286,7 @@ class ChatSourceTests(unittest.TestCase):
                     "llama_mmproj": "configured-projector.gguf",
                 }
             ),
-            worker=SimpleNamespace(add_result=Mock()),
+            worker=SimpleNamespace(add_result=Mock(), check_interrupt=Mock()),
             TimeIt=lambda label: nullcontext(),
             requested_vision=llama_vision.requested_vision,
             selected_image_reference=llama_vision.selected_image_reference,

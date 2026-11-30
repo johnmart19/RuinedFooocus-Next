@@ -1438,6 +1438,18 @@ class ReviewRequest(BaseModel):
     image_detail: Literal["standard", "high"] = "standard"
 
 
+def _takes_text(field):
+    """True when a request field accepts a plain string (a name, a prompt, a choice)."""
+    from typing import get_args
+
+    pending, seen = [field.annotation], []
+    while pending:
+        kind = pending.pop()
+        seen.append(kind)
+        pending.extend(get_args(kind))
+    return str in seen or any(isinstance(kind, str) for kind in seen)
+
+
 def _validation_message(error):
     return " ".join(
         f"{'.'.join(map(str, item['loc']))} — {item['msg']}" if item["loc"] else item["msg"]
@@ -1544,6 +1556,9 @@ def create_apps(backend, key=None):
             return operation(*args, **kwargs)
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
+        except FileNotFoundError as error:
+            # A listed model whose file is gone is the caller's to fix, not a server fault.
+            raise HTTPException(404, str(error)) from error
         except PermissionError as error:
             raise HTTPException(403, "This image handle belongs to another session.") from error
         except CancelledError as error:
@@ -2097,6 +2112,15 @@ def create_apps(backend, key=None):
                         values[name] = json.loads(values[name])
                     except (TypeError, ValueError) as error:
                         raise HTTPException(400, f"{name} must be JSON.") from error
+            # A form carries text only. Every other option that is not text by type
+            # (numbers, switches, lists) is read as JSON, so the strict fields accept it.
+            for name, value in list(values.items()):
+                field = ImageRequest.model_fields.get(name)
+                if isinstance(value, str) and field is not None and not _takes_text(field):
+                    try:
+                        values[name] = json.loads(value)
+                    except ValueError:
+                        pass  # Validation names the field and the expected type.
             values["input_image"] = await _read_edit_upload(uploads[0], "source image")
             if masks:
                 values["mask"] = await _read_edit_upload(masks[0], "PNG mask")

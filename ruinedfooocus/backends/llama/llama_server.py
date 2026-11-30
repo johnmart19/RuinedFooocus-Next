@@ -415,6 +415,14 @@ class Server:
             self.runtime_label += "; CPU weights"
         log_path = data_path("cache", "llama.cpp", f"server-{port}.log")
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        # Each load picks a new port, so its log gets a new name. Keep a week of them.
+        expired = time.time() - 7 * 24 * 3600
+        for old in log_path.parent.glob("server-*.log"):
+            try:
+                if old != log_path and old.stat().st_mtime < expired:
+                    old.unlink()
+            except OSError:
+                pass  # Still open by a running server, or already gone.
         try:
             # This input-layer rule is reviewed for these exact native sources.
             # Custom binaries/tensor overrides cannot inherit that attribution.

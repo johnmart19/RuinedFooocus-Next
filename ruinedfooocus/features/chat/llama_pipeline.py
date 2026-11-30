@@ -407,7 +407,11 @@ class pipeline:
         )
         if projector and projector_setting(load_settings) == "Auto":
             paired = verified_local_artifact(projector, path_manager.DOWNLOADABLE_FILES)
-            if paired is None or paired["id"] not in annotation["companions"]["image"]:
+            if (
+                paired is None
+                or annotation is None
+                or paired["id"] not in annotation["companions"]["image"]
+            ):
                 raise ValueError(
                     "The automatic projector does not match the verified model. Restore its matching projector or explicitly choose a custom pair."
                 )
@@ -1090,7 +1094,7 @@ class pipeline:
         if reference is not None and self.vision_projector:
             attach_image(chat, reference, detail=gen_data.get("image_detail", "standard"))
 
-        print(f"Thinking...")
+        print("Thinking...")
         with TimeIt("LLM thinking"):
             result = []
 
@@ -1107,6 +1111,8 @@ class pipeline:
                 return result["text"]
 
             def callback(chunk):
+                # Stop must end the reply on every kind of turn, not only one with files.
+                worker.check_interrupt(gen_data)
                 if attachments is not None:
                     check_attachments()
                 if len(chunk.get("choices", [])) == 0:
