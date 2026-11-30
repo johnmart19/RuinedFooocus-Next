@@ -1,0 +1,9 @@
+{
+  "id": "download-sync-standalone-tools",
+  "subject": "Finish downloads started by a command with its own options",
+  "requires": ["download-sync", "preparation-service", "image-composition"],
+  "tests": ["test_download_systems_sync.py"],
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638"
+}

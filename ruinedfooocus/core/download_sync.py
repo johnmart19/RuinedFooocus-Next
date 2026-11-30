@@ -9,6 +9,7 @@ this coordinator so catalogues, Chat/Vision lists, native source receipts, and
 
 from collections.abc import Mapping
 from pathlib import Path
+import sys
 import threading
 
 _lock = threading.Lock()
@@ -47,10 +48,10 @@ def notify_artifact_published(destination, request=None, verified_signature=None
     except (OSError, ValueError):
         return
 
-    try:
-        import ruinedfooocus.app.state as shared
-    except Exception:
-        shared = None
+    # Only a running application has inventories to refresh. Importing its state here
+    # would parse the command line of whatever program is downloading: a build command's
+    # own options ended that import, and the transfer with it.
+    shared = sys.modules.get("ruinedfooocus.app.state")
 
     manager = getattr(shared, "path_manager", None) if shared is not None else None
     models = getattr(shared, "models", None) if shared is not None else None

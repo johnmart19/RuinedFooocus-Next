@@ -460,8 +460,9 @@ class PreparationService:
         for listener in listeners:
             try:
                 listener(job.request, result, job.verified_signature)
-            except Exception:
-                # A sync/UI observer cannot fail a completed verified transfer.
+            except BaseException:
+                # A sync/UI observer cannot fail a completed verified transfer, not even
+                # by exiting: the subscribers below must always get their result.
                 pass
         for subscriber in subscribers:
             with subscriber._callback_lock:

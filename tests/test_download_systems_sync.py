@@ -37,10 +37,15 @@ class DownloadSystemsSyncTests(unittest.TestCase):
             def broken_listener(*_args):
                 raise RuntimeError("observer failed")
 
+            def exiting_listener(*_args):
+                # What an argument parser does with options it does not know.
+                raise SystemExit(2)
+
             def recorder(request, destination, signature):
                 seen.append((request.destination, destination, signature))
 
             service.add_completion_listener(broken_listener)
+            service.add_completion_listener(exiting_listener)
             service.add_completion_listener(recorder)
 
             dest = root / "models" / "demo.safetensors"
@@ -53,6 +58,17 @@ class DownloadSystemsSyncTests(unittest.TestCase):
             # Re-submitting an already-installed file verifies it without firing publish sync.
             self.assertEqual(service.submit(req).result(5), dest.resolve())
             self.assertEqual(len(seen), 1)
+
+    def test_publication_sync_does_not_load_application_state_for_a_tool(self):
+        # A standalone command has no inventories; loading state parses its arguments.
+        with TemporaryDirectory() as tmp, patch.dict("sys.modules"):
+            import sys
+
+            sys.modules.pop("ruinedfooocus.app.state", None)
+            before = download_sync.sync_version()
+            download_sync.notify_artifact_published(Path(tmp) / "ffx_api.h")
+            self.assertNotIn("ruinedfooocus.app.state", sys.modules)
+            self.assertEqual(download_sync.sync_version(), before + 1)
 
     def test_active_transfers_reports_in_flight_job(self):
         with TemporaryDirectory() as tmp:
