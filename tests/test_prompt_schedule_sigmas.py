@@ -124,6 +124,33 @@ class PromptSigmaTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "distinct descending sigmas"):
                 bind_prompt_steps(self.conditioning(2), None, 2, "euler", "normal", 1)
 
+    def test_image_pipeline_uses_the_scheduler_and_accepts_an_empty_positive_prompt(self):
+        from ruinedfooocus.features.prompting.prompt_scheduling import prompt_switch_per_step
+
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "ruinedfooocus/features/generation/image_pipeline.py"
+        )
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        imported = {
+            alias.asname or alias.name
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom)
+            and node.module == "ruinedfooocus.features.prompting.prompt_scheduling"
+            for alias in node.names
+        }
+        calls = [
+            node.func
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and getattr(node.func, "attr", getattr(node.func, "id", None))
+            == "prompt_switch_per_step"
+        ]
+        self.assertIn("prompt_switch_per_step", imported)
+        self.assertTrue(calls)
+        self.assertTrue(all(isinstance(func, ast.Name) for func in calls))
+        self.assertEqual(prompt_switch_per_step("", 20), [])
+
 
 if __name__ == "__main__":
     unittest.main()

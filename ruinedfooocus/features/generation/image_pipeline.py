@@ -4,7 +4,7 @@ import traceback
 
 import ruinedfooocus.features.image_editing.controlnet as control_tools
 import ruinedfooocus.app.async_worker as worker
-import ruinedfooocus.features.prompting.prompt_processing as pp
+from ruinedfooocus.features.prompting.prompt_scheduling import prompt_switch_per_step
 
 from PIL import Image, ImageOps
 from ruinedfooocus.features.models.model_identity import file_signature, files_unchanged
@@ -1696,7 +1696,7 @@ class pipeline:
             prompt_per_step = (
                 []
                 if "positive" in tensor_conditions
-                else pp.prompt_switch_per_step(positive_prompt, gen_data["steps"])
+                else prompt_switch_per_step(positive_prompt, gen_data["steps"])
             )
             if prompt_per_step:
                 encoded_switches = {}
