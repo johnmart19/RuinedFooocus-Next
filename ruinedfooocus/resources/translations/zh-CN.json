@@ -2081,5 +2081,13 @@
   "prompting.output_format_for_the_generated_prompt_tags_detailed_prose_concise_cinematic_or_flux_dit": "Output format for the generated prompt (tags, detailed prose, concise, cinematic, or FLUX/DiT).",
   "prompting.choose_auto_to_prefer_a_local_vision_llm_and_fall_back_to_florence_2": "Choose Auto to prefer a local Vision LLM and fall back to Florence-2.",
   "prompting.local_gguf_vision_model_used_when_describing_images_with_the_vision_llm_engine": "Local GGUF Vision model used when describing images with the Vision LLM engine.",
-  "prompting.image_resolution_sent_to_the_vision_llm_high_detail_captures_small_text_and_details_at_higher_vram_time_cost": "Image resolution sent to the Vision LLM. High detail captures small text and details at higher VRAM/time cost."
+  "prompting.image_resolution_sent_to_the_vision_llm_high_detail_captures_small_text_and_details_at_higher_vram_time_cost": "Image resolution sent to the Vision LLM. High detail captures small text and details at higher VRAM/time cost.",
+  "gallery.stopped": "已停止。",
+  "prompting.anime_vision_model_installed_auto_now_uses_it_for_prose_styles": "动漫视觉模型已安装。自动模式现在会在叙述风格中使用它。",
+  "prompting.recognize_anime_characters": "识别动漫角色",
+  "prompting.names_the_character_and_series_with_the_pixai_anime_tagger_1_3_gb_downloaded_once": "使用 PixAI 动漫标注器识别角色和作品（1.3 GB，仅下载一次）。",
+  "prompting.auto_tags_anime_with_the_anime_tagger_and_writes_prose_with_a_local_vision_llm_falling_back_to_florence_2": "自动模式用动漫标注器为动漫打标签，用本地视觉 LLM 撰写描述，不可用时改用 Florence-2。",
+  "prompting.optional_an_anime_vision_model_writes_much_better_prose_for_anime_images_auto_uses_it_once_installed": "可选：动漫视觉模型能为动漫图像写出好得多的描述。安装后自动模式会使用它。",
+  "prompting.download_anime_vision_model": "下载动漫视觉模型",
+  "prompting.download_failed": "下载失败："
 }

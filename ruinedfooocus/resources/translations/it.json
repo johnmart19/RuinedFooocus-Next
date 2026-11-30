@@ -2081,5 +2081,13 @@
   "prompting.output_format_for_the_generated_prompt_tags_detailed_prose_concise_cinematic_or_flux_dit": "Output format for the generated prompt (tags, detailed prose, concise, cinematic, or FLUX/DiT).",
   "prompting.choose_auto_to_prefer_a_local_vision_llm_and_fall_back_to_florence_2": "Choose Auto to prefer a local Vision LLM and fall back to Florence-2.",
   "prompting.local_gguf_vision_model_used_when_describing_images_with_the_vision_llm_engine": "Local GGUF Vision model used when describing images with the Vision LLM engine.",
-  "prompting.image_resolution_sent_to_the_vision_llm_high_detail_captures_small_text_and_details_at_higher_vram_time_cost": "Image resolution sent to the Vision LLM. High detail captures small text and details at higher VRAM/time cost."
+  "prompting.image_resolution_sent_to_the_vision_llm_high_detail_captures_small_text_and_details_at_higher_vram_time_cost": "Image resolution sent to the Vision LLM. High detail captures small text and details at higher VRAM/time cost.",
+  "gallery.stopped": "Interrotto.",
+  "prompting.anime_vision_model_installed_auto_now_uses_it_for_prose_styles": "Modello di visione anime installato. Auto ora lo usa per gli stili in prosa.",
+  "prompting.recognize_anime_characters": "Riconosci personaggi anime",
+  "prompting.names_the_character_and_series_with_the_pixai_anime_tagger_1_3_gb_downloaded_once": "Indica personaggio e serie con il tagger anime PixAI (1,3 GB, scaricato una volta).",
+  "prompting.auto_tags_anime_with_the_anime_tagger_and_writes_prose_with_a_local_vision_llm_falling_back_to_florence_2": "Auto tagga gli anime con il tagger anime e scrive la prosa con un Vision LLM locale, altrimenti con Florence-2.",
+  "prompting.optional_an_anime_vision_model_writes_much_better_prose_for_anime_images_auto_uses_it_once_installed": "Facoltativo: un modello di visione anime scrive una prosa molto migliore per le immagini anime. Auto lo usa una volta installato.",
+  "prompting.download_anime_vision_model": "Scarica modello di visione anime",
+  "prompting.download_failed": "Download non riuscito:"
 }

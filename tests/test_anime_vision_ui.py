@@ -72,7 +72,7 @@ class AnimeVisionUITests(unittest.TestCase):
         app, by_id, callbacks = self.build(missing=[])
         toggle = by_id["describe-anime-tagger"]
         self.assertFalse(toggle.value)
-        self.assertFalse(by_id["describe-anime-vision-download"].parent.visible)
+        self.assertFalse(by_id["describe-anime-vision"].visible)
         callbacks["_save_anime_tagger"].fn(True)
         self.assertTrue(settings.default_settings["describe_anime_tagger"])
         save.assert_called_once()
@@ -85,7 +85,7 @@ class AnimeVisionUITests(unittest.TestCase):
 
     def test_engine_change_shows_only_relevant_controls(self):
         app, by_id, callbacks = self.build(missing=list(itp.ANIME_VISION_FILES))
-        self.assertTrue(by_id["describe-anime-vision-download"].parent.visible)
+        self.assertTrue(by_id["describe-anime-vision"].visible)
         with patch.object(ui_caption, "_anime_vision_missing", return_value=["x"]):
             _, toggle, row = callbacks["_sync_vision_picker"].fn("brainblip")
             self.assertFalse(toggle["visible"])
@@ -114,7 +114,7 @@ class AnimeVisionUITests(unittest.TestCase):
             [c.args[0] for c in manager.prepare_file.call_args_list], list(itp.ANIME_VISION_FILES)
         )
         self.assertEqual(handle.result.call_count, 2)
-        self.assertIn("installed", status)
+        self.assertIn("installed", str(status))
         self.assertFalse(row["visible"])
         self.assertTrue(picker["visible"])
         manager.prepare_file.side_effect = OSError("disk full")
@@ -123,7 +123,7 @@ class AnimeVisionUITests(unittest.TestCase):
             patch.object(itp, "anime_vision_missing", return_value=list(itp.ANIME_VISION_FILES)),
         ):
             status, row, _ = ui_caption.download_anime_vision(progress)
-        self.assertIn("disk full", status)
+        self.assertIn("disk full", str(status))
         self.assertTrue(row["visible"])
 
 

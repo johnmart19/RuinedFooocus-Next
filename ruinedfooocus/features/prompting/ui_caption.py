@@ -71,7 +71,7 @@ def download_anime_vision(progress=gr.Progress()):
             path_manager.prepare_file(key, progress=report).result()
     except Exception as error:
         return (
-            translate_ui("Download failed: ") + str(error),
+            f"{translate_ui('Download failed:')} {error}",
             gr.update(visible=True),
             gr.update(),
         )
@@ -261,7 +261,8 @@ def add_describe_controls(
             engine_picker = gr.Dropdown(
                 label=translate_ui("Engine"),
                 info=translate_ui(
-                    "Choose Auto to prefer a local Vision LLM and fall back to Florence-2."
+                    "Auto tags anime with the anime tagger and writes prose with a local "
+                    "Vision LLM, falling back to Florence-2."
                 ),
                 choices=list(ENGINE_CHOICES),
                 value=default_engine,
@@ -283,32 +284,32 @@ def add_describe_controls(
             label=translate_ui("Recognize anime characters"),
             info=translate_ui(
                 "Names the character and series with the PixAI anime tagger "
-                "(1.3 GB, downloaded on first use). With the Tags style, Auto returns its "
-                "Danbooru tags."
+                "(1.3 GB, downloaded once)."
             ),
             value=bool(settings.default_settings.get("describe_anime_tagger", True)),
             visible=default_engine in TAGGER_ENGINES,
             elem_id=f"{id_prefix}-anime-tagger",
         )
         anime_vision_missing = bool(_anime_vision_missing())
-        with gr.Row(
+        # The note and its action appear and hide together, only for engines that use it.
+        with gr.Column(
             visible=anime_vision_missing and default_engine in ("auto", "vlm"),
-            elem_classes=["rf-actions", "rf-actions-compact"],
+            elem_id=f"{id_prefix}-anime-vision",
         ) as anime_vision_row:
-            anime_vision_btn = gr.Button(
-                translate_ui("Get anime vision model") + f": {ANIME_VISION_LABEL}",
-                size="sm",
-                elem_id=f"{id_prefix}-anime-vision-download",
+            anime_vision_status = gr.Markdown(
+                translate_ui(
+                    "Optional: an anime vision model writes much better prose for anime "
+                    "images. Auto uses it once installed."
+                )
+                + f" ({ANIME_VISION_LABEL})",
+                elem_id=f"{id_prefix}-anime-vision-status",
             )
-        anime_vision_status = gr.Markdown(
-            translate_ui(
-                "Optional. Writes much better prose (Detailed, Concise, Cinematic, FLUX) "
-                "for anime images. Auto uses it once installed."
-            )
-            if anime_vision_missing
-            else "",
-            elem_id=f"{id_prefix}-anime-vision-status",
-        )
+            with gr.Row(elem_classes=["rf-actions", "rf-actions-compact"]):
+                anime_vision_btn = gr.Button(
+                    translate_ui("Download anime vision model"),
+                    size="sm",
+                    elem_id=f"{id_prefix}-anime-vision-download",
+                )
         with gr.Accordion(translate_ui("Prompt options"), open=False):
             extra_box = gr.Textbox(
                 label=translate_ui("Extra instructions (optional)"),
@@ -543,7 +544,7 @@ def add_describe_controls(
         anime_vision_btn.click(
             download_anime_vision,
             inputs=[],
-            outputs=[anime_vision_status, anime_vision_row, vision_picker],
+            outputs=[anime_vision_status, anime_vision_btn, vision_picker],
             concurrency_id="anime_vision_download",
             concurrency_limit=1,
             show_progress_on=anime_vision_btn,

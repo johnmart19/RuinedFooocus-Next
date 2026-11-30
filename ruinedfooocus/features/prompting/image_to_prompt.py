@@ -234,7 +234,7 @@ ANIME_VISION_FILES = (
     "vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
     "vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
 )
-ANIME_VISION_LABEL = "JoyCaption Beta One (anime-aware, 5.8 GB)"
+ANIME_VISION_LABEL = "JoyCaption Beta One, 5.8 GB"
 
 
 def installed_anime_vision(candidates):
