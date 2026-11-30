@@ -224,14 +224,12 @@ def add_describe_controls(
         from ruinedfooocus.app.state import settings
 
         if not embedded_source:
+            # One translated text per component: the browser translates a value that
+            # holds a single marker and shows a second one raw.
+            gr.Markdown("### " + str(translate_ui("Image to Prompt")))
             gr.Markdown(
-                "### "
-                + str(translate_ui("Image to Prompt"))
-                + "\n"
-                + str(
-                    translate_ui(
-                        "Upload an image or use the current canvas image to generate a structured prompt."
-                    )
+                translate_ui(
+                    "Upload an image or use the current canvas image to generate a structured prompt."
                 )
             )
             describe_upload = gr.Image(

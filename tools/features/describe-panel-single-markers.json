@@ -1,0 +1,8 @@
+{
+  "id": "describe-panel-single-markers",
+  "subject": "Show the Image to prompt hint translated instead of as a raw marker",
+  "requires": ["image-to-prompt-anime-hints"],
+  "tests": ["test_describe_panel_text.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}
