@@ -5,7 +5,10 @@
     "image-to-prompt-anime-vision",
     "metadata-language-artifacts",
     "metadata-proposed-language-profiles",
-    "model-metadata-index"
+    "model-metadata-index",
+    "chat-llama-pipeline",
+    "model-registry",
+    "model-registry-splitter"
   ],
   "tests": [
     "test_model_capabilities.py",
