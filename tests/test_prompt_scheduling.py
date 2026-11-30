@@ -190,7 +190,7 @@ class PromptPreservationTests(unittest.TestCase):
             switched_prompt=[],
             tensor_conditions={},
             gen_data={"steps": 30},
-            pp=SimpleNamespace(prompt_switch_per_step=prompt_switch_per_step),
+            prompt_switch_per_step=prompt_switch_per_step,
         )
         exec(
             compile(

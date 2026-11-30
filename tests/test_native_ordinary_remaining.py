@@ -219,7 +219,7 @@ class RemainingOrdinaryTests(unittest.TestCase):
             clean_prompt_cond_caches=lambda: {
                 key: {"text": None, "cache": None} for key in ("+", "-", "switch")
             },
-            pp=NS(prompt_switch_per_step=lambda *a: ["cat", "dog", "cat"]),
+            prompt_switch_per_step=lambda *a: ["cat", "dog", "cat"],
             conditioning_set_values=lambda cond, values: [[x, meta | values] for x, meta in cond],
             switched_prompt=[],
             tensor_conditions={},

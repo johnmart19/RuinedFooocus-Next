@@ -204,7 +204,7 @@ class SdxlRefinerTests(unittest.TestCase):
             negative_prompt="blur",
             clip_skip=1,
             gen_data=dict(width=768, height=1152, steps=2),
-            pp=SimpleNamespace(prompt_switch_per_step=lambda text, steps: ["early", "late"]),
+            prompt_switch_per_step=lambda text, steps: ["early", "late"],
             switched_prompt=[],
             tensor_conditions={},
             conditioning_set_values=lambda cond, values: [

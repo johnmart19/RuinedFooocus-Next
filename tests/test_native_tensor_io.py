@@ -521,11 +521,9 @@ class NativeTensorIOTests(unittest.TestCase):
             encode_options={},
             architecture="BaseModel",
             joy_reference_edit=False,
-            pp=NS(
-                prompt_switch_per_step=Mock(
+            prompt_switch_per_step=Mock(
                     side_effect=AssertionError("re-encoded imported positive")
-                )
-            ),
+                ),
         )
         loader, loop, switch, caches, latent, sample, preparation, export, decode = (
             self.pipeline_nodes()

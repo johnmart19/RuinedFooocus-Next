@@ -132,7 +132,7 @@ class HiDreamReferenceTests(unittest.TestCase):
             switched_prompt=[],
             tensor_conditions={},
             gen_data={"steps": 2},
-            pp=SimpleNamespace(prompt_switch_per_step=lambda *args: ["first", "second"]),
+            prompt_switch_per_step=lambda *args: ["first", "second"],
         )
         exec(
             compile(ast.Module(body=[copier], type_ignores=[]), "native_conditioning", "exec"),

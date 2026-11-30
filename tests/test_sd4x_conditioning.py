@@ -428,7 +428,7 @@ class SD4xConditioningTests(unittest.TestCase):
                     ProgressBar=lambda steps: SimpleNamespace(update_absolute=Mock()),
                 ),
             ),
-            pp=SimpleNamespace(prompt_switch_per_step=lambda *args: []),
+            prompt_switch_per_step=lambda *args: [],
             Flux=type("Flux", (), {}),
             fix_empty_latent_channels=lambda model, latent, *args: latent,
             restore_reference_frame=lambda pixels, frame: pixels,

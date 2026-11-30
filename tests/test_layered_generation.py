@@ -605,7 +605,7 @@ class LayeredTests(unittest.TestCase):
                         normalize_reference_images=lambda *args: [],
                         request_model=lambda model, *a, **k: model,
                         effective_guidance=lambda *a: {},
-                        pp=NS(prompt_switch_per_step=lambda *a: []),
+                        prompt_switch_per_step=lambda *a: [],
                         comfy=native,
                         SDXL=type("SDXL", (), {}),
                         Flux=type("Flux", (), {}),

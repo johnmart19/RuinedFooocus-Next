@@ -330,7 +330,7 @@ class OmniGen2NativeTests(unittest.TestCase):
                     ProgressBar=lambda steps: SimpleNamespace(update_absolute=Mock()),
                 ),
             ),
-            pp=SimpleNamespace(prompt_switch_per_step=lambda *args: []),
+            prompt_switch_per_step=lambda *args: [],
             Flux=type("Flux", (), {}),
             EmptySD3LatentImage=empty,
             fix_empty_latent_channels=fix,

@@ -317,7 +317,7 @@ class AuxiliaryCallerTests(unittest.TestCase):
                 normalize_reference_images=lambda *a: [],
                 request_model=lambda model, *a, **kw: model,
                 effective_guidance=lambda *a: {},
-                pp=NS(prompt_switch_per_step=lambda *a: []),
+                prompt_switch_per_step=lambda *a: [],
                 comfy=native,
                 EmptyLatentImage=empty,
                 SDXL=type("SDXL", (), {}),

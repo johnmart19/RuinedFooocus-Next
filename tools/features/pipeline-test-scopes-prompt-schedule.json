@@ -1,0 +1,26 @@
+{
+  "id": "pipeline-test-scopes-prompt-schedule",
+  "subject": "Give extracted pipeline code the prompt schedule function directly",
+  "requires": [
+    "image-pipeline-prompt-schedule-import",
+    "image-pipeline",
+    "openai-compatible-api",
+    "app-composition"
+  ],
+  "tests": [
+    "test_image_hidream_references.py",
+    "test_layered_generation.py",
+    "test_native_auxiliary_callers.py",
+    "test_native_ordinary_remaining.py",
+    "test_native_tensor_io.py",
+    "test_omnigen2_native.py",
+    "test_prompt_scheduling.py",
+    "test_qwen_image21_references.py",
+    "test_sd4x_conditioning.py",
+    "test_sdxl_refiner.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

@@ -210,7 +210,7 @@ class QwenImage21ReferencesTests(unittest.TestCase):
             clean_prompt_cond_caches=lambda: {
                 key: {"text": None, "cache": None} for key in ("+", "-", "switch")
             },
-            pp=SimpleNamespace(prompt_switch_per_step=lambda *_: ["red", "blue", "red"]),
+            prompt_switch_per_step=lambda *_: ["red", "blue", "red"],
             conditioning_set_values=lambda cond, values: [
                 [text, metadata | values] for text, metadata in cond
             ],
