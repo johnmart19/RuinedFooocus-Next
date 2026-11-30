@@ -355,6 +355,22 @@ def queued_caption(
             uses_vlm = False
 
     def operation(job, task_id):
+        from ruinedfooocus.features.image_processing import transparency
+
+        # Engines get the subject on white, never the pixels stored under transparency.
+        transparent = transparency.has_transparent_background(image)
+        picture = transparency.flatten(image) if transparent else image
+        result = describe(job, picture, transparent)
+        if not transparent:
+            return result
+        from ruinedfooocus.features.prompting.image_to_prompt import normalize_style
+
+        as_tags = kind == "anime" or (style is not None and normalize_style(style) == "tags")
+        return transparency.name_transparent_background(result, tags=as_tags)
+
+    def describe(job, image, transparent):
+        from ruinedfooocus.features.image_processing.transparency import VISION_NOTE
+
         fn = looks[kind]
         if kind in ("vlm", "auto", "florence", "florence-large"):
             kwargs = {"style": style}
@@ -362,8 +378,11 @@ def queued_caption(
             # only learn who is shown, when character recognition is on.
             tags = None if kind == "auto" else _identity(image, anime_tagger)
             if kind in ("vlm", "auto"):
+                guidance = "\n".join(filter(None, (extra_instructions, VISION_NOTE)))
                 kwargs.update(
-                    extra_instructions=_identity_instruction(extra_instructions, tags),
+                    extra_instructions=_identity_instruction(
+                        guidance if transparent else extra_instructions, tags
+                    ),
                     vision_model=vision_model,
                     detail=detail,
                     check_cancelled=job.check if hasattr(job, "check") else None,

@@ -1,0 +1,8 @@
+{
+  "id": "image-to-prompt-transparency",
+  "subject": "Describe a transparent image as a subject on a transparent background",
+  "requires": ["image-to-prompt-anime-hints", "chat-vision-input"],
+  "tests": ["test_transparency_description.py", "test_image_to_prompt.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

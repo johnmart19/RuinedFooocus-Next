@@ -175,7 +175,10 @@ def image_content(image_path, *, detail="standard", lossless=False):
         nullcontext(image_path) if isinstance(image_path, Image.Image) else Image.open(image_path)
     )
     with source_context as source:
-        image = ImageOps.exif_transpose(source).convert("RGB")
+        from ruinedfooocus.features.image_processing.transparency import flatten
+
+        # Transparency goes on white: the pixels stored under it are not the picture.
+        image = flatten(ImageOps.exif_transpose(source))
         limit = 2048 if detail == "high" else 1024
         image.thumbnail((limit, limit))
         buffer = BytesIO()
