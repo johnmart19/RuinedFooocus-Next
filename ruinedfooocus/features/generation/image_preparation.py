@@ -1334,6 +1334,15 @@ def capture_image_assets(
         from ruinedfooocus.features.generation.automatic_upscale import fsr_version_for
 
         name = controls.get("upscaler")
+        # The missing image is the first thing to fix; asking for an upscaler
+        # first sent users to the wrong control. Editor sources bind separately.
+        if (
+            "input_image" in result
+            and result["input_image"] is None
+            and not result.get("editor_context")
+            and not result.get("_editor_context")
+        ):
+            raise ValueError("Choose an input image for upscaling.")
         if not name or name == "None":
             raise ValueError("Choose an upscaler in Image tools.")
         if fsr_version_for(name) is None:

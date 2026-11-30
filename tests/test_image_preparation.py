@@ -190,6 +190,22 @@ class NativeImagePreparationTests(unittest.TestCase):
                 )
                 self.ready_chat_during(request)
 
+    def test_upscale_without_an_image_asks_for_the_image_before_the_upscaler(self):
+        for controls in ({"type": "upscale"}, {"type": "upscale", "upscaler": "None"}):
+            with self.subTest(controls=controls):
+                with self.assertRaisesRegex(ValueError, "Choose an input image for upscaling"):
+                    assets.capture_image_assets({"input_image": None}, self.manager, dict(controls))
+        # With an image, the upscaler is the next thing asked for.
+        with self.assertRaisesRegex(ValueError, "Choose an upscaler"):
+            self.capture({"type": "upscale"})
+        # Editor sources are bound separately and are not judged here.
+        with self.assertRaisesRegex(ValueError, "Choose an upscaler"):
+            assets.capture_image_assets(
+                {"input_image": None, "editor_context": {"session_id": "s"}},
+                self.manager,
+                {"type": "upscale"},
+            )
+
     def test_upscaler_and_automatic_upscaler_capture_same_exact_asset(self):
         explicit = self.capture({"type": "upscale", "upscaler": "RealESRGAN_x2plus.pth"})
         automatic = self.capture({}, automatic_upscale="2× General (RealESRGAN)")

@@ -1,0 +1,10 @@
+{
+  "id": "clear-preset-and-upscale-messages",
+  "subject": "Explain unusable presets and missing upscale images first",
+  "requires": ["ui-request-construction", "image-preparation", "cascade-guidance"],
+  "tests": ["test_ui_request_presets.py", "test_image_preparation.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

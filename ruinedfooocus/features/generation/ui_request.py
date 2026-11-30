@@ -27,9 +27,19 @@ def build_ui_request(values, *, models, settings, preset_mode=7, family_for=None
     data["generate_forever"] = int(data.get("image_number", 1)) == 0
     if depth_map or not data.get("preset_selection"):
         return data
-    with Image.open(data["preset_selection"]) as image:
-        saved = json.loads(image.info.get("parameters", ""))
-    if saved.get("software") != "RuinedFooocus":
+    try:
+        with Image.open(data["preset_selection"]) as image:
+            raw = image.info.get("parameters", "")
+    except OSError as error:  # Missing, unreadable or not an image at all.
+        raise ValueError(
+            "The selected preset image is missing or is not an image. Choose another preset."
+        ) from error
+    try:
+        saved = json.loads(raw) if raw else {}
+    except ValueError:
+        saved = {}
+    # Images without RuinedFooocus settings leave the request unchanged.
+    if not isinstance(saved, dict) or saved.get("software") != "RuinedFooocus":
         return data
     if preset_mode & 0b100:
         from ruinedfooocus.features.models.component_profiles import apply_preset_choices
