@@ -1,0 +1,8 @@
+{
+  "id": "chat-unload-failure-outputs",
+  "subject": "Show the Chat unload error instead of a generic failure",
+  "requires": ["chat-ui"],
+  "tests": ["test_chat_ui_acceptance.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

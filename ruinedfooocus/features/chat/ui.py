@@ -2008,6 +2008,9 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 llama_use,
                 cancel_load,
                 llama_download,
+                # A failed unload restores the model actions, including these.
+                download_candidate,
+                cancel_download,
             ],
             concurrency_id="chat-model-load",
             show_progress="hidden",

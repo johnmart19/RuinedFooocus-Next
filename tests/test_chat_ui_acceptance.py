@@ -162,6 +162,37 @@ class ChatUiAcceptanceTests(unittest.TestCase):
         self.assertFalse(text[4]["visible"])
         self.assertEqual(fixture.sent, [])
 
+    def test_failed_unload_reports_the_error_and_restores_every_model_action(self):
+        fixture, app, state, _, session, _, _ = self.fixture()
+        unload = next(fn for fn in self.functions(app) if fn.fn.__name__ == "unload_model")
+        fixture.events = [("results", {"error": "The runtime refused to unload."})]
+
+        async def run():
+            iterator, replies = None, []
+            while True:
+                reply = await app.process_api(
+                    unload,
+                    [None],
+                    state=state,
+                    request=gr.Request(session_hash="chat-control-acceptance"),
+                    iterator=iterator,
+                )
+                replies.append(reply)
+                if not reply["is_generating"]:
+                    return replies
+                iterator = reply["iterator"]
+
+        # Every update the failure path returns must target a wired output;
+        # otherwise Gradio replaces the message with a generic error.
+        with self.assertWarns(UserWarning):
+            replies = asyncio.run(run())
+        data = [reply["data"] for reply in replies if reply["data"]]
+        self.assertTrue(data)
+        self.assertTrue(all(len(values) == len(unload.outputs) for values in data))
+        self.assertIn("The runtime refused to unload.", [values[4] for values in data])
+        self.assertEqual(session.active, "keep-loaded.gguf")
+        self.assertEqual(fixture.sent, [{"task_type": "llama", "unload": True}])
+
 
 if __name__ == "__main__":
     unittest.main()
