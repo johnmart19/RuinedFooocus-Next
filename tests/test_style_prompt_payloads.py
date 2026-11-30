@@ -43,15 +43,15 @@ class StylePayloadTests(unittest.TestCase):
     def test_prompt_markers_and_punctuation_are_literal_across_multiple_styles(self):
         prompt = " , Sign says {prompt}, , {lora_keywords}.  "
         positive, negative = self.apply(["Frame", "Outer"], prompt)
-        self.assertEqual(positive, "Outer Frame " + prompt + ",  done, , ")
+        self.assertEqual(positive, "Outer Frame " + prompt + ", done")
         self.assertTrue(negative.endswith("literal __negative__"))
 
     def test_keywords_are_expanded_only_in_templates_and_not_reexpanded(self):
         prompt = "Sign says {lora_keywords} and {prompt}."
         positive, _ = self.apply(["Keywords", "Outer"], prompt)
-        self.assertEqual(positive, "Outer " + prompt + " metadata {prompt}, , ")
+        self.assertEqual(positive, "Outer " + prompt + " metadata {prompt}")
         positive, _ = self.apply(["Keywords"], prompt, None)
-        self.assertEqual(positive, prompt + " {lora_keywords}, ")
+        self.assertEqual(positive, prompt + " {lora_keywords}")
 
     def test_negative_only_and_empty_styles_leave_positive_payload_unchanged(self):
         prompt = " , Sign says {prompt}, , {lora_keywords}.  "
@@ -59,7 +59,7 @@ class StylePayloadTests(unittest.TestCase):
             positive, _ = self.apply(selected, prompt)
             self.assertEqual(positive, prompt)
         positive, _ = self.apply(["Frame", "Negative only"], prompt)
-        self.assertEqual(positive, "Frame " + prompt + ",  done, ")
+        self.assertEqual(positive, "Frame " + prompt + ", done")
 
     def test_styles_without_negative_text_leave_negative_prompt_exact(self):
         _, negative = self.apply(["Frame"], "Two cups.")

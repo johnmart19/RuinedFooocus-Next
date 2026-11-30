@@ -68,7 +68,10 @@ def apply_style(style, prompt, negative_prompt, lora_keywords, *, enhancer=None,
             # A style adds to the user's text; legacy empty/header rows cannot replace it.
             if "{prompt}" not in p:
                 p = "{prompt}, " + p
-            template = (p + ", ").replace(", ,", ", ")
+            # Tidy the template's own separators before substitution, so stacked
+            # styles do not leave ", ," or a trailing comma. The user's text and
+            # earlier style output are inserted afterwards and stay literal.
+            template = re.sub(r",(\s*,)+", ",", p).strip().rstrip(",").rstrip()
 
             def substitute(match):
                 if match.group(0) == "{prompt}":
