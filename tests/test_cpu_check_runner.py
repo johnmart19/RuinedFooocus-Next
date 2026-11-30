@@ -132,6 +132,8 @@ class CpuRunnerTests(unittest.TestCase):
             def execute(command, **options):
                 observed.update(options)
                 self.assertTrue(Path(options["env"]["RF_DATA_DIR"]).is_dir())
+                # Tests create scratch folders under the ignored checkout tmp folder.
+                self.assertTrue((root / "tmp").is_dir())
                 self.assertEqual(options["env"]["HF_HUB_OFFLINE"], "1")
                 self.assertIn("test_prompt.py", command[2])
                 self.assertNotIn("test_video_models.py", command[2])
