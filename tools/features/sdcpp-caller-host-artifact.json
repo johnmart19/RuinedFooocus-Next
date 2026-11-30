@@ -1,0 +1,8 @@
+{
+  "id": "sdcpp-caller-host-artifact",
+  "subject": "Build the sd.cpp caller fixture from the host's own artifact",
+  "requires": ["pipeline-selection"],
+  "tests": ["test_sdcpp_caller.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

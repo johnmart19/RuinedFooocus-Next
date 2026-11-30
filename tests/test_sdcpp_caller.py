@@ -69,10 +69,11 @@ class SdcppCallerTests(unittest.TestCase):
             "controlnet": {},
             "image_component_overrides": {"clip_l": None, "clip_g": None, "vae_sdxl": None},
         }
-        self.item = artifacts.ARTIFACTS[1]
+        # The pinned Vulkan artifact of the host running the test (Windows or Linux).
+        self.item = activation.artifact("vulkan")
         directory = activation.runtime_directory(self.item)
         directory.mkdir(parents=True)
-        executable = directory / "sd-cli.exe"
+        executable = directory / ("sd-cli.exe" if self.item.system == "Windows" else "sd-cli")
         executable.write_bytes(b"inert test executable, never run")
         files = artifacts._payload(directory)
         (directory / "rf-runtime.json").write_text(json.dumps({"files": files}))
