@@ -1,0 +1,12 @@
+{
+  "id": "editor-stop-while-preparing",
+  "subject": "Let Stop cancel a run that is still being prepared",
+  "requires": ["resource-lifecycle", "editor-run-failure-controls", "app-composition"],
+  "tests": [
+    "test_ui_request_fencing.py",
+    "test_editor_workspace_events.py",
+    "test_resource_lifecycle.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

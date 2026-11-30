@@ -1833,7 +1833,9 @@ class EditorWorkspace:
                         if task_id is not None:
                             self.stop_request(task_id)
                         yield {
-                            self.notice: t(
+                            self.notice: t("Stopped.")
+                            if ticket.reason == "stopped"
+                            else t(
                                 "The image or settings changed. The older result was not applied."
                             ),
                             self.run_controls["run"]: gr.update(interactive=True, visible=True),
@@ -1917,8 +1919,13 @@ class EditorWorkspace:
                         updates = latest_ui_requests.publish(ticket, adopt_terminal)
                     yield latest_ui_requests.publish(ticket, lambda: updates)
         except (ValueError, OSError, PermissionError, CancelledError) as error:
-            updates = {self.notice: str(error)}
-            if not isinstance(error, CancelledError) and latest_ui_requests.current(ticket):
+            # A user's Stop cancels without starting a newer request, so this
+            # request still owns the controls and must restore Run.
+            stopped = isinstance(error, CancelledError) and ticket.reason == "stopped"
+            updates = {self.notice: t("Stopped.") if stopped else str(error)}
+            if stopped or (
+                not isinstance(error, CancelledError) and latest_ui_requests.current(ticket)
+            ):
                 # The stream may already have swapped Run for Stop. A newer
                 # request owns these controls, so only the current one resets them.
                 updates.update(

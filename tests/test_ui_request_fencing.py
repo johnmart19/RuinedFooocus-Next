@@ -41,6 +41,22 @@ class UIRequestFencingTests(unittest.TestCase):
             release.set()
             pool.close()
 
+    def test_stop_cancels_only_this_tabs_unfinished_runs_and_records_why(self):
+        fence = LatestUIRequests()
+        tab, other = ("ui", "", "local", "tab"), ("ui", "", "local", "other")
+        running = fence.begin(tab, "editor-workspace-1", 2)
+        done = fence.begin(tab, "editor-workspace-2", 2)
+        fence.finish(done)
+        preview = fence.begin(tab, "library-view", 2)
+        elsewhere = fence.begin(other, "editor-workspace-1", 2)
+        self.assertEqual(fence.stop(tab, "editor-workspace-"), 1)
+        self.assertTrue(running.cancelled.is_set())
+        self.assertEqual(running.reason, "stopped")
+        for request in (done, preview, elsewhere):
+            self.assertFalse(request.cancelled.is_set())
+            self.assertIsNone(request.reason)
+        self.assertEqual(fence.stop(tab, "editor-workspace-"), 0)
+
     def test_out_of_order_acknowledgement_duplicate_work_and_owner_mismatch_are_rejected(self):
         fence = LatestUIRequests()
         owner = ("ui", "one")

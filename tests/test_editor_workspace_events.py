@@ -1939,6 +1939,78 @@ process.stdout.write(JSON.stringify({output,memory}));
         self.assertIsNone(self.value(session, self.remote["task"]))
         self.assertEqual(self.value(session, self.workspace.context), before)
 
+    def stop_pending(self):
+        """What Stop does before the worker assigned a task: cancel this tab's run."""
+        [(owner, _)] = [
+            key
+            for key, request in self.fence._requests.items()
+            if key[1] == self.workspace.channel and not request.finished
+        ]
+        self.assertEqual(self.fence.stop(owner, "editor-workspace-"), 1)
+
+    def test_stop_while_preparing_stops_the_job_when_it_starts_and_restores_run(self):
+        session = self.session("stop-while-preparing")
+        self.open_library(session)
+
+        def stream(data):
+            yield {self.remote["run"]: gr.update(interactive=False, visible=False)}
+            self.stop_pending()  # Pressed before the worker returned a task.
+            yield {self.remote["task"]: 41}
+
+        self.run_request.side_effect = stream
+        self.stop_request.reset_mock()
+        self.stop_request.side_effect = None
+        with patch.object(self.workspace, "build_request", return_value={}):
+
+            async def journey():
+                fn = self.event(self.remote["run"])
+                result, _ = await self.api(
+                    session, fn, {self.values: self.request_values(session, "generate")}
+                )
+                result, stopped = await self.api(session, fn, iterator=result["iterator"])
+                await self.finish(session, fn, result)
+                return stopped
+
+            stopped = asyncio.run(journey())
+        self.stop_request.assert_called_once_with(41)
+        self.assertEqual(stopped[self.workspace.notice], "Stopped.")
+        self.assertTrue(stopped[self.remote["run"]]["visible"])
+        self.assertFalse(stopped[self.remote["stop"]]["visible"])
+
+    def test_stop_while_the_request_is_built_restores_run(self):
+        session = self.session("stop-while-building")
+        self.open_library(session)
+
+        def build(*args, **kwargs):
+            self.stop_pending()
+            return {}
+
+        queued = []
+
+        def stream(data):
+            # generate_request shows Stop first, then prepares and queues the job.
+            yield {self.remote["run"]: gr.update(interactive=False, visible=False)}
+            queued.append(data)
+            yield {self.remote["task"]: 41}
+
+        self.run_request.side_effect = stream
+        with patch.object(self.workspace, "build_request", side_effect=build):
+
+            async def journey():
+                fn = self.event(self.remote["run"])
+                result, stopped = await self.api(
+                    session, fn, {self.values: self.request_values(session, "generate")}
+                )
+                await self.finish(session, fn, result)
+                return stopped
+
+            stopped = asyncio.run(journey())
+        self.assertEqual(stopped[self.workspace.notice], "Stopped.")
+        self.assertTrue(stopped[self.remote["run"]]["visible"])
+        self.assertFalse(stopped[self.remote["stop"]]["visible"])
+        self.assertIsNone(self.value(session, self.remote["task"]))
+        self.assertEqual(queued, [])  # Nothing was queued after Stop.
+
     def test_completed_zero_match_terminal_adopts_authoritative_revision_and_keeps_source(self):
         session = self.session("empty-completed-segment")
         self.open_library(session)

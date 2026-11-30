@@ -25,6 +25,7 @@ class UIRequest:
     finished: bool = False
     preparation: object = None
     source: object = None
+    reason: str | None = None
 
 
 class LatestUIRequests:
@@ -121,6 +122,22 @@ class LatestUIRequests:
                 return False
             self._cancel(request)
             return True
+
+    def stop(self, owner, channel_prefix):
+        """A user's Stop before a job exists: cancel that tab's unfinished requests."""
+        with self._lock:
+            matching = [
+                request
+                for (request_owner, channel), request in self._requests.items()
+                if request_owner == owner
+                and channel.startswith(channel_prefix)
+                and not request.finished
+                and not request.cancelled.is_set()
+            ]
+            for request in matching:
+                request.reason = "stopped"
+                self._cancel(request)
+            return len(matching)
 
     def cancel_owner(self, prefix):
         """Invalidate all tabs/channels for the server-authenticated login prefix."""

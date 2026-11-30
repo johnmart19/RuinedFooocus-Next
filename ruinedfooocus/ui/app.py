@@ -1320,9 +1320,19 @@ def generate_request(values):
         shared.state["interrupted"] = False
 
 
-def stop_clicked(task_id):
+def stop_clicked(task_id, request: gr.Request = None):
     if task_id is not None:
         worker.interrupt_processing(task_id)
+        return
+    # Stop pressed while the request is still being prepared, before the worker
+    # assigned a task: cancel this tab's pending run so it stops when it starts.
+    from ruinedfooocus.app.resource_lifecycle import latest_ui_requests, ui_request_owner
+
+    try:
+        owner = ui_request_owner(request)
+    except ValueError:
+        return
+    latest_ui_requests.stop(owner, "editor-workspace-")
 
 
 settings = settings.default_settings

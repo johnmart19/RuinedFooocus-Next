@@ -371,7 +371,8 @@ files, dedicated inputs, source denoise and Library/API behavior.
   **Use current sampling settings** to clear the saved setup while keeping local text/source.
   **Edit image**, **Inpaint**, **Upscale** and **Remove background** select local
   actions. Change the local prompt/model/tool settings and press **Run** explicitly. Its result and original
-  downloads remain in Gallery, and its **Stop** affects only that job. Browsing another image prepares a
+  downloads remain in Gallery, and its **Stop** affects only that job, including while the job is still
+  being prepared: it then never starts and the page shows "Stopped.". Browsing another image prepares a
   separate next draft without cancelling the accepted job. **Open result in Editor** opens its completed
   image history. **Open in Editor**, **Start image grid**, **Start image composition** and **Continue in Create**
   remain explicit navigation choices. Create keeps its current draft while you work locally in Gallery.

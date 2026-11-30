@@ -351,6 +351,7 @@ class CallerTests(unittest.TestCase):
                     "ruinedfooocus/ui/app.py",
                     "stop_clicked",
                     {
+                        "gr": SimpleNamespace(Request=object),
                         "worker": SimpleNamespace(
                             interrupt_processing=lambda task_id: jobs.cancel(
                                 task_id, owner=main.owner
