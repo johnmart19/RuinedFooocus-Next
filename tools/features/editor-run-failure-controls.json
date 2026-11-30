@@ -1,0 +1,10 @@
+{
+  "id": "editor-run-failure-controls",
+  "subject": "Restore Generate after an image run fails mid-stream",
+  "requires": ["app-composition"],
+  "tests": ["test_editor_workspace_events.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

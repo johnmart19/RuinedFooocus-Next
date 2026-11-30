@@ -1900,6 +1900,45 @@ process.stdout.write(JSON.stringify({output,memory}));
         self.assertIsNone(self.value(session, self.remote["task"]))
         self.assertEqual(self.value(session, self.workspace.context), before)
 
+    def test_failure_after_start_reports_it_and_restores_run_instead_of_stop(self):
+        session = self.session("failure-after-start")
+        self.open_library(session)
+        before = copy.deepcopy(self.value(session, self.workspace.context))
+
+        def stream(data):
+            yield {
+                self.remote["task"]: 41,
+                self.remote["run"]: gr.update(interactive=False, visible=False),
+                self.remote["stop"]: gr.update(visible=True),
+                self.remote["progress"]: gr.update(visible=True),
+            }
+            raise OSError("The generated image could not be read.")
+
+        self.run_request.side_effect = stream
+        with patch.object(self.workspace, "build_request", return_value={}):
+
+            async def journey():
+                fn = self.event(self.remote["run"])
+                result, started = await self.api(
+                    session,
+                    fn,
+                    {self.values: self.request_values(session, "generate")},
+                )
+                self.assertTrue(started[self.remote["stop"]]["visible"])
+                result, failed = await self.api(session, fn, iterator=result["iterator"])
+                await self.finish(session, fn, result)
+                return failed
+
+            failed = asyncio.run(journey())
+        # Without this the page is left showing Stop for a job that already ended.
+        self.assertEqual(failed[self.workspace.notice], "The generated image could not be read.")
+        self.assertTrue(failed[self.remote["run"]]["interactive"])
+        self.assertTrue(failed[self.remote["run"]]["visible"])
+        self.assertFalse(failed[self.remote["stop"]]["visible"])
+        self.assertFalse(failed[self.remote["progress"]]["visible"])
+        self.assertIsNone(self.value(session, self.remote["task"]))
+        self.assertEqual(self.value(session, self.workspace.context), before)
+
     def test_completed_zero_match_terminal_adopts_authoritative_revision_and_keeps_source(self):
         session = self.session("empty-completed-segment")
         self.open_library(session)

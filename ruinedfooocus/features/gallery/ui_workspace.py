@@ -1917,7 +1917,19 @@ class EditorWorkspace:
                         updates = latest_ui_requests.publish(ticket, adopt_terminal)
                     yield latest_ui_requests.publish(ticket, lambda: updates)
         except (ValueError, OSError, PermissionError, CancelledError) as error:
-            yield {self.notice: str(error)}
+            updates = {self.notice: str(error)}
+            if not isinstance(error, CancelledError) and latest_ui_requests.current(ticket):
+                # The stream may already have swapped Run for Stop. A newer
+                # request owns these controls, so only the current one resets them.
+                updates.update(
+                    {
+                        self.run_controls["run"]: gr.update(interactive=True, visible=True),
+                        self.run_controls["stop"]: gr.update(visible=False),
+                        self.run_controls["progress"]: gr.update(visible=False),
+                        self.run_controls["task"]: None,
+                    }
+                )
+            yield updates
         finally:
             latest_ui_requests.finish(ticket)
 
