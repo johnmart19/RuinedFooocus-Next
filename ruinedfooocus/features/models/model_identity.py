@@ -235,6 +235,23 @@ def files_unchanged(signatures):
         return False
 
 
+# Python 3.14's json parser no longer raises RecursionError on deep input, but
+# later recursive consumers (copy.deepcopy) still do, so the limit is explicit.
+_HEADER_NESTING_LIMIT = 512
+
+
+def _nesting_exceeds(value, limit):
+    stack = [(value, 1)]
+    while stack:
+        item, depth = stack.pop()
+        if isinstance(item, (dict, list)):
+            if depth > limit:
+                return True
+            children = item.values() if isinstance(item, dict) else item
+            stack.extend((child, depth + 1) for child in children)
+    return False
+
+
 def read_safetensors_header(path):
     """Bounded shape/metadata inspection without importing the tensor runtime."""
     path = Path(path)
@@ -247,6 +264,8 @@ def read_safetensors_header(path):
             raise ValueError("Invalid or oversized safetensors header")
         try:
             result = json.loads(source.read(size))
+            if _nesting_exceeds(result, _HEADER_NESTING_LIMIT):
+                raise RecursionError
         except RecursionError as error:
             raise ValueError(
                 "Safetensors header metadata exceeds the JSON nesting limit."
