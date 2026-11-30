@@ -1,6 +1,7 @@
 """Indexed prompt evolution with previews and a separate explicit batch action."""
 
 import random
+import re
 
 import gradio as gr
 from ruinedfooocus.features.prompting.ui_draft_fence import fence_event
@@ -19,6 +20,31 @@ from ruinedfooocus.features.prompting.token_variation import (
     randomize_tokens,
     safe_token_vocabulary,
 )
+
+HELD = "zqheld{}zq"
+
+
+def keep_prompt_syntax(prompt, vary):
+    """Vary the words of a prompt while its alternation and schedules stay as written.
+
+    The One Button variant rewrites words wherever they are, which turned
+    [cat:dog:0.5] and {red|blue} into plain, different text.
+    """
+    held = []
+
+    def hold(match):
+        held.append(match.group(0))
+        return HELD.format(len(held) - 1)
+
+    result = vary(re.sub(r"\[[^\[\]]*\]|\{[^{}]*\}", hold, prompt))
+    for index, text in enumerate(held):
+        marker = re.compile(re.escape(HELD.format(index)), re.IGNORECASE)
+        if not marker.search(result):
+            # The generator dropped the placeholder; the syntax is kept, not lost.
+            result = result.rstrip(", ") + ", " + text
+        else:
+            result = marker.sub(lambda _match, text=text: text, result, count=1)
+    return result
 
 
 def randomize_words(prompt, strength, *, rng=None):
@@ -62,8 +88,11 @@ def prompt_variants(prompt, mode, strength, count=5, *, tokenizer=None):
             createpromptvariant,
         )
 
-        create = lambda: createpromptvariant(
-            prompt, max(int(strength / 10), 3), advancedprompting=False
+        create = lambda: keep_prompt_syntax(
+            prompt,
+            lambda text: createpromptvariant(
+                text, max(int(strength / 10), 3), advancedprompting=False
+            ),
         )
     else:
         raise ValueError("Choose Words, Tokens or One Button variation.")

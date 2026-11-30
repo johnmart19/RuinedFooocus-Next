@@ -2,6 +2,7 @@
 
 import gradio as gr
 
+from ruinedfooocus.core.translation_manager import localize, request_locale
 from ruinedfooocus.core.translation_manager import translate_ui as t
 from ruinedfooocus.features.image_editing.qwen_image21_union import KIND, local_patch, patch_choices
 
@@ -60,7 +61,12 @@ def create_ui(selection, control_type, checkpoint, model_refresh, kind_for, feat
             return gr.update(visible=False), gr.skip(), gr.skip()
         choices = patch_choices(path_manager)
         if current and current not in choices:
-            choices.append((t("Selected: {name} · Unavailable").format(name=current), current))
+            choices.append(
+                (
+                    localize("Selected: {name} · Unavailable", request_locale(), name=current),
+                    current,
+                )
+            )
         proof = gr.skip() if current else None
         current = current or next(iter(choices), None)
         return gr.update(visible=True), gr.update(choices=choices, value=current), proof

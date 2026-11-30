@@ -17,7 +17,8 @@ def apply_preview(current, original, proposed, *, append=False):
         raise ValueError("The prompt changed after this preview. Preview again before applying it.")
     if not proposed or not proposed.strip():
         raise ValueError("Preview a nonempty prompt first.")
-    result = join_prompt_batch((current, proposed)) if append else proposed
+    # Appending to an empty draft must not create an empty first prompt.
+    result = join_prompt_batch((current, proposed)) if append and current.strip() else proposed
     return result, (current, result)
 
 

@@ -430,7 +430,9 @@ def add_describe_controls(
             ]
             if generate_btn is not None:
                 extra_outputs.append(gr.update(interactive=True))
-            return (description, history, undo_update, *extra_outputs)
+            # The panel has its own result box: the user's prompt changes only when
+            # they choose Append or Generate, and Undo keeps pointing at their text.
+            return (gr.skip(), gr.skip(), gr.skip(), *extra_outputs)
         return description, history, undo_update
 
     image_contexts = (image_source,)

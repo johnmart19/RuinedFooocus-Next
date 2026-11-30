@@ -64,6 +64,8 @@ def cached_tokenizer(checkpoint):
 # Match syntax/literals before editable words. Only the word matches below can
 # change; their original separators, punctuation and whitespace remain untouched.
 LITERAL_PATTERN = (
+    # Embedding references name a file; rewriting them drops the embedding.
+    r"\(embedding:[^()]*\)|\bembedding:[\w./\\-]+|"
     r'<[^<>]*>|__[^\n]*?__|"(?:\\.|[^"\\])*"|'
     r"“[^”]*”|«[^»]*»|'(?:\\.|[^'\\])*'"
 )

@@ -9,13 +9,18 @@ _BRACKETS = re.compile(r"\\.|\[(?P<body>(?:\\.|[^\[\]\\])*)\]")
 
 
 def _split(text, delimiter):
+    """Split at top-level delimiters; a weight such as (red:1.3) or <lora:a:1> stays whole."""
     parts = []
-    start = index = 0
+    start = index = depth = 0
     while index < len(text):
-        if text[index] == "\\" and index + 1 < len(text) and text[index + 1] in "\\[]:~^/?|":
+        if text[index] == "\\" and index + 1 < len(text) and text[index + 1] in "\\[]:~^/?|()":
             index += 2
             continue
-        if text[index] == delimiter:
+        if text[index] == "(" or (text[index] == "<" and ">" in text[index:]):
+            depth += 1
+        elif text[index] in ")>" and depth:
+            depth -= 1
+        if text[index] == delimiter and not depth:
             parts.append(text[start:index])
             start = index + 1
         index += 1
@@ -83,7 +88,7 @@ def prompt_switch_per_step(prompt, steps):
         text = prompt
         scheduled = False
 
-        def replace(match):
+        def replace(match, step=step):
             nonlocal scheduled
             if match["body"] is None:
                 return match[0]
@@ -127,7 +132,7 @@ def bind_prompt_steps(conditioning, model, steps, sampler, scheduler, denoise, *
     if len(sigmas) == 0:
         return conditioning  # Zero denoise: the native sampler returns the input latent.
     values = sigmas.tolist()
-    if len(values) != steps + 1 or any(a <= b for a, b in zip(values, values[1:])):
+    if len(values) != steps + 1 or any(a <= b for a, b in zip(values, values[1:], strict=False)):
         raise ValueError(
             "Prompt switching requires distinct descending sigmas; use fewer steps or another scheduler."
         )

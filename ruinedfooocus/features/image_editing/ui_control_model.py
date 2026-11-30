@@ -2,6 +2,7 @@
 
 import gradio as gr
 
+from ruinedfooocus.core.translation_manager import localize, request_locale
 from ruinedfooocus.core.translation_manager import translate_ui as t
 from ruinedfooocus.features.image_editing.control_candidates import (
     CONTROL_KINDS,
@@ -62,7 +63,12 @@ def create_ui(selection, control_type, base_model, model_refresh=None):
             for row in rows
         )
         if current and current not in {value for _, value in choices}:
-            choices.append((t("Selected: {name} · Unavailable").format(name=current), current))
+            choices.append(
+                (
+                    localize("Selected: {name} · Unavailable", request_locale(), name=current),
+                    current,
+                )
+            )
         message = (
             t("Automatic uses this SDXL preset's published control model.")
             if model_family(family) == "SDXL" and not current
@@ -74,8 +80,10 @@ def create_ui(selection, control_type, base_model, model_refresh=None):
                 message = (
                     t("Compatibility unknown · explicitly selected local file.")
                     if compatibility(info, family) == "unknown"
-                    else t("{kind} · compatible with the selected checkpoint.").format(
-                        kind=info["kind"]
+                    else localize(
+                        "{kind} · compatible with the selected checkpoint.",
+                        request_locale(),
+                        kind=info["kind"],
                     )
                 )
             except (ValueError, OSError) as error:

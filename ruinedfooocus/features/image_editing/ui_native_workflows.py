@@ -8,6 +8,7 @@ from ruinedfooocus.features.generation.cascade_guidance import (
     IMAGE_FIELD,
 )
 
+from ruinedfooocus.core.translation_manager import localize, request_locale
 from ruinedfooocus.core.translation_manager import translate_ui as t
 
 
@@ -67,9 +68,9 @@ def stage_b_status(name, models):
     recipe = stage_b_defaults(name, models)
     if not recipe:
         return t("No verified Stage B recipe. Enter all four sampling values explicitly.")
-    return t(
-        "Verified official Stage B recipe: {steps} steps · CFG {cfg} · {sampler} · {scheduler}. Explicit values override it."
-    ).format(
+    return localize(
+        "Verified official Stage B recipe: {steps} steps · CFG {cfg} · {sampler} · {scheduler}. Explicit values override it.",
+        request_locale(),
         steps=recipe["cascade_b_steps"],
         cfg=recipe["cascade_b_cfg"],
         sampler=recipe["cascade_b_sampler"],
@@ -80,7 +81,9 @@ def stage_b_status(name, models):
 def local_choices(names, current):
     choices = list(names)
     if current and current not in choices:
-        choices.append((t("Saved: {name} · Unavailable").format(name=current), current))
+        choices.append(
+            (localize("Saved: {name} · Unavailable", request_locale(), name=current), current)
+        )
     return choices
 
 

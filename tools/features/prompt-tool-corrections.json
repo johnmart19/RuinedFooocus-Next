@@ -1,0 +1,34 @@
+{
+  "id": "prompt-tool-corrections",
+  "subject": "Keep prompt syntax, styles and messages intact in the prompt tools",
+  "requires": [
+    "library-editing-ui",
+    "server-translated-notices",
+    "image-tools-ui",
+    "control-model-ui",
+    "native-workflows-ui",
+    "qwen-image21-union-ui",
+    "prompt-preview",
+    "prompt-scheduling",
+    "prompt-style-separators",
+    "prompt-style-application",
+    "prompt-style-catalog",
+    "prompt-token-variation",
+    "describe-panel-single-markers",
+    "describe-panel-consistency",
+    "image-to-prompt-anime-vision",
+    "prompt-ui-evolve",
+    "prompt-ui-random",
+    "image-to-prompt-transparency"
+  ],
+  "tests": [
+    "test_prompt_tool_corrections.py",
+    "test_prompt_wildcards.py",
+    "test_sd4x_conditioning.py",
+    "test_image_to_prompt.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

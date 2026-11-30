@@ -5,7 +5,7 @@ import ast
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock, patch
 import ruinedfooocus.app  # Initialize the parent before replacing its state submodule.
 from ruinedfooocus.features.models.image_scope import require_image_family
 
@@ -66,6 +66,9 @@ def functions():
         "NEWCN": "New...",
         "t": lambda value: value,
         "translate_ui": lambda value: value,
+        # Filled messages are translated on the server for the request.
+        "localize": lambda text, locale=None, **values: text.format(**values),
+        "request_locale": lambda: None,
         "gr": SimpleNamespace(update=lambda **kwargs: kwargs),
     }
     guidance = ast.parse(

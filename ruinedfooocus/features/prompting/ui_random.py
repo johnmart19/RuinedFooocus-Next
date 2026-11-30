@@ -8,7 +8,10 @@ from ruinedfooocus.features.prompting.prompt_preview import (
 import ruinedfooocus.app.state as shared
 from ruinedfooocus.app.state import add_ctrl
 
-from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import build_dynamic_prompt
+from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import (
+    build_dynamic_prompt,
+    translate_main_subject,
+)
 from ruinedfooocus.features.prompting.one_button.prompt_formats import (
     AUTO,
     FORMAT_CHOICES,
@@ -985,7 +988,7 @@ def ui_onebutton(
 
             # turn things on and off for subject subtype object
             def subjectsvalueforsubtypeobject(subject):
-                enable = subject == "object"
+                enable = translate_main_subject(subject)[0] == "object"
                 return {
                     chosensubjectsubtypeobject: gr.update(visible=enable),
                 }
@@ -999,7 +1002,7 @@ def ui_onebutton(
 
             # turn things on and off for subject subtype humanoid
             def subjectsvalueforsubtypeobject(subject):
-                enable = subject == "humanoid"
+                enable = translate_main_subject(subject)[0] == "humanoid"
                 return {
                     chosensubjectsubtypehumanoid: gr.update(visible=enable),
                 }
@@ -1013,7 +1016,7 @@ def ui_onebutton(
 
             # turn things on and off for subject subtype concept
             def subjectsvalueforsubtypeconcept(subject):
-                enable = subject == "concept"
+                enable = translate_main_subject(subject)[0] == "concept"
                 return {
                     chosensubjectsubtypeconcept: gr.update(visible=enable),
                 }

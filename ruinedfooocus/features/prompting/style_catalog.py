@@ -194,5 +194,9 @@ def resolve_inline_styles(prompt, selected, templates, *, deferred=()):
             return ""
         return match.group(0)
 
-    prompt = re.sub(r"<style:([^>]+)>", inline, prompt)
-    return normalize_selection(selected), prompt
+    cleaned = re.sub(r"<style:([^>]+)>", inline, prompt)
+    if cleaned != prompt:
+        # A removed directive leaves its separators behind: "a, <style:x>, b".
+        cleaned = re.sub(r",(?:[ \t]*,)+", ",", cleaned)
+        cleaned = re.sub(r"^[ \t]*,[ \t]*|[ \t]*,[ \t]*$", "", cleaned)
+    return normalize_selection(selected), cleaned

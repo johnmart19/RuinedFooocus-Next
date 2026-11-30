@@ -285,7 +285,9 @@ class LibraryEditor:
                 updates = setup_values(saved)
                 values = {
                     name: updates[control]["value"]
-                    for name, control in zip(shared.state["ctrls_name"], shared.state["ctrls_obj"])
+                    for name, control in zip(
+                        shared.state["ctrls_name"], shared.state["ctrls_obj"], strict=False
+                    )
                     if control in updates
                     and isinstance(updates[control], dict)
                     and "value" in updates[control]
@@ -697,7 +699,7 @@ class LibraryEditor:
                 raise gr.Error(
                     "The selected image changed. Wait for its Gallery draft before running."
                 )
-            controls = dict(zip(shared.state["ctrls_name"], values))
+            controls = dict(zip(shared.state["ctrls_name"], values, strict=False))
             staged = values[len(shared.state["ctrls_name"]) + 3 :]
             if len(staged) >= 2 and staged[1]:
                 chosen = staged[0].get(staged[1]) if isinstance(staged[0], dict) else None
@@ -887,6 +889,8 @@ class LibraryEditor:
                         self.progress,
                         self.result,
                         self.downloads,
+                        # A failed run reports its reason here.
+                        self.notice,
                         *(
                             [run_controls["latest_source"]]
                             if "latest_source" in run_controls

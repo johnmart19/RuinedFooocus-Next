@@ -22,7 +22,7 @@ from ruinedfooocus.features.image_editing.inpaint_utils import (
 )
 from ruinedfooocus.features.image_editing.ui_guidance import family_for_checkpoint
 from ruinedfooocus.features.image_editing.tool_type_dropdown import ToolTypeDropdown
-from ruinedfooocus.core.translation_manager import localize, request_locale
+from ruinedfooocus.core.translation_manager import request_locale
 
 t = translate_ui
 
@@ -151,9 +151,13 @@ def sd4x_output_info(
         from ruinedfooocus.features.image_editing.sd4x_conditioning import sd4x_size
 
         width, height = sd4x_size(image)
-        message = translate_ui(
-            "SD4x native size: {width} × {height}, before optional post-upscaling."
-        ).format(width=width, height=height)
+        # Filled text is translated here: a marker cannot take values.
+        message = localize(
+            "SD4x native size: {width} × {height}, before optional post-upscaling.",
+            request_locale(),
+            width=width,
+            height=height,
+        )
     return gr.update(visible=enabled, value=message)
 
 
@@ -882,7 +886,7 @@ def add_controlnet_tab(
                     depth_settings,
                 )
 
-                opts.update(depth_settings(dict(zip(DEPTH_DEFAULTS, depth_values))))
+                opts.update(depth_settings(dict(zip(DEPTH_DEFAULTS, depth_values, strict=False))))
             if cn_type.lower() == "rembg":
                 opts["force"] = rembg_force
             cn_options[preset_name] = opts
@@ -934,11 +938,14 @@ def add_controlnet_tab(
             visible=False,
         )
         add_ctrl("input_image", input_image)
+
+        def tool_source_changed(sel, kind, img, request: gr.Request = None):
+            # Gradio passes the request only to a parameter annotated as one.
+            return source_status_text(sel, img, kind, locale=resolve_locale(request=request))
+
         gr.on(
             triggers=[cn_selection.change, cn_type.change, input_image.change],
-            fn=lambda sel, kind, img, request=None: source_status_text(
-                sel, img, kind, locale=resolve_locale(request=request)
-            ),
+            fn=tool_source_changed,
             inputs=[cn_selection, cn_type, input_image],
             outputs=[tool_source_status],
             queue=False,

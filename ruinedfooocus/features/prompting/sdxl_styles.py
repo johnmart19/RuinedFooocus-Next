@@ -32,7 +32,9 @@ def apply_style(style, prompt, negative_prompt, lora_keywords, *, enhancer=None,
     index = 0
 
     while "Style: Pick Random" in style:
-        style[style.index("Style: Pick Random")] = random.choice(allstyles) if allstyles else "None"
+        # A style already chosen would be applied twice.
+        unused = [name for name in allstyles if name not in style]
+        style[style.index("Style: Pick Random")] = random.choice(unused) if unused else "None"
 
     if provenance is not None:
         provenance.update(
@@ -73,12 +75,16 @@ def apply_style(style, prompt, negative_prompt, lora_keywords, *, enhancer=None,
             # earlier style output are inserted afterwards and stay literal.
             template = re.sub(r",(\s*,)+", ",", p).strip().rstrip(",").rstrip()
 
-            def substitute(match):
+            def substitute(match, temp_style_prompt=temp_style_prompt):
                 if match.group(0) == "{prompt}":
                     return temp_style_prompt
                 return "{lora_keywords}" if lora_keywords is None else lora_keywords
 
+            had_text = bool(temp_style_prompt.strip())
             temp_style_prompt = re.sub(r"\{prompt\}|\{lora_keywords\}", substitute, template)
+            if not had_text:
+                # An empty prompt leaves the template's separators around nothing.
+                temp_style_prompt = re.sub(r",(\s*,)+", ",", temp_style_prompt).strip(" ,")
             output_prompt = temp_style_prompt
         if n:
             negative_parts.append(n)
