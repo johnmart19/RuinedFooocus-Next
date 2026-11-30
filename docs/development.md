@@ -91,8 +91,15 @@ python tools/validate_feature_cherry_picks.py --feature <id> --tests --output <r
 
 This replays only the declared closure on the recorded upstream base and checks
 imports, bundled resources and selected CPU tests. A passing full checkout alone
-cannot establish prerequisite independence. The scratch checkout is disposable;
-check its resolved path and junctions before removing it.
+cannot establish prerequisite independence.
+
+Replays share `tmp/feature-picks-cache`: an ordered list of source commits that an
+earlier run already applied is reused, so a later feature replays only its new
+commits (about 30 s of cherry-picks become under a second). Contracts and tests
+still run for every feature. A second concurrent run, or `--fresh`, uses its own
+disposable scratch checkout; check its resolved path and junctions before removing
+it. `--test-timeout SECONDS` (default 900) fails a hung CPU test run instead of
+blocking the replay.
 
 Closure checks fail unresolved eager imports, including class bodies, and report
 unresolved function-body integration imports in `deferred_imports` with their

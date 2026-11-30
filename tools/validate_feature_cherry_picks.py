@@ -19,6 +19,10 @@ import re
 import time
 
 CHERRY_PICK_BATCH_SIZE = 32
+# A hung CPU test must fail the feature, not block the replay indefinitely.
+DEFAULT_TEST_TIMEOUT = 900
+# Reused across invocations: an ordered source-SHA prefix replays only once.
+CACHE_FOLDER = "feature-picks-cache"
 
 
 class CherryPickFailure(RuntimeError):
@@ -67,6 +71,25 @@ class AppliedPrefixes:
             length += 1
         return length, head
 
+    def to_json(self):
+        def dump(children):
+            return [[sha, head, dump(grand)] for sha, (head, grand) in children.items()]
+
+        return dump(self.root)
+
+    def load(self, rows, known):
+        """Restore saved prefixes whose snapshot commits still exist."""
+
+        def restore(rows, children):
+            for sha, head, grand in rows:
+                if head not in known or self.size >= self.limit:
+                    continue
+                entry = children.setdefault(sha, (head, {}))
+                self.size += 1
+                restore(grand, entry[1])
+
+        restore(rows, self.root)
+
     def remember(self, commits, snapshots):
         children = self.root
         for sha, head in zip(commits, snapshots, strict=True):
@@ -88,6 +111,44 @@ def remember_applied(prefixes, git, base, commits):
     # An uncertain snapshot is a cache miss, never a reason to skip validation.
     if result.returncode == 0 and len(snapshots) == len(commits):
         prefixes.remember(commits, snapshots)
+        # Keep the chain reachable so a later invocation can reuse it after gc.
+        git("update-ref", "refs/rf-cache/" + snapshots[-1], snapshots[-1])
+
+
+def _heads(rows):
+    for _, head, children in rows:
+        yield head
+        yield from _heads(children)
+
+
+def _cached_scratch(temp_root, base):
+    """The shared replay repository, or None when another run holds it."""
+    from filelock import FileLock, Timeout
+
+    lock = FileLock(str(temp_root / (CACHE_FOLDER + ".lock")))
+    try:
+        lock.acquire(timeout=0)
+    except Timeout:
+        return None, None
+    scratch = (temp_root / CACHE_FOLDER).resolve()
+    state = scratch / ".git" / "rf-prefixes.json"
+    try:
+        saved = json.loads(state.read_text(encoding="utf-8"))
+        if saved.get("base") != base or saved.get("version") != 1:
+            raise ValueError("other base")
+    except (OSError, ValueError):
+        shutil.rmtree(scratch, ignore_errors=True)
+    return scratch, lock
+
+
+def _save_prefixes(scratch, base, prefixes):
+    state = scratch / ".git" / "rf-prefixes.json"
+    temporary = state.with_suffix(".tmp")
+    temporary.write_text(
+        json.dumps({"version": 1, "base": base, "prefixes": prefixes.to_json()}),
+        encoding="utf-8",
+    )
+    os.replace(temporary, state)
 
 
 def print_failure(key, error):
@@ -250,15 +311,22 @@ def module_exports(tree):
     return exports
 
 
-def _run_cpu_test_process(code, folder, environment):
+def _run_cpu_test_process(code, folder, environment, timeout=None):
     """Keep the CPU child's text protocol independent of the Windows code page."""
     environment = dict(environment, PYTHONUTF8="1", PYTHONIOENCODING="utf-8:strict")
-    result = subprocess.run(
-        [sys.executable, "-c", code],
-        cwd=folder,
-        env=environment,
-        capture_output=True,
-    )
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=folder,
+            env=environment,
+            capture_output=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as error:
+        output = b"".join(part or b"" for part in (error.stdout, error.stderr))
+        raise RuntimeError(
+            f"CPU tests timed out after {timeout} s:\n" + output.decode("utf-8", "replace")
+        ) from error
     # Decode after collection: a strict failure must reach the feature result,
     # rather than dying in a Windows pipe-reader thread and leaving None output.
     return subprocess.CompletedProcess(
@@ -484,6 +552,11 @@ def dotted_name(node):
     return None
 
 
+# (relative path, source text) -> (tree, import/call nodes, import scopes). Trees are
+# never mutated, so features in one invocation reuse unchanged files' analysis.
+_PARSED = {}
+
+
 def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
     """Check all local imports, or report deferred misses for an isolated closure.
 
@@ -493,7 +566,7 @@ def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
     """
     if allow_deferred and deferred_imports is None:
         raise ValueError("Deferred import checks require a report collector")
-    trees = {}
+    trees, interesting, scopes_of, exports_of = {}, {}, {}, {}
     excluded = {
         ".git",
         "repositories",
@@ -518,10 +591,22 @@ def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
                 continue
             path = Path(directory) / name
             rel = path.relative_to(folder).as_posix()
-            trees[rel] = ast.parse(path.read_text(encoding="utf-8-sig"), filename=rel)
+            text = path.read_text(encoding="utf-8-sig")
+            key = (rel, text)
+            if key not in _PARSED:
+                tree = ast.parse(text, filename=rel)
+                # One walk per file: only imports and calls are inspected below.
+                nodes = [
+                    node
+                    for node in ast.walk(tree)
+                    if isinstance(node, (ast.Import, ast.ImportFrom, ast.Call))
+                ]
+                _PARSED[key] = (tree, nodes, import_scopes(tree))
+            trees[rel], interesting[rel], scopes_of[rel] = _PARSED[key]
     failures = []
     for path, tree in trees.items():
-        scopes = import_scopes(tree)
+        scopes = scopes_of[path]
+        nodes = interesting[path]
 
         def missing_import(node, message):
             deferred, scope = scopes[id(node)]
@@ -533,7 +618,7 @@ def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
                 failures.append(f"{path}:{node.lineno}: {message}")
 
         resolved_imports = {}
-        for node in ast.walk(tree):
+        for node in nodes:
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 try:
                     resolved_imports[id(node)] = local_imports(node, path)
@@ -541,7 +626,7 @@ def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
                     missing_import(node, str(error))
         resource_bindings = {}
         if path.startswith("ruinedfooocus/"):
-            for node in ast.walk(tree):
+            for node in nodes:
                 if isinstance(node, ast.Import):
                     for alias in node.names:
                         if alias.name == "ruinedfooocus.core.paths":
@@ -557,7 +642,7 @@ def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
                             "ruinedfooocus.core.paths.resource_path",
                         }:
                             resource_bindings[alias.asname or alias.name] = name
-        for node in ast.walk(tree):
+        for node in nodes:
             call_name = dotted_name(node.func) if isinstance(node, ast.Call) else None
             if call_name:
                 first, *attributes = call_name.split(".")
@@ -599,7 +684,9 @@ def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
                 if target not in trees and not package:
                     missing_import(node, f"missing {name}")
                     continue
-                exports = module_exports(trees[target]) if target in trees else set()
+                if target not in exports_of:
+                    exports_of[target] = module_exports(trees[target]) if target in trees else set()
+                exports = exports_of[target]
                 for alias in imports:
                     submodule = name.replace(".", "/") + "/" + alias.name
                     if (
@@ -616,7 +703,16 @@ def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
     return len(trees)
 
 
-def run(root, manifest, selected, ref="HEAD", tests=False):
+def run(
+    root,
+    manifest,
+    selected,
+    ref="HEAD",
+    tests=False,
+    *,
+    reuse=False,
+    test_timeout=DEFAULT_TEST_TIMEOUT,
+):
     root = root.resolve()
     source_ref_sha = subprocess.check_output(
         ["git", "rev-parse", "--verify", ref + "^{commit}"], cwd=root, text=True
@@ -625,7 +721,23 @@ def run(root, manifest, selected, ref="HEAD", tests=False):
         raise ValueError("Feature validation requires an exact source commit")
     temp_root = root / "tmp"
     temp_root.mkdir(exist_ok=True)
-    scratch = Path(tempfile.mkdtemp(prefix="feature-picks-", dir=temp_root)).resolve()
+    scratch, lock = _cached_scratch(temp_root, manifest["base"]) if reuse else (None, None)
+    try:
+        return _run(
+            root, manifest, selected, ref, tests, temp_root, scratch, source_ref_sha, test_timeout
+        )
+    finally:
+        if lock is not None:
+            lock.release()
+
+
+def _run(root, manifest, selected, ref, tests, temp_root, scratch, source_ref_sha, test_timeout):
+    cached = scratch is not None and (scratch / ".git").is_dir()
+    reusable = scratch is not None
+    if scratch is None:
+        scratch = Path(tempfile.mkdtemp(prefix="feature-picks-", dir=temp_root)).resolve()
+    else:
+        scratch.mkdir(exist_ok=True)
     if scratch.parent != temp_root.resolve():
         raise ValueError("Validation checkout must remain under repository tmp/")
     objects = Path(
@@ -635,13 +747,20 @@ def run(root, manifest, selected, ref="HEAD", tests=False):
     )
     if not objects.is_absolute():
         objects = root / objects
-    subprocess.run(["git", "init", "--quiet", str(scratch)], check=True)
+    if not cached:
+        subprocess.run(["git", "init", "--quiet", str(scratch)], check=True)
     (scratch / ".git/objects/info/alternates").write_bytes(
         (objects.resolve().as_posix() + "\n").encode("utf-8")
     )
 
     def git(*args):
         return subprocess.run(["git", *args], cwd=scratch, capture_output=True, text=True)
+
+    if cached:
+        # A previous run may have stopped mid-pick or left test files behind.
+        git("cherry-pick", "--abort")
+        git("reset", "--hard", "--quiet")
+        git("clean", "-ffdxq")
 
     for key, value in [
         ("user.name", "RuinedFooocus validation"),
@@ -653,7 +772,7 @@ def run(root, manifest, selected, ref="HEAD", tests=False):
     ]:
         assert git("config", key, value).returncode == 0
     hooks = scratch / ".git/disabled-hooks"
-    hooks.mkdir()
+    hooks.mkdir(exist_ok=True)
     assert git("config", "core.hooksPath", str(hooks)).returncode == 0
     checkout = git("checkout", "--detach", manifest["base"])
     if checkout.returncode:
@@ -734,6 +853,19 @@ def run(root, manifest, selected, ref="HEAD", tests=False):
         features=[],
     )
     prefixes = AppliedPrefixes()
+    if cached:
+        state = json.loads((scratch / ".git" / "rf-prefixes.json").read_text(encoding="utf-8"))
+        heads = sorted({row for row in _heads(state["prefixes"])})
+        check = subprocess.run(
+            ["git", "cat-file", "--batch-check"],
+            cwd=scratch,
+            input="\n".join(heads) + "\n",
+            capture_output=True,
+            text=True,
+        )
+        known = {line.split()[0] for line in check.stdout.splitlines() if " commit " in line}
+        prefixes.load(state["prefixes"], known)
+    report["reused_cache"] = cached
     for key in selected:
         item = by_id[key]
         closure = dependency_order(manifest["features"], [key])
@@ -808,7 +940,7 @@ def run(root, manifest, selected, ref="HEAD", tests=False):
                         native_trees.append(destination)
                 code = cpu_test_code(test_patterns)
                 try:
-                    result = _run_cpu_test_process(code, scratch, env)
+                    result = _run_cpu_test_process(code, scratch, env, timeout=test_timeout)
                 finally:
                     # Reset keeps untracked files; a later feature must not find them.
                     for destination in native_trees:
@@ -830,6 +962,8 @@ def run(root, manifest, selected, ref="HEAD", tests=False):
                     raise RuntimeError("Could not restore the successful replay prefix") from error
         record["total_seconds"] = round(time.perf_counter() - started, 3)
         report["features"].append(record)
+        if reusable:
+            _save_prefixes(scratch, manifest["base"], prefixes)
         if record["status"] == "passed":
             print(
                 f"{key}: passed ({len(closure)} commits, {reused} reused; "
@@ -852,10 +986,31 @@ def main():
         help="Run declared CPU tests; video tests are always excluded",
     )
     parser.add_argument("--output", type=Path, default=Path("tmp/feature-cherry-picks.json"))
+    parser.add_argument(
+        "--test-timeout",
+        type=int,
+        default=DEFAULT_TEST_TIMEOUT,
+        help="Seconds before a feature's CPU tests fail as hung",
+    )
+    parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help="Replay in a new scratch repository instead of the shared replay cache",
+    )
     args = parser.parse_args()
+    if args.test_timeout <= 0:
+        parser.error("--test-timeout must be positive")
     manifest = load_manifest(args.manifest)
     selected = args.feature or [item["id"] for item in manifest["features"]]
-    report = run(Path(__file__).resolve().parents[1], manifest, selected, args.ref, args.tests)
+    report = run(
+        Path(__file__).resolve().parents[1],
+        manifest,
+        selected,
+        args.ref,
+        args.tests,
+        reuse=not args.fresh,
+        test_timeout=args.test_timeout,
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return any(item["status"] != "passed" for item in report["features"])

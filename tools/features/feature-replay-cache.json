@@ -1,0 +1,12 @@
+{
+  "id": "feature-replay-cache",
+  "subject": "Reuse feature replays across runs and fail hung test runs",
+  "requires": ["cpu-check-wsl-rocm-hidden-devices", "feature-replay-validator", "tool-index"],
+  "tests": [
+    "test_feature_replay_cache.py",
+    "test_feature_cherry_pick_manifest.py",
+    "test_feature_output_encoding.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}
