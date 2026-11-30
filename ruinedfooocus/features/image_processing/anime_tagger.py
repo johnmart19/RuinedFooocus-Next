@@ -162,6 +162,36 @@ def looks_anime(result):
     )
 
 
+def vision_hint(result, *, limit=20, min_score=0.5):
+    """Instruction for a Vision LLM: who is shown, plus confident visual tags.
+
+    Captioners misname uncommon props (a cello became "a mechanical weapon"), so
+    the tagger's confident tags are offered as references the model may verify.
+    """
+    if result is None:
+        return ""
+    parts = []
+    identity = identity_hint(result)
+    if identity:
+        parts.append(f"The character shown is {identity}; name them in the prompt.")
+    general = {tag for tag, _ in result.general}
+    if looks_anime(result) and not general & set(PHOTO_TAGS):
+        # Series-specific terms ("originium_arts_(arknights)") read as captions or
+        # watermarks in prose; the character name already carries the series.
+        series = tuple(f"_({name})" for name in result.series)
+        details = [
+            tag.replace("_", " ")
+            for tag, score in result.general
+            if score >= min_score and tag not in COUNT_TAGS and not tag.endswith(series)
+        ][:limit]
+        if details:
+            parts.append(
+                "An anime tagger also saw these details (they may be incomplete; trust "
+                "the image): " + ", ".join(details) + "."
+            )
+    return " ".join(parts)
+
+
 def identity_hint(result):
     """Short natural-language identity for prose engines, or ''."""
     if not result.characters:

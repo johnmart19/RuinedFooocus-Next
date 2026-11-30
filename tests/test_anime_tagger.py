@@ -111,6 +111,10 @@ class AnimeTaggerTests(unittest.TestCase):
         extra = vlm.call_args.kwargs["extra_instructions"]
         self.assertTrue(extra.startswith("Keep it short."))
         self.assertIn("Virtuosa (Arknights)", extra)
+        # Confident details help the captioner name props it would otherwise guess.
+        self.assertIn("long hair, bow (music), :p", extra)
+        self.assertNotIn("1girl", extra)
+        self.assertNotIn("^_^", extra)  # Below the 0.5 detail threshold.
 
     def test_auto_falls_back_when_the_tagger_cannot_run(self):
         with (
@@ -146,7 +150,7 @@ class AnimeTaggerTests(unittest.TestCase):
                 interrogate.auto_look(self.image, "auto", None, style="tags", anime_tagger=False),
                 "florence tags",
             )
-            self.assertEqual(interrogate._identity(self.image, False), "")
+            self.assertIsNone(interrogate._identity(self.image, False))
         tagger_call.assert_not_called()
 
     def test_auto_prefers_the_anime_vision_model_for_anime_images(self):
@@ -170,6 +174,27 @@ class AnimeTaggerTests(unittest.TestCase):
                 self.image, "auto", None, style="detailed", vision_model="/models/vision/other.gguf"
             )
             self.assertEqual(vlm.call_args.kwargs["vision_model"], "/models/vision/other.gguf")
+
+    def test_series_specific_details_stay_out_of_prose_hints(self):
+        result = tagger.TagResult(
+            characters=[("virtuosa_(arknights)", 0.99, ["arknights"])],
+            general=[("1girl", 0.9), ("originium_arts_(arknights)", 0.8), ("cello", 0.8)],
+        )
+        hint = tagger.vision_hint(result)
+        self.assertIn("details (they may be incomplete; trust the image): cello.", hint)
+        self.assertNotIn("originium", hint)
+        # Tag prompts keep them: anime checkpoints know these tags.
+        self.assertIn("originium arts \\(arknights\\)", tagger.format_tags(result))
+
+    def test_photos_get_only_the_name_and_no_anime_details(self):
+        photo = tagger.TagResult(
+            characters=[("someone_(series)", 0.9, ["series"])],
+            general=[("1girl", 0.9), ("realistic", 0.8), ("smile", 0.7)],
+        )
+        hint = tagger.vision_hint(photo)
+        self.assertIn("Someone (Series)", hint)
+        self.assertNotIn("smile", hint)
+        self.assertEqual(tagger.vision_hint(None), "")
 
     def test_photos_are_not_treated_as_anime(self):
         result = tagger.TagResult(general=[("1girl", 0.9), ("realistic", 0.8)])

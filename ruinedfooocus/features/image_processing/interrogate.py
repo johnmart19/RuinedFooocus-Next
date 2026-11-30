@@ -228,18 +228,19 @@ def _anime_tags(image):
         return None
 
 
-def _identity_instruction(extra_instructions, identity):
-    if not identity:
+def _identity_instruction(extra_instructions, tags):
+    """Add the tagger's character name and confident details for a Vision LLM."""
+    from ruinedfooocus.features.image_processing.anime_tagger import vision_hint
+
+    hint = vision_hint(tags)
+    if not hint:
         return extra_instructions
-    hint = f"The character shown is {identity}; name them in the prompt."
     return f"{extra_instructions or ''}\n{hint}".strip()
 
 
 def _identity(image, anime_tagger):
-    from ruinedfooocus.features.image_processing.anime_tagger import identity_hint
-
-    tags = _anime_tags(image) if anime_tagger else None
-    return identity_hint(tags) if tags is not None else ""
+    """Tagger result for the explicit prose engines, or None when switched off."""
+    return _anime_tags(image) if anime_tagger else None
 
 
 def auto_look(
@@ -285,7 +286,7 @@ def auto_look(
         # Prefer the anime-trained captioner for anime images when it is installed.
         chosen = installed_anime_vision(installed_vision_models(local=local_models())) or chosen
     if chosen:
-        extra_instructions = _identity_instruction(extra_instructions, identity)
+        extra_instructions = _identity_instruction(extra_instructions, tags)
         return vlm_look(
             image,
             prompt,
@@ -359,10 +360,10 @@ def queued_caption(
             kwargs = {"style": style}
             # Auto decides itself how to use the tagger; the explicit prose engines
             # only learn who is shown, when character recognition is on.
-            identity = "" if kind == "auto" else _identity(image, anime_tagger)
+            tags = None if kind == "auto" else _identity(image, anime_tagger)
             if kind in ("vlm", "auto"):
                 kwargs.update(
-                    extra_instructions=_identity_instruction(extra_instructions, identity),
+                    extra_instructions=_identity_instruction(extra_instructions, tags),
                     vision_model=vision_model,
                     detail=detail,
                     check_cancelled=job.check if hasattr(job, "check") else None,
@@ -370,6 +371,9 @@ def queued_caption(
             if kind == "auto":
                 kwargs["anime_tagger"] = anime_tagger
             result = fn(image, kind, gr, **kwargs)
+            from ruinedfooocus.features.image_processing.anime_tagger import identity_hint
+
+            identity = identity_hint(tags) if tags is not None else ""
             if identity and kind.startswith("florence") and result:
                 return f"{identity}, {result}"
             return result

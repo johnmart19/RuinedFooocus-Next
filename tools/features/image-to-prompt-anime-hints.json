@@ -1,0 +1,8 @@
+{
+  "id": "image-to-prompt-anime-hints",
+  "subject": "Give the vision model the tagger's confident details",
+  "requires": ["describe-panel-consistency"],
+  "tests": ["test_anime_tagger.py", "test_image_to_prompt.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

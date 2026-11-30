@@ -36,7 +36,10 @@ trident). For prose styles, the panel offers **Get anime vision model**: JoyCapt
 Beta One (Llama 3.1 8B LLaVA, Q4_K plus its F16 projector, 5.8 GB, pinned in
 `model_catalogue/llm_vision.json` with size and SHA-256). It downloads through the
 app's verified downloader with progress and is hidden once installed. Auto prefers
-it for images the tagger sees as anime and tells it the recognized character.
+it for images the tagger sees as anime and tells it the recognized character
+plus up to 20 confident tags (score 0.5 or more, without count or series-specific
+tags), so it names props it would otherwise guess: on the Arknights test image it
+called a cello "a mechanical weapon" until the tags were added.
 An explicit Vision model choice always wins.
 
 Run `python tools/check_cpu.py test_caption_runtime.py test_anime_tagger.py test_anime_vision_ui.py` with the checkout's
