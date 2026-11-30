@@ -1,0 +1,8 @@
+{
+  "id": "chat-empty-message-guard",
+  "subject": "Ask for a message when Chat Send is pressed on an untouched box",
+  "requires": ["chat-ui", "chat-unload-failure-outputs"],
+  "tests": ["test_chat_ui_acceptance.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

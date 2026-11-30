@@ -256,7 +256,8 @@ class ChatModelSession:
 
 
 def validate_message(message, active):
-    if not message.strip():
+    # An untouched message box sends None.
+    if not (message or "").strip():
         raise ValueError("Enter a message first.")
     if not active:
         raise ValueError("Load a model before sending a message.")

@@ -193,6 +193,13 @@ class ChatUiAcceptanceTests(unittest.TestCase):
         self.assertEqual(session.active, "keep-loaded.gguf")
         self.assertEqual(fixture.sent, [{"task_type": "llama", "unload": True}])
 
+    def test_send_from_an_untouched_message_box_asks_for_a_message(self):
+        fixture, app, state, submit, _, _, _ = self.fixture()
+        # An untouched Textbox arrives as None rather than "".
+        with self.assertWarnsRegex(UserWarning, "Enter a message first."):
+            fixture.submit(app, submit, state=state, overrides={1: None})
+        self.assertEqual(fixture.sent, [])
+
 
 if __name__ == "__main__":
     unittest.main()
