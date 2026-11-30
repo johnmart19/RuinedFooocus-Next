@@ -1,0 +1,17 @@
+{
+  "id": "joycaption-architecture",
+  "subject": "Mark JoyCaption with the architecture its file has",
+  "requires": [
+    "image-to-prompt-anime-vision",
+    "metadata-language-artifacts",
+    "metadata-proposed-language-profiles",
+    "model-metadata-index"
+  ],
+  "tests": [
+    "test_model_capabilities.py",
+    "test_model_registry_resources.py",
+    "test_model_registry.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

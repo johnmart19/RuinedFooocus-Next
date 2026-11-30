@@ -1051,7 +1051,7 @@
       "role": "vision_projector",
       "chat_weight": false,
       "uses_chat_runtime": true,
-      "architecture": "llava",
+      "architecture": "llama",
       "format": "gguf",
       "quantization": {
         "label": "F16",
@@ -1084,7 +1084,7 @@
       "role": "language_model",
       "chat_weight": true,
       "uses_chat_runtime": true,
-      "architecture": "llava",
+      "architecture": "llama",
       "format": "gguf",
       "quantization": {
         "label": "Q4_K",

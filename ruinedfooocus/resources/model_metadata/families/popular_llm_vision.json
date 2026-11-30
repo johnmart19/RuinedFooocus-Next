@@ -209,7 +209,7 @@
     },
     "curated:joycaption_beta_one": {
       "display_name": "JoyCaption Beta One",
-      "architecture": "llava",
+      "architecture": "llama",
       "context_native_tokens": 131072,
       "license": {
         "identifier": "Not declared",
