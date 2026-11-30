@@ -104,9 +104,15 @@ def compiler():
     return script if script is not None and script.is_file() else None
 
 
+def on_windows():
+    """True on Windows. Tests patch this rather than `os.name`, which also decides
+    which concrete `pathlib.Path` class is created and so breaks paths elsewhere."""
+    return os.name == "nt"
+
+
 def acquisition_blocker():
     """Why the runtime cannot be fetched and built here, or None when it can."""
-    if os.name != "nt":
+    if not on_windows():
         return "AMD FSR 2, 3 and 4 need Windows and DirectX 12."
     if offline():
         return "Offline mode: the AMD FSR runtime cannot be downloaded."

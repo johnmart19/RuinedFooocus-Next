@@ -64,9 +64,9 @@ class AmdFsrRuntimeTests(unittest.TestCase):
 
     def test_acquisition_is_refused_with_the_reason_it_cannot_happen_here(self):
         script = self.root / "vcvars64.bat"
-        with patch.object(runtime.os, "name", "posix"):
+        with patch.object(runtime, "on_windows", return_value=False):
             self.assertIn("Windows", runtime.acquisition_blocker())
-        with patch.object(runtime.os, "name", "nt"):
+        with patch.object(runtime, "on_windows", return_value=True):
             with patch.object(runtime, "offline", return_value=True):
                 self.assertIn("Offline mode", runtime.acquisition_blocker())
             with (
@@ -135,7 +135,7 @@ class AmdFsrRuntimeTests(unittest.TestCase):
             {path.name for path in output.iterdir()},
             {runtime.HELPER, runtime.LICENCE, *runtime.DLLS},
         )
-        with patch.object(amd_fsr4.os, "name", "nt"):
+        with patch.object(runtime, "on_windows", return_value=True):
             self.assertIsNone(amd_fsr4.unavailable_reason(output))
 
     def test_ensure_acquires_once_and_reports_failures_as_a_usable_message(self):

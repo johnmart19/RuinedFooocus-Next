@@ -19,6 +19,7 @@ from ruinedfooocus.features.image_processing import amd_fsr, amd_fsr4
 from ruinedfooocus.features.image_processing import image_geometry_tools as transform
 
 BLOCKER = "ruinedfooocus.backends.amd_fsr.runtime.acquisition_blocker"
+WINDOWS = "ruinedfooocus.backends.amd_fsr.runtime.on_windows"
 
 
 class AmdFsr4Tests(unittest.TestCase):
@@ -27,7 +28,7 @@ class AmdFsr4Tests(unittest.TestCase):
         self.runtime = self.root / "runtime"
         self.runtime.mkdir()
         self.enterContext(patch.dict("os.environ", {"RF_AMD_FSR_DIR": str(self.runtime)}))
-        self.enterContext(patch.object(amd_fsr4.os, "name", "nt"))
+        self.enterContext(patch(WINDOWS, return_value=True))
         self.calls = []
 
     def install(self):
@@ -56,7 +57,7 @@ class AmdFsr4Tests(unittest.TestCase):
         self.assertNotIn(amd_fsr4.HELPER + ",", amd_fsr4.unavailable_reason())
         self.install()
         self.assertIsNone(amd_fsr4.unavailable_reason())
-        with patch.object(amd_fsr4.os, "name", "posix"):
+        with patch(WINDOWS, return_value=False):
             self.assertIn("Windows", amd_fsr4.unavailable_reason())
         (self.runtime / amd_fsr4.HELPER).unlink()
         with (

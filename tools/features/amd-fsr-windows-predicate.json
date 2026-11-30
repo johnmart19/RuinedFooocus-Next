@@ -1,0 +1,9 @@
+{
+  "id": "amd-fsr-windows-predicate",
+  "subject": "Let AMD FSR tests pretend to be Windows without Windows paths",
+  "requires": ["amd-fsr-versions", "amd-fsr-runtime-acquisition", "image-composition"],
+  "tests": ["test_amd_fsr_runtime.py", "test_amd_fsr4.py"],
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638"
+}

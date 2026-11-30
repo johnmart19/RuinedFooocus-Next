@@ -55,7 +55,9 @@ def runtime_directory():
 
 def unavailable_reason(directory=None):
     """None when the AMD runtime can be attempted here; otherwise the reason, in plain words."""
-    if os.name != "nt":
+    from ruinedfooocus.backends.amd_fsr.runtime import on_windows
+
+    if not on_windows():
         return "AMD FSR 2, 3 and 4 need Windows and DirectX 12."
     directory = Path(directory) if directory is not None else runtime_directory()
     missing = [name for name in RUNTIME_FILES if not (directory / name).is_file()]
