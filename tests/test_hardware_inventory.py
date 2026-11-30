@@ -92,6 +92,8 @@ class BackgroundChoicesAndStatus(unittest.TestCase):
         with (
             patch("torchruntime.device_db.get_gpus", side_effect=OSError("no lspci")),
             patch("ruinedfooocus.packaging.cuda_selection.nvidia_devices", return_value=((), None)),
+            # Under WSL the scan would also list the Windows host's real GPUs.
+            patch.object(inventory, "is_wsl", return_value=False),
         ):
             self.assertEqual(inventory.detect_gpus(refresh=True), [])
         inventory._gpus = [AMD]

@@ -97,6 +97,11 @@ def _guard(allowed_roots):
         return original_popen(self, args, *rest, **kwargs)
 
     subprocess.Popen.__init__ = popen
+    # On WSL a hardware refresh also lists the Windows host's GPUs through a
+    # read-only PowerShell query. Keep the private run independent of the host.
+    from ruinedfooocus.packaging import hardware_inventory
+
+    hardware_inventory.wsl_host_gpus = lambda: []
 
     original_connect = socket.socket.connect
 
