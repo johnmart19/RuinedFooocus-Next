@@ -206,6 +206,24 @@
       "hardware_notes": [
         "Approx. 6.5-8 GiB VRAM (full GPU offload, 8K context); 16 GiB system RAM."
       ]
+    },
+    "curated:joycaption_beta_one": {
+      "display_name": "JoyCaption Beta One",
+      "architecture": "llava",
+      "context_native_tokens": 131072,
+      "license": {
+        "identifier": "Not declared",
+        "declared_upstream": "Not declared; base models Llama 3.1 8B Instruct (Llama 3.1 Community License) and SigLIP2 so400m (Apache-2.0)",
+        "source": "https://huggingface.co/fancyfeast/llama-joycaption-beta-one-hf-llava"
+      },
+      "sources": [
+        "https://huggingface.co/concedo/llama-joycaption-beta-one-hf-llava-mmproj-gguf",
+        "https://huggingface.co/fancyfeast/llama-joycaption-beta-one-hf-llava"
+      ],
+      "hardware_notes": [
+        "Approx. 7-9 GiB VRAM (full GPU offload, 8K context, one image); 16 GiB system RAM.",
+        "Image captioner trained for diffusion prompts, including anime and booru-style vocabulary."
+      ]
     }
   }
 }

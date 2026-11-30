@@ -43,5 +43,20 @@
     "filename": "mmproj-Inkling-2-Mini-BF16.gguf",
     "size": 641805888,
     "sha256": "45fc9cdc581dbf1adfe908ad936bcade13c53a5a47c27caaae83322902c87a6e"
+  },
+  "vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf": {
+    "url": "https://huggingface.co/concedo/llama-joycaption-beta-one-hf-llava-mmproj-gguf/resolve/acfe6bf78ae4e411cd5c7c8f4a71ba01f26a5b97/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+    "path": "path_vision",
+    "filename": "Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+    "mmproj": "llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+    "size": 4920735936,
+    "sha256": "e8ae55dd07e61d541ab741d6ed63e7810192cea65d7ef8cda69b2a99fb06dc15"
+  },
+  "vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf": {
+    "url": "https://huggingface.co/concedo/llama-joycaption-beta-one-hf-llava-mmproj-gguf/resolve/acfe6bf78ae4e411cd5c7c8f4a71ba01f26a5b97/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+    "path": "path_vision",
+    "filename": "llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+    "size": 877771808,
+    "sha256": "94002cb5c354c7c9e538e64f37d593db9eceeca2e94573bae6cd3b2bd8bb1952"
   }
 }

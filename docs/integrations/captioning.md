@@ -27,7 +27,19 @@ tagger cannot run, for example offline before its first download, Auto logs a
 warning and describes the image without it. Images above the 16.7 MP limit are
 scaled down before description instead of being refused.
 
-Run `python tools/check_cpu.py test_caption_runtime.py test_anime_tagger.py` with the checkout's
+The Describe panel shows **Recognize anime characters** (saved as
+`describe_anime_tagger`, on by default) for Auto, Vision LLM and Florence-2. With it
+off, those engines never run the tagger. The **Anime tagger** engine always tags.
+
+**Anime prose.** Florence-2 invents objects in anime art (it called a cello bow a
+trident). For prose styles, the panel offers **Get anime vision model**: JoyCaption
+Beta One (Llama 3.1 8B LLaVA, Q4_K plus its F16 projector, 5.8 GB, pinned in
+`model_catalogue/llm_vision.json` with size and SHA-256). It downloads through the
+app's verified downloader with progress and is hidden once installed. Auto prefers
+it for images the tagger sees as anime and tells it the recognized character.
+An explicit Vision model choice always wins.
+
+Run `python tools/check_cpu.py test_caption_runtime.py test_anime_tagger.py test_anime_vision_ui.py` with the checkout's
 interpreter for device routing, cache location, release and recovery checks.
 Real Florence, BrainBLIP and CLIP caption inference was also verified on Ubuntu
 Python 3.14 and Debian Python 3.13 with ROCm 10.1 on RX 7900 XTX. Captions remain

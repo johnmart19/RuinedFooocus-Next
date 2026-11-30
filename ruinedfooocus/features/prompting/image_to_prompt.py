@@ -227,6 +227,37 @@ def installed_vision_models(local=None, manager=None):
 
 MIN_AUTO_VLM_BYTES = 500 * 1024 * 1024  # Skip tiny <500MB VLMs (e.g. SmolVLM-256M) in Auto mode.
 
+# Optional anime-aware prose model: JoyCaption Beta One (Llama 3.1 8B LLaVA), trained
+# for diffusion captions including anime and booru vocabulary. Projector first, so a
+# finished weight always has its companion.
+ANIME_VISION_FILES = (
+    "vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+    "vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+)
+ANIME_VISION_LABEL = "JoyCaption Beta One (anime-aware, 5.8 GB)"
+
+
+def installed_anime_vision(candidates):
+    """Path of the installed anime vision weight among (label, path) candidates, or None."""
+    weight = ANIME_VISION_FILES[-1].rsplit("/", 1)[-1].casefold()
+    return next((path for _, path in candidates if Path(path).name.casefold() == weight), None)
+
+
+def anime_vision_missing(manager=None):
+    """Catalogue keys of the optional anime vision model that are not on disk yet."""
+    if manager is None:
+        from ruinedfooocus.app.state import path_manager as manager
+    missing = []
+    for key in ANIME_VISION_FILES:
+        try:
+            destination = manager.preparation_request(key).destination
+        except Exception:
+            missing.append(key)
+            continue
+        if not Path(destination).is_file():
+            missing.append(key)
+    return missing
+
 
 def resolve_vision_model(
     selected=None, *, settings_values=None, local=None, manager=None, auto_only=False

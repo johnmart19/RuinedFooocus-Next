@@ -149,6 +149,19 @@ def format_tags(result, *, max_general=48):
     return ", ".join(tags)
 
 
+PHOTO_TAGS = ("realistic", "photorealistic", "photo_(medium)")
+
+
+def looks_anime(result):
+    """A recognized character, or a drawn subject the tagger did not call a photo."""
+    if result is None:
+        return False
+    general = {tag for tag, _ in result.general}
+    return bool(result.characters) or (
+        bool(general & set(COUNT_TAGS)) and not general & set(PHOTO_TAGS)
+    )
+
+
 def identity_hint(result):
     """Short natural-language identity for prose engines, or ''."""
     if not result.characters:

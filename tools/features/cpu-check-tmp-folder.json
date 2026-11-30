@@ -1,0 +1,8 @@
+{
+  "id": "cpu-check-tmp-folder",
+  "subject": "Create the checkout tmp folder before CPU checks",
+  "requires": ["cpu-check-runner"],
+  "tests": ["test_cpu_check_runner.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

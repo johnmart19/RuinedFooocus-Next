@@ -1,0 +1,8 @@
+{
+  "id": "image-pipeline-prompt-schedule-import",
+  "subject": "Schedule prompts through prompt_scheduling in the image pipeline",
+  "requires": ["image-pipeline", "prompt-scheduling"],
+  "tests": ["test_prompt_schedule_sigmas.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

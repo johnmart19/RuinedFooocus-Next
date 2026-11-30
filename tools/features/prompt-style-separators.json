@@ -1,0 +1,8 @@
+{
+  "id": "prompt-style-separators",
+  "subject": "Stop stacked styles from leaving empty commas in the prompt",
+  "requires": ["prompt-style-application"],
+  "tests": ["test_style_prompt_payloads.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

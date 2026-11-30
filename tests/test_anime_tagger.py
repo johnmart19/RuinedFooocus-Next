@@ -136,6 +136,52 @@ class AnimeTaggerTests(unittest.TestCase):
             interrogate.anime_look(self.image, "anime", None).startswith("1girl, solo")
         )
 
+    def test_switching_recognition_off_skips_the_tagger(self):
+        with (
+            patch(
+                "ruinedfooocus.features.prompting.image_to_prompt.resolve_vision_model",
+                return_value=None,
+            ),
+            patch.object(interrogate, "florence_look", return_value="florence tags"),
+            patch.object(interrogate, "_anime_tags") as tagger_call,
+        ):
+            self.assertEqual(
+                interrogate.auto_look(
+                    self.image, "auto", None, style="tags", anime_tagger=False
+                ),
+                "florence tags",
+            )
+            self.assertEqual(interrogate._identity(self.image, False), "")
+        tagger_call.assert_not_called()
+
+    def test_auto_prefers_the_anime_vision_model_for_anime_images(self):
+        joy = "/models/vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf"
+        with (
+            patch(
+                "ruinedfooocus.features.prompting.image_to_prompt.resolve_vision_model",
+                return_value="/models/vision/other.gguf",
+            ),
+            patch(
+                "ruinedfooocus.features.prompting.image_to_prompt.installed_vision_models",
+                return_value=[("other", "/models/vision/other.gguf"), ("joy", joy)],
+            ),
+            patch("ruinedfooocus.features.chat.llama_models.local_models", return_value={}),
+            patch.object(interrogate, "vlm_look", return_value="prose") as vlm,
+        ):
+            interrogate.auto_look(self.image, "auto", None, style="detailed")
+            self.assertEqual(vlm.call_args.kwargs["vision_model"], joy)
+            # An explicit model choice is kept.
+            interrogate.auto_look(
+                self.image, "auto", None, style="detailed", vision_model="/models/vision/other.gguf"
+            )
+            self.assertEqual(vlm.call_args.kwargs["vision_model"], "/models/vision/other.gguf")
+
+    def test_photos_are_not_treated_as_anime(self):
+        result = tagger.TagResult(general=[("1girl", 0.9), ("realistic", 0.8)])
+        self.assertFalse(tagger.looks_anime(result))
+        self.assertTrue(tagger.looks_anime(tagger.TagResult(general=[("1girl", 0.9)])))
+        self.assertFalse(tagger.looks_anime(None))
+
 
 if __name__ == "__main__":
     unittest.main()

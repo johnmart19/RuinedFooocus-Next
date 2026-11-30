@@ -1,0 +1,15 @@
+{
+  "id": "image-to-prompt-anime-vision",
+  "subject": "Add an anime character switch and an optional anime vision model",
+  "requires": [
+    "image-to-prompt-anime-tagger",
+    "image-to-prompt-large-uploads",
+    "catalogue-language-models",
+    "metadata-language-artifacts",
+    "metadata-proposed-language-profiles",
+    "model-metadata-index"
+  ],
+  "tests": ["test_anime_vision_ui.py", "test_anime_tagger.py", "test_model_registry.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

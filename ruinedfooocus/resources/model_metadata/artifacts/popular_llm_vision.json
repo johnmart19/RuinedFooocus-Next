@@ -1041,6 +1041,93 @@
           "image": "source_supported"
         }
       }
+    },
+    "existing:vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf": {
+      "id": "existing:vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+      "catalogue_key": "vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+      "state": "existing",
+      "profile_id": "curated:joycaption_beta_one",
+      "label": "JoyCaption Beta One Vision Projector",
+      "role": "vision_projector",
+      "chat_weight": false,
+      "uses_chat_runtime": true,
+      "architecture": "llava",
+      "format": "gguf",
+      "quantization": {
+        "label": "F16",
+        "source": "publisher filename",
+        "aggressive_low_bit": false
+      },
+      "download_identity": "d7d5e34576101b32d998792f8e70dfeaea22b0bf1919aa4f9b317f338f724c78",
+      "artifact": {
+        "bytes": 877771808,
+        "sha256": "94002cb5c354c7c9e538e64f37d593db9eceeca2e94573bae6cd3b2bd8bb1952",
+        "pinned_url": "https://huggingface.co/concedo/llama-joycaption-beta-one-hf-llava-mmproj-gguf/resolve/acfe6bf78ae4e411cd5c7c8f4a71ba01f26a5b97/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+        "availability": "verified_public_payload",
+        "checked_date_utc": "2026-11-30"
+      },
+      "companions": {
+        "text": [],
+        "image": []
+      },
+      "hardware": {
+        "standalone_vram_status": "not_measured",
+        "planning_profiles": []
+      }
+    },
+    "existing:vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf": {
+      "id": "existing:vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+      "catalogue_key": "vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+      "state": "existing",
+      "profile_id": "curated:joycaption_beta_one",
+      "label": "JoyCaption Beta One (anime-aware captions)",
+      "role": "language_model",
+      "chat_weight": true,
+      "uses_chat_runtime": true,
+      "architecture": "llava",
+      "format": "gguf",
+      "quantization": {
+        "label": "Q4_K",
+        "source": "publisher filename",
+        "aggressive_low_bit": false
+      },
+      "download_identity": "ccb14969a626cc29b282a8498e8b80751e8a6bca4096a68bf37e45849cbaf271",
+      "artifact": {
+        "bytes": 4920735936,
+        "sha256": "e8ae55dd07e61d541ab741d6ed63e7810192cea65d7ef8cda69b2a99fb06dc15",
+        "pinned_url": "https://huggingface.co/concedo/llama-joycaption-beta-one-hf-llava-mmproj-gguf/resolve/acfe6bf78ae4e411cd5c7c8f4a71ba01f26a5b97/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+        "availability": "verified_public_payload",
+        "checked_date_utc": "2026-11-30"
+      },
+      "companions": {
+        "text": [],
+        "image": ["existing:vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf"]
+      },
+      "hardware": {
+        "standalone_vram_status": "planning_estimate",
+        "planning_profiles": [
+          {
+            "mode": "image",
+            "context_tokens": 8192,
+            "parallel_sequences": 1,
+            "offload": "full_gpu",
+            "estimated_full_offload_vram_range_gib": "7-9",
+            "recommended_system_ram_gib": 16
+          }
+        ]
+      },
+      "runtime": {
+        "native_llama_cpp": {
+          "tested_source_build": "b12110",
+          "chat": "source_supported",
+          "image": "source_supported"
+        },
+        "xllamacpp": {
+          "bundled_build": "b12361",
+          "chat": "source_supported",
+          "image": "source_supported"
+        }
+      }
     }
   }
 }

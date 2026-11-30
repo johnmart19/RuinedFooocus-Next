@@ -228,6 +228,20 @@ def _anime_tags(image):
         return None
 
 
+def _identity_instruction(extra_instructions, identity):
+    if not identity:
+        return extra_instructions
+    hint = f"The character shown is {identity}; name them in the prompt."
+    return f"{extra_instructions or ''}\n{hint}".strip()
+
+
+def _identity(image, anime_tagger):
+    from ruinedfooocus.features.image_processing.anime_tagger import identity_hint
+
+    tags = _anime_tags(image) if anime_tagger else None
+    return identity_hint(tags) if tags is not None else ""
+
+
 def auto_look(
     image,
     prompt,
@@ -237,16 +251,26 @@ def auto_look(
     extra_instructions="",
     vision_model=None,
     detail="standard",
+    anime_tagger=True,
     **kwargs,
 ):
     """Tags come from the character-aware anime tagger. Prose comes from the best local
     Vision LLM, otherwise Florence-2, and names any character the tagger recognized."""
     from ruinedfooocus.app import state as shared
     from ruinedfooocus.features.chat.llama_models import local_models
-    from ruinedfooocus.features.image_processing.anime_tagger import format_tags, identity_hint
-    from ruinedfooocus.features.prompting.image_to_prompt import normalize_style, resolve_vision_model
+    from ruinedfooocus.features.image_processing.anime_tagger import (
+        format_tags,
+        identity_hint,
+        looks_anime,
+    )
+    from ruinedfooocus.features.prompting.image_to_prompt import (
+        installed_anime_vision,
+        installed_vision_models,
+        normalize_style,
+        resolve_vision_model,
+    )
 
-    tags = _anime_tags(image)
+    tags = _anime_tags(image) if anime_tagger else None
     if tags is not None and normalize_style(style) == "tags":
         return format_tags(tags)
     identity = identity_hint(tags) if tags is not None else ""
@@ -257,10 +281,11 @@ def auto_look(
         manager=shared.path_manager,
         auto_only=True,
     )
+    if chosen and (not vision_model or vision_model == "Auto") and looks_anime(tags):
+        # Prefer the anime-trained captioner for anime images when it is installed.
+        chosen = installed_anime_vision(installed_vision_models(local=local_models())) or chosen
     if chosen:
-        if identity:
-            hint = f"The character shown is {identity}; name them in the prompt."
-            extra_instructions = f"{extra_instructions}\n{hint}".strip()
+        extra_instructions = _identity_instruction(extra_instructions, identity)
         return vlm_look(
             image,
             prompt,
@@ -295,6 +320,7 @@ def queued_caption(
     extra_instructions="",
     vision_model=None,
     detail="standard",
+    anime_tagger=True,
 ):
     from ruinedfooocus.app.api_runtime import submit, wait_for_result
 
@@ -331,14 +357,22 @@ def queued_caption(
         fn = looks[kind]
         if kind in ("vlm", "auto", "florence", "florence-large"):
             kwargs = {"style": style}
+            # Auto decides itself how to use the tagger; the explicit prose engines
+            # only learn who is shown, when character recognition is on.
+            identity = "" if kind == "auto" else _identity(image, anime_tagger)
             if kind in ("vlm", "auto"):
                 kwargs.update(
-                    extra_instructions=extra_instructions,
+                    extra_instructions=_identity_instruction(extra_instructions, identity),
                     vision_model=vision_model,
                     detail=detail,
                     check_cancelled=job.check if hasattr(job, "check") else None,
                 )
-            return fn(image, kind, gr, **kwargs)
+            if kind == "auto":
+                kwargs["anime_tagger"] = anime_tagger
+            result = fn(image, kind, gr, **kwargs)
+            if identity and kind.startswith("florence") and result:
+                return f"{identity}, {result}"
+            return result
         result = fn(image, kind, gr)
         # Tagger output is already prompt-ready; generic cleaning would strip
         # emoticon tags such as ":p" and escaped character names.

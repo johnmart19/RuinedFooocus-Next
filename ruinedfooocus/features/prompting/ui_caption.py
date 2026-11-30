@@ -10,6 +10,7 @@ from PIL import Image, ImageOps
 from ruinedfooocus.core.paths import asset_path
 from ruinedfooocus.core.translation_manager import translate_ui
 from ruinedfooocus.features.prompting.image_to_prompt import (
+    ANIME_VISION_LABEL,
     DEFAULT_STYLE,
     ENGINE_CHOICES,
     PROMPT_STYLES,
@@ -27,6 +28,59 @@ def _vision_model_choices():
     except Exception:
         pass
     return choices
+
+
+# Engines that can use the anime tagger for names (the tagger engine always does).
+TAGGER_ENGINES = ("auto", "vlm", "florence", "florence-large")
+
+
+def _anime_vision_missing():
+    from ruinedfooocus.features.prompting.image_to_prompt import anime_vision_missing
+
+    try:
+        return anime_vision_missing()
+    except Exception:
+        return []
+
+
+def _save_anime_tagger(enabled):
+    from ruinedfooocus.app.state import settings
+
+    settings.default_settings["describe_anime_tagger"] = bool(enabled)
+    try:
+        settings.save_settings()
+    except OSError:
+        pass  # The current describe request still uses the checkbox value.
+
+
+def download_anime_vision(progress=gr.Progress()):
+    """Download the optional anime vision model through the app's verified downloader."""
+    from ruinedfooocus.app.state import path_manager
+    from ruinedfooocus.features.prompting.image_to_prompt import anime_vision_missing
+
+    try:
+        missing = anime_vision_missing(path_manager)
+        for key in missing:
+            filename = key.rsplit("/", 1)[-1]
+
+            def report(received, total, speed, filename=filename):
+                amount = f"{received / 2**30:.2f} / {total / 2**30:.2f} GB" if total else ""
+                progress(received / total if total else None, desc=f"{filename} {amount}")
+
+            progress(None, desc="Preparing " + filename)
+            path_manager.prepare_file(key, progress=report).result()
+    except Exception as error:
+        return (
+            translate_ui("Download failed: ") + str(error),
+            gr.update(visible=True),
+            gr.update(),
+        )
+    choices = _vision_model_choices()
+    return (
+        translate_ui("Anime vision model installed. Auto now uses it for prose styles."),
+        gr.update(visible=False),
+        gr.update(choices=choices, visible=len(choices) > 1),
+    )
 
 
 def _char_count_markdown(text):
@@ -76,6 +130,7 @@ def describe_image(
     extra_instructions="",
     vision_model=None,
     detail="standard",
+    anime_tagger=True,
 ):
     from ruinedfooocus.app.state import settings
     from ruinedfooocus.features.gallery.actions import source_path, source_record
@@ -128,6 +183,8 @@ def describe_image(
         extra_kwargs["vision_model"] = vision_model
     if detail and detail != "standard":
         extra_kwargs["detail"] = detail
+    if anime_tagger is False:
+        extra_kwargs["anime_tagger"] = False
     description = queued_caption(pixels, kind, gr, **extra_kwargs)
     if record is not None:
         source_path(record)
@@ -222,6 +279,36 @@ def add_describe_controls(
                 visible=default_engine in ("auto", "vlm") and len(vision_choices) > 1,
                 elem_id=f"{id_prefix}-vision-model",
             )
+        anime_toggle = gr.Checkbox(
+            label=translate_ui("Recognize anime characters"),
+            info=translate_ui(
+                "Names the character and series with the PixAI anime tagger "
+                "(1.3 GB, downloaded on first use). With the Tags style, Auto returns its "
+                "Danbooru tags."
+            ),
+            value=bool(settings.default_settings.get("describe_anime_tagger", True)),
+            visible=default_engine in TAGGER_ENGINES,
+            elem_id=f"{id_prefix}-anime-tagger",
+        )
+        anime_vision_missing = bool(_anime_vision_missing())
+        with gr.Row(
+            visible=anime_vision_missing and default_engine in ("auto", "vlm"),
+            elem_classes=["rf-actions", "rf-actions-compact"],
+        ) as anime_vision_row:
+            anime_vision_btn = gr.Button(
+                translate_ui("Get anime vision model") + f": {ANIME_VISION_LABEL}",
+                size="sm",
+                elem_id=f"{id_prefix}-anime-vision-download",
+            )
+        anime_vision_status = gr.Markdown(
+            translate_ui(
+                "Optional. Writes much better prose (Detailed, Concise, Cinematic, FLUX) "
+                "for anime images. Auto uses it once installed."
+            )
+            if anime_vision_missing
+            else "",
+            elem_id=f"{id_prefix}-anime-vision-status",
+        )
         with gr.Accordion(translate_ui("Prompt options"), open=False):
             extra_box = gr.Textbox(
                 label=translate_ui("Extra instructions (optional)"),
@@ -301,6 +388,7 @@ def add_describe_controls(
             extra_box,
             vision_picker,
             detail_picker,
+            anime_toggle,
         ]
 
     def describe_current(current, image, *context):
@@ -314,6 +402,12 @@ def add_describe_controls(
         extra = next(values) if allow_upload else ""
         vision_model = next(values) if allow_upload else None
         detail = next(values) if allow_upload else "standard"
+        if allow_upload:
+            anime = next(values)
+        else:
+            from ruinedfooocus.app.state import settings
+
+            anime = settings.default_settings.get("describe_anime_tagger", True)
         if direct_upload is not None:
             image, native = direct_upload, None
         elif selected == "input":
@@ -327,6 +421,7 @@ def add_describe_controls(
             extra_instructions=extra,
             vision_model=vision_model,
             detail=detail,
+            anime_tagger=bool(anime),
         )
         if allow_upload:
             extra_outputs = [
@@ -422,17 +517,36 @@ def add_describe_controls(
 
         def _sync_vision_picker(engine):
             choices = _vision_model_choices()
-            return gr.update(
-                visible=engine in ("auto", "vlm") and len(choices) > 1,
-                choices=choices,
+            missing = bool(_anime_vision_missing())
+            return (
+                gr.update(visible=engine in ("auto", "vlm") and len(choices) > 1, choices=choices),
+                gr.update(visible=engine in TAGGER_ENGINES),
+                gr.update(visible=missing and engine in ("auto", "vlm")),
             )
 
         engine_picker.change(
             _sync_vision_picker,
             inputs=[engine_picker],
-            outputs=[vision_picker],
+            outputs=[vision_picker, anime_toggle, anime_vision_row],
             queue=False,
             show_progress="hidden",
+            api_visibility="private",
+        )
+        anime_toggle.change(
+            _save_anime_tagger,
+            inputs=[anime_toggle],
+            outputs=[],
+            queue=False,
+            show_progress="hidden",
+            api_visibility="private",
+        )
+        anime_vision_btn.click(
+            download_anime_vision,
+            inputs=[],
+            outputs=[anime_vision_status, anime_vision_row, vision_picker],
+            concurrency_id="anime_vision_download",
+            concurrency_limit=1,
+            show_progress_on=anime_vision_btn,
             api_visibility="private",
         )
         result_change_outputs = [result_meta, append_btn]

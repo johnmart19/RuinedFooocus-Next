@@ -2692,6 +2692,17 @@
     "comfyui_template:qwen_image_lightning_8steps_v1_0_safetensors": {
       "path": "families/comfyui_templates_synced.json",
       "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
+    },
+    "curated:joycaption_beta_one": {
+      "path": "families/popular_llm_vision.json",
+      "keys": [
+        "display_name",
+        "architecture",
+        "context_native_tokens",
+        "license",
+        "sources",
+        "hardware_notes"
+      ]
     }
   },
   "artifacts": {
@@ -5550,6 +5561,20 @@
       "state": "existing",
       "role": "acceleration_lora",
       "profile_id": "comfyui_template:qwen_image_lightning_8steps_v1_0_safetensors"
+    },
+    "existing:vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf": {
+      "path": "artifacts/popular_llm_vision.json",
+      "catalogue_key": "vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+      "state": "existing",
+      "role": "vision_projector",
+      "profile_id": "curated:joycaption_beta_one"
+    },
+    "existing:vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf": {
+      "path": "artifacts/popular_llm_vision.json",
+      "catalogue_key": "vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+      "state": "existing",
+      "role": "language_model",
+      "profile_id": "curated:joycaption_beta_one"
     }
   },
   "qualification": {
@@ -6253,7 +6278,10 @@
       "sha256": "7e538fd26dfc7c511fa830d6455c4a568043a99c19c9ec59b500b1a4b5e8bcf5"
     },
     "families/popular_llm_vision.json": {
-      "sha256": "03145584d305f1e55a937d414a016571979a4458101c7bd68e08731184f6067d"
+      "sha256": "b8e7807ec33b279cc7d8109e65febd159bc289f7a9aec18b2dd71a144b90ee4b"
+    },
+    "families/comfyui_templates_synced.json": {
+      "sha256": "9b906482f1e4b12a70b0f878b9307a050e0a64385e1173363d73c4f13895a13a"
     },
     "artifacts/mediapipe_face.json": {
       "sha256": "10c9fd95f74e0ad389d0fd5b1e78d0c9669bec2d854d76ec59504673d333238d"
@@ -6328,7 +6356,10 @@
       "sha256": "b16e466695f05deb488449465b9b64fc16abe78b5a8f6698ac8c1e05aa986a11"
     },
     "artifacts/popular_llm_vision.json": {
-      "sha256": "d4ed5125363ac0d34a626d894e5ec6cff09147c6a4cf92d92c69f31716fb96f2"
+      "sha256": "533918a5c256cf97142027d802f5b0b16f5624e154db19549cfd573d49ff33d8"
+    },
+    "artifacts/comfyui_templates_synced.json": {
+      "sha256": "d6c54893e28e02e20a5a1b85cd220eb6259f25a95b425ac7d3b8d80609600e64"
     },
     "qualification/language_qwen3_1_7b.json": {
       "sha256": "4b1a8a677a78f1f7ffce10ddd2d6ddd202903d65a53e3b2fe9d63045d63f2f5f"
@@ -6422,14 +6453,6 @@
     },
     "qualification/auxiliary_dat_4x_pth.json": {
       "sha256": "e2b441dc2b00bedd1634f8f2cb33e86a75226b8efb8be9b462a3aebfe6f8f0e0"
-    },
-    "artifacts/comfyui_templates_synced.json": {
-      "kind": "artifacts",
-      "sha256": "d6c54893e28e02e20a5a1b85cd220eb6259f25a95b425ac7d3b8d80609600e64"
-    },
-    "families/comfyui_templates_synced.json": {
-      "kind": "profiles",
-      "sha256": "9b906482f1e4b12a70b0f878b9307a050e0a64385e1173363d73c4f13895a13a"
     }
   },
   "benchmark_order": [
@@ -6590,7 +6613,7 @@
       ]
     }
   ],
-  "source_document_sha256": "8baafe37bbbe119259fd035a305b46b8cfd37d274292a9a6368997d4e4dfd09c",
+  "source_document_sha256": "4eeb09daff948242688774cea93c3607dc0591b1e58860140a2d523513d37ec8",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -7367,5 +7390,5 @@
       "download_identities_sha256": "c2d454cd743cf7f338506a70d4d4230fdcde0b3324ebd73c4c571730d5f77455"
     }
   },
-  "download_identities_sha256": "cd95b873b0f0c7f6a04003a934b2bce3a76285b4f362131fc534daf01a0e5d39"
+  "download_identities_sha256": "b1b77431ac4935b585e8fd572102046d17556bd72a727cd0a021b53d75ea2755"
 }

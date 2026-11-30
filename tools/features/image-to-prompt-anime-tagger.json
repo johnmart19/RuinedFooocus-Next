@@ -1,0 +1,8 @@
+{
+  "id": "image-to-prompt-anime-tagger",
+  "subject": "Recognize anime characters in image to prompt",
+  "requires": ["image-captioning", "prompt-image-to-prompt", "prompt-ui-image-to-prompt"],
+  "tests": ["test_anime_tagger.py", "test_image_to_prompt.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}
