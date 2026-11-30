@@ -274,7 +274,11 @@ def cpu_test_code(patterns):
 import sys
 import unittest
 from collections import Counter
-os.environ.update(CUDA_VISIBLE_DEVICES='-1', HIP_VISIBLE_DEVICES='-1', ROCR_VISIBLE_DEVICES='-1')
+# Child processes inherit these. ROCm on WSL aborts the whole process on '-1'
+# ("Sequence '-1' ... not recognized"), while an empty list hides every device.
+# Windows deletes a variable set to '', so it keeps '-1'.
+hidden = '-1' if os.name == 'nt' else ''
+os.environ.update(CUDA_VISIBLE_DEVICES=hidden, HIP_VISIBLE_DEVICES=hidden, ROCR_VISIBLE_DEVICES=hidden)
 sys.argv = [sys.argv[0], '--cpu']
 import torch
 if torch.cuda.is_initialized():

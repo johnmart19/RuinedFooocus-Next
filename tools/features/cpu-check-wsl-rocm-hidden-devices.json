@@ -1,0 +1,8 @@
+{
+  "id": "cpu-check-wsl-rocm-hidden-devices",
+  "subject": "Hide GPUs from CPU checks in a way ROCm on WSL accepts",
+  "requires": ["feature-replay-validator", "qwen-layered", "comfy-backend-initialization"],
+  "tests": ["test_layered_native_imports.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

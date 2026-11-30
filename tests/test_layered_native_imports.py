@@ -12,6 +12,9 @@ sys.argv = ["test", "--cpu"]
 sys.path[:0] = [{comfy!r}, {root!r}]
 import comfy.cli_args
 comfy.cli_args.args.cpu = True
+# As the app does before torch starts ROCm: an older system librocdxg on WSL crashes it.
+from ruinedfooocus.backends.comfy.comfy_compat import _preload_wsl_rocm_dxg
+_preload_wsl_rocm_dxg()
 import torch
 from types import SimpleNamespace
 from ruinedfooocus.features.generation import layered
