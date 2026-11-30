@@ -1222,7 +1222,11 @@ def capture_image_assets(
         result, item = capture_assets(result, manager, kind)
         result[KEY] = captured((item,))
         return worker_data(result)
-    if kind == "rembg" and result.get("rembg_native_model"):
+    from ruinedfooocus.features.generation import transparent_output
+
+    # A generation that asks for a transparent background is cut out afterwards.
+    cuts_out = kind not in ("rembg", "upscale") and transparent_output.requested(result)
+    if (kind == "rembg" or cuts_out) and result.get("rembg_native_model"):
         from ruinedfooocus.features.image_processing.native_background import validate_model
 
         item = _artifact(

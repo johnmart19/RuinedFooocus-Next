@@ -1,0 +1,16 @@
+{
+  "id": "transparent-background-output",
+  "subject": "Cut out the background when the prompt asks for a transparent one",
+  "requires": [
+    "birefnet-background-removal",
+    "clear-preset-and-upscale-messages",
+    "generation-worker",
+    "image-preparation",
+    "rembg-pipeline",
+    "download-sync-standalone-tools",
+    "editor-stop-while-preparing"
+  ],
+  "tests": ["test_transparent_output.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

@@ -870,13 +870,28 @@ def _process(gen_data):
                         pipeline.load_loras(used_loras, captured_loras=captured_loras)
                     else:
                         pipeline.load_loras(used_loras)
-                gen_data["positive_prompt"] = p_txt
+                from ruinedfooocus.features.generation import transparent_output
+
+                cuts_out = sampling and transparent_output.requested(gen_data)
+                gen_data["positive_prompt"] = (
+                    transparent_output.model_prompt(p_txt) if cuts_out else p_txt
+                )
                 gen_data["negative_prompt"] = n_txt
 
                 imgs = pipeline.process(
                     gen_data=gen_data,
                     callback=callback,
                 )
+                if cuts_out and isinstance(imgs, (list, tuple)):
+                    # The model drew a plain backdrop; cut it out for real alpha.
+                    imgs = transparent_output.cut_out(
+                        pipeline,
+                        list(imgs),
+                        gen_data,
+                        gen_data.get("_image_capture_paths") or shared.path_manager,
+                        lambda: check_interrupt(gen_data),
+                        lambda text: add_result(gen_data["task_id"], "preview", (-1, text, None)),
+                    )
             except model_management.InterruptProcessingException:
                 shared.state["interrupted"] = True
                 stop_batch = True
