@@ -384,6 +384,9 @@ def launch_app(args):
     from ruinedfooocus.integrations.media_paths import owner_media_paths
 
     validate_web_access(args)
+    from ruinedfooocus.ui import gradio_image_cache
+
+    gradio_image_cache.install()
     inbrowser = not args.nobrowser
     favicon_path = "logo.ico"
 

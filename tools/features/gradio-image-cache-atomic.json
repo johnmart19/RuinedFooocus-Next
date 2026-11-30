@@ -1,0 +1,8 @@
+{
+  "id": "gradio-image-cache-atomic",
+  "subject": "Publish cached result images whole so the Editor never reads half of one",
+  "requires": ["app-composition"],
+  "tests": ["test_gradio_image_cache.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}
