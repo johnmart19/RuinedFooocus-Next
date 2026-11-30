@@ -1,7 +1,6 @@
 """Pinned MiniMax still graph on bounded CPU tensors and inert native headers."""
 
 import ast
-from contextlib import contextmanager
 from concurrent.futures import CancelledError
 import json
 import itertools
@@ -27,7 +26,6 @@ from ruinedfooocus.features.generation.image_preparation import (
     KEY as ASSETS_KEY,
     ImageArtifact,
     ImageAssets,
-    capture_image_assets,
 )
 from ruinedfooocus.features.generation.size_plan import KEY as SIZE_KEY, SizePlan
 from ruinedfooocus.features.models.component_candidates import classify_shapes, compatibility
@@ -507,6 +505,7 @@ class MiniMaxImageTests(unittest.TestCase):
                     zip(
                         operation.__code__.co_freevars,
                         (cell.cell_contents for cell in operation.__closure__),
+                        strict=False,
                     )
                 )
                 data = closure["data"]

@@ -74,7 +74,7 @@ def create_ui(base_model, model_refresh=None):
             ),
             *[
                 gr.update(visible=key in parameters, value=value if key in parameters else None)
-                for key, value in zip(("alpha", "beta", "mu", "std"), values)
+                for key, value in zip(("alpha", "beta", "mu", "std"), values, strict=False)
             ],
             name,
         ]

@@ -265,7 +265,7 @@ class ImageComponentTests(unittest.TestCase):
             )
         )
         architectures = set()
-        for name, values in zip(table.keys, table.values):
+        for name, values in zip(table.keys, table.values, strict=False):
             architectures.add(ast.literal_eval(name))
             keys = {ast.literal_eval(key) for key in values.keys}
             self.assertFalse(

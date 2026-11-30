@@ -109,7 +109,9 @@ def installation_lock(target, *, timeout=120):
                     break
                 except OSError:
                     if time.monotonic() >= deadline:
-                        raise RuntimeError("Another installer owns this runtime; retry later.")
+                        raise RuntimeError(
+                            "Another installer owns this runtime; retry later."
+                        ) from None
                     time.sleep(0.1)
             try:
                 yield

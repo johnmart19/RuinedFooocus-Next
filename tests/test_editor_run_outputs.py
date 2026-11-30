@@ -62,7 +62,7 @@ class EditorRunOutputTests(unittest.TestCase):
                     before = ui.value(session, ui.workspace.context).copy()
                     ui.worker_mode = mode
 
-                    async def journey():
+                    async def journey(control=control, event=event, session=session):
                         with patch(
                             "ruinedfooocus.features.image_editing.ui_guidance.family_for_checkpoint",
                             return_value="SDXL",

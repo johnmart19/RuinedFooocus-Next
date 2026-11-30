@@ -1,6 +1,5 @@
-from ruinedfooocus.core.paths import asset_path, resource_path
-
 """Depth preparation, cache and UI contracts; no accelerator execution."""
+
 import ast
 import json
 import os

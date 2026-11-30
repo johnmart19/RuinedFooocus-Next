@@ -10,7 +10,7 @@ import sys
 import tempfile
 from types import SimpleNamespace as NS
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import gradio as gr
 from fastapi import FastAPI

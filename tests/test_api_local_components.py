@@ -81,7 +81,11 @@ def capture(fixture, family, *, values=None, options=None):
             dict(family=family, name=str(fixture.checkpoint)),
         )
     cells = dict(
-        zip(operation.__code__.co_freevars, (cell.cell_contents for cell in operation.__closure__))
+        zip(
+            operation.__code__.co_freevars,
+            (cell.cell_contents for cell in operation.__closure__),
+            strict=False,
+        )
     )
     return cells["data"]
 
@@ -152,7 +156,7 @@ class ApiLocalEncoderTests(unittest.TestCase):
         for late in (False, True):
             encoder.unlink(missing_ok=True)
 
-            def before_assets(data, *args, **kwargs):
+            def before_assets(data, *args, late=late, **kwargs):
                 row = next(
                     row for row in data[plans.KEY].required_components if row.category == "clip"
                 )

@@ -1,6 +1,5 @@
 """Prompt data contracts without models, generation, or user-file writes."""
 
-import csv
 import json
 import os
 from pathlib import Path

@@ -104,7 +104,9 @@ class QwenImage21ReferencesTests(unittest.TestCase):
         first_refs = first[0][0][1]["reference_latents"]
         switch_refs = switched[0][0][1]["reference_latents"]
         self.assertEqual(len(first_refs), 16)
-        self.assertTrue(all(before is after for before, after in zip(first_refs, switch_refs)))
+        self.assertTrue(
+            all(before is after for before, after in zip(first_refs, switch_refs, strict=False))
+        )
         self.assertIsNot(first_refs[0], next_job[0][0][1]["reference_latents"][0])
         self.assertEqual(first[2]["samples"].shape, (1, 64, 2, 4))
 

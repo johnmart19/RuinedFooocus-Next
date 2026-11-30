@@ -124,7 +124,7 @@ class EditorGalleryMeasurements(unittest.TestCase):
             for sample in range(3):
                 preparation = []
 
-                def measured(record):
+                def measured(record, *, preparation=preparation):
                     start = perf_counter()
                     result = editing_workflow.working_source(record)
                     preparation.append((perf_counter() - start) * 1000)

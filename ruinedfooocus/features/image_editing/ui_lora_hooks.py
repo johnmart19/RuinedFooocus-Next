@@ -33,7 +33,7 @@ def local_choices(manager, mode, current, locale=None, source_type="lora"):
             labels.append(model_label(name, meta))
         counts = Counter(labels)
         seen = Counter()
-        for name, label in zip(names, labels):
+        for name, label in zip(names, labels, strict=False):
             seen[label] += 1
             display = f"{label} · {seen[label]}" if counts[label] > 1 else label
             values.append((display, name))

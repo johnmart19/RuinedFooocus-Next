@@ -171,7 +171,7 @@ class MainImageUploadTests(unittest.TestCase):
                             event["id"], [{"path": cached}, draft, destination], state=state
                         )
                     )
-                    projected = dict(zip(event["outputs"], result["data"]))
+                    projected = dict(zip(event["outputs"], result["data"], strict=False))
                     prompt = projected[controls["prompt"]._id]
                     if expected is kept:
                         self.assertNotIn("value", prompt)

@@ -60,4 +60,4 @@ if __name__ == "__main__":
         _worker(*sys.argv[1:])
     except Exception as error:
         print(str(error), file=sys.stderr, flush=True)
-        raise SystemExit(1)
+        raise SystemExit(1) from None

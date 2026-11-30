@@ -137,7 +137,7 @@ class ControlNetSwitchTests(unittest.TestCase):
         scope, copies, base, positive, negative, intervals = self.run_route()
         selected = scope["positive_cond"]
         self.assertEqual(len(selected), 2)
-        for row, index in zip(selected, range(2)):
+        for row, index in zip(selected, range(2), strict=False):
             metadata = row[1]
             self.assertEqual(
                 (metadata["start_percent"], metadata["end_percent"]),

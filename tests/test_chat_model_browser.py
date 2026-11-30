@@ -184,7 +184,8 @@ class ChatModelBrowserTests(unittest.TestCase):
         self.assertEqual(session.revision, revision)
         self.assertEqual(session.active, "loaded-active.gguf")
         outputs = {
-            component: data for component, data in zip(scope["model_outputs"], result["data"])
+            component: data
+            for component, data in zip(scope["model_outputs"], result["data"], strict=False)
         }
         picker = outputs[scope["local_picker"]]["value"]
         self.assertEqual(picker["choices"], [["LFM3", "LFM3"]])
@@ -199,7 +200,7 @@ class ChatModelBrowserTests(unittest.TestCase):
             app.process_api(0, ["Local models", None, None, "", None], state=state)
         )
         self.assertEqual(settled["changed_state_ids"], [])
-        restored = dict(zip(scope["model_outputs"], settled["data"]))
+        restored = dict(zip(scope["model_outputs"], settled["data"], strict=False))
         self.assertEqual(restored[scope["local_picker"]]["value"]["selected"], "GPT OSS")
         self.assertIn(["GPT OSS", "GPT OSS"], restored[scope["local_picker"]]["value"]["choices"])
         self.assertEqual(state[scope["llama_selected_quant"]._id], "gpt-oss-20b-MXFP4.gguf")

@@ -42,7 +42,7 @@ def format_settings(values=None):
         raise ValueError(f"Choose a supported {kind.upper()} bit depth and input color space.")
     if type(crf) is not int or not 1 <= crf <= 63:
         raise ValueError("AVIF quality must be a whole CRF value from 1 through 63.")
-    return dict(zip(FORMAT_FIELDS, (kind, depth, space, crf)))
+    return dict(zip(FORMAT_FIELDS, (kind, depth, space, crf), strict=False))
 
 
 def advanced_output(values):

@@ -305,7 +305,7 @@ class LocalDiffusersTests(unittest.TestCase):
                     models=fixture_models(index),
                     path_manager=SimpleNamespace(DOWNLOADABLE_FILES={}),
                 ),
-                pipelines=SimpleNamespace(update=lambda data: pipeline),
+                pipelines=SimpleNamespace(update=lambda data, *, pipeline=pipeline: pipeline),
             )
             exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), scope)
             with patch.object(profiles, "snapshot_request", return_value=request):

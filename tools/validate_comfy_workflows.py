@@ -315,7 +315,6 @@ def run(spec):
             report["runs"][side] = {"error": traceback.format_exc()}
         finally:
             # Do not retain failed adapter results through the next run/exit.
-            result = None
             try:
                 cleanup_runtime(memory, torch, gc)
             except Exception:

@@ -423,7 +423,7 @@ def download_missing(
             if progress:
                 progress(0, desc="Downloading " + row["filename"])
 
-            def update(received, total, speed):
+            def update(received, total, speed, row=row):
                 if progress:
                     progress(
                         received / total if total else 0, desc="Downloading " + row["filename"]

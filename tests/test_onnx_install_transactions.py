@@ -129,7 +129,15 @@ class TransactionTests(unittest.TestCase):
                         sha256=hashlib.sha256(name.encode()).hexdigest(),
                     )
 
-                def run(command, **kwargs):
+                def run(
+                    command,
+                    *,
+                    installs=installs,
+                    entered=entered,
+                    release=release,
+                    records=records,
+                    **kwargs,
+                ):
                     if command[0] == "pip":
                         installs.append(command)
                         if len(installs) == 1:
@@ -151,7 +159,7 @@ class TransactionTests(unittest.TestCase):
                 ):
                     self.exercise(
                         winml,
-                        lambda index: winml.install_provider(names[index], "GPU"),
+                        lambda index, *, names=names: winml.install_provider(names[index], "GPU"),
                         entered,
                         release,
                     )

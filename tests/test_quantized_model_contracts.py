@@ -198,7 +198,9 @@ class QuantizedModelContractTests(unittest.TestCase):
                 self.assertEqual(store.cached_resolution(str(model)), (None, None))
             for size in ((True, 1024), (255, 1024), (1024, 4098), (1023, 1024), ("1024", 1024)):
                 self.assertIsNone(
-                    published_resolution({"generationConfig": dict(zip(("width", "height"), size))})
+                    published_resolution(
+                        {"generationConfig": dict(zip(("width", "height"), size, strict=False))}
+                    )
                 )
 
     def test_unindexed_native_hidream_imports_cannot_bypass_variant_guard(self):

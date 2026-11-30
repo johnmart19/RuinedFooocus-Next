@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import gradio as gr
 from PIL import Image
@@ -83,9 +83,7 @@ class PromptCaptionTests(unittest.TestCase):
     def test_uploads_over_the_pixel_limit_are_scaled_instead_of_refused(self):
         self.caption.return_value = "large photo description"
         large = Image.new("RGB", (40, 10), (90, 30, 10))
-        with patch(
-            "ruinedfooocus.features.image_processing.native_image_formats.MAX_PIXELS", 100
-        ):
+        with patch("ruinedfooocus.features.image_processing.native_image_formats.MAX_PIXELS", 100):
             description, _, _ = describe_image("draft", large)
         self.assertEqual(description, "large photo description")
         pixels = self.caption.call_args.args[0]

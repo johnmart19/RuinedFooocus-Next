@@ -102,7 +102,7 @@ def export_selection(record, kind, depth, color, crf, cache):
         metadata = json.loads(metadata) if isinstance(metadata, str) else metadata
         metadata = metadata if isinstance(metadata, dict) else {}
         metadata["output_source_dtype"] = str(imported.pixels.dtype)
-        options = dict(zip(FORMAT_FIELDS, (kind, depth, color, int(crf))))
+        options = dict(zip(FORMAT_FIELDS, (kind, depth, color, int(crf)), strict=False))
         destination = Path(cache) / "native-image-exports" / f"export-{uuid.uuid4().hex}.{kind}"
         pixels = convert_color(imported.pixels, imported.color_space, color)
         return str(write_image(destination, pixels, options, metadata))

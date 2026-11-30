@@ -133,14 +133,13 @@ class AcquisitionTests(unittest.TestCase):
         (old / "rf-runtime.json").write_text(json.dumps(installer._runtime_manifest(old, "old")))
         for phase in ("downloading_runtime", "staging_runtime"):
             self.prepare()
-            cancelled = False
+            cancelled = []
 
-            def progress(event):
-                nonlocal cancelled
+            def progress(event, *, phase=phase, cancelled=cancelled):
                 if event["phase"] == phase:
-                    cancelled = True
+                    cancelled.append(True)
 
-            def check():
+            def check(*, cancelled=cancelled):
                 if cancelled:
                     raise CancelledError()
 

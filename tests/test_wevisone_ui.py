@@ -1,7 +1,6 @@
 """Installed Gradio controls and actual Library/model activation callers."""
 
 import asyncio
-from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
 import unittest

@@ -255,7 +255,12 @@ class YamlCallerTests(unittest.TestCase):
             ("SD15", False, False),
         ):
             config = type(
-                name, (), {"sampling_settings": {}, "inpaint_model": lambda self: inpaint}
+                name,
+                (),
+                {
+                    "sampling_settings": {},
+                    "inpaint_model": lambda self, *, inpaint=inpaint: inpaint,
+                },
             )()
             model = Patcher(config, object() if flow else sampling.ModelSamplingDiscrete(config))
             with (

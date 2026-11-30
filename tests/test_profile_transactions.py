@@ -120,7 +120,7 @@ class ProfileTransactionTests(unittest.TestCase):
             (folder / name).write_bytes(content)
         for failing in ("settings.json", "paths.json"):
 
-            def write(path, data):
+            def write(path, data, *, failing=failing):
                 if Path(path).name == failing:
                     raise OSError("private injected failure")
                 return save_json(path, data)
@@ -306,7 +306,7 @@ class ProfileTransactionTests(unittest.TestCase):
 
     def test_connection_preferences_validate_without_devices_and_cli_wins(self):
         values = {"startup_api": True, "startup_mcp": True, "startup_listen": "127.0.0.1"}
-        manager = SettingsManager(defaults=values)
+        SettingsManager(defaults=values)
         for argv, expected in (([], "127.0.0.1"), (["--listen=::1"], "::1")):
             with (
                 patch.object(sys, "argv", ["arguments.py", *argv]),
@@ -326,7 +326,7 @@ class ProfileTransactionTests(unittest.TestCase):
     def test_saved_connections_retain_lan_auth_api_key_and_guest_guards(self):
         from ruinedfooocus.integrations.web_access import validate_web_access
 
-        manager = SettingsManager(
+        SettingsManager(
             defaults={"startup_api": True, "startup_mcp": True, "startup_listen": "0.0.0.0"}
         )
         with patch.object(sys, "argv", ["arguments.py"]):

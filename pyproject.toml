@@ -6,7 +6,13 @@ force-exclude = true
 extend-exclude = ["ruinedfooocus/backends/vendor/**"]
 
 [tool.ruff.lint]
-select = ["E9", "F63", "F7", "F82"]
+# Pyflakes and bugbear: unused or undefined names, closures over loop variables,
+# unchecked zip lengths, mutable defaults and similar mistakes.
+select = ["E9", "F", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Gradio and FastAPI read these defaults from the signature; that is their API.
+extend-immutable-calls = ["gradio.Progress", "fastapi.Depends"]
 
 [tool.ruff.format]
 line-ending = "lf"

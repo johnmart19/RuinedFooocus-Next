@@ -110,7 +110,7 @@ class AdjustmentIntegrationTests(unittest.TestCase):
             )
         callback = demo.fns[event].fn
         updates = callback("Adjust image", "Image-mask", "resize", "composite", "blend")
-        for component, update in zip(demo.fns[event].outputs, updates):
+        for component, update in zip(demo.fns[event].outputs, updates, strict=False):
             if component in [controls[name] for name in utilities.ADJUSTMENT_IMAGES]:
                 self.assertNotIn("value", update)
         choose = next(
@@ -894,7 +894,7 @@ class AdjustmentIntegrationTests(unittest.TestCase):
                 "stage_editor_result",
                 dict(
                     json=json,
-                    current_job=lambda: item,
+                    current_job=lambda *, item=item: item,
                     check_interrupt=Mock(),
                     validate_editor_data=Mock(),
                     _source_has_opaque_alpha=Mock(

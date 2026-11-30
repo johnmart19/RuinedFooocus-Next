@@ -169,7 +169,7 @@ class EditorButtonGuardTests(unittest.TestCase):
             # Power-ups action with no tool chosen also returns a clean inline notice.
             values_generate = [
                 "generate" if name == "_editor_action" else val
-                for name, val in zip(self.controls, values)
+                for name, val in zip(self.controls, values, strict=False)
             ]
             notice_generate = event.fn(*values_generate, request=self.request)
             self.assertIsInstance(notice_generate, str)

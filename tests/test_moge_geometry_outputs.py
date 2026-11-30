@@ -221,7 +221,9 @@ class MoGeGeometryOutputTests(unittest.TestCase):
             torch.zeros(1, 20, 39, 3),
         ):
             with self.subTest(shape=normal.shape):
-                self.model.infer.side_effect = lambda *args, **kwargs: {"normal": normal}
+                self.model.infer.side_effect = lambda *args, normal=normal, **kwargs: {
+                    "normal": normal
+                }
                 data = self.capture(moge_output="normal")
                 with self.assertRaisesRegex(ValueError, "invalid image dimensions or values"):
                     utilities.process(NS(), data, self.fixture.manager, Mock())

@@ -988,7 +988,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 "system": system,
                 "embed": embed,
                 "history": chat_history,
-                "image_settings": dict(zip(image_controls, image_values)),
+                "image_settings": dict(zip(image_controls, image_values, strict=False)),
             }
             if permissions is not None:
                 gen_data.update(

@@ -19,8 +19,6 @@ from ruinedfooocus.features.models.image_components import native_edit_supported
 
 # The shared native fixtures restore sys.modules snapshots. Load these real caller
 # dataclass owners before those snapshots so their identities survive API capture.
-from ruinedfooocus.features.models import lora_sources as _lora_sources
-from ruinedfooocus.features.generation import image_output_batches as _image_output_batches
 
 from test_ordered_native_references import process_nodes, runtime, vae_fixture
 from test_qwen_image21_conditioning import native_class, native_function
@@ -113,7 +111,7 @@ class BooguNativeEditTests(unittest.TestCase):
         self.assertNotIn("images", calls[1].kwargs)
         self.assertEqual(vae.encode.call_count, 2)
         for first, second in zip(
-            positive[0][1]["reference_latents"], negative[0][1]["reference_latents"]
+            positive[0][1]["reference_latents"], negative[0][1]["reference_latents"], strict=False
         ):
             self.assertIs(first, second)
         self.assertAlmostEqual(float(positive[0][1]["reference_latents"][0].mean()), 0.2, places=5)

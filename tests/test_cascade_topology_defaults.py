@@ -216,6 +216,7 @@ class CascadeTopologyDefaultsTests(unittest.TestCase):
             zip(
                 operation.__code__.co_freevars,
                 (cell.cell_contents for cell in operation.__closure__),
+                strict=False,
             )
         )
         api = cells["data"]

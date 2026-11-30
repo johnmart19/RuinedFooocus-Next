@@ -190,7 +190,7 @@ class NativeImageConditioningTests(unittest.TestCase):
         torch.testing.assert_close(latent["samples"], pixels.movedim(-1, 1))
         self.assertTrue((inputs[0][mask.round().bool()] == 0.5).all())
         torch.testing.assert_close(inputs[0][~mask.round().bool()], pixels[~mask.round().bool()])
-        for original, conditioned in zip(positive + negative, pos + neg):
+        for original, conditioned in zip(positive + negative, pos + neg, strict=False):
             for key, value in original[1].items():
                 self.assertEqual(conditioned[1][key], value)
             self.assertNotIn("concat_latent_image", original[1])

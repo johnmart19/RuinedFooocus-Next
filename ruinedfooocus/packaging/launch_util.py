@@ -95,7 +95,7 @@ def is_installed(package):
     version_required = (m.group(2) or "").strip()
 
     try:
-        spec = importlib.util.find_spec(package)
+        importlib.util.find_spec(package)
     except ModuleNotFoundError:
         return False
 

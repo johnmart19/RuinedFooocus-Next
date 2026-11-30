@@ -194,7 +194,7 @@ class TurnPermissionsTests(unittest.TestCase):
         for choices in ({}, {"update_create_prompt": True}, {"enable_image_generation": True}):
             observed = []
 
-            def capture(data, *_args):
+            def capture(data, *_args, observed=observed):
                 observed.append(data)
                 return data
 

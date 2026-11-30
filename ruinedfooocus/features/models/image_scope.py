@@ -79,10 +79,10 @@ def unsupported_tensor_family(tensors):
     """Positive retired signatures only; shared image architectures stay distinct."""
     for prefix in ("", "model.diffusion_model.", "diffusion_model."):
 
-        def has(key):
+        def has(key, prefix=prefix):
             return prefix + key in tensors
 
-        def shape(key):
+        def shape(key, prefix=prefix):
             return tensors.get(prefix + key, {}).get("shape", [])
 
         if has("head.modulation") and has("patch_embedding.weight"):

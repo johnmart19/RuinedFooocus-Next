@@ -46,7 +46,7 @@ class HistogramResult:
             "quantization": "clip(value * 255, 0, 255), then truncate to uint8",
             "rgb_composite": "integer floor of the per-bin R/G/B count average",
             "luminance_weights": [0.2126, 0.7152, 0.0722],
-            "bins": dict(zip(CHANNELS, (list(values) for values in self.bins))),
+            "bins": dict(zip(CHANNELS, (list(values) for values in self.bins), strict=False)),
         }
 
 

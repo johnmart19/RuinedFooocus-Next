@@ -121,7 +121,7 @@ def _easu_rows(torch, source, out_width, out_height, row_start, row_stop):
 
     color = torch.zeros_like(taps[0])
     total = torch.zeros_like(luma[0])
-    for tap, (offset_x, offset_y) in zip(taps, _TAPS):
+    for tap, (offset_x, offset_y) in zip(taps, _TAPS, strict=False):
         delta_x, delta_y = offset_x - fraction_x, offset_y - fraction_y
         rotated_x = (delta_x * direction_x + delta_y * direction_y) * length_x
         rotated_y = (delta_x * -direction_y + delta_y * direction_x) * length_y

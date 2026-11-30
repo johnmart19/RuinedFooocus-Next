@@ -84,7 +84,7 @@ def range_state(asset):
             raise ValueError("Recorded ranged prefix is missing")
         return payload, record, state, 0
     with payload.open("rb") as handle:
-        for index, chunk in enumerate(chunks):
+        for _index, chunk in enumerate(chunks):
             expected = min(RANGE_CHUNK, asset["bytes"] - prefix)
             if (
                 not isinstance(chunk, dict)
@@ -255,7 +255,7 @@ def main():
     if len(set(paths)) != len(paths):
         parser.error("Manifest contains duplicate destinations")
     if not args.download or args.list:
-        for asset, path in zip(assets, paths):
+        for asset, path in zip(assets, paths, strict=False):
             print(
                 f"{asset['bytes']:>12}  {'present' if path.exists() else 'missing':7}  {path.relative_to(ROOT)}"
             )

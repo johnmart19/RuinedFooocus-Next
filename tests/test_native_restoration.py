@@ -2,7 +2,6 @@
 
 from contextlib import contextmanager
 from pathlib import Path
-import tempfile
 from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch

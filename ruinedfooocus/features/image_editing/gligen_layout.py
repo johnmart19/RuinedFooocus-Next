@@ -337,7 +337,7 @@ def apply(owner, positive, data, manager, check_cancelled):
     for box in plan.boxes:
         positive = direct_conditioning(
             clip,
-            lambda current, selected: GLIGENTextBoxApply().append(
+            lambda current, selected, box=box: GLIGENTextBoxApply().append(
                 selected, CheckedClip(current), cached[1], **box.metadata()
             )[0],
             positive,

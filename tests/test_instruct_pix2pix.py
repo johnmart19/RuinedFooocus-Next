@@ -77,7 +77,7 @@ class InstructPix2PixTests(unittest.TestCase):
                 owner = SimpleNamespace(
                     cache_paths={"checkpoints": root},
                     offline=True,
-                    detect_checkpoint_base=lambda path: family,
+                    detect_checkpoint_base=lambda path, *, family=family: family,
                 )
                 self.assertEqual(
                     lookup(owner, "checkpoints", path), publisher | dict(baseModel=family)
@@ -159,7 +159,7 @@ class InstructPix2PixTests(unittest.TestCase):
         for family in INSTRUCT_FAMILIES:
             source = object()
 
-            def run(kind, image):
+            def run(kind, image, *, family=family):
                 data = dict(input_image=image, inpaint_toggle=False)
                 scope = dict(
                     gen_data=data,
@@ -228,7 +228,7 @@ class InstructPix2PixTests(unittest.TestCase):
         for scheduled in (False, True):
             encoded = []
 
-            def encode(pixels):
+            def encode(pixels, *, encoded=encoded):
                 encoded.append(pixels.clone())
                 return torch.ones(1, 4, pixels.shape[1] // 8, pixels.shape[2] // 8)
 
@@ -339,7 +339,7 @@ class InstructPix2PixTests(unittest.TestCase):
             pos, neg, latent = instruct_conditioning(positive, negative, vae, pixels)
         self.assertEqual(tuple(latent["samples"].shape), tuple(source_latent.shape))
         self.assertTrue((latent["samples"] == 0).all())
-        for original, conditioned in zip(positive + negative, pos + neg):
+        for original, conditioned in zip(positive + negative, pos + neg, strict=False):
             self.assertIs(conditioned[1]["concat_latent_image"], source_latent)
             self.assertNotIn("concat_latent_image", original[1])
             for key, value in original[1].items():

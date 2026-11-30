@@ -382,10 +382,16 @@ class HiDreamOptionsTests(unittest.TestCase):
                 dict(family="HiDreamO1", name="dev.safetensors"),
             )
         data = dict(
-            zip(operation.__code__.co_freevars, (c.cell_contents for c in operation.__closure__))
+            zip(
+                operation.__code__.co_freevars,
+                (c.cell_contents for c in operation.__closure__),
+                strict=False,
+            )
         )["data"]
         auto_data = dict(
-            zip(auto.__code__.co_freevars, (c.cell_contents for c in auto.__closure__))
+            zip(
+                auto.__code__.co_freevars, (c.cell_contents for c in auto.__closure__), strict=False
+            )
         )["data"]
         self.assertIsNone(auto_data["hidream_o1_noise_scale"])
         from ruinedfooocus.features.generation.size_plan import KEY as SIZE_PLAN_KEY

@@ -81,7 +81,7 @@ def apply_gguf_lora(source, signature, model, clip, weight):
         for patcher in (getattr(model, "model", None), getattr(clip, "cond_stage_model", None))
         if patcher is not None
     ]
-    for name, target in zip(names, mapped):
+    for name, target in zip(names, mapped, strict=False):
         down, up = lora[name + factor_suffix], lora[name + ".lora_B.weight"]
         if not down.shape[0] or (up.shape[0], down.shape[1]) != _target_shape(target, modules):
             raise ValueError(

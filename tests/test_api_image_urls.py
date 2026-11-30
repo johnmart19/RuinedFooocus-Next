@@ -1,5 +1,4 @@
 from ruinedfooocus.core.paths import asset_path, resource_path
-from ruinedfooocus.core.paths import asset_path
 
 """Exercise actual Windows path normalization without importing application services."""
 import ast

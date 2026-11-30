@@ -16,7 +16,6 @@ from ruinedfooocus.features.models.model_identity import (
 )
 from ruinedfooocus.features.models.model_registry import load_registry
 from ruinedfooocus.features.models.native_recipes import compatible_native_recipe
-from ruinedfooocus.features.models.resource_defaults import load_family_recipe
 from ruinedfooocus.features.models.performance import UnavailableModelRecipe
 import test_model_recommendations as recommendations
 from test_native_variant_defaults import native_backend, write_header

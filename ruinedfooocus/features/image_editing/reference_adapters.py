@@ -363,7 +363,9 @@ def apply_reference(owner, positive, data, manager, to_tensor):
                 if text not in encoded:
                     encoded[text] = direct_conditioning(
                         clip,
-                        lambda current: PhotoMakerEncode.execute(adapter, pixels, current, text)[0],
+                        lambda current, text=text: PhotoMakerEncode.execute(
+                            adapter, pixels, current, text
+                        )[0],
                     )
                 values = (
                     {

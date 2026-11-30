@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -41,7 +42,7 @@ class WindowsMLTests(unittest.TestCase):
                     },
                 ),
                 patch.object(ort, "get_available_providers", return_value=["CPUExecutionProvider"]),
-                patch.object(runtime.platform, "system", return_value="Windows"),
+                patch.object(platform, "system", return_value="Windows"),
                 patch.object(runtime, "create_mask_session") as cpu,
             ):
                 self.assertEqual(winml.provider_preference(values), "Auto")
@@ -146,7 +147,7 @@ class WindowsMLTests(unittest.TestCase):
                 OrtHardwareDeviceType=SimpleNamespace(CPU="CPU", GPU="GPU", NPU="NPU"),
             )
             self.assertEqual(len({winml.device_identity(device) for device in devices}), 3)
-            for kind, device in zip(("CPU", "GPU", "NPU"), devices):
+            for kind, device in zip(("CPU", "GPU", "NPU"), devices, strict=False):
                 self.assertIs(
                     winml.select_device(ort, {"name": provider}, device_type=kind), device
                 )
@@ -163,7 +164,7 @@ class WindowsMLTests(unittest.TestCase):
                 {"ruinedfooocus.app.arguments": SimpleNamespace(args=SimpleNamespace(cpu=False))},
             ),
             patch.object(ort, "get_available_providers", return_value=["CPUExecutionProvider"]),
-            patch.object(runtime.platform, "system", return_value="Windows"),
+            patch.object(platform, "system", return_value="Windows"),
             patch.object(runtime, "create_mask_session") as factory,
         ):
             runtime.new_session(preference="Auto", provider="Auto")

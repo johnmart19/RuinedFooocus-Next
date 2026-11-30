@@ -282,7 +282,6 @@ def check_native():
     import comfy.model_detection
     import comfy.sd
     import comfy.utils
-    from ruinedfooocus.backends.comfy.sensenova_bundle import load_bundle_model
     from ruinedfooocus.backends.comfy.sensenova_clip import (
         load_sensenova_clip,
         reload_sensenova_clip_patcher,

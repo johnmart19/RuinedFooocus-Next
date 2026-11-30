@@ -201,7 +201,7 @@ class ResolutionSettingsTests(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 self.publisher.metadata.return_value = {
                     "_rf_file_signature": file_signature(model),
-                    "generationConfig": dict(zip(("width", "height"), invalid)),
+                    "generationConfig": dict(zip(("width", "height"), invalid, strict=False)),
                     "images": [{"width": 768, "height": 512}],
                 }
                 self.assertEqual(

@@ -1,7 +1,5 @@
 """Execute the pinned native selector; only its result container is a CPU shim."""
 
-import json
-import math
 import os
 from pathlib import Path
 import runpy
@@ -89,7 +87,7 @@ class NativeResolutionPresetTests(unittest.TestCase):
             )
             for identifier in ("native-qwenimage-layered", "native-pid-flux1-1024-to-4096-4step"):
                 performance = SimpleNamespace(
-                    family_preset=lambda *args: identifier,
+                    family_preset=lambda *args, identifier=identifier: identifier,
                     model_recommendations=SimpleNamespace(
                         cached_resolutions=lambda *_: ([], None), metadata=lambda *_: {}
                     ),

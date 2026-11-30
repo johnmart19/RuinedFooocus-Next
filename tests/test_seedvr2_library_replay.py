@@ -1,6 +1,5 @@
 """Typed Library/Hub restoration callers retain the selected original and assets."""
 
-import ast
 import hashlib
 import json
 from pathlib import Path
@@ -19,7 +18,6 @@ from ruinedfooocus.features.gallery.editing_workflow import build_library_reques
 from ruinedfooocus.features.gallery.seedvr2_replay import (
     prepare_record,
     replay_settings,
-    restoration_metadata,
 )
 from ruinedfooocus.features.generation.image_preparation import capture_image_assets
 from ruinedfooocus.features.image_processing import native_seedvr2 as native

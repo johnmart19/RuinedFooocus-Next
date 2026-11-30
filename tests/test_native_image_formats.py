@@ -1,13 +1,15 @@
 """Real pinned native codec round trips on tiny CPU images; no weight loading."""
 
+# The pinned native codec source runs in this module's namespace, so the names it
+# uses are imported here although this file does not use them itself.
 import ast
 import asyncio
-from fractions import Fraction
-import io
+from fractions import Fraction  # noqa: F401
+import io  # noqa: F401
 import importlib.util
 import json
-import math
-import os
+import math  # noqa: F401
+import os  # noqa: F401
 from pathlib import Path
 import struct
 import sys
@@ -16,13 +18,13 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import uuid
-import zlib
+import zlib  # noqa: F401
 
-import av
-from av.video.reformatter import ColorPrimaries, ColorRange, ColorTrc
+import av  # noqa: F401
+from av.video.reformatter import ColorPrimaries, ColorRange, ColorTrc  # noqa: F401
 import numpy as np
 from PIL import Image
-from PIL.Image import Exif
+from PIL.Image import Exif  # noqa: F401
 import torch
 import gradio as gr
 from gradio.state_holder import SessionState

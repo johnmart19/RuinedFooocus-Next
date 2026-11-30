@@ -188,7 +188,9 @@ class UtilitySamplingCaptureTests(unittest.TestCase):
                         "process_prompt": forbidden,
                         "parse_loras": forbidden,
                         "get_checkpoint_hashes": forbidden,
-                        "pipelines": SimpleNamespace(update=lambda data: utility),
+                        "pipelines": SimpleNamespace(
+                            update=lambda data, *, utility=utility: utility
+                        ),
                         "TimeIt": nullcontext,
                         "resource_path": resource_path,
                         "random": random,
@@ -443,7 +445,7 @@ class UtilitySamplingCaptureTests(unittest.TestCase):
                     )
                     admitted = []
 
-                    def admit(data):
+                    def admit(data, *, target=target, admitted=admitted):
                         captured = self.capture(data)
                         self.assertIsInstance(captured["input_image"], Image.Image)
                         self.assertEqual(captured["input_image"].mode, "RGBA")

@@ -114,7 +114,7 @@ def _options(node, parents, assignments):
             values.update(
                 {
                     key.value: value
-                    for key, value in zip(spread.keys, spread.values)
+                    for key, value in zip(spread.keys, spread.values, strict=False)
                     if isinstance(key, ast.Constant) and isinstance(key.value, str)
                 }
             )

@@ -77,7 +77,7 @@ class LayeredNativeAdmissionTests(unittest.TestCase):
                         scheduler="simple",
                     ),
                     NS(model_paths={}),
-                    NS(get_file=lambda *args: path),
+                    NS(get_file=lambda *args, path=path: path),
                     family="QwenImage",
                 )
                 self.assertEqual(data[layered.KEY].layers, 2)

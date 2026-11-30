@@ -64,7 +64,9 @@ def csv_to_list(
             if gender != "all":
                 if len(row) < 2:
                     warnings.warn(
-                        f"{path}:{number}: missing gender column; skipped", RuntimeWarning
+                        f"{path}:{number}: missing gender column; skipped",
+                        RuntimeWarning,
+                        stacklevel=2,
                     )
                     continue
                 if row[1] not in (gender, "genderless", "both"):
@@ -140,6 +142,7 @@ def load_config_csv(suffix=""):
             warnings.warn(
                 f"{path}:{number}: expected 2 config columns, got {len(row)}; skipped",
                 RuntimeWarning,
+                stacklevel=2,
             )
             continue
         result.append(list(row))

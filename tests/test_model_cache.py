@@ -15,7 +15,6 @@ from types import MethodType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-import ruinedfooocus.app
 import ruinedfooocus.features.models.model_identity as model_identity
 from ruinedfooocus.backends.comfy.component_selection import normalize_component_overrides
 from ruinedfooocus.core.config_io import save_json

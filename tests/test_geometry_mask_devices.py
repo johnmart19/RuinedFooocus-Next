@@ -150,16 +150,15 @@ class GeometryMaskDeviceTests(unittest.TestCase):
         for module, capture in ((geometry, self.geometry_request), (masks, self.mask_request)):
             with self.subTest(kind=module.KINDS[0]):
                 data, _ = capture()
-                completed = False
+                completed = []
                 actual = module._process_pixels
 
-                def finish(*args):
-                    nonlocal completed
+                def finish(*args, actual=actual, completed=completed):
                     value = actual(*args)
-                    completed = True
+                    completed.append(True)
                     return value
 
-                def check():
+                def check(*, completed=completed):
                     if completed:
                         raise CancelledError()
 

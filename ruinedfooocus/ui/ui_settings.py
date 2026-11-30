@@ -40,7 +40,7 @@ def save_clicked(*args, save_as=False, profile=..., base=None, return_snapshot=F
     from ruinedfooocus.core.profile_store import profile_name
 
     try:
-        values = validate_settings(dict(zip(state["setting_name"], args)))
+        values = validate_settings(dict(zip(state["setting_name"], args, strict=False)))
         if "theme" in values:
             from ruinedfooocus.ui.themes import validate_selection
 

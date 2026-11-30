@@ -76,7 +76,7 @@ class CpuRunnerTests(unittest.TestCase):
                 (root / "tests/test_inert.py").write_text(source, encoding="utf-8")
                 captured = []
 
-                def execute(*args, **kwargs):
+                def execute(*args, captured=captured, **kwargs):
                     result = real_run(*args, **kwargs, capture_output=True, text=True)
                     captured.append(result.stdout + result.stderr)
                     return result

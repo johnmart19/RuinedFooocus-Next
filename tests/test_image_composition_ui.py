@@ -21,7 +21,7 @@ class ImageCompositionUITests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.paths = [self.root / "first.png", self.root / "second.png"]
-        for path, color in zip(self.paths, ("red", "blue")):
+        for path, color in zip(self.paths, ("red", "blue"), strict=False):
             Image.new("RGBA", (8, 6), color).save(path)
         self.registered = {}
         shared = NS(

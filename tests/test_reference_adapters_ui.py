@@ -1,9 +1,7 @@
 """Actual Gradio/API/replay transport for local reference adapters, without models."""
 
 import asyncio
-from pathlib import Path
 import sys
-import tempfile
 from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import patch
@@ -190,7 +188,6 @@ class ReferenceAdapterUI(unittest.TestCase):
 
     def test_real_api_transports_explicit_reference_image_and_never_inherits_ui_image(self):
         from ruinedfooocus.integrations.openai_api import ImageRequest
-        from ruinedfooocus.features.generation import image_preparation as assets
         from test_api_image_edits import queued_data
 
         payload = ImageRequest(

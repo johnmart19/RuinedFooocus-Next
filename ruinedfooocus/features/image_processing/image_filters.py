@@ -6,11 +6,17 @@ from ruinedfooocus.features.image_processing import image_histogram
 from ruinedfooocus.features.image_processing.native_vision import _number
 
 KINDS = ("image-blur", "image-sharpen", "adjust-brightness", "adjust-contrast")
-LABELS = dict(zip(KINDS, ("Blur image", "Sharpen image", "Adjust brightness", "Adjust contrast")))
+LABELS = dict(
+    zip(
+        KINDS, ("Blur image", "Sharpen image", "Adjust brightness", "Adjust contrast"), strict=False
+    )
+)
 KEY = "_image_filter_request"
 DEFAULTS = {"filter_radius": 1, "filter_sigma": 1.0, "filter_strength": 1.0, "filter_factor": 1.0}
 FIELDS = tuple(DEFAULTS)
-NODES = dict(zip(KINDS, ("ImageBlur", "ImageSharpen", "AdjustBrightness", "AdjustContrast")))
+NODES = dict(
+    zip(KINDS, ("ImageBlur", "ImageSharpen", "AdjustBrightness", "AdjustContrast"), strict=False)
+)
 
 
 @dataclass(frozen=True)

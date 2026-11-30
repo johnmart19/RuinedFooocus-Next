@@ -92,14 +92,14 @@ class ModelSelectionTests(unittest.TestCase):
         )
         caption = records[0]["caption"]
         self.assertEqual(selected_checkpoint(records, 0, caption), "actual.safetensors")
-        for index, caption in (
+        for index, stale in (
             (1, caption),
             (-1, caption),
             (0, "Other name"),
             (True, caption),
         ):
             with self.assertRaisesRegex(ValueError, "list changed"):
-                selected_checkpoint(records, index, caption)
+                selected_checkpoint(records, index, stale)
 
     def test_identical_titles_on_successive_snapshots_do_not_retarget_a_queued_click(self):
         metadata = lambda _: {"model": {"name": "Same title"}, "name": "v1"}

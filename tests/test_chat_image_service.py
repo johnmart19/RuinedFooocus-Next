@@ -2,8 +2,6 @@
 
 from contextlib import contextmanager
 from concurrent.futures import CancelledError
-import base64
-import io
 import json
 from pathlib import Path
 import queue

@@ -1,7 +1,6 @@
 """Pinned Union/AliMama bodies, source latents and full-canvas capture on CPU."""
 
 from contextlib import contextmanager
-from copy import deepcopy
 from pathlib import Path
 import runpy
 import sys
@@ -16,7 +15,6 @@ from PIL import Image
 from ruinedfooocus.app import resource_lifecycle
 from ruinedfooocus.features.image_editing import native_control_recipes as recipes
 from ruinedfooocus.features.generation.size_plan import KEY, SizePlan, capture_size_plan
-from ruinedfooocus.features.models.model_identity import file_signature
 from test_native_model_coverage import NATIVE, native_method
 from test_native_variant_defaults import write_header
 

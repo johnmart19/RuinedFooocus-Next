@@ -210,7 +210,7 @@ def parse_csv_line(line):
 def parse_sample(header, fields):
     """One typeperf row: memory in bytes and the busiest engine's load in percent."""
     memory, load = 0.0, 0.0
-    for name, value in zip(header[1:], fields[1:]):
+    for name, value in zip(header[1:], fields[1:], strict=False):
         try:
             number = float(value)
         except ValueError:

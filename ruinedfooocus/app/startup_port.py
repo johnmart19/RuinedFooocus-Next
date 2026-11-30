@@ -110,7 +110,7 @@ def configure_port(args):
             raise ValueError
     except (ValueError, TypeError):
         print("Invalid listen port. Use --port with a number from 1 to 65535.")
-        raise SystemExit(1)
+        raise SystemExit(1) from None
     if available(host, port):
         args.port = port
         return
@@ -147,7 +147,7 @@ def configure_port(args):
             continue
         except (EOFError, OSError, KeyboardInterrupt):
             print("\nStartup cancelled. Relaunch with --port <available-port>.")
-            raise SystemExit(1)
+            raise SystemExit(1) from None
         args.port = selected
         print(
             f"Starting on port {selected}" + (" with API enabled." if args.api else " without API.")

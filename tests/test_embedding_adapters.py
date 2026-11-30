@@ -74,7 +74,7 @@ class EmbeddingAdapterTests(unittest.TestCase):
             ("existing trigger", " ", "existing trigger"),
             ("existing trigger", "new trigger", "existing trigger, new trigger"),
         ):
-            scope["keywords"] = lambda name: old if name == "A" else new
+            scope["keywords"] = lambda name, *, old=old, new=new: old if name == "A" else new
             self.assertEqual(scope["lora_keywords"](cards, result["value"]), expected)
 
     def test_lora_deletion_preserves_only_remaining_nonempty_keywords(self):
@@ -87,7 +87,7 @@ class EmbeddingAdapterTests(unittest.TestCase):
             ([], ""),
         ):
             keywords = {f"kept-{index}": value for index, value in enumerate(remaining)}
-            scope["keywords"] = lambda name: keywords[name]
+            scope["keywords"] = lambda name, *, keywords=keywords: keywords[name]
             gallery = [(None, "0.35 - removed")] + [(None, f"0.7 - {name}") for name in keywords]
             result = scope["delete_lora"](
                 self.cards("removed", *keywords), ("LoRA", "removed"), gallery, 0.35

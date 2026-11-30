@@ -47,6 +47,7 @@ NODES = dict(
             "ThresholdMask",
             "InvertMask",
         ),
+        strict=False,
     )
 )
 

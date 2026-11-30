@@ -2,7 +2,6 @@
 
 import copy
 import json
-import queue
 import sys
 import threading
 from types import SimpleNamespace

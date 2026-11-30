@@ -168,7 +168,8 @@ def v1_registrations(tree, classes, mapping, label):
     if not isinstance(mapping, ast.Dict):
         raise ValueError(f"{label}: V1 registration mapping needs review")
     rows = [
-        (expression(key), value, value.lineno) for key, value in zip(mapping.keys, mapping.values)
+        (expression(key), value, value.lineno)
+        for key, value in zip(mapping.keys, mapping.values, strict=False)
     ]
     for statement in tree.body:
         if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):

@@ -192,7 +192,7 @@ class ResidualImageToolsTests(unittest.TestCase):
         current = {key: self.controls[key].value for key in fields}
 
         def capture_formats(*values):
-            return formats.format_settings(dict(zip(fields, values)))
+            return formats.format_settings(dict(zip(fields, values, strict=False)))
 
         with self.demo:
             gr.Button().click(
@@ -209,7 +209,7 @@ class ResidualImageToolsTests(unittest.TestCase):
             event = self.demo.fns[self.event(name)]
             reflected = self.demo.fns[self.event("reflect_hdr_output")]
             queued = []
-            for control, update in zip(event.outputs, updates):
+            for control, update in zip(event.outputs, updates, strict=False):
                 key = next((key for key in fields if self.controls[key] is control), None)
                 if key is not None and isinstance(update, dict) and "value" in update:
                     current[key] = update["value"]
@@ -327,7 +327,7 @@ class ResidualImageToolsTests(unittest.TestCase):
                 **values,
             )
             validated = validate_known(values)
-            for field, value in values.items():
+            for field, _value in values.items():
                 self.assertEqual(getattr(request, field), validated[field])
         with self.assertRaises(ValueError):
             ImageRequest(

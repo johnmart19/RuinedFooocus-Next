@@ -319,9 +319,9 @@ class UtilityOpaqueAlphaTests(unittest.TestCase):
                 job = SimpleNamespace(state={}, owner=OWNER)
                 scope = dict(
                     json=json,
-                    current_job=lambda: job,
+                    current_job=lambda *, job=job: job,
                     check_interrupt=lambda _: None,
-                    validate_editor_data=lambda data: store.validate(
+                    validate_editor_data=lambda data, *, store=store: store.validate(
                         data["_editor_operation"], owner=OWNER
                     ),
                 )

@@ -8,7 +8,6 @@ from types import MethodType, SimpleNamespace as NS
 import unittest
 from unittest.mock import patch
 
-import gradio  # Load transport dependencies before the API fixture's module snapshot.
 
 from ruinedfooocus.app import api_runtime
 from ruinedfooocus.features.generation import sdxl_refiner as refiner

@@ -1,6 +1,5 @@
-from ruinedfooocus.core.paths import asset_path, resource_path
-
 """Short/large prompt transport and preprocessing, without loading models."""
+
 import ast
 from pathlib import Path
 import re

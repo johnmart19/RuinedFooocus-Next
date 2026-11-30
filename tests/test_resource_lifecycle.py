@@ -2,14 +2,10 @@
 
 import ast
 from concurrent.futures import CancelledError, ThreadPoolExecutor
-from contextlib import ExitStack, contextmanager
-import json
+from contextlib import contextmanager
 from pathlib import Path
-import queue
-import sys
 import tempfile
 import threading
-import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -50,7 +46,7 @@ def generation_callback(scope):
     # These callers exercise submission/stream/admission ownership. The UI's
     # generate_clicked adapter now captures an Editor version separately.
     return lambda *values: scope["generate_request"](
-        dict(zip(scope["state"]["ctrls_name"], values))
+        dict(zip(scope["state"]["ctrls_name"], values, strict=False))
     )
 
 
@@ -353,10 +349,10 @@ class CallerTests(unittest.TestCase):
                     {
                         "gr": SimpleNamespace(Request=object),
                         "worker": SimpleNamespace(
-                            interrupt_processing=lambda task_id: jobs.cancel(
-                                task_id, owner=main.owner
+                            interrupt_processing=lambda task_id, *, jobs=jobs, main=main: (
+                                jobs.cancel(task_id, owner=main.owner)
                             )
-                        )
+                        ),
                     },
                 )
                 stop(None)
@@ -421,7 +417,7 @@ class CallerTests(unittest.TestCase):
                 shared = SimpleNamespace(state={})
 
                 @contextmanager
-                def stage(data):
+                def stage(data, *, item=item):
                     with life.job_scope(item):
                         yield
 
@@ -476,7 +472,7 @@ class CallerTests(unittest.TestCase):
                 item = life.JobRegistry().create(owner=("ui", "a"))
                 reviewer = SimpleNamespace(vision_projector=None, llm=object(), unload=Mock())
 
-                def complete(*args, **kwargs):
+                def complete(*args, cancellation=cancellation, item=item, error=error, **kwargs):
                     if cancellation:
                         item.cancelled.set()
                     if error:
@@ -490,7 +486,8 @@ class CallerTests(unittest.TestCase):
                     "inspect_image",
                     {
                         "worker": SimpleNamespace(
-                            current_job=lambda: item, check_interrupt=lambda data: None
+                            current_job=lambda *, item=item: item,
+                            check_interrupt=lambda data: None,
                         )
                     },
                 )

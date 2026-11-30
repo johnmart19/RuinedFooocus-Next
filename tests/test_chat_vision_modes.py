@@ -2,6 +2,7 @@
 
 import ast
 import json
+from functools import partial
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -128,15 +129,17 @@ class ChatVisionModeTests(unittest.TestCase):
             "inspect_image",
             {"worker": SimpleNamespace(check_interrupt=Mock(), current_job=lambda: None)},
         )
+
+        def load(owner, model, progress=None, *, vision=False, **load_options):
+            owner.vision_projector = "projector.gguf" if vision else None
+
         for fail in (False, True):
             with self.subTest(fail=fail):
                 owner = SimpleNamespace(vision_projector=None, llm=object())
-
-                def load(model, progress=None, *, vision=False, **load_options):
-                    owner.vision_projector = "projector.gguf" if vision else None
-
-                owner.load_base_model = Mock(side_effect=load)
-                owner.unload = Mock(side_effect=lambda: setattr(owner, "vision_projector", None))
+                owner.load_base_model = Mock(side_effect=partial(load, owner))
+                owner.unload = Mock(
+                    side_effect=lambda owner=owner: setattr(owner, "vision_projector", None)
+                )
                 owner.complete_text = Mock(
                     side_effect=RuntimeError("review failed") if fail else None,
                     return_value="caption",

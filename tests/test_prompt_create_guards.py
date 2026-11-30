@@ -18,7 +18,6 @@ from ruinedfooocus.features.prompting import (
     ui_rewrite,
     ui_styles,
 )
-from ruinedfooocus.ui import ui_settings
 from ruinedfooocus.ui.settings_navigation import source_text
 from ruinedfooocus.ui.user_errors import as_user_errors
 
@@ -200,7 +199,7 @@ class PromptToolButtonGuardTests(unittest.TestCase):
 
     def test_styles_clear_button_disabled_without_visual_styles(self):
         with gr.Blocks(analytics_enabled=False) as app:
-            controls = ui_styles.create_ui({})
+            ui_styles.create_ui({})
         clear_btn = next(
             c
             for c in app.blocks.values()

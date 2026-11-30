@@ -409,7 +409,7 @@ def capture_request(data, manager, models):
     ):
         raise ValueError("Native tensor jobs support one through four image repetitions.")
     parsed, total = [], 0
-    for field, role in zip(INPUTS, ("latent", "positive", "negative")):
+    for field, role in zip(INPUTS, ("latent", "positive", "negative"), strict=False):
         value = result.get(field)
         if value is None:
             continue
@@ -755,7 +755,13 @@ def export_tensors(owner, data, latent, positive, negative, *, stage_b=None, fra
         _export_bounds(value, role, plan.family)
         prefix = role + "-" + secrets.token_hex(12)
         paths = types.SimpleNamespace(
-            get_save_image_path=lambda *args: (str(plan.directory), prefix, 0, "", prefix),
+            get_save_image_path=lambda *args, prefix=prefix: (
+                str(plan.directory),
+                prefix,
+                0,
+                "",
+                prefix,
+            ),
             get_output_directory=lambda: str(plan.directory),
         )
         if role == "latent":

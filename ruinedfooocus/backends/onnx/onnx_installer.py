@@ -10,11 +10,9 @@ import json
 import re
 from pathlib import Path
 import platform
-import subprocess
 import sys
 import sysconfig
 import tempfile
-import os
 import uuid
 from contextlib import ExitStack
 from ruinedfooocus.packaging.install_lock import installation_lock, publish_runtime_directory

@@ -376,7 +376,7 @@ def guest_device_inventory(adapters, *, runner=None):
             and sum(name in device for device in devices) == 1
             else None
         )
-        for item, name in zip(adapters, names)
+        for item, name in zip(adapters, names, strict=False)
     }
 
 

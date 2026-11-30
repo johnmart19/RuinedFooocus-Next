@@ -116,10 +116,11 @@ def build_dynamic_prompt(
         random.seed(seed)
 
     originalinsanitylevel = insanitylevel
-    if advancedprompting != False and random.randint(0, max(0, insanitylevel - 2)) <= 0:
-        advancedprompting == False
+    if advancedprompting != False:
+        # Upstream compares here instead of assigning, so the mode never changes.
+        # The draw stays: removing it would change every seeded prompt.
+        random.randint(0, max(0, insanitylevel - 2))
 
-    original_OBP_preset = OBP_preset
     enhancement_focus = ""
     if OBP_preset == OBPresets.RANDOM_PRESET_OBP:
         obp_options = OBPresets.load_obp_presets()
@@ -143,7 +144,6 @@ def build_dynamic_prompt(
         prefixprompt = selected_opb_preset.get("prefixprompt", "")
         suffixprompt = selected_opb_preset.get("suffixprompt", "")
         giventypeofimage = selected_opb_preset.get("giventypeofimage", "")
-        antistring = selected_opb_preset.get("antistring", "")
 
         # api support tricks for OBP presets
         OBP_preset = ""
@@ -166,7 +166,6 @@ def build_dynamic_prompt(
         prefixprompt = selected_opb_preset.get("prefixprompt", "")
         suffixprompt = selected_opb_preset.get("suffixprompt", "")
         giventypeofimage = selected_opb_preset.get("giventypeofimage", "")
-        antistring = selected_opb_preset.get("antistring", "")
 
     if subject_override is not None and subject_override.strip():
         givensubject = subject_override
@@ -829,7 +828,6 @@ def build_dynamic_prompt(
     subjectculturechance = "normal"
     subjectconceptsuffixchance = "unique"
 
-    subjectlandscapeinsideshotchance = "unique"
     subjectlandscapeaddonlocationchance = "normal"
     subjectlandscapeaddonlocationdescriptorchance = "rare"
     subjectlandscapeaddonlocationculturechance = "rare"
@@ -882,8 +880,6 @@ def build_dynamic_prompt(
 
     custominputsuffixrepeats = 2
     custominputsuffixchance = "uncommon"
-
-    artistsatbackchance = "uncommon"
 
     for item in config:
         # objects
@@ -998,8 +994,6 @@ def build_dynamic_prompt(
         if item[0] == "subjectconceptsuffixchance":
             subjectconceptsuffixchance = item[1]
 
-        if item[0] == "subjectlandscapeinsideshotchance":
-            subjectlandscapeinsideshotchance = item[1]
         if item[0] == "subjectlandscapeaddonlocationchance":
             subjectlandscapeaddonlocationchance = item[1]
         if item[0] == "subjectlandscapeaddonlocationdescriptorchance":
@@ -1098,9 +1092,6 @@ def build_dynamic_prompt(
             custominputsuffixrepeats = int(item[1])
         if item[0] == "custominputsuffixchance":
             custominputsuffixchance = item[1]
-
-        if item[0] == "artistsatbackchance":
-            artistsatbackchance = item[1]
 
     generatevehicle = bool(vehiclelist) and generatevehicle
     generateobject = bool(objectlist) and generateobject
@@ -1378,7 +1369,6 @@ def build_dynamic_prompt(
     colorcannonmode = False
     photofantasymode = False
     massivemadnessmode = False
-    onlysubjectmode = False
     stylesmode = False
     thetokinatormode = False
     dynamictemplatesmode = False
@@ -1395,7 +1385,6 @@ def build_dynamic_prompt(
         if uncommon_dist(insanitylevel):
             artblastermode = True
         elif bool(artistlist):
-            onlysubjectmode = True
             artifymode = True
         else:
             artblastermode = True
@@ -1429,7 +1418,6 @@ def build_dynamic_prompt(
 
     if imagetype == "subject only mode":
         specialmode = True
-        onlysubjectmode = True
         print("Running in only subject mode")
 
     if imagetype == "fixed styles mode":
@@ -1453,7 +1441,6 @@ def build_dynamic_prompt(
     # just for testing, you can't choose this. Artify runs through Art Blaster instead.
     if imagetype == "artify mode":
         specialmode = True
-        onlysubjectmode = True
         artifymode = True
         print("Running with artify mode")
 
@@ -1801,7 +1788,7 @@ def build_dynamic_prompt(
                 )
 
         # custom prefix list
-        for i in range(custominputprefixrepeats):
+        for _i in range(custominputprefixrepeats):
             if (
                 chance_roll(insanitylevel, custominputprefixchance)
                 and generatecustominputprefix == True
@@ -2567,7 +2554,7 @@ def build_dynamic_prompt(
             ):
                 amountofimagetypes = 1
 
-            for i in range(amountofimagetypes):
+            for _i in range(amountofimagetypes):
                 # one in 6 images is a complex/other type
                 if (
                     chance_roll(insanitylevel, imagetypequalitychance)
@@ -3376,7 +3363,7 @@ def build_dynamic_prompt(
 
         if thetokinatormode == False:
             # object additions
-            for i in range(objectadditionsrepeats):
+            for _i in range(objectadditionsrepeats):
                 if (
                     mainchooser == "object"
                     and chance_roll(insanitylevel, objectadditionschance)
@@ -3478,7 +3465,7 @@ def build_dynamic_prompt(
                 completeprompt += random.choice(buildfacelist) + ", "
 
             # custom mid list
-            for i in range(custominputmidrepeats):
+            for _i in range(custominputmidrepeats):
                 if (
                     chance_roll(insanitylevel, custominputmidchance)
                     and generatecustominputmid == True
@@ -3739,7 +3726,7 @@ def build_dynamic_prompt(
                 and "-artist-" in completeprompt
                 and uncommon_dist(max(8 - insanitylevel, 3))
             ):
-                for i in range(random.randint(1, 3)):
+                for _i in range(random.randint(1, 3)):
                     # print("adding artist stuff")
                     completeprompt += ", -artistdescription-"
                     descriptivemode = True
@@ -3753,7 +3740,7 @@ def build_dynamic_prompt(
                 and specialmode == False
                 and legendary_dist(10 - insanitylevel)
             ):
-                for i in range(random.randint(1, max(7, insanitylevel + 2))):
+                for _i in range(random.randint(1, max(7, insanitylevel + 2))):
                     # print("adding random crap")
                     completeprompt += ", -allstylessuffix-"
                     descriptivemode = True
@@ -3981,7 +3968,7 @@ def build_dynamic_prompt(
             templatesmodechance = 1
 
         if dynamictemplatesmode == True and templatesmodechance == 1:
-            for i in range(random.randint(1, max(2, insanitylevel))):
+            for _i in range(random.randint(1, max(2, insanitylevel))):
                 completeprompt += ", -allstylessuffix-"
 
         if dynamictemplatesmode == True and common_dist(insanitylevel) and templatesmodechance == 0:
@@ -4123,7 +4110,7 @@ def build_dynamic_prompt(
                 completeprompt += "-styletilora-, "
 
         # custom suffix list
-        for i in range(custominputsuffixrepeats):
+        for _i in range(custominputsuffixrepeats):
             if (
                 chance_roll(insanitylevel, custominputsuffixchance)
                 and generatecustominputsuffix == True
@@ -4247,7 +4234,7 @@ def build_dynamic_prompt(
         if partlystylemode == True:
             # add a part of the style to the back
             chosenstylesuffixlist = chosenstylesuffix.split(",")
-            for i in range(len(chosenstylesuffixlist)):
+            for _i in range(len(chosenstylesuffixlist)):
                 if random.randint(3, 10) < insanitylevel:
                     chosenstylesuffixlist.pop(random.randint(0, len(chosenstylesuffixlist) - 1))
             chosenstylesuffixcomplete = ", ".join(chosenstylesuffixlist)
@@ -5081,7 +5068,6 @@ def createpromptvariant(
     conceptprefixlist = csv_to_list("concept_prefix", antilist)
     culturelist = csv_to_list("cultures", antilist)
     descriptorlist = csv_to_list("descriptors", antilist)
-    devmessagelist = csv_to_list("devmessages", antilist)
     directionlist = csv_to_list("directions", antilist)
     emojilist = csv_to_list("emojis", antilist)
     eventlist = csv_to_list("events", antilist)
@@ -5090,9 +5076,6 @@ def createpromptvariant(
     haircolorlist = csv_to_list("haircolors", antilist)
     hairstylelist = csv_to_list("hairstyles", antilist)
     hairvomitlist = csv_to_list("hairvomit", antilist, "./csvfiles/", 0, "?", False, False)
-    humanactivitylist = csv_to_list(
-        "human_activities", antilist, "./csvfiles/", 0, "?", False, False
-    )
     humanoidlist = csv_to_list("humanoids", antilist)
     imagetypelist = csv_to_list("imagetypes", antilist)
     joblist = joblist = csv_to_list(
@@ -5258,28 +5241,12 @@ def createpromptvariant(
 
     # add any other custom lists
     stylestiloralist = csv_to_list("styles_ti_lora", antilist, "./userfiles/")
-    generatestyle = bool(stylestiloralist)  # True of not empty
-
-    custominputprefixlist = csv_to_list("custom_input_prefix", antilist, "./userfiles/")
-    generatecustominputprefix = bool(custominputprefixlist)  # True of not empty
-
-    custominputmidlist = csv_to_list("custom_input_mid", antilist, "./userfiles/")
-    generatecustominputmid = bool(custominputmidlist)  # True of not empty
-
-    custominputsuffixlist = csv_to_list("custom_input_suffix", antilist, "./userfiles/")
-    generatecustominputsuffix = bool(custominputsuffixlist)  # True of not empty
 
     customsubjectslist = csv_to_list("custom_subjects", antilist, "./userfiles/")
     customoutfitslist = csv_to_list("custom_outfits", antilist, "./userfiles/")
 
     # special lists
-    backgroundtypelist = csv_to_list(
-        "backgroundtypes", antilist, "./csvfiles/special_lists/", 0, "?"
-    )
-    insideshotlist = csv_to_list("insideshots", antilist, "./csvfiles/special_lists/", 0, "?")
     photoadditionlist = csv_to_list("photoadditions", antilist, "./csvfiles/special_lists/", 0, "?")
-    buildhairlist = csv_to_list("buildhair", antilist, "./csvfiles/special_lists/", 0, "?")
-    buildoutfitlist = csv_to_list("buildoutfit", antilist, "./csvfiles/special_lists/", 0, "?")
     objectadditionslist = csv_to_list(
         "objectadditions", antilist, "./csvfiles/special_lists/", 0, "?"
     )
@@ -5287,16 +5254,12 @@ def createpromptvariant(
     animaladditionlist = csv_to_list(
         "animaladditions", antilist, "./csvfiles/special_lists/", 0, "?"
     )
-    buildaccessorielist = csv_to_list(
-        "buildaccessorie", antilist, "./csvfiles/special_lists/", 0, "?"
-    )
     minilocationadditionslist = csv_to_list(
         "minilocationadditions", antilist, "./csvfiles/special_lists/", 0, "?"
     )
     overalladditionlist = csv_to_list(
         "overalladditions", antilist, "./csvfiles/special_lists/", 0, "?"
     )
-    imagetypemodelist = csv_to_list("imagetypemodes", antilist, "./csvfiles/special_lists/", 0, "?")
     miniactivitylist = csv_to_list("miniactivity", antilist, "./csvfiles/special_lists/", 0, "?")
 
     prompt = prompt.replace(",", " , ")
@@ -6556,7 +6519,7 @@ def build_dynamic_negative(
         if parts[0] in positive_prompt:
             positive_prompt = positive_prompt.lower().replace(parts[0].lower(), parts[1].lower())
 
-    for artist_name, category in zip(artist_names, categorylist):
+    for artist_name, category in zip(artist_names, categorylist, strict=False):
         positive_prompt = positive_prompt.lower().replace(artist_name, category)
 
     allwords = split_prompt_to_words(positive_prompt)
@@ -6622,7 +6585,7 @@ def build_dynamic_negative(
     # new lets remove some based on the reverse insanitylevel
     removalchance = int((insanitylevel) * 10)
 
-    for i in range(len(all_negative_words_list)):
+    for _i in range(len(all_negative_words_list)):
         if random.randint(1, 100) < removalchance:
             all_negative_words_list.pop(random.randint(0, len(all_negative_words_list) - 1))
 
@@ -6678,7 +6641,7 @@ def enhance_positive(positive_prompt="", amountofwords=3):
         if parts[0] in positive_prompt:
             positive_prompt = positive_prompt.lower().replace(parts[0].lower(), parts[1].lower())
 
-    for artist_name, category in zip(artist_names, categorylist):
+    for artist_name, category in zip(artist_names, categorylist, strict=False):
         positive_prompt = positive_prompt.lower().replace(artist_name, category)
 
     allwords = split_prompt_to_words(positive_prompt)
@@ -6706,7 +6669,7 @@ def enhance_positive(positive_prompt="", amountofwords=3):
     newwordlist = [word for word in newwordlist if word not in allwords]
     newwordlist = list(set(newwordlist))  # make unique
 
-    for i in range(0, amountofwords):
+    for _i in range(0, amountofwords):
         if len(newwordlist) > 0:
             addwords += ", " + newwordlist.pop(random.randrange(len(newwordlist)))
             # print(addwords)
@@ -6817,7 +6780,6 @@ def artify_prompt(
         "whimsical",
     ]
     artiststyleselector = ""
-    artiststyleselectormode = "normal"
     artiststyleselector = random.choice(artisttypes)
 
     artistlist = []
@@ -6872,20 +6834,20 @@ def artify_prompt(
     completeprompt += prompt
 
     if mode.lower() == "remix":
-        for i in range(0, intamountofartists):
+        for _i in range(0, intamountofartists):
             completeprompt += ", " + artistsuffix.pop(
                 artistsuffix.index(random.choice(artistsuffix))
             )
 
     elif mode.lower() == "super remix turbo":
-        for i in range(0, intamountofartists * 4):
+        for _i in range(0, intamountofartists * 4):
             completeprompt += ", " + allstylessuffixlist.pop(
                 allstylessuffixlist.index(random.choice(allstylessuffixlist))
             )
 
     else:
         # else just go standard
-        for i in range(0, intamountofartists):
+        for _i in range(0, intamountofartists):
             completeprompt += ", -artistdescription-"
 
     while "-artist-" in completeprompt:
@@ -7154,7 +7116,7 @@ def split_prompt_to_words(text):
 
 
 def replace_user_wildcards(completeprompt):
-    for i in range(0, 10):
+    for _i in range(0, 10):
         user_wildcards_list = re.findall(r"-[\w_]*-", completeprompt)
         for user_wildcard in user_wildcards_list:
             user_wildcard_clean = user_wildcard.strip("-")

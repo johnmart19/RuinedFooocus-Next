@@ -246,7 +246,7 @@ class AuxiliaryTests(unittest.TestCase):
                 for call in clip.encode_from_tokens.call_args_list
             )
         )
-        for original, conditioned in zip(source, positive):
+        for original, conditioned in zip(source, positive, strict=False):
             self.assertIs(original[0], conditioned[0])
             self.assertNotIn("gligen", original[1])
             kind, model, params = conditioned[1]["gligen"]

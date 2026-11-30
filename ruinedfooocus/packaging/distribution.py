@@ -6,7 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 import zipfile
-from ruinedfooocus.core.paths import source_checkout
+
+# Re-exported: callers ask this module whether they run from a checkout.
+from ruinedfooocus.core.paths import source_checkout  # noqa: F401
 
 PORTABLE_TARGETS = ("windows-cuda", "windows-rocm", "linux-cuda", "linux-rocm")
 USER_DIRECTORIES = (

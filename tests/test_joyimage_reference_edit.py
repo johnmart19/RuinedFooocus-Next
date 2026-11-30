@@ -86,7 +86,10 @@ class JoyImageReferenceTests(unittest.TestCase):
         )
         self.assertEqual(vae.encode.call_count, 2)
         for result, token, encoded in zip(
-            (positive, negative), clip.tokenize.call_args_list, vae.encode.call_args_list
+            (positive, negative),
+            clip.tokenize.call_args_list,
+            vae.encode.call_args_list,
+            strict=False,
         ):
             source = token.kwargs["images"][0]
             self.assertIs(source, encoded.args[0])

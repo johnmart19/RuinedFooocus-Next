@@ -25,7 +25,7 @@ from test_image_preparation import Manager
 from test_model_cache import method
 import test_model_recommendations as recipes
 from test_native_hydit import native_class, native_function
-from test_native_model_coverage import NATIVE, PIPELINE, native_method, route_info
+from test_native_model_coverage import PIPELINE, native_method, route_info
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA = "4fb84f84079cda457d171b3c6b15d1be95b5a3e5d9825703951a99ddf92d1787"

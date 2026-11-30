@@ -77,7 +77,8 @@ class MediaPipeFaceMaskTests(unittest.TestCase):
             face_oval=(16, 17, 18, 19),
         )
         sets = {
-            region: frozenset(zip(ring, (*ring[1:], ring[0]))) for region, ring in rings.items()
+            region: frozenset(zip(ring, (*ring[1:], ring[0]), strict=False))
+            for region, ring in rings.items()
         }
         sets.update(left_eyebrow=frozenset(), right_eyebrow=frozenset(), nose=frozenset())
         sets.update(all=frozenset().union(*sets.values()))
@@ -399,7 +400,7 @@ class MediaPipeFaceMaskTests(unittest.TestCase):
             torch.full((1, 21, 39), 2.0),
         ):
             with self.subTest(shape=value.shape):
-                self.mask_call.side_effect = lambda *a, **k: fixtures.NodeOutput(value)
+                self.mask_call.side_effect = lambda *a, value=value, **k: fixtures.NodeOutput(value)
                 data = self.capture()
                 with self.assertRaisesRegex(ValueError, "invalid selection pixels"):
                     utilities.process(NS(), data, self.fixture.manager, Mock())

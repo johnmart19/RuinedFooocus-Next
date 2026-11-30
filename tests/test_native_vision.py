@@ -549,7 +549,11 @@ class NativeVisionTests(unittest.TestCase):
             run = api.images(payload, {})
             self.assertEqual(run.resource_group, "image")
             data = dict(
-                zip(run.__code__.co_freevars, (cell.cell_contents for cell in run.__closure__))
+                zip(
+                    run.__code__.co_freevars,
+                    (cell.cell_contents for cell in run.__closure__),
+                    strict=False,
+                )
             )["data"]
             self.assertEqual(data["input_image"].size, (4, 6))
             self.assertEqual(data["input_image"].getpixel((0, 0)), (20, 80, 160, 255))

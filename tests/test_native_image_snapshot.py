@@ -15,7 +15,6 @@ from tools.update_native_snapshot import (
     connected_graph_facts,
     derive_snapshot_facts,
     node_schema,
-    recipe_facts,
     sampler_choice_facts,
     write_candidate,
 )

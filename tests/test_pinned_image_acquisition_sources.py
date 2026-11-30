@@ -97,7 +97,7 @@ class PinnedImageAcquisitionSources(unittest.TestCase):
         for pin in malformed:
             with self.subTest(pin=pin):
                 annotation = {"artifact": {"bytes": 10, "sha256": "a" * 64, "pinned_url": pin}}
-                registry = NS(annotations_for=lambda *args: annotation)
+                registry = NS(annotations_for=lambda *args, annotation=annotation: annotation)
                 with patch(
                     "ruinedfooocus.features.models.model_registry.load_registry",
                     return_value=registry,
@@ -113,7 +113,7 @@ class PinnedImageAcquisitionSources(unittest.TestCase):
         pin = original.replace("/main/", "/8606e7df2f5389282617b8b534db290e1f5d7811/")
         for size, checksum in ((None, None), (10, None), (True, "a" * 64), (10, "bad")):
             annotation = {"artifact": {"bytes": size, "sha256": checksum, "pinned_url": pin}}
-            registry = NS(annotations_for=lambda *args: annotation)
+            registry = NS(annotations_for=lambda *args, annotation=annotation: annotation)
             with patch(
                 "ruinedfooocus.features.models.model_registry.load_registry", return_value=registry
             ):
@@ -121,7 +121,7 @@ class PinnedImageAcquisitionSources(unittest.TestCase):
                     self.manager.preparation_request(key)
         for pin in (None, original):
             annotation = {"artifact": {"bytes": None, "sha256": None, "pinned_url": pin}}
-            registry = NS(annotations_for=lambda *args: annotation)
+            registry = NS(annotations_for=lambda *args, annotation=annotation: annotation)
             with patch(
                 "ruinedfooocus.features.models.model_registry.load_registry", return_value=registry
             ):

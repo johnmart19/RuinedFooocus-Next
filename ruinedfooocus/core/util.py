@@ -91,7 +91,9 @@ def get_lora_hashes(model):
     )
 
 
-def _get_model_thumbnail(cache_path, not_found=str(asset_path("warning.png"))):
+def _get_model_thumbnail(cache_path, not_found=None):
+    if not_found is None:
+        not_found = str(asset_path("warning.png"))
     from ruinedfooocus.features.models.model_previews import is_warning, valid_preview
 
     cached = shared_cache.get(cache_path)

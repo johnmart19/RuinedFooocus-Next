@@ -3,7 +3,6 @@
 import asyncio
 import ast
 from concurrent.futures import ThreadPoolExecutor
-import json
 import os
 from pathlib import Path
 import re
@@ -123,7 +122,11 @@ class CompactControlsTests(unittest.TestCase):
         )
         move = functions["render_requested_page"].fn
         render = dict(
-            zip(move.__code__.co_freevars, (cell.cell_contents for cell in move.__closure__))
+            zip(
+                move.__code__.co_freevars,
+                (cell.cell_contents for cell in move.__closure__),
+                strict=False,
+            )
         )["render_page"]
         original = native.card_data
         entered, release = threading.Event(), threading.Event()

@@ -11,7 +11,6 @@ from unittest.mock import Mock, patch
 import numpy as np
 from PIL import Image
 import torch
-import ruinedfooocus.app
 
 from ruinedfooocus.features.generation import automatic_upscale as upscale
 from ruinedfooocus.features.generation.size_plan import KEY, SizePlan, capture_size_plan
@@ -154,10 +153,12 @@ class ExactUpscaleTargetTests(unittest.TestCase):
         )
         for factor in (2, 4):
             plan = SizePlan.create((12, 8), factor, alignment=1)
-            owner = SimpleNamespace(load_upscaler_model=lambda *args: SimpleNamespace(scale=factor))
+            owner = SimpleNamespace(
+                load_upscaler_model=lambda *args, factor=factor: SimpleNamespace(scale=factor)
+            )
             native = SimpleNamespace(
                 ImageUpscaleWithModel=SimpleNamespace(
-                    execute=lambda model, pixels: (
+                    execute=lambda model, pixels, *, factor=factor: (
                         pixels.repeat_interleave(factor, 1).repeat_interleave(factor, 2),
                     )
                 )

@@ -88,7 +88,7 @@ class ChatImageUiEventsTests(unittest.TestCase):
         values[12] = mode
         for index, value in (overrides or {}).items():
             values[index] = value
-        for component, value in zip(function.inputs, values):
+        for component, value in zip(function.inputs, values, strict=False):
             if component.stateful:
                 state[component._id] = value
 
@@ -405,7 +405,7 @@ class ChatImageUiEventsTests(unittest.TestCase):
                 ]
                 changed = False
 
-                async def change_selection(state, _):
+                async def change_selection(state, _, *, app=app, change=change):
                     nonlocal changed
                     if self.sent and not changed:
                         changed = True

@@ -2,7 +2,6 @@
 
 from contextlib import ExitStack
 from importlib import machinery, metadata, util
-import json
 import os
 from pathlib import Path
 import platform

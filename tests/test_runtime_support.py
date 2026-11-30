@@ -485,7 +485,7 @@ class CapabilityPolicy(unittest.TestCase):
         amd, intel = SimpleNamespace(vendor_id="1002"), SimpleNamespace(vendor_id="8086")
         for fallback in ("cpu", "directml"):
 
-            def choose(group):
+            def choose(group, *, fallback=fallback):
                 return "xpu" if len(group) == 1 and group[0].vendor_id == "8086" else fallback
 
             runtime = SimpleNamespace(platform_detection=SimpleNamespace(get_torch_platform=choose))

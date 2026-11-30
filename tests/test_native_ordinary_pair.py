@@ -51,9 +51,11 @@ class NativeOrdinaryPairTests(unittest.TestCase):
                 header = json.dumps(dict(weight=dict(shape=[1]))).encode()
                 model.write_bytes(len(header).to_bytes(8, "little") + header)
                 models = SimpleNamespace(
-                    get_file=lambda *args: model,
-                    get_model_base=lambda value: family,
-                    get_models_by_path=lambda *args, **kwargs: dict(baseModel=family),
+                    get_file=lambda *args, model=model: model,
+                    get_model_base=lambda value, *, family=family: family,
+                    get_models_by_path=lambda *args, family=family, **kwargs: dict(
+                        baseModel=family
+                    ),
                 )
                 paths = {}
                 for key in keys:
@@ -209,7 +211,9 @@ class NativeOrdinaryPairTests(unittest.TestCase):
                     spacial_downscale_ratio=8,
                     fix_empty_latent=lambda latent: latent,
                 )
-                model = SimpleNamespace(get_model_object=lambda name: latent_format)
+                model = SimpleNamespace(
+                    get_model_object=lambda name, *, latent_format=latent_format: latent_format
+                )
                 latent = fix(model, torch.zeros(1, 16, 6, 8), 8)
                 expected = (1, 16, 1, 6, 8) if dimensions == 3 else (1, 16, 6, 8)
                 self.assertEqual(tuple(latent.shape), expected)

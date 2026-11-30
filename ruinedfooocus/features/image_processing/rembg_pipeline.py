@@ -87,7 +87,7 @@ class pipeline:
         if gen_data.get("controlnet") is None:
             force = gen_data.get("rembg_force", force)
 
-        worker.add_result(gen_data["task_id"], "preview", (-1, f"Removing background ...", None))
+        worker.add_result(gen_data["task_id"], "preview", (-1, "Removing background ...", None))
 
         if gen_data.get("rembg_native_model"):
             from ruinedfooocus.app.state import path_manager

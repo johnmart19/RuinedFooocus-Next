@@ -182,7 +182,7 @@ class ReasoningSettingsTests(unittest.TestCase):
                     False,
                 )
                 registered = {}
-                with gr.Blocks() as app:
+                with gr.Blocks():
                     create_reasoning_settings(values, registered.__setitem__, gr.State(None))
                 self.assertTrue(registered["llm_rewrite_reasoning"].visible)
                 updates = preference_controls(

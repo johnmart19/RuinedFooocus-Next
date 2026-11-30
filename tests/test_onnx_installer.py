@@ -23,11 +23,19 @@ class OnnxInstallerTests(unittest.TestCase):
                 attempts = []
                 original_rename = os.rename
 
-                def cancelled():
+                def cancelled(*, outcome=outcome, attempts=attempts):
                     if outcome == "cancelled" and attempts:
                         raise CancelledError()
 
-                def rename(source, destination):
+                def rename(
+                    source,
+                    destination,
+                    *,
+                    outcome=outcome,
+                    attempts=attempts,
+                    final=final,
+                    original_rename=original_rename,
+                ):
                     if Path(source).name.startswith(".onnx-prepare-"):
                         attempts.append((source, destination))
                         if outcome != "transient" or len(attempts) < 3:
@@ -180,7 +188,7 @@ class OnnxInstallerTests(unittest.TestCase):
                 final.mkdir()
                 (final / "previous.txt").write_text("retained")
 
-                def run(command, **kwargs):
+                def run(command, *, failure=failure, **kwargs):
                     if command[0] == "pip":
                         root = Path(command[1])
                         capi = root / "onnxruntime/capi"

@@ -136,7 +136,7 @@ def main():
     done = 0
     failed = []
     start_gen = time.perf_counter()
-    for idx, (name, slug, style, dest) in enumerate(targets, start=1):
+    for idx, (name, slug, _style, dest) in enumerate(targets, start=1):
         base_subject = subject_for(name)
         positive, negative = apply_style(
             name, base_subject, "text, watermark, signature, logo, ugly, blurry", ""

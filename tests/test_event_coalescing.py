@@ -113,6 +113,7 @@ class EventCoalescingTests(unittest.TestCase):
             zip(
                 [component._id for component in combined.outputs],
                 combined.fn("REQUEST", *values),
+                strict=False,
             )
         )
         self.assertEqual(calls, ["one", "two", "pair", "keyed", "request", "dict"])

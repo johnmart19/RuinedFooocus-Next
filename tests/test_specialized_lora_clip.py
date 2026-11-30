@@ -1,7 +1,6 @@
 """Native scheduled CLIP lists and interval adapters, without model execution."""
 
 from contextlib import nullcontext
-import json
 import sys
 from types import SimpleNamespace as NS
 import unittest

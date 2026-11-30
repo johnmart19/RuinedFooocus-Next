@@ -70,7 +70,7 @@ def checkpoint_contract(path):
             )
             or sigmas[0] != 1
             or sigmas[-1] != 0
-            or any(a <= b for a, b in zip(sigmas, sigmas[1:]))
+            or any(a <= b for a, b in zip(sigmas, sigmas[1:], strict=False))
             or config.get("image_model", "minimax_h3_image") != "minimax_h3_image"
             or config.get("latents_dim", 24) != 24
             or config.get("text_dim", 5120) != 5120

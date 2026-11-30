@@ -205,12 +205,13 @@ def resolve_theme(value):
     for name, spacing in zip(
         ("xxs", "xs", "sm", "md", "lg", "xl", "xxl"),
         (".125rem", ".25rem", ".375rem", ".5rem", ".75rem", "1rem", "1.5rem"),
+        strict=False,
     ):
         setattr(theme, "spacing_" + name, spacing)
     # Root text size is a browser preference. Native px text tokens otherwise
     # ignore that preference, and downloaded geometry must not enlarge cards.
     for name, pixels in zip(
-        ("xxs", "xs", "sm", "md", "lg", "xl", "xxl"), (9, 10, 12, 14, 16, 22, 26)
+        ("xxs", "xs", "sm", "md", "lg", "xl", "xxl"), (9, 10, 12, 14, 16, 22, 26), strict=False
     ):
         setattr(theme, "text_" + name, f"{pixels / 16:g}rem")
     return theme.set(

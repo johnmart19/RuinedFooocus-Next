@@ -246,7 +246,7 @@ def migrate_legacy_runtime_storage(data_root, *, families=FAMILIES, check_cancel
                         "Native repository destination appeared; nothing was replaced"
                     )
 
-                def validate_source():
+                def validate_source(source=source, before=before):
                     if _inventory(source, check_cancelled) != before:
                         raise RuntimeError("Legacy native runtime changed before publication")
 

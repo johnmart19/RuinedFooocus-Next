@@ -48,7 +48,8 @@ def sd4x_pixels(image, request):
         specified = request.get("width"), request.get("height")
     if specified is not None:
         if any(
-            value is not None and value != expected for value, expected in zip(specified, target)
+            value is not None and value != expected
+            for value, expected in zip(specified, target, strict=False)
         ):
             raise ValueError(
                 f"SD4x output must be {target[0]}×{target[1]} for this source. "

@@ -8,7 +8,6 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-import gradio as gr
 from PIL import Image
 
 import test_chat_image_ui_events as chat_events

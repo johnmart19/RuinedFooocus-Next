@@ -527,7 +527,9 @@ def apply_guidance(owner, positive, negative, data, manager, pixels, check_cance
             from comfy.clip_vision import load as load_vision
 
             vision = load("vision", plan.vision_model, "clip_vision", load_vision)
-            for index, (reference, weight) in enumerate(zip(plan.vision, plan.strengths), 1):
+            for index, (reference, weight) in enumerate(
+                zip(plan.vision, plan.strengths, strict=False), 1
+            ):
                 check_cancelled()
                 if weight != 0:
                     import numpy as np

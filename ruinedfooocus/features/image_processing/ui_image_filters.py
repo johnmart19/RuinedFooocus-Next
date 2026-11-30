@@ -49,7 +49,7 @@ def create_ui(selection, control_type, kind_for):
             visible=kind in ("adjust-brightness", "adjust-contrast"),
             info=translate_ui("1 keeps the original brightness or contrast."),
         )
-    controls = dict(zip(DEFAULTS, (radius, sigma, strength, factor)))
+    controls = dict(zip(DEFAULTS, (radius, sigma, strength, factor), strict=False))
     for field, component in controls.items():
         shared.add_ctrl(field, component)
 

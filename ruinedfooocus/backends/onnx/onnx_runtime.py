@@ -5,7 +5,6 @@ import sysconfig
 import logging
 import math
 from pathlib import Path
-import platform
 import queue
 import subprocess
 import tempfile

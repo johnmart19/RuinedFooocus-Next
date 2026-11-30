@@ -7,7 +7,7 @@ import re
 import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import gradio as gr
 
@@ -16,7 +16,6 @@ from ruinedfooocus.features.prompting.style_catalog import (
     STYLE_ALIASES,
     Style,
     merge_selection,
-    style_templates,
 )
 from ruinedfooocus.features.gallery.image_metadata import read_metadata, render_values
 from ui_test_helpers import raise_refusal

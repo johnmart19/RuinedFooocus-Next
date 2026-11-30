@@ -3,7 +3,6 @@
 import importlib.metadata
 import json
 import os
-import platform
 import re
 import subprocess
 import sys
@@ -511,7 +510,8 @@ def _read_installed_torch(backend="rocm"):
         if y[0, 0].item() != 16:
             raise RuntimeError("CUDA kernel check failed.")
 
-    import torchvision  # Validate native extensions before preserving the bundle.
+    # Importing validates the native extensions before the bundle is preserved.
+    import torchvision  # noqa: F401
 
     versions = {name: importlib.metadata.version(name) for name in ("torch", "torchvision")}
     for name in versions:

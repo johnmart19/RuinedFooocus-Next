@@ -233,7 +233,7 @@ class NativeImageHelperTests(unittest.TestCase):
             run, args, paths, native = self.preview(files=files)
             selected = SimpleNamespace(decode_latent_to_preview=Mock(return_value="native image"))
 
-            def load(device, latent_format):
+            def load(device, latent_format, *, args=args, selected=selected):
                 self.assertEqual(args.preview_method, "Auto")
                 return selected
 
@@ -260,7 +260,7 @@ class NativeImageHelperTests(unittest.TestCase):
         for fallback_fails in (False, True):
             run, args, _, native = self.preview("TAESD")
 
-            def load(device, latent_format):
+            def load(device, latent_format, *, args=args, fallback_fails=fallback_fails):
                 if args.preview_method == "TAESD" or fallback_fails:
                     raise ValueError("bad decoder")
                 self.assertEqual(args.preview_method, "Latent2RGB")

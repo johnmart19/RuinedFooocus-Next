@@ -222,7 +222,7 @@ class NativeStepAndSenseNovaV046Tests(unittest.TestCase):
 
     def test_sensenova_clip_reports_clear_error_when_v046_clip_target_is_none(self):
         class SenseNovaU15:
-            def clip_target(self, state_dict={}):
+            def clip_target(self, state_dict=None):
                 return None
 
         comfy_mod = types.SimpleNamespace(

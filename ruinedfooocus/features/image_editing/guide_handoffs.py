@@ -465,7 +465,7 @@ def capture_guide_inputs(store, handoff, *, owner, data, manager, family):
     )
     conversion_sources = tuple(
         (name, hashlib.sha256(Path(signature[0]).read_bytes()).hexdigest())
-        for name, signature in zip(mask_native.FILES, conversion_signatures)
+        for name, signature in zip(mask_native.FILES, conversion_signatures, strict=False)
     )
     if conversion_signatures and mask_native.source_signatures() != conversion_signatures:
         raise ValueError("The native conversion source changed during capture; submit again.")
@@ -577,7 +577,7 @@ def capture_uploaded_guide_inputs(
     signatures = mask_native.source_signatures() if compatibility.invert_channels else ()
     sources = tuple(
         (name, hashlib.sha256(Path(signature[0]).read_bytes()).hexdigest())
-        for name, signature in zip(mask_native.FILES, signatures)
+        for name, signature in zip(mask_native.FILES, signatures, strict=False)
     )
     if signatures and mask_native.source_signatures() != signatures:
         raise ValueError("The native conversion source changed during capture; submit again.")

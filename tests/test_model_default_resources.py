@@ -6,7 +6,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from ruinedfooocus.core.paths import resource_path
 from ruinedfooocus.features.models.model_registry import RegistryError, metadata_digest

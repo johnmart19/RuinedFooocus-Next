@@ -49,7 +49,7 @@ class ValidationRunnerTests(unittest.TestCase):
                 results = run_cases(cases, root)
             self.assertEqual([r["passed"] for r in results], [False, True])
             self.assertEqual(run.call_count, 2)
-            for case, result in zip(cases, results):
+            for case, result in zip(cases, results, strict=False):
                 report = root / (case.stem + "-comparison.json")
                 self.assertEqual(
                     result["comparison_sha256"], hashlib.sha256(report.read_bytes()).hexdigest()

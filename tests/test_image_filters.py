@@ -449,7 +449,7 @@ class ImageFilters(unittest.TestCase):
                             Image=Image,
                             PngInfo=PngInfo,
                             json=json,
-                            generate_temp_filename=lambda **kw: str(
+                            generate_temp_filename=lambda *, kind=kind, **kw: str(
                                 self.root / (kind + "." + kw["extension"])
                             ),
                         ),

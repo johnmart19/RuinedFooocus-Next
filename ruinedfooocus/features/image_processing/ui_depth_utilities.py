@@ -165,7 +165,7 @@ def create_ui(selection, control_type, input_image, model_refresh, kind_for):
         locale = resolve_locale(request=request)
         active = kind_for(choice, tool_type)
         pickers = []
-        for field, selected_value in zip(tuple(components)[:4], selected):
+        for field, selected_value in zip(tuple(components)[:4], selected, strict=False):
             selected_value = picker_value(
                 shared.path_manager,
                 active,

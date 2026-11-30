@@ -94,7 +94,11 @@ def queued_data(
             image_engine="sdcpp-vulkan", sdcpp_vulkan_device="Vulkan9"
         )
     cells = dict(
-        zip(operation.__code__.co_freevars, (cell.cell_contents for cell in operation.__closure__))
+        zip(
+            operation.__code__.co_freevars,
+            (cell.cell_contents for cell in operation.__closure__),
+            strict=False,
+        )
     )
     return cells["data"]
 

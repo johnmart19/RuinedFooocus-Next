@@ -149,7 +149,7 @@ def check_images(tokenizer, family):
                 "case": f"edit-references-{count}",
                 "passed": (
                     len(embedded) == count
-                    and all(a is b for a, b in zip(images, embedded))
+                    and all(a is b for a, b in zip(images, embedded, strict=False))
                     and actual == expected
                 ),
             }

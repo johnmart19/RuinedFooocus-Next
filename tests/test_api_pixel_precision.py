@@ -173,7 +173,11 @@ class PixelPrecisionAdmission(unittest.TestCase):
                     self.assertEqual(response.status_code, 200, response.text)
                     operation = submit.call_args.args[0]
                     closure = dict(
-                        zip(operation.prepare.__code__.co_freevars, operation.prepare.__closure__)
+                        zip(
+                            operation.prepare.__code__.co_freevars,
+                            operation.prepare.__closure__,
+                            strict=False,
+                        )
                     )
                     data = closure["data"].cell_contents
                     captured = data["input_image"]
@@ -264,7 +268,11 @@ class PixelPrecisionAdmission(unittest.TestCase):
                 self.assertEqual(response.status_code, 200, response.text)
                 operation = submit.call_args.args[0]
                 closure = dict(
-                    zip(operation.prepare.__code__.co_freevars, operation.prepare.__closure__)
+                    zip(
+                        operation.prepare.__code__.co_freevars,
+                        operation.prepare.__closure__,
+                        strict=False,
+                    )
                 )
                 captured = closure["data"].cell_contents["input_image"]
                 self.assertEqual((captured.mode, captured.size), (ordinary.mode, ordinary.size))

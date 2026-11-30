@@ -80,7 +80,7 @@ class StreamingGgufTests(unittest.TestCase):
                         writer.write_tensors_to_file()
                         writer.close()
 
-                        def native():
+                        def native(*, path=path):
                             reader = gguf.GGUFReader(path)
                             return reader.tensors[0].shape.tolist(), {
                                 key: reader.get_field(key).contents()

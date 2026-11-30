@@ -46,6 +46,7 @@ class NavigationShellTests(unittest.TestCase):
             zip(
                 publish["outputs"],
                 [value.model_dump() if hasattr(value, "model_dump") else value for value in values],
+                strict=False,
             )
         )
 
@@ -405,6 +406,7 @@ class NavigationShellTests(unittest.TestCase):
                 zip(
                     child["outputs"],
                     [row.model_dump() if hasattr(row, "model_dump") else row for row in outputs],
+                    strict=False,
                 )
             )
 
@@ -549,7 +551,9 @@ class NavigationShellTests(unittest.TestCase):
                     if fn.targets == [(callbacks[name]._id, "click")] and shell.tabs in fn.outputs
                 )
                 result = asyncio.run(shell.app.process_api(event, values, state=state))
-                updates = dict(zip((control._id for control in event.outputs), result["data"]))
+                updates = dict(
+                    zip((control._id for control in event.outputs), result["data"], strict=False)
+                )
                 self.assertEqual(state[shell.tabs._id].selected, "create")
                 self.assertEqual(updates[workspace.destination._id], "create")
                 self.assertFalse(state[workspace.panel._id].visible)
@@ -677,6 +681,7 @@ class NavigationShellTests(unittest.TestCase):
                     zip(
                         inputs,
                         [editor.legacy.record, "model", "Disabled", "Off", "None", "", 0.25, None],
+                        strict=False,
                     )
                 ),
             )

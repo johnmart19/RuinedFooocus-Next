@@ -771,7 +771,7 @@ def create_image_gallery():
             ]
             return {
                 button: gr.update(interactive=active)
-                for button, active in zip(action_buttons, enabled)
+                for button, active in zip(action_buttons, enabled, strict=False)
             } | {control: gr.update(interactive=True) for control in navigation_controls}
 
         def clear_selection(message=""):
@@ -1370,7 +1370,9 @@ def create_image_gallery():
                 )
             from ruinedfooocus.features.generation.native_tensor_io import INPUTS
 
-            updates = reuse_setup(metadata, tensor_inputs=dict(zip(INPUTS, tensor_inputs)))
+            updates = reuse_setup(
+                metadata, tensor_inputs=dict(zip(INPUTS, tensor_inputs, strict=False))
+            )
             saved = read_metadata(metadata)
             if saved.get("native_composition_source"):
                 return navigate(updates, "image-tools", reset_source=True)

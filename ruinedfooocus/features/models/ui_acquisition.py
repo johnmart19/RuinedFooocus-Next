@@ -51,7 +51,7 @@ from ruinedfooocus.features.models.ui_requests import (
     validate_view,
     version_js,
 )
-from ruinedfooocus.core.translation_manager import localize, request_locale
+from ruinedfooocus.core.translation_manager import request_locale
 
 PAGE_SIZE = 36
 

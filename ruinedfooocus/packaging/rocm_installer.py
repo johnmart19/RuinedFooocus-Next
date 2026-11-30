@@ -125,7 +125,7 @@ def parse_rocminfo_targets(output):
 def detect_rocm_targets(os_platform):
     # AMD-only dependency: never install it from the shared bootstrap requirements.
     try:
-        import rocm_bootstrap
+        from rocm_bootstrap import detect_gfx_targets
     except ModuleNotFoundError:
         # Inventory is not authorization to mutate the running environment.
         # Linux/WSL can use an existing diagnostic; Windows needs bootstrap
@@ -139,8 +139,6 @@ def detect_rocm_targets(os_platform):
             sorted({item["gfx"] for item in linux_amd_adapters()}) if os_platform == "Linux" else []
         )
         return targets or isolated_gfx_detection()
-    from rocm_bootstrap import detect_gfx_targets
-
     targets = sorted({target.name for target in detect_gfx_targets()})
     if targets or os_platform != "Linux":
         return targets

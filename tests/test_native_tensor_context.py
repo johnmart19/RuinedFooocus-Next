@@ -4,13 +4,11 @@ import ast
 import hashlib
 import json
 from pathlib import Path
-from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
-import safetensors.torch
 import torch
 
 from ruinedfooocus.features.generation import native_tensor_io as native

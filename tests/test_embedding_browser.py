@@ -5,7 +5,6 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import gradio as gr
 
 from ruinedfooocus.features.models.embedding_browser import (
     insert_embedding,

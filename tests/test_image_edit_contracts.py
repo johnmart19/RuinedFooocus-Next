@@ -192,9 +192,11 @@ class ImageEditTests(unittest.TestCase):
                 for target in node.targets
             )
         )
-        for key, value in zip(info.keys, info.values):
+        for key, value in zip(info.keys, info.values, strict=False):
             if key.value in ("Fibo2", "MageFlow", "QwenImage"):
-                fields = dict(zip((field.value for field in value.keys), value.values))
+                fields = dict(
+                    zip((field.value for field in value.keys), value.values, strict=False)
+                )
                 self.assertEqual(ast.literal_eval(fields["options"]), {"has_image_edit": True})
                 self.assertNotIn("flags", fields)
 

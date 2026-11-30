@@ -179,14 +179,13 @@ class LlamaUpdateTests(unittest.TestCase):
         llama_update.install_update("CPU", candidate, Mock())
         before = llama_update._pointer("CPU").read_bytes()
         for phase in ("downloading_runtime", "staging_runtime"):
-            cancelled = False
+            cancelled = []
 
-            def progress(event):
-                nonlocal cancelled
+            def progress(event, *, phase=phase, cancelled=cancelled):
                 if event["phase"] == phase:
-                    cancelled = True
+                    cancelled.append(True)
 
-            def check():
+            def check(*, cancelled=cancelled):
                 if cancelled:
                     raise CancelledError()
 

@@ -163,7 +163,7 @@ class NativeSamplingTests(unittest.TestCase):
                         native_sample = Mock(return_value=torch.zeros(1, 16, 8, 8))
 
                         @contextmanager
-                        def secondary(*args):
+                        def secondary(*args, family=family):
                             yield "unconditional" if family == "Ideogram4" else None
 
                         scope = dict(
@@ -296,7 +296,7 @@ class NativeSamplingTests(unittest.TestCase):
             self.assertEqual(sampling.parameters, dict(shift=1.0, multiplier=1.0))
             self.assertIs(native.patch_model(plan, source, guidance={"sampling_shift": 3}), source)
             self.assertEqual(source.clone.call_count, 1)
-        modules = reference_runtime()
+        reference_runtime()
         scope = dict(torch=torch, io=NS(NodeOutput=lambda *values: values))
         native_class(
             "comfy_extras/nodes_flux.py",

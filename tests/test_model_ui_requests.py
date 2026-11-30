@@ -110,7 +110,9 @@ class ModelProjectionTests(unittest.TestCase):
                 entered, release = threading.Event(), threading.Event()
                 original = ui.catalogue.records
 
-                def records(**kwargs):
+                def records(
+                    *, entered=entered, release=release, fail=fail, original=original, **kwargs
+                ):
                     if kwargs.get("query") == "slow":
                         entered.set()
                         self.assertTrue(release.wait(5))

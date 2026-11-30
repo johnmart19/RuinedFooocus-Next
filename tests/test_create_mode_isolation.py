@@ -135,7 +135,7 @@ class CreateModeIsolationTests(unittest.TestCase):
         return result
 
     def paint(self, function, result):
-        for control, value in zip(function.outputs, result["data"]):
+        for control, value in zip(function.outputs, result["data"], strict=False):
             if isinstance(value, dict) and "value" in value:
                 self.browser_values[control._id] = value["value"]
 

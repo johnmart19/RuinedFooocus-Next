@@ -91,7 +91,7 @@ def _results(function, result):
             f"{getattr(function.fn, '__name__', 'A callback')} returned {len(values)} values "
             f"for {len(outputs)} outputs."
         )
-    return {component._id: value for component, value in zip(outputs, values)}
+    return {component._id: value for component, value in zip(outputs, values, strict=False)}
 
 
 def combined(members):
@@ -108,7 +108,7 @@ def combined(members):
             arguments = values[start : start + count]
             start += count
             if function.inputs_as_dict:
-                arguments = [dict(zip(function.inputs, arguments))]
+                arguments = [dict(zip(function.inputs, arguments, strict=False))]
             arguments = special_args(function.fn, arguments, request, None)[0]
             updates.update(_results(function, function.fn(*arguments)))
         return [updates.get(component._id, gr.skip()) for component in outputs]

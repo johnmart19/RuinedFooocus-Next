@@ -258,8 +258,8 @@ class LayeredTests(unittest.TestCase):
             bad = NS(
                 latent_channels=channels,
                 output_channels=outputs,
-                spacial_compression_encode=lambda: scale,
-                spacial_compression_decode=lambda: scale,
+                spacial_compression_encode=lambda *, scale=scale: scale,
+                spacial_compression_decode=lambda *, scale=scale: scale,
             )
             with (
                 self.subTest(codec=(channels, outputs, scale)),
@@ -561,12 +561,12 @@ class LayeredTests(unittest.TestCase):
                     conditions={"+": {}, "-": {}},
                 )
 
-                def encode(sign, text, *args, **kwargs):
+                def encode(sign, text, *args, owner=owner, **kwargs):
                     owner.conditions[sign]["cache"] = [[text, {}]]
 
                 owner.textencode = encode
                 modules = runtime()
-                owner.decode_latent = lambda latent, **kwargs: (
+                owner.decode_latent = lambda latent, *, modules=modules, vae=vae, **kwargs: (
                     modules["nodes"].VAEDecode().decode(vae, latent)[0]
                 )
 

@@ -55,7 +55,7 @@ from ruinedfooocus.ui.gradio_frontend import defer_interface_build, resume_inter
 defer_interface_build()
 
 import logging
-from ruinedfooocus.core.translation_manager import localize, request_locale
+from ruinedfooocus.core.translation_manager import request_locale
 
 _startup_log_level = logging.getLogger().level
 logging.getLogger().setLevel(logging.ERROR)
@@ -561,7 +561,7 @@ def launch_app(args):
     image_keys.update(lora_hooks.FIELDS)
     image_controls = {
         name: control
-        for name, control in zip(state["ctrls_name"], state["ctrls_obj"])
+        for name, control in zip(state["ctrls_name"], state["ctrls_obj"], strict=False)
         if name in image_keys
     }
     if args.api:
@@ -569,7 +569,7 @@ def launch_app(args):
         import copy
 
         def api_image_defaults(*values):
-            snapshot = dict(zip(image_controls, values))
+            snapshot = dict(zip(image_controls, values, strict=False))
             snapshot["_image_guidance_checkpoint"] = values[-1]
             api_runtime.image_defaults = copy.deepcopy(snapshot)
 
@@ -602,7 +602,7 @@ def launch_app(args):
         run_button=run_button,
         title="RuinedFooocus " + version.version,
     )
-    main_tabs, top_tabs, settings_tab = shell.app, shell.tabs, shell.settings
+    main_tabs, top_tabs, _settings_tab = shell.app, shell.tabs, shell.settings
     with main_tabs:
         # Beside the reviewed catalogue: what is popular now, fetched when opened.
         with shell.model_destinations, gr.Tab(t("Popular now"), id="popular") as popular_tab:
@@ -818,7 +818,7 @@ def launch_app(args):
             result = activate_catalogue_checkpoint(*values, request=request)
             destination = result[1].get("selected")
             inner = result[2].get("selected")
-            updates = dict(zip(activation_outputs, result))
+            updates = dict(zip(activation_outputs, result, strict=False))
             updates.update(
                 shell.navigate(destination, inner if destination in ("create", "editor") else None)
             )
@@ -887,7 +887,7 @@ def launch_app(args):
             return dict(cn_selection=ui_controlnet.NEWCN, **selected.ui_values())
 
         editor_workspace.bind(
-            dict(zip(state["ctrls_name"], state["ctrls_obj"])),
+            dict(zip(state["ctrls_name"], state["ctrls_obj"], strict=False)),
             run_request=generate_request,
             stop_request=stop_clicked,
             run_controls=editor_run_controls,
@@ -1220,7 +1220,7 @@ def append_work(gen_data):
 
 def generate_clicked(*args):
     *values, version = args
-    yield from editor_workspace.run(dict(zip(state["ctrls_name"], values)), version)
+    yield from editor_workspace.run(dict(zip(state["ctrls_name"], values, strict=False)), version)
 
 
 def generate_request(values):
@@ -3740,13 +3740,13 @@ with shared.gradio_root as block:
     )
     default_controls = {
         key: component
-        for key, component in zip(state["ctrls_name"], state["ctrls_obj"])
+        for key, component in zip(state["ctrls_name"], state["ctrls_obj"], strict=False)
         if key in default_keys
     }
 
     def save_current_defaults(*values):
         try:
-            defaults = generation_defaults(dict(zip(default_controls, values)))
+            defaults = generation_defaults(dict(zip(default_controls, values, strict=False)))
         except ValueError as error:
             raise gr.Error(str(error), print_exception=False) from error
         shared.settings.default_settings.update(defaults)

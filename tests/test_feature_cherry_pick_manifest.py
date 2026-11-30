@@ -519,7 +519,7 @@ values = [temporary for temporary in []]
             with self.subTest(query=name):
                 fake = SimpleNamespace(cuda=SimpleNamespace(is_initialized=lambda: False))
 
-                def discover(*args, **kwargs):
+                def discover(*args, fake=fake, name=name, **kwargs):
                     return getattr(fake.cuda, name)()
 
                 with (

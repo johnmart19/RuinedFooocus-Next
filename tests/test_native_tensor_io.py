@@ -252,7 +252,9 @@ class NativeTensorIOTests(unittest.TestCase):
         negative = [[torch.zeros(1, 2, 768, dtype=torch.bfloat16), {}]]
         exported = native.export_tensors(self.owner, data, latent, positive, negative)
         self.assertEqual([item.kind for item in exported], ["latent", "positive", "negative"])
-        for artifact, dtype in zip(exported, (torch.bfloat16, torch.float16, torch.bfloat16)):
+        for artifact, dtype in zip(
+            exported, (torch.bfloat16, torch.float16, torch.bfloat16), strict=False
+        ):
             raw = Path(artifact.path).read_bytes()
             self.assertEqual(artifact.sha256, hashlib.sha256(raw).hexdigest())
             header, context = native.tensor_header(
@@ -521,9 +523,7 @@ class NativeTensorIOTests(unittest.TestCase):
             encode_options={},
             architecture="BaseModel",
             joy_reference_edit=False,
-            prompt_switch_per_step=Mock(
-                    side_effect=AssertionError("re-encoded imported positive")
-                ),
+            prompt_switch_per_step=Mock(side_effect=AssertionError("re-encoded imported positive")),
         )
         loader, loop, switch, caches, latent, sample, preparation, export, decode = (
             self.pipeline_nodes()

@@ -678,7 +678,7 @@ def create_ui(
                 return [gr.update() for _ in outputs]
             family = family_for_checkpoint(checkpoint)
             transition = preset_control_state(
-                dict(zip(FIELD_SCHEMA, values)),
+                dict(zip(FIELD_SCHEMA, values, strict=False)),
                 defaults,
                 metadata,
                 mode,

@@ -308,7 +308,7 @@ else {
         callback = function(
             "ruinedfooocus/ui/app.py",
             "stop_clicked",
-            {"worker": SimpleNamespace(interrupt_processing=jobs.cancel)},
+            {"worker": SimpleNamespace(interrupt_processing=jobs.cancel), "gr": gr},
         )
         with gr.Blocks() as app:
             task, button = gr.State(None), gr.Button()

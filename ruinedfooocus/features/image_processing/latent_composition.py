@@ -291,7 +291,7 @@ def replay_values(metadata, data):
     from ruinedfooocus.features.generation.native_tensor_io import _raw
 
     for field, digest in zip(
-        INPUTS, (source.get("primary_sha256"), source.get("secondary_sha256"))
+        INPUTS, (source.get("primary_sha256"), source.get("secondary_sha256")), strict=False
     ):
         if data.get(field) is None or hashlib.sha256(_raw(data[field])).hexdigest() != digest:
             raise ValueError(

@@ -235,13 +235,15 @@ class NativeCascadeTests(unittest.TestCase):
                 restore_reference_frame=Mock(wraps=restore_reference_frame),
                 outpaint_composite=None,
             )
-            decoded = Mock(side_effect=lambda *args, **kwargs: scope["input_image"].clone())
+            decoded = Mock(
+                side_effect=lambda *args, scope=scope, **kwargs: scope["input_image"].clone()
+            )
             upscaler = NS(scale=plan.scale, input_channels=3, output_channels=3)
             modules = {
                 "comfy_extras.nodes_stable_cascade": NS(StableCascade_StageC_VAEEncode=encoder),
                 "comfy_extras.nodes_upscale_model": NS(
                     ImageUpscaleWithModel=NS(
-                        execute=lambda model, pixels: (
+                        execute=lambda model, pixels, *, plan=plan: (
                             pixels.repeat_interleave(plan.scale, 1).repeat_interleave(
                                 plan.scale, 2
                             ),
@@ -249,7 +251,9 @@ class NativeCascadeTests(unittest.TestCase):
                     )
                 ),
                 "ruinedfooocus.features.image_processing.upscale_pipeline": NS(
-                    pipeline=lambda: NS(load_upscaler_model=lambda *args: upscaler),
+                    pipeline=lambda *, upscaler=upscaler: NS(
+                        load_upscaler_model=lambda *args: upscaler
+                    ),
                     InterruptibleUpscaler=lambda model, data: model,
                 ),
                 "ruinedfooocus.app.async_worker": NS(check_interrupt=Mock(), add_result=Mock()),

@@ -532,7 +532,7 @@ def restore_guidance_metadata(metadata, family=None):
             and sigmas == list(QWEN_IMAGE21_TURBO_SIGMAS)
         ):
             restored["qwen_image21_schedule"] = "turbo_8"
-    for start, end, label in GUIDANCE_RANGES:
+    for start, end, _label in GUIDANCE_RANGES:
         try:
             validate_guidance(
                 {key: restored.get(key, FIELD_SCHEMA[key]["default"]) for key in (start, end)}

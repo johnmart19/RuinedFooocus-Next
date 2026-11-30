@@ -119,7 +119,7 @@ class BerniniImageResourceTests(unittest.TestCase):
                     sum(request.expected_size for request in plan.artifacts),
                     sum(row["bytes"] for row in expected),
                 )
-                for request, source in zip(plan.artifacts, expected):
+                for request, source in zip(plan.artifacts, expected, strict=False):
                     self.assertEqual(request.sha256, source["sha256"])
                     self.assertEqual(request.destination.name, source["source_filename"])
         self.assertEqual(list(self.root.iterdir()), [])

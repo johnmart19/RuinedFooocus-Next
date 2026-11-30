@@ -157,7 +157,7 @@ def update(gen_data):
                 )
 
         if state["pipeline"] is None or len(state["pipeline"].pipeline_type) == 0:
-            print(f"Using default pipeline.")
+            print("Using default pipeline.")
             from ruinedfooocus.features.generation.sdcpp_pipeline import select_pipeline
 
             state["pipeline"] = select_pipeline(

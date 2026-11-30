@@ -260,7 +260,7 @@ class StorageRecoveryTests(unittest.TestCase):
 
         with patch.object(Path, "lstat", status):
             with self.assertRaisesRegex(OSError, "link|reparse"):
-                owner.default_settings
+                _ = owner.default_settings
             with self.assertRaisesRegex(OSError, "link|reparse"):
                 read_profile_data(owner.settings_path)
         self.assertEqual(owner.settings_path.read_bytes(), before)

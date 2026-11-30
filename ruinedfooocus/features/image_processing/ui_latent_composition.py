@@ -75,7 +75,7 @@ def create_ui(selection, control_type, kind_for):
             )
         )
         clear = gr.Button(t("Clear latent composition inputs"), size="sm", interactive=False)
-    controls = dict(zip(composition.INPUTS, (primary, secondary)))
+    controls = dict(zip(composition.INPUTS, (primary, secondary), strict=False))
     controls.update(
         latent_composition_mode=mode,
         latent_composition_x=x,

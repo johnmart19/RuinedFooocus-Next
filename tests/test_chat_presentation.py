@@ -17,7 +17,10 @@ import test_chat_image_ui_events as fixtures
 from ruinedfooocus.features.chat.model_preparation import runtime_selection_key
 from ruinedfooocus.features.chat.ui_load_state import progress_text
 from ruinedfooocus.core.translation_manager import catalogue
-from ruinedfooocus.core.paths import asset_path
+
+
+def captured_model(model, values):
+    return lambda *args, **kwargs: SimpleNamespace(model=model, present=True, settings=values)
 
 
 class ChatPresentationTests(unittest.TestCase):
@@ -216,7 +219,7 @@ for (const cancel of [null,...data.cancels]) {
                     placement={"state": "mixed"},
                 )
                 fixture.worker.task_result = Mock(
-                    side_effect=lambda _: (
+                    side_effect=lambda _, *, fixture=fixture, snapshot=snapshot: (
                         (
                             "runtime_progress",
                             {
@@ -236,7 +239,15 @@ for (const cancel of [null,...data.cancels]) {
                 state[load.inputs[1]._id] = "Fixture"
                 replies = []
 
-                async def run():
+                async def run(
+                    app=app,
+                    load=load,
+                    model=model,
+                    state=state,
+                    replies=replies,
+                    superseded=superseded,
+                    session=session,
+                ):
                     iterator = None
                     while True:
                         reply = await app.process_api(
@@ -273,13 +284,13 @@ for (const cancel of [null,...data.cancels]) {
                     ),
                     patch.dict(
                         scope,
-                        capture_model=lambda *args, **kwargs: SimpleNamespace(
-                            model=model, present=True, settings=values
-                        ),
+                        capture_model=captured_model(model, values),
                         ModelTransfer=lambda _: SimpleNamespace(result=lambda: None),
-                        initialized_runtime_status=lambda: dict(
-                            active_model=None if superseded else str(model),
-                            runtime_snapshot=None if superseded else snapshot,
+                        initialized_runtime_status=lambda superseded=superseded, model=model, snapshot=snapshot: (
+                            dict(
+                                active_model=None if superseded else str(model),
+                                runtime_snapshot=None if superseded else snapshot,
+                            )
                         ),
                     ),
                 ):
@@ -353,7 +364,7 @@ for (const cancel of [null,...data.cancels]) {
                     )
                 )
                 fixture.worker.task_result = Mock(
-                    side_effect=lambda _: (
+                    side_effect=lambda _, *, fixture=fixture, resident=resident: (
                         (
                             "runtime_progress",
                             {
@@ -380,7 +391,7 @@ for (const cancel of [null,...data.cancels]) {
                     and fn.outputs == [submit.outputs[9]]
                 )
 
-                async def run():
+                async def run(app=app, load=load, state=state, replies=replies, gate=gate):
                     iterator = None
                     while True:
                         reply = await app.process_api(
@@ -404,11 +415,9 @@ for (const cancel of [null,...data.cancels]) {
                     patch.dict(scope["settings"].default_settings, current_values),
                     patch.dict(
                         scope,
-                        capture_model=lambda *args, **kwargs: SimpleNamespace(
-                            model=model, present=True, settings=current_values
-                        ),
+                        capture_model=captured_model(model, current_values),
                         ModelTransfer=lambda _: SimpleNamespace(result=lambda: None),
-                        initialized_runtime_status=lambda: dict(
+                        initialized_runtime_status=lambda model=model, resident=resident: dict(
                             active_model=str(model), runtime_snapshot=resident
                         ),
                     ),

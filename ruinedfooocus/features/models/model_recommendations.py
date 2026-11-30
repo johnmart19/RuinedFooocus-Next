@@ -120,7 +120,9 @@ def published_resolutions(metadata):
             value = tuple(map(int, match.groups())) if match else None
         if not isinstance(value, (list, tuple)) or len(value) != 2:
             return
-        size = published_resolution({"generationConfig": dict(zip(("width", "height"), value))})
+        size = published_resolution(
+            {"generationConfig": dict(zip(("width", "height"), value, strict=False))}
+        )
         if size and size not in sizes and len(sizes) < 128:
             sizes.append(size)
 
@@ -181,7 +183,7 @@ def published_resolutions(metadata):
         # Markdown table columns: width | height (optionally preceded by a ratio).
         if "|" in line:
             cells = [cell.strip() for cell in line.split("|") if cell.strip()]
-            for first, second in zip(cells, cells[1:]):
+            for first, second in zip(cells, cells[1:], strict=False):
                 if re.fullmatch(r"\d{3,4}", first) and re.fullmatch(r"\d{3,4}", second):
                     add((int(first), int(second)))
                     break
@@ -764,7 +766,9 @@ class ModelRecommendations:
             return [], entry.get("source") or "Cached publisher metadata"
         if not isinstance(size, (list, tuple)) or len(size) != 2:
             return [], None
-        checked = published_resolution({"generationConfig": dict(zip(("width", "height"), size))})
+        checked = published_resolution(
+            {"generationConfig": dict(zip(("width", "height"), size, strict=False))}
+        )
         return (
             ([checked], entry.get("source") or "Cached publisher metadata")
             if checked

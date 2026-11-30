@@ -169,7 +169,7 @@ def discover_comfyui_template_models(
         except Exception:
             continue
 
-        def walk(obj):
+        def walk(obj, json_path=json_path):
             if isinstance(obj, dict):
                 models = obj.get("models")
                 if isinstance(models, list):

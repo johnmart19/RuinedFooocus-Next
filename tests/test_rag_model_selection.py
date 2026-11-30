@@ -18,7 +18,6 @@ import gradio as gr
 from gradio.state_holder import SessionState
 import numpy as np
 
-from ruinedfooocus.core.preparation import PreparationRequest
 from ruinedfooocus.core.settings_schema import validate_known
 from ruinedfooocus.features.chat import rag_preparation as rag, ui_rag_settings as ui
 from ruinedfooocus.features.chat.model_preparation import ModelPreparation, capture_chat_request

@@ -36,7 +36,7 @@ class pipeline:
         worker.add_result(
             gen_data["task_id"],
             "preview",
-            (-1, f"Working ...", str(asset_path("logo.png"))),
+            (-1, "Working ...", str(asset_path("logo.png"))),
         )
 
         image = Image.open(str(asset_path("logo.png")))

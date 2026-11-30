@@ -105,7 +105,6 @@ class PathManager:
 
     name = None
     settings_path = None
-    paths = None
 
     def __init__(self):
         from ruinedfooocus.app.arguments import args

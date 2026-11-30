@@ -2,7 +2,6 @@
 
 import json
 import sys
-from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock
 

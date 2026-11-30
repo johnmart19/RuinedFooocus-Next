@@ -394,10 +394,10 @@ def fetch_artwork_iter(entries, cache_dir, fetch_image=None, *, batch_size=4):
 
 def fetch_artwork(entries, cache_dir, fetch_image=None):
     """Download the thumbnails that are not cached yet. Returns how many arrived."""
-    total = 0
-    for total in fetch_artwork_iter(entries, cache_dir, fetch_image=fetch_image):
-        pass
-    return total
+    arrived = 0
+    for count in fetch_artwork_iter(entries, cache_dir, fetch_image=fetch_image):
+        arrived = count
+    return arrived
 
 
 def _read_image(url):

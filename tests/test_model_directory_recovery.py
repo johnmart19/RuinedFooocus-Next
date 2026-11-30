@@ -105,7 +105,7 @@ class ModelDirectoryRecoveryTests(unittest.TestCase):
             patch.object(Path, "rglob") as scan,
         ):
             for _ in range(3):
-                self.manager.model_paths
+                _ = self.manager.model_paths
         recover.assert_not_called()
         scan.assert_not_called()
         self.assertFalse(folder.exists())

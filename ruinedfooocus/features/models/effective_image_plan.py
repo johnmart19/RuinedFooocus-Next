@@ -391,7 +391,9 @@ def _bind_component_acquisitions(components, paths):
             if row.acquisition is not None
             else replace(row, acquisition=request, catalogue_identity=identity)
         )
-    return components if all(a is b for a, b in zip(components, bound)) else tuple(bound)
+    return (
+        components if all(a is b for a, b in zip(components, bound, strict=False)) else tuple(bound)
+    )
 
 
 def _intent(data, controls):

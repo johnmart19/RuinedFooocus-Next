@@ -279,7 +279,7 @@ class RagPreparationTests(unittest.TestCase):
                 candidate = SimpleNamespace(close=Mock())
                 seen = []
 
-                def factory(**options):
+                def factory(*, item=item, outcome=outcome, candidate=candidate, **options):
                     self.assertIs(life.require_compute_owner(), item)
                     self.assertFalse(options["gpu"])
                     self.assertEqual(options["path"], str(prepared.model))
@@ -287,7 +287,7 @@ class RagPreparationTests(unittest.TestCase):
                         raise RuntimeError("inert model load failure")
                     return candidate
 
-                def build(documents):
+                def build(documents, *, item=item, seen=seen, outcome=outcome):
                     self.assertIs(life.require_compute_owner(), item)
                     seen.extend(documents)
                     if outcome == "index_failure":

@@ -1314,7 +1314,9 @@ class EditorWorkspace:
 
         def preview_readiness(*values, request: gr.Request = None):
             try:
-                return self.readiness(dict(zip(self.controls, values)), request=request)
+                return self.readiness(
+                    dict(zip(self.controls, values, strict=False)), request=request
+                )
             except (ValueError, OSError, PermissionError, CancelledError) as error:
                 return str(error)
 
@@ -1890,7 +1892,7 @@ class EditorWorkspace:
                             yield rejected
                             continue
 
-                        def adopt_terminal():
+                        def adopt_terminal(terminal=terminal, records=records, updates=updates):
                             if terminal:
                                 self.result_context(terminal)
                             snapshot = (
@@ -1917,7 +1919,7 @@ class EditorWorkspace:
                             )
 
                         updates = latest_ui_requests.publish(ticket, adopt_terminal)
-                    yield latest_ui_requests.publish(ticket, lambda: updates)
+                    yield latest_ui_requests.publish(ticket, lambda updates=updates: updates)
         except (ValueError, OSError, PermissionError, CancelledError) as error:
             # A user's Stop cancels without starting a newer request, so this
             # request still owns the controls and must restore Run.

@@ -162,6 +162,7 @@ def table_rows(path, columns, delimiter=";"):
             warnings.warn(
                 f"{path}:record {number}: expected {len(header)} columns, got {len(row)}; skipped",
                 RuntimeWarning,
+                stacklevel=2,
             )
             continue
         result.append(row)

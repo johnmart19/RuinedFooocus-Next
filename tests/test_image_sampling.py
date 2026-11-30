@@ -422,6 +422,7 @@ class NativeSamplingTests(unittest.TestCase):
                     zip(
                         operation.__code__.co_freevars,
                         (c.cell_contents for c in operation.__closure__),
+                        strict=False,
                     )
                 )["data"]
                 self.assertEqual((data["custom_width"], data["custom_height"]), (width, height))

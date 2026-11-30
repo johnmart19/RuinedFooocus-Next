@@ -266,7 +266,9 @@ def native_snapshot_delta(previous, candidate):
             "removed": sorted(set(old) - set(new)),
             "order_changed": old != new,
         }
-        for name, old, new in zip(("samplers", "schedulers"), previous_choices, candidate_choices)
+        for name, old, new in zip(
+            ("samplers", "schedulers"), previous_choices, candidate_choices, strict=False
+        )
     }
     for group in ("families", "schemas", "recipes"):
         old, new = before[group], after[group]

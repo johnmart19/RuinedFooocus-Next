@@ -1,11 +1,9 @@
 """Request guidance validation/patch isolation without loading model weights."""
 
 import ast
-import copy
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
 from unittest.mock import patch
 import sys
 
@@ -271,6 +269,7 @@ class ImageGuidanceTests(unittest.TestCase):
             zip(
                 operation.__code__.co_freevars,
                 (cell.cell_contents for cell in operation.__closure__),
+                strict=False,
             )
         )
         data = cells["data"]
@@ -320,6 +319,7 @@ class ImageGuidanceTests(unittest.TestCase):
             zip(
                 operation.__code__.co_freevars,
                 (cell.cell_contents for cell in operation.__closure__),
+                strict=False,
             )
         )
         self.assertEqual(len(cells["data"]["reference_images"]), 1)
@@ -349,6 +349,7 @@ class ImageGuidanceTests(unittest.TestCase):
                     zip(
                         operation.__code__.co_freevars,
                         (cell.cell_contents for cell in operation.__closure__),
+                        strict=False,
                     )
                 )["data"]
                 self.assertEqual(queued["image_resize_mode"], framing)
@@ -403,6 +404,7 @@ class ImageGuidanceTests(unittest.TestCase):
                     zip(
                         operation.__code__.co_freevars,
                         (cell.cell_contents for cell in operation.__closure__),
+                        strict=False,
                     )
                 )["data"]
 
@@ -486,9 +488,11 @@ class ImageGuidanceTests(unittest.TestCase):
         ):
             calls = []
             fake_nodes = {
-                node_key: lambda model, **kw: (calls.append((node_key, kw)) or model,),
-                "pag": lambda model, **kw: (calls.append(("pag", kw)) or model,),
-                "differential_diffusion": lambda model, **kw: (
+                node_key: lambda model, *, calls=calls, node_key=node_key, **kw: (
+                    calls.append((node_key, kw)) or model,
+                ),
+                "pag": lambda model, *, calls=calls, **kw: (calls.append(("pag", kw)) or model,),
+                "differential_diffusion": lambda model, *, calls=calls, **kw: (
                     calls.append(("differential_diffusion", kw)) or model,
                 ),
             }

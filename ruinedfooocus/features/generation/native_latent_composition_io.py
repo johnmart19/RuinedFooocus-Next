@@ -38,7 +38,7 @@ def capture_composition_inputs(primary_raw, secondary_raw, manager, *, data=None
         raise ValueError("The two latent inputs together exceed 64 MiB.")
     directory = _directory(manager)
     inputs = []
-    for role, raw in zip(("latent", "composition"), raws):
+    for role, raw in zip(("latent", "composition"), raws, strict=False):
         values, _ = context.raw_header(raw)
         try:
             source = json.loads(values["__metadata__"][context.MARKER])

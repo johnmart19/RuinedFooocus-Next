@@ -103,4 +103,5 @@ else:
         flush=True,
     )
 print("Preparing application runtime...", flush=True)
-from ruinedfooocus.app.bootstrap import *
+# Importing the module prepares the runtime and starts the application.
+import ruinedfooocus.app.bootstrap  # noqa: E402,F401

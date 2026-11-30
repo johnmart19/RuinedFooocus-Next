@@ -230,7 +230,7 @@ class GallerySetupOutputTests(unittest.TestCase):
                         config[function._id]["show_progress_on"], [scope["progress_status"]._id]
                     )
                 prepare = scope["prepare_image"] = Mock(
-                    side_effect=lambda *_: {
+                    side_effect=lambda *_, controls=controls: {
                         controls["main_view"]: gr.update(value="prepared source")
                     }
                 )
@@ -254,7 +254,9 @@ class GallerySetupOutputTests(unittest.TestCase):
                             state=SessionState(app),
                         )
                     )
-                    updates = dict(zip(config[function._id]["outputs"], result["data"]))
+                    updates = dict(
+                        zip(config[function._id]["outputs"], result["data"], strict=False)
+                    )
                     self.assertTrue(prepare.called, result)
                     self.assertIn("value", updates[controls["main_view"]._id], prepare.call_args)
                     self.assertEqual(updates[controls["main_view"]._id]["value"], "prepared source")
@@ -413,7 +415,7 @@ class GallerySetupOutputTests(unittest.TestCase):
                         state=state,
                     )
                 )
-            projected = dict(zip(event["outputs"], result["data"]))
+            projected = dict(zip(event["outputs"], result["data"], strict=False))
             if saved_seed is not None:
                 self.assertEqual(projected[controls["seed"]._id]["value"], saved_seed)
                 self.assertIs(projected[controls["seed"]._id]["visible"], True)

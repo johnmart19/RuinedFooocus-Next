@@ -106,7 +106,7 @@ class TransparentUploadTests(unittest.TestCase):
             with self.subTest(mode=image.mode):
                 expected = np.array(image.convert(mode))
 
-                def upscale(model, pixels):
+                def upscale(model, pixels, *, expected=expected):
                     self.assertEqual(pixels.shape[-1], expected.shape[-1])
                     np.testing.assert_allclose(pixels[0].numpy(), expected / 255, rtol=0, atol=1e-7)
                     return (pixels.repeat_interleave(2, 1).repeat_interleave(2, 2),)

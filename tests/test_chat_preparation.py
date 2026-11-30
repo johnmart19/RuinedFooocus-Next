@@ -175,7 +175,9 @@ class ChatPreparationTests(unittest.TestCase):
                 entered, release = threading.Event(), threading.Event()
                 root = Path(temporary)
 
-                def transport(request, staging, progress, cancelled):
+                def transport(
+                    request, staging, progress, cancelled, *, entered=entered, release=release
+                ):
                     entered.set()
                     release.wait(5)
                     path = staging / "complete"

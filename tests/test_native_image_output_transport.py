@@ -130,7 +130,7 @@ class NativeOutputTransportTests(unittest.TestCase):
             trigger.click(lambda: namespace["update_results"](self.product), outputs=outputs)
         state = SessionState(app)
         result = asyncio.run(app.process_api(0, [], state=state))["data"]
-        by_control = dict(zip(outputs, result))
+        by_control = dict(zip(outputs, result, strict=False))
         download = by_control[namespace["generation_originals"]]["value"][0]
         self.assertEqual(Path(download["path"]).read_bytes(), self.original)
         self.assertTrue(download["orig_name"].endswith(".exr"))

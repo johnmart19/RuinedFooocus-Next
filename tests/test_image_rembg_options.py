@@ -1,6 +1,5 @@
-from ruinedfooocus.core.paths import asset_path, resource_path
-
 """Background-removal controls and saved options without model inference."""
+
 import ast
 from pathlib import Path
 import unittest

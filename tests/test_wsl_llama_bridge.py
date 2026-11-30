@@ -121,16 +121,15 @@ class WslBridgeTests(unittest.TestCase):
         target = self.directory / "librocdxg.so"
         target.write_bytes(b"retain old bridge for diagnosis")
         for phase in ("downloading_runtime", "verifying_runtime", "staging_runtime"):
-            cancelled = False
+            cancelled = []
             events = []
 
-            def progress(event):
-                nonlocal cancelled
+            def progress(event, *, events=events, phase=phase, cancelled=cancelled):
                 events.append(event)
                 if event["phase"] == phase:
-                    cancelled = True
+                    cancelled.append(True)
 
-            def check():
+            def check(*, cancelled=cancelled):
                 if cancelled:
                     raise CancelledError()
 

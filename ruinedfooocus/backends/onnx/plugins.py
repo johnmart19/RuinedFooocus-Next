@@ -22,7 +22,7 @@ def register_migraphx(ort, root, expected_libraries=None):
         raise RuntimeError("The MIGraphX plugin returned invalid aliases/library pairs.")
     records = []
     root = Path(root).resolve()
-    for name, filename in zip(names, libraries):
+    for name, filename in zip(names, libraries, strict=False):
         library = Path(filename)
         if (
             name != "MIGraphXExecutionProvider"

@@ -80,7 +80,7 @@ def _dict(node):
     return (
         {
             key.value: value
-            for key, value in zip(node.keys, node.values)
+            for key, value in zip(node.keys, node.values, strict=False)
             if isinstance(key, ast.Constant) and isinstance(key.value, str)
         }
         if isinstance(node, ast.Dict)
@@ -196,6 +196,7 @@ def io_type_facts(source):
                     for arg, value in zip(
                         constructor.args.args[-len(constructor.args.defaults) :],
                         constructor.args.defaults,
+                        strict=False,
                     )
                 }
             types[name] = {
@@ -621,7 +622,9 @@ def connected_graph_facts(document, schemas, *, open_image_outputs=False):
         ):
             unresolved.add("subgraph-widget-overrides-unresolved")
             return {}
-        return {(str(proxy[0]), proxy[1]): value for proxy, value in zip(proxies, values)}
+        return {
+            (str(proxy[0]), proxy[1]): value for proxy, value in zip(proxies, values, strict=False)
+        }
 
     def literal_link(graph, location, link_id, caller, seen=None):
         # Only native primitives whose entire execute body returns one input are

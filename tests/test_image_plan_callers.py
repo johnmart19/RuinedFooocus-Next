@@ -2,7 +2,6 @@
 
 from concurrent.futures import CancelledError
 from contextlib import nullcontext
-import copy
 import json
 import importlib
 import random

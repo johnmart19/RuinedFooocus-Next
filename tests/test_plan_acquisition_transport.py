@@ -148,6 +148,7 @@ class PlanAcquisitionTransportTests(unittest.TestCase):
             zip(
                 operation.__code__.co_freevars,
                 (cell.cell_contents for cell in operation.__closure__),
+                strict=False,
             )
         )
         return cells["data"]
@@ -237,7 +238,7 @@ class PlanAcquisitionTransportTests(unittest.TestCase):
         )
         for change in changes:
 
-            def changed(key, *, destination=None):
+            def changed(key, *, destination=None, change=change):
                 return (
                     replace(request, **change)
                     if key == row.download_key

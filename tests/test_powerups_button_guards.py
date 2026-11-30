@@ -111,6 +111,8 @@ class PowerupsVisibilityAndOrderingTests(unittest.TestCase):
         scope, _ = powerup_functions()
         scope["gr"] = NS(update=lambda **kwargs: kwargs, Error=gr.Error)
         scope.update(cn_sliders=[None] * 6, cn_outputs=[None] * 3)
+        # Errors are translated on the server for the request's language.
+        scope.update(localize=lambda text, locale=None: text, request_locale=lambda: None)
         save_button_state = extract_function(POWERUP_UI_SOURCE, "save_button_state", scope)
         cn_changed = extract_function(POWERUP_UI_SOURCE, "cn_changed", scope)
         cn_type_changed = extract_function(POWERUP_UI_SOURCE, "cn_type_changed", scope)
@@ -313,14 +315,14 @@ class PowerupsButtonGuardTests(unittest.TestCase):
         self.assertFalse(fn(None)["interactive"])
         self.assertTrue(fn("sample.png")["interactive"])
 
-        from ruinedfooocus.core.translation_manager import catalogue, translate_ui
+        from ruinedfooocus.core.translation_manager import catalogue
 
-        # The guard raises the registered catalogue message, which Gradio's frontend renders
-        # in the browser locale; its English text is the readable instruction.
+        # The guard raises the catalogue message already translated for the request:
+        # Gradio shows a translation marker in a toast raw.
         message = "Select an image in the gallery before exporting."
         with self.assertRaises(gr.Error) as raised:
             ui_native_formats.export_selection(None, "png", "8-bit", "sRGB", 18, folder)
-        self.assertEqual(str(raised.exception.message), str(translate_ui(message)))
+        self.assertEqual(str(raised.exception.message), message)
         self.assertEqual(catalogue().translate(message, locale="en"), message)
 
     def test_lora_hooks_hides_for_image_to_prompt_and_guards_copy_button(self):

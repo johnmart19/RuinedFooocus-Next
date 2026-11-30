@@ -32,7 +32,7 @@ class BoundedSubprocessTests(unittest.TestCase):
             original = bounded_subprocess.start_process
             children = []
 
-            def start(*args, **kwargs):
+            def start(*args, original=original, children=children, **kwargs):
                 result = original(*args, **kwargs)
                 children.append(result[0])
                 return result

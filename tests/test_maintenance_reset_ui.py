@@ -4,7 +4,7 @@ import asyncio
 import copy
 from concurrent.futures import CancelledError, Future
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import gradio as gr
 from gradio.state_holder import SessionState

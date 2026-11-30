@@ -604,11 +604,11 @@ def python_contracts(folder, *, allow_deferred=False, deferred_imports=None):
                 _PARSED[key] = (tree, nodes, import_scopes(tree))
             trees[rel], interesting[rel], scopes_of[rel] = _PARSED[key]
     failures = []
-    for path, tree in trees.items():
+    for path, _tree in trees.items():
         scopes = scopes_of[path]
         nodes = interesting[path]
 
-        def missing_import(node, message):
+        def missing_import(node, message, *, scopes=scopes, path=path):
             deferred, scope = scopes[id(node)]
             if allow_deferred and deferred:
                 deferred_imports.append(

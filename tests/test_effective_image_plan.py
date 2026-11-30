@@ -515,7 +515,7 @@ class EffectiveImagePlanTests(unittest.TestCase):
         prompts = ["one <lora:style:0.7>", "two <lora:style:-0.2>", "none <lora:style:0>"]
         captured = self.capture(self.request | {"prompt": prompts, "loras": []})
         plan = captured[plans.KEY]
-        for prompt, weights in zip(prompts, ([0.7], [-0.2], [])):
+        for prompt, weights in zip(prompts, ([0.7], [-0.2], []), strict=False):
             self.assertEqual([item.weight for item in plan.loras_for_prompt(prompt)], weights)
         self.assertEqual({item.path for item in plan.lora_sources}, {self.lora})
         with self.assertRaisesRegex(ValueError, "prompt"):

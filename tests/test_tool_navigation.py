@@ -327,7 +327,7 @@ class ToolNavigationTests(unittest.TestCase):
                     event["id"], [row["key"], [row], "Janku", None, {}, None], state=state
                 )
             )
-        projected = dict(zip(event["outputs"], result["data"]))
+        projected = dict(zip(event["outputs"], result["data"], strict=False))
         self.assertEqual(projected[scope["image_tools_tabs"]._id]["selected"], image_tab.id)
         self.assertEqual(projected[scope["create_tabs"]._id]["selected"], "image-tools")
         self.assertEqual(state[scope["image_tools_tabs"]._id].selected, image_tab.id)

@@ -64,7 +64,8 @@ def _request_groups(data, models, loras=None):
     installed = models.get_names("loras") if any(parsed) else ()
     selected = selected_loras(data.get("loras"))
     return [
-        (prompt, merge_loras(selected, typed, installed)) for prompt, typed in zip(prompts, parsed)
+        (prompt, merge_loras(selected, typed, installed))
+        for prompt, typed in zip(prompts, parsed, strict=False)
     ]
 
 

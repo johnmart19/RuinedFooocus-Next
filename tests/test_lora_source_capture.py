@@ -199,6 +199,7 @@ class LoraSourceCaptureTests(unittest.TestCase):
                 [dict(name=style.name, weight=-0.2), dict(name=other.name, weight=1)],
                 [],
             ),
+            strict=False,
         ):
             child = sources.sources_for_prompt(prompt, packet, captured[sources.PROMPTS_KEY])
             run(owner, request, captured_loras=child)

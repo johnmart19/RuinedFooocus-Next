@@ -2,7 +2,6 @@
 
 import json
 import ast
-import os
 from pathlib import Path
 import subprocess
 import sys

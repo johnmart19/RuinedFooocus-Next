@@ -110,7 +110,7 @@ def validate_view(rows, request=None, channel="acquisition-view", initial_versio
         view = latest_ui_requests.begin(owner, channel, initial_version)
         latest_ui_requests.finish(view)
         if not latest_ui_requests.current(view):
-            raise CancelledError("The model list changed")
+            raise CancelledError("The model list changed") from None
     if not rows or rows[0].get("_view_version") != view.version:
         raise CancelledError("The model list changed")
 

@@ -58,7 +58,7 @@ class ImageCleanupTests(unittest.TestCase):
             scope["positive_switch"],
             native(entries, {"start_percent": 0.25, "end_percent": 0.75, "_rf_prompt_step": 1}),
         )
-        for original, ranged in zip(entries, scope["positive_switch"]):
+        for original, ranged in zip(entries, scope["positive_switch"], strict=False):
             self.assertIs(original[0], ranged[0])
             self.assertNotIn("start_percent", original[1])
             self.assertEqual(ranged[1]["start_percent"], 0.25)

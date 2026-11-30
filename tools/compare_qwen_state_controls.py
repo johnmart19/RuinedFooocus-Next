@@ -119,7 +119,7 @@ def compare(app_path, native_path):
                 raise ValueError("Missing or failed " + side + " artifact run")
     process_records = [
         _process_record(path, body, report)
-        for path, body, report in zip(paths, bodies, (left, right))
+        for path, body, report in zip(paths, bodies, (left, right), strict=False)
     ]
     checks = {
         "app_entrypoint": left["spec"]["app"]["entrypoint"]
@@ -197,7 +197,7 @@ def compare(app_path, native_path):
         "scope": "State-matched evidence only. Does not establish sequential cold/warm equality, quality, or fresh-process repeatability.",
         "inputs": [
             {"path": str(path), "report_sha256": hashlib.sha256(body).hexdigest()}
-            for path, body in zip(paths, bodies)
+            for path, body in zip(paths, bodies, strict=False)
         ],
         "external_process_records": process_records,
         "safeguards": checks,

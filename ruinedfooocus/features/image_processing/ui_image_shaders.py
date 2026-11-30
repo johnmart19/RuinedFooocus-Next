@@ -42,7 +42,9 @@ def create_ui(selection, control_type, kind_for):
             )
             curve_controls = {}
             with gr.Tabs():
-                for field, label in zip(CURVE_FIELDS, ("Master RGB", "Red", "Green", "Blue")):
+                for field, label in zip(
+                    CURVE_FIELDS, ("Master RGB", "Red", "Green", "Blue"), strict=False
+                ):
                     with gr.Tab(translate_ui(label)):
                         curve_controls[field] = gr.Dataframe(
                             headers=[translate_ui("Input"), translate_ui("Output")],

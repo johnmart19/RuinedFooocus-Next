@@ -20,6 +20,7 @@ import gradio as gr
 from gradio.state_holder import SessionState
 from PIL import Image
 
+from ruinedfooocus.core.translation_manager import translate_ui
 from ruinedfooocus.app import resource_lifecycle as life
 from ruinedfooocus.features.gallery import editor_session
 from ruinedfooocus.features.gallery.actions import source_record
@@ -344,7 +345,7 @@ process.stdout.write(JSON.stringify({output,memory}));
 
     def apply(self, session, outputs, values):
         projected = {}
-        for control, raw in zip(outputs, values):
+        for control, raw in zip(outputs, values, strict=False):
             value = self.plain(raw)
             projected[control] = value
             if control.stateful:
@@ -1407,7 +1408,7 @@ process.stdout.write(JSON.stringify({output,memory}));
                     request=gr.Request(session_hash="explicit-setup"),
                 )
             )
-        outputs = dict(zip(event["outputs"], result["data"]))
+        outputs = dict(zip(event["outputs"], result["data"], strict=False))
         self.assertEqual(outputs[controls["custom_width"]._id]["value"], 113)
         self.assertEqual(outputs[controls["custom_height"]._id]["value"], 75)
         session = self.session("manual-target")
@@ -1586,7 +1587,7 @@ process.stdout.write(JSON.stringify({output,memory}));
                 self.open_library(session)
                 old_source = copy.deepcopy(self.value(session, self.workspace.context))
 
-                async def journey():
+                async def journey(session=session, order=order, old_source=old_source):
                     await self.api(
                         session,
                         self.event(self.present_results),
@@ -1815,7 +1816,7 @@ process.stdout.write(JSON.stringify({output,memory}));
                 session = self.session("terminal-" + mode)
                 self.open_library(session)
 
-                async def journey():
+                async def journey(session=session, mode=mode):
                     await self.select_background(session)
                     context = copy.deepcopy(self.value(session, self.workspace.context))
                     session.values[self.controls["prompt"]._id] = "Preserve this terminal draft"
@@ -1973,7 +1974,8 @@ process.stdout.write(JSON.stringify({output,memory}));
 
             stopped = asyncio.run(journey())
         self.stop_request.assert_called_once_with(41)
-        self.assertEqual(stopped[self.workspace.notice], "Stopped.")
+        # The notice is a component value, which the browser translates from its marker.
+        self.assertEqual(str(stopped[self.workspace.notice]), str(translate_ui("Stopped.")))
         self.assertTrue(stopped[self.remote["run"]]["visible"])
         self.assertFalse(stopped[self.remote["stop"]]["visible"])
 
@@ -2005,7 +2007,8 @@ process.stdout.write(JSON.stringify({output,memory}));
                 return stopped
 
             stopped = asyncio.run(journey())
-        self.assertEqual(stopped[self.workspace.notice], "Stopped.")
+        # The notice is a component value, which the browser translates from its marker.
+        self.assertEqual(str(stopped[self.workspace.notice]), str(translate_ui("Stopped.")))
         self.assertTrue(stopped[self.remote["run"]]["visible"])
         self.assertFalse(stopped[self.remote["stop"]]["visible"])
         self.assertIsNone(self.value(session, self.remote["task"]))

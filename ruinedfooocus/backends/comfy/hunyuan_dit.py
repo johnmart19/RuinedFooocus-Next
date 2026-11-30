@@ -9,7 +9,10 @@ MAX_TOKENIZER_BYTES = 16 * 1024 * 1024
 
 
 def _check_signatures(paths, signatures):
-    if any(tuple(file_signature(path)) != signature for path, signature in zip(paths, signatures)):
+    if any(
+        tuple(file_signature(path)) != signature
+        for path, signature in zip(paths, signatures, strict=False)
+    ):
         raise ValueError(
             "HunyuanDiT text encoders changed after capture. Submit the request again."
         )

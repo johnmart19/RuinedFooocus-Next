@@ -206,7 +206,7 @@ class PromptPreservationTests(unittest.TestCase):
         self.assertEqual([row[0] for row in rows], ["red", "blue"] * 15)
         self.assertEqual(rows[0][1]["start_percent"], 0)
         self.assertEqual(rows[-1][1]["end_percent"], 1)
-        for left, right in zip(rows, rows[1:]):
+        for left, right in zip(rows, rows[1:], strict=False):
             self.assertEqual(left[1]["end_percent"], right[1]["start_percent"])
         self.assertEqual(owner.conditions["switch"]["cache"], [["blue", {}]])
 

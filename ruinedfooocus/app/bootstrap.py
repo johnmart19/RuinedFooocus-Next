@@ -537,7 +537,7 @@ if not skip_install and REINSTALL_TORCH:
 try:
     clone_git_repos(offline)
 except:
-    print(f"WARNING: Failed checking git-repos. Trying to start without update.")
+    print("WARNING: Failed checking git-repos. Trying to start without update.")
 
 # Initialize native memory services before UI model discovery imports backend modules.
 from ruinedfooocus.backends.comfy.comfy_compat import initialize_backend
@@ -566,7 +566,8 @@ except Exception as e:
 
 def launch_ui():
     print("Starting webui... building the interface", flush=True)
-    import ruinedfooocus.ui.app as webui
+    # Importing the module builds and launches the interface.
+    import ruinedfooocus.ui.app  # noqa: F401
 
 
 launch_ui()

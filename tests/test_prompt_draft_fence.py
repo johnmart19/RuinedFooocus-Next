@@ -3,7 +3,6 @@
 import json
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 import subprocess
 import threading
 import unittest
@@ -24,7 +23,7 @@ class PromptDraftFenceTests(unittest.TestCase):
             with self.subTest(generated=generated):
                 with gr.Blocks(analytics_enabled=False) as app:
                     prompt = gr.Textbox(value=original, elem_id="prompt")
-                    create_prompt_action(prompt)(lambda: generated, [])
+                    create_prompt_action(prompt)(lambda *, generated=generated: generated, [])
                 functions = {
                     fn.fn.__name__: fn
                     for fn in app.fns.values()
@@ -34,7 +33,7 @@ class PromptDraftFenceTests(unittest.TestCase):
                 state = SessionState(app)
                 guard = {"revision": 0, "serial": 1, "text": original}
 
-                def call(name, values):
+                def call(name, values, *, functions=functions, state=state):
                     value = asyncio.run(app.process_api(functions[name]._id, values, state=state))[
                         "data"
                     ][0]
@@ -81,7 +80,7 @@ class PromptDraftFenceTests(unittest.TestCase):
         ]
         dependencies = {item["id"]: item for item in app.config["dependencies"]}
         generation_js, publication_js = [], []
-        for build, publish in zip(builds, publishes):
+        for build, publish in zip(builds, publishes, strict=False):
             generation_js.append(dependencies[build._id]["js"])
             self.assertIn("return fence.capture", generation_js[-1])
             self.assertIsNone(dependencies[publish._id]["js"])

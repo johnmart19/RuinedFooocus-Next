@@ -580,7 +580,7 @@ def process(owner, data, manager, check_cancelled):
         information.update(
             selection_sha256=request.selection.source_sha256,
             selection_policy="nonzero grayscale bounds; crop all source channels without masking or resizing",
-            crop_region=dict(zip(("x", "y", "width", "height"), request.crop_region)),
+            crop_region=dict(zip(("x", "y", "width", "height"), request.crop_region, strict=False)),
             native_nodes=["PrimitiveBoundingBox", "ImageCropV2"],
         )
     check_cancelled()

@@ -12,7 +12,6 @@ import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
-import gradio  # Import before fixtures snapshot sys.modules, including its Pydantic dependencies.
 from pydantic import ValidationError
 import torch
 

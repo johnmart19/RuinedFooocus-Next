@@ -91,7 +91,7 @@ class WorkerRoutingTests(unittest.TestCase):
             for node in ast.walk(tree)
             if isinstance(node, ast.FunctionDef) and node.name == "handler"
         )
-        for kind, expected in (("img2img", None), ("rembg", "rembg")):
+        for kind, _expected in (("img2img", None), ("rembg", "rembg")):
             with self.subTest(kind=kind):
                 process, release = Mock(), Mock()
                 controls = SimpleNamespace(get_settings=Mock(return_value={"type": kind}))

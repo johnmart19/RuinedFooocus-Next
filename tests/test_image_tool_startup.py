@@ -19,7 +19,12 @@ class ImageToolStartupTests(unittest.TestCase):
                 scope["controlnet"].cn_options["Native image edit"] = {"type": "edit"}
                 scope["controlnet"].controlnet_models["edit"] = None
                 registered = {}
-                scope.update(gr=gr, add_ctrl=lambda name, value: registered.update({name: value}))
+                scope.update(
+                    gr=gr,
+                    add_ctrl=lambda name, value, *, registered=registered: registered.update(
+                        {name: value}
+                    ),
+                )
                 features = scope["checkpoint_features"]("selected")
                 self.assertEqual(features["minimax_image"], family == "MiniMaxH3Image")
 

@@ -406,7 +406,7 @@ class SdcppTests(unittest.TestCase):
     def test_nonzero_missing_or_wrong_geometry_result_is_not_success(self):
         for kind in ("nonzero", "missing", "wrong size"):
 
-            def start(command, **options):
+            def start(command, *, kind=kind, **options):
                 process, job = self.fake_process(command, **options)
                 output = Path(command[command.index("--output") + 1])
                 if kind == "nonzero":

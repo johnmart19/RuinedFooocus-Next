@@ -465,7 +465,7 @@ def capture(data, manager, models, family):
         )
     request_context = capture_context(data, models)
     parsed, total, geometry = [], 0, None
-    for field, role in zip(INPUTS, ("latent", "positive", "negative")):
+    for field, role in zip(INPUTS, ("latent", "positive", "negative"), strict=False):
         if data.get(field) is None:
             continue
         raw = _raw(data[field])
@@ -757,7 +757,7 @@ def load_conditioning(owner, data, item):
             _check_job(data)
             local = path.with_name(path.stem + f"-entry-{index}.safetensors")
             local.write_bytes(split_condition(raw, entry))
-            paths = types.SimpleNamespace(get_full_path_or_raise=lambda *_: str(local))
+            paths = types.SimpleNamespace(get_full_path_or_raise=lambda *_, local=local: str(local))
             result.extend(
                 _scoped(ConditioningLoader.execute, ConditioningLoader, paths, local.name)[0]
             )

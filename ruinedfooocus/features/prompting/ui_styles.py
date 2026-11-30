@@ -185,7 +185,7 @@ def create_ui(settings):
     # Populate the noninteractive summary and initial checkbox state without activating legacy defaults.
     initial_updates = refresh(initial, "")
     summary.value = initial_updates[0]["value"]
-    for checkbox, update in zip(checkboxes, initial_updates[1:]):
+    for checkbox, update in zip(checkboxes, initial_updates[1:], strict=False):
         checkbox.value = update["value"]
 
     def _has_clearable_styles(values):

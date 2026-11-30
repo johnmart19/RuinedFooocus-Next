@@ -284,7 +284,9 @@ class StrictToolTests(unittest.TestCase):
         self.assertEqual(terminal["status"], "cancelled")
         service.assert_not_called()
         for result in ({"status": "pending"}, {"status": "completed", "call_id": "other"}):
-            self.assertEqual(dispatch_image_tool(request, lambda _: result)["status"], "error")
+            self.assertEqual(
+                dispatch_image_tool(request, lambda _, *, result=result: result)["status"], "error"
+            )
         failed = dispatch_image_tool(request, Mock(side_effect=RuntimeError("restoration failed")))
         self.assertEqual(failed["call_id"], request.call_id)
         self.assertEqual(failed["status"], "error")

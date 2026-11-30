@@ -464,7 +464,7 @@ class HunyuanDiTNativeTests(unittest.TestCase):
             with patch.dict("sys.modules", modules):
                 load_hunyuan_dit_clip(paths, "native-target")
             self.assertEqual(normalize.call_count, 2)
-            for call, state, path in zip(normalize.call_args_list, states, paths):
+            for call, state, path in zip(normalize.call_args_list, states, paths, strict=False):
                 self.assertIs(call.args[0], state)
                 self.assertEqual(
                     call.kwargs, dict(model_prefix="", metadata={"path": str(path.resolve())})

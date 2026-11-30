@@ -195,12 +195,12 @@ class ReferenceAdapterTests(unittest.TestCase):
             owner = self.owner(mode)
             vision_width = 1152 if mode == "redux" else 1024
             vision = NS(
-                encode_image=lambda pixels, **kw: NS(
+                encode_image=lambda pixels, *, vision_width=vision_width, **kw: NS(
                     last_hidden_state=pixels.mean().expand(1, 2, vision_width)
                 )
             )
             style = NS(
-                get_cond=lambda encoded: (
+                get_cond=lambda encoded, *, width=width: (
                     encoded.last_hidden_state.mean(-1, keepdim=True).expand(1, 2, width).clone()
                 )
             )
@@ -371,7 +371,6 @@ class ReferenceAdapterTests(unittest.TestCase):
 
     def test_actual_generation_utility_generation_capture_preserves_ui_intent(self):
         from test_image_preparation import function
-        from ruinedfooocus.features.generation import image_preparation as assets
         from ruinedfooocus.features.models.yaml_recipes import KEY as RECIPE_KEY
 
         data = self.data("style")

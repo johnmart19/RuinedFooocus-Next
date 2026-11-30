@@ -5,7 +5,6 @@ from contextlib import ExitStack
 from io import BytesIO
 import json
 from pathlib import Path
-import queue
 import sys
 from threading import Event
 from types import SimpleNamespace

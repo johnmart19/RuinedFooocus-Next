@@ -199,7 +199,7 @@ class LocalPromptTests(unittest.TestCase):
                 run, owner, _ = self.helper([{"choices": [{"delta": {"content": "partial"}}]}])
                 calls = 0
 
-                def cancel():
+                def cancel(*, at=at):
                     nonlocal calls
                     calls += 1
                     if calls == at:

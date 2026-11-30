@@ -30,7 +30,6 @@ from ruinedfooocus.features.image_processing import depth_utilities as utilities
 from ruinedfooocus.features.image_processing import (
     utility_lotus,
     utility_moge,
-    utility_face,
     utility_pose,
     utility_marigold,
 )
@@ -1086,7 +1085,7 @@ class DepthUtilities(unittest.TestCase):
                 )
                 pipe = pipeline()
 
-                def process(gen_data, callback):
+                def process(gen_data, callback, *, kind=kind):
                     gen_data["image_utility_source"] = {
                         "operation": kind,
                         "width": 39,

@@ -50,8 +50,8 @@ class LensMingTests(unittest.TestCase):
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(b"installed inert fixture")
                 models = NS(
-                    get_file=lambda *args: model,
-                    get_models_by_path=lambda *a, **kw: {"baseModel": family},
+                    get_file=lambda *args, model=model: model,
+                    get_models_by_path=lambda *a, family=family, **kw: {"baseModel": family},
                     get_model_base=lambda value: value["baseModel"],
                 )
                 state = component_profiles.component_inventory(model, family, {}, manager)
@@ -95,12 +95,12 @@ class LensMingTests(unittest.TestCase):
                         }
                     ],
                     tokenizer_data={},
-                    llama_detect=lambda data: dict(
+                    llama_detect=lambda data, *, quant=quant: dict(
                         dtype_llama="native dtype", llama_quantization_metadata=quant
                     ),
                     comfy=NS(
                         text_encoders=NS(**{owner: encoder}),
-                        utils=NS(detect_layer_quantization=lambda *a: quant),
+                        utils=NS(detect_layer_quantization=lambda *a, quant=quant: quant),
                     ),
                 )
                 exec(

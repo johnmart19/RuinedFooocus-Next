@@ -215,7 +215,10 @@ class AcquisitionTests(unittest.TestCase):
                 catalogue = Catalogue(self.manager, ModelRegistry(document))
                 row = catalogue.record("diffusion_models/" + filename)
                 self.assertTrue(row["can_activate"])
-                models = SimpleNamespace(get_names=lambda _: [filename], get_file=lambda *_: local)
+                models = SimpleNamespace(
+                    get_names=lambda _, *, filename=filename: [filename],
+                    get_file=lambda *_, local=local: local,
+                )
                 self.assertEqual(checkpoint_name(row, models), filename)
                 self.assertEqual(
                     catalogue.records(category="Image models", include_local=False), [row]

@@ -11,7 +11,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import torch
 
@@ -261,7 +261,7 @@ def check_native():
             pair = codecs.capture_pair(slot, codecs.PREFIX + alias, paths)
             actual_reader = comfy.utils.load_torch_file
 
-            def read(filename, **options):
+            def read(filename, *, pair=pair, actual_reader=actual_reader, **options):
                 check.assertEqual(held, {item.path for item in pair.files})
                 check.assertTrue(options["safe_load"])
                 return actual_reader(filename, **options)

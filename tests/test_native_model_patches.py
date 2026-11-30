@@ -1,7 +1,6 @@
 """Pinned model-patch method bodies, immutable capture and full-call file leases."""
 
 from contextlib import contextmanager
-from copy import deepcopy
 from pathlib import Path
 import sys
 import tempfile

@@ -41,7 +41,7 @@ class ImageColorDevicePolicyTests(unittest.TestCase):
                 data = self.capture(operation)
                 calls = []
 
-                def run(feature, callback, *, check_cancelled, cpu_only_reason=None):
+                def run(feature, callback, *, check_cancelled, cpu_only_reason=None, calls=calls):
                     calls.append((feature, cpu_only_reason))
                     return original(
                         feature,

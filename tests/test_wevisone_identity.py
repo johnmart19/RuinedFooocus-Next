@@ -1,6 +1,5 @@
 """Positive native TE identities and safe installed-file selection."""
 
-import json
 from pathlib import Path
 import sys
 import tempfile

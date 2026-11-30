@@ -33,7 +33,7 @@ def _trees(signatures):
     from ruinedfooocus.features.models.model_identity import file_signature
 
     result = {}
-    for name, signature in zip(FILES, signatures):
+    for name, signature in zip(FILES, signatures, strict=False):
         path = Path(signature[0])
         if tuple(file_signature(path)) != signature:
             raise ValueError("The native latent operation source changed during capture.")

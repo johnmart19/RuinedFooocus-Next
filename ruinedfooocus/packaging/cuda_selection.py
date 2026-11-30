@@ -56,7 +56,7 @@ def cuda_wheels_available(runtime, nightly=False):
     index = cuda_index(runtime, nightly)
     return all(
         wheel_available(index, name, version)
-        for name, version in zip(("torch", "torchvision"), versions)
+        for name, version in zip(("torch", "torchvision"), versions, strict=False)
     )
 
 

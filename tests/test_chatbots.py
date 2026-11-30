@@ -336,7 +336,7 @@ class SavedAssistantTests(unittest.TestCase):
 
         def load():
             result = asyncio.run(app.process_api(0, [], state=SessionState(app)))
-            return dict(zip(app.fns[0].outputs, result["data"]))
+            return dict(zip(app.fns[0].outputs, result["data"], strict=False))
 
         self.assertEqual(load()[scope["llama_system"]]["value"], "Old instructions")
         self.assistants.delete_assistant(identity, revision)

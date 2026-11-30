@@ -188,7 +188,7 @@ def annotate_registry(root, downloads, download_rows, source, add):
         for identity, evidence in profiles.items():
             add(owner, identity, kind="reference", profile_evidence=evidence)
 
-            def references(value, location):
+            def references(value, location, *, identity=identity):
                 if isinstance(value, str) and value.startswith(("http://", "https://")):
                     add(owner, location, value, kind="reference", profile_id=identity)
                 elif isinstance(value, dict):
@@ -365,7 +365,7 @@ def inventory(root=ROOT):
                     if node.func.id == "RuntimeBundle"
                     else ("package", "version", "provider", "systems")
                 )
-                declaration = dict(zip(fields, args))
+                declaration = dict(zip(fields, args, strict=False))
                 declaration.update(
                     {
                         keyword.arg: literal(keyword.value, values)

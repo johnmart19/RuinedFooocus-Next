@@ -103,7 +103,7 @@ def tag_image(image, *, general_threshold=None, character_threshold=None):
         thresholds.get(CHARACTER, 0.85) if character_threshold is None else character_threshold
     )
     result = TagResult()
-    for row, score in sorted(zip(rows, scores), key=lambda item: -float(item[1])):
+    for row, score in sorted(zip(rows, scores, strict=False), key=lambda item: -float(item[1])):
         score = float(score)
         if row["category"] == CHARACTER and score >= character_cut:
             try:

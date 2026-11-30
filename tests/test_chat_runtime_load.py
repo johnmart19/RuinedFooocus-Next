@@ -3,6 +3,7 @@
 import ast
 import sys
 from contextlib import nullcontext
+from functools import partial
 from concurrent.futures import CancelledError
 from pathlib import Path
 from types import SimpleNamespace
@@ -101,6 +102,12 @@ class ChatRuntimeLoadTests(unittest.TestCase):
         run = next(
             node for node in review.body if isinstance(node, ast.FunctionDef) and node.name == "run"
         )
+
+        def loading(stage, cancel_stage, job, *args, **kwargs):
+            if stage == cancel_stage:
+                job.cancelled.set()
+            kwargs["check_cancelled"]()
+
         for cancel_stage in (None, "review", "restore"):
             with self.subTest(cancel_stage=cancel_stage):
                 job = SimpleNamespace(cancelled=threading.Event())
@@ -121,16 +128,11 @@ class ChatRuntimeLoadTests(unittest.TestCase):
                     if data["_api_job"].cancelled.is_set():
                         raise CancelledError()
 
-                def loading(stage, *args, **kwargs):
-                    if stage == cancel_stage:
-                        job.cancelled.set()
-                    kwargs["check_cancelled"]()
-
                 current.load_base_model = Mock(
-                    side_effect=lambda *args, **kwargs: loading("restore", *args, **kwargs)
+                    side_effect=partial(loading, "restore", cancel_stage, job)
                 )
                 reviewer.load_base_model = Mock(
-                    side_effect=lambda *args, **kwargs: loading("review", *args, **kwargs)
+                    side_effect=partial(loading, "review", cancel_stage, job)
                 )
                 scope = {"selected": {"path": "reviewer"}, "prepared": object(), "messages": []}
                 exec(
@@ -145,7 +147,7 @@ class ChatRuntimeLoadTests(unittest.TestCase):
                         {
                             "ruinedfooocus.app.state": shared,
                             "ruinedfooocus.features.chat.llama_pipeline": SimpleNamespace(
-                                pipeline=lambda: reviewer
+                                pipeline=lambda reviewer=reviewer: reviewer
                             ),
                             "ruinedfooocus.app.async_worker": worker,
                         },

@@ -110,7 +110,7 @@ def connect_index(path, *, create_parent=True):
         if create_parent:
             path.parent.mkdir(parents=True, exist_ok=True)
         elif not path.parent.is_dir():
-            raise FileNotFoundError(f"Gallery cache folder is unavailable: {path.parent}")
+            raise FileNotFoundError(f"Gallery cache folder is unavailable: {path.parent}") from None
     else:
         ensure_app_directory("cache", *relative.parts)
     try:

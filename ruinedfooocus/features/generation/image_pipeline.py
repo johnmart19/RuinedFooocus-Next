@@ -1571,7 +1571,7 @@ class pipeline:
                 worker.add_result(
                     gen_data["task_id"],
                     "preview",
-                    (-1, f"Processing image with text encoding ...", None),
+                    (-1, "Processing image with text encoding ...", None),
                 )
             if not img2img_mode:
                 controlnet = None
@@ -1660,7 +1660,7 @@ class pipeline:
         else:
             if callback is not None:
                 worker.add_result(
-                    gen_data["task_id"], "preview", (-1, f"Processing text encoding ...", None)
+                    gen_data["task_id"], "preview", (-1, "Processing text encoding ...", None)
                 )
             if self.conditions is None:
                 self.conditions = clean_prompt_cond_caches()
@@ -1826,7 +1826,7 @@ class pipeline:
 
         if controlnet["type"] != "None" and input_images > 0:
             if callback is not None:
-                worker.add_result(gen_data["task_id"], "preview", (-1, f"Powering up ...", None))
+                worker.add_result(gen_data["task_id"], "preview", (-1, "Powering up ...", None))
 
             self.refresh_controlnet(name=controlnet["type"], gen_data=gen_data)
             control_image = control_guide if guided_edit else input_image
@@ -2297,8 +2297,8 @@ class pipeline:
             pbar.update_absolute(step + 1, total_steps, None)
 
         if callback is not None:
-            worker.add_result(gen_data["task_id"], "preview", (-1, f"Prepare models ...", None))
-            worker.add_result(gen_data["task_id"], "preview", (-1, f"Start sampling ...", None))
+            worker.add_result(gen_data["task_id"], "preview", (-1, "Prepare models ...", None))
+            worker.add_result(gen_data["task_id"], "preview", (-1, "Start sampling ...", None))
 
         noise_options = None
         patch_scope = None
@@ -2527,7 +2527,7 @@ class pipeline:
             sampled_latent = layered.layer_latent(layered_plan, sampled_latent)
 
         if callback is not None:
-            worker.add_result(gen_data["task_id"], "preview", (-1, f"VAE decoding ...", None))
+            worker.add_result(gen_data["task_id"], "preview", (-1, "VAE decoding ...", None))
 
         if architecture == "StableCascade_C":
             from ruinedfooocus.features.generation.cascade import decode_stage_b

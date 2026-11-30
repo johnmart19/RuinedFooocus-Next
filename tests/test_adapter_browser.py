@@ -14,7 +14,6 @@ from ruinedfooocus.features.models import ui_adapters
 from ruinedfooocus.features.models.embedding_browser import (
     embedding_spans,
     remove_embedding,
-    scan_embeddings,
 )
 
 

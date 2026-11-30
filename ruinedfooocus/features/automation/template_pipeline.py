@@ -26,7 +26,7 @@ class pipeline:
         gen_data=None,
         callback=None,
     ):
-        worker.add_result(gen_data["task_id"], "preview", (-1, f"Generating ...", None))
+        worker.add_result(gen_data["task_id"], "preview", (-1, "Generating ...", None))
 
         image = Image.open(str(asset_path("logo.png")))
 

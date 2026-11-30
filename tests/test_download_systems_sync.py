@@ -155,7 +155,7 @@ class DownloadSystemsSyncTests(unittest.TestCase):
                 model_paths={"cache_path": root / "cache"},
                 get_model_folders=lambda kind: [llm_dir] if kind == "llm" else [],
             )
-            fake_shared = SimpleNamespace(models=fake_models, path_manager=fake_manager)
+            SimpleNamespace(models=fake_models, path_manager=fake_manager)
 
             import ruinedfooocus.app.state as shared_state
             import ruinedfooocus.features.chat.llama_models as llama_models

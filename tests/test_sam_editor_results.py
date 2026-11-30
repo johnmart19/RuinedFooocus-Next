@@ -346,14 +346,24 @@ class SamEditorUiTests(unittest.TestCase):
                 entered, release = threading.Event(), threading.Event()
                 original_open = Image.open
 
-                def blocked_open(path, *args, **kwargs):
+                def blocked_open(
+                    path,
+                    *args,
+                    paths=paths,
+                    entered=entered,
+                    release=release,
+                    original_open=original_open,
+                    **kwargs,
+                ):
                     if Path(path) == paths[0]:
                         entered.set()
                         if not release.wait(5):
                             raise AssertionError("Mask preparation barrier timed out")
                     return original_open(path, *args, **kwargs)
 
-                def invalidate_request():
+                def invalidate_request(
+                    *, invalidate=invalidate, completed=completed, session=session
+                ):
                     other = self.case.fence.begin(
                         ("ui", "unrelated-" + invalidate), "another-channel", 1
                     )

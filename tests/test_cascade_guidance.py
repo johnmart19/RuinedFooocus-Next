@@ -10,14 +10,13 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 
-import numpy as np
 from PIL import Image
 import torch
 from pydantic import ValidationError
 
 from ruinedfooocus.features.generation import cascade_guidance as guide
 from ruinedfooocus.features.generation import image_preparation as preparation
-from ruinedfooocus.features.generation.size_plan import KEY as SIZE_KEY, capture_size_plan, SizePlan
+from ruinedfooocus.features.generation.size_plan import KEY as SIZE_KEY, capture_size_plan
 from ruinedfooocus.features.models.model_identity import file_signature
 from test_image_preparation import Manager
 from test_native_variant_defaults import write_header

@@ -22,7 +22,7 @@ from ruinedfooocus.features.models.component_candidates import compatibility
 from ruinedfooocus.features.models.image_components import inventory
 from ruinedfooocus.features.models.model_identity import file_signature
 from ruinedfooocus.features.models.model_registry import load_registry
-from ruinedfooocus.features.models.performance import OMNIGEN2_FP16_SHA256, UnavailableModelRecipe
+from ruinedfooocus.features.models.performance import OMNIGEN2_FP16_SHA256
 from ruinedfooocus.features.models.resource_defaults import RESOURCE_DEFAULTS
 from test_image_preparation import Manager
 from test_model_cache import method
@@ -44,8 +44,8 @@ def native_class(filename, name, names, scope, *, keep_bases=False):
     if not keep_bases:
         node.bases = []
     node.body = [n for n in node.body if isinstance(n, ast.FunctionDef) and n.name in names]
-    for method in node.body:
-        method.returns = None
+    for function in node.body:
+        function.returns = None
     exec(compile(ast.Module(body=[node], type_ignores=[]), filename, "exec"), scope)
     return scope[name]
 
