@@ -210,6 +210,24 @@ def vlm_look(
         llama.unload()
 
 
+def anime_look(image, prompt, gr, **_kwargs):
+    """Danbooru tags with recognized characters and series (PixAI tagger)."""
+    from ruinedfooocus.features.image_processing.anime_tagger import format_tags, tag_image
+
+    return format_tags(tag_image(image))
+
+
+def _anime_tags(image):
+    """Tagger result for Auto, or None when the tagger cannot run (offline, no model)."""
+    from ruinedfooocus.features.image_processing.anime_tagger import tag_image
+
+    try:
+        return tag_image(image)
+    except Exception as error:  # Auto must still describe the image.
+        logging.warning("Anime tagger unavailable, describing without it: %s", error)
+        return None
+
+
 def auto_look(
     image,
     prompt,
@@ -221,11 +239,17 @@ def auto_look(
     detail="standard",
     **kwargs,
 ):
-    """Use the best locally installed Vision LLM if available, otherwise fall back to Florence-2."""
+    """Tags come from the character-aware anime tagger. Prose comes from the best local
+    Vision LLM, otherwise Florence-2, and names any character the tagger recognized."""
     from ruinedfooocus.app import state as shared
     from ruinedfooocus.features.chat.llama_models import local_models
-    from ruinedfooocus.features.prompting.image_to_prompt import resolve_vision_model
+    from ruinedfooocus.features.image_processing.anime_tagger import format_tags, identity_hint
+    from ruinedfooocus.features.prompting.image_to_prompt import normalize_style, resolve_vision_model
 
+    tags = _anime_tags(image)
+    if tags is not None and normalize_style(style) == "tags":
+        return format_tags(tags)
+    identity = identity_hint(tags) if tags is not None else ""
     chosen = resolve_vision_model(
         vision_model,
         settings_values=shared.settings.default_settings,
@@ -234,6 +258,9 @@ def auto_look(
         auto_only=True,
     )
     if chosen:
+        if identity:
+            hint = f"The character shown is {identity}; name them in the prompt."
+            extra_instructions = f"{extra_instructions}\n{hint}".strip()
         return vlm_look(
             image,
             prompt,
@@ -244,11 +271,13 @@ def auto_look(
             detail=detail,
             **kwargs,
         )
-    return florence_look(image, prompt, gr, style=style)
+    description = florence_look(image, prompt, gr, style=style)
+    return f"{identity}, {description}" if identity and description else description
 
 
 looks = {
     "auto": auto_look,
+    "anime": anime_look,
     "vlm": vlm_look,
     "florence": florence_look,
     "florence-large": florence_large_look,
@@ -270,7 +299,8 @@ def queued_caption(
     from ruinedfooocus.app.api_runtime import submit, wait_for_result
 
     label = {
-        "auto": "Auto (Vision LLM / Florence)",
+        "auto": "Auto (Anime tagger / Vision LLM / Florence)",
+        "anime": "Anime tagger (PixAI)",
         "vlm": "Vision LLM",
         "florence": "Florence-2",
         "florence-large": "Florence-2 Large",
@@ -310,7 +340,9 @@ def queued_caption(
                 )
             return fn(image, kind, gr, **kwargs)
         result = fn(image, kind, gr)
-        if style is not None:
+        # Tagger output is already prompt-ready; generic cleaning would strip
+        # emoticon tags such as ":p" and escaped character names.
+        if style is not None and kind != "anime":
             from ruinedfooocus.features.prompting.image_to_prompt import clean_prompt_output
 
             return clean_prompt_output(result, style=style)

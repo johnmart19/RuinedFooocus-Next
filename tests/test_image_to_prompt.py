@@ -61,6 +61,8 @@ class ImageToPromptTests(unittest.TestCase):
 
     def test_auto_look_delegates_to_vlm_or_falls_back_to_florence(self):
         image = Image.new("RGB", (32, 32), (10, 20, 30))
+        # Without the anime tagger (offline, not downloaded) Auto keeps its old routing.
+        self.enterContext(patch.object(interrogate, "_anime_tags", return_value=None))
         with (
             patch(
                 "ruinedfooocus.features.prompting.image_to_prompt.resolve_vision_model",

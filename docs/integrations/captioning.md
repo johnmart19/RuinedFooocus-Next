@@ -13,7 +13,21 @@ encoder weights and must not be written into `models/text_encoders`. Actual mode
 weights continue to use their native Hugging Face cache. Existing files in an old
 model folder are not automatically moved or deleted by a source update.
 
-Run `python tools/check_cpu.py test_caption_runtime.py` with the checkout's
+**Anime tagger.** `anime_tagger.py` runs the PixAI tagger v0.9 ONNX export
+(`deepghs/pixai-tagger-v0.9-onnx`, revision `d8cf666`, 1.27 GB, downloaded once
+into the Hugging Face cache) with CPU onnxruntime on Windows, WSL and Linux. It
+returns Danbooru general tags and about 3,700 recognized characters with their
+series, using the model's own thresholds (general 0.3, character 0.85). Prompts
+start with count tags, then character and series, then appearance and scene tags.
+Underscores become spaces and parentheses are escaped so `virtuosa_(arknights)`
+is not read as prompt weighting. Choose **Anime tagger** directly, or keep
+**Auto**: with the Tags style Auto returns the tagger's tags; with prose styles it
+asks the Vision LLM (or Florence-2) and names any recognized character. When the
+tagger cannot run, for example offline before its first download, Auto logs a
+warning and describes the image without it. Images above the 16.7 MP limit are
+scaled down before description instead of being refused.
+
+Run `python tools/check_cpu.py test_caption_runtime.py test_anime_tagger.py` with the checkout's
 interpreter for device routing, cache location, release and recovery checks.
 Real Florence, BrainBLIP and CLIP caption inference was also verified on Ubuntu
 Python 3.14 and Debian Python 3.13 with ROCm 10.1 on RX 7900 XTX. Captions remain

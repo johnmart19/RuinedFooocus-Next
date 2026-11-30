@@ -15,7 +15,8 @@ PROMPT_STYLE_KEYS = tuple(value for _, value in PROMPT_STYLES)
 DEFAULT_STYLE = "tags"
 
 ENGINE_CHOICES = (
-    ("Auto (Vision LLM / Florence)", "auto"),
+    ("Auto (Anime tagger / Vision LLM / Florence)", "auto"),
+    ("Anime tagger (PixAI, knows characters)", "anime"),
     ("Vision LLM (Local)", "vlm"),
     ("Florence-2", "florence"),
     ("Florence-2 Large", "florence-large"),
