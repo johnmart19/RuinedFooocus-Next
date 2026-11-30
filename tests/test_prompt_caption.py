@@ -80,6 +80,20 @@ class PromptCaptionTests(unittest.TestCase):
         pixels.putpixel((0, 0), (0, 0, 0, 0))
         self.assertEqual(captured.getpixel((0, 0)), (80, 100, 120, 127))
 
+    def test_uploads_over_the_pixel_limit_are_scaled_instead_of_refused(self):
+        self.caption.return_value = "large photo description"
+        large = Image.new("RGB", (40, 10), (90, 30, 10))
+        with patch(
+            "ruinedfooocus.features.image_processing.native_image_formats.MAX_PIXELS", 100
+        ):
+            description, _, _ = describe_image("draft", large)
+        self.assertEqual(description, "large photo description")
+        pixels = self.caption.call_args.args[0]
+        self.assertLessEqual(pixels.width * pixels.height, 100)
+        self.assertEqual(pixels.size, (20, 5))
+        self.assertEqual(pixels.getpixel((0, 0)), (90, 30, 10))
+        self.assertEqual(large.size, (40, 10))
+
     def test_missing_or_cached_placeholder_never_queues_a_caption(self):
         cached = self.root / "cached-placeholder.png"
         shutil.copyfile(asset_path("init_image.png"), cached)

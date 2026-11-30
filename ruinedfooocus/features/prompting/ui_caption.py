@@ -88,9 +88,18 @@ def describe_image(
     if isinstance(image, Image.Image):
         from ruinedfooocus.features.image_processing.native_image_formats import MAX_PIXELS
 
-        if getattr(image, "n_frames", 1) != 1 or not 0 < image.width * image.height <= MAX_PIXELS:
+        if getattr(image, "n_frames", 1) != 1 or image.width * image.height <= 0:
             raise gr.Error("Choose a single still image to describe.", print_exception=False)
         pixels = ImageOps.exif_transpose(image).copy()
+        area = pixels.width * pixels.height
+        if area > MAX_PIXELS:
+            # Large photos and scans are valid; describers work at a fraction of this
+            # size, so scale to the pixel limit instead of refusing the image.
+            scale = (MAX_PIXELS / area) ** 0.5
+            pixels = pixels.resize(
+                (max(1, int(pixels.width * scale)), max(1, int(pixels.height * scale))),
+                Image.Resampling.LANCZOS,
+            )
     else:
         path = Path(image)
         if _is_placeholder_path(path):
