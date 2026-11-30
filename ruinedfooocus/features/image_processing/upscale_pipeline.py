@@ -94,7 +94,7 @@ class pipeline:
             source = source.convert("RGBA" if source.has_transparency_data else "RGB")
             input_image = torch.from_numpy(np.array(source).astype(np.float32) / 255.0)[None,]
 
-        worker.add_result(gen_data["task_id"], "preview", (-1, f"Load upscaling model ...", None))
+        worker.add_result(gen_data["task_id"], "preview", (-1, "Load upscaling model ...", None))
 
         cn_settings = controlnet.get_settings(gen_data)
         upscaler_name = cn_settings.get("upscaler")
@@ -105,13 +105,19 @@ class pipeline:
 
         fsr_version = fsr_version_for(upscaler_name)
         if fsr_version is not None:
-            if isinstance(plan, SizePlan) and plan.scale != 2:
+            from ruinedfooocus.features.generation.automatic_upscale import resolve
+
+            # "4x AMD FSR" and "2x AMD FSR" name the same runtime; the factor is in
+            # the selection, not in the runtime's name.
+            chosen, factor = resolve(gen_data.get("automatic_upscale"))
+            factor = factor if chosen == upscaler_name else 2
+            if isinstance(plan, SizePlan) and plan.scale != factor:
                 raise ValueError("Loaded upscaler scale disagrees with the captured output target.")
             worker.add_result(gen_data["task_id"], "preview", (-1, "Upscaling image ...", None))
             from ruinedfooocus.features.image_processing import amd_fsr
 
-            target_w = int(input_image.shape[2]) * 2
-            target_h = int(input_image.shape[1]) * 2
+            target_w = int(input_image.shape[2]) * factor
+            target_h = int(input_image.shape[1]) * factor
             decoded = amd_fsr.upscale(
                 fsr_version,
                 input_image,

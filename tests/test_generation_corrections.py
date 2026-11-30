@@ -1,0 +1,83 @@
+"""Batches, forever runs and transparent output behave as the request says."""
+
+from pathlib import Path
+import unittest
+
+from ruinedfooocus.features.generation import transparent_output
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def source(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class BatchTests(unittest.TestCase):
+    def test_every_image_of_a_batch_starts_from_the_requested_size(self):
+        worker = source("ruinedfooocus/app/async_worker.py")
+        loop = worker[worker.index("    for i in range(max(image_number, 1)):") :]
+        loop = loop[: loop.index("with TimeIt(")]
+        # Latent hires fix enlarges the size and drops the plan for the image it made.
+        self.assertIn('gen_data["width"], gen_data["height"] = base_size', loop)
+        self.assertIn("gen_data[SIZE_PLAN_KEY] = size_plan", loop)
+        before = worker[: worker.index("    for i in range(max(image_number, 1)):")]
+        self.assertIn('base_size = gen_data["width"], gen_data["height"]', before)
+
+    def test_generate_forever_stops_after_a_failure(self):
+        worker = source("ruinedfooocus/app/async_worker.py")
+        failure = worker[worker.index("except Exception as iex:") :]
+        failure = failure[: failure.index("if not stop_batch:")]
+        self.assertIn('gen_data["_generation_failed"] = True', failure)
+        forever = worker[worker.index("            while True:\n                reset_preview()") :]
+        forever = forever[: forever.index("# Prepend preview-grid")]
+        self.assertIn(
+            'if gen_data.pop("_generation_failed", False):\n                    break', forever
+        )
+        self.assertIn('tmp_data.pop("_generation_failed", False)', forever)
+
+    def test_amd_fsr_input_upscaling_uses_the_selected_factor(self):
+        from ruinedfooocus.features.generation.automatic_upscale import resolve
+
+        self.assertEqual(resolve("4× AMD FSR 1"), ("amd-fsr:fsr1", 4))
+        self.assertEqual(resolve("amd-fsr:fsr1"), ("amd-fsr:fsr1", 2))
+        upscale = source("ruinedfooocus/features/image_processing/upscale_pipeline.py")
+        branch = upscale[upscale.index("if fsr_version is not None:") :]
+        branch = branch[: branch.index("else:")]
+        self.assertIn('resolve(gen_data.get("automatic_upscale"))', branch)
+        self.assertIn("int(input_image.shape[2]) * factor", branch)
+        self.assertNotIn("* 2", branch)
+
+
+class TransparentRequestTests(unittest.TestCase):
+    def test_a_prompt_batch_asks_when_any_entry_asks(self):
+        asks = transparent_output.requested
+        self.assertTrue(asks({"prompt": ["a cat", "a dog, transparent background"]}))
+        self.assertFalse(asks({"prompt": ["a cat", "a dog"]}))
+        self.assertFalse(asks({"prompt": []}))
+
+    def test_output_that_cannot_carry_alpha_is_left_as_generated(self):
+        data = {"prompt": "x, transparent background", "rembg_native_model": ""}
+        self.assertTrue(transparent_output.applies(data))
+        self.assertFalse(transparent_output.applies(dict(data, output_format="avif")))
+        self.assertFalse(transparent_output.applies({"prompt": "x"}))
+
+    def test_an_engine_that_did_not_prepare_the_model_does_not_cut_out(self):
+        from ruinedfooocus.features.generation.image_preparation import KEY, ImageAssets
+
+        class Artifact:
+            def __init__(self, role):
+                self.role = role
+
+        data = {"prompt": "x, transparent background", "rembg_native_model": "birefnet.safetensors"}
+        with_model = ImageAssets((Artifact("checkpoints"), Artifact("background-removal")), False)
+        without = ImageAssets((Artifact("checkpoints"),), False)
+        self.assertTrue(transparent_output.applies(dict(data, **{KEY: with_model})))
+        # The prompt is then not rewritten either: the image is what the user typed.
+        self.assertFalse(transparent_output.applies(dict(data, **{KEY: without})))
+        self.assertTrue(transparent_output.applies(data))
+        worker = source("ruinedfooocus/app/async_worker.py")
+        self.assertIn("cuts_out = sampling and transparent_output.applies(gen_data)", worker)
+
+
+if __name__ == "__main__":
+    unittest.main()

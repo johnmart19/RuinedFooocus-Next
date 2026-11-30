@@ -611,7 +611,7 @@ def _process(gen_data):
     if "image_engine_route" in route_data:
         gen_data["image_engine_route"] = route_data["image_engine_route"]
     if pipeline == None:
-        print(f"ERROR: No pipeline")
+        print("ERROR: No pipeline")
         return
     try:
         # See if pipeline wants to pre-parse gen_data
@@ -744,10 +744,6 @@ def _process(gen_data):
             return
 
         done_steps = i * steps + step
-        try:
-            status
-        except NameError:
-            status = None
 
         # Get status based on time (for very slow generations)
         status = lines[int(time.time() // 10) % len(lines)]
@@ -826,8 +822,14 @@ def _process(gen_data):
     prompt_styles = gen_data["style_selection"] if sampling else []
     if control_tools.get_settings(gen_data).get("preserve_details"):
         prompt_styles = []
+    # A pipeline may enlarge the size or drop the plan for one image (latent hires
+    # fix does); every image of the batch starts from the requested size again.
+    base_size = gen_data["width"], gen_data["height"]
     for i in range(max(image_number, 1)):
         gen_data["seed"] = abs(seed)  # Update seed
+        gen_data["width"], gen_data["height"] = base_size
+        if isinstance(size_plan, SizePlan):
+            gen_data[SIZE_PLAN_KEY] = size_plan
         if "_native_tensor_plan" in gen_data:
             gen_data["_native_tensor_generation_index"] = i
         start_step = 0
@@ -872,7 +874,7 @@ def _process(gen_data):
                         pipeline.load_loras(used_loras)
                 from ruinedfooocus.features.generation import transparent_output
 
-                cuts_out = sampling and transparent_output.requested(gen_data)
+                cuts_out = sampling and transparent_output.applies(gen_data)
                 gen_data["positive_prompt"] = (
                     transparent_output.model_prompt(p_txt) if cuts_out else p_txt
                 )
@@ -904,6 +906,8 @@ def _process(gen_data):
                 if "_api_job" in gen_data:
                     raise
                 else:
+                    # Generate forever must not repeat a request that cannot succeed.
+                    gen_data["_generation_failed"] = True
                     add_result(gen_data["task_id"], "error", describe_error(iex))
 
         if not stop_batch:
@@ -1402,13 +1406,17 @@ def worker():
                         if gen_data["generate_forever"]:
                             reset_preview()
                         results.extend(_process(tmp_data))
-                        if shared.state["interrupted"]:
+                        if tmp_data.pop("_generation_failed", False):
+                            gen_data["_generation_failed"] = True
+                        if shared.state["interrupted"] or gen_data.get("_generation_failed"):
                             break
                         tmp_data["index"] = (tmp_data["index"][0] + 1, tmp_data["index"][1])
                 else:
                     gen_data["index"] = (0, 1)
                     results.extend(_process(gen_data))
 
+                if gen_data.pop("_generation_failed", False):
+                    break
                 if not (gen_data["generate_forever"] and shared.state["interrupted"] == False):
                     break
 
@@ -1520,7 +1528,7 @@ def worker():
                 if task.get("_image_tool_continuation") is not None:
                     publish_image_tool_error(item, task["_image_tool_continuation"], error)
                 if "_api_job" in task:
-                    task["_api_job"].fail(describe_error(error))
+                    task["_api_job"].reject(error)
                 elif task.get("task_type") in ("llama", "chat_image_tool"):
                     add_result(task["task_id"], "results", {"error": describe_error(error)})
                 else:
@@ -2004,7 +2012,7 @@ def add_task(gen_data):
     def failed(error):
         discard_editor_result(item, status="cancelled" if item.cancelled.is_set() else "failed")
         if api_job is not None:
-            api_job.fail(describe_error(error))
+            api_job.reject(error)
             api_jobs.pop(task_id, None)
         else:
             add_result(task_id, "results", {"error": describe_error(error)})

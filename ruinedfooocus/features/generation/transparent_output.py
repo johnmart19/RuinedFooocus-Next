@@ -13,9 +13,33 @@ PHRASE = re.compile(r"\btransparent[ _]background\b", re.IGNORECASE)
 
 
 def requested(data):
-    """True when the positive prompt of an ordinary generation asks for transparency."""
+    """True when a positive prompt of an ordinary generation asks for transparency.
+
+    A prompt batch is a list until the worker runs each entry; any entry counts, so
+    the background model is prepared for the whole batch.
+    """
     prompt = (data or {}).get("prompt")
-    return isinstance(prompt, str) and bool(PHRASE.search(prompt))
+    prompts = prompt if isinstance(prompt, (list, tuple)) else (prompt,)
+    return any(isinstance(text, str) and PHRASE.search(text) for text in prompts)
+
+
+def applies(data):
+    """True when this request asks for transparency and its output can carry it."""
+    if not requested(data):
+        return False
+    if (data or {}).get("output_format") == "avif":
+        # Still AVIF has no alpha; a cut-out would fail the save after sampling.
+        return False
+    if not data.get("rembg_native_model"):
+        return True
+    from ruinedfooocus.features.generation.image_preparation import KEY, ImageAssets
+
+    captured = data.get(KEY)
+    # Engines that prepare their own assets (stable-diffusion.cpp, Bernini) do not
+    # capture the background model; without it the image stays as generated.
+    return not isinstance(captured, ImageAssets) or any(
+        item.role == "background-removal" for item in captured.artifacts
+    )
 
 
 def model_prompt(text):

@@ -120,7 +120,7 @@ class TransparentOutputTests(unittest.TestCase):
         generated = worker[worker.index("imgs = pipeline.process(") :]
         generated = generated[: generated.index("except model_management")]
         before = worker[: worker.index("imgs = pipeline.process(")]
-        self.assertIn("cuts_out = sampling and transparent_output.requested(gen_data)", before)
+        self.assertIn("cuts_out = sampling and transparent_output.applies(gen_data)", before)
         self.assertIn("transparent_output.model_prompt(p_txt) if cuts_out else p_txt", before)
         self.assertIn("if cuts_out and", generated)
         # Layered outputs are a batch type of their own and already carry alpha.

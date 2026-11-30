@@ -1,0 +1,16 @@
+{
+  "id": "generation-batch-corrections",
+  "subject": "Keep batch sizes, forever runs and transparent output to what was asked",
+  "requires": [
+    "api-runtime",
+    "transparent-background-output",
+    "generation-worker",
+    "upscale-pipeline",
+    "image-to-prompt-transparency"
+  ],
+  "tests": ["test_generation_corrections.py", "test_transparent_output.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

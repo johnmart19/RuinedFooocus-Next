@@ -144,6 +144,18 @@ class Job:
     def fail(self, error):
         return self._terminal("error", str(error))
 
+    def reject(self, error):
+        """End the job for an error raised outside `run`, such as during preparation.
+
+        A request that cannot be served as asked (missing model, invalid option) is
+        the caller's error there too, not a server fault.
+        """
+        if isinstance(error, (ValueError, FileNotFoundError)):
+            return self._terminal("invalid_request", str(error))
+        from ruinedfooocus.core.task_errors import describe_error
+
+        return self.fail(describe_error(error))
+
     def emit(self, chunk):
         while not self.cancelled.is_set():
             if self.events.qsize() >= 64:
@@ -816,8 +828,12 @@ def decode_image(
             if preserve_mode:
                 return ImageOps.exif_transpose(image).copy()
             has_alpha = "A" in image.getbands() or "transparency" in image.info
-            mode = "RGBA" if preserve_alpha and has_alpha else "RGB"
-            return ImageOps.exif_transpose(image).convert(mode)
+            if preserve_alpha and has_alpha:
+                return ImageOps.exif_transpose(image).convert("RGBA")
+            from ruinedfooocus.features.image_processing.transparency import flatten
+
+            # Transparency goes on white, never on the colour stored under it.
+            return flatten(ImageOps.exif_transpose(image))
     except Exception as error:
         raise ValueError(
             f"Provide a valid base64 image of at most {max_pixels // 1048576} megapixels."
@@ -1821,7 +1837,7 @@ def _image_operation(
             "Generation recipes and reference adapters are not available for utility operations."
         )
     if native_utility:
-        return _native_vision_operation(payload, control)
+        return _native_vision_operation(payload, control, owner=owner)
     union_data = {}
     if qwen_union:
         from ruinedfooocus.features.image_editing.qwen_image21_union import (
