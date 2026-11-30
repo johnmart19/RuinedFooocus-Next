@@ -1399,6 +1399,13 @@ def function_summary(tree, name):
     }
 
 
+def _dump(node):
+    """Same text on every Python: 3.13+ omit empty fields unless asked to show them."""
+    if sys.version_info >= (3, 13):
+        return ast.dump(node, include_attributes=False, show_empty=True)
+    return ast.dump(node, include_attributes=False)
+
+
 def derive_sources(sources):
     """Pure comparison interface, also usable with finite source fixtures."""
     trees = {name: ast.parse(text) for name, text in sources.items()}
@@ -1469,8 +1476,8 @@ def derive_sources(sources):
         contract = {
             "match": expression(match),
             "factories": factories,
-            "factory": ast.dump(factory, include_attributes=False) if factory else None,
-            "clip": ast.dump(clip, include_attributes=False) if clip else None,
+            "factory": _dump(factory) if factory else None,
+            "clip": _dump(clip) if clip else None,
         }
         records.append(
             {

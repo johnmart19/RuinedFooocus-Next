@@ -1,0 +1,8 @@
+{
+  "id": "native-contract-hash-every-python",
+  "subject": "Hash native model contracts the same way on every Python",
+  "requires": ["native-model-coverage-audit"],
+  "tests": ["test_native_model_coverage_audit.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}
