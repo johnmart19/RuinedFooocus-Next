@@ -118,7 +118,7 @@ eight files of the AMD FidelityFX SDK 2.4.0 from
 (four headers, the loader import library, AMD's two signed DLLs and the licence;
 about 58 MB), verifies each by size and SHA256, and keeps them in
 `cache/amd-fsr-sdk/<commit>`. It then compiles the helper with the Visual Studio
-C++ build tools already on the machine and places it beside AMD's signed
+Build Tools 2026 C++ compiler already on the machine and places it beside AMD's signed
 `amd_fidelityfx_loader_dx12.dll` and `amd_fidelityfx_upscaler_dx12.dll`. Later
 requests reuse the folder. No binary comes from anywhere but AMD's repository,
 no build tool is installed, and the binaries are not in this repository. AMD's
@@ -127,7 +127,7 @@ so the SDK's licence file is placed with them.
 
 The request is refused before queueing, with the reason, when the runtime is
 missing and cannot be acquired: in offline mode, or without the C++ build tools
-(Visual Studio workload "Desktop development with C++"). FSR 1 needs neither.
+(Visual Studio Build Tools 2026, workload "Desktop development with C++"). FSR 1 needs neither.
 `python tools/native/amd_fsr/build.py [--sdk <folder>] [--output <dir>]` does the
 same without starting the application, for example to prepare an offline
 machine; with `--sdk` it uses an unpacked SDK folder and downloads nothing.

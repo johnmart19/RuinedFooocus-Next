@@ -74,6 +74,7 @@ class AmdFsrRuntimeTests(unittest.TestCase):
                 patch.object(runtime, "compiler", return_value=None),
             ):
                 self.assertIn("C++ build tools", runtime.acquisition_blocker())
+                self.assertIn("Build Tools 2026", runtime.acquisition_blocker())
             with (
                 patch.object(runtime, "offline", return_value=False),
                 patch.object(runtime, "compiler", return_value=script),

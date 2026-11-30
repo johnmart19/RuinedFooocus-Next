@@ -1,6 +1,6 @@
 """Build the AMD FSR still-image runtime ahead of first use.
 
-Windows only; needs the Visual Studio C++ build tools. The application does this
+Windows only; needs the Visual Studio Build Tools 2026 C++ compiler. The application does this
 itself the first time AMD FSR 2, 3 or 4 is requested. This command does the same
 without starting it, for example to prepare an offline machine:
 

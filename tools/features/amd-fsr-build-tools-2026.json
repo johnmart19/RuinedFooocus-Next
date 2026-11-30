@@ -1,0 +1,15 @@
+{
+  "id": "amd-fsr-build-tools-2026",
+  "subject": "Name Visual Studio Build Tools 2026 as the AMD FSR helper compiler",
+  "requires": [
+    "amd-fsr-versions",
+    "amd-fsr-runtime-build",
+    "amd-fsr-windows-predicate",
+    "tool-index",
+    "image-geometry-tools"
+  ],
+  "tests": ["test_amd_fsr_runtime.py", "test_amd_fsr4.py"],
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638"
+}

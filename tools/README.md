@@ -24,7 +24,7 @@ explicit workload scope; this tool pass ran no video, model or GPU workloads.
 [native/amd_fsr/build.py](native/amd_fsr/build.py) prepares the AMD FSR still-image
 runtime ahead of first use: it downloads the pinned AMD FidelityFX SDK files (or
 takes an unpacked SDK with `--sdk`), compiles the helper with the Visual Studio
-C++ build tools and places it with AMD's two signed DirectX 12 DLLs in the
+Build Tools 2026 C++ compiler and places it with AMD's two signed DirectX 12 DLLs in the
 application's `runtime/amd-fsr` folder. Windows only. The application does the
 same on first use through `ruinedfooocus/backends/amd_fsr/runtime.py`; the
 adapter is `amd_fsr4.py`, with CPU checks in `test_amd_fsr4.py` and

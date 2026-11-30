@@ -4,8 +4,8 @@ The runtime is three files beside each other: AMD's two signed DirectX 12 DLLs a
 the small helper compiled from `fsr_still.cpp` in this package. The DLLs, the
 loader import library and four headers come from AMD's FidelityFX SDK repository
 at one pinned commit, each verified by size and SHA256. The helper is compiled
-once with the Visual Studio C++ build tools already on the machine; nothing is
-installed, and no binary is taken from anywhere but AMD's repository.
+once with the Visual Studio Build Tools 2026 C++ compiler already on the machine;
+nothing is installed, and no binary is taken from anywhere but AMD's repository.
 
 AMD's licence requires its notice to accompany the signed binaries, so the SDK's
 licence file is placed with them.
@@ -75,7 +75,10 @@ def offline():
 
 
 def compiler():
-    """Path of `vcvars64.bat` for the installed C++ x64 build tools, or None."""
+    """Path of `vcvars64.bat` for the newest installed C++ x64 build tools, or None.
+
+    Built and checked with Visual Studio Build Tools 2026 (MSVC 14.5x).
+    """
     program_files = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
     vswhere = Path(program_files) / "Microsoft Visual Studio/Installer/vswhere.exe"
     if not vswhere.is_file():
@@ -118,8 +121,9 @@ def acquisition_blocker():
         return "Offline mode: the AMD FSR runtime cannot be downloaded."
     if compiler() is None:
         return (
-            "Building the AMD FSR helper needs the Visual Studio C++ build tools "
-            "(Desktop development with C++). Install them, or choose FSR 1."
+            "Building the AMD FSR helper needs the C++ build tools of Visual Studio "
+            "Build Tools 2026 (Desktop development with C++). Install them, or "
+            "choose FSR 1."
         )
     return None
 
@@ -168,7 +172,7 @@ def build(sdk, output, *, source=SOURCE, script=None):
         raise RuntimeError("This is not a complete AMD FSR SDK. Missing: " + ", ".join(missing))
     script = compiler() if script is None else script
     if script is None:
-        raise RuntimeError("The Visual Studio C++ x64 build tools were not found.")
+        raise RuntimeError("The Visual Studio Build Tools 2026 C++ x64 build tools were not found.")
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="rf-amd-fsr-") as work:

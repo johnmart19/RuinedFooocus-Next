@@ -66,7 +66,7 @@ def unavailable_reason(directory=None):
             "AMD FSR 2, 3 and 4 need their runtime in "
             + str(directory)
             + ". It is downloaded and built on first use when online with the Visual Studio "
-            "C++ build tools installed. Missing: " + ", ".join(missing) + "."
+            "Build Tools 2026 C++ build tools installed. Missing: " + ", ".join(missing) + "."
         )
     return None
 
