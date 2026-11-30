@@ -51,6 +51,7 @@ from ruinedfooocus.features.models.ui_requests import (
     validate_view,
     version_js,
 )
+from ruinedfooocus.core.translation_manager import localize, request_locale
 
 PAGE_SIZE = 36
 
@@ -959,7 +960,7 @@ def create_ui(manager, models, *, offline):
     ):
         target = event._data.get("page") if isinstance(event._data, dict) else None
         if type(target) is not int or target < 1:
-            raise gr.Error(t("Choose a valid catalogue page."))
+            raise gr.Error(localize("Choose a valid catalogue page.", request_locale()))
         identity = current_identity("acquisition-view", request)
         source_view = event._data.get("viewVersion")
         if identity is not None and (

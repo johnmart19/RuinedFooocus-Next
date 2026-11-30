@@ -198,6 +198,21 @@ def resolve_locale(value=None, request=None):
     return "en"
 
 
+def request_locale():
+    """Locale of the browser behind the current Gradio event, else English.
+
+    Toasts and errors show their text as is, so translate it on the server with
+    ``localize(text, request_locale())``; a translate_ui marker would show raw.
+    """
+    try:
+        from gradio.context import LocalContext
+
+        request = LocalContext.request.get(None)
+    except (ImportError, AttributeError):
+        request = None
+    return resolve_locale(request=request)
+
+
 def localize(text, locale=None, /, **values):
     """Translate server-built text for one browser; English stays the source.
 

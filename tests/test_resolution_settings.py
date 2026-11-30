@@ -33,6 +33,46 @@ def callback(name, scope):
 
 
 class ResolutionSettingsTests(unittest.TestCase):
+    def test_saving_under_an_existing_name_is_reported_as_a_replacement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            stored = Path(folder) / "image_sizes.json"
+            with patch.object(ResolutionSettings, "_custom_file", lambda self: stored):
+                sizes = ResolutionSettings()
+                self.assertFalse(sizes.has_custom("Poster", "SDXL"))
+                sizes.save_custom("Poster", 832, 1216, "SDXL")
+                self.assertTrue(sizes.has_custom(" Poster ", "SDXL"))
+                self.assertFalse(sizes.has_custom("Poster", "Flux"))
+                info = Mock()
+                save = callback(
+                    "ratio_save_click",
+                    {
+                        "gr": SimpleNamespace(Error=gr.Error, Info=info, update=gr.update),
+                        "resolution_settings": sizes,
+                        "localize": lambda text, locale, **values: text.format(**values),
+                        "request_locale": lambda: "en",
+                        # The decorator registers the event; the test calls the function.
+                        "ratio_save": SimpleNamespace(click=lambda **options: lambda fn: fn),
+                        **dict.fromkeys(
+                            (
+                                "ratio_name",
+                                "custom_width",
+                                "custom_height",
+                                "model_family",
+                                "aspect_ratios_selection",
+                                "resolution_auto",
+                            )
+                        ),
+                    },
+                )
+                save("Poster", 896, 1152, "SDXL")
+                info.assert_called_once()
+                self.assertEqual(
+                    info.call_args.args[0], "Replaced the saved size with the same name: Poster"
+                )
+                info.reset_mock()
+                save("Banner", 1216, 832, "SDXL")
+                info.assert_not_called()
+
     def test_shared_legacy_image_size_stays_available_and_saved_rows_roundtrip(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "resolutions.json"

@@ -55,6 +55,7 @@ from ruinedfooocus.ui.gradio_frontend import defer_interface_build, resume_inter
 defer_interface_build()
 
 import logging
+from ruinedfooocus.core.translation_manager import localize, request_locale
 
 _startup_log_level = logging.getLogger().level
 logging.getLogger().setLevel(logging.ERROR)
@@ -1306,7 +1307,7 @@ def generate_request(values):
                 )
 
                 if isinstance(product, ImageBatchArtifacts) and not product:
-                    gr.Info(t("No matching instances found."))
+                    gr.Info(localize("No matching instances found.", request_locale()))
                 if isinstance(product, dict) and product.get("error"):
                     gr.Warning(product["error"])
                     product = []
@@ -2097,6 +2098,7 @@ with shared.gradio_root as block:
                             raise gr.Error(
                                 "Enter a name for the custom size first.", print_exception=False
                             )
+                        replacing = resolution_settings.has_custom(ratio_name, family)
                         try:
                             new_ratio_name = resolution_settings.save_custom(
                                 ratio_name,
@@ -2106,6 +2108,14 @@ with shared.gradio_root as block:
                             )
                         except ValueError as error:
                             raise gr.Error(str(error), print_exception=False) from None
+                        if replacing:
+                            gr.Info(
+                                localize(
+                                    "Replaced the saved size with the same name: {name}",
+                                    request_locale(),
+                                    name=ratio_name,
+                                )
+                            )
                         choices = resolution_settings.choices_for_model(family)
                         return gr.update(choices=choices, value=new_ratio_name), False
 

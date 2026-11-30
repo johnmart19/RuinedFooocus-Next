@@ -2089,5 +2089,6 @@
   "prompting.auto_tags_anime_with_the_anime_tagger_and_writes_prose_with_a_local_vision_llm_falling_back_to_florence_2": "Auto ставить аніме-теги за допомогою аніме-тегера й пише опис локальною Vision LLM, а за її відсутності — Florence-2.",
   "prompting.optional_an_anime_vision_model_writes_much_better_prose_for_anime_images_auto_uses_it_once_installed": "Необов'язково: модель розпізнавання аніме пише значно точніші описи аніме-зображень. Після встановлення її використовує Auto.",
   "prompting.download_anime_vision_model": "Завантажити модель розпізнавання аніме",
-  "prompting.download_failed": "Не вдалося завантажити:"
+  "prompting.download_failed": "Не вдалося завантажити:",
+  "shell.replaced_the_saved_size_with_the_same_name_name": "Збережений розмір із такою самою назвою замінено: {name}"
 }

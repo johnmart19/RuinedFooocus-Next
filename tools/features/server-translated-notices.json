@@ -1,0 +1,20 @@
+{
+  "id": "server-translated-notices",
+  "subject": "Report replaced sizes and translate notices on the server",
+  "requires": [
+    "resolution-settings",
+    "translation-manager",
+    "image-tools-ui",
+    "native-image-formats-ui",
+    "image-histogram-ui",
+    "ui-model-acquisition",
+    "editor-stop-while-preparing",
+    "app-bootstrap",
+    "describe-panel-consistency"
+  ],
+  "tests": ["test_resolution_settings.py", "test_request_locale.py", "test_localization.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

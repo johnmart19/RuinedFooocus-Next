@@ -2089,5 +2089,6 @@
   "prompting.auto_tags_anime_with_the_anime_tagger_and_writes_prose_with_a_local_vision_llm_falling_back_to_florence_2": "Auto taguje anime tagerem anime i pisze opisy lokalnym Vision LLM, a w razie braku używa Florence-2.",
   "prompting.optional_an_anime_vision_model_writes_much_better_prose_for_anime_images_auto_uses_it_once_installed": "Opcjonalnie: model wizyjny anime pisze znacznie lepsze opisy obrazów anime. Auto używa go po instalacji.",
   "prompting.download_anime_vision_model": "Pobierz model wizyjny anime",
-  "prompting.download_failed": "Pobieranie nie powiodło się:"
+  "prompting.download_failed": "Pobieranie nie powiodło się:",
+  "shell.replaced_the_saved_size_with_the_same_name_name": "Zastąpiono zapisany rozmiar o tej samej nazwie: {name}"
 }

@@ -55,6 +55,14 @@ class ResolutionSettings:
             dimension(entry.get("height"))
         return value["sizes"]
 
+    def has_custom(self, name, family):
+        """Whether saving this name for this family would replace a saved size."""
+        name = str(name).strip()
+        with self._custom_lock:
+            return any(
+                (item["name"], item["family"]) == (name, family) for item in self._custom_entries()
+            )
+
     def save_custom(self, name, width, height, family):
         from ruinedfooocus.features.generation.size_plan import dimension
         from ruinedfooocus.features.models.image_scope import require_image_family

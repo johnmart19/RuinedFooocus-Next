@@ -2089,5 +2089,6 @@
   "prompting.auto_tags_anime_with_the_anime_tagger_and_writes_prose_with_a_local_vision_llm_falling_back_to_florence_2": "O Auto etiqueta animes com o etiquetador de anime e escreve prosa com um LLM de visão local, recorrendo ao Florence-2.",
   "prompting.optional_an_anime_vision_model_writes_much_better_prose_for_anime_images_auto_uses_it_once_installed": "Opcional: um modelo de visão de anime escreve uma prosa muito melhor para imagens de anime. O Auto o usa depois de instalado.",
   "prompting.download_anime_vision_model": "Baixar modelo de visão de anime",
-  "prompting.download_failed": "Falha no download:"
+  "prompting.download_failed": "Falha no download:",
+  "shell.replaced_the_saved_size_with_the_same_name_name": "O tamanho salvo com o mesmo nome foi substituído: {name}"
 }

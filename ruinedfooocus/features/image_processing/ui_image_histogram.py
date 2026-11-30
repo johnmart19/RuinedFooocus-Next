@@ -7,6 +7,7 @@ import gradio as gr
 
 from ruinedfooocus.core.translation_manager import translate_ui
 from ruinedfooocus.features.image_processing import image_histogram
+from ruinedfooocus.core.translation_manager import localize, request_locale
 
 ANALYSIS_TIMEOUT = 1800
 NON_HISTOGRAM_KINDS = frozenset(
@@ -39,7 +40,7 @@ async def analyze_source(image):
     try:
         request = image_histogram.capture(image)
     except ValueError as error:
-        raise gr.Error(translate_ui(str(error))) from None
+        raise gr.Error(localize(str(error), request_locale())) from None
     job = api_runtime.submit(image_histogram.operation(request))
     try:
         async with asyncio.timeout(ANALYSIS_TIMEOUT):
@@ -51,9 +52,9 @@ async def analyze_source(image):
                 if kind == "result":
                     return image_histogram.chart(result), result
                 if kind in ("error", "invalid_request"):
-                    raise gr.Error(translate_ui(str(result)))
+                    raise gr.Error(localize(str(result), request_locale()))
     except TimeoutError:
-        raise gr.Error(translate_ui("Histogram analysis timed out.")) from None
+        raise gr.Error(localize("Histogram analysis timed out.", request_locale())) from None
     finally:
         job.cancelled.set()
 

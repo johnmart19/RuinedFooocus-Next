@@ -2089,5 +2089,6 @@
   "prompting.auto_tags_anime_with_the_anime_tagger_and_writes_prose_with_a_local_vision_llm_falling_back_to_florence_2": "Auto는 애니메이션 태거로 태그를 달고 로컬 Vision LLM으로 서술문을 쓰며, 없으면 Florence-2를 사용합니다.",
   "prompting.optional_an_anime_vision_model_writes_much_better_prose_for_anime_images_auto_uses_it_once_installed": "선택 사항: 애니메이션 비전 모델은 애니메이션 이미지에 훨씬 나은 서술문을 씁니다. 설치하면 Auto가 사용합니다.",
   "prompting.download_anime_vision_model": "애니메이션 비전 모델 다운로드",
-  "prompting.download_failed": "다운로드 실패:"
+  "prompting.download_failed": "다운로드 실패:",
+  "shell.replaced_the_saved_size_with_the_same_name_name": "같은 이름의 저장된 크기를 교체했습니다: {name}"
 }

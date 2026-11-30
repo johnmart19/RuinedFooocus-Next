@@ -2089,5 +2089,6 @@
   "prompting.auto_tags_anime_with_the_anime_tagger_and_writes_prose_with_a_local_vision_llm_falling_back_to_florence_2": "Auto taggar anime med anime-taggaren och skriver prosa med en lokal Vision-LLM, med Florence-2 som reserv.",
   "prompting.optional_an_anime_vision_model_writes_much_better_prose_for_anime_images_auto_uses_it_once_installed": "Valfritt: en anime-visionsmodell skriver mycket bättre prosa för animebilder. Auto använder den när den är installerad.",
   "prompting.download_anime_vision_model": "Ladda ned anime-visionsmodell",
-  "prompting.download_failed": "Nedladdningen misslyckades:"
+  "prompting.download_failed": "Nedladdningen misslyckades:",
+  "shell.replaced_the_saved_size_with_the_same_name_name": "Den sparade storleken med samma namn ersattes: {name}"
 }

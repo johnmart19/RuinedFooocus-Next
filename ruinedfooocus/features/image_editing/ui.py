@@ -22,6 +22,7 @@ from ruinedfooocus.features.image_editing.inpaint_utils import (
 )
 from ruinedfooocus.features.image_editing.ui_guidance import family_for_checkpoint
 from ruinedfooocus.features.image_editing.tool_type_dropdown import ToolTypeDropdown
+from ruinedfooocus.core.translation_manager import localize, request_locale
 
 t = translate_ui
 
@@ -840,7 +841,9 @@ def add_controlnet_tab(
                 raise gr.Error("This control type is not supported by the selected checkpoint.")
             preset_name = (cn_name or "").strip()
             if not preset_name:
-                raise gr.Error(t("Enter a tool preset name before saving."))
+                raise gr.Error(
+                    localize("Enter a tool preset name before saving.", request_locale())
+                )
             cn_options = load_cnsettings()
             opts = {
                 "type": cn_type.lower(),

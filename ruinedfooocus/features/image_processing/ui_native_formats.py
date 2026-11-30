@@ -7,6 +7,7 @@ import gradio as gr
 
 from ruinedfooocus.core.translation_manager import translate_ui as t
 from ruinedfooocus.features.image_processing.native_image_formats import FORMAT_FIELDS, OPTIONS
+from ruinedfooocus.core.translation_manager import localize, request_locale
 
 
 def format_choices(kind):
@@ -88,7 +89,9 @@ def export_selection(record, kind, depth, color, crf, cache):
     )
 
     if not record:
-        raise gr.Error(t("Select an image in the gallery before exporting."))
+        raise gr.Error(
+            localize("Select an image in the gallery before exporting.", request_locale())
+        )
     try:
         source = source_path(record)
         imported = read_export_source(source)

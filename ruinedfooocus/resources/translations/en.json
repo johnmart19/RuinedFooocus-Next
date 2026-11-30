@@ -2089,5 +2089,6 @@
   "prompting.auto_tags_anime_with_the_anime_tagger_and_writes_prose_with_a_local_vision_llm_falling_back_to_florence_2": "Auto tags anime with the anime tagger and writes prose with a local Vision LLM, falling back to Florence-2.",
   "prompting.optional_an_anime_vision_model_writes_much_better_prose_for_anime_images_auto_uses_it_once_installed": "Optional: an anime vision model writes much better prose for anime images. Auto uses it once installed.",
   "prompting.download_anime_vision_model": "Download anime vision model",
-  "prompting.download_failed": "Download failed:"
+  "prompting.download_failed": "Download failed:",
+  "shell.replaced_the_saved_size_with_the_same_name_name": "Replaced the saved size with the same name: {name}"
 }
