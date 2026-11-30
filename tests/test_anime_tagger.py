@@ -67,17 +67,14 @@ class AnimeTaggerTests(unittest.TestCase):
         text = tagger.format_tags(tagger.tag_image(self.image))
         self.assertEqual(
             text,
-            "1girl, solo, virtuosa \\(arknights\\), arknights, long hair, "
-            "bow \\(music\\), :p, ^_^",
+            "1girl, solo, virtuosa \\(arknights\\), arknights, long hair, bow \\(music\\), :p, ^_^",
         )
 
     def test_identity_hint_names_the_character_once(self):
         result = tagger.tag_image(self.image)
         self.assertEqual(tagger.identity_hint(result), "Virtuosa (Arknights)")
         result.characters = [("miyamizu_mitsuha", 0.99, ["kimi_no_na_wa."])]
-        self.assertEqual(
-            tagger.identity_hint(result), "Miyamizu Mitsuha from Kimi No Na Wa."
-        )
+        self.assertEqual(tagger.identity_hint(result), "Miyamizu Mitsuha from Kimi No Na Wa.")
         result.characters = []
         self.assertEqual(tagger.identity_hint(result), "")
 
@@ -87,7 +84,9 @@ class AnimeTaggerTests(unittest.TestCase):
                 "ruinedfooocus.features.prompting.image_to_prompt.resolve_vision_model",
                 return_value=None,
             ),
-            patch.object(interrogate, "florence_look", return_value="a girl with a cello") as florence,
+            patch.object(
+                interrogate, "florence_look", return_value="a girl with a cello"
+            ) as florence,
         ):
             tags = interrogate.auto_look(self.image, "auto", None, style="tags")
             self.assertTrue(tags.startswith("1girl, solo, virtuosa \\(arknights\\)"))
@@ -132,9 +131,7 @@ class AnimeTaggerTests(unittest.TestCase):
 
         self.assertIn("anime", interrogate.looks)
         self.assertIn("anime", [value for _, value in ENGINE_CHOICES])
-        self.assertTrue(
-            interrogate.anime_look(self.image, "anime", None).startswith("1girl, solo")
-        )
+        self.assertTrue(interrogate.anime_look(self.image, "anime", None).startswith("1girl, solo"))
 
     def test_switching_recognition_off_skips_the_tagger(self):
         with (
@@ -146,9 +143,7 @@ class AnimeTaggerTests(unittest.TestCase):
             patch.object(interrogate, "_anime_tags") as tagger_call,
         ):
             self.assertEqual(
-                interrogate.auto_look(
-                    self.image, "auto", None, style="tags", anime_tagger=False
-                ),
+                interrogate.auto_look(self.image, "auto", None, style="tags", anime_tagger=False),
                 "florence tags",
             )
             self.assertEqual(interrogate._identity(self.image, False), "")

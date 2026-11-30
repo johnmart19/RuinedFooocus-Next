@@ -61,7 +61,9 @@ class AnimeVisionUITests(unittest.TestCase):
             (self.root / key.rsplit("/", 1)[-1]).write_bytes(b"x")
         self.assertEqual(itp.anime_vision_missing(self.manager), [])
         weight = str(self.root / itp.ANIME_VISION_FILES[-1].rsplit("/", 1)[-1])
-        self.assertEqual(itp.installed_anime_vision([("a", "/x/other.gguf"), ("b", weight)]), weight)
+        self.assertEqual(
+            itp.installed_anime_vision([("a", "/x/other.gguf"), ("b", weight)]), weight
+        )
         self.assertIsNone(itp.installed_anime_vision([("a", "/x/other.gguf")]))
 
     def test_switch_is_shown_saved_and_sent_with_each_description(self):
@@ -103,7 +105,9 @@ class AnimeVisionUITests(unittest.TestCase):
         with (
             patch("ruinedfooocus.app.state.path_manager", manager),
             patch.object(itp, "anime_vision_missing", return_value=list(itp.ANIME_VISION_FILES)),
-            patch.object(ui_caption, "_vision_model_choices", return_value=[("Auto", "Auto"), ("joy", "/j")]),
+            patch.object(
+                ui_caption, "_vision_model_choices", return_value=[("Auto", "Auto"), ("joy", "/j")]
+            ),
         ):
             status, row, picker = ui_caption.download_anime_vision(progress)
         self.assertEqual(
