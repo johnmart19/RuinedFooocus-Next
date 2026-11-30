@@ -3,6 +3,7 @@
   "subject": "Schedule prompts through prompt_scheduling in the image pipeline",
   "requires": ["image-pipeline", "prompt-scheduling"],
   "tests": ["test_prompt_schedule_sigmas.py"],
-  "native_comfy": false,
-  "native_gguf": false
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638"
 }
