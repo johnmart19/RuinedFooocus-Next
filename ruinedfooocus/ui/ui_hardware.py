@@ -285,7 +285,7 @@ def support_matrix_payload(
 
     if gpus or include_unavailable:
         try:
-            opt_state = optional.activation.status()
+            opt_state = optional.activation.status("vulkan")
         except Exception:
             opt_state = {}
         opt_ready = bool(opt_state.get("available") or opt_state.get("prepared"))
@@ -655,8 +655,8 @@ def create_llama_update_controls(llama_backend, cpu_everywhere, initial_backend)
                 shared.settings.default_settings["llama_auto_update"] = bool(enabled)
                 if hasattr(shared.settings, "save_settings"):
                     shared.settings.save_settings()
-        except Exception:
-            pass
+        except Exception as error:
+            gr.Warning(f"Could not save the automatic update setting: {error}")
 
     auto_update_toggle.change(
         save_auto_update,

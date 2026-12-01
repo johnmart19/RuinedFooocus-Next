@@ -69,6 +69,8 @@ def git_clone(url, dir, name, hash=None):
             print(f"Checking {name} source (up to {FETCH_TIMEOUT} seconds)...", flush=True)
             bounded_git_operation("fetch", Path(dir), "origin")
             commit = repo.get(hash)
+            if commit is None:
+                raise RuntimeError(f"Pinned revision {hash} is not available from origin.")
         # SAFE also protects changes made after the status check (e.g. another chat).
         repo.checkout_tree(commit, strategy=pygit2.GIT_CHECKOUT_SAFE)
         repo.set_head(commit.id)

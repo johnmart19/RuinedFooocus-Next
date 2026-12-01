@@ -146,7 +146,7 @@ def working_image(path):
             image = ImageCms.profileToProfile(
                 rgb, source_profile, destination, outputMode="RGB"
             ).convert("RGBA")
-        except (ImageCms.PyCMSError, OSError, TypeError, ValueError) as error:
+        except (ImageCms.PyCMSError, OSError, TypeError, ValueError, AttributeError) as error:
             raise ValueError(
                 "The image's embedded color profile could not be converted to sRGB."
             ) from error

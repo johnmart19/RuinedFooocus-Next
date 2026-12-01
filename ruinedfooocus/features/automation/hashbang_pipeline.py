@@ -182,6 +182,8 @@ class pipeline:
                     local_branch = repo.lookup_branch(data)
 
                     if local_branch is None:
+                        if remote_branch is None:
+                            raise ValueError(f"Branch {data} was not found on origin.")
                         commit = repo.get(remote_branch.target)
                         local_branch = repo.create_branch(data, commit)
                         local_branch.upstream = remote_branch

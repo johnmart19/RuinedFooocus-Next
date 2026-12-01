@@ -1438,6 +1438,11 @@ class ReviewRequest(BaseModel):
     image_detail: Literal["standard", "high"] = "standard"
 
 
+def _encoded_file(path):
+    """Base64 text of a result file; async handlers call this in a worker thread."""
+    return base64.b64encode(Path(path).read_bytes()).decode()
+
+
 def _takes_text(field):
     """True when a request field accepts a plain string (a name, a prompt, a choice)."""
     from typing import get_args
@@ -1843,7 +1848,7 @@ def create_apps(backend, key=None):
             for filename in value:
                 path = Path(filename)
                 if body.response_format == "b64_json":
-                    data.append({"b64_json": base64.b64encode(path.read_bytes()).decode()})
+                    data.append({"b64_json": await asyncio.to_thread(_encoded_file, path)})
                 else:
                     now = time.time()
                     for token in list(assets):
@@ -1882,7 +1887,7 @@ def create_apps(backend, key=None):
                         "generation_index": artifact.generation_index,
                     }
                     if body.response_format == "b64_json":
-                        entry["b64_json"] = base64.b64encode(path.read_bytes()).decode()
+                        entry["b64_json"] = await asyncio.to_thread(_encoded_file, path)
                     else:
                         token = secrets.token_urlsafe(24)
                         assets[token] = (path, time.time())

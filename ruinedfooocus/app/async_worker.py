@@ -621,9 +621,8 @@ def _process(gen_data):
     pipeline = pipelines.update(route_data)
     if "image_engine_route" in route_data:
         gen_data["image_engine_route"] = route_data["image_engine_route"]
-    if pipeline == None:
-        print("ERROR: No pipeline")
-        return
+    if pipeline is None:
+        raise RuntimeError("No generation pipeline was selected.")
     try:
         # See if pipeline wants to pre-parse gen_data
         gen_data = pipeline.parse_gen_data(gen_data)
@@ -1278,8 +1277,8 @@ def _process(gen_data):
                         metadata,
                         commit=True,
                     )
-            except:
-                pass
+            except Exception as error:
+                print(f"Could not add {Path(local_temp_filename).name} to the Library: {error}")
 
             display_filename = local_temp_filename
             if advanced_output(export_settings):

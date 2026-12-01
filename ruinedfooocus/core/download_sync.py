@@ -68,8 +68,9 @@ def notify_artifact_published(destination, request=None, verified_signature=None
                 )
 
                 record_prepared_native_source(installed, request, verified_signature, cache_path)
-        except Exception:
-            pass
+        except Exception as error:
+            # The file stays installed; preparation then treats it as unverified.
+            print(f"Could not record the verified source of {installed.name}: {error}")
 
     # 2. Invalidate the Chat / Vision GGUF catalogue whenever a GGUF file or
     #    an artifact inside llm/vision folders is published.
