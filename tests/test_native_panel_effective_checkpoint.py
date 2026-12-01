@@ -61,7 +61,7 @@ class EffectiveNativePanelTests(unittest.TestCase):
         project = function_from(
             "ruinedfooocus/ui/app.py",
             "update_effective_image_checkpoint",
-            dict(gr=gr, settings={"preset_mode": 4}),
+            dict(gr=gr, settings_manager=NS(default_settings={"preset_mode": 4})),
         )
         with gr.Blocks(analytics_enabled=False) as self.app:
             self.base = gr.Textbox(value="ordinary")

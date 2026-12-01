@@ -50,7 +50,7 @@ class PresetComponentCallbacks(unittest.TestCase):
                 {
                     "state": {"ctrls_name": list(controls)},
                     "generation_task": "generation-task-state",
-                    "settings": {"preset_mode": mode},
+                    "settings_manager": SimpleNamespace(default_settings={"preset_mode": mode}),
                     "shared": shared,
                     "Image": Image,
                     "json": json,

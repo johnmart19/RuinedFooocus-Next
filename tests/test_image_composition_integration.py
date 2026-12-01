@@ -186,7 +186,7 @@ print('cold-capture-no-runtime: passed')
                     tool_kind=lambda *args: "image-grid", family_for_checkpoint=self.forbidden
                 ),
                 shared=NS(models=self.forbidden, settings=NS(default_settings={})),
-                settings={},
+                settings_manager=NS(default_settings={}),
                 generation_task="owned",
                 update_clicked=lambda: {},
                 append_work=Mock(side_effect=ReachedComposition()),

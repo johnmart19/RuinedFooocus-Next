@@ -37,7 +37,7 @@ def generation_callback(scope):
         "ui_controlnet": SimpleNamespace(
             tool_kind=tool_ui["tool_kind"], family_for_checkpoint=lambda _: "SDXL"
         ),
-        "settings": {},
+        "settings_manager": SimpleNamespace(default_settings={}),
     }
     shared = scope.setdefault("shared", SimpleNamespace(state={}))
     shared.models = SimpleNamespace()

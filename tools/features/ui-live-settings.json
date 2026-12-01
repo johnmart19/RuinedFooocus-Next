@@ -1,0 +1,24 @@
+{
+  "id": "ui-live-settings",
+  "subject": "Read the live settings in UI handlers",
+  "requires": [
+    "lint-pyflakes-bugbear",
+    "gradio-image-cache-atomic",
+    "server-translated-notices",
+    "app-composition",
+    "editor-stop-while-preparing",
+    "static-analysis-fixes"
+  ],
+  "tests": [
+    "test_static_analysis_fixes.py",
+    "test_preset_components.py",
+    "test_ui_themes.py",
+    "test_settings_ui.py",
+    "test_resource_lifecycle.py",
+    "test_native_panel_effective_checkpoint.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

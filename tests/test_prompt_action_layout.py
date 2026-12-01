@@ -72,7 +72,7 @@ class PromptActionLayoutTests(unittest.TestCase):
             gr=gr,
             t=lambda value: label if value == "Generate" else value,
             translate_ui=lambda value: value,
-            settings={"prompt": "preserved draft"},
+            ui_defaults={"prompt": "preserved draft"},
             add_ctrl=lambda *args: None,
         )
         with gr.Blocks(analytics_enabled=False) as demo:

@@ -471,7 +471,7 @@ class UtilitySamplingCaptureTests(unittest.TestCase):
                     warning = Mock()
                     scope = dict(
                         shared=self.shared,
-                        settings={},
+                        settings_manager=SimpleNamespace(default_settings={}),
                         ui_controlnet=SimpleNamespace(
                             tool_kind=lambda *_: None, family_for_checkpoint=None
                         ),

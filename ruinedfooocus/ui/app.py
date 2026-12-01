@@ -32,7 +32,7 @@ from ruinedfooocus.app.state import (
     performance_settings,
     resolution_settings,
     path_manager,
-    settings,
+    settings as settings_manager,
 )
 import time
 import gradio as gr
@@ -394,7 +394,7 @@ def launch_app(args):
 
     from ruinedfooocus.ui.themes import resolve_theme, theme_id
 
-    theme, theme_warning = resolve_theme(settings.get("theme"))
+    theme, theme_warning = resolve_theme(settings_manager.default_settings.get("theme"))
     if theme_warning:
         print(theme_warning)
 
@@ -975,7 +975,8 @@ def launch_app(args):
             inputs=[],
             outputs=[app_settings.language_control],
             js=locale_change_js(
-                args.language or settings.get("ui_language", "auto"), initialize=True
+                args.language or settings_manager.default_settings.get("ui_language", "auto"),
+                initialize=True,
             ),
             queue=False,
         )
@@ -1061,11 +1062,16 @@ def launch_app(args):
         css=html.css,
         head=html.startup_head(
             main_tabs.app_id,
-            themed=not theme_warning and bool(theme_id(settings.get("theme"))),
-            language=normalize_locale(args.language or settings.get("ui_language", "auto")),
+            themed=not theme_warning
+            and bool(theme_id(settings_manager.default_settings.get("theme"))),
+            language=normalize_locale(
+                args.language or settings_manager.default_settings.get("ui_language", "auto")
+            ),
         ),
         js=html.scripts,
-        allowed_paths=owner_media_paths(path_manager, shared.models, settings),
+        allowed_paths=owner_media_paths(
+            path_manager, shared.models, settings_manager.default_settings
+        ),
         app_kwargs={
             "middleware": [
                 Middleware(PrivateResponses),
@@ -1269,7 +1275,7 @@ def generate_request(values):
             gen_data,
             models=shared.models,
             settings=shared.settings.default_settings,
-            preset_mode=settings.get("preset_mode", 7),
+            preset_mode=settings_manager.default_settings.get("preset_mode", 7),
             family_for=ui_controlnet.family_for_checkpoint,
         )
         task_id = append_work(gen_data)
@@ -1339,7 +1345,8 @@ def stop_clicked(task_id, request: gr.Request = None):
     latest_ui_requests.stop(owner, "editor-workspace-")
 
 
-settings = settings.default_settings
+# The values the controls start from; handlers read the live settings instead.
+ui_defaults = settings_manager.default_settings
 
 metadata_json = gr.Json(label=translate_ui("Image metadata"))
 
@@ -1480,7 +1487,7 @@ with shared.gradio_root as block:
                                 container=False,
                                 autofocus=True,
                                 lines=3,
-                                value=settings["prompt"],
+                                value=ui_defaults["prompt"],
                                 scale=5,
                             )
                             add_ctrl("prompt", prompt)
@@ -1594,7 +1601,7 @@ with shared.gradio_root as block:
                 gr.Tab(label=t("Main"), id="generation") as generation_tab,
             ):
                 initial_checkpoint = primary_checkpoint_selection(
-                    settings["base_model"],
+                    ui_defaults["base_model"],
                     lambda name: shared.models.get_models_by_path("checkpoints", name, fetch=False),
                     names=shared.models.get_names("checkpoints"),
                 )
@@ -1650,7 +1657,7 @@ with shared.gradio_root as block:
                 with gr.Accordion(
                     translate_ui("Sampling"), open=True, elem_id="generation-sampling"
                 ):
-                    initial_performance = settings["performance"]
+                    initial_performance = ui_defaults["performance"]
                     initial_model_base = shared.models.get_model_base(
                         shared.models.get_models_by_path("checkpoints", initial_checkpoint)
                     )
@@ -1691,7 +1698,7 @@ with shared.gradio_root as block:
                         initial_performance, initial_checkpoint, initial_model_base
                     )
                     if initial_performance == performance_settings.CUSTOM_PERFORMANCE:
-                        custom_default_values |= settings.get("custom_sampling", {})
+                        custom_default_values |= ui_defaults.get("custom_sampling", {})
                     from ruinedfooocus.features.generation.native_sampling import scheduler_choices
                     from ruinedfooocus.ui.sampling_table import (
                         apply_sampling_table_action,
@@ -1818,8 +1825,8 @@ with shared.gradio_root as block:
                     initial_choices, initial_resolution, initial_resolution_auto = (
                         resolution_settings.model_selection(
                             initial_model_base,
-                            settings["resolution"],
-                            settings.get("resolution_auto", False),
+                            ui_defaults["resolution"],
+                            ui_defaults.get("resolution_auto", False),
                             initial_checkpoint,
                             performance_settings,
                         )
@@ -1893,7 +1900,9 @@ with shared.gradio_root as block:
                             imageNumberLabel=localize("Image number", locale),
                             selectedDimension=dimension_value(current_resolution) or "",
                             count=0 if current_count == 0 else int(current_count or 1),
-                            maxCount=int(settings.get("image_number_max", 50)),
+                            maxCount=int(
+                                settings_manager.default_settings.get("image_number_max", 50)
+                            ),
                             counts=[1, 2, 4, 8],
                             ratios=ratios,
                         )
@@ -1903,7 +1912,7 @@ with shared.gradio_root as block:
                             initial_model_base,
                             initial_checkpoint,
                             initial_resolution,
-                            settings.get("image_number", 1),
+                            ui_defaults.get("image_number", 1),
                         ),
                         elem_id="aspect-ratio-picker",
                         padding=False,
@@ -1931,8 +1940,8 @@ with shared.gradio_root as block:
                             checkpoint=initial_checkpoint,
                             performance=performance_settings,
                             selection=initial_resolution,
-                            width=settings.get("custom_width", 1024),
-                            height=settings.get("custom_height", 1024),
+                            width=ui_defaults.get("custom_width", 1024),
+                            height=ui_defaults.get("custom_height", 1024),
                             automatic=initial_resolution_auto,
                         ),
                         visible=False,
@@ -1945,7 +1954,10 @@ with shared.gradio_root as block:
                     )
                     default_resolution = resolution_settings.aspect_ratios.get(
                         initial_resolution,
-                        (settings.get("custom_width", 1024), settings.get("custom_height", 1024)),
+                        (
+                            ui_defaults.get("custom_width", 1024),
+                            ui_defaults.get("custom_height", 1024),
+                        ),
                     )
                     with gr.Row(elem_classes=["rf-size-dims"]):
                         with gr.Column(min_width=0):
@@ -2139,15 +2151,15 @@ with shared.gradio_root as block:
                         )
 
                 with gr.Accordion(translate_ui("Styles"), open=False, elem_id="generation-style"):
-                    style_controls = ui_styles.create_ui(settings)
+                    style_controls = ui_styles.create_ui(ui_defaults)
                     style_selection = style_controls.selection
                     add_ctrl("style_selection", style_selection)
                 image_number = gr.Slider(
                     label=t("Image number"),
                     minimum=0,
-                    maximum=settings.get("image_number_max", 50),
+                    maximum=ui_defaults.get("image_number_max", 50),
                     step=1,
-                    value=settings.get("image_number", 1),
+                    value=ui_defaults.get("image_number", 1),
                     visible=False,
                 )
                 add_ctrl("image_number", image_number)
@@ -2170,7 +2182,9 @@ with shared.gradio_root as block:
                             count = int(data.get("count", 1))
                         except (TypeError, ValueError):
                             return gr.skip(), gr.skip(), gr.skip()
-                        max_count = int(settings.get("image_number_max", 50))
+                        max_count = int(
+                            settings_manager.default_settings.get("image_number_max", 50)
+                        )
                         return gr.skip(), gr.skip(), max(0, min(count, max_count))
                     return gr.skip(), gr.skip(), gr.skip()
 
@@ -2209,23 +2223,25 @@ with shared.gradio_root as block:
                     auto_negative_prompt = gr.Checkbox(
                         label=t("Auto negative prompt"),
                         show_label=True,
-                        value=settings["auto_negative_prompt"],
+                        value=ui_defaults["auto_negative_prompt"],
                     )
                     add_ctrl("auto_negative", auto_negative_prompt)
                     negative_prompt = gr.Textbox(
                         label=translate_ui("Negative prompt"),
                         show_label=True,
                         placeholder=translate_ui("Type prompt here."),
-                        value=settings["negative_prompt"],
+                        value=ui_defaults["negative_prompt"],
                     )
                     add_ctrl("negative", negative_prompt)
-                    seed_random = gr.Checkbox(label=t("Random seed"), value=settings["seed_random"])
+                    seed_random = gr.Checkbox(
+                        label=t("Random seed"), value=ui_defaults["seed_random"]
+                    )
                     add_ctrl("seed_random", seed_random)
                     image_seed = gr.Number(
                         label=t("Seed"),
-                        value=settings["seed"],
+                        value=ui_defaults["seed"],
                         precision=0,
-                        visible="hidden" if settings["seed_random"] else True,
+                        visible="hidden" if ui_defaults["seed_random"] else True,
                     )
                     add_ctrl("seed", image_seed)
                 preset_accordion = gr.Accordion(
@@ -2452,11 +2468,11 @@ with shared.gradio_root as block:
                         models=shared.models,
                         directories=lambda: path_manager.model_paths["embedding_path"],
                         cache_dir=path_manager.model_paths["cache_path"],
-                        defaults=startup_loras(settings),
+                        defaults=startup_loras(ui_defaults),
                         thumbnail=get_lora_thumbnail,
                         keywords=load_keywords,
-                        weight_min=settings.get("lora_min", 0),
-                        weight_max=settings.get("lora_max", 2),
+                        weight_min=ui_defaults.get("lora_min", 0),
+                        weight_max=ui_defaults.get("lora_max", 2),
                     )
                     lora_active_gallery = adapters.transport
                     lorafilter = adapters.search
@@ -2622,7 +2638,7 @@ with shared.gradio_root as block:
                 )
 
                 selected = effective_preset_checkpoint(
-                    checkpoint, preset, settings.get("preset_mode", 7)
+                    checkpoint, preset, settings_manager.default_settings.get("preset_mode", 7)
                 )
                 return gr.update(value=selected) if selected is not None else gr.update()
 
@@ -3604,7 +3620,9 @@ with shared.gradio_root as block:
                 family, checkpoint, current_resolution, automatic
             )
             return {
-                image_number: gr.update(maximum=settings.get("image_number_max", 50)),
+                image_number: gr.update(
+                    maximum=settings_manager.default_settings.get("image_number_max", 50)
+                ),
                 performance_selection: gr.update(
                     choices=performance_settings.choices_for_model(family, checkpoint)
                 ),
@@ -3635,7 +3653,7 @@ with shared.gradio_root as block:
             show_perf = gr.update(visible=False)
             show_size = (
                 gr.update(visible=False)
-                if (0b001 & settings.get("preset_mode", 7))
+                if (0b001 & settings_manager.default_settings.get("preset_mode", 7))
                 else gr.update()
             )
             return {

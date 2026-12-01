@@ -202,7 +202,7 @@ class StageCompanionTests(unittest.TestCase):
         settings = dict(base_model=self.path.name)
         dropdown = Mock(side_effect=lambda **values: NS(**values))
         scope = dict(
-            settings=settings,
+            ui_defaults=settings,
             shared=NS(
                 models=NS(
                     get_names=lambda _: [self.path.name],

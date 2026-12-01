@@ -320,7 +320,7 @@ class ThemeTests(unittest.TestCase):
             for index, node in enumerate(function.body)
             if isinstance(node, ast.ImportFrom) and node.module == "ruinedfooocus.ui.themes"
         )
-        scope = {"settings": manager.default_settings}
+        scope = {"settings_manager": manager}
         exec(
             compile(
                 ast.Module(body=function.body[resolver : resolver + 3], type_ignores=[]),

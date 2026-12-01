@@ -69,5 +69,27 @@ class ReportedFailureTests(unittest.TestCase):
         self.assertIn("ValueError, AttributeError) as error:", editing)
 
 
+class LiveSettingsTests(unittest.TestCase):
+    def test_handlers_read_the_live_settings_not_the_startup_copy(self):
+        import ast
+
+        tree = ast.parse(source("ruinedfooocus/ui/app.py"))
+        parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+
+        def in_function(node):
+            while node in parents:
+                node = parents[node]
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                    return True
+            return False
+
+        names = [node for node in ast.walk(tree) if isinstance(node, ast.Name)]
+        # The settings manager reloads and replaces its dictionary; a module-level
+        # copy would keep the values from startup.
+        self.assertFalse([n.lineno for n in names if n.id == "ui_defaults" and in_function(n)])
+        self.assertFalse([n.lineno for n in names if n.id == "settings"])
+        self.assertTrue(any(n.id == "settings_manager" and in_function(n) for n in names))
+
+
 if __name__ == "__main__":
     unittest.main()
