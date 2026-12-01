@@ -113,6 +113,10 @@ def capture_sampling_replay(data, models, *, _literal_boundary=True):
             family = detect(path) or family
     restored = restore_guidance_metadata(meta, family=family)
     result.update(render_values(meta))
+    # These describe the earlier output. The size below becomes this run's request,
+    # and a new plan is captured from it; a copied plan would describe the old file.
+    for key in ("size_plan", "generation_width", "generation_height"):
+        result.pop(key, None)
     result["_metadata_prompt"] = True
     result.update(restored)
     result["style_selection"] = []

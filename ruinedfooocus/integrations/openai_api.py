@@ -8,6 +8,7 @@ import mimetypes
 import os
 import queue
 import secrets
+import threading
 import time
 from concurrent.futures import CancelledError
 from pathlib import Path
@@ -1444,15 +1445,28 @@ def _encoded_file(path):
 
 
 def _takes_text(field):
-    """True when a request field accepts a plain string (a name, a prompt, a choice)."""
-    from typing import get_args
+    """True when a request field accepts a plain string (a name, a prompt, a choice).
 
-    pending, seen = [field.annotation], []
+    Lists and tuples are JSON in a form even when they hold strings, like numbers
+    and switches.
+    """
+    import types
+    from typing import Annotated, Literal, Union, get_args, get_origin
+
+    pending = [field.annotation]
     while pending:
         kind = pending.pop()
-        seen.append(kind)
-        pending.extend(get_args(kind))
-    return str in seen or any(isinstance(kind, str) for kind in seen)
+        origin = get_origin(kind)
+        if origin in (Union, types.UnionType):
+            pending.extend(get_args(kind))
+        elif origin is Annotated:
+            pending.append(get_args(kind)[0])
+        elif origin is Literal:
+            if any(isinstance(value, str) for value in get_args(kind)):
+                return True
+        elif kind is str:
+            return True
+    return False
 
 
 def _validation_message(error):
@@ -1497,6 +1511,21 @@ def create_apps(backend, key=None):
     api = FastAPI(title="RuinedFooocus API", version="1", dependencies=[Depends(authorize)])
     tools = FastAPI(title="RuinedFooocus tools", version="1", dependencies=[Depends(authorize)])
     assets = {}
+    assets_lock = threading.Lock()
+
+    def publish_asset(path):
+        """A short-lived URL token for a result file; callers may run on any thread."""
+        now = time.time()
+        with assets_lock:
+            for token, (_, created) in list(assets.items()):
+                if now - created > 86400:
+                    assets.pop(token, None)
+            while len(assets) >= 256:
+                assets.pop(next(iter(assets)), None)
+            token = secrets.token_urlsafe(24)
+            assets[token] = (path, now)
+        return token
+
     editor_owner = (
         "api",
         "image-tools",
@@ -1518,6 +1547,43 @@ def create_apps(backend, key=None):
                 raise HTTPException(400, "Input image exceeds the size limit.")
             return base64.b64encode(entry[0].read_bytes()).decode()
         return value
+
+    def inline_inputs(payload):
+        """Read every API image URL of a request; this reads files, so not on the loop."""
+        if payload.get("input_image"):
+            payload["input_image"] = inline_image(payload["input_image"])
+        if payload.get("control_guide"):
+            payload["control_guide"]["image"] = inline_image(payload["control_guide"]["image"])
+        if payload.get("latent_composition_mask"):
+            payload["latent_composition_mask"] = inline_image(payload["latent_composition_mask"])
+        if payload.get("composition_images"):
+            payload["composition_images"] = [
+                inline_image(value) for value in payload["composition_images"]
+            ]
+        if payload.get("composition_mask"):
+            payload["composition_mask"] = inline_image(payload["composition_mask"])
+        for key in (
+            "qwen_union_guide",
+            "qwen_union_source",
+            "qwen_union_mask",
+            "model_patch_image",
+            "model_patch_inpaint_image",
+            "model_patch_mask",
+            "control_inpaint_image",
+            "control_inpaint_mask",
+        ):
+            if payload.get(key):
+                payload[key] = inline_image(payload[key])
+        if payload.get("reference_images"):
+            payload["reference_images"] = [
+                inline_image(value) for value in payload["reference_images"]
+            ]
+        if payload.get("cascade_vision_images"):
+            payload["cascade_vision_images"] = [
+                inline_image(value) for value in payload["cascade_vision_images"]
+            ]
+        if payload.get("reference_adapter_image"):
+            payload["reference_adapter_image"] = inline_image(payload["reference_adapter_image"])
 
     async def http_error(request, error):
         return JSONResponse(
@@ -1565,6 +1631,9 @@ def create_apps(backend, key=None):
             # A listed model whose file is gone is the caller's to fix, not a server fault.
             raise HTTPException(404, str(error)) from error
         except PermissionError as error:
+            if error.errno is not None:
+                # The operating system refused a file; that is not an ownership check.
+                raise HTTPException(500, str(error)) from error
             raise HTTPException(403, "This image handle belongs to another session.") from error
         except CancelledError as error:
             raise HTTPException(
@@ -1610,6 +1679,10 @@ def create_apps(backend, key=None):
                     raise HTTPException(500, value)
                 if kind == "invalid_request":
                     raise HTTPException(400, value)
+                if kind == "busy":
+                    raise HTTPException(429, value)
+                if kind == "conflict":
+                    raise HTTPException(409, value)
                 yield kind, value
                 if kind == "result":
                     return
@@ -1679,14 +1752,7 @@ def create_apps(backend, key=None):
             if body.response_format == "b64_json":
                 data.append({"b64_json": base64.b64encode(path.read_bytes()).decode("ascii")})
             else:
-                now = time.time()
-                for token in list(assets):
-                    if now - assets[token][1] > 86400:
-                        assets.pop(token)
-                while len(assets) >= 256:
-                    assets.pop(next(iter(assets)))
-                token = secrets.token_urlsafe(24)
-                assets[token] = (path, now)
+                token = publish_asset(path)
                 data.append({"url": str(request.url.replace(path="/v1/images/" + token, query=""))})
         result["data"] = data
         return result
@@ -1828,38 +1894,7 @@ def create_apps(backend, key=None):
         for key in ("gligen_model", "hypernetwork_model"):
             if key in body.model_fields_set:
                 payload[key] = getattr(body, key)
-        if payload.get("input_image"):
-            payload["input_image"] = inline_image(payload["input_image"])
-        if payload.get("control_guide"):
-            payload["control_guide"]["image"] = inline_image(payload["control_guide"]["image"])
-        if payload.get("latent_composition_mask"):
-            payload["latent_composition_mask"] = inline_image(payload["latent_composition_mask"])
-        if payload.get("composition_images"):
-            payload["composition_images"] = [
-                inline_image(value) for value in payload["composition_images"]
-            ]
-        if payload.get("composition_mask"):
-            payload["composition_mask"] = inline_image(payload["composition_mask"])
-        for key in (
-            "qwen_union_guide",
-            "qwen_union_source",
-            "qwen_union_mask",
-            "model_patch_image",
-            "model_patch_inpaint_image",
-            "model_patch_mask",
-            "control_inpaint_image",
-            "control_inpaint_mask",
-        ):
-            if payload.get(key):
-                payload[key] = inline_image(payload[key])
-        if payload.get("reference_images"):
-            payload["reference_images"] = [
-                inline_image(value) for value in payload["reference_images"]
-            ]
-        if payload.get("cascade_vision_images"):
-            payload["cascade_vision_images"] = [
-                inline_image(value) for value in payload["cascade_vision_images"]
-            ]
+        await asyncio.to_thread(inline_inputs, payload)
         job = await prepare(
             operation,
             payload,
@@ -1875,14 +1910,7 @@ def create_apps(backend, key=None):
                 if body.response_format == "b64_json":
                     data.append({"b64_json": await asyncio.to_thread(_encoded_file, path)})
                 else:
-                    now = time.time()
-                    for token in list(assets):
-                        if now - assets[token][1] > 86400:
-                            assets.pop(token)
-                    while len(assets) >= 256:
-                        assets.pop(next(iter(assets)))
-                    token = secrets.token_urlsafe(24)
-                    assets[token] = (path, now)
+                    token = publish_asset(path)
                     # Both apps live on the same host; media is served by /v1.
                     url = str(request.url.replace(path="/v1/images/" + token, query=""))
                     data.append({"url": url})
@@ -1914,8 +1942,7 @@ def create_apps(backend, key=None):
                     if body.response_format == "b64_json":
                         entry["b64_json"] = await asyncio.to_thread(_encoded_file, path)
                     else:
-                        token = secrets.token_urlsafe(24)
-                        assets[token] = (path, time.time())
+                        token = publish_asset(path)
                         entry["url"] = str(
                             request.url.replace(path="/v1/images/" + token, query="")
                         )
@@ -2178,7 +2205,7 @@ def create_apps(backend, key=None):
 
     @api.post("/images/histogram", response_model=HistogramResponse)
     async def image_histogram(body: HistogramRequest, request: Request):
-        payload = {"input_image": inline_image(body.input_image)}
+        payload = {"input_image": await asyncio.to_thread(inline_image, body.input_image)}
         job = await prepare(backend.histogram, payload)
         async for kind, value in events(job, request):
             if kind == "result":
@@ -2191,7 +2218,7 @@ def create_apps(backend, key=None):
         """Inspect an inline image with a vision model and return feedback, without generating a revision."""
         _, selected = await asyncio.to_thread(select, body.model, "vision")
         payload = body.model_dump()
-        payload["input_image"] = inline_image(payload["input_image"])
+        payload["input_image"] = await asyncio.to_thread(inline_image, payload["input_image"])
         job = await prepare(backend.review, payload, selected)
         async for kind, value in events(job, request):
             if kind == "result":

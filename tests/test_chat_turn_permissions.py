@@ -239,7 +239,8 @@ class TurnPermissionsTests(unittest.TestCase):
             patch.object(api_runtime, "prepare_chat_image_tool") as prepare,
         ):
             explicit = api_runtime.image_tool({"intent": "run", "call": call()}, owner=OWNER)
-            self.assertEqual(explicit.resource_group, "image")
+            # Chat scope: an outer image scope would unload the chat model first.
+            self.assertEqual(explicit.resource_group, "chat")
             submit.assert_called_once_with(explicit)
             passive.assert_not_called()
             with self.assertRaises(ImageToolValidationError):

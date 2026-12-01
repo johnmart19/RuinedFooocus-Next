@@ -845,6 +845,7 @@ def _process(gen_data):
     for i in range(max(image_number, 1)):
         gen_data["seed"] = abs(seed)  # Update seed
         gen_data["width"], gen_data["height"] = base_size
+        gen_data.pop("_hires_base_size", None)
         if isinstance(size_plan, SizePlan):
             gen_data[SIZE_PLAN_KEY] = size_plan
         if "_native_tensor_plan" in gen_data:
@@ -920,7 +921,7 @@ def _process(gen_data):
                 imgs = []
                 traceback.print_exc()
                 print(f"ERROR: {iex}")
-                if "_api_job" in gen_data:
+                if "_api_job" in gen_data or gen_data.get("_raise_errors"):
                     raise
                 else:
                     # Generate forever must not repeat a request that cannot succeed.
@@ -1204,6 +1205,11 @@ def _process(gen_data):
                     prompt["automatic_upscale_target"] = "Input image only"
                     prompt["upscale_source_size"] = gen_data.get("upscale_source_size")
                     prompt["upscale_source"] = gen_data.get("upscale_source")
+            if gen_data.get("_hires_base_size") and "size_plan" not in prompt:
+                # The saved size is the enlarged output; replay needs the first pass.
+                prompt["generation_width"], prompt["generation_height"] = gen_data[
+                    "_hires_base_size"
+                ]
             if gen_data.get("image_source"):
                 prompt["image_source"] = dict(gen_data["image_source"])
             if gen_data.get("control_guide"):
@@ -1412,6 +1418,17 @@ def worker():
         shared.state["interrupted"] = False
 
         results = []
+
+        def run_one(data):
+            try:
+                return _process(data)
+            except model_management.InterruptProcessingException:
+                # A Stop between images of a forever run keeps the images already made.
+                if not results:
+                    raise
+                shared.state["interrupted"] = True
+                return []
+
         try:
             while True:
                 reset_preview()
@@ -1422,7 +1439,7 @@ def worker():
                         tmp_data["prompt"] = prompt
                         if gen_data["generate_forever"]:
                             reset_preview()
-                        results.extend(_process(tmp_data))
+                        results.extend(run_one(tmp_data))
                         if tmp_data.pop("_generation_failed", False):
                             gen_data["_generation_failed"] = True
                         if shared.state["interrupted"] or gen_data.get("_generation_failed"):
@@ -1430,7 +1447,7 @@ def worker():
                         tmp_data["index"] = (tmp_data["index"][0] + 1, tmp_data["index"][1])
                 else:
                     gen_data["index"] = (0, 1)
-                    results.extend(_process(gen_data))
+                    results.extend(run_one(gen_data))
 
                 if gen_data.pop("_generation_failed", False):
                     break

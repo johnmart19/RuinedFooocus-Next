@@ -1332,6 +1332,9 @@ class pipeline:
         ordered_references = None
         gen_data.pop("image_geometry", None)
 
+        # The requested size; planning the layer source again from the rounded
+        # canvas below could land one pixel off.
+        layered_target = gen_data["width"], gen_data["height"]
         if layered_model:
             # This source is immutable RGBA data captured before the queue. Its
             # reference latent is distinct from the target's layers+1 slots.
@@ -1926,8 +1929,7 @@ class pipeline:
                 self.xl_base_patched.vae,
                 switched_prompt if switched_prompt else positive_conditioning,
                 negative_conditioning,
-                gen_data["width"],
-                gen_data["height"],
+                *layered_target,
                 guidance["image_resize_mode"],
                 frame=reference_frame,
             )
@@ -2507,6 +2509,11 @@ class pipeline:
                         gen_data=gen_data,
                     )
                 after_latent_shape = tuple(sampled_latent["samples"].shape)
+                pass_one = (
+                    (reference_frame["width"], reference_frame["height"])
+                    if reference_frame is not None
+                    else (gen_data["width"], gen_data["height"])
+                )
                 if reference_frame is not None:
                     reference_frame = scale_reference_frame(
                         reference_frame, before_latent_shape, after_latent_shape
@@ -2514,6 +2521,8 @@ class pipeline:
                 if after_latent_shape[-2:] != before_latent_shape[-2:]:
                     # Latent Hires Fix intentionally enlarges the output beyond the Pass-1 SizePlan.
                     gen_data.pop(SIZE_PLAN_KEY, None)
+                    # Replay samples at the first-pass size; Hires enlarges it again.
+                    gen_data["_hires_base_size"] = pass_one
         if "_native_tensor_plan" in gen_data and (
             gen_data.get("native_export_latent") or gen_data.get("native_export_conditioning")
         ):

@@ -51,7 +51,7 @@ async def analyze_source(image):
                     continue
                 if kind == "result":
                     return image_histogram.chart(result), result
-                if kind in ("error", "invalid_request"):
+                if kind in ("error", "invalid_request", "busy", "conflict"):
                     raise gr.Error(localize(str(result), request_locale()))
     except TimeoutError:
         raise gr.Error(localize("Histogram analysis timed out.", request_locale())) from None

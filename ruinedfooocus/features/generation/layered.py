@@ -228,8 +228,10 @@ def reference_conditioning(
     source = plan.source()
     if source is None:
         return positive, negative, None
-    target = (frame["width"], frame["height"]) if frame is not None else (width, height)
-    pixels, prepared_frame = prepare_reference(source, target, resize_mode, preserve_alpha=True)
+    # The captured frame was planned from the requested size; plan from it again.
+    pixels, prepared_frame = prepare_reference(
+        source, (width, height), resize_mode, preserve_alpha=True
+    )
     if frame is not None and prepared_frame != frame:
         raise ValueError("The captured layer source framing changed before conditioning.")
     frame = prepared_frame

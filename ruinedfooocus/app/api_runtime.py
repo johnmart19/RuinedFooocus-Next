@@ -150,8 +150,17 @@ class Job:
         A request that cannot be served as asked (missing model, invalid option) is
         the caller's error there too, not a server fault.
         """
+        from concurrent.futures import CancelledError
+
         if isinstance(error, (ValueError, FileNotFoundError)):
             return self._terminal("invalid_request", str(error))
+        if isinstance(error, CancelledError):
+            # The editor image changed while the request waited.
+            return self._terminal(
+                "conflict", "The editor image changed. Refresh its current revision."
+            )
+        if isinstance(error, RuntimeError) and "queue is full" in str(error):
+            return self._terminal("busy", str(error))
         from ruinedfooocus.core.task_errors import describe_error
 
         return self.fail(describe_error(error))
@@ -194,14 +203,32 @@ class Job:
             self._release()
 
 
+def _withdraw_editor_request(operation):
+    """An editor request that never reached the queue must not stay pending."""
+    data = getattr(operation, "editor_request", None)
+    if not data:
+        return
+    from ruinedfooocus.features.gallery.editor_session import cancel_request
+
+    try:
+        cancel_request(data, owner=getattr(operation, "owner", None))
+    except Exception as error:
+        print(f"Could not withdraw the editor request: {error}")
+
+
 def submit(operation):
     from ruinedfooocus.app import async_worker as worker
 
-    job = Job(operation)
+    try:
+        job = Job(operation)
+    except BaseException:
+        _withdraw_editor_request(operation)
+        raise
     try:
         worker.add_task({"task_type": "external_api", "_api_job": job})
     except Exception:
         job.fail("The request could not be queued")
+        _withdraw_editor_request(operation)
         raise
     return job
 
@@ -285,7 +312,7 @@ def wait_for_result(job, timeout=1800):
                 return value
             if kind == "invalid_request":
                 raise ValueError(value)
-            if kind == "error":
+            if kind in ("error", "busy", "conflict"):
                 raise RuntimeError(value)
     finally:
         job.cancelled.set()
@@ -2172,7 +2199,8 @@ def _image_operation(
         and "image_resize_mode" not in payload
     ):
         values["image_resize_mode"] = "pad"
-    loras = defaults.get("loras", [])
+    # UI LoRAs belong to the UI checkpoint; another checkpoint may not accept them.
+    loras = defaults.get("loras", []) if same_recipe_checkpoint else []
     if payload.get("loras") is not None:
         loras = resolve_image_loras(payload["loras"], models=models)
     data = dict(
@@ -2863,7 +2891,8 @@ def execute_chat_image_tool(request, *, gen_data, pipeline, prepared, check_canc
     with worker.image_handoff(
         gen_data, pipeline, prepared.original_model, prepared.original_vision
     ):
-        outputs = worker._process(dict(prepared.data, _job=item, task_id=None))
+        # Errors reach the tool result with their own message, not a generic one.
+        outputs = worker._process(dict(prepared.data, _job=item, task_id=None, _raise_errors=True))
     check()
     from ruinedfooocus.features.chat.chat_tools import (
         check_tool_permissions,
@@ -2951,7 +2980,9 @@ def image_tool(payload, *, owner):
             check_cancelled=lambda: _check_tool_job(job),
         )
 
-    run.owner, run.resource_group = owner, "image"
+    # The chat model must stay loaded: the tool hands off to image compute inside
+    # the chat scope, as a UI turn does. An outer image scope would unload it.
+    run.owner, run.resource_group = owner, "chat"
     if request.intent == "preview":
         return _submit_passive_image_tool(run, request)
     run.prepare = prepare

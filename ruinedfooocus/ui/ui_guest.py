@@ -142,7 +142,7 @@ def launch_guest(args):
                     kind, value = job.events.get(timeout=1)
                 except queue.Empty:
                     continue
-                if kind in ("error", "invalid_request"):
+                if kind in ("error", "invalid_request", "busy", "conflict"):
                     raise gr.Error("Generation failed. Ask the host to check the application log.")
                 if kind != "result":
                     continue

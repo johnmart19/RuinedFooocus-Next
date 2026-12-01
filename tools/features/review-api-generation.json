@@ -1,0 +1,31 @@
+{
+  "id": "review-api-generation",
+  "subject": "Fix API, worker and generation defects found in review",
+  "requires": [
+    "api-pending-checkpoint-request",
+    "chat-vision-reviewer",
+    "generation-batch-corrections",
+    "second-pass-fixes",
+    "static-analysis-fixes",
+    "failed-generation-reaches-caller",
+    "generation-early-refusals",
+    "lint-pyflakes-bugbear",
+    "image-pipeline-prompt-schedule-import",
+    "qwen-layered",
+    "request-metadata",
+    "server-translated-notices",
+    "image-histogram-ui",
+    "api-preparation-off-loop",
+    "guest-interface",
+    "api-runtime"
+  ],
+  "tests": [
+    "test_chat_turn_permissions.py",
+    "test_api_event_loop.py",
+    "test_api_chat_corrections.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}
