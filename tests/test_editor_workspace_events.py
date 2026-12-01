@@ -686,8 +686,8 @@ process.stdout.write(JSON.stringify({output,memory}));
 
     def test_view_projections_track_no_progress_outputs_but_source_import_keeps_its_notice(self):
         adjustment = self.event(self.workspace.action, "change", "adjustment_action")
-        quick = self.event(self.workspace.quick_tool, "input", "select_quick_tool")
-        for function in (adjustment, quick):
+        task = self.event(self.workspace.task, "input", "choose_task")
+        for function in (adjustment, task):
             dependency = next(
                 event for event in self.app.config["dependencies"] if event["id"] == function._id
             )
@@ -732,24 +732,24 @@ process.stdout.write(JSON.stringify({output,memory}));
         self.assertTrue(updates[self.workspace.mask]["visible"])
         self.run_request.assert_not_called()
 
-    def test_explicit_generate_clears_old_utility_but_quick_tool_keeps_its_generate_route(self):
-        session = self.session("explicit-generate-after-utility")
+    def test_power_up_tool_runs_the_tool_chosen_in_power_ups(self):
+        session = self.session("power-up-tool-route")
         self.open_library(session)
         action = self.event(self.workspace.action, "change", "adjustment_action")
-        self.call(session, action, {self.workspace.action: "restore-seedvr2"})
         updates = self.call(
             session,
-            self.event(self.workspace.action, "input", "select_action"),
-            {self.workspace.action: "generate"},
+            self.event(self.workspace.task, "input", "choose_task"),
+            {self.workspace.task: "generate"},
         )
-        self.assertEqual(self.value(session, self.controls["cn_selection"]), "None")
-        # The tool for a Power-ups run is chosen in that tab.
+        self.assertEqual(updates[self.workspace.action], "generate")
+        # The tool for a Power-ups run is chosen in that tab, which opens.
         self.assertEqual(updates[self.tool_tabs]["selected"], "image-tools")
         self.assertFalse(self.value(session, self.remote["inpaint_toggle"]))
+        # Choosing a tool there keeps the Edit action on Power-up tool.
         self.call(
             session,
-            self.event(self.workspace.quick_tool, "input", "select_quick_tool"),
-            {self.workspace.quick_tool: "Face landmarks"},
+            self.event(self.controls["cn_selection"], "input"),
+            {self.controls["cn_selection"]: "Face landmarks"},
         )
         self.call(session, action)
         self.assertEqual(self.value(session, self.workspace.action), "generate")
@@ -1188,7 +1188,7 @@ process.stdout.write(JSON.stringify({output,memory}));
             self.assertEqual(image.getpixel((0, 0)), (20, 40, 60, 127))
         self.run_request.assert_not_called()
 
-    def test_quick_tools_reveal_native_panels_and_keep_draft_source_and_saved_values(self):
+    def test_power_ups_image_tools_reveal_native_panels_and_keep_draft_source_and_values(self):
         from ruinedfooocus.features.image_processing import ui_depth_utilities, ui_native_vision
 
         session = self.session("quick-tools")
@@ -1235,14 +1235,13 @@ process.stdout.write(JSON.stringify({output,memory}));
                 )
                 for name in ("utility_context", "context")
             }
-            self.assertNotIn(
-                "Restore cropped face", {value for _, value in self.workspace.quick_tool.choices}
-            )
+            self.assertNotIn("Restore cropped face", self.workspace.QUICK_TOOLS)
             for choice in kinds:
+                # These tools are chosen in Power-ups and run on the Editor image.
                 self.call(
                     session,
-                    self.event(self.workspace.quick_tool, "input", "select_quick_tool"),
-                    {self.workspace.quick_tool: choice},
+                    self.event(self.controls["cn_selection"], "input"),
+                    {self.controls["cn_selection"]: choice},
                 )
                 fn = native["context" if choice == "Detect objects" else "utility_context"]
                 self.assertIn((self.controls["cn_selection"]._id, "change"), fn.targets)

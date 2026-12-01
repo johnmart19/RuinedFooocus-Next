@@ -255,15 +255,11 @@ def create_navigation_shell(
         def navigate(destination, inner=None, *, select=True, action=None, tool=None):
             editing = destination == "editor"
             image = destination in ("create", "editor")
-            quick_tool = (
-                editing
-                and action == "generate"
-                and tool in {value for _, value in workspace.quick_tool.choices}
-            )
+            quick_tool = editing and action == "generate" and tool in workspace.QUICK_TOOLS
+            # Background steps keep their guide on the Edit tab.
             utility = quick_tool or action in (
                 "depth-map",
                 "restore-seedvr2",
-                "remove-background",
                 "adjust-image",
             )
             updates = {
@@ -339,7 +335,11 @@ def create_navigation_shell(
 
             event = tab.select(
                 select_destination,
-                inputs=[workspace.action, navigation_version, workspace.quick_tool],
+                inputs=[
+                    workspace.action,
+                    navigation_version,
+                    workspace.controls.get("cn_selection") or gr.State(None),
+                ],
                 outputs=navigation_result,
                 js=capture_navigation,
                 queue=False,
@@ -903,9 +903,13 @@ def launch_app(args):
 
             label = editor_workspace.action_label(action, destination)
             kind = ui_controlnet.controlnet.cn_options.get(tool, {}).get("type")
-            utility = tool in {
-                value for _, value in editor_workspace.quick_tool.choices
-            } or kind in ("detect", "segment", "rembg", "depth-map", "restore-seedvr2")
+            utility = tool in editor_workspace.QUICK_TOOLS or kind in (
+                "detect",
+                "segment",
+                "rembg",
+                "depth-map",
+                "restore-seedvr2",
+            )
             if destination == "editor" and action == "generate" and utility:
                 label = translate_ui(tool)
             elif destination != "editor" and upscale != "Off" and target == "Input image only":
@@ -3578,6 +3582,7 @@ with shared.gradio_root as block:
                 editor_workspace.notice,
                 editor_workspace.mask,
                 editor_workspace.latest_generated,
+                editor_workspace.action,
                 *editor_workspace.reference_outputs_from(shared.get_ctrl),
             ],
         )

@@ -116,7 +116,8 @@ class CreateModeIsolationTests(unittest.TestCase):
             [
                 self.state[self.workspace.action._id].value,
                 self.navigation_serial,
-                self.state[self.workspace.quick_tool._id].value,
+                # The selected Power-ups tool; these flows choose none.
+                None,
             ],
             state=self.state,
             request=self.request,

@@ -424,7 +424,7 @@ class NavigationShellTests(unittest.TestCase):
             captured = self.navigation_script(workspace.run_version_js(0), ["library", 0], memory)
             self.assertEqual(captured[0], destination)
 
-    def test_editor_return_preserves_selected_quick_tool_label_and_sidebar(self):
+    def test_editor_return_preserves_selected_image_tool_label_and_sidebar(self):
         from ruinedfooocus.core.translation_manager import localize
 
         for tool in ("Face landmarks", "Whole-body pose"):
@@ -434,7 +434,6 @@ class NavigationShellTests(unittest.TestCase):
                     state = SessionState(shell.app)
                     context = {"session_id": "retained-color-source", "revision": 4}
                     state[workspace.context._id] = context
-                    state[workspace.quick_tool._id].value = tool
                     memory = {"selected": "editor", "window": {}}
                     request = gr.Request(
                         session_hash="utility-return", cookies={"rf_ui_locale": locale}
@@ -446,7 +445,10 @@ class NavigationShellTests(unittest.TestCase):
                             for row in shell.app.config["dependencies"]
                             if row["targets"] == [(tab._id, "select")]
                         )
-                        values = {workspace.action._id: "generate", workspace.quick_tool._id: tool}
+                        # The third input is the tool selected in Power-ups; this shell
+                        # has no tool list, so it is session state.
+                        state[event["inputs"][2]] = tool
+                        values = {workspace.action._id: "generate"}
                         memory["selected"] = destination
                         args = self.navigation_script(
                             event["js"],
@@ -461,7 +463,6 @@ class NavigationShellTests(unittest.TestCase):
                         updates[scope["run_button"]._id]["value"], localize(tool, locale)
                     )
                     self.assertEqual(updates[scope["create_tabs"]._id]["selected"], "image-tools")
-                    self.assertEqual(state[workspace.quick_tool._id].value, tool)
                     self.assertEqual(state[workspace.context._id], context)
 
     def test_create_projects_new_image_intent_without_clearing_editor_widgets(self):
@@ -695,15 +696,18 @@ class NavigationShellTests(unittest.TestCase):
         user_action = next(
             fn
             for fn in editor.app.fns.values()
-            if (workspace.action._id, "input") in fn.targets
+            if (workspace.task._id, "input") in fn.targets
             and editor.remote["inpaint_toggle"] in fn.outputs
         )
-        for action, intended in (
-            ("generate", False),
-            ("inpaint", True),
-            ("remove-background", False),
+        for task, step, intended in (
+            ("generate", None, False),
+            ("inpaint", None, True),
+            ("background", "remove-background", False),
         ):
-            editor.call(session, user_action, {workspace.action: action})
+            changes = {workspace.task: task}
+            if step is not None:
+                changes[workspace.background_step] = step
+            editor.call(session, user_action, changes)
             self.assertEqual(editor.value(session, editor.remote["inpaint_toggle"]), intended)
 
 

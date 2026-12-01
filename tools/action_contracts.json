@@ -167,7 +167,7 @@
     {
       "id": "editor-workspace-local-controls",
       "sources": ["ruinedfooocus/features/gallery/ui_workspace.py"],
-      "callbacks": "invalidate$|source_changed$|action_context$|adjustment_action$|<lambda>|select_quick_tool$|select_action$|capture_upscale_target$|mark_output_explicit$|preview_source$|on_source$|sync_action_buttons$",
+      "callbacks": "invalidate$|source_changed$|action_context$|adjustment_action$|<lambda>|choose_task$|select_action$|capture_upscale_target$|mark_output_explicit$|preview_source$|on_source$|sync_action_buttons$",
       "work": "Project action-specific inputs, Run label and source/history button availability, open More tools for explicit Adjust image intent, reset stale source context and advance the browser-owned Editor intent version.",
       "resource_owner": "Per-browser Editor controls and LatestUIRequests authenticated workspace channel; optional cancellation targets only its bound task ID",
       "persistence": "Control/version updates only; no editor artifact, profile or generated image is published by these callbacks. The tool selector sets explicit Adjust image intent for that alias and Generate intent for other tools.",

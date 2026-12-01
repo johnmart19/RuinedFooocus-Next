@@ -10,7 +10,12 @@ from uuid import uuid4
 import gradio as gr
 
 from ruinedfooocus.app.resource_lifecycle import latest_ui_requests, ui_request_owner
-from ruinedfooocus.core.translation_manager import localize, resolve_locale, translate_ui as t
+from ruinedfooocus.core.translation_manager import (
+    localize,
+    request_locale,
+    resolve_locale,
+    translate_ui as t,
+)
 from ruinedfooocus.features.gallery import editor_session
 from ruinedfooocus.features.gallery.editing_workflow import open_editor, working_source
 from ruinedfooocus.features.gallery.ui_guided_results import GuidedResultActions
@@ -19,6 +24,27 @@ from ruinedfooocus.features.gallery.ui_guided_results import GuidedResultActions
 class EditorWorkspace:
     """The state holds opaque P3 references; text/model/source widgets stay shared."""
 
+    ACTIONS = (
+        "generate",
+        "prompt-edit",
+        "inpaint",
+        "remove-background",
+        "select-background",
+        "generate-background",
+        "compose",
+        "upscale",
+        "depth-map",
+        "restore-seedvr2",
+        "adjust-image",
+    )
+    # Power-ups tools that read the selected image itself rather than the canvas.
+    QUICK_TOOLS = ("Face landmarks", "Whole-body pose", "Detect objects", "Segment by points")
+    BACKGROUND_STEPS = {
+        "remove-background": "remove-background",
+        "select-background": "background",
+        "generate-background": "background",
+        "compose": "compose",
+    }
     SOURCE_REFERENCES = {
         "reference_images": [],
         "qwen_union_guide": None,
@@ -97,52 +123,54 @@ class EditorWorkspace:
                     )
                     self.picker_close = gr.Button(t("Close picker"), size="sm")
                 self.picker_notice = gr.Markdown()
+            # The backend action. Users choose it through the task, the background
+            # step and its source below; code paths may also set it directly.
             self.action = gr.Radio(
+                choices=[(value, value) for value in self.ACTIONS],
+                value="prompt-edit",
+                visible=False,
+                elem_id="editor-image-action-value",
+            )
+            self.task = gr.Radio(
                 label=t("Image action"),
                 elem_id="editor-image-action",
                 elem_classes=["rf-chips"],
                 choices=[
-                    # Runs the tool chosen in Power-ups on the selected image.
-                    # A new image from a prompt alone belongs to Create.
-                    (t("Power-ups"), "generate"),
-                    (t("Edit selected image"), "prompt-edit"),
-                    (t("Inpaint selected image"), "inpaint"),
-                    (t("Remove background"), "remove-background"),
-                    (t("Select background"), "select-background"),
-                    (t("Generate background"), "generate-background"),
-                    (t("Compose foreground and background"), "compose"),
+                    (t("Edit with a prompt"), "prompt-edit"),
+                    (t("Inpaint selected area"), "inpaint"),
+                    (t("Replace background"), "background"),
                     (t("Upscale selected image"), "upscale"),
-                    (t("Depth map"), "depth-map"),
-                    (t("Restore still image (SeedVR2)"), "restore-seedvr2"),
-                    (t("Adjust image"), "adjust-image"),
+                    # Runs the tool chosen in Power-ups on the selected image.
+                    (t("Power-up tool"), "generate"),
                 ],
                 value="prompt-edit",
             )
-            # One-click entry to image tools that otherwise sit in the tool list.
-            self.quick_tool = gr.Radio(
-                label=t("Image tools"),
-                elem_id="editor-quick-tools",
-                choices=[
-                    (t("Face landmarks"), "Face landmarks"),
-                    (t("Pose"), "Whole-body pose"),
-                    # Depth map is an Image action above; no second shortcut.
-                    # Multi-object selection; results become masks for the next edit.
-                    (t("Detect objects"), "Detect objects"),
-                    (t("Segment by points"), "Segment by points"),
-                ],
-                value=None,
+            self.background_step = gr.Radio(
+                label=t("Background step"),
+                elem_id="editor-background-step",
                 elem_classes=["rf-chips"],
+                choices=[
+                    (t("1. Cut out the subject"), "remove-background"),
+                    (t("2. Choose a background"), "background"),
+                    (t("3. Place the subject"), "compose"),
+                ],
+                value="remove-background",
+                visible=False,
             )
+            self.background_source = gr.Radio(
+                label=t("Background from"),
+                elem_id="editor-background-source",
+                choices=[
+                    (t("An image file"), "select-background"),
+                    (t("A prompt"), "generate-background"),
+                ],
+                value="select-background",
+                visible=False,
+            )
+            self.task_help = gr.Markdown(self.task_guidance("prompt-edit"))
             self.prompt_processing = gr.Checkbox(
                 label=t("Apply current styles and negative processing"),
                 value=False,
-            )
-            # A background step leaves only the background on screen; say what finishes it.
-            self.next_step = gr.Markdown(
-                t(
-                    "Next: choose Compose foreground and background to place your subject on this background."
-                ),
-                visible=False,
             )
             self.denoise = gr.Slider(
                 label=t("Edit strength"),
@@ -190,6 +218,76 @@ class EditorWorkspace:
             from ruinedfooocus.features.gallery.ui_paint import PaintCanvas
 
             self.paint = PaintCanvas()
+
+    @classmethod
+    def resolve_action(cls, task, step, source):
+        """The backend action for what the user chose."""
+        if task != "background":
+            return task
+        if step == "background":
+            return (
+                source
+                if source in ("select-background", "generate-background")
+                else ("select-background")
+            )
+        return step if step in ("remove-background", "compose") else "remove-background"
+
+    @classmethod
+    def task_for_action(cls, action):
+        """Task, background step and source that show a backend action."""
+        if action in cls.BACKGROUND_STEPS:
+            source = (
+                action if action.endswith("-background") and action != "remove-background" else None
+            )
+            return "background", cls.BACKGROUND_STEPS[action], source
+        if action in ("prompt-edit", "inpaint", "upscale"):
+            return action, None, None
+        # Depth map, SeedVR2 and adjustments are Power-ups tools.
+        return "generate", None, None
+
+    @staticmethod
+    def can_inpaint(checkpoint):
+        try:
+            from ruinedfooocus.features.image_editing.ui import checkpoint_features
+
+            return bool(checkpoint_features(checkpoint)["inpaint"])
+        except Exception:
+            # Unknown models are left to the run's own check.
+            return True
+
+    @staticmethod
+    def task_guidance(action, tool=None, locale=None):
+        text = {
+            "prompt-edit": t(
+                "Changes the image as the prompt describes. Edit strength sets how much may change."
+            ),
+            "inpaint": t(
+                "Changes only the selected area. Paint over it on the image, or use a selection mask."
+            ),
+            "upscale": t("Enlarges the image with the upscaler chosen under Size and upscale."),
+            "remove-background": t(
+                "Step 1 of 3: cuts the subject out and keeps it on a transparent background. "
+                "Run it, then choose a background. The background model is chosen in "
+                "Power-ups under RemBG."
+            ),
+            "select-background": t(
+                "Step 2 of 3: choose the background picture below and run. "
+                "The cut-out subject is kept for step 3."
+            ),
+            "generate-background": t(
+                "Step 2 of 3: describe the background in the prompt and run. "
+                "The cut-out subject is kept for step 3."
+            ),
+            "compose": t(
+                "Step 3 of 3: places the cut-out subject on the background from step 2, "
+                "or on a background picture you choose below."
+            ),
+        }.get(action)
+        if text is not None:
+            return text
+        if tool and tool != "None":
+            return localize("Runs the Power-ups tool on this image: {tool}.", locale, tool=tool)
+        return t("Choose a tool in Power-ups; it runs on this image.")
 
     @staticmethod
     def action_label(action, destination="editor"):
@@ -387,6 +485,23 @@ class EditorWorkspace:
         if details["conversion"] != "none":
             updates[self.notice] += " · " + localize(
                 "A suitable working image is prepared automatically. The original is kept.",
+                resolve_locale(request=request),
+            )
+        # A detector that found nothing keeps the image as it was; say so, or the
+        # new revision looks like a result.
+        latest = next(
+            (
+                step
+                for step in reversed(snapshot.steps)
+                if step.get("result_id") == snapshot.head_id
+            ),
+            {},
+        )
+        utility = (latest.get("execution") or {}).get("image_utility_source") or {}
+        if utility.get("face_count") == 0 or utility.get("mask_empty"):
+            updates[self.notice] += " · " + localize(
+                "No face was detected. Face landmarks find realistic faces best; try "
+                "another detector range or a lower face confidence.",
                 resolve_locale(request=request),
             )
         if navigate:
@@ -836,7 +951,9 @@ class EditorWorkspace:
                 *controls.values(),
                 self.context,
                 self.action,
-                self.quick_tool,
+                self.task,
+                self.background_step,
+                self.background_source,
                 self.mask,
                 self.background,
                 self.framing,
@@ -1028,7 +1145,17 @@ class EditorWorkspace:
                 api_visibility="private",
             )
 
-        def action_context(action, destination, tool, mask_choice):
+        def action_context(
+            action, destination, tool, mask_choice, checkpoint=None, request: gr.Request = None
+        ):
+            task, step, source = self.task_for_action(action)
+            guidance = self.task_guidance(action, tool, resolve_locale(request=request))
+            if action == "inpaint" and checkpoint and not self.can_inpaint(checkpoint):
+                # The model decides; offering the brush would do nothing.
+                guidance = t(
+                    "This image model cannot inpaint. Choose an SDXL, Flux Fill or Qwen Image "
+                    "2.1 model in Main, or use Edit with a prompt."
+                )
             masking = action == "inpaint"
             background = action in ("select-background", "compose")
             framing = action in (
@@ -1044,7 +1171,7 @@ class EditorWorkspace:
                         t(tool)
                         if destination == "editor"
                         and action == "generate"
-                        and tool in {value for _, value in self.quick_tool.choices}
+                        and tool in self.QUICK_TOOLS
                         else self.action_label(action, destination)
                     )
                 ),
@@ -1057,9 +1184,14 @@ class EditorWorkspace:
                 self.background: gr.update(visible=background),
                 self.framing: gr.update(visible=framing),
                 self.denoise: gr.update(visible=action == "prompt-edit"),
-                self.next_step: gr.update(
-                    visible=action in ("select-background", "generate-background")
+                self.task: task,
+                self.background_step: gr.update(
+                    visible=task == "background", **({"value": step} if step else {})
                 ),
+                self.background_source: gr.update(
+                    visible=step == "background", **({"value": source} if source else {})
+                ),
+                self.task_help: guidance,
                 # These actions never read the prompt, so its processing switch is noise.
                 self.prompt_processing: gr.update(
                     visible=action
@@ -1081,6 +1213,7 @@ class EditorWorkspace:
                 self.destination.change,
                 self.mask_choice.change,
                 *([controls["cn_selection"].change] if "cn_selection" in controls else []),
+                *([controls["base_model_name"].change] if "base_model_name" in controls else []),
             ],
             fn=action_context,
             inputs=[
@@ -1088,6 +1221,7 @@ class EditorWorkspace:
                 self.destination,
                 controls.get("cn_selection") or gr.State(None),
                 self.mask_choice,
+                controls.get("base_model_name") or gr.State(None),
             ],
             outputs=[
                 run_controls["run"],
@@ -1101,7 +1235,10 @@ class EditorWorkspace:
                 self.framing,
                 self.denoise,
                 self.prompt_processing,
-                self.next_step,
+                self.task,
+                self.background_step,
+                self.background_source,
+                self.task_help,
             ],
             queue=False,
             show_progress="hidden",
@@ -1111,23 +1248,32 @@ class EditorWorkspace:
         def select_action(action):
             updates = {run_controls["inpaint_toggle"]: action == "inpaint"}
             if action == "generate":
-                if "cn_selection" in controls:
-                    updates[controls["cn_selection"]] = "None"
                 if create_tabs is not None:
                     # The tool for this action is chosen in Power-ups.
                     updates[create_tabs] = gr.update(selected="image-tools")
             return updates
 
-        self.action.input(
-            select_action,
-            inputs=self.action,
+        def choose_task(task, step, source):
+            action = self.resolve_action(task, step, source)
+            return {self.action: action, **select_action(action)}
+
+        gr.on(
+            triggers=[
+                self.task.input,
+                self.background_step.input,
+                self.background_source.input,
+            ],
+            fn=choose_task,
+            inputs=[self.task, self.background_step, self.background_source],
             outputs=[
+                self.action,
                 run_controls["inpaint_toggle"],
                 *([controls["cn_selection"]] if "cn_selection" in controls else []),
                 *([create_tabs] if create_tabs is not None else []),
             ],
             queue=False,
             show_progress="hidden",
+            show_progress_on=[],
             api_visibility="private",
         )
 
@@ -1135,7 +1281,6 @@ class EditorWorkspace:
             utility = {
                 "depth-map": "Depth map",
                 "restore-seedvr2": "Restore still image (SeedVR2)",
-                "remove-background": "RemBG",
             }.get(action)
             if utility is not None:
                 return [utility, gr.skip()] + (
@@ -1144,12 +1289,14 @@ class EditorWorkspace:
             if action in (
                 "prompt-edit",
                 "inpaint",
+                "remove-background",
                 "generate-background",
                 "upscale",
                 "compose",
                 "select-background",
             ):
-                # These actions are set up where they are chosen, on the Edit tab.
+                # These actions are set up where they are chosen, on the Edit tab;
+                # the background steps stay with their guide there.
                 return ["None", gr.skip()] + (
                     [gr.update(selected="editor-tools")] if create_tabs is not None else []
                 )
@@ -1189,40 +1336,6 @@ class EditorWorkspace:
 
         legacy_tool = controls.get("cn_selection")
         if legacy_tool is not None:
-            installed = {
-                choice[1] if isinstance(choice, (tuple, list)) else choice
-                for choice in (legacy_tool.choices or [])
-            }
-            quick_outputs = [legacy_tool, self.action, run_controls["inpaint_toggle"]]
-            if create_tabs is not None:
-                quick_outputs.append(create_tabs)
-
-            def select_quick_tool(choice):
-                if choice not in installed:
-                    raise gr.Error("Choose an available image tool from Image tools.")
-                return [choice, "generate", False] + (
-                    [gr.update(selected="image-tools")] if create_tabs is not None else []
-                )
-
-            self.quick_tool.input(
-                # Native change listeners reveal controls without replacing saved values.
-                select_quick_tool,
-                inputs=self.quick_tool,
-                outputs=quick_outputs,
-                queue=False,
-                show_progress="hidden",
-                show_progress_on=[],
-                api_visibility="private",
-            )
-            quick_values = [choice[1] for choice in self.quick_tool.choices]
-            legacy_tool.change(
-                lambda choice: choice if choice in quick_values else None,
-                inputs=legacy_tool,
-                outputs=self.quick_tool,
-                queue=False,
-                show_progress="hidden",
-                api_visibility="private",
-            )
             _tool_actions = {
                 "Adjust image": "adjust-image",
                 "RemBG": "remove-background",
@@ -1807,9 +1920,10 @@ class EditorWorkspace:
                     ),
                 )
                 retained = (values.get("_editor_context") or {}).get("additional_image_ids")
+                # The background is in place; placing the subject comes next.
                 yield self.snapshot_updates(
                     snapshot, additional=retained or [selection.ticket.source.artifact_id]
-                )
+                ) | {self.action: "compose"}
                 return
             with self._request_stream(data) as stream:
                 for updates in stream:
@@ -1914,9 +2028,31 @@ class EditorWorkspace:
                                 additional = [context["source_id"]]
                             elif data.get("_editor_action") == "compose":
                                 additional = []
-                            return dict(updates) | self.snapshot_updates(
+                            result = dict(updates) | self.snapshot_updates(
                                 snapshot, additional=additional
                             )
+                            # A finished background step leads to the next one.
+                            following = {
+                                "remove-background": "select-background",
+                                "select-background": "compose",
+                                "generate-background": "compose",
+                                # The brush closes on the new image; choosing Inpaint
+                                # again opens it there, fresh.
+                                "inpaint": "prompt-edit",
+                            }.get(data.get("_editor_action"))
+                            if following is not None:
+                                result[self.action] = following
+                            if data.get("_editor_action") == "inpaint":
+                                result[self.notice] = (
+                                    str(result.get(self.notice, ""))
+                                    + " · "
+                                    + localize(
+                                        "To change another area, choose Inpaint selected area "
+                                        "again.",
+                                        request_locale(),
+                                    )
+                                )
+                            return result
 
                         updates = latest_ui_requests.publish(ticket, adopt_terminal)
                     yield latest_ui_requests.publish(ticket, lambda updates=updates: updates)
@@ -2067,7 +2203,7 @@ class EditorWorkspace:
                 )
             if values.get("_editor_destination") == "editor" and values.get("_editor_context"):
                 result["editor_context"] = values["_editor_context"]
-                if values.get("cn_selection") in {value for _, value in self.quick_tool.choices}:
+                if values.get("cn_selection") in self.QUICK_TOOLS:
                     from ruinedfooocus.features.gallery.actions import source_record
 
                     context = values["_editor_context"]

@@ -1,0 +1,28 @@
+{
+  "id": "editor-task-controls",
+  "subject": "Rework the Edit actions around tasks and a guided background replacement",
+  "requires": [
+    "lint-pyflakes-bugbear",
+    "editor-stop-while-preparing",
+    "editor-run-failure-controls",
+    "review-models-folders",
+    "server-translated-notices",
+    "describe-panel-consistency",
+    "ui-live-settings",
+    "gradio-image-cache-atomic",
+    "concurrency-fixture",
+    "app-composition",
+    "action-contract-audit"
+  ],
+  "tests": [
+    "test_editor_task_controls.py",
+    "test_editor_workspace_events.py",
+    "test_navigation_shell.py",
+    "test_create_mode_isolation.py",
+    "test_action_contract_audit.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

@@ -203,6 +203,7 @@ class ConcurrencyServiceTests(unittest.TestCase):
                     **{
                         name: gr.Textbox()
                         for name in (
+                            "action",
                             "context",
                             "latest_generated",
                             "mask",
