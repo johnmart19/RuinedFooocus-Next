@@ -832,10 +832,14 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     outputs=vision_model,
                     api_visibility="undocumented",
                 )
-                enable_vision.change(
-                    lambda enabled, source: gr.update(visible=enabled and source != "New image"),
+                gr.on(
+                    # The image source decides this too: enabling vision first and
+                    # choosing an image afterwards left the switch hidden.
+                    triggers=[enable_vision.change, image_source.change],
+                    fn=lambda enabled, source: gr.update(visible=enabled and source != "New image"),
                     inputs=[enable_vision, image_source],
                     outputs=vision_include_system,
+                    queue=False,
                     api_visibility="undocumented",
                 )
                 llama_active_model.change(
@@ -1926,6 +1930,25 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
             show_progress="hidden",
             concurrency_id="chat-model-load",
         )
+
+        def installed_view(source, model, value):
+            """After a download, show the model under Installed, selected."""
+            from ruinedfooocus.features.chat.model_browser import catalogue_local_file
+
+            path = (
+                catalogue_local_file(value, path_manager.DOWNLOADABLE_FILES, model_roots())
+                if value
+                else None
+            )
+            if path is None:
+                return source, model, value
+            model_catalogue.invalidate()
+            for name, choices in model_catalogue("Local models").items():
+                for _label, choice in choices:
+                    if choice == value or Path(str(choice)).name == Path(path).name:
+                        return "Local models", name, choice
+            return "Local models", model, value
+
         download_candidate.click(
             download_model,
             inputs=[llama_selected_quant, model_session],
@@ -1939,6 +1962,14 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
             ],
             concurrency_id="chat-download",
             show_progress="hidden",
+            api_visibility="undocumented",
+        ).then(
+            # A downloaded model leaves the Download list. Show it under Installed,
+            # selected, so "Click Load to use it" points at an enabled button.
+            installed_view,
+            inputs=[llama_source, llama_selection, llama_selected_quant],
+            outputs=[llama_source, llama_selection, llama_selected_quant],
+            queue=False,
             api_visibility="undocumented",
         ).then(
             refresh_model_browser,

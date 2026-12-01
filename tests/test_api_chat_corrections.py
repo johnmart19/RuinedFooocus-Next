@@ -131,5 +131,24 @@ class VisionReviewerTests(unittest.TestCase):
         self.assertIn("memory_limit=_MEMORY_LIMIT", extraction)
 
 
+class ChatPanelTests(unittest.TestCase):
+    def test_a_downloaded_model_is_shown_selected_under_installed(self):
+        panel = source("ruinedfooocus/features/chat/ui.py")
+        chain = panel[panel.index("        download_candidate.click(") :]
+        chain = chain[: chain.index("def cancel_model_download")]
+        # Before the list refresh, or the refresh empties the Download selection.
+        self.assertLess(chain.index("installed_view,"), chain.index("refresh_model_browser,"))
+        self.assertIn("outputs=[llama_source, llama_selection, llama_selected_quant],", chain)
+        helper = panel[panel.index("        def installed_view(source, model, value):") :]
+        helper = helper[: helper.index("download_candidate.click(")]
+        self.assertIn('return "Local models", name, choice', helper)
+        self.assertIn("return source, model, value", helper)
+
+    def test_include_system_prompt_follows_the_image_source_too(self):
+        panel = source("ruinedfooocus/features/chat/ui.py")
+        switch = panel[: panel.index("outputs=vision_include_system,")]
+        self.assertIn("triggers=[enable_vision.change, image_source.change],", switch[-600:])
+
+
 if __name__ == "__main__":
     unittest.main()
