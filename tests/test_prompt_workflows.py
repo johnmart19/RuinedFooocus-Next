@@ -87,6 +87,19 @@ class PromptWorkflowTests(unittest.TestCase):
         self.assertIn("(embedding:real:1.2)", weighted)
         self.assertNotIn("invented", weighted)
 
+    def test_rewrite_drops_syntax_examples_copied_from_the_preset(self):
+        # A small chat model echoed the preset's "Preserve __wildcards__, [a|b]".
+        original = "1girl, silver hair, red kimono"
+        self.assertEqual(
+            safe_rewrite(original, original + ", soft rim light\n  __wildcards__ [a|b]"),
+            original + ", soft rim light",
+        )
+        written = "a [cat|dog] in __season__ light"
+        self.assertEqual(
+            safe_rewrite(written, "a [cat|dog] in __season__ light, [x|y] __made_up__ glow"),
+            "a [cat|dog] in __season__ light, glow",
+        )
+
     def test_preset_optional_subject_override_preserves_seed_zero_and_blank_behavior(self):
         self.addCleanup(random.setstate, random.getstate())
         values = dict(OBP_preset="Standard", seed=0, prompt_enhancer="none")

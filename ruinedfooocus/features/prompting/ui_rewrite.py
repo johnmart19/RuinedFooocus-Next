@@ -15,12 +15,23 @@ REWRITE_LITERALS = re.compile(
 )
 
 
+# Prompt syntax a small model may copy from a preset's own instructions
+# ("Preserve __wildcards__, [a|b] ...") instead of from the user's prompt.
+PROMPT_SYNTAX = re.compile(r"__[^\s_][^\n]*?__|\[[^\[\]\n|]*\|[^\[\]\n]*\]")
+
+
 def safe_rewrite(original, proposed):
-    """Do not accept invented adapters or altered literal lettering from a model."""
+    """Do not accept invented adapters, wildcards or altered literal lettering from a model."""
     supplied = list(dict.fromkeys(match.group() for match in RESOURCE.finditer(original)))
     proposed = RESOURCE.sub(
         lambda match: match.group() if match.group() in supplied else "", proposed
     )
+    written = {match.group() for match in PROMPT_SYNTAX.finditer(original)}
+    invented = PROMPT_SYNTAX.sub(
+        lambda match: match.group() if match.group() in written else "", proposed
+    )
+    if invented != proposed:
+        proposed = re.sub(r"[ \t]{2,}", " ", invented).strip()
     missing = []
     for match in REWRITE_LITERALS.finditer(original):
         literal = match.group()

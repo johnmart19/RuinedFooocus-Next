@@ -40,14 +40,24 @@ class PromptVariationTests(unittest.TestCase):
     def test_one_button_preview_reuses_existing_variant_engine(self):
         with patch(
             "ruinedfooocus.features.prompting.one_button.build_dynamic_prompt.createpromptvariant",
-            return_value="creative variant",
+            side_effect=[f"creative variant {index}" for index in range(4)],
         ) as create:
             self.assertEqual(
                 ui_evolve.prompt_variants("original", "One Button", 50),
-                ["original"] + ["creative variant"] * 4,
+                ["original"] + [f"creative variant {index}" for index in range(4)],
             )
         self.assertEqual(create.call_count, 4)
         create.assert_called_with("original", 5, advancedprompting=False)
+
+    def test_candidates_retry_when_they_repeat_the_parent_or_each_other(self):
+        # At low strength the word variation often changes nothing at all.
+        results = iter(["cup", "bowl", "bowl", "cup", "mug", "jar"])
+        with patch.object(ui_evolve, "randomize_words", side_effect=lambda *_: next(results)):
+            self.assertEqual(
+                ui_evolve.prompt_variants("cup", "Words", 10, 4), ["cup", "bowl", "mug", "jar"]
+            )
+        # Strength 0 cannot vary; the attempts are bounded and the count is kept.
+        self.assertEqual(ui_evolve.prompt_variants("cup", "Words", 0, 3), ["cup"] * 3)
 
     def test_preview_only_ui_has_no_generation_event(self):
         with gr.Blocks() as demo:

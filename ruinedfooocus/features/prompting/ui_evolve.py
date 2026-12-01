@@ -96,7 +96,16 @@ def prompt_variants(prompt, mode, strength, count=5, *, tokenizer=None):
         )
     else:
         raise ValueError("Choose Words, Tokens or One Button variation.")
-    return [prompt, *(create() for _ in range(int(count) - 1))]
+    variants = [prompt]
+    for _ in range(int(count) - 1):
+        # A low strength often changes nothing; a candidate equal to the parent
+        # or an earlier one is not a variation, so try a few more times.
+        for _attempt in range(8):
+            candidate = create()
+            if candidate not in variants:
+                break
+        variants.append(candidate)
+    return variants
 
 
 def select_variant(variants, index):
