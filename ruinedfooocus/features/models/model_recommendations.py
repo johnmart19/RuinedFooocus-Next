@@ -14,6 +14,7 @@ from html import unescape
 from pathlib import Path
 
 from ruinedfooocus.core.config_io import save_json
+from ruinedfooocus.core.model_cache import cache_key
 
 FIELDS = ("custom_steps", "cfg", "sampler_name", "scheduler", "clip_skip")
 RECOMMENDATION_SCHEMA = 8
@@ -491,10 +492,12 @@ class ModelRecommendations:
     def metadata(self, checkpoint):
         if not isinstance(checkpoint, str) or not checkpoint:
             return {}
-        # The cache is named after the checkpoint stem; never write into models.
+        # The cache is named after the checkpoint and its subfolder; never write into models.
         try:
             data = json.loads(
-                (self.cache_dir / (Path(checkpoint).stem + ".json")).read_text(encoding="utf-8")
+                (self.cache_dir / cache_key(checkpoint).with_suffix(".json")).read_text(
+                    encoding="utf-8"
+                )
             )
             from ruinedfooocus.features.models.model_identity import read_prepared_native_source
 

@@ -41,6 +41,7 @@ def selection_source(row, choices, values):
 
 
 def selected(name):
+    from ruinedfooocus.core.model_cache import model_cache_file
     import ruinedfooocus.app.state as shared
 
     if name not in shared.models.get_names("checkpoints"):
@@ -54,7 +55,7 @@ def selected(name):
         # Bundle presentation is local/data-only and never imports its advertised pipeline.
         return Path(path), bundle_metadata(path)["baseModel"]
     # Cached local metadata only: selection must not cause network access or model loading.
-    cache = (shared.models.cache_paths["checkpoints"] / Path(path).name).with_suffix(".json")
+    cache = model_cache_file(shared.models, "checkpoints", path).with_suffix(".json")
     try:
         metadata = json.loads(cache.read_text(encoding="utf-8"))
     except (OSError, ValueError):

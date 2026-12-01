@@ -46,7 +46,9 @@ def generate_temp_filename(folder="./outputs/", extension="png"):
 
 
 def load_keywords(lora):
-    filename = Path(path_manager.model_paths["cache_path"] / "loras" / Path(lora).name).with_suffix(
+    from ruinedfooocus.core.model_cache import cache_file
+
+    filename = cache_file(path_manager.model_paths["cache_path"] / "loras", lora).with_suffix(
         ".txt"
     )
     try:
@@ -84,15 +86,17 @@ def _get_model_hashes(cache_path, not_found=None):
 
 
 def get_checkpoint_hashes(model):
+    from ruinedfooocus.core.model_cache import cache_file
+
     return _get_model_hashes(
-        Path(path_manager.model_paths["cache_path"] / "checkpoints" / Path(model).name)
+        cache_file(path_manager.model_paths["cache_path"] / "checkpoints", model)
     )
 
 
 def get_lora_hashes(model):
-    return _get_model_hashes(
-        Path(path_manager.model_paths["cache_path"] / "loras" / Path(model).name)
-    )
+    from ruinedfooocus.core.model_cache import cache_file
+
+    return _get_model_hashes(cache_file(path_manager.model_paths["cache_path"] / "loras", model))
 
 
 def _get_model_thumbnail(cache_path, not_found=None):
@@ -120,20 +124,21 @@ def _get_model_thumbnail(cache_path, not_found=None):
 
 
 def get_checkpoint_thumbnail(model):
+    from ruinedfooocus.core.model_cache import cache_file
     from ruinedfooocus.features.models.resource_cards import default_preview
 
     not_found = default_preview("Image model", path_manager.model_paths["cache_path"])
 
     return _get_model_thumbnail(
-        Path(path_manager.model_paths["cache_path"] / "checkpoints" / Path(model).name),
+        cache_file(path_manager.model_paths["cache_path"] / "checkpoints", model),
         not_found=not_found,
     )
 
 
 def get_lora_thumbnail(model):
-    return _get_model_thumbnail(
-        Path(path_manager.model_paths["cache_path"] / "loras" / Path(model).name)
-    )
+    from ruinedfooocus.core.model_cache import cache_file
+
+    return _get_model_thumbnail(cache_file(path_manager.model_paths["cache_path"] / "loras", model))
 
 
 def url_to_filename(url):

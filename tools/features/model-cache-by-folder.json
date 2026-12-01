@@ -1,0 +1,24 @@
+{
+  "id": "model-cache-by-folder",
+  "subject": "Keep separate caches for same-named models in different subfolders",
+  "requires": [
+    "review-models-folders",
+    "lint-pyflakes-bugbear",
+    "core-utilities",
+    "model-handler",
+    "model-recommendations",
+    "resource-cards",
+    "ui-checkpoint-tools",
+    "ui-model-components"
+  ],
+  "tests": [
+    "test_model_cache_names.py",
+    "test_model_cache.py",
+    "test_hf_preview_reliability.py",
+    "test_embedding_metadata.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

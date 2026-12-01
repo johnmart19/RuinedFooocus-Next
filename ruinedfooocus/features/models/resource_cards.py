@@ -27,6 +27,27 @@ from ruinedfooocus.features.models.model_previews import (
 from ruinedfooocus.features.models.selection import model_label, resource_caption
 
 
+def _cache_name(path, kind=None):
+    """The model's name within its model folder, which is where its cache files live.
+
+    Uses the running app's model folders without importing app state; outside the
+    app (or for a file in no model folder) the plain file name is the name.
+    """
+    import sys
+
+    shared = sys.modules.get("ruinedfooocus.app.state")
+    models = getattr(shared, "models", None)
+    if models is not None and hasattr(models, "model_name"):
+        kinds = {"LoRA": ("loras",), "Embedding": ("embeddings",)}.get(
+            kind, ("loras", "embeddings")
+        )
+        for model_type in kinds:
+            name = models.model_name(model_type, path)
+            if name != Path(path).name:
+                return name
+    return Path(path).name
+
+
 def _cache_dirs(cache_dir):
     if cache_dir is None:
         return []
@@ -55,9 +76,14 @@ def resource_metadata(path, cache_dir=None):
         signature = file_signature(path)
     except OSError:
         return {}
+    from ruinedfooocus.core.model_cache import cache_file
+
     candidates = []
+    name = _cache_name(path)
     for directory in reversed(_cache_dirs(cache_dir)):
+        # Records are signature-checked below, so the older flat one can be read too.
         candidates.append((directory / path.name).with_suffix(".json"))
+        candidates.append(cache_file(directory, name).with_suffix(".json"))
     candidates.extend((path.with_suffix(".json"), path.with_suffix(".civitai.info")))
     data = {}
     for candidate in dict.fromkeys(candidates):
@@ -139,10 +165,14 @@ def resource_preview(path, kind, cache_dir=None):
     local = local_preview(path)
     if local:
         return local
+    from ruinedfooocus.core.model_cache import cache_file
+
+    # Only this model's own preview: a flat one may belong to a same-named model.
+    name = _cache_name(path, kind)
     candidates = []
     for directory in _cache_dirs(cache_dir):
         candidates.extend(
-            (directory / path.name).with_suffix(suffix)
+            cache_file(directory, name).with_suffix(suffix)
             for suffix in (".jpeg", ".jpg", ".png", ".webp", ".gif")
         )
     for candidate in candidates:

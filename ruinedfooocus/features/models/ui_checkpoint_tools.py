@@ -104,7 +104,9 @@ def _selected(name):
 
 
 def _preview(path):
-    cached = shared.models.cache_paths["checkpoints"] / path.name
+    from ruinedfooocus.core.model_cache import model_cache_file
+
+    cached = model_cache_file(shared.models, "checkpoints", path)
     for suffix in (".jpg", ".jpeg", ".png", ".gif"):
         for candidate in (
             cached.with_suffix(suffix),
@@ -151,6 +153,8 @@ def _paired_copy(name):
 
 
 def run_action(name, action, progress, on_verified=None, *, verify_source=True):
+    from ruinedfooocus.core.model_cache import model_cache_file
+
     try:
         path, info = _selected(name)
         if (
@@ -159,7 +163,7 @@ def run_action(name, action, progress, on_verified=None, *, verify_source=True):
             and path.suffix.lower() in (*NATIVE_TORCH_SUFFIXES, ".gguf")
         ):
             result = tools.verify_checkpoint_source(
-                path, shared.models.cache_paths["checkpoints"], info
+                path, model_cache_file(shared.models, "checkpoints", path).parent, info
             )
             shared.models.revision += 1
             if on_verified is not None:
@@ -179,7 +183,11 @@ def run_action(name, action, progress, on_verified=None, *, verify_source=True):
             else:
                 create = tools.create_fp16_copy
             result = create(
-                path, shared.models.cache_paths["checkpoints"], info, _preview(path), progress
+                path,
+                model_cache_file(shared.models, "checkpoints", path).parent,
+                info,
+                _preview(path),
+                progress,
             )
             if result["path"]:
                 destination = result["path"]
@@ -190,7 +198,7 @@ def run_action(name, action, progress, on_verified=None, *, verify_source=True):
                     names.sort(key=str.casefold)
                 shared.models.revision += 1
                 try:
-                    cached = shared.models.cache_paths["checkpoints"] / destination.name
+                    cached = model_cache_file(shared.models, "checkpoints", destination)
                     if not result["preview"]:
                         shared.models.copy_embedded_preview(destination, cached)
                 except OSError as error:
@@ -218,7 +226,7 @@ def run_action(name, action, progress, on_verified=None, *, verify_source=True):
                 )
                 if candidates:
                     result = tools.verify_checkpoint_source(
-                        path, shared.models.cache_paths["checkpoints"], info
+                        path, model_cache_file(shared.models, "checkpoints", path).parent, info
                     )
                     shared.models.revision += 1
                     if on_verified is not None:

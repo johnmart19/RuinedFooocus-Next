@@ -38,7 +38,7 @@ class Models:
             from ruinedfooocus.app.state import shared_cache
 
             for key in list(shared_cache):
-                if isinstance(key, Path) and key.parent == self.cache_paths[model_type]:
+                if isinstance(key, Path) and key.is_relative_to(self.cache_paths[model_type]):
                     shared_cache.pop(key, None)
             self.ready[model_type] = True
             with self._metadata_lock:
@@ -56,7 +56,7 @@ class Models:
                     shared_cache.pop(key, None)
         else:
             for key in list(shared_cache):
-                if isinstance(key, Path) and key.parent == self.cache_paths[model_type]:
+                if isinstance(key, Path) and key.is_relative_to(self.cache_paths[model_type]):
                     shared_cache.pop(key, None)
         with self._metadata_lock:
             self.revision += 1
@@ -102,9 +102,12 @@ class Models:
                 notify(model_type, cache_file)
 
         def process_one(item):
+            from ruinedfooocus.core.model_cache import model_cache_file
+
             name, path = item
             changed = 0
-            cache_file = Path(self.cache_paths[model_type] / path.name)
+            cache_file = model_cache_file(self, model_type, name, source=path)
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
             stem_key = Path(name).with_suffix("").as_posix().casefold()
             local = local_preview(path, ambiguous=stem_counts.get(stem_key, 0) > 1)
             has_preview = False
@@ -279,6 +282,8 @@ class Models:
         self.ready["embeddings"] = True
 
         def process_embedding(entry):
+            from ruinedfooocus.core.model_cache import model_cache_file
+
             path = Path(entry.signature[0])
             # Reuse local artwork/cache lookup. PIL neutral markers mean no
             # publisher preview is installed; never persist a fake author image.
@@ -294,7 +299,8 @@ class Models:
                     and image.get("type", "image") == "image"
                 ]
                 if safe_images:
-                    cache_file = self.cache_paths["embeddings"] / path.name
+                    cache_file = model_cache_file(self, "embeddings", path)
+                    cache_file.parent.mkdir(parents=True, exist_ok=True)
                     if self.get_image(data | {"images": safe_images}, cache_file):
                         notify = getattr(self, "_notify_preview_updated", None)
                         if callable(notify):
@@ -465,6 +471,16 @@ class Models:
         }
         self.cache_paths = {kind: Path(cache / kind) for kind in self.model_dirs}
 
+    def model_name(self, model_type, path):
+        from ruinedfooocus.core.model_cache import relative_name
+
+        return relative_name(path, (getattr(self, "model_dirs", None) or {}).get(model_type, ()))
+
+    def cache_file(self, model_type, path, *, source=None):
+        from ruinedfooocus.core.model_cache import model_cache_file
+
+        return model_cache_file(self, model_type, path, source=source)
+
     def get_file_from_hash(self, model_type, hash):
         return self.model_hash.get(model_type, {}).get(hash, None)
 
@@ -494,6 +510,8 @@ class Models:
         }
 
     def get_models_by_path(self, model_type, path, fetch=False, *, discover_hf=True):
+        from ruinedfooocus.core.model_cache import model_cache_file
+
         if path in (None, ""):
             return {}
         path = Path(path)
@@ -521,7 +539,7 @@ class Models:
                 self.detect_checkpoint_base if native_detector_ready() else None,
             )
 
-        json_path = (self.cache_paths[model_type] / path.name).with_suffix(".json")
+        json_path = model_cache_file(self, model_type, path, source=path).with_suffix(".json")
         try:
             data = json.loads(json_path.read_text(encoding="utf-8"))
             if not isinstance(data, dict):
@@ -859,6 +877,8 @@ class Models:
             data = base64.b64decode(thumbnail.split(",", 1)[1], validate=True)
             image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
             if image is not None:
+                # A subfolder model's cache folder may not exist yet; imwrite does not say.
+                cache_path.parent.mkdir(parents=True, exist_ok=True)
                 return cv2.imwrite(str(cache_path.with_suffix(".jpeg")), image)
         except (ValueError, IndexError, cv2.error):
             pass
