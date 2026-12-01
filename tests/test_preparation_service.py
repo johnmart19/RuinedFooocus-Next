@@ -432,6 +432,8 @@ class PreparationTests(unittest.TestCase):
                     model_dirs={"checkpoints": [root]},
                     revision=0,
                     EXTENSIONS=PathManager.EXTENSIONS,
+                    # The local scan also moves subfolder caches; none exist here.
+                    _adopt_subfolder_caches=lambda model_type, names: None,
                 )
                 update = function_from(
                     "ruinedfooocus/features/models/model_handler.py",
