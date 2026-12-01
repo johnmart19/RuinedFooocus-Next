@@ -1,0 +1,9 @@
+{
+  "id": "model-listing-speed",
+  "subject": "List models without resolving the same paths repeatedly",
+  "requires": ["utility-model-roles", "app-composition"],
+  "tests": ["test_native_utility_admission.py", "test_stage_companion_roles.py"],
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638"
+}

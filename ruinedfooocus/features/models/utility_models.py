@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 import ast
+import os
 from functools import lru_cache
 import json
 import logging
@@ -15,12 +16,34 @@ IMAGE_UTILITY_CLASSES = frozenset(
 _PREDICATE_FILES = ("model_detection.py", "supported_models.py", "supported_models_base.py")
 
 
-def _native_source_signatures():
-    from ruinedfooocus.core.paths import APP_ROOT
-    from ruinedfooocus.features.models.model_identity import file_signature
+@lru_cache(maxsize=4)
+def _resolved_source_root(app_root):
+    return (Path(app_root) / "repositories/ComfyUI/comfy").resolve()
 
-    base = APP_ROOT / "repositories/ComfyUI/comfy"
-    return tuple(tuple(file_signature(base / name)) for name in _PREDICATE_FILES)
+
+def _native_source_root():
+    # Keyed by the application root, which tests and replays point elsewhere.
+    from ruinedfooocus.core.paths import APP_ROOT
+
+    return _resolved_source_root(str(APP_ROOT))
+
+
+def _native_source_signatures():
+    """Signatures of the pinned predicate sources, as file_signature gives them.
+
+    The folder is resolved once: on Windows each resolve costs far more than a
+    stat, and model listings call this several times per checkpoint. Size and
+    times still come from a fresh stat, so a changed source is still noticed.
+    """
+    base = _native_source_root()
+    return tuple(_source_signature(base / name) for name in _PREDICATE_FILES)
+
+
+def _source_signature(path):
+    # The same form on both sides of every comparison below: a long path can
+    # resolve to its extended "\\?\" form, which would never equal this one.
+    status = os.stat(path)
+    return (str(path), status.st_size, status.st_mtime_ns, status.st_ctime_ns)
 
 
 @lru_cache(maxsize=8)
@@ -30,18 +53,17 @@ def _native_predicates(sources, native_classes=IMAGE_UTILITY_CLASSES):
     The detector body and BASE.matches remain native source. Only the requested
     role configurations are exposed; no model constructor or weight operation runs.
     """
-    from ruinedfooocus.features.models.model_identity import file_signature
 
     trees = {}
     for signature in sources:
         path = Path(signature[0])
-        if tuple(file_signature(path)) != signature:
+        if _source_signature(path) != signature:
             raise OSError("Native utility predicates changed during inspection.")
         with path.open("rb") as source:
             raw = source.read(1024 * 1024 + 1)
         if len(raw) > 1024 * 1024:
             raise ValueError("Oversized native utility predicate source.")
-        if tuple(file_signature(path)) != signature:
+        if _source_signature(path) != signature:
             raise OSError("Native utility predicates changed during inspection.")
         trees[path.name] = ast.parse(raw, filename=str(path))
     base = Path(sources[0][0]).parent
@@ -177,12 +199,12 @@ def passive_native_class(path, native_classes, *, include_gguf=False):
     try:
         before = tuple(file_signature(path))
         native_sources = _native_source_signatures()
-        result = _passive_native(
-            str(path.resolve()), before, native_sources, frozenset(native_classes)
-        )
+        result = _passive_native(before[0], before, native_sources, frozenset(native_classes))
+        # The file was resolved above; a fresh stat of it tells whether it changed.
+        status = os.stat(before[0])
         return (
             result
-            if before == tuple(file_signature(path))
+            if before[1:] == (status.st_size, status.st_mtime_ns, status.st_ctime_ns)
             and native_sources == _native_source_signatures()
             else None
         )
