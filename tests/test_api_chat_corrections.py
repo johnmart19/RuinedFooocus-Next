@@ -70,6 +70,24 @@ class ApiErrorTests(unittest.TestCase):
         api = source("ruinedfooocus/integrations/openai_api.py")
         self.assertIn("field is not None and not _takes_text(field)", api)
 
+    def test_a_checkpoint_not_yet_installed_accepts_a_plain_request(self):
+        from ruinedfooocus.app.api_runtime import _requested_values
+        from ruinedfooocus.integrations.openai_api import ImageRequest
+
+        sent = {"model": "x", "prompt": "a cat", "input_image": "data:image/png;base64,AA=="}
+        # What the API hands the runtime: the request with every default filled in.
+        payload = ImageRequest.model_validate(sent).model_dump(exclude_none=True)
+        with self.assertRaisesRegex(ValueError, "Composition controls"):
+            ImageRequest.model_validate(payload)
+        self.assertEqual(_requested_values(payload, ImageRequest), sent)
+        ImageRequest.model_validate(_requested_values(payload, ImageRequest))
+        runtime = source("ruinedfooocus/app/api_runtime.py")
+        preflight = runtime[runtime.index("def _preflight_pending_image(") :]
+        self.assertIn(
+            "ImageRequest.model_validate(_requested_values(payload, ImageRequest))",
+            preflight[: preflight.index("payload = _editor_payload(")],
+        )
+
     def test_detect_and_segment_keep_the_editor_owner(self):
         runtime = source("ruinedfooocus/app/api_runtime.py")
         self.assertNotIn("return _native_vision_operation(payload, control)\n", runtime)

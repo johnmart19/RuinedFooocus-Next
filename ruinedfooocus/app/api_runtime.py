@@ -1100,12 +1100,29 @@ def _pending_image_operation(payload, selected, pending, defaults, runtime, *, o
     return run
 
 
+def _requested_values(payload, model):
+    """Leave out values equal to a field's default.
+
+    The API payload is a full dump of the request, so revalidating it as is would
+    count every default as a field the caller set, and validators that refuse
+    options outside their own operation would refuse every request.
+    """
+    fields = model.model_fields
+    return {
+        key: value
+        for key, value in payload.items()
+        if key not in fields
+        or fields[key].is_required()
+        or value != fields[key].get_default(call_default_factory=True)
+    }
+
+
 def _preflight_pending_image(payload, selected, pending, *, owner=None):
     """Reject knowable request/source errors before a large primary transfer."""
     from ruinedfooocus.integrations.openai_api import ImageRequest
     from ruinedfooocus.features.generation.automatic_upscale import resolve
 
-    ImageRequest.model_validate(payload)
+    ImageRequest.model_validate(_requested_values(payload, ImageRequest))
     payload = _editor_payload(payload, owner=owner)
     source = (
         decode_image(payload["input_image"], preserve_alpha=True)
