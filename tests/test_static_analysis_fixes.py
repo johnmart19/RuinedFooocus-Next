@@ -91,5 +91,46 @@ class LiveSettingsTests(unittest.TestCase):
         self.assertTrue(any(n.id == "settings_manager" and in_function(n) for n in names))
 
 
+class SecondPassTests(unittest.TestCase):
+    def test_output_size_accepts_pil_images_and_arrays(self):
+        import numpy as np
+        from PIL import Image
+        from ui_test_helpers import function_from
+
+        size = function_from("ruinedfooocus/app/async_worker.py", "_pixel_size", {"Image": Image})
+        self.assertEqual(size(Image.new("RGB", (7, 5))), (7, 5))
+        self.assertEqual(size(np.zeros((5, 7, 3), dtype=np.uint8)), (7, 5))
+        self.assertNotIn("x.shape", source("ruinedfooocus/app/async_worker.py"))
+
+    def test_a_saved_lora_without_a_caption_is_named(self):
+        from ruinedfooocus.features.generation.defaults import generation_defaults
+
+        with self.assertRaisesRegex(ValueError, "weight - name"):
+            generation_defaults({"loras": [{"caption": None}]})
+
+    def test_only_a_reset_from_a_closed_client_is_dropped_from_the_log(self):
+        import logging
+        import sys
+
+        from ruinedfooocus.packaging.launch_util import _not_closed_by_peer
+
+        def record(message, error):
+            try:
+                raise error
+            except Exception:
+                return logging.LogRecord("asyncio", 40, "", 0, message, (), sys.exc_info())
+
+        lost = "Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)"
+        self.assertFalse(_not_closed_by_peer(record(lost, ConnectionResetError(10054, "x"))))
+        self.assertTrue(_not_closed_by_peer(record(lost, ValueError("x"))))
+        self.assertTrue(_not_closed_by_peer(record("other", ConnectionResetError(10054, "x"))))
+        self.assertIn(_not_closed_by_peer, logging.getLogger("asyncio").filters)
+
+    def test_each_random_prompt_subtype_has_its_own_handler(self):
+        random_ui = source("ruinedfooocus/features/prompting/ui_random.py")
+        self.assertEqual(random_ui.count("def subjectsvalueforsubtypeobject("), 1)
+        self.assertEqual(random_ui.count("fn=subjectsvalueforsubtypehumanoid,"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

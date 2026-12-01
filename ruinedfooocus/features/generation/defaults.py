@@ -216,6 +216,8 @@ def generation_defaults(values):
     loras = []
     for item in values.get("loras") or []:
         caption = item.get("caption") if isinstance(item, dict) else item[1]
+        if not isinstance(caption, str) or " - " not in caption:
+            raise ValueError("Saved LoRA entries need a 'weight - name' caption.")
         weight, name = caption.split(" - ", 1)
         weight = float(weight)
         if not math.isfinite(weight):

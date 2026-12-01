@@ -1702,7 +1702,8 @@ def create_apps(backend, key=None):
                 try:
                     async for kind, value in events(job, request):
                         if kind == "result":
-                            yield "data: " + json.dumps(tool_reply(value, body, request)) + "\n\n"
+                            reply = await asyncio.to_thread(tool_reply, value, body, request)
+                            yield "data: " + json.dumps(reply) + "\n\n"
                 except HTTPException as error:
                     yield (
                         "data: "
@@ -1725,7 +1726,8 @@ def create_apps(backend, key=None):
         async for kind, value in events(job, request):
             if kind == "result":
                 return JSONResponse(
-                    tool_reply(value, body, request), headers={"Cache-Control": "private, no-store"}
+                    await asyncio.to_thread(tool_reply, value, body, request),
+                    headers={"Cache-Control": "private, no-store"},
                 )
         raise HTTPException(499, "Client disconnected.")
 

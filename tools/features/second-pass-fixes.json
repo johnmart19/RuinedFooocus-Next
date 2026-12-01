@@ -1,0 +1,27 @@
+{
+  "id": "second-pass-fixes",
+  "subject": "Guard output sizes and saved LoRAs, build tool replies off the loop",
+  "requires": [
+    "static-analysis-fixes",
+    "failed-generation-reaches-caller",
+    "generation-batch-corrections",
+    "startup-defaults",
+    "prompt-tool-corrections",
+    "prompt-ui-random",
+    "api-preparation-off-loop",
+    "api-chat-corrections",
+    "lint-pyflakes-bugbear",
+    "launch-utilities",
+    "library-ui",
+    "ui-live-settings"
+  ],
+  "tests": [
+    "test_static_analysis_fixes.py",
+    "test_api_event_loop.py",
+    "test_image_upscale_metadata.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

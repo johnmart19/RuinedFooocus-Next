@@ -66,6 +66,13 @@ _active_job = None
 _startup_preloaded = False
 
 
+def _pixel_size(image):
+    """Width and height of a pipeline output, whether a PIL image or an array."""
+    if isinstance(image, Image.Image):
+        return image.size
+    return int(image.shape[1]), int(image.shape[0])
+
+
 def interrupt_processing(task_id=None):
     """Cancel only this authenticated UI session's selected/latest job."""
     if not registry.cancel(task_id):
@@ -1173,16 +1180,16 @@ def _process(gen_data):
                 prompt["image_engine_details"] = dict(gen_data["_sdcpp_metadata"])
             if "upscale" in pipeline.pipeline_type:
                 prompt.update(
-                    width=x.shape[1],
-                    height=x.shape[0],
+                    width=_pixel_size(x)[0],
+                    height=_pixel_size(x)[1],
                     upscaler=control_tools.get_settings(gen_data)["upscaler"],
                 )
             elif gen_data.get("automatic_upscale_model"):
                 prompt.update(
                     generation_width=prompt["width"],
                     generation_height=prompt["height"],
-                    width=x.shape[1],
-                    height=x.shape[0],
+                    width=_pixel_size(x)[0],
+                    height=_pixel_size(x)[1],
                     automatic_upscale=gen_data["automatic_upscale"],
                     upscaler=gen_data["automatic_upscale_model"],
                 )
@@ -1191,7 +1198,7 @@ def _process(gen_data):
                 prompt["size_mode"] = "target"
                 prompt["generation_width"] = gen_data["size_plan"]["content_width"]
                 prompt["generation_height"] = gen_data["size_plan"]["content_height"]
-                prompt["width"], prompt["height"] = x.shape[1], x.shape[0]
+                prompt["width"], prompt["height"] = _pixel_size(x)
                 prompt["automatic_upscale"] = gen_data.get("automatic_upscale", "Off")
                 if gen_data.get("automatic_upscale_target") == "Input image only":
                     prompt["automatic_upscale_target"] = "Input image only"

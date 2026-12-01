@@ -112,6 +112,7 @@ def saved_parameters(
         denoise=0.25,
         used_loras=[],
         settings=SimpleNamespace(default_settings={}),
+        _pixel_size=function("ruinedfooocus/app/async_worker.py", "_pixel_size", {"Image": Image}),
         pipeline=SimpleNamespace(pipeline_type=["sdxl"]),
         # The worker sets this for every sampling generation (not image utilities).
         sampling=True,

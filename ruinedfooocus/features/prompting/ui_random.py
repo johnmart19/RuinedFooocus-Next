@@ -1001,14 +1001,14 @@ def ui_onebutton(
             )
 
             # turn things on and off for subject subtype humanoid
-            def subjectsvalueforsubtypeobject(subject):
+            def subjectsvalueforsubtypehumanoid(subject):
                 enable = translate_main_subject(subject)[0] == "humanoid"
                 return {
                     chosensubjectsubtypehumanoid: gr.update(visible=enable),
                 }
 
             subject.change(
-                fn=subjectsvalueforsubtypeobject,
+                fn=subjectsvalueforsubtypehumanoid,
                 api_visibility="undocumented",
                 inputs=[subject],
                 outputs=[chosensubjectsubtypehumanoid],

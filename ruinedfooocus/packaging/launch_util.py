@@ -18,6 +18,17 @@ logging.getLogger("xformers").addFilter(
     lambda record: "A matching Triton is not available" not in record.getMessage()
 )
 
+
+def _not_closed_by_peer(record):
+    """Windows asyncio logs a reset for a client that already closed its socket (bpo-39010)."""
+    error = record.exc_info[1] if record.exc_info else None
+    return not (
+        isinstance(error, ConnectionResetError) and "_call_connection_lost" in record.getMessage()
+    )
+
+
+logging.getLogger("asyncio").addFilter(_not_closed_by_peer)
+
 python = sys.executable
 default_command_live = os.environ.get("LAUNCH_LIVE_OUTPUT") == "1"
 

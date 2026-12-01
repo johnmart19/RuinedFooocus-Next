@@ -17,7 +17,7 @@ class EventLoopTests(unittest.TestCase):
             for node in ast.walk(handler):
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
                     # Preparation reads model files; run on the loop it stalls every request.
-                    self.assertNotIn(node.func.id, ("submit", "select"), handler.name)
+                    self.assertNotIn(node.func.id, ("submit", "select", "tool_reply"), handler.name)
         source = API.read_text(encoding="utf-8")
         self.assertEqual(source.count("job = await prepare("), 5)
 
