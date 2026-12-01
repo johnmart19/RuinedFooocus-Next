@@ -135,6 +135,10 @@ class ChatPreparationTests(unittest.TestCase):
                         "llama_chat": "chat",
                         "llama_history": "history",
                         "llama_model_status": "status",
+                        "reply_tasks": {},
+                        "gr": SimpleNamespace(update=lambda **values: values),
+                        "ui_request_owner": lambda request: ("ui", "test"),
+                        "attachment_controls": SimpleNamespace(stop_reply="stop"),
                     }
                     respond = callback("llama_respond", response_scope)
                     reply = list(

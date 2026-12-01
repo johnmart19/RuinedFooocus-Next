@@ -38,7 +38,8 @@ def _read_choices(filename, mtime_ns, size):
     return tuple(
         word.strip()
         for word in Path(filename).read_text(encoding="utf-8-sig").splitlines()
-        if not word.startswith("#")
+        # Indented comments are comments too; blank lines stay intentional choices.
+        if not word.lstrip().startswith("#")
     )
 
 

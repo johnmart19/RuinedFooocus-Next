@@ -37,6 +37,9 @@ def clean_rewrite(text):
     """Remove an echoed example label or wrapping quotes around a rewritten prompt."""
     # Typographic hyphens/spaces (common in gpt-oss output) tokenize poorly in image models.
     text = re.sub(r"[‐‑‒–−]", "-", text or "").replace(" ", " ").replace(" ", " ")
+    # Reasoning is not part of the prompt, whether the server split it out or not.
+    text = re.sub(r"<(think|thinking)>.*?(?:</\1>|$)", "", text, flags=re.S)
+    text = re.sub(r"^.*?</(?:think|thinking)>", "", text, flags=re.S)
     text = re.sub(r"^\s*(?:output|prompt|rewritten prompt)\s*:\s*", "", text, flags=re.I).strip()
     if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'":
         text = text[1:-1].strip()
@@ -68,7 +71,8 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
     elif system is not None:  # Llama system-prompt provided in the ui-prompt
         name = "Llama"
         system_prompt = re.sub(r"^[^:]*: *", "", system.group(0), flags=re.M | re.I)
-        prompt = re.sub(sys_pat, "", prompt)
+        # Only the leading system line goes; the rest of the prompt is the user's.
+        prompt = prompt[system.end() :]
     else:
         try:
             with open(system_file, "r", encoding="utf-8") as file:
@@ -1035,6 +1039,10 @@ class pipeline:
         configured_history = settings.default_settings.get("llm_chat_history")
         history_len = max(1, int(7 if configured_history is None else configured_history))
         history_len = -min(history_len, len(h))
+        # The window counts messages; start it on a user message so roles still
+        # alternate after the system prompt, as many chat templates require.
+        while history_len < -1 and h[history_len].get("role") != "user":
+            history_len += 1
 
         def clean_content(text):
             return re.sub(r"!\[Image\]\([^)]*\)", "", text).strip()
@@ -1045,6 +1053,15 @@ class pipeline:
                 previous_action = image_tool_history(c.get("content"), f"call_image_{len(h) + idx}")
                 if previous_action:
                     chat.extend(previous_action)
+                    # The reply that came with the image stays part of the conversation,
+                    # and a tool result is followed by the assistant, as templates expect.
+                    said = re.sub(
+                        r"<(think|thinking)>.*?(?:</\1>|$)",
+                        "",
+                        clean_content(c.get("content") or ""),
+                        flags=re.S,
+                    ).strip()
+                    chat.append({"role": "assistant", "content": said or "Image generated."})
                     continue
             if isinstance(c["content"], list) and all(
                 item.get("type") == "text" for item in c["content"]

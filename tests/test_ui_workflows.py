@@ -287,6 +287,9 @@ class WorkflowControlsTests(unittest.TestCase):
                 "llama_model_status": "status",
                 "llama_download": "download",
                 "display_history": lambda history, show: history,
+                "reply_tasks": {},
+                "ui_request_owner": lambda request: ("ui", "test"),
+                "attachment_controls": SimpleNamespace(stop_reply="stop"),
             },
         )
         source = Image.new("RGBA", (23, 17), (3, 4, 5, 87))

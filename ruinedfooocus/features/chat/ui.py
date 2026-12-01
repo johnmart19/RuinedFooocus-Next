@@ -283,6 +283,8 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 if editor_workspace is not None:
                     editor_workspace.bind_chat_open(open_image_result, image_tool_result)
                 image_channel = f"chat-image-{image_tool_result._id}"
+                # Plain replies by owner, so Stop can end them like other turns.
+                reply_tasks = {}
                 with gr.Accordion(
                     translate_ui("Image reference"),
                     open=False,
@@ -1045,8 +1047,20 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                         llama_msg: gr.update(value=message),
                     }
                 return
-            if attachments is not None or ui_turn is not None:
-                yield {attachment_controls.stop_reply: gr.update(visible=True)}
+            if attachments is None and ui_turn is None:
+                try:
+                    reply_tasks[ui_request_owner(request)] = task_id
+                except ValueError:
+                    pass
+            yield {attachment_controls.stop_reply: gr.update(visible=True)}
+
+            def withdrawn_turn():
+                """Take the user's message back out of history and into the box."""
+                return {
+                    llama_chat: display_history(chat_history[:-1], show_thinking),
+                    llama_history: chat_history[:-1],
+                    llama_msg: gr.update(value=message),
+                }
 
             # Wait for result
             finished = False
@@ -1062,7 +1076,8 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                         yield {
                             image_tool_status: translate_ui(
                                 "Image request cancelled or replaced. Send the current selection again."
-                            )
+                            ),
+                            **withdrawn_turn(),
                         }
                         return
                     continue
@@ -1171,6 +1186,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     finished = True
 
             if stale_image:
+                yield withdrawn_turn()
                 return
             if attachments is not None and not attachments.same_conversation():
                 return
@@ -1183,18 +1199,14 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 }
                 return
             if isinstance(product, dict) and product.get("error"):
-                updates = {
-                    **error_controls(product["error"]),
-                    llama_chat: display_history(chat_history, show_thinking),
-                    llama_history: chat_history,
-                }
-                if attachments is not None:
-                    updates[llama_msg] = gr.update(value=message)
-                    updates[llama_history] = chat_history[:-1]
-                    updates[llama_chat] = display_history(chat_history[:-1], show_thinking)
+                # A turn without a reply leaves no lone user message behind: the next
+                # turn would send two user messages in a row, which many templates refuse.
+                updates = {**error_controls(product["error"]), **withdrawn_turn()}
                 if "active_model" in product:
                     updates[llama_active_model] = product["active_model"]
-                    updates[llama_msg] = gr.update(interactive=bool(product["active_model"]))
+                    updates[llama_msg] = gr.update(
+                        value=message, interactive=bool(product["active_model"])
+                    )
                     updates[sampling_status] = (
                         "Reload to inspect active sampling."
                         if product["active_model"]
@@ -1206,6 +1218,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 not latest_ui_requests.current(ui_turn)
                 or ui_request_owner(request) != ui_turn.owner
             ):
+                yield withdrawn_turn()
                 return
             chat_history.append({"role": "assistant", "content": product})
             yield {
@@ -2171,14 +2184,14 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
             )
             if ui_turn is not None:
                 latest_ui_requests.finish(ui_turn)
+            try:
+                reply_tasks.pop(ui_request_owner(request), None)
+            except ValueError:
+                pass
             yield {
                 send_message: gr.update(interactive=False),
                 clear_chat: gr.update(interactive=True),
-                **(
-                    {attachment_controls.stop_reply: gr.update(visible=False)}
-                    if attachments is not None or ui_turn is not None
-                    else {}
-                ),
+                attachment_controls.stop_reply: gr.update(visible=False),
             }
 
         def submit_with_reasoning(
@@ -2415,6 +2428,21 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
         )
 
         image_result_outputs = [image_tool_result, image_tool_status, open_image_result]
+
+        def stop_plain_reply(request: gr.Request = None):
+            try:
+                task_id = reply_tasks.get(ui_request_owner(request))
+            except ValueError:
+                return
+            if task_id is not None:
+                worker.interrupt_processing(task_id)
+
+        attachment_controls.stop_reply.click(
+            stop_plain_reply,
+            queue=False,
+            api_visibility="private",
+            show_progress="hidden",
+        )
         attachment_controls.stop_reply.click(
             cancel_image_request,
             outputs=image_result_outputs,

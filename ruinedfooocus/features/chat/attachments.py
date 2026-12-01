@@ -94,7 +94,8 @@ def text_source(name, text, size, pages=()):
         raise ValueError(_TEXT_FILENAME_ERROR)
     if size > MAX_FILE_BYTES:
         raise ValueError("Each attachment must be 256 KiB or smaller.")
-    if not text.strip() or any(category(char) == "Cc" and char not in "\n\r\t" for char in text):
+    # Form feeds are page breaks in plain-text documents, not binary data.
+    if not text.strip() or any(category(char) == "Cc" and char not in "\n\r\t\f" for char in text):
         raise ValueError("Attach a nonempty UTF-8 text file without binary control characters.")
     return name, text.replace("\r\n", "\n").replace("\r", "\n"), size, pages
 
