@@ -79,5 +79,37 @@ class TransparentRequestTests(unittest.TestCase):
         self.assertIn("cuts_out = sampling and transparent_output.applies(gen_data)", worker)
 
 
+class EarlyRefusalTests(unittest.TestCase):
+    def test_amd_fsr_that_cannot_run_is_refused_before_sampling(self):
+        from unittest.mock import patch
+
+        from ruinedfooocus.backends.amd_fsr import runtime
+        from ruinedfooocus.features.image_processing import amd_fsr, amd_fsr4
+
+        with self.assertRaisesRegex(ValueError, "unavailable in CPU mode"):
+            amd_fsr.check_runtime("fsr4", cpu=True)
+        amd_fsr.check_runtime("fsr1", cpu=True)  # FSR 1 runs anywhere.
+        with (
+            patch.object(amd_fsr4, "unavailable_reason", return_value="missing"),
+            patch.object(runtime, "acquisition_blocker", return_value="Offline mode."),
+            self.assertRaisesRegex(ValueError, "Offline mode. FSR 1 needs no runtime."),
+        ):
+            amd_fsr.check_runtime("fsr3", cpu=False)
+        with patch.object(amd_fsr4, "unavailable_reason", return_value=None):
+            amd_fsr.check_runtime("fsr2", cpu=False)
+        capture = source("ruinedfooocus/features/generation/image_preparation.py")
+        # Input upscaling, automatic upscaling and the hires upscaler are all checked.
+        self.assertEqual(capture.count("_check_fsr(fsr_version_for("), 3)
+
+    def test_an_edit_that_keeps_its_sources_shape_drops_the_target_plan(self):
+        pipeline = source("ruinedfooocus/features/generation/image_pipeline.py")
+        restore = pipeline[pipeline.index("            elif pid_model:") :]
+        self.assertLess(
+            restore.index("gen_data.pop(SIZE_PLAN_KEY, None)"), restore.index("reference_tensor(")
+        )
+        scaled = pipeline[: pipeline.index('megapixels = float(gen_data["width"])')]
+        self.assertIn("gen_data.pop(SIZE_PLAN_KEY, None)", scaled[-700:])
+
+
 if __name__ == "__main__":
     unittest.main()

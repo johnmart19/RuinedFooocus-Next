@@ -1427,6 +1427,8 @@ class pipeline:
                         self.xl_base_patched.vae, input_image, gen_data, frame=reference_frame
                     )
             elif pid_model:
+                # The restored image keeps its source's geometry, not a target plan.
+                gen_data.pop(SIZE_PLAN_KEY, None)
                 input_image = reference_tensor(ImageOps.exif_transpose(input_image))
             elif sd4x_model:
                 # The native operation samples at source size and decodes at 4×.
@@ -1484,6 +1486,9 @@ class pipeline:
                     reference_frame["canvas_height"],
                 )
             else:
+                # The source is scaled by area and keeps its own shape, so a target
+                # plan's exact size cannot be met; it would fail after sampling.
+                gen_data.pop(SIZE_PLAN_KEY, None)
                 input_image = np.array(input_image.convert("RGB")).astype(np.float32) / 255.0
                 input_image = torch.from_numpy(input_image)[None,]
                 megapixels = float(gen_data["width"]) * float(gen_data["height"]) / (1024 * 1024)

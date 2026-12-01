@@ -23,6 +23,16 @@ def check(version, *, dtype, color_space, source_size, target_size, cpu):
             raise ValueError("AMD FSR 1 works on 8-bit or 16-bit sources.")
         amd_fsr1.pass_sizes(source_size, target_size)
         return
+    check_runtime(version, cpu=cpu, dtype=dtype)
+    amd_fsr4.pass_sizes(source_size, target_size)
+
+
+def check_runtime(version, *, cpu, dtype="uint8"):
+    """Refuse FSR 2, 3 or 4 before any work when its runtime cannot run or be set up."""
+    from ruinedfooocus.features.image_processing import amd_fsr4
+
+    if version not in amd_fsr4.LABELS:
+        return
     label = amd_fsr4.LABELS[version]
     if cpu:
         raise ValueError(
@@ -38,7 +48,6 @@ def check(version, *, dtype, color_space, source_size, target_size, cpu):
         blocker = runtime.acquisition_blocker()
         if blocker is not None:
             raise ValueError(blocker + " FSR 1 needs no runtime.")
-    amd_fsr4.pass_sizes(source_size, target_size)
 
 
 def upscale(version, pixels, width, height, *, check_cancelled=None):

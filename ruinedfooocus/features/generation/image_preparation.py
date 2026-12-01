@@ -943,6 +943,14 @@ def _plan_component_assets(data, manager, existing):
     return tuple(artifacts)
 
 
+def _check_fsr(version, values):
+    """An AMD FSR upscaler that cannot run here is refused before sampling, not after."""
+    from ruinedfooocus.features.generation.sdcpp_pipeline import cpu_requested
+    from ruinedfooocus.features.image_processing import amd_fsr
+
+    amd_fsr.check_runtime(version, cpu=cpu_requested(values or {}))
+
+
 def capture_image_assets(
     data,
     manager,
@@ -1351,6 +1359,8 @@ def capture_image_assets(
             raise ValueError("Choose an upscaler in Image tools.")
         if fsr_version_for(name) is None:
             artifacts.append(_artifact(manager, "upscaler", "upscalers", name))
+        else:
+            _check_fsr(fsr_version_for(name), values)
     auto_name, auto_scale = None, 1
     if kind not in ("upscale", "rembg"):
         from ruinedfooocus.features.generation.automatic_upscale import fsr_version_for, resolve
@@ -1358,12 +1368,16 @@ def capture_image_assets(
         auto_name, auto_scale = resolve(result.get("automatic_upscale"))
         if auto_name and fsr_version_for(auto_name) is None:
             artifacts.append(_artifact(manager, "upscaler", "upscalers", auto_name))
+        elif auto_name:
+            _check_fsr(fsr_version_for(auto_name), values)
         if result.get("hires_enabled"):
             from ruinedfooocus.features.generation.hires_fix import resolve_hires_upscaler
 
             hires_up_name, _ = resolve_hires_upscaler(result.get("hires_upscaler"))
             if hires_up_name and fsr_version_for(hires_up_name) is None:
                 artifacts.append(_artifact(manager, "upscaler", "upscalers", hires_up_name))
+            elif hires_up_name:
+                _check_fsr(fsr_version_for(hires_up_name), values)
         from ruinedfooocus.features.models.approximate_codecs import (
             KEY as APPROXIMATE_KEY,
             capture_request as capture_approximate,
