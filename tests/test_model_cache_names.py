@@ -107,5 +107,51 @@ class CallerTests(unittest.TestCase):
         self.assertNotIn("directory / path.name", preview)
 
 
+class ScanTests(unittest.TestCase):
+    def test_the_local_scan_moves_records_offline_too(self):
+        handler = (ROOT / "ruinedfooocus/features/models/model_handler.py").read_text("utf-8")
+        scan = handler[handler.index("    def update_all_models(self):") :]
+        scan = scan[: scan.index("    def start_metadata_updates(self):")]
+        self.assertIn("self._adopt_subfolder_caches(model_type, names)", scan)
+
+    def test_the_models_page_shows_a_subfolder_models_own_preview(self):
+        from PIL import Image
+
+        from ruinedfooocus.features.models.ui_acquisition import cached_preview
+
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            loras, cache = folder / "loras", folder / "cache"
+            own = loras / "sdxl" / "style.safetensors"
+            other = loras / "sd15" / "style.safetensors"
+            for path in (own, other):
+                path.parent.mkdir(parents=True)
+                path.write_bytes(b"x")
+            (cache / "loras" / "sdxl").mkdir(parents=True)
+            Image.new("RGB", (8, 8)).save(cache / "loras" / "sdxl" / "style.jpeg")
+            Image.new("RGB", (8, 8)).save(cache / "loras" / "style.jpeg")
+            manager = SimpleNamespace(
+                DOWNLOADABLE_FILES={},
+                model_paths={"cache_path": cache},
+                get_model_folders=lambda category: [loras],
+            )
+
+            def row(path):
+                return dict(
+                    key=str(path),
+                    local=str(path),
+                    destination=str(path),
+                    category="loras",
+                    _ambiguous_preview_cache=True,
+                )
+
+            self.assertEqual(
+                Path(cached_preview(row(own), manager, cache)),
+                cache / "loras" / "sdxl" / "style.jpeg",
+            )
+            # The flat preview may be another model's: none rather than the wrong one.
+            self.assertIsNone(cached_preview(row(other), manager, cache))
+
+
 if __name__ == "__main__":
     unittest.main()

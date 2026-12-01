@@ -373,12 +373,31 @@ class Models:
                         str(index)
                         for index in discover_bundles(path_manager.get_model_folders("diffusers"))
                     )
+            self._adopt_subfolder_caches(model_type, names)
             self.names[model_type] = sorted(
                 dict.fromkeys(names),
                 key=lambda name: (str(Path(name).parent) == ".", name.casefold()),
             )
             self.ready[model_type] = True
         self.revision += 1
+
+    def _adopt_subfolder_caches(self, model_type, names):
+        """Give subfolder models their older flat records during the local scan.
+
+        Previews and trigger words are read straight from the cache, offline too, so
+        the move cannot wait for a metadata lookup.
+        """
+        from ruinedfooocus.core.model_cache import cache_key, model_cache_file
+
+        for name in names:
+            if len(cache_key(name).parts) < 2:
+                continue
+            try:
+                path = self.get_file(model_type, name)
+                if path is not None:
+                    model_cache_file(self, model_type, name, source=path)
+            except (OSError, ValueError, KeyError):
+                continue
 
     def start_metadata_updates(self):
         """Use existing workers after the UI is ready; repeated clients deduplicate."""

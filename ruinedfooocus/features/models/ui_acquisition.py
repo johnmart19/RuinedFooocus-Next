@@ -79,6 +79,27 @@ def cached_preview(row, manager, cache=None):
     )
     if cache is None:
         cache = manager.model_paths.get("cache_path")
+    if cache and row["local"]:
+        # An installed model in a subfolder has its own cache location, so a
+        # same-named model elsewhere cannot supply its preview.
+        from ruinedfooocus.core.model_cache import cache_file, cache_key, relative_name
+
+        folders = getattr(manager, "get_model_folders", None)
+        try:
+            roots = folders(row["category"]) if folders else ()
+        except (KeyError, ValueError):
+            roots = ()
+        name = relative_name(row["local"], roots)
+        if len(cache_key(name).parts) > 1:
+            base = cache_file(Path(cache) / row["category"], name)
+            return next(
+                (
+                    str(path)
+                    for path in (base.with_suffix(suffix) for suffix in SUFFIXES)
+                    if path.is_file() and valid_preview(path) and not is_warning(path)
+                ),
+                None,
+            )
     if cache and not row.get("_ambiguous_preview_cache"):
         for category in (
             row["category"],
