@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "İstem araçları",
   "prompting.random_prompt": "Rastgele İstem",
   "prompting.append_prompt": "İsteme ekle",
-  "prompting.replace_typed_prompt": "Yazılan istemi değiştir",
+  "prompting.replace_typed_prompts_when_generating": "Oluştururken yazılan promptları değiştir",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "Boş salt metin istemleri One Button kullanır. Yazılmış salt metin istemlerini de değiştirmek için etkinleştirin. Görsel araçlarının kendi Rastgele istem oluştur anahtarı vardır.",
   "prompting.one_button_preset": "One Button Ön Ayarı",
   "prompting.prompt_enhancement": "İstem geliştirme",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "{file} indiriliyor: {done} / {total} ({speed}/sn)",
   "shell.popular_now": "Şimdi popüler",
   "models.loading_the_source_list": "{source} listesi yükleniyor…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "Başlamak için aşağıya bir mesaj yazın. Asistanı ve modeli sağdan seçin.",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "Sağdan bir asistan ve model seçip Yükle'ye tıklayın, ardından aşağıya bir mesaj yazın.",
   "image_editing.latent_hires_fix": "Latent Hires Fix",
   "image_editing.second_pass_seed": "İkinci geçiş tohumu",
   "image_editing.scale_factor": "Ölçek faktörü",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "Power-ups bölümünden bir araç seçin; bu görselde çalışır.",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "Yüz bulunamadı. Yüz noktaları gerçekçi yüzleri en iyi bulur; başka bir algılayıcı aralığı veya daha düşük yüz güveni deneyin.",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "Bu görsel modeli inpaint yapamaz. Main içinde bir SDXL, Flux Fill veya Qwen Image 2.1 modeli seçin ya da Prompt ile düzenle'yi kullanın.",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Başka bir alanı değiştirmek için Seçili alana inpaint uygula'yı yeniden seçin."
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Başka bir alanı değiştirmek için Seçili alana inpaint uygula'yı yeniden seçin.",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "Mevcut bir görseli bir görsel aracıyla değiştirmek için onu Düzenleyici'de açın."
 }

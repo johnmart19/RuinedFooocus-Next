@@ -81,6 +81,7 @@ def create_ui(base_model, selection, tool_type, model_refresh, kind_for):
         t("Scheduled LoRA"),
         open=False,
         visible=applicable(initial_family, selection.value, tool_type.value),
+        elem_id="image-generation-lora-hooks",
     ) as panel:
         controls["lora_hook_mode"] = gr.Dropdown(
             label=t("LoRA schedule"),

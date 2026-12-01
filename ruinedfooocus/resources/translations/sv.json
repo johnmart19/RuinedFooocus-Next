@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "Promptverktyg",
   "prompting.random_prompt": "Slumpmässig prompt",
   "prompting.append_prompt": "Lägg till i prompt",
-  "prompting.replace_typed_prompt": "Ersätt inskriven prompt",
+  "prompting.replace_typed_prompts_when_generating": "Ersätt skrivna prompter vid generering",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "Tomma rena textpromptar använder Enknappsprompt. Aktivera för att även ersätta inskrivna textpromptar. Bildverktyg har sin egen växlingsknapp för Generera slumpmässig prompt.",
   "prompting.one_button_preset": "Förval för enknappsprompt",
   "prompting.prompt_enhancement": "Promptförbättring",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "Laddar ner {file}: {done} av {total} ({speed}/s)",
   "shell.popular_now": "Populärt nu",
   "models.loading_the_source_list": "Läser in listan från {source}…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "Skriv ett meddelande nedan för att börja. Välj assistent och modell till höger.",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "Välj en assistent och en modell till höger och klicka på Läs in, skriv sedan ett meddelande nedan.",
   "image_editing.latent_hires_fix": "Latent Hires Fix",
   "image_editing.second_pass_seed": "Seed för andra passet",
   "image_editing.scale_factor": "Skalfaktor",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "Välj ett verktyg i Power-ups; det körs på den här bilden.",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "Inget ansikte hittades. Ansiktspunkter hittar realistiska ansikten bäst; prova ett annat detektorområde eller en lägre ansiktskonfidens.",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "Den här bildmodellen kan inte inpainta. Välj en SDXL-, Flux Fill- eller Qwen Image 2.1-modell i Main, eller använd Redigera med en prompt.",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Välj Inpainta markerat område igen för att ändra ett annat område."
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Välj Inpainta markerat område igen för att ändra ett annat område.",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "Öppna en befintlig bild i redigeraren för att ändra den med ett bildverktyg."
 }

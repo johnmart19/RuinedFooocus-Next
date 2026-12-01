@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "Strumenti prompt",
   "prompting.random_prompt": "Prompt casuale",
   "prompting.append_prompt": "Aggiungi al prompt",
-  "prompting.replace_typed_prompt": "Sostituisci prompt digitato",
+  "prompting.replace_typed_prompts_when_generating": "Sostituisci i prompt digitati durante la generazione",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "I prompt di solo testo vuoti usano Prompt con un pulsante. Abilita per sostituire anche i prompt di solo testo digitati. Gli strumenti immagine hanno il proprio interruttore Genera prompt casuale.",
   "prompting.one_button_preset": "Preset Prompt con un pulsante",
   "prompting.prompt_enhancement": "Miglioramento prompt",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "Download di {file}: {done} di {total} ({speed}/s)",
   "shell.popular_now": "Popolari ora",
   "models.loading_the_source_list": "Caricamento dell’elenco di {source}…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "Scrivi un messaggio qui sotto per iniziare. Scegli assistente e modello a destra.",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "Scegli un assistente e un modello a destra e fai clic su Carica, poi scrivi un messaggio qui sotto.",
   "image_editing.latent_hires_fix": "Latent Hires Fix",
   "image_editing.second_pass_seed": "Seed secondo passaggio",
   "image_editing.scale_factor": "Fattore di scala",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "Scegli uno strumento in Power-ups; viene eseguito su questa immagine.",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "Nessun volto rilevato. I punti del volto trovano meglio i volti realistici; prova un altro raggio del rilevatore o una confidenza del volto più bassa.",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "Questo modello di immagine non può fare inpainting. Scegli un modello SDXL, Flux Fill o Qwen Image 2.1 in Main, oppure usa Modifica con un prompt.",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Per modificare un’altra area, scegli di nuovo Inpainting dell’area selezionata."
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Per modificare un’altra area, scegli di nuovo Inpainting dell’area selezionata.",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "Per modificare un’immagine esistente con uno strumento immagine, aprila nell’Editor."
 }

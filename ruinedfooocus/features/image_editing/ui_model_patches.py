@@ -40,7 +40,12 @@ def create_ui(base_model, selection, tool_type, model_refresh, kind_for):
     initial = saved.get("model_patch_recipe", "none")
     initial = initial if initial in available else "none"
     controls = {}
-    with gr.Accordion(t("Native model patch"), open=False, visible=len(available) > 1) as panel:
+    with gr.Accordion(
+        t("Native model patch"),
+        open=False,
+        visible=len(available) > 1,
+        elem_id="image-generation-model-patch",
+    ) as panel:
         controls["model_patch_recipe"] = gr.Dropdown(
             label=t("Patch recipe"),
             choices=[(t(LABELS[value]), value) for value in available],

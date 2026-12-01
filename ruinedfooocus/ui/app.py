@@ -239,6 +239,19 @@ def create_navigation_shell(
         # Image-to-image, guides and other additions to a generation: offered on
         # Create as well as in the Editor.
         image_tools_tab.label = t("Power-ups")
+        # A Create run is a new image: build_request drops the Image tool and
+        # its input so an Editor draft cannot leak into it. Show the tool
+        # controls only in the Editor; guidance and random prompt stay shared.
+        for child in image_tools_tab.children:
+            # Guidance, model patches, scheduled LoRA and random prompt are
+            # additions to any generation (elem_id "image-generation-*").
+            if str(getattr(child, "elem_id", None) or "").startswith(
+                "image-generation-"
+            ) or not hasattr(child, "elem_classes"):
+                continue
+            if "rf-when-create" in (child.elem_classes or []):
+                continue
+            child.elem_classes = [*(child.elem_classes or []), "rf-editor-tool"]
         workspace.panel.visible = False
 
         navigation_outputs = [

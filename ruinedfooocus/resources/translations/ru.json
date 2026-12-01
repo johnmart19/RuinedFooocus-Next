@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "Инструменты промптов",
   "prompting.random_prompt": "Случайный промпт",
   "prompting.append_prompt": "Дополнить промпт",
-  "prompting.replace_typed_prompt": "Заменять введённый промпт",
+  "prompting.replace_typed_prompts_when_generating": "Заменять введённые промпты при генерации",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "Пустые текстовые промпты используют «Промпт одной кнопкой». Включите, чтобы заменять также и введённые текстовые промпты. У инструментов изображений есть собственный переключатель «Генерировать случайный промпт».",
   "prompting.one_button_preset": "Пресет «Промпта одной кнопкой»",
   "prompting.prompt_enhancement": "Улучшение промпта",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "Загрузка {file}: {done} из {total} ({speed}/с)",
   "shell.popular_now": "Популярное",
   "models.loading_the_source_list": "Загрузка списка {source}…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "Напишите сообщение ниже, чтобы начать. Ассистента и модель выберите справа.",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "Выберите справа ассистента и модель, нажмите «Загрузить», затем напишите сообщение ниже.",
   "image_editing.latent_hires_fix": "Латентный Hires Fix",
   "image_editing.second_pass_seed": "Сид второго прохода",
   "image_editing.scale_factor": "Коэффициент масштаба",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "Выберите инструмент в Power-ups; он запустится на этом изображении.",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "Лицо не найдено. Ориентиры лица лучше всего находят реалистичные лица; попробуйте другой диапазон детектора или более низкую уверенность.",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "Эта модель изображения не умеет инпейнтинг. Выберите в Main модель SDXL, Flux Fill или Qwen Image 2.1 либо используйте «Изменить по промпту».",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Чтобы изменить другую область, снова выберите «Инпейнтинг выделенной области»."
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Чтобы изменить другую область, снова выберите «Инпейнтинг выделенной области».",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "Чтобы изменить существующее изображение инструментом, откройте его в редакторе."
 }

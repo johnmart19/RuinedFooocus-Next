@@ -199,7 +199,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     value=assistant_info(default_bot)["chatstart"],
                     # An empty conversation says what to do instead of showing a blank box.
                     placeholder=translate_ui(
-                        "Write a message below to start. Choose the assistant and model on the right."
+                        "Choose an assistant and a model on the right and click Load, then write a message below."
                     ),
                 )
                 llama_msg = gr.Textbox(

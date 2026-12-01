@@ -141,6 +141,27 @@ class NavigationShellTests(unittest.TestCase):
             original_events,
         )
 
+    def test_power_up_tool_controls_show_in_the_editor_only(self):
+        # Create drops the Image tool from its request; it must not offer one.
+        _shell, _workspace, _base, scope, *_ = self.shell()
+        tab = next(
+            child for child in scope["image_tools_tabs"].children if child.id == "image-tools"
+        )
+
+        def holds(block, kind=None, elem_id=None):
+            if (kind and isinstance(block, kind)) or (elem_id and block.elem_id == elem_id):
+                return True
+            return any(holds(child, kind, elem_id) for child in getattr(block, "children", []))
+
+        tool = next(child for child in tab.children if holds(child, kind=gr.Dropdown))
+        guidance = next(
+            child for child in tab.children if holds(child, elem_id="image-generation-guidance")
+        )
+        self.assertIn("rf-editor-tool", tool.elem_classes)
+        self.assertNotIn("rf-editor-tool", guidance.elem_classes or [])
+        css = Path("ruinedfooocus/ui/assets/shell.css").read_text(encoding="utf-8")
+        self.assertIn("#image-stage:not(.rf-editor) .rf-editor-tool", css)
+
     def test_every_heading_line_has_one_native_translation_marker(self):
         shell, *_ = self.shell(translate=translate_ui)
         headings = [

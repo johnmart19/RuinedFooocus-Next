@@ -129,6 +129,8 @@ save_defaults_btn = gr.Button("Save current defaults", elem_id="save-generation-
     def image_panel(*args, **kwargs):
         with production_tab("ruinedfooocus/features/image_editing/ui.py", id="image-tools"):
             scope["operation"] = gr.Dropdown(choices=["None", "Segment"], value="None")
+            with gr.Column(elem_id="image-generation-guidance"):
+                gr.Checkbox(label="Image guidance")
         return gr.Checkbox(value=False, render=False)
 
     for name in panel_names:

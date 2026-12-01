@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "プロンプトツール",
   "prompting.random_prompt": "ランダムプロンプト",
   "prompting.append_prompt": "プロンプトに追加",
-  "prompting.replace_typed_prompt": "入力済みプロンプトを置換",
+  "prompting.replace_typed_prompts_when_generating": "生成時に入力済みプロンプトを置換",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "テキストのみのプロンプトが空欄の場合はワンボタンプロンプトが使用されます。有効にすると、入力済みのテキストプロンプトも置き換えます。画像ツールには個別の「ランダムプロンプトを生成」スイッチがあります。",
   "prompting.one_button_preset": "ワンボタンプリセット",
   "prompting.prompt_enhancement": "プロンプト拡張",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "{file} をダウンロード中: {done} / {total} ({speed}/秒)",
   "shell.popular_now": "いま人気",
   "models.loading_the_source_list": "{source} の一覧を読み込み中…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "下にメッセージを入力して始めます。アシスタントとモデルは右側で選べます。",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "右側でアシスタントとモデルを選んで「読み込み」をクリックしてから、下にメッセージを書いてください。",
   "image_editing.latent_hires_fix": "潜在 Hires Fix",
   "image_editing.second_pass_seed": "2パス目のシード",
   "image_editing.scale_factor": "拡大倍率",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "Power-ups でツールを選んでください。この画像で実行されます。",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "顔が検出されませんでした。顔ランドマークは写実的な顔を最もよく検出します。別の検出範囲か、より低い顔の信頼度を試してください。",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "この画像モデルはインペイントできません。Main で SDXL、Flux Fill、Qwen Image 2.1 のモデルを選ぶか、「プロンプトで編集」を使ってください。",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "別の範囲を変更するには、もう一度「選択範囲をインペイント」を選んでください。"
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "別の範囲を変更するには、もう一度「選択範囲をインペイント」を選んでください。",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "既存の画像を画像ツールで変更するには、エディターで開いてください。"
 }

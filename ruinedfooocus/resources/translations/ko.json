@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "프롬프트 도구",
   "prompting.random_prompt": "랜덤 프롬프트",
   "prompting.append_prompt": "프롬프트 덧붙이기",
-  "prompting.replace_typed_prompt": "입력한 프롬프트 대체",
+  "prompting.replace_typed_prompts_when_generating": "생성할 때 입력한 프롬프트 바꾸기",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "비어 있는 텍스트 전용 프롬프트는 원버튼을 사용합니다. 입력된 텍스트 전용 프롬프트도 대체하려면 활성화하세요. 이미지 도구에는 별도의 랜덤 프롬프트 생성 스위치가 있습니다.",
   "prompting.one_button_preset": "원버튼 프리셋",
   "prompting.prompt_enhancement": "프롬프트 향상",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "{file} 다운로드 중: {done} / {total} ({speed}/초)",
   "shell.popular_now": "지금 인기",
   "models.loading_the_source_list": "{source} 목록을 불러오는 중…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "아래에 메시지를 입력해 시작하세요. 어시스턴트와 모델은 오른쪽에서 고릅니다.",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "오른쪽에서 어시스턴트와 모델을 고르고 불러오기를 누른 다음 아래에 메시지를 쓰세요.",
   "image_editing.latent_hires_fix": "잠재 Hires Fix",
   "image_editing.second_pass_seed": "2차 패스 시드",
   "image_editing.scale_factor": "확대 배율",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "Power-ups에서 도구를 고르세요. 이 이미지에서 실행됩니다.",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "얼굴을 찾지 못했습니다. 얼굴 랜드마크는 사실적인 얼굴을 가장 잘 찾습니다. 다른 감지 범위나 더 낮은 얼굴 신뢰도를 시도해 보세요.",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "이 이미지 모델은 인페인트할 수 없습니다. Main에서 SDXL, Flux Fill 또는 Qwen Image 2.1 모델을 고르거나 '프롬프트로 편집'을 사용하세요.",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "다른 영역을 바꾸려면 '선택 영역 인페인트'를 다시 고르세요."
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "다른 영역을 바꾸려면 '선택 영역 인페인트'를 다시 고르세요.",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "기존 이미지를 이미지 도구로 바꾸려면 편집기에서 여세요."
 }

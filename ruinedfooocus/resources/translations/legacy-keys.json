@@ -740,7 +740,7 @@
   "Prompt tools": "prompting.prompt_tools",
   "Random Prompt": "prompting.random_prompt",
   "Append prompt": "prompting.append_prompt",
-  "Replace typed prompt": "prompting.replace_typed_prompt",
+  "Replace typed prompts when generating": "prompting.replace_typed_prompts_when_generating",
   "Empty text-only prompts use One Button. Enable to replace typed text-only prompts too. Image tools have their own Generate random prompt switch.": "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch",
   "One Button preset": "prompting.one_button_preset",
   "Prompt enhancement": "prompting.prompt_enhancement",
@@ -1944,7 +1944,7 @@
   "Downloading {file}: {done} of {total} ({speed}/s)": "models.downloading_file_done_of_total_speed_s",
   "Popular now": "shell.popular_now",
   "Loading the {source} list…": "models.loading_the_source_list",
-  "Write a message below to start. Choose the assistant and model on the right.": "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right",
+  "Choose an assistant and a model on the right and click Load, then write a message below.": "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below",
   "Latent Hires Fix": "image_editing.latent_hires_fix",
   "Second-pass seed": "image_editing.second_pass_seed",
   "Scale factor": "image_editing.scale_factor",
@@ -2108,5 +2108,6 @@
   "A prompt": "gallery.a_prompt",
   "No face was detected. Face landmarks find realistic faces best; try another detector range or a lower face confidence.": "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence",
   "This image model cannot inpaint. Choose an SDXL, Flux Fill or Qwen Image 2.1 model in Main, or use Edit with a prompt.": "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt",
-  "To change another area, choose Inpaint selected area again.": "gallery.to_change_another_area_choose_inpaint_selected_area_again"
+  "To change another area, choose Inpaint selected area again.": "gallery.to_change_another_area_choose_inpaint_selected_area_again",
+  "To change an existing image with an image tool, open it in the Editor.": "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor"
 }

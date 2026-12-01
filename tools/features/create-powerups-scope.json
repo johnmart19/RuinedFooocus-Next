@@ -1,0 +1,34 @@
+{
+  "id": "create-powerups-scope",
+  "subject": "Show image tools only where they run",
+  "requires": [
+    "review-chat-prompts",
+    "chat-model-panel-after-download",
+    "lint-pyflakes-bugbear",
+    "prompt-tool-corrections",
+    "server-translated-notices",
+    "image-tools-ui",
+    "lora-hook-schedules-ui",
+    "model-patches-ui",
+    "second-pass-fixes",
+    "prompt-ui-random",
+    "editor-task-controls",
+    "review-models-folders",
+    "ui-live-settings",
+    "ui-shell-stylesheet",
+    "app-composition"
+  ],
+  "tests": [
+    "test_navigation_shell.py",
+    "test_tool_navigation.py",
+    "test_create_mode_isolation.py",
+    "test_native_lora_hooks_ui.py",
+    "test_native_model_patches_ui.py",
+    "test_powerups_button_guards.py",
+    "test_depth_utilities_ui.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

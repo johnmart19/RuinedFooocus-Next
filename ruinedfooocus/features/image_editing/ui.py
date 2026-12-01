@@ -448,6 +448,12 @@ def add_controlnet_tab(
 ):
     initial_features = checkpoint_features(base_model.value)
     with gr.Tab(label=t("Image tools"), id="image-tools"):
+        # Create makes a new image and does not use an Image tool; the shell
+        # shows the tool controls in the Editor only (rf-editor-tool).
+        gr.Markdown(
+            t("To change an existing image with an image tool, open it in the Editor."),
+            elem_classes=["rf-when-create", "rf-tool-note"],
+        )
         with gr.Row():
             cn_selection = gr.Dropdown(
                 label=t("Image tool"),

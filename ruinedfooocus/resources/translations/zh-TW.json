@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "提示詞工具",
   "prompting.random_prompt": "隨機提示詞",
   "prompting.append_prompt": "附加提示詞",
-  "prompting.replace_typed_prompt": "取代已輸入的提示詞",
+  "prompting.replace_typed_prompts_when_generating": "生成時取代已輸入的提示詞",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "空白的純文字提示詞會使用一鍵提示詞。啟用此選項也會取代已輸入的純文字提示詞。圖片工具擁有獨立的「生成隨機提示詞」開關。",
   "prompting.one_button_preset": "一鍵提示詞預設組",
   "prompting.prompt_enhancement": "提示詞強化",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "正在下載 {file}：{done} / {total}（{speed}/秒）",
   "shell.popular_now": "目前熱門",
   "models.loading_the_source_list": "正在載入 {source} 清單…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "在下方輸入訊息即可開始。在右側選擇助理和模型。",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "請在右側選擇助理和模型並點擊「載入」，然後在下方輸入訊息。",
   "image_editing.latent_hires_fix": "潛空間高解析度修復",
   "image_editing.second_pass_seed": "第二階段種子",
   "image_editing.scale_factor": "縮放倍數",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "請在 Power-ups 中選擇工具；它會在此圖片上執行。",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "未偵測到人臉。人臉關鍵點最擅長辨識寫實人臉；請嘗試其他偵測範圍或更低的人臉信心度。",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "此圖片模型無法重繪。請在 Main 中選擇 SDXL、Flux Fill 或 Qwen Image 2.1 模型，或使用「用提示詞編輯」。",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "要修改其他區域，請再次選擇「重繪選取區域」。"
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "要修改其他區域，請再次選擇「重繪選取區域」。",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "要用圖片工具修改現有圖片，請在編輯器中開啟它。"
 }

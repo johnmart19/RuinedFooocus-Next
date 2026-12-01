@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "Prompt-Werkzeuge",
   "prompting.random_prompt": "Zufälliger Prompt",
   "prompting.append_prompt": "Prompt anhängen",
-  "prompting.replace_typed_prompt": "Eingegebenen Prompt ersetzen",
+  "prompting.replace_typed_prompts_when_generating": "Eingegebene Prompts beim Generieren ersetzen",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "Leere reine Text-Prompts nutzen den Ein-Knopf-Prompt. Aktivieren, um auch eingegebene Text-Prompts zu ersetzen. Bildwerkzeuge haben einen eigenen Schalter Zufälligen Prompt generieren.",
   "prompting.one_button_preset": "Ein-Knopf-Voreinstellung",
   "prompting.prompt_enhancement": "Prompt-Verbesserung",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "{file} wird heruntergeladen: {done} von {total} ({speed}/s)",
   "shell.popular_now": "Jetzt beliebt",
   "models.loading_the_source_list": "Liste von {source} wird geladen…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "Schreibe unten eine Nachricht, um zu beginnen. Assistent und Modell wählst du rechts.",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "Wähle rechts einen Assistenten und ein Modell und klicke auf Laden; schreibe dann unten eine Nachricht.",
   "image_editing.latent_hires_fix": "Latent Hires Fix",
   "image_editing.second_pass_seed": "Seed für zweiten Durchlauf",
   "image_editing.scale_factor": "Skalierungsfaktor",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "Wähle ein Werkzeug unter Power-ups; es wird auf diesem Bild ausgeführt.",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "Kein Gesicht erkannt. Gesichtspunkte finden realistische Gesichter am besten; versuche einen anderen Erkennungsbereich oder eine niedrigere Gesichtskonfidenz.",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "Dieses Bildmodell kann nicht inpainten. Wähle unter Main ein SDXL-, Flux-Fill- oder Qwen-Image-2.1-Modell oder nutze „Mit Prompt bearbeiten“.",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Um einen anderen Bereich zu ändern, wähle erneut „Ausgewählten Bereich inpainten“."
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Um einen anderen Bereich zu ändern, wähle erneut „Ausgewählten Bereich inpainten“.",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "Um ein vorhandenes Bild mit einem Bildwerkzeug zu ändern, öffne es im Editor."
 }

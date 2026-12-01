@@ -743,7 +743,7 @@
   "prompting.prompt_tools": "Prompttools",
   "prompting.random_prompt": "Willekeurige prompt",
   "prompting.append_prompt": "Prompt toevoegen",
-  "prompting.replace_typed_prompt": "Getypte prompt vervangen",
+  "prompting.replace_typed_prompts_when_generating": "Getypte prompts vervangen bij genereren",
   "prompting.empty_text_only_prompts_use_one_button_enable_to_replace_typed_text_only_prompts_too_image_tools_have_their_own_generate_random_prompt_switch": "Lege tekstprompts gebruiken Één-knop-prompt. Schakel in om ook getypte tekstprompts te vervangen. Afbeeldingstools hebben hun eigen schakelaar Willekeurige prompt genereren.",
   "prompting.one_button_preset": "Één-knop-preset",
   "prompting.prompt_enhancement": "Promptverbetering",
@@ -1949,7 +1949,7 @@
   "models.downloading_file_done_of_total_speed_s": "{file} downloaden: {done} van {total} ({speed}/s)",
   "shell.popular_now": "Nu populair",
   "models.loading_the_source_list": "Lijst van {source} laden…",
-  "chat.write_a_message_below_to_start_choose_the_assistant_and_model_on_the_right": "Typ hieronder een bericht om te beginnen. Kies assistent en model rechts.",
+  "chat.choose_an_assistant_and_a_model_on_the_right_and_click_load_then_write_a_message_below": "Kies rechts een assistent en een model en klik op Laden; schrijf daarna hieronder een bericht.",
   "image_editing.latent_hires_fix": "Latent Hires Fix",
   "image_editing.second_pass_seed": "Seed voor tweede ronde",
   "image_editing.scale_factor": "Schaalfactor",
@@ -2113,5 +2113,6 @@
   "gallery.choose_a_tool_in_power_ups_it_runs_on_this_image": "Kies een hulpmiddel in Power-ups; het wordt op deze afbeelding uitgevoerd.",
   "gallery.no_face_was_detected_face_landmarks_find_realistic_faces_best_try_another_detector_range_or_a_lower_face_confidence": "Er is geen gezicht gevonden. Gezichtspunten vinden realistische gezichten het best; probeer een ander detectorbereik of een lagere gezichtsbetrouwbaarheid.",
   "gallery.this_image_model_cannot_inpaint_choose_an_sdxl_flux_fill_or_qwen_image_2_1_model_in_main_or_use_edit_with_a_prompt": "Dit afbeeldingsmodel kan niet inpainten. Kies in Main een SDXL-, Flux Fill- of Qwen Image 2.1-model, of gebruik Bewerken met een prompt.",
-  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Kies opnieuw Geselecteerd gebied inpainten om een ander gebied te wijzigen."
+  "gallery.to_change_another_area_choose_inpaint_selected_area_again": "Kies opnieuw Geselecteerd gebied inpainten om een ander gebied te wijzigen.",
+  "image_editing.to_change_an_existing_image_with_an_image_tool_open_it_in_the_editor": "Open een bestaande afbeelding in de Editor om haar met een afbeeldingshulpmiddel te wijzigen."
 }

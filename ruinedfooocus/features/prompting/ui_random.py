@@ -607,7 +607,7 @@ def ui_onebutton(
         )
         with gr.Row() as replace_row:
             assumedirectcontrol = gr.Checkbox(
-                label=translate_ui("Replace typed prompt"),
+                label=translate_ui("Replace typed prompts when generating"),
                 value=False,
                 info=translate_ui(
                     "Empty text-only prompts use One Button. Enable to replace typed text-only prompts too. "
