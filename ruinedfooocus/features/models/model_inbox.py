@@ -241,19 +241,25 @@ class InboxSorter:
         self.catalogue_by_size = {}
         try:
             registry = load_registry()
-            for key, download in manager.DOWNLOADABLE_FILES.items():
-                row = registry.annotations_for(key, download)
-                artifact = row["artifact"] if row else {}
-                size = artifact.get("bytes") or download.get("size")
-                digest = artifact.get("sha256") or download.get("sha256")
-                if size and digest and Path(download["filename"]).suffix.lower() in MODEL_SUFFIXES:
-                    category = download["path"].removeprefix("path_")
-                    suffix = Path(download["filename"]).suffix.lower()
-                    self.catalogue_by_size.setdefault(size, {}).setdefault(
-                        digest.lower(), set()
-                    ).add((category, suffix))
         except RegistryError as error:
             print(f"Model Inbox catalogue unavailable: {error}")
+            return
+        for key, download in manager.DOWNLOADABLE_FILES.items():
+            # One entry that no longer matches its record must not disable the rest.
+            try:
+                row = registry.annotations_for(key, download)
+            except RegistryError as error:
+                print(f"Model Inbox skipped catalogue entry {key}: {error}")
+                continue
+            artifact = row["artifact"] if row else {}
+            size = artifact.get("bytes") or download.get("size")
+            digest = artifact.get("sha256") or download.get("sha256")
+            if size and digest and Path(download["filename"]).suffix.lower() in MODEL_SUFFIXES:
+                category = download["path"].removeprefix("path_")
+                suffix = Path(download["filename"]).suffix.lower()
+                self.catalogue_by_size.setdefault(size, {}).setdefault(digest.lower(), set()).add(
+                    (category, suffix)
+                )
 
     def _category(self, path, size):
         matches = self.catalogue_by_size.get(size)

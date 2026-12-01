@@ -1411,7 +1411,7 @@
   "settings.refresh_local_windows_ml_catalogue": "Lokale Windows ML-catalogus vernieuwen",
   "settings.cancel_background_runtime_action": "Runtimeactie voor achtergrond annuleren",
   "settings.author_theme": "auteur/thema",
-  "settings.folder_changes_are_saved_with_the_profile_and_apply_after_restart_selecting_a_folder_does_not_move_files": "Mapwijzigingen worden bij het profiel opgeslagen en gelden na herstart. Het selecteren van een map verplaatst geen bestanden.",
+  "settings.folder_changes_are_saved_with_the_profile_and_apply_at_once_selecting_a_folder_does_not_move_files": "Mapwijzigingen worden bij het profiel opgeslagen en gelden meteen. Het selecteren van een map verplaatst geen bestanden.",
   "settings.add_custom_theme": "Aangepast thema toevoegen",
   "settings.download_theme": "Thema downloaden",
   "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat": "Optioneel lokaal bestand. Chatmodel en kwantisatie worden in Chat geselecteerd.",

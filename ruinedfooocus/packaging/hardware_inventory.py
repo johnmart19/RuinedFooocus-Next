@@ -177,6 +177,18 @@ def installed_torch_kind(version=None):
         return "xpu"
     if "+cpu" in version:
         return "cpu"
+    if "+" not in version:
+        # Linux wheels from PyPI carry no local tag; the CUDA build depends on
+        # NVIDIA's runtime packages, which identifies it without importing torch.
+        try:
+            installed = importlib.metadata.version("torch").lower()
+            requirements = importlib.metadata.requires("torch") or []
+        except importlib.metadata.PackageNotFoundError:
+            return "other"
+        if installed == version and any(
+            requirement.lower().startswith("nvidia-") for requirement in requirements
+        ):
+            return "cuda"
     return "other"
 
 

@@ -1,5 +1,6 @@
 from ruinedfooocus.core.paths import asset_path
 import datetime
+import os
 import random
 import time
 from pathlib import Path
@@ -49,11 +50,14 @@ def load_keywords(lora):
         ".txt"
     )
     try:
-        with open(filename, "r") as file:
-            data = file.read()
-        return data
+        raw = filename.read_bytes()
     except FileNotFoundError:
         return " "
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        # Files from earlier versions used the system's code page.
+        return raw.decode("mbcs" if os.name == "nt" else "latin-1", errors="replace")
 
 
 def _get_model_hashes(cache_path, not_found=None):

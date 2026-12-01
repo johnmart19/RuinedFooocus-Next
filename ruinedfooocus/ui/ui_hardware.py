@@ -206,7 +206,7 @@ def support_matrix_payload(
 
     # 1. Image generation (ComfyUI / PyTorch + optional Vulkan engine)
     image_rows = []
-    image_auto_main = image_engine_choice in ("auto", "comfy") and image_choice == "auto"
+    image_auto_main = image_engine_choice in ("auto", "native", "comfy") and image_choice == "auto"
     image_rows.append(
         {
             "id": "image:auto",
@@ -275,7 +275,8 @@ def support_matrix_payload(
                 "detail": detail,
                 "status": status_code,
                 "statusLabel": status_label,
-                "isMain": image_engine_choice in ("auto", "comfy") and image_choice == value,
+                "isMain": image_engine_choice in ("auto", "native", "comfy")
+                and image_choice == value,
                 "canSetMain": True,
                 "canInstall": can_install,
                 "installLabel": localize("Install on restart", locale),
@@ -1643,7 +1644,8 @@ def create_hardware_tab(device_name="", launch_args=None, profile_base=None):
                     chosen_label = "stable-diffusion.cpp (Vulkan)"
                 else:
                     img_choice = target
-                    eng_choice = "auto" if target == "auto" else "comfy"
+                    # "native" is the saved value for ComfyUI image backends.
+                    eng_choice = "auto" if target == "auto" else "native"
                     chosen_label = localize(IMAGE_LABELS.get(target, target), locale)
                 msg = localize(
                     "Main Image generation backend set to {backend}. Click Save to keep it.",

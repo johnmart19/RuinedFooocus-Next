@@ -34,7 +34,7 @@ def is_installed(entry, manager):
         return False
     try:
         path = feed.installed_path(entry, manager)
-        return bool(path and path.is_file())
+        return bool(path and path.is_file() and not feed.different_file(entry, path))
     except (OSError, KeyError):
         return False
 

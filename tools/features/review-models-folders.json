@@ -1,0 +1,35 @@
+{
+  "id": "review-models-folders",
+  "subject": "Fix model, folder and settings defects found in review",
+  "requires": [
+    "lint-pyflakes-bugbear",
+    "app-bootstrap",
+    "model-folder-roots",
+    "app-root-paths",
+    "core-utilities",
+    "checkpoint-tools",
+    "checkpoint-gpu-optimizer",
+    "model-handler",
+    "model-inbox",
+    "popular-models",
+    "ui-popular-models",
+    "hardware-inventory",
+    "server-translated-notices",
+    "describe-panel-consistency",
+    "settings-options-consumed",
+    "static-analysis-fixes",
+    "hardware-page",
+    "settings-page"
+  ],
+  "tests": [
+    "test_popular_models.py",
+    "test_model_directory_recovery.py",
+    "test_gpu_optimizer.py",
+    "test_settings_ui.py",
+    "test_path_picker.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

@@ -1411,7 +1411,7 @@
   "settings.refresh_local_windows_ml_catalogue": "Uppdatera lokal Windows ML-katalog",
   "settings.cancel_background_runtime_action": "Avbryt körmiljöåtgärd för bakgrund",
   "settings.author_theme": "författare/tema",
-  "settings.folder_changes_are_saved_with_the_profile_and_apply_after_restart_selecting_a_folder_does_not_move_files": "Mappändringar sparas med profilen och gäller efter omstart. Att välja en mapp flyttar inga filer.",
+  "settings.folder_changes_are_saved_with_the_profile_and_apply_at_once_selecting_a_folder_does_not_move_files": "Mappändringar sparas med profilen och gäller direkt. Att välja en mapp flyttar inga filer.",
   "settings.add_custom_theme": "Lägg till eget tema",
   "settings.download_theme": "Hämta tema",
   "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat": "Valfri lokal fil. Chattmodell och kvantisering väljs i Chatten.",

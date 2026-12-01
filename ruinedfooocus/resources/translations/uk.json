@@ -1411,7 +1411,7 @@
   "settings.refresh_local_windows_ml_catalogue": "Оновити локальний каталог Windows ML",
   "settings.cancel_background_runtime_action": "Скасувати дію середовища видалення тла",
   "settings.author_theme": "автор/тема",
-  "settings.folder_changes_are_saved_with_the_profile_and_apply_after_restart_selecting_a_folder_does_not_move_files": "Зміни тек зберігаються з профілем і діють після перезапуску. Вибір теки не переміщує файли.",
+  "settings.folder_changes_are_saved_with_the_profile_and_apply_at_once_selecting_a_folder_does_not_move_files": "Зміни тек зберігаються з профілем і діють одразу. Вибір теки не переміщує файли.",
   "settings.add_custom_theme": "Додати власну тему",
   "settings.download_theme": "Завантажити тему",
   "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat": "Необов'язковий локальний файл. Модель чату й квантування вибираються в чаті.",

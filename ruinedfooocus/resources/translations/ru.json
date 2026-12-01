@@ -1411,7 +1411,7 @@
   "settings.refresh_local_windows_ml_catalogue": "Обновить локальный каталог Windows ML",
   "settings.cancel_background_runtime_action": "Отменить действие фоновой среды выполнения",
   "settings.author_theme": "author/theme",
-  "settings.folder_changes_are_saved_with_the_profile_and_apply_after_restart_selecting_a_folder_does_not_move_files": "Изменения папок сохраняются в профиле и применяются после перезапуска. Выбор папки не перемещает файлы.",
+  "settings.folder_changes_are_saved_with_the_profile_and_apply_at_once_selecting_a_folder_does_not_move_files": "Изменения папок сохраняются в профиле и применяются сразу. Выбор папки не перемещает файлы.",
   "settings.add_custom_theme": "Добавить свою тему",
   "settings.download_theme": "Скачать тему",
   "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat": "Необязательный локальный файл. Выбор модели чата и квантования находится в чате.",

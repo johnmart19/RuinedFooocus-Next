@@ -84,10 +84,25 @@ def save_clicked(*args, save_as=False, profile=..., base=None, return_snapshot=F
         )
 
         def publish_paths():
-            # Derived model folders belong to the active worker until restart.
             path_manager.paths = new_paths
             path_manager.name = target
             path_manager.set_settings_path(target)
+            # Downloads, Chat and ComfyUI read the saved folders at once; the image
+            # model lists follow them too. Queued requests keep their own captured paths.
+            refresh = getattr(path_manager, "get_model_paths", None)
+            if refresh is None or not hasattr(models, "set_folders"):
+                return
+            try:
+                path_manager.model_paths = refresh()
+                models.set_folders(path_manager)
+            except (OSError, ValueError) as error:
+                print(f"Model folders apply after restart: {error}")
+                return
+            import threading
+
+            threading.Thread(
+                target=models.update_all_models, name="model-folders", daemon=True
+            ).start()
 
         settings.save_profile(new_settings, new_paths, profile=target, on_publish=publish_paths)
     except (ValueError, OSError) as error:
@@ -104,7 +119,7 @@ def save_clicked(*args, save_as=False, profile=..., base=None, return_snapshot=F
     message = (
         f"Saved profile {settings.name or 'default'}. Local metadata preference is active. "
         "Theme previews apply in this browser; the saved theme is used on future launches. "
-        "Startup defaults, runtime and folders are pending restart. "
+        "Startup defaults and runtime are pending restart; model folders apply now. "
         f"Running profile: {getattr(launch_args, '_runtime_profile', launch_args.settings) or 'default'}. "
         "Use next launch selects the saved profile; an explicit --settings overrides it."
     )
@@ -375,7 +390,7 @@ def create_settings(*, models_in_settings=True):
                     gr.Markdown(t(host_namespace()))
                     gr.Markdown(
                         t(
-                            "Folder changes are saved with the profile and apply after restart. Selecting a folder does not move files."
+                            "Folder changes are saved with the profile and apply at once. Selecting a folder does not move files."
                         )
                     )
                     # Folder pickers share a responsive grid: two per row on wide pages.

@@ -1411,7 +1411,7 @@
   "settings.refresh_local_windows_ml_catalogue": "Aggiorna catalogo Windows ML locale",
   "settings.cancel_background_runtime_action": "Annulla azione runtime sfondo",
   "settings.author_theme": "autore/tema",
-  "settings.folder_changes_are_saved_with_the_profile_and_apply_after_restart_selecting_a_folder_does_not_move_files": "Le modifiche alle cartelle vengono salvate nel profilo e applicate dopo il riavvio. La selezione di una cartella non sposta file.",
+  "settings.folder_changes_are_saved_with_the_profile_and_apply_at_once_selecting_a_folder_does_not_move_files": "Le modifiche alle cartelle vengono salvate nel profilo e applicate subito. La selezione di una cartella non sposta file.",
   "settings.add_custom_theme": "Aggiungi tema personalizzato",
   "settings.download_theme": "Scarica tema",
   "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat": "File locale facoltativo. Modello Chat e quantizzazione si selezionano in Chat.",

@@ -28,8 +28,13 @@ def data_path(*parts):
     return base.joinpath(*parts).resolve()
 
 
-def ensure_app_directory(*parts):
-    """Recreate only owned data leaves, without following links or missing mounts."""
+def ensure_app_directory(*parts, existing_links=False):
+    """Recreate only owned data leaves, without following links or missing mounts.
+
+    With existing_links, a link or junction the user already placed (a models
+    folder on another drive) is used as the directory it leads to; nothing is
+    ever created through a link that is missing its target.
+    """
     relative = Path(*parts)
     if (
         relative.is_absolute()
@@ -57,7 +62,13 @@ def ensure_app_directory(*parts):
             cursor.mkdir(exist_ok=True)
             status = cursor.lstat()
         if stat.S_ISLNK(status.st_mode) or getattr(status, "st_file_attributes", 0) & 0x400:
-            raise OSError(f"Application storage cannot follow a link or reparse point: {cursor}")
+            if not existing_links:
+                raise OSError(
+                    f"Application storage cannot follow a link or reparse point: {cursor}"
+                )
+            if not cursor.is_dir():
+                raise NotADirectoryError(f"The link does not lead to a folder: {cursor}")
+            continue
         if not stat.S_ISDIR(status.st_mode):
             raise NotADirectoryError(str(cursor))
     return cursor

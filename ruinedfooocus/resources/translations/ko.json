@@ -1411,7 +1411,7 @@
   "settings.refresh_local_windows_ml_catalogue": "로컬 Windows ML 카탈로그 새로고침",
   "settings.cancel_background_runtime_action": "배경 처리 런타임 작업 취소",
   "settings.author_theme": "작성자/테마",
-  "settings.folder_changes_are_saved_with_the_profile_and_apply_after_restart_selecting_a_folder_does_not_move_files": "폴더 변경은 프로필에 저장되며 재시작 후 적용됩니다. 폴더 선택으로 파일이 이동하지는 않습니다.",
+  "settings.folder_changes_are_saved_with_the_profile_and_apply_at_once_selecting_a_folder_does_not_move_files": "폴더 변경은 프로필에 저장되며 즉시 적용됩니다. 폴더 선택으로 파일이 이동하지는 않습니다.",
   "settings.add_custom_theme": "사용자 지정 테마 추가",
   "settings.download_theme": "테마 다운로드",
   "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat": "선택 사항인 로컬 파일입니다. 채팅 모델과 양자화는 채팅에서 선택합니다.",

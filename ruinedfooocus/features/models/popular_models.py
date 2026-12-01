@@ -519,6 +519,17 @@ def load(
         )
 
 
+def listed_size(entry):
+    raw = entry.get("bytes")
+    return int(raw) if isinstance(raw, int) and not isinstance(raw, bool) and raw > 0 else None
+
+
+def different_file(entry, path):
+    """Same name is not the same model: a clearly different size is another file."""
+    listed = listed_size(entry)
+    return listed is not None and abs(Path(path).stat().st_size - listed) > 1024
+
+
 def installed_path(entry, manager):
     """Where an entry's file is, or would be, in the model folders."""
     folder = {
@@ -581,16 +592,18 @@ def start_download(entry, manager, *, progress=None, service=None):
     destination = installed_path(entry, manager)
     if destination is None:
         raise ValueError("This entry has no usable file name.")
+    listed = listed_size(entry)
     if destination.exists():
+        if different_file(entry, destination):
+            raise ValueError(
+                f"A different file named {destination.name} is already in the model folder. "
+                "Rename or remove it to download this model."
+            )
         return destination, None
     destination.parent.mkdir(parents=True, exist_ok=True)
     service = preparation_service if service is None else service
-    raw_bytes = entry.get("bytes")
-    expected_size = (
-        int(raw_bytes)
-        if isinstance(raw_bytes, int) and not isinstance(raw_bytes, bool) and raw_bytes > 0
-        else None
-    )
+    # Civitai lists sizes rounded to kilobytes; its SHA256 checks the file instead.
+    expected_size = None if entry.get("source") == "Civitai" and entry.get("sha256") else listed
     return destination, service.submit(
         PreparationRequest(
             entry["url"],

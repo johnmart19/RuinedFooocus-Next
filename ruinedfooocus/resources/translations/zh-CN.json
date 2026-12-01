@@ -1411,7 +1411,7 @@
   "settings.refresh_local_windows_ml_catalogue": "刷新本地 Windows ML 目录",
   "settings.cancel_background_runtime_action": "取消背景运行时操作",
   "settings.author_theme": "作者/主题",
-  "settings.folder_changes_are_saved_with_the_profile_and_apply_after_restart_selecting_a_folder_does_not_move_files": "文件夹更改随配置文件保存，并在重新启动后生效。选择文件夹不会移动文件。",
+  "settings.folder_changes_are_saved_with_the_profile_and_apply_at_once_selecting_a_folder_does_not_move_files": "文件夹更改随配置文件保存，并立即生效。选择文件夹不会移动文件。",
   "settings.add_custom_theme": "添加自定义主题",
   "settings.download_theme": "下载主题",
   "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat": "可选的本地文件。聊天模型和量化选项位于“聊天”中。",

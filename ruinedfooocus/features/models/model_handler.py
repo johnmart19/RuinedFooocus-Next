@@ -215,7 +215,13 @@ class Models:
                 changed += 1
 
             txtcheck = cache_file.with_suffix(".txt")
-            if model_type == "loras" and model_data.get("trainedWords") and not txtcheck.exists():
+            # An empty file is what a failed write left; a LoRA with trained words
+            # always has some to save.
+            if (
+                model_type == "loras"
+                and model_data.get("trainedWords")
+                and (not txtcheck.exists() or txtcheck.stat().st_size == 0)
+            ):
                 print(
                     t(
                         "Get LoRA keywords for {name} ({base} - {type})",
@@ -227,8 +233,11 @@ class Models:
                     )
                 )
                 keywords = self.get_keywords(model_data)
-                with open(txtcheck, "w") as f:
-                    f.write(", ".join(keywords))
+                # Trigger words are often not Latin; the locale codec would fail and
+                # leave an empty file that is never written again.
+                from ruinedfooocus.core.config_io import save_bytes
+
+                save_bytes(txtcheck, ", ".join(keywords).encode("utf-8"))
                 changed += 1
 
             try:
@@ -431,26 +440,7 @@ class Models:
             "embeddings": {},
             "inbox": {},
         }
-        checkpoints = path_manager.model_paths["modelfile_path"]
-        checkpoints = checkpoints if isinstance(checkpoints, list) else [checkpoints]
-        loras = path_manager.model_paths["lorafile_path"]
-        loras = loras if isinstance(loras, list) else [loras]
-        embeddings = path_manager.model_paths["embedding_path"]
-        embeddings = embeddings if isinstance(embeddings, list) else [embeddings]
-        inbox = path_manager.model_paths["inbox_path"]
-        inbox = inbox if isinstance(inbox, list) else [inbox]
-        self.model_dirs = {
-            "checkpoints": checkpoints,
-            "loras": loras,
-            "embeddings": embeddings,
-            "inbox": inbox,
-        }
-        self.cache_paths = {
-            "checkpoints": Path(path_manager.model_paths["cache_path"] / "checkpoints"),
-            "loras": Path(path_manager.model_paths["cache_path"] / "loras"),
-            "embeddings": Path(path_manager.model_paths["cache_path"] / "embeddings"),
-            "inbox": Path(path_manager.model_paths["cache_path"] / "inbox"),
-        }
+        self.set_folders(path_manager)
 
         self.base_url = "https://civitai.com/api/v1/"
         self.headers = {"Content-Type": "application/json"}
@@ -458,6 +448,22 @@ class Models:
         self.EXTENSIONS = [*NATIVE_TORCH_SUFFIXES, *SAFETENSORS_SUFFIXES, ".gguf"]
 
         self.update_all_models()
+
+    def set_folders(self, path_manager):
+        """Scan the folders the profile names now; Settings calls this after a save."""
+
+        def roots(key):
+            value = path_manager.model_paths[key]
+            return value if isinstance(value, list) else [value]
+
+        cache = path_manager.model_paths["cache_path"]
+        self.model_dirs = {
+            "checkpoints": roots("modelfile_path"),
+            "loras": roots("lorafile_path"),
+            "embeddings": roots("embedding_path"),
+            "inbox": roots("inbox_path"),
+        }
+        self.cache_paths = {kind: Path(cache / kind) for kind in self.model_dirs}
 
     def get_file_from_hash(self, model_type, hash):
         return self.model_hash.get(model_type, {}).get(hash, None)

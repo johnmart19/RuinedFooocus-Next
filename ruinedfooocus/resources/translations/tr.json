@@ -1411,7 +1411,7 @@
   "settings.refresh_local_windows_ml_catalogue": "Yerel Windows ML kataloğunu yenile",
   "settings.cancel_background_runtime_action": "Arka plan çalışma zamanı eylemini iptal et",
   "settings.author_theme": "yazar/tema",
-  "settings.folder_changes_are_saved_with_the_profile_and_apply_after_restart_selecting_a_folder_does_not_move_files": "Klasör değişiklikleri profille kaydedilir ve yeniden başlatmadan sonra uygulanır. Klasör seçmek dosyaları taşımaz.",
+  "settings.folder_changes_are_saved_with_the_profile_and_apply_at_once_selecting_a_folder_does_not_move_files": "Klasör değişiklikleri profille kaydedilir ve hemen uygulanır. Klasör seçmek dosyaları taşımaz.",
   "settings.add_custom_theme": "Özel tema ekle",
   "settings.download_theme": "Temayı indir",
   "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat": "İsteğe bağlı yerel dosya. Sohbet modeli ve niceleme seçimi Sohbet bölümündedir.",

@@ -212,9 +212,13 @@ def _create_reduced_copy(
     metadata_destination = cached.with_suffix(".json")
     preview = Path(preview) if preview else None
     preview_destination = cached.with_suffix(preview.suffix) if preview else None
-    for target in (destination, metadata_destination, preview_destination):
-        if target and target.exists():
-            raise FileExistsError(f"Already exists: {target.name}")
+    if destination.exists():
+        raise FileExistsError(f"Already exists: {destination.name}")
+    # Without the model file these belong to a copy that was deleted; they would
+    # describe the new copy wrongly and must not block creating it.
+    for stale in (metadata_destination, preview_destination):
+        if stale and stale.exists():
+            stale.unlink()
     needed = report["bytes"] - report["saving_bytes"] + CHUNK_SIZE
     if shutil.disk_usage(path.parent).free < needed:
         raise ValueError(f"Not enough free disk space for the {label} copy.")

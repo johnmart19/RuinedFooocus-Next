@@ -43,10 +43,17 @@ def ensure_model_root(root, *, required=False):
     base = Path(os.path.abspath(configured if configured.is_absolute() else APP_ROOT / configured))
     for name in MODEL_DIRECTORIES:
         owned = base / "models" / name
-        # Keep the lexical path too: a link introduced after request capture
-        # must not turn an owned category into an apparently custom destination.
-        if root == owned or root == owned.resolve():
-            return ensure_app_directory("models", name)
+        if root == owned:
+            # Startup and recovery accept links the user placed. A captured
+            # request (required) was resolved at capture, so its root equals the
+            # lexical folder only if that was no link then: one now was swapped in.
+            return ensure_app_directory("models", name, existing_links=not required)
+        if root == owned.resolve():
+            # The same folder by its resolved name: through the user's link, or a
+            # long name for a short one. An existing folder is used as it is.
+            if root.is_dir():
+                return root
+            return ensure_app_directory("models", name, existing_links=not required)
     if required and not stat.S_ISDIR(root.stat().st_mode):
         raise NotADirectoryError(f"Model folder is unavailable: {root}")
     return root

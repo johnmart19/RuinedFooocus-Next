@@ -333,6 +333,11 @@ class PopularModelTests(unittest.TestCase):
                 self.assertEqual(Path(request.destination), path.resolve())
                 self.assertFalse(ui_popular.is_installed(entry, manager))
                 path.write_bytes(b"x")
+                # Another file under the same name is neither installed nor overwritten.
+                self.assertFalse(ui_popular.is_installed(entry, manager))
+                with self.assertRaisesRegex(ValueError, "different file named"):
+                    feed.download(entry, manager, service=Service())
+                path.write_bytes(b"x" * entry["bytes"])
                 # Present already: reported as installed and never fetched again.
                 self.assertTrue(ui_popular.is_installed(entry, manager))
                 self.assertEqual(feed.download(entry, manager, service=Service()), path)

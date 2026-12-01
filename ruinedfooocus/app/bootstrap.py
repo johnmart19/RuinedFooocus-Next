@@ -230,6 +230,11 @@ def prepare_environment(skip_install=False):
         core_revision = next(repo["hash"] for repo in git_repos if repo["name"] == "ComfyUI")
         clone_git_repos(offline=False)
         base_file = Path(repo_dir("ComfyUI")) / "requirements.txt"
+        if not base_file.is_file():
+            raise SystemExit(
+                f"ComfyUI could not be downloaded to {repo_dir('ComfyUI')}. "
+                "Check the internet connection or proxy, then start RuinedFooocus again."
+            )
         if preserve:
             require_core_torch_compatibility(installed_torch["versions"]["torch"])
         needs_packages = (
