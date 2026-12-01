@@ -111,5 +111,18 @@ class EarlyRefusalTests(unittest.TestCase):
         self.assertIn("gen_data.pop(SIZE_PLAN_KEY, None)", scaled[-700:])
 
 
+class CheckpointMessageTests(unittest.TestCase):
+    def test_an_unverified_pickle_checkpoint_says_how_to_verify_it(self):
+        components = source("ruinedfooocus/features/models/image_components.py")
+        refusal = components[
+            components.index("        if checkpoint.suffix.lower() in NATIVE_TORCH") :
+        ]
+        refusal = refusal[: refusal.index("names = list(tensors or {})")]
+        self.assertIn("NATIVE_TORCH_SUFFIXES", refusal)
+        self.assertIn("Checkpoint tools and Inspect", refusal)
+        # Other unreadable files keep the general message.
+        self.assertIn("Component inspection supports safetensors", refusal)
+
+
 if __name__ == "__main__":
     unittest.main()

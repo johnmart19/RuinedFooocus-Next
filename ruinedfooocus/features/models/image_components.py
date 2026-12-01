@@ -257,6 +257,14 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
             )
         raise ValueError("Image architecture is unknown; refresh local model metadata first")
     if tensors is None:
+        if checkpoint.suffix.lower() in NATIVE_TORCH_SUFFIXES:
+            # A pickle checkpoint has no readable header; its family comes from a
+            # verified hash, which Inspect records.
+            raise ValueError(
+                "Inspect this checkpoint first: select it, open the Models tab beside the "
+                "image, then Checkpoint tools and Inspect. A .ckpt or .pt file is identified "
+                "by its verified hash."
+            )
         raise ValueError("Component inspection supports safetensors and image GGUF checkpoints")
     names = list(tensors or {})
     embedded_clip = any(
