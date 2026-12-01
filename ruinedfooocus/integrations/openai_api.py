@@ -1573,6 +1573,27 @@ def create_apps(backend, key=None):
         except RuntimeError as error:
             raise HTTPException(429, str(error)) from error
 
+    # Preparation reads model files and settings. Async handlers run it in a worker
+    # thread so the event loop keeps serving other requests, one preparation at a
+    # time and in arrival order, as when it ran on the loop itself.
+    preparation = asyncio.Lock()
+
+    def _cancel_prepared(pending):
+        if not pending.cancelled() and pending.exception() is None:
+            cancelled = getattr(pending.result(), "cancelled", None)
+            if cancelled is not None:
+                cancelled.set()
+
+    async def prepare(operation, *args, **kwargs):
+        async with preparation:
+            pending = asyncio.ensure_future(asyncio.to_thread(submit, operation, *args, **kwargs))
+            try:
+                return await asyncio.shield(pending)
+            except asyncio.CancelledError:
+                # The caller left while its request was prepared: its job must not run.
+                pending.add_done_callback(_cancel_prepared)
+                raise
+
     async def events(job, request):
         deadline = time.monotonic() + 1800
         try:
@@ -1672,7 +1693,9 @@ def create_apps(backend, key=None):
 
     @api.post("/rf/image-tools")
     async def rf_image_tool(body: RFImageToolRequest, request: Request):
-        job = submit(backend.image_tool, body.model_dump(exclude_none=True), owner=editor_owner)
+        job = await prepare(
+            backend.image_tool, body.model_dump(exclude_none=True), owner=editor_owner
+        )
         if body.stream:
 
             async def stream_tool():
@@ -1708,10 +1731,10 @@ def create_apps(backend, key=None):
 
     @api.post("/chat/completions")
     async def chat_completions(body: ChatRequest, request: Request):
-        model, selected = select(body.model, "chat")
+        model, selected = await asyncio.to_thread(select, body.model, "chat")
         payload = body.model_dump(exclude_none=True)
         payload["model"] = model
-        job = submit(backend.chat, payload, selected)
+        job = await prepare(backend.chat, payload, selected)
         cache_control = "private, no-store" if body.rf_attachments is not None else "no-cache"
         if body.stream:
 
@@ -1783,7 +1806,7 @@ def create_apps(backend, key=None):
             selected = {}  # The typed utility model is selected independently.
             resolved_model = body.model
         else:
-            resolved_model, selected = select(body.model, kind)
+            resolved_model, selected = await asyncio.to_thread(select, body.model, kind)
         operation = backend.upscale if kind == "upscaler" else backend.images
         payload = body.model_dump(exclude_none=True)
         payload["model"] = resolved_model
@@ -1835,7 +1858,7 @@ def create_apps(backend, key=None):
             payload["cascade_vision_images"] = [
                 inline_image(value) for value in payload["cascade_vision_images"]
             ]
-        job = submit(
+        job = await prepare(
             operation,
             payload,
             selected,
@@ -2154,7 +2177,7 @@ def create_apps(backend, key=None):
     @api.post("/images/histogram", response_model=HistogramResponse)
     async def image_histogram(body: HistogramRequest, request: Request):
         payload = {"input_image": inline_image(body.input_image)}
-        job = submit(backend.histogram, payload)
+        job = await prepare(backend.histogram, payload)
         async for kind, value in events(job, request):
             if kind == "result":
                 return value
@@ -2164,10 +2187,10 @@ def create_apps(backend, key=None):
     @tools.post("/image_review", operation_id="image_review")
     async def image_review(body: ReviewRequest, request: Request):
         """Inspect an inline image with a vision model and return feedback, without generating a revision."""
-        _, selected = select(body.model, "vision")
+        _, selected = await asyncio.to_thread(select, body.model, "vision")
         payload = body.model_dump()
         payload["input_image"] = inline_image(payload["input_image"])
-        job = submit(backend.review, payload, selected)
+        job = await prepare(backend.review, payload, selected)
         async for kind, value in events(job, request):
             if kind == "result":
                 return {"feedback": value}
