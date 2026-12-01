@@ -270,15 +270,43 @@ def attach_image_feedback(chat, history):
             + "\nUse this context for references to the image or feedback. "
             "You have the review text, not direct visual access.\n\nCurrent user request:\n"
         )
-        for turn in reversed(chat):
-            if turn.get("role") == "user":
-                content = turn["content"]
-                turn["content"] = (
-                    context + content
-                    if isinstance(content, str)
-                    else [{"type": "text", "text": context}, *content]
-                )
-                return
+        _before_request(chat, context)
+        return
+
+
+def _before_request(chat, context):
+    """Put task data in front of the newest user message."""
+    for turn in reversed(chat):
+        if turn.get("role") == "user":
+            content = turn["content"]
+            turn["content"] = (
+                context + content
+                if isinstance(content, str)
+                else [{"type": "text", "text": context}, *content]
+            )
+            return
+
+
+def request_text(chat):
+    """The newest user message as plain text."""
+    for turn in reversed(chat):
+        if turn.get("role") == "user":
+            content = turn["content"]
+            if isinstance(content, str):
+                return content
+            return " ".join(part.get("text", "") for part in content if part.get("type") == "text")
+    return ""
+
+
+def attach_reviewer_observation(chat, observation):
+    """Give a model without vision the reviewer's account of this turn's image."""
+    _before_request(
+        chat,
+        "Reviewer observations of the image selected for this turn:\n"
+        + observation[:12000]
+        + "\nUse them for references to the image. "
+        "You have the review text, not direct visual access.\n\nCurrent user request:\n",
+    )
 
 
 def transient_vision_messages(messages):

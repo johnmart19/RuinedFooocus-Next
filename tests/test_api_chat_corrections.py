@@ -91,5 +91,45 @@ class ChatTests(unittest.TestCase):
         self.assertIn('log_path.parent.glob("server-*.log")', server)
 
 
+class VisionReviewerTests(unittest.TestCase):
+    def test_observations_go_in_front_of_the_users_request(self):
+        from ruinedfooocus.features.chat.llama_vision import (
+            attach_reviewer_observation,
+            request_text,
+        )
+
+        chat = [
+            {"role": "system", "content": "s"},
+            {"role": "user", "content": "old"},
+            {"role": "assistant", "content": "a"},
+            {"role": "user", "content": "what is she holding?"},
+        ]
+        self.assertEqual(request_text(chat), "what is she holding?")
+        attach_reviewer_observation(chat, "A girl holds a red umbrella.")
+        self.assertEqual(chat[1]["content"], "old")
+        newest = chat[3]["content"]
+        self.assertIn("A girl holds a red umbrella.", newest)
+        self.assertTrue(newest.endswith("Current user request:\nwhat is she holding?"))
+        parts = [{"role": "user", "content": [{"type": "text", "text": "look"}]}]
+        self.assertEqual(request_text(parts), "look")
+        attach_reviewer_observation(parts, "seen")
+        self.assertEqual(parts[0]["content"][1], {"type": "text", "text": "look"})
+
+    def test_a_model_without_vision_asks_the_chosen_vision_model(self):
+        chat = source("ruinedfooocus/features/chat/llama_pipeline.py")
+        turn = chat[chat.index("        if reference is not None and self.vision_projector:\n") :]
+        turn = turn[: turn.index('print("Thinking...")')]
+        self.assertIn('vision_enabled and gen_data.get("_review_preparation")', turn)
+        self.assertIn("observation = self.inspect_image(", turn)
+        self.assertIn('system_prompt if gen_data.get("vision_include_system") else ""', turn)
+        self.assertIn('gen_data["vision_model"],', turn)
+        self.assertIn("attach_reviewer_observation(chat, observation)", turn)
+
+    def test_document_extraction_allows_for_a_busy_machine(self):
+        extraction = source("ruinedfooocus/features/chat/document_extraction.py")
+        self.assertIn("timeout=20,", extraction)
+        self.assertIn("memory_limit=_MEMORY_LIMIT", extraction)
+
+
 if __name__ == "__main__":
     unittest.main()

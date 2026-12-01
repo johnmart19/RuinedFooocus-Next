@@ -68,7 +68,9 @@ def extract_document(raw, suffix, check_cancelled=None):
                     contract["pdf"]["version"],
                 ],
                 input_data=raw,
-                timeout=5,
+                # Start-up of the child counts too, and it is slow while a generation
+                # keeps the machine busy. Page, size and memory limits bound the work.
+                timeout=20,
                 deadline=deadline,
                 max_output=2 * MAX_DOCUMENT_BYTES + 8192,
                 check_cancelled=check_cancelled,

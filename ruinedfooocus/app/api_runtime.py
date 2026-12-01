@@ -2881,7 +2881,8 @@ def image_tool(payload, *, owner):
     pipeline = service_pipeline("chat")
     if pipeline is None or not pipeline.image_tool_capability().get("available"):
         raise ValueError(
-            "Initialize a compatible local Chat model and template before using RF image tools."
+            "Initialize a compatible local Chat model and template before using RF image tools. "
+            "A stopped or failed image run unloads the model; a chat message loads it again."
         )
     data = dict(
         image_settings=copy.deepcopy(image_defaults),

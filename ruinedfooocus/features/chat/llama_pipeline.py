@@ -16,6 +16,9 @@ from ruinedfooocus.features.chat.llama_vision import (
     selected_image_reference,
     attach_image,
     attach_image_feedback,
+    attach_reviewer_observation,
+    request_text,
+    review_messages,
     transient_vision_messages,
     image_tool_history,
     requested_vision,
@@ -1093,6 +1096,22 @@ class pipeline:
 
         if reference is not None and self.vision_projector:
             attach_image(chat, reference, detail=gen_data.get("image_detail", "standard"))
+        elif reference is not None and vision_enabled and gen_data.get("_review_preparation"):
+            # This model cannot see. The Vision model chosen in Chat looks at the image
+            # and its observations go to this turn; the Chat model is then restored.
+            observation = self.inspect_image(
+                review_messages(
+                    reference,
+                    request_text(chat),
+                    reference_prompt,
+                    system_prompt if gen_data.get("vision_include_system") else "",
+                    detail=gen_data.get("image_detail", "standard"),
+                ),
+                gen_data["vision_model"],
+                original_model,
+                gen_data,
+            )
+            attach_reviewer_observation(chat, observation)
 
         print("Thinking...")
         with TimeIt("LLM thinking"):

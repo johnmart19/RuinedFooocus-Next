@@ -1,0 +1,24 @@
+{
+  "id": "chat-vision-reviewer",
+  "subject": "Let a Chat model without vision use the chosen Vision model for the turn's image",
+  "requires": [
+    "generation-batch-corrections",
+    "api-runtime",
+    "chat-document-extraction",
+    "api-chat-corrections",
+    "chat-llama-pipeline",
+    "image-to-prompt-transparency",
+    "chat-vision-input",
+    "lint-pyflakes-bugbear"
+  ],
+  "tests": [
+    "test_api_chat_corrections.py",
+    "test_chat_reasoning.py",
+    "test_image_request_isolation.py",
+    "test_chat_api_attachments.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}
