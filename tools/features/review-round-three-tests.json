@@ -1,0 +1,15 @@
+{
+  "id": "review-round-three-tests",
+  "subject": "Test the fixes from the area reviews",
+  "requires": [
+    "review-api-generation",
+    "review-chat-prompts",
+    "review-models-folders",
+    "model-listing-speed"
+  ],
+  "tests": ["test_review_round_three.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}
