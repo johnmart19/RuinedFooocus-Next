@@ -118,8 +118,13 @@ class ToolContractTests(unittest.TestCase):
         self.assertEqual(lock["packages"][""]["devDependencies"]["prettier"], expected)
         self.assertEqual(lock["packages"]["node_modules/prettier"]["version"], expected)
         config = (ROOT / "pyproject.toml").read_text()
-        requirement = (ROOT / "tools/format/requirements.txt").read_text().strip()
-        self.assertIn(f'required-version = "{requirement.removeprefix("ruff")}"', config)
+        requirements = (ROOT / "tools/format/requirements.txt").read_text().split()
+        ruff = next(line for line in requirements if line.startswith("ruff=="))
+        self.assertIn(f'required-version = "{ruff.removeprefix("ruff")}"', config)
+        # Every developer tool is pinned exactly, Python and Node alike.
+        self.assertTrue(all("==" in line for line in requirements), requirements)
+        pyright = package["devDependencies"]["pyright"]
+        self.assertEqual(lock["packages"]["node_modules/pyright"]["version"], pyright)
 
 
 if __name__ == "__main__":

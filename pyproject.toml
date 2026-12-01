@@ -17,3 +17,34 @@ extend-immutable-calls = ["gradio.Progress", "fastapi.Depends"]
 [tool.ruff.format]
 line-ending = "lf"
 docstring-code-format = false
+
+[tool.coverage.run]
+source = ["ruinedfooocus"]
+omit = ["ruinedfooocus/backends/vendor/*"]
+data_file = "tmp/coverage/.coverage"
+parallel = true
+concurrency = ["thread"]
+branch = false
+
+[tool.coverage.report]
+show_missing = false
+
+[tool.coverage.html]
+directory = "tmp/coverage/html"
+
+[tool.pyright]
+include = ["ruinedfooocus", "tools", "launch.py"]
+exclude = [
+  "ruinedfooocus/backends/vendor",
+  "**/__pycache__",
+  "tools/format",
+  "tools/native/**/build",
+]
+extraPaths = ["repositories/ComfyUI"]
+venvPath = "."
+venv = "venv"
+pythonVersion = "3.12"
+pythonPlatform = "Windows"
+typeCheckingMode = "basic"
+reportMissingImports = "warning"
+reportMissingModuleSource = "none"
