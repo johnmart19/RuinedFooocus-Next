@@ -98,6 +98,63 @@ class PromptBatchStateTests(unittest.TestCase):
         self.results.assert_called_once_with(1, "results", ["first.png"])
 
 
+class ImageStageFailureTests(unittest.TestCase):
+    """The stage wrapper runs the pipeline on a copy of the request."""
+
+    def run_stage(self, data):
+        from contextlib import contextmanager, nullcontext
+        from functools import wraps
+
+        job = SimpleNamespace(state={}, cancelled=threading.Event())
+
+        @contextmanager
+        def service(*args, **kwargs):
+            yield
+
+        self.scope = dict(
+            wraps=wraps,
+            current_job=lambda: job,
+            control_tools=SimpleNamespace(get_settings=lambda data: {"type": "rembg"}),
+            service_scope=service,
+            shared=SimpleNamespace(state={}),
+            registry=SimpleNamespace(condition=nullcontext()),
+            model_management=SimpleNamespace(
+                interrupt_current_processing=lambda *args: None,
+                InterruptProcessingException=RuntimeError,
+            ),
+            cleanup_interrupt=Mock(),
+            validate_editor_data=Mock(),
+            stage_editor_result=Mock(),
+            discard_editor_result=Mock(),
+        )
+        decorate = function_from(WORKER, "image_stage", self.scope)
+
+        def failing(gen_data):
+            # What the sampling loop records after reporting the error.
+            gen_data["_generation_failed"] = True
+            return []
+
+        from unittest.mock import patch
+
+        with patch(
+            "ruinedfooocus.features.prompting.local_model.prompt_preparation_scope",
+            return_value=nullcontext(),
+        ):
+            decorate(failing)(data)
+        return job
+
+    def test_the_callers_request_learns_that_the_generation_failed(self):
+        data = {"prompt": "x"}
+        self.run_stage(data)
+        # Generate forever reads this flag from its own request.
+        self.assertTrue(data["_generation_failed"])
+
+    def test_a_failed_editor_request_is_closed_without_a_second_error(self):
+        job = self.run_stage({"prompt": "x", "_editor_operation": "ticket"})
+        self.scope["stage_editor_result"].assert_not_called()
+        self.scope["discard_editor_result"].assert_called_once_with(job, status="failed")
+
+
 class SubmissionFailureTests(unittest.TestCase):
     def test_a_submission_that_fails_after_registration_returns_its_queue_slot(self):
         from ruinedfooocus.features.generation import image_preparation as assets

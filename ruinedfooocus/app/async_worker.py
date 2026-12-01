@@ -344,6 +344,7 @@ def image_stage(function):
         item = gen_data.get("_job") or current_job()
         if item is None:
             raise RuntimeError("Image execution requires an owned worker job")
+        request = gen_data
         gen_data = dict(gen_data, _job=item)
         from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
 
@@ -388,8 +389,16 @@ def image_stage(function):
                 item.state["native_active"] = group != "rembg"
             try:
                 result = function(gen_data)
+                if gen_data.get("_generation_failed"):
+                    # The caller's copy ends Generate forever after a failure.
+                    request["_generation_failed"] = True
                 if gen_data.get("_editor_operation") is not None:
-                    stage_editor_result(gen_data, result)
+                    if gen_data.get("_generation_failed") and not result:
+                        # The failure is already reported; close the request
+                        # instead of adding a second, misleading error.
+                        discard_editor_result(item, status="failed")
+                    else:
+                        stage_editor_result(gen_data, result)
                 return result
             finally:
                 with registry.condition:
@@ -503,6 +512,8 @@ def is_sha256_hash(input_string):
 
 @image_stage
 def _process(gen_data):
+    # Preparation replaces gen_data with new dicts; the outcome goes to the caller's.
+    request = gen_data
     from ruinedfooocus.features.image_processing import still_image_utilities as depth_utilities
 
     check_interrupt(gen_data)
@@ -907,7 +918,7 @@ def _process(gen_data):
                     raise
                 else:
                     # Generate forever must not repeat a request that cannot succeed.
-                    gen_data["_generation_failed"] = True
+                    gen_data["_generation_failed"] = request["_generation_failed"] = True
                     add_result(gen_data["task_id"], "error", describe_error(iex))
 
         if not stop_batch:

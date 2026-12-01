@@ -27,7 +27,12 @@ class BatchTests(unittest.TestCase):
         worker = source("ruinedfooocus/app/async_worker.py")
         failure = worker[worker.index("except Exception as iex:") :]
         failure = failure[: failure.index("if not stop_batch:")]
-        self.assertIn('gen_data["_generation_failed"] = True', failure)
+        # Preparation replaces gen_data, so the flag also goes on the incoming request.
+        self.assertIn(
+            'gen_data["_generation_failed"] = request["_generation_failed"] = True', failure
+        )
+        start = worker[worker.index("def _process(gen_data):") :]
+        self.assertIn("    request = gen_data\n", start[:300])
         forever = worker[worker.index("            while True:\n                reset_preview()") :]
         forever = forever[: forever.index("# Prepend preview-grid")]
         self.assertIn(

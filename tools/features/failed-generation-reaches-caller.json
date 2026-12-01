@@ -1,0 +1,20 @@
+{
+  "id": "failed-generation-reaches-caller",
+  "subject": "Let a failed generation end Generate forever and close its Editor request",
+  "requires": [
+    "generation-batch-corrections",
+    "transparent-background-output",
+    "generation-worker",
+    "pickle-checkpoint-inspect-message",
+    "generation-early-refusals",
+    "forever-failure-loop-tests"
+  ],
+  "tests": [
+    "test_worker_multitasking.py",
+    "test_generation_corrections.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}
