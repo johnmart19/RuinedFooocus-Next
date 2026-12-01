@@ -9,10 +9,7 @@
     "generation-early-refusals",
     "forever-failure-loop-tests"
   ],
-  "tests": [
-    "test_worker_multitasking.py",
-    "test_generation_corrections.py"
-  ],
+  "tests": ["test_worker_multitasking.py", "test_generation_corrections.py"],
   "native_comfy": true,
   "native_gguf": true,
   "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",

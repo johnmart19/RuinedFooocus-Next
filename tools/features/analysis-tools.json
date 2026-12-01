@@ -9,9 +9,7 @@
     "feature-replay-cache",
     "tool-index"
   ],
-  "tests": [
-    "test_tool_contracts.py"
-  ],
+  "tests": ["test_tool_contracts.py"],
   "native_comfy": true,
   "native_gguf": true,
   "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",

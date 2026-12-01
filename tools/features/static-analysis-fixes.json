@@ -15,9 +15,7 @@
     "launch-utilities",
     "hardware-page"
   ],
-  "tests": [
-    "test_static_analysis_fixes.py"
-  ],
+  "tests": ["test_static_analysis_fixes.py"],
   "native_comfy": true,
   "native_gguf": true,
   "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",

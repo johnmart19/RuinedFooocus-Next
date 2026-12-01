@@ -8,9 +8,7 @@
     "chat-model-panel-after-download",
     "api-chat-corrections"
   ],
-  "tests": [
-    "test_api_chat_corrections.py"
-  ],
+  "tests": ["test_api_chat_corrections.py"],
   "native_comfy": true,
   "native_gguf": true,
   "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
