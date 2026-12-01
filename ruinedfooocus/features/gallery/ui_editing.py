@@ -40,6 +40,10 @@ class LibraryEditor:
         from ruinedfooocus.features.image_editing.qwen_image21_local_edit import PAINT_COLOR
         from ruinedfooocus.features.models.selection import checkpoint_choices
 
+        def model_metadata(name):
+            # Cached labels and families, as Create and the Editor show them.
+            return shared.models.get_models_by_path("checkpoints", name, fetch=False)
+
         def current_value(name, default):
             try:
                 return shared.get_ctrl(name).value
@@ -51,7 +55,7 @@ class LibraryEditor:
         self.setup = gr.State({})
         self.setup_choice = gr.Textbox("", visible=False)
         self.terminal = gr.State(None)
-        self.panel = gr.Accordion(t("Gallery draft"), open=False)
+        self.panel = gr.Accordion(t("Gallery draft"), open=False, elem_id="gallery-draft")
         with self.panel:
             self.notice = gr.Markdown(t("Select an image to start a Gallery draft."))
             self.preview = gr.Image(
@@ -74,7 +78,9 @@ class LibraryEditor:
             current = current_value("base_model_name", "")
             self.model = gr.Dropdown(
                 label=t("Image model"),
-                choices=checkpoint_choices(shared.models.get_names("checkpoints"), current),
+                choices=checkpoint_choices(
+                    shared.models.get_names("checkpoints"), current, model_metadata
+                ),
                 value=current or None,
             )
             self.operation = gr.Dropdown(
@@ -481,7 +487,11 @@ class LibraryEditor:
                             negative if isinstance(negative, str) else "",
                             gr.update(
                                 choices=checkpoint_choices(
-                                    shared.models.get_names("checkpoints"), model
+                                    shared.models.get_names("checkpoints"),
+                                    model,
+                                    lambda name: shared.models.get_models_by_path(
+                                        "checkpoints", name, fetch=False
+                                    ),
                                 ),
                                 value=model,
                             ),
@@ -525,8 +535,13 @@ class LibraryEditor:
             self.width,
             self.height,
         ]
+        # The Gallery Edit/Inpaint/Upscale buttons set the action while the
+        # image loads; that must not discard the image's prompt and model.
         guard, begin = capture_draft(
-            self.prompt, selection_inputs, f"library-metadata-{draft_result._id}"
+            self.prompt,
+            selection_inputs,
+            f"library-metadata-{draft_result._id}",
+            independent=(self.operation,),
         )
         event = selected.change(
             load_selection,
@@ -551,6 +566,21 @@ class LibraryEditor:
                 self.height,
                 self.setup_choice,
             ],
+        )
+
+        def sync_brush(action, source):
+            # The load chose the brush visibility from the action it started
+            # with; a Gallery Inpaint click may have changed it meanwhile.
+            return gr.update(visible=source is not None and action == "inpaint")
+
+        event.then(
+            sync_brush,
+            inputs=[self.operation, self.source],
+            outputs=self.mask,
+            queue=False,
+            show_progress="hidden",
+            show_progress_on=[],
+            api_visibility="private",
         )
 
         def select_prompt(saved, version):

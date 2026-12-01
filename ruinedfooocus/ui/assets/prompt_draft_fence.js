@@ -47,8 +47,27 @@ const fence = {
     }
     return state;
   },
+  // A prompt inside a closed Accordion or hidden Tab is not mounted, so nobody
+  // can type in it. Its result must still be published; it is fenced only by
+  // a per-prompt serial and by the stored value the request was built from.
+  absent(id) {
+    const store = (globalThis.rfAbsentPromptDrafts ||= {});
+    return (store[id] ||= { serial: 0 });
+  },
   capture(id, operation, values, config = {}) {
     const state = this.draft(id);
+    // Any newer request, mounted or not, supersedes an unmounted one.
+    const absent = ++this.absent(id).serial;
+    if (!state)
+      return [
+        ...values.slice(0, -1),
+        {
+          operation,
+          absent: true,
+          serial: absent,
+          text: values[config.prompt || 0],
+        },
+      ];
     if (state && config.revoke) state.revocation = (state.revocation || 0) + 1;
     const guard = state
       ? {
@@ -78,8 +97,9 @@ const fence = {
   publish(id, result, count, config = {}) {
     const skip = () => ({ __type__: "update" });
     const unchanged = Array.from({ length: count + 1 }, skip);
-    const state = this.draft(id),
-      guard = result?.guard;
+    const guard = result?.guard;
+    if (guard?.absent) return this.publishAbsent(id, result, guard, unchanged);
+    const state = this.draft(id);
     if (!state || !guard || guard.serial !== state.serial) return unchanged;
     if (guard.revoked || (guard.revocation || 0) !== (state.revocation || 0)) return unchanged;
     // The app's own message for this request: keep the prompt and show why.
@@ -115,5 +135,21 @@ const fence = {
       }
     }
     return [...updates, { __type__: "update", value: "", visible: false }];
+  },
+  publishAbsent(id, result, guard, unchanged) {
+    if (guard.serial !== this.absent(id).serial) return unchanged;
+    if (result.error)
+      return [
+        ...unchanged.slice(0, -1),
+        { __type__: "update", value: result.error, visible: true },
+      ];
+    // The prompt was opened meanwhile and no longer holds the value this
+    // request was built from: keep what is shown and say why.
+    const node = document.getElementById(id)?.querySelector("textarea");
+    if (node && node.value !== guard.text)
+      return result.stale
+        ? [...result.stale, { __type__: "update", value: result.message, visible: true }]
+        : [...unchanged.slice(0, -1), { __type__: "update", value: result.message, visible: true }];
+    return [...result.updates, { __type__: "update", value: "", visible: false }];
   },
 };

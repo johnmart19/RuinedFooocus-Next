@@ -9,14 +9,20 @@ from ruinedfooocus.core.translation_manager import localize, resolve_locale
 from ruinedfooocus.ui.user_errors import USER_ERRORS
 
 
-def capture_draft(prompt, inputs, operation, *, context_inputs=()):
-    """Capture the shared browser action serial before a slow builder starts."""
+def capture_draft(prompt, inputs, operation, *, context_inputs=(), independent=()):
+    """Capture the shared browser action serial before a slow builder starts.
+
+    ``independent`` inputs are read by the builder but do not make its result
+    stale when they change while it runs.
+    """
     if not prompt.elem_id:
         prompt.elem_id = f"rf-prompt-draft-{prompt._id}"
     guard = gr.JSON({}, visible=False)
     contexts = []
     for component in [*inputs, *context_inputs]:
         if component is prompt or isinstance(component, (gr.State, gr.JSON)):
+            continue
+        if any(component is item for item in independent):
             continue
         if not component.elem_id:
             component.elem_id = f"rf-prompt-context-{component._id}"

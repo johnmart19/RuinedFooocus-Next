@@ -1552,6 +1552,17 @@ def create_image_gallery():
                     outputs=[local_editor.operation, local_editor.panel],
                     show_progress="hidden",
                     api_visibility="private",
+                ).success(
+                    None,
+                    # The draft opens below the browser and metadata; bring it
+                    # into view so the button does not seem to do nothing.
+                    js="""() => {
+                      const draft = document.getElementById("gallery-draft");
+                      // After the draft and its brush canvas have laid out.
+                      if (draft) setTimeout(() =>
+                        draft.scrollIntoView({ block: "start", behavior: "instant" }), 150);
+                    }""",
+                    api_visibility="private",
                 )
                 continue
 

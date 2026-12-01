@@ -242,6 +242,58 @@ assert.equal(output[2].value,undefined); assert.equal(output[2].visible,undefine
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_result_for_an_unmounted_prompt_is_published_in_request_order(self):
+        # A prompt inside a closed Accordion is not in the DOM. Its loaded
+        # values used to be dropped, leaving an empty Gallery draft.
+        source = asset_path("prompt_draft_fence.js").read_text(encoding="utf-8")
+        harness = r"""
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const source = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+let input = null;
+const scope = {document:{getElementById(id){return id==='prompt'&&input?{querySelector:()=>input}:null}}};
+vm.runInNewContext(source+';globalThis.fence=fence;',scope);
+const fence = scope.fence;
+const config = {prompt:0,history_input:null,history_output:null,contexts:['model']};
+const begin = () => fence.capture('prompt','load',['',{}],config).at(-1);
+const same = (a,b) => assert.equal(JSON.stringify(a),JSON.stringify(b));
+const loaded = (guard) => ({guard,updates:['saved prompt','saved model'],stale:null,message:'changed'});
+let guard = begin();
+assert.equal(guard.absent,true);
+let output = fence.publish('prompt',loaded(guard),2,config);
+same(output.slice(0,2),['saved prompt','saved model']);
+assert.equal(output[2].visible,false);
+// Only the latest request paints.
+const first = begin(), second = begin();
+output = fence.publish('prompt',loaded(first),2,config);
+assert.equal(output[0].value,undefined);
+same(fence.publish('prompt',loaded(second),2,config).slice(0,2),['saved prompt','saved model']);
+// Opened and typed into before the result arrived: keep the typed text.
+guard = begin();
+input = {value:'typed',listeners:{},addEventListener(name,fn){this.listeners[name]=fn;}};
+output = fence.publish('prompt',loaded(guard),2,config);
+assert.equal(output[0].value,undefined); assert.equal(output[2].value,'changed');
+assert.equal(input.value,'typed');
+// A later request made while the prompt is mounted supersedes it.
+input = null; const unmounted = begin();
+input = {value:'',listeners:{},addEventListener(){}}; begin();
+assert.equal(fence.publish('prompt',loaded(unmounted),2,config)[0].value,undefined);
+// Opened but untouched: the result still applies.
+input.value = '';
+guard = begin();
+assert.equal(guard.absent,undefined);
+input = null; guard = begin(); input = {value:'',listeners:{},addEventListener(){}};
+same(fence.publish('prompt',loaded(guard),2,config).slice(0,2),['saved prompt','saved model']);
+"""
+        result = subprocess.run(
+            ["node", "-e", harness],
+            input=json.dumps(source),
+            text=True,
+            capture_output=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_live_draft_revision_context_and_request_order_fence_actual_paint(self):
         source = asset_path("prompt_draft_fence.js").read_text(encoding="utf-8")
         harness = r"""

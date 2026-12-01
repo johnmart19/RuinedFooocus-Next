@@ -62,7 +62,10 @@ class LibraryEditingUiTests(unittest.TestCase):
             shared = SimpleNamespace(
                 get_ctrl=controls.__getitem__,
                 state={"ctrls_name": list(controls), "ctrls_obj": list(controls.values())},
-                models=SimpleNamespace(get_names=lambda _: ["model"]),
+                models=SimpleNamespace(
+                    get_names=lambda _: ["model"],
+                    get_models_by_path=lambda *args, **kwargs: {},
+                ),
                 settings=SimpleNamespace(default_settings={}),
             )
             self.shared = shared
@@ -297,6 +300,27 @@ else {
         envelope = result["data"][-1].model_dump()
         self.assertEqual(envelope["updates"][:2], ["saved", "saved negative"])
         browser(dict(payload, result=envelope))
+
+    def test_action_change_during_load_keeps_metadata_and_resyncs_brush(self):
+        load = self.functions["load_selection"]
+        dependency = next(
+            item for item in self.app.config["dependencies"] if item["id"] == load._id
+        )
+        # A Gallery Inpaint click sets the action while the image loads; the
+        # browser fence must not treat that as a stale prompt context.
+        operation_id = self.editor.operation.elem_id
+        if operation_id:
+            self.assertNotIn(json.dumps(operation_id), dependency["js"])
+        self.assertIn(json.dumps(self.editor.model.elem_id), dependency["js"])
+        sync = self.functions["sync_brush"]
+        sync_dependency = next(
+            item for item in self.app.config["dependencies"] if item["id"] == sync._id
+        )
+        self.assertEqual(sync_dependency["trigger_after"], load._id)
+        self.assertEqual(sync.outputs, [self.editor.mask])
+        self.assertEqual(sync.fn("inpaint", self.record)["visible"], True)
+        self.assertEqual(sync.fn("edit", self.record)["visible"], False)
+        self.assertEqual(sync.fn("inpaint", None)["visible"], False)
 
     def test_real_session_state_stop_is_bound_to_its_own_job(self):
         from ruinedfooocus.app.resource_lifecycle import JobRegistry

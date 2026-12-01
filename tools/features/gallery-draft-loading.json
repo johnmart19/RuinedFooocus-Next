@@ -1,0 +1,26 @@
+{
+  "id": "gallery-draft-loading",
+  "subject": "Fill the Gallery draft from its image even while it is closed",
+  "requires": [
+    "lint-pyflakes-bugbear",
+    "library-ui",
+    "prompt-tool-corrections",
+    "library-editing-ui",
+    "prompt-draft-fence",
+    "prompt-draft-fence-script",
+    "app-composition",
+    "prompt-preview"
+  ],
+  "tests": [
+    "test_library_editing_ui.py",
+    "test_prompt_draft_fence.py",
+    "test_prompt_caption.py",
+    "test_gallery_setup_outputs.py",
+    "test_editor_gallery_measurements.py",
+    "test_editor_button_guards.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}
