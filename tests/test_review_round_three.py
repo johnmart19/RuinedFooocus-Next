@@ -145,6 +145,10 @@ class GenerationTests(unittest.TestCase):
         worker = source("ruinedfooocus/app/async_worker.py")
         self.assertIn('gen_data.pop("_hires_base_size", None)', worker)
         self.assertIn('prompt["generation_width"], prompt["generation_height"] = gen_data[', worker)
+        block = worker[
+            worker.index('if gen_data.get("_hires_base_size") and "size_plan" not in prompt:') :
+        ]
+        self.assertIn('prompt["width"], prompt["height"] = _pixel_size(x)', block[:500])
         from ruinedfooocus.features.generation.size_plan import replay_size
 
         saved = {"width": 2880, "height": 1616, "generation_width": 1920, "generation_height": 1080}

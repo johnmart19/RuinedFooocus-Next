@@ -1,0 +1,15 @@
+{
+  "id": "hires-metadata-size",
+  "subject": "Save the real output size for Hires fix images",
+  "requires": [
+    "hires-progress",
+    "review-api-generation",
+    "second-pass-fixes",
+    "review-round-three-tests"
+  ],
+  "tests": ["test_review_round_three.py", "test_image_upscale_metadata.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

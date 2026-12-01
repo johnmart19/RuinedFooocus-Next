@@ -1228,6 +1228,8 @@ def _process(gen_data):
                 prompt["generation_width"], prompt["generation_height"] = gen_data[
                     "_hires_base_size"
                 ]
+                # And the saved size is the file's own, not the first pass.
+                prompt["width"], prompt["height"] = _pixel_size(x)
             if gen_data.get("image_source"):
                 prompt["image_source"] = dict(gen_data["image_source"])
             if gen_data.get("control_guide"):
