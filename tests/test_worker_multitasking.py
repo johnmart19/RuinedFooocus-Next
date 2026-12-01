@@ -72,6 +72,31 @@ class PromptBatchStateTests(unittest.TestCase):
         self.assertEqual(self.scope["_process"].call_count, 2)
         self.results.assert_called_once_with(1, "results", ["first.png"])
 
+    def test_generate_forever_ends_after_a_generation_that_failed(self):
+        def fail(data):
+            # What the batch loop records when the pipeline raises.
+            data["_generation_failed"] = True
+            return []
+
+        self.scope["_process"] = Mock(side_effect=fail)
+        self.run_job(dict(prompt="forever", image_total=1, generate_forever=True))
+        self.assertEqual(self.scope["_process"].call_count, 1)
+        self.results.assert_called_once_with(1, "results", [])
+
+    def test_a_failed_prompt_of_a_forever_batch_ends_the_whole_run(self):
+        def fail_second(data):
+            if data["prompt"] == "second":
+                data["_generation_failed"] = True
+                return []
+            return [data["prompt"] + ".png"]
+
+        self.scope["_process"] = Mock(side_effect=fail_second)
+        self.run_job(
+            dict(prompt=["first", "second", "third"], image_total=3, generate_forever=True)
+        )
+        self.assertEqual(self.scope["_process"].call_count, 2)
+        self.results.assert_called_once_with(1, "results", ["first.png"])
+
 
 class SubmissionFailureTests(unittest.TestCase):
     def test_a_submission_that_fails_after_registration_returns_its_queue_slot(self):

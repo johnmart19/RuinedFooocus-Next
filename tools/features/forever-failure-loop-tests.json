@@ -1,0 +1,10 @@
+{
+  "id": "forever-failure-loop-tests",
+  "subject": "Run the forever loop itself with a generation that fails",
+  "requires": ["generation-worker", "generation-batch-corrections"],
+  "tests": ["test_worker_multitasking.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}
