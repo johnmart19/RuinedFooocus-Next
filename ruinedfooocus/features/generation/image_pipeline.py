@@ -2472,6 +2472,8 @@ class pipeline:
                         gen_data["task_id"], "preview", (-1, "Latent hires fix pass ...", None)
                     )
                 hires_pbar = comfy.utils.ProgressBar(int(guidance["hires_steps"]))
+                # The worker's progress bar gives this pass the second half of the image.
+                gen_data["_progress_hires"] = True
 
                 def hires_callback_function(step, x0, x, total_steps):
                     y = None
@@ -2508,6 +2510,7 @@ class pipeline:
                         owner=self,
                         gen_data=gen_data,
                     )
+                gen_data.pop("_progress_hires", None)
                 after_latent_shape = tuple(sampled_latent["samples"].shape)
                 pass_one = (
                     (reference_frame["width"], reference_frame["height"])

@@ -66,6 +66,21 @@ _active_job = None
 _startup_preloaded = False
 
 
+def _image_progress(gen_data, index, step, steps, total_steps, image_number):
+    """Share of this batch done, moving forward through a Hires fix pass too.
+
+    With Hires fix each image has two passes with their own step counts; the
+    first fills the first half of the image's share and the Hires pass the rest.
+    """
+    if gen_data.get("_progress_hires"):
+        within = 0.5 + 0.5 * min(step / max(total_steps, 1), 1)
+    elif gen_data.get("hires_enabled"):
+        within = 0.5 * min(step / max(steps, 1), 1)
+    else:
+        within = min(step / max(steps, 1), 1)
+    return (index + within) / max(image_number, 1)
+
+
 def _pixel_size(image):
     """Width and height of a pipeline output, whether a PIL image or an array."""
     if isinstance(image, Image.Image):
@@ -740,7 +755,6 @@ def _process(gen_data):
     if not isinstance(seed, int) or seed == -1:
         seed = random.randint(0, max_seed)
 
-    all_steps = steps * max(image_number, 1)
     with open(resource_path("render.txt"), "r", encoding="utf-8") as f:
         lines = f.readlines()
     status = random.choice(lines)
@@ -759,8 +773,6 @@ def _process(gen_data):
             and steps == step
         ):
             return
-
-        done_steps = i * steps + step
 
         # Get status based on time (for very slow generations)
         status = lines[int(time.time() // 10) % len(lines)]
@@ -812,7 +824,12 @@ def _process(gen_data):
                     (
                         int(
                             100
-                            * (gen_data["index"][0] + done_steps / all_steps)
+                            * (
+                                gen_data["index"][0]
+                                + _image_progress(
+                                    gen_data, i, step, steps, total_steps, image_number
+                                )
+                            )
                             / max(gen_data["index"][1], 1)
                         ),
                         f"{status} - {step}/{total_steps}",
@@ -846,6 +863,7 @@ def _process(gen_data):
         gen_data["seed"] = abs(seed)  # Update seed
         gen_data["width"], gen_data["height"] = base_size
         gen_data.pop("_hires_base_size", None)
+        gen_data.pop("_progress_hires", None)
         if isinstance(size_plan, SizePlan):
             gen_data[SIZE_PLAN_KEY] = size_plan
         if "_native_tensor_plan" in gen_data:
