@@ -222,8 +222,9 @@ See [assistants and reasoning](chat-assistants.md) for exact support limits.
 current launch, its local base URL, and whether requests require a bearer key.
 It lists the public Chat and image model IDs and shows the model selected by
 each default alias alongside any initialized runtime model. An initialized
-image model can be offloaded. Use **Refresh API status** after changing model
-selection or loading a model.
+image model can be offloaded. Use **Refresh connections** after changing model
+selection or loading a model. The same view shows whether MCP is running and
+provides a copyable Streamable HTTP endpoint when it is enabled.
 
 Open the API reference or OpenAPI schema for endpoint details. The copyable
 Python examples use the standard library and cover Chat streaming, image

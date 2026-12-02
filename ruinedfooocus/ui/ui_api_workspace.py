@@ -1,15 +1,19 @@
-"""Read-only status and client examples for the mounted owner API."""
+"""Read-only status and client examples for local connections."""
 
 from pathlib import Path
 from pprint import pformat
 from urllib.parse import urlsplit
 
 import gradio as gr
+from starlette.routing import Mount
 
 from ruinedfooocus.core.translation_manager import localize, resolve_locale, translate_ui as t
 
 
-def api_base_url(local_url):
+MCP_PATH = "/gradio_api/mcp"
+
+
+def _connection_url(local_url, path):
     try:
         url = urlsplit(local_url)
         host, port = url.hostname, url.port
@@ -21,7 +25,27 @@ def api_base_url(local_url):
     if ":" in host:
         host = f"[{host}]"
     address = host if port is None else f"{host}:{port}"
-    return f"{url.scheme}://{address}{url.path.rstrip('/')}/v1"
+    return f"{url.scheme}://{address}{url.path.rstrip('/')}{path}"
+
+
+def api_base_url(local_url):
+    return _connection_url(local_url, "/v1")
+
+
+def _mcp_connection(app, local_url, locale):
+    mounted = any(
+        isinstance(route, Mount) and route.path == MCP_PATH for route in getattr(app, "routes", ())
+    )
+    url = _connection_url(local_url, MCP_PATH + "/") if mounted else ""
+    status = (
+        localize("MCP enabled (Streamable HTTP).", locale)
+        if mounted
+        else localize(
+            "MCP disabled for this launch. Enable it in Advanced local connections and restart.",
+            locale,
+        )
+    )
+    return status, gr.update(value=url, visible=bool(url))
 
 
 def request_example(base_url, route, payload, requires_key, *, mask=False):
@@ -199,7 +223,11 @@ def _refresh(locale):
 def create_api_workspace(tab):
     with gr.Group(elem_id="local-api-workspace"):
         status = gr.Markdown(t("Checking API status…"))
-        refresh = gr.Button(t("Refresh API status"), size="sm")
+        refresh = gr.Button(t("Refresh connections"), size="sm")
+        mcp_status = gr.Markdown()
+        mcp_url = gr.Textbox(
+            label=t("MCP endpoint URL"), interactive=False, buttons=["copy"], visible=False
+        )
         with gr.Column(visible=False, min_width=0) as enabled:
             base_url = gr.Textbox(label=t("API base URL"), interactive=False, buttons=["copy"])
             links = gr.Markdown()
@@ -258,10 +286,25 @@ def create_api_workspace(tab):
 
             create_api_activity_controls(tab)
 
-    outputs = [status, enabled, base_url, links, models, model_ids, chat, images, masked]
+    outputs = [
+        status,
+        enabled,
+        base_url,
+        links,
+        models,
+        model_ids,
+        chat,
+        images,
+        masked,
+        mcp_status,
+        mcp_url,
+    ]
 
     def show(request: gr.Request):
-        return _refresh(resolve_locale(request=request))
+        from ruinedfooocus.app import state as shared
+
+        locale = resolve_locale(request=request)
+        return *_refresh(locale), *_mcp_connection(shared.server_app, shared.local_url, locale)
 
     def show_when_selected(request: gr.Request, event: gr.SelectData):
         return show(request) if event.selected else tuple(gr.skip() for _ in outputs)

@@ -1,0 +1,29 @@
+{
+  "id": "settings-mcp-connection",
+  "subject": "Show the live MCP endpoint in Connections",
+  "requires": [
+    "settings-api-workspace",
+    "settings-api-activity",
+    "docs-settings-guide",
+    "translations-de",
+    "translations-english-catalogue",
+    "translations-es",
+    "translations-fr",
+    "translations-it",
+    "translations-ja",
+    "translations-ko",
+    "translations-legacy-keys",
+    "translations-nl",
+    "translations-pl",
+    "translations-pt-br",
+    "translations-ru",
+    "translations-sv",
+    "translations-tr",
+    "translations-uk",
+    "translations-zh-cn",
+    "translations-zh-tw"
+  ],
+  "tests": ["test_ui_api_workspace.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

@@ -170,5 +170,18 @@ class ApiWorkspaceTests(unittest.TestCase):
         self.assertEqual(len(events), 4)
         self.assertTrue(all(event["api_visibility"] == "private" for event in events))
         copy = [row for row in configuration["components"] if row["type"] in ("code", "textbox")]
-        self.assertEqual(len(copy), 5)
+        self.assertEqual(len(copy), 6)
         self.assertTrue(all(row["props"]["buttons"] == ["copy"] for row in copy))
+
+    def test_mcp_status_uses_its_live_mount_without_the_owner_api(self):
+        app = FastAPI()
+        address = "http://0.0.0.0:7860/rf/"
+        status, url = workspace._mcp_connection(app, address, "en")
+        self.assertIn("disabled", status)
+        self.assertEqual(url["value"], "")
+        self.assertFalse(url["visible"])
+        app.mount("/gradio_api/mcp", FastAPI())
+        status, url = workspace._mcp_connection(app, address, "en")
+        self.assertIn("Streamable HTTP", status)
+        self.assertEqual(url["value"], "http://127.0.0.1:7860/rf/gradio_api/mcp/")
+        self.assertTrue(url["visible"])
