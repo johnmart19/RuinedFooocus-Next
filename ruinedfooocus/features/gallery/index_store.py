@@ -94,15 +94,113 @@ _SIGNATURE_INDEX = (
 )
 
 
+# What a search reads: one short line of each image's path and metadata
+# values, without keys or hashes, kept beside the image row it describes.
+# Searching every row's full metadata JSON read about 190 MB at 30,000
+# images. Additive, like the index above; the refresh keeps it current and a
+# search uses it only while it matches the latest refresh.
+_SEARCH_TABLES = (
+    "CREATE TABLE IF NOT EXISTS image_search(image INTEGER PRIMARY KEY, identity text, "
+    "size integer, mtime_ns integer, ctime_ns integer, path text, text text NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS image_search_state(id integer PRIMARY KEY CHECK(id=1), "
+    "revision integer NOT NULL)",
+)
+_HASH = re.compile(r"[0-9a-fA-F]{32,}")
+
+
+def search_text(relative, metadata):
+    """The searchable values of one image: its path and every metadata value.
+
+    Nested JSON (the generation parameters are JSON inside JSON) is read as
+    values, so key names never match and an escaped character is found as
+    the character. Hashes are left out; the text is case-folded.
+    """
+    values = [str(relative or "")]
+
+    def walk(value, depth=0):
+        if depth > 8:
+            return
+        if isinstance(value, str):
+            text = value.strip()
+            if text[:1] in "{[":
+                try:
+                    walk(json.loads(text), depth + 1)
+                    return
+                except ValueError:
+                    pass
+            if text and not _HASH.fullmatch(text):
+                values.append(text[:4096])
+        elif isinstance(value, bool) or value is None:
+            return
+        elif isinstance(value, (int, float)):
+            values.append(str(value))
+        elif isinstance(value, dict):
+            for item in value.values():
+                walk(item, depth + 1)
+        elif isinstance(value, (list, tuple)):
+            for item in value:
+                walk(item, depth + 1)
+
+    try:
+        walk(json.loads(metadata) if isinstance(metadata, str) else metadata)
+    except (TypeError, ValueError):
+        values.append(str(metadata))
+    return "\n".join(dict.fromkeys(values)).casefold()
+
+
+def _refresh_search(connection, revision, *, batch=256):
+    """Rebuild the search line of each image row that changed, then mark it current."""
+    stale = [
+        row[0]
+        for row in connection.execute(
+            "SELECT images.rowid FROM images LEFT JOIN image_search s ON s.image = images.rowid "
+            "WHERE s.image IS NULL OR s.identity IS NOT images.identity "
+            "OR s.size IS NOT images.size OR s.mtime_ns IS NOT images.mtime_ns "
+            "OR s.ctime_ns IS NOT images.ctime_ns OR s.path IS NOT images.path"
+        )
+    ]
+    for start in range(0, len(stale), batch):
+        chunk = stale[start : start + batch]
+        rows = connection.execute(
+            "SELECT rowid,identity,size,mtime_ns,ctime_ns,path,json FROM images "
+            f"WHERE rowid IN ({','.join('?' * len(chunk))})",
+            chunk,
+        ).fetchall()
+        connection.executemany(
+            "INSERT OR REPLACE INTO image_search(image,identity,size,mtime_ns,ctime_ns,path,text) "
+            "VALUES(?,?,?,?,?,?,?)",
+            [(*row[:6], search_text(row[5], row[6])) for row in rows],
+        )
+    connection.execute("DELETE FROM image_search WHERE image NOT IN (SELECT rowid FROM images)")
+    connection.execute(
+        "INSERT OR REPLACE INTO image_search_state(id, revision) VALUES(1, ?)", (revision,)
+    )
+
+
+def _search_is_current(connection):
+    """The search lines describe exactly the rows of the latest refresh."""
+    state = connection.execute("SELECT revision FROM image_search_state WHERE id=1").fetchone()
+    revision = connection.execute("SELECT revision FROM library_snapshot WHERE id=1").fetchone()
+    return (
+        state is not None
+        and revision is not None
+        and state[0] == revision[0] != 0
+        and connection.execute("SELECT count(*) FROM images").fetchone()[0]
+        == connection.execute("SELECT count(*) FROM image_search").fetchone()[0]
+    )
+
+
 def ensure_schema(connection):
     """Keep old rows; their missing signatures make the first refresh a cold scan."""
     version = connection.execute("PRAGMA user_version").fetchone()[0]
     if version == SCHEMA_VERSION:
         if not connection.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='index' AND name='image_signature'"
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='image_search_state'"
         ).fetchone():
             with connection:
                 connection.execute(_SIGNATURE_INDEX)
+                for statement in _SEARCH_TABLES:
+                    connection.execute(statement)
         return
     if version != 0:
         raise ValueError("This Gallery index schema needs its matching application version")
@@ -119,6 +217,8 @@ def ensure_schema(connection):
                 connection.execute(f"ALTER TABLE images ADD COLUMN {column} {kind}")
         connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS image_identity ON images(identity)")
         connection.execute(_SIGNATURE_INDEX)
+        for statement in _SEARCH_TABLES:
+            connection.execute(statement)
         connection.execute(
             "CREATE TABLE IF NOT EXISTS library_snapshot(id integer PRIMARY KEY CHECK(id=1), "
             "revision integer NOT NULL, roots text NOT NULL)"
@@ -421,6 +521,8 @@ def incremental_scan(
                 "SELECT revision FROM library_snapshot WHERE id=1"
             ).fetchone()[0]
             connection.execute("DROP TABLE rf_seen")
+            check_cancelled(cancelled)
+            _refresh_search(connection, revision)
             # The caller's cancellation event and transaction commit are the final boundary.
             check_cancelled(cancelled)
             if publish is None:
@@ -447,8 +549,15 @@ def page_snapshot(connection, page, search, per_page):
     connection.execute("BEGIN")
     try:
         # Without a search no metadata is read: the page comes from the
-        # signature index alone instead of every row's JSON.
-        where, query = ("json LIKE ? AND ", (f"%{search}%",)) if search else ("", ())
+        # signature index alone instead of every row's JSON. A search reads
+        # the short search lines while they are current, else the JSON.
+        if not search:
+            where, query = "", ()
+        elif _search_is_current(connection):
+            where = "rowid IN (SELECT image FROM image_search WHERE instr(text, ?) > 0) AND "
+            query = (str(search).casefold(),)
+        else:
+            where, query = "json LIKE ? AND ", (f"%{search}%",)
         try:
             page = max(1, int(page or 1))
         except (TypeError, ValueError, OverflowError):

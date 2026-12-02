@@ -789,6 +789,9 @@ def create_image_gallery():
                 page, term, include_paths=True, include_page=True, locale=locale, **options
             )
             count, pages, page = snapshot["count"], snapshot["pages"], snapshot["page"]
+            from ruinedfooocus.features.gallery.imagebrowser import public_file_urls
+
+            images = public_file_urls(images, request)
             return availability(None, {}) | {
                 # Native component props preserve explicit None and serialize
                 # images once, when Blocks postprocesses the output.

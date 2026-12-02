@@ -1,0 +1,26 @@
+{
+  "id": "gallery-page-search-speed",
+  "subject": "Turn Gallery pages and search a large library quickly",
+  "requires": [
+    "gallery-index-speed",
+    "preparation-admission",
+    "library-image-browser",
+    "lint-pyflakes-bugbear",
+    "library-index-store",
+    "gallery-draft-loading",
+    "library-ui"
+  ],
+  "tests": [
+    "test_gallery_page_delivery.py",
+    "test_gallery_index_speed.py",
+    "test_gallery_scheduling.py",
+    "test_gallery_page_work.py",
+    "test_gallery_scan.py",
+    "test_editor_gallery_imports.py",
+    "test_editor_gallery_measurements.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

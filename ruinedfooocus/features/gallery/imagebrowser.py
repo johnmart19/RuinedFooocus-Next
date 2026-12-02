@@ -213,6 +213,33 @@ def get_media_metadata(path):
     return metadata
 
 
+def public_file_urls(items, request=None):
+    """Serve cached page thumbnails by absolute URL, as the browser reached us.
+
+    Gradio postprocesses every local file in an output: allowed-path and static
+    checks and a block-cache copy, each resolving paths again. For a 100-image
+    page that took about 0.6 s per page on Windows. The thumbnails already sit
+    in the upload folder, which the file route serves after its own allowed-
+    path check, and an http(s) URL is passed through unchanged. Without a
+    request (a test, an API call) the paths are returned as they are.
+    """
+    http = getattr(request, "request", None)
+    if http is None or not items:
+        return items
+    try:
+        from gradio.route_utils import API_PREFIX, get_root_url
+        from gradio_client.utils import encode_file_path
+
+        root = get_root_url(http, http.url.path, http.scope.get("root_path") or None)
+    except Exception:
+        return items
+    if not root.startswith(("http://", "https://")):
+        return items
+    return [
+        (f"{root}{API_PREFIX}/file={encode_file_path(path)}", caption) for path, caption in items
+    ]
+
+
 class ImageBrowser:
     def __init__(self):
         from ruinedfooocus.core.cache_contract import configured_cache_root
@@ -343,8 +370,11 @@ class ImageBrowser:
                 else:
                     record = dict(path=signature[0], signature=list(signature), caption=asset[1])
                 return signature, cached, record, (fullpath, relpath)
-            except (OSError, ValueError):
+            except (OSError, ValueError) as error:
                 # Files can disappear or be rejected between query and cache copy.
+                # Say which and why: a page silently showing fewer images
+                # cannot be diagnosed.
+                print(f"Gallery page skipped {Path(fullpath).name}: {error}")
                 return None
 
         with copies as thumbnail:
@@ -388,10 +418,60 @@ class ImageBrowser:
         else:
             text = localize("No images found", locale)
 
+        warm = getattr(self, "_warm_page", None)
+        if cache is not None and page < pages and callable(warm):
+            warm(page + 1, search, size, cache)
         result = (cached_paths, text)
         if include_page:
             return (*result, records, {"count": count, "pages": pages, "page": page})
         return (*result, records) if include_paths else result
+
+    def _warm_page(self, page, search, size, cache):
+        """Make the next page's grid thumbnails while the current one is viewed.
+
+        A full-size output takes a 1024 px WebP encode; a new page of 100 took
+        seconds. Encoded thumbnails are disk-cached and leased like any page,
+        so "Next" then only copies them. One warm-up at a time, newest wins,
+        on fewer threads than a page the user is waiting for.
+        """
+        import threading
+
+        lock = self.__dict__.setdefault("_warm_lock", threading.Lock())
+        with lock:
+            self._warm_request = (page, search, size)
+            if getattr(self, "_warming", False):
+                return
+            self._warming = True
+
+        def run():
+            from concurrent.futures import ThreadPoolExecutor
+            from ruinedfooocus.features.gallery.index_store import index_connection, page_snapshot
+            from ruinedfooocus.features.gallery.thumbnails import grid_thumbnail_batch
+
+            done = None
+            try:
+                while True:
+                    with lock:
+                        request = self._warm_request
+                        if request == done:
+                            self._warming = False
+                            return
+                    try:
+                        with index_connection(self) as connection:
+                            rows = page_snapshot(connection, *request[:2], request[2])[3]
+                        with grid_thumbnail_batch(cache) as thumbnail:
+                            with ThreadPoolExecutor(3, thread_name_prefix="gallery-warm") as pool:
+                                list(pool.map(lambda row: thumbnail(row[0]), rows))
+                    except Exception:
+                        # A warm-up only saves time; the page itself reports errors.
+                        pass
+                    done = request
+            finally:
+                with lock:
+                    if self._warming and done != self._warm_request:
+                        self._warming = False
+
+        threading.Thread(target=run, name="gallery-warm-page", daemon=True).start()
 
     def add_image(self, full_path, rel_path, metadata, commit=False):
         from ruinedfooocus.features.gallery.index_store import index_connection

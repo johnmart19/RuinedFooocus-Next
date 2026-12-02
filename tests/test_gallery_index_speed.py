@@ -49,9 +49,9 @@ class GalleryIndexSpeedTests(unittest.TestCase):
         )
         self.assertEqual((second.count, second.parsed, second.reused), (7, 0, 7))
         self.assertEqual(calls, [])
-        # One temporary "seen" row per file and the snapshot revision; no image
-        # row was rewritten.
-        self.assertEqual(self.connection.total_changes - changes, second.count + 1)
+        # One temporary "seen" row per file, the snapshot revision and the
+        # search state; no image row or search line was rewritten.
+        self.assertEqual(self.connection.total_changes - changes, second.count + 2)
 
     def test_identities_and_relative_paths_match_per_file_resolution(self):
         index_store.incremental_scan(self.connection, [self.root], reader)
@@ -99,6 +99,56 @@ class GalleryIndexSpeedTests(unittest.TestCase):
             )
         )
         self.assertIn("COVERING INDEX image_signature", plan)
+
+    def test_search_reads_current_search_lines_and_matches_values_only(self):
+        index_store.incremental_scan(self.connection, [self.root], reader)
+        self.assertTrue(index_store._search_is_current(self.connection))
+        lines = self.connection.execute("SELECT count(*) FROM image_search").fetchone()[0]
+        self.assertEqual(lines, 7)
+        # Prompt text, case-insensitively, and the file path are found.
+        self.assertEqual(index_store.page_snapshot(self.connection, 1, "CASTLE", 100)[0], 6)
+        self.assertEqual(index_store.page_snapshot(self.connection, 1, "top.png", 100)[0], 1)
+        # Key names are not values: "prompt" is a key in every image here.
+        self.assertEqual(index_store.page_snapshot(self.connection, 1, "prompt", 100)[0], 0)
+        # Nested JSON values are read as the characters they encode.
+        picture(self.root / "unicode.png", "Café on a hill")
+        index_store.incremental_scan(self.connection, [self.root], reader)
+        self.assertEqual(index_store.page_snapshot(self.connection, 1, "café", 100)[0], 1)
+
+    def test_changed_and_removed_files_update_their_search_lines(self):
+        index_store.incremental_scan(self.connection, [self.root], reader)
+        picture(self.root / "2026-12-01" / "2026-12-01_0.png", "a lighthouse at dusk")
+        (self.root / "top.png").unlink()
+        index_store.incremental_scan(self.connection, [self.root], reader)
+        self.assertEqual(index_store.page_snapshot(self.connection, 1, "lighthouse", 9)[0], 1)
+        self.assertEqual(index_store.page_snapshot(self.connection, 1, "forest", 9)[0], 0)
+        self.assertEqual(
+            self.connection.execute("SELECT count(*) FROM image_search").fetchone()[0], 6
+        )
+
+    def test_search_falls_back_to_metadata_when_lines_are_not_current(self):
+        index_store.incremental_scan(self.connection, [self.root], reader)
+        # A row written without a refresh (an older build, a direct insert).
+        self.connection.execute(
+            "INSERT INTO images(fullpath,path,json) VALUES(?,?,?)",
+            (str(self.root / "extra.png"), "extra.png", json.dumps({"Prompt": "castle extra"})),
+        )
+        self.connection.commit()
+        self.assertFalse(index_store._search_is_current(self.connection))
+        self.assertEqual(index_store.page_snapshot(self.connection, 1, "castle", 100)[0], 7)
+
+    def test_search_text_skips_hashes_and_flags(self):
+        text = index_store.search_text(
+            "day/a.png",
+            json.dumps(
+                {
+                    "parameters": json.dumps(
+                        {"Prompt": "Red Fox", "seed": 42, "hash": "ab" * 32, "flag": True}
+                    )
+                }
+            ),
+        )
+        self.assertEqual(text.splitlines(), ["day/a.png", "red fox", "42"])
 
     def test_suffix_filter_matches_the_media_suffixes_in_any_case(self):
         check = index_store._suffix_filter("?")

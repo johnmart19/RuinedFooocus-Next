@@ -139,9 +139,18 @@ sizes and times from its directory entries (`os.walk` order: junctions entered,
 symbolic links to folders not), and parses changed files on a few reader
 threads ahead of the single writer. The additive `image_signature` index holds
 every column a refresh compares and an unfiltered page reads, so neither walks
-the metadata JSON; a search reads it once per page (its total comes with the
-page). At 30,000 images: a refresh with no change about 1.3 s, a page about
-0.1–0.2 s before thumbnails. Source changes during parsing,
+the metadata JSON. A search reads `image_search`: one case-folded line per row
+of its path and metadata values (no keys or hashes), rebuilt by the refresh for
+rows whose identity, signature or path changed and marked current with the
+snapshot revision. Until it matches (an older build wrote rows, a storage
+reset), a search reads the JSON as before. A page's thumbnails go to the browser
+as absolute `/gradio_api/file=` URLs built from its request (proxy headers
+included), so Gradio does not re-check and re-copy each one; the file route
+still checks the upload folder. After a page, one background warm-up encodes
+the next page's grid thumbnails on three threads; a newer request replaces a
+waiting one. At 30,000 images: a refresh with no change about 1.5 s, a page
+query 0.1–0.2 s, a search 0.1–0.2 s; in the browser a new page of full-size
+outputs 0.7–1.2 s instead of 2.3 s, a revisited one about 0.4 s. Source changes during parsing,
 missing roots, I/O/commit failure and cancellation roll back the transaction.
 The final commit also checks the owning UI ticket under its publication lock.
 
