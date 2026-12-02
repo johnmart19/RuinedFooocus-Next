@@ -967,9 +967,8 @@ class Models:
 
     def get_image(self, model, path):
         from ruinedfooocus.app.state import settings
-        from ruinedfooocus.features.models.model_previews import write_preview
         from ruinedfooocus.features.models import model_sources
-        from urllib.parse import urlparse
+        from ruinedfooocus.features.models.model_previews import civitai_still_url
 
         if self.offline:
             return False
@@ -982,39 +981,57 @@ class Models:
         previews = model.get("images") or []
         if not isinstance(previews, list):
             return False
+        usable = [
+            preview
+            for preview in previews
+            if isinstance(preview, dict)
+            and isinstance(preview.get("url"), str)
+            and preview.get("type", "image") in ("image", "video")
+            and "cdn-thumbnails.huggingface.co/social-thumbnails/" not in preview["url"]
+        ]
+        # Pictures first; a model shown only by videos still gets a still frame.
+        usable.sort(key=lambda preview: preview.get("type", "image") == "video")
         attempted = set()
-        for preview in previews[:5]:
-            if (
-                not isinstance(preview, dict)
-                or not isinstance(preview.get("url"), str)
-                or preview["url"] in attempted
-                or preview.get("type", "image") != "image"
-                or "cdn-thumbnails.huggingface.co/social-thumbnails/" in preview["url"]
-            ):
-                continue
-            attempted.add(preview["url"])
-            host = ""
-            try:
-                host = urlparse(preview["url"]).hostname or ""
-                if host == "huggingface.co" or host.endswith((".huggingface.co", ".hf.co")):
-                    data = model_sources.hf_metadata.read(preview["url"], 12 * 1024 * 1024)
-                else:
-                    with self.session.get(preview["url"], timeout=(5, 20), stream=True) as response:
-                        response.raise_for_status()
-                        data = bytearray()
-                        started = time.monotonic()
-                        for chunk in response.iter_content(65536):
-                            if (
-                                len(data) + len(chunk) > 64 * 1024 * 1024
-                                or time.monotonic() - started > 60
-                            ):
-                                raise ValueError("Preview exceeds the download size or time limit")
-                            data.extend(chunk)
-                write_preview(bytes(data), path, caption)
-                return True
-            except Exception as error:
+        for preview in usable[:5]:
+            # Civitai renders a small static JPEG of any picture, animation or
+            # video; the original (often many MB, or a video) is the fallback.
+            still = civitai_still_url(preview["url"], video=preview.get("type") == "video")
+            for url in (still, preview["url"]) if still else (preview["url"],):
+                if url in attempted:
+                    continue
+                attempted.add(url)
+                if self._fetch_preview(url, path, caption):
+                    return True
                 if model_sources.hf_metadata.cooling_down():
-                    break
-                if not (host == "huggingface.co" or host.endswith((".huggingface.co", ".hf.co"))):
-                    print(f"Could not update preview for {Path(path).stem}: {error}")
+                    return False
+        return False
+
+    def _fetch_preview(self, url, path, caption):
+        """Download one bounded preview (picture or video) and publish its thumbnail."""
+        from ruinedfooocus.features.models.model_previews import write_preview
+        from ruinedfooocus.features.models import model_sources
+        from urllib.parse import urlparse
+
+        host = urlparse(url).hostname or ""
+        huggingface = host == "huggingface.co" or host.endswith((".huggingface.co", ".hf.co"))
+        try:
+            if huggingface:
+                data = model_sources.hf_metadata.read(url, 64 * 1024 * 1024)
+            else:
+                with self.session.get(url, timeout=(5, 20), stream=True) as response:
+                    response.raise_for_status()
+                    data = bytearray()
+                    started = time.monotonic()
+                    for chunk in response.iter_content(65536):
+                        if (
+                            len(data) + len(chunk) > 64 * 1024 * 1024
+                            or time.monotonic() - started > 60
+                        ):
+                            raise ValueError("Preview exceeds the download size or time limit")
+                        data.extend(chunk)
+            write_preview(bytes(data), path, caption)
+            return True
+        except Exception as error:
+            if not huggingface:
+                print(f"Could not update preview for {Path(path).stem}: {error}")
         return False

@@ -62,7 +62,9 @@ flow so their links remain usable without covering another control.
 ## Image models
 
 - **Models → Installed** browses local checkpoints and LoRAs/embeddings; **Models → Download** opens the shared download catalogue.
-  Filter by category, workflow or quantization; select a card for its cached preview,
+  Card previews are small stills of the publisher's pictures. A model shown only by
+  videos or animations gets a frame of one (Civitai renders it; a Hugging Face clip
+  is decoded locally). Filter by category, workflow or quantization; select a card for its cached preview,
   source/license, companion status and resource information. Downloads have progress
   and cancellation and do not activate a model. Use an installed checkpoint explicitly
   in Create, or keep selecting local models there. **Browse model catalogue** in Create

@@ -15,6 +15,25 @@ from ruinedfooocus.features.models import catalogue_previews as previews
 from ruinedfooocus.features.models import model_sources
 
 
+def fade_in_clip(frames=30, size=(64, 48)):
+    """A small MP4 that starts black and fades to a bright frame."""
+    import av
+
+    buffer = io.BytesIO()
+    with av.open(buffer, mode="w", format="mp4") as container:
+        stream = container.add_stream("mpeg4", rate=10)
+        stream.width, stream.height = size
+        stream.pix_fmt = "yuv420p"
+        for index in range(frames):
+            level = min(255, index * 25)
+            frame = av.VideoFrame.from_image(Image.new("RGB", size, (level, level, level)))
+            for packet in stream.encode(frame):
+                container.mux(packet)
+        for packet in stream.encode():
+            container.mux(packet)
+    return buffer.getvalue()
+
+
 class CataloguePreviewTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -120,6 +139,26 @@ class CataloguePreviewTests(unittest.TestCase):
         self.assertEqual(receipt["sha256"], "b" * 64)
         self.assertEqual(receipt["image_url"], urls[0])
 
+    def test_repository_shown_only_by_a_clip_gets_its_still_frame(self):
+        identity = previews.preview_identity(self.row)
+        metadata = dict(
+            sha="a" * 40,
+            siblings=[
+                dict(rfilename="weight.gguf", lfs=dict(sha256="b" * 64)),
+                dict(rfilename="media/showcase.mp4"),
+            ],
+        )
+        with (
+            patch.object(model_sources, "huggingface_manifest", return_value=metadata),
+            patch.object(previews, "_read", return_value=fade_in_clip()) as read,
+        ):
+            result = previews.fetch_registered_preview(identity, self.root / identity["key"])
+        self.assertTrue(read.call_args.args[0].endswith("/media/showcase.mp4"))
+        with Image.open(result) as still:
+            self.assertEqual(still.format, "JPEG")
+            # Past the fade-in: the still is the bright part of the clip.
+            self.assertGreater(max(still.convert("L").getextrema()), 150)
+
     def test_wrong_revision_or_hash_and_no_raster_never_requests_an_image(self):
         identity = previews.preview_identity(self.row)
         for metadata in (
@@ -129,7 +168,7 @@ class CataloguePreviewTests(unittest.TestCase):
                 sha="a" * 40,
                 siblings=[
                     dict(rfilename="weight.gguf", lfs=dict(sha256="b" * 64)),
-                    dict(rfilename="video.mp4"),
+                    dict(rfilename="notes.txt"),
                 ],
             ),
         ):

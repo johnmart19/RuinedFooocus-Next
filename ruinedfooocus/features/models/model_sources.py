@@ -402,10 +402,20 @@ def huggingface_preview(path, sha256, source="", *, offline=False):
 
 
 _HF_IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+# A repository shown only by clips still gets a card: one decoded still frame.
+_HF_VIDEO_SUFFIXES = (".mp4", ".webm")
+_HF_ARTWORK_SUFFIXES = _HF_IMAGE_SUFFIXES + _HF_VIDEO_SUFFIXES
 _HF_README_IMAGE_RE = re.compile(
-    r'!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)|<img\b[^>]*\bsrc=["\']([^"\']+)["\']',
+    r'!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)|<(?:img|video|source)\b[^>]*\bsrc=["\']([^"\']+)["\']',
     re.I,
 )
+
+
+def _video_last(rank_key):
+    """Rank pictures (and GIFs) before videos, then by the caller's own order."""
+    return lambda name: (Path(name).suffix.lower() in _HF_VIDEO_SUFFIXES, rank_key(name))
+
+
 _HF_SKIP_IMAGE_TOKENS = (
     "shields.io",
     "badgen.net",
@@ -455,7 +465,7 @@ def _resolve_hf_image_url(raw, repository, revision):
             return None
         suffix = Path(urlparse(text).path).suffix.lower()
         host = (parsed.hostname or "").lower()
-        if suffix and suffix not in _HF_IMAGE_SUFFIXES:
+        if suffix and suffix not in _HF_ARTWORK_SUFFIXES:
             return None
         if not suffix and host != "cdn-uploads.huggingface.co":
             return None
@@ -469,7 +479,7 @@ def _resolve_hf_image_url(raw, repository, revision):
         not rel
         or "\\" in rel
         or ".." in Path(rel).parts
-        or Path(rel).suffix.lower() not in _HF_IMAGE_SUFFIXES
+        or Path(rel).suffix.lower() not in _HF_ARTWORK_SUFFIXES
     ):
         return None
     return f"https://huggingface.co/{repository}/resolve/{revision}/{quote(rel, safe='/')}"
@@ -494,12 +504,12 @@ def extract_hf_artwork_urls(
         for item in siblings
         if isinstance(item, dict)
         and isinstance(item.get("rfilename"), str)
-        and Path(item["rfilename"]).suffix.lower() in _HF_IMAGE_SUFFIXES
+        and Path(item["rfilename"]).suffix.lower() in _HF_ARTWORK_SUFFIXES
         and not item["rfilename"].startswith("/")
         and ".." not in Path(item["rfilename"]).parts
         and "\\" not in item["rfilename"]
     ]
-    rank_key = rank or (lambda name: (Path(name).suffix.lower() == ".gif", name))
+    rank_key = _video_last(rank or (lambda name: (Path(name).suffix.lower() == ".gif", name)))
     sibling_images.sort(key=rank_key)
     urls = [
         f"https://huggingface.co/{repository}/resolve/{revision}/{quote(name, safe='/')}"

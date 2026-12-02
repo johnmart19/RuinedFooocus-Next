@@ -1,0 +1,30 @@
+{
+  "id": "preview-media-stills",
+  "subject": "Show model cards for publishers that post only videos or animations",
+  "requires": [
+    "editor-stop-while-preparing",
+    "docs-user-guide",
+    "catalogue-artwork",
+    "model-cache-scan-adoption",
+    "model-cache-by-folder",
+    "review-models-folders",
+    "model-preview-files",
+    "model-public-sources",
+    "lint-pyflakes-bugbear",
+    "popular-models",
+    "ui-model-browser",
+    "ui-popular-models"
+  ],
+  "tests": [
+    "test_preview_media.py",
+    "test_catalogue_previews.py",
+    "test_hf_preview_reliability.py",
+    "test_popular_models.py",
+    "test_artwork_loading.py",
+    "test_embedding_metadata.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

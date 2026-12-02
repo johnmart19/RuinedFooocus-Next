@@ -3,7 +3,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
-import io
 from pathlib import Path
 import re
 import threading
@@ -15,6 +14,7 @@ from PIL import Image
 from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.features.models.model_previews import (
     SUFFIXES,
+    VIDEO_SUFFIXES,
     is_warning,
     local_preview,
     valid_preview,
@@ -123,10 +123,11 @@ def _preview_rank(filename):
 
 
 def fetch_registered_preview(identity, destination, *, offline=False):
-    """Two bounded reads: pinned metadata, then one declared raster image.
+    """Two bounded reads: pinned metadata, then one declared picture or clip.
 
     An artifact digest must match that revision's published manifest. No guessed
-    repository search, social thumbnail, remote video, model bytes or model hash.
+    repository search, social thumbnail, model bytes or model hash. A clip is
+    used only when the repository declares no picture; its still frame is kept.
     """
     repository, revision = identity["repository"], identity["revision"]
     is_offline = offline if callable(offline) else lambda: offline
@@ -156,10 +157,9 @@ def fetch_registered_preview(identity, destination, *, offline=False):
         if is_offline():
             return None
         try:
-            body = _read(image_url, 12 * 1024 * 1024)
-            with Image.open(io.BytesIO(body)) as image:
-                if image.width * image.height > 16 * 1024 * 1024:
-                    raise ValueError("Publisher artwork dimensions exceed size limit")
+            video = Path(urlsplit(image_url).path).suffix.lower() in VIDEO_SUFFIXES
+            body = _read(image_url, (48 if video else 12) * 1024 * 1024)
+            # write_preview decodes and bounds a picture, animation or video.
             published = write_preview(body, destination)
             save_json(
                 destination.with_suffix(".source.json"),

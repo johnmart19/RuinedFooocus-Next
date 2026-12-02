@@ -413,6 +413,7 @@ class PreviewReliabilityTests(unittest.TestCase):
             read_safetensors_header=lambda _: {},
         )
         owner.get_image = lambda *args: model_method("get_image")(owner, *args)
+        owner._fetch_preview = lambda *args: model_method("_fetch_preview")(owner, *args)
         metadata = self.manifest()
         metadata["siblings"] = [
             item for item in metadata["siblings"] if not item["rfilename"].endswith(".gif")

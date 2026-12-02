@@ -91,14 +91,11 @@ def safe_filename(name):
     return name[:120] if name else ""
 
 
-def _thumbnail_url(url):
-    """Ask Civitai's image host for a small rendition of a listed picture."""
-    if not isinstance(url, str) or not url.startswith("https://image.civitai.com/"):
-        return None
-    if re.search(r"/(?:original=true|width=\d+)[^/]*/", url):
-        return re.sub(r"/(?:original=true|width=\d+)[^/]*/", f"/width={THUMBNAIL_WIDTH}/", url)
-    head, _, tail = url.rpartition("/")
-    return f"{head}/width={THUMBNAIL_WIDTH}/{tail}"
+def _thumbnail_url(url, video=None):
+    """Ask Civitai's image host for a small still of a listed picture or video."""
+    from ruinedfooocus.features.models.model_previews import civitai_still_url
+
+    return civitai_still_url(url, THUMBNAIL_WIDTH, video=video)
 
 
 def parse_civitai(items, category, *, include_mature=False):
@@ -131,16 +128,22 @@ def parse_civitai(items, category, *, include_mature=False):
         ):
             continue
         # Only a picture the site rates for everyone is shown by default;
-        # when mature listings are explicitly enabled, fall back to the first non-video image.
-        pictures = [
-            picture
-            for picture in version.get("images") or []
-            if isinstance(picture, dict) and picture.get("type") in (None, "image")
-        ]
-        image = next(
-            (picture.get("url") for picture in pictures if picture.get("nsfwLevel") == 1),
-            next((picture.get("url") for picture in pictures), None) if include_mature else None,
+        # when mature listings are explicitly enabled, fall back to the first one.
+        # Pictures come before videos; a video-only listing gets its still frame.
+        pictures = sorted(
+            (
+                picture
+                for picture in version.get("images") or []
+                if isinstance(picture, dict) and picture.get("type") in (None, "image", "video")
+            ),
+            key=lambda picture: picture.get("type") == "video",
         )
+        chosen = next(
+            (picture for picture in pictures if picture.get("nsfwLevel") == 1),
+            next(iter(pictures), None) if include_mature else None,
+        )
+        image = chosen.get("url") if chosen else None
+        video = chosen.get("type") == "video" if chosen else None
         stats = item.get("stats") or {}
         size = file.get("sizeKB")
         entries.append(
@@ -159,7 +162,7 @@ def parse_civitai(items, category, *, include_mature=False):
                 bytes=int(size * 1024) if isinstance(size, (int, float)) else None,
                 sha256=digest,
                 url=url,
-                image=_thumbnail_url(image),
+                image=_thumbnail_url(image, video),
                 page=f"https://civitai.com/models/{item.get('id')}?modelVersionId={version.get('id')}",
                 mature=bool(item.get("nsfw")),
             )

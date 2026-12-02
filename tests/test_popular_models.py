@@ -122,7 +122,10 @@ class PopularModelTests(unittest.TestCase):
         self.assertEqual(entry["bytes"], 2048 * 1024)
         self.assertEqual(entry["published"], "2026-11-01")
         # The thumbnail is the first still picture rated for everyone, in a small size.
-        self.assertEqual(entry["image"], "https://image.civitai.com/a/b/width=320/3.jpeg")
+        self.assertEqual(
+            entry["image"],
+            "https://image.civitai.com/a/b/anim=false,width=320/3.jpeg",
+        )
         self.assertEqual(
             [e["key"] for e in feed.parse_civitai(items, "Image models", include_mature=True)],
             ["civitai:10", "civitai:40"],
