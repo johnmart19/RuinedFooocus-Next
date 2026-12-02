@@ -154,7 +154,9 @@ as absolute `/gradio_api/file=` URLs built from its request (proxy headers
 included), so Gradio does not re-check and re-copy each one; the file route
 still checks the upload folder. After a page, one background warm-up encodes
 the next page's grid thumbnails on three threads; a newer request replaces a
-waiting one. At 30,000 images: a refresh with no change about 1.5 s, a page
+waiting one. The worker checks for a newer request and releases its slot
+under the same lock, so a retiring worker cannot clear its replacement's
+ownership. At 30,000 images: a refresh with no change about 1.5 s, a page
 query 0.1–0.2 s, a search 0.1–0.2 s; in the browser a new page of full-size
 outputs 0.7–1.2 s instead of 2.3 s, a revisited one about 0.4 s. Source changes during parsing,
 missing roots, I/O/commit failure and cancellation roll back the transaction.

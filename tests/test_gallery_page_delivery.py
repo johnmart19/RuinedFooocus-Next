@@ -92,6 +92,45 @@ class GalleryPageDeliveryTests(unittest.TestCase):
         self.assertFalse(browser._warming)
         self.assertEqual(warmed, ["page-2.png", "page-4.png"])
 
+    def test_retiring_worker_cannot_clear_its_replacement(self):
+        browser = imagebrowser.ImageBrowser.__new__(imagebrowser.ImageBrowser)
+        pending = []
+        lock = threading.Lock()
+        replaced = False
+
+        class HandoffLock:
+            def __enter__(self):
+                lock.acquire()
+
+            def __exit__(self, *error):
+                nonlocal replaced
+                lock.release()
+                if not replaced and not browser._warming:
+                    # A request arrives after the old worker publishes its retirement.
+                    replaced = True
+                    browser._warm_page(3, "", 100, "cache")
+
+        def thread(*, target, **kwargs):
+            return SimpleNamespace(start=lambda: pending.append(target))
+
+        browser._warm_lock = HandoffLock()
+        with (
+            patch("threading.Thread", side_effect=thread),
+            patch("ruinedfooocus.features.gallery.index_store.index_connection"),
+            patch(
+                "ruinedfooocus.features.gallery.index_store.page_snapshot",
+                return_value=(1, 9, 2, []),
+            ) as snapshot,
+            patch("ruinedfooocus.features.gallery.thumbnails.grid_thumbnail_batch"),
+        ):
+            browser._warm_page(2, "", 100, "cache")
+            pending.pop()()
+            browser._warm_page(4, "", 100, "cache")
+            self.assertEqual(len(pending), 1)
+            pending.pop()()
+            self.assertEqual([call.args[1] for call in snapshot.call_args_list], [2, 4])
+        self.assertFalse(browser._warming)
+
 
 if __name__ == "__main__":
     unittest.main()

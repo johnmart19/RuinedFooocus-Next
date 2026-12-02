@@ -1,0 +1,8 @@
+{
+  "id": "gallery-prefetch-ownership",
+  "subject": "Preserve Gallery prefetch ownership across worker handoff",
+  "requires": ["gallery-page-search-speed"],
+  "tests": ["test_gallery_page_delivery.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

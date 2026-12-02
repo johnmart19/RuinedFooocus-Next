@@ -444,16 +444,20 @@ class ImageBrowser:
             self._warming = True
 
         def run():
-            from concurrent.futures import ThreadPoolExecutor
-            from ruinedfooocus.features.gallery.index_store import index_connection, page_snapshot
-            from ruinedfooocus.features.gallery.thumbnails import grid_thumbnail_batch
-
-            done = None
             try:
+                from concurrent.futures import ThreadPoolExecutor
+                from ruinedfooocus.features.gallery.index_store import (
+                    index_connection,
+                    page_snapshot,
+                )
+                from ruinedfooocus.features.gallery.thumbnails import grid_thumbnail_batch
+
+                done = None
                 while True:
                     with lock:
                         request = self._warm_request
                         if request == done:
+                            # Retire atomically with the check for a newer request.
                             self._warming = False
                             return
                     try:
@@ -466,10 +470,12 @@ class ImageBrowser:
                         # A warm-up only saves time; the page itself reports errors.
                         pass
                     done = request
-            finally:
+            except BaseException:
+                # A normal retirement already handed off the slot. Only clear it
+                # here if this worker exits before that handoff.
                 with lock:
-                    if self._warming and done != self._warm_request:
-                        self._warming = False
+                    self._warming = False
+                raise
 
         threading.Thread(target=run, name="gallery-warm-page", daemon=True).start()
 
