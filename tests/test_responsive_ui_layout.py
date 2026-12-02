@@ -254,6 +254,14 @@ class ResponsiveUILayoutTests(unittest.TestCase):
         self.assertIn("height: 44px !important", " ".join(rules("#browser-page input")))
         self.assertIn("display: contents !important", rules("#browser-page-total span.md")[0])
         self.assertIn("margin: 0 !important", rules("#browser-page-total p")[0])
+        # Slider labels sit on their value box's line; checkboxes beside
+        # labelled fields sit on the fields' line, not on their labels' line.
+        head = ":is(#app-tabs, #image-stage) .wrap > .head"
+        self.assertIn("align-items: center !important", rules(head)[0])
+        self.assertIn("margin-bottom: 0 !important", rules(head + " > label > span")[0])
+        compact = re.sub(r"\s+", " ", CSS)
+        self.assertIn("justify-content: flex-end", compact[compact.index("A checkbox in a row") :])
+        self.assertIn("top: calc((var(--rf-inline-control-height) - 22px) / 2) !important", compact)
         phone = rules("#browser-pagination")[-1]
         self.assertIn("minmax(0, 4.5rem)", phone)
         start = CSS.index("#browser-pagination {", CSS.index("@media (max-width: 600px)"))

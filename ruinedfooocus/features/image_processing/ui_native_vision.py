@@ -201,6 +201,8 @@ def create_ui(selection, control_type, input_image, model_refresh, kind_for):
                     value=saved.get(
                         "segment_individual_masks", DEFAULTS["segment_individual_masks"]
                     ),
+                    # Gradio drops a checkbox's min_width; ui.css sets it.
+                    elem_id="segment-individual-masks",
                 )
                 max_instances = gr.Slider(
                     label=translate_ui("Maximum instances"),
@@ -209,7 +211,9 @@ def create_ui(selection, control_type, input_image, model_refresh, kind_for):
                     step=1,
                     value=saved.get("segment_max_instances", DEFAULTS["segment_max_instances"]),
                     info=translate_ui("Large images also have a combined mask pixel limit."),
-                    min_width=160,
+                    # Room for its label and value on one line; in a narrow
+                    # panel it goes below the checkbox instead of being squeezed.
+                    min_width=240,
                 )
             with gr.Accordion(translate_ui("Source-image boxes"), open=False):
                 segment_boxes = gr.Textbox(

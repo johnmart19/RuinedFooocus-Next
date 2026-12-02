@@ -969,6 +969,74 @@ textarea {
 :is(#app-tabs, #image-stage) .tab-like-container button {
   min-width: var(--rf-inline-control-height);
 }
+/* A slider's label sits on the line of its value box. Gradio's unlayered rules
+   top-align the header and give the label text a 12px bottom margin, which put
+   every slider label 11px above its value. */
+:is(#app-tabs, #image-stage) .wrap > .head {
+  align-items: center !important;
+}
+:is(#app-tabs, #image-stage) .wrap > .head > label {
+  display: flex !important;
+  align-items: center;
+  align-self: stretch;
+}
+:is(#app-tabs, #image-stage) .wrap > .head > label > span {
+  margin-bottom: 0 !important;
+}
+/* Beside the Maximum instances slider (min 240px) a narrow panel puts the two on
+   separate lines instead of squeezing the checkbox label to one word a line. */
+#segment-individual-masks {
+  min-width: min(200px, 100%) !important;
+}
+/* A checkbox in a row of labelled fields sits on the fields' line, not on their
+   labels' line: at the bottom beside dropdowns and text fields (an action-height
+   field with its border), at the top beside a slider, whose value box is in its
+   header. Its help icon (24px) follows it. */
+.form:not(:has(input[type="range"])):has(
+    > .block :is(input[role="combobox"], input[type="text"], input[type="number"], textarea)
+  )
+  > .block:has(> .checkbox-container):not(
+    :has(:is(input[role="combobox"], input[type="text"], input[type="number"], textarea))
+  ) {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.form:not(:has(input[type="range"])):has(
+    > .block :is(input[role="combobox"], input[type="text"], input[type="number"], textarea)
+  )
+  > .block:has(> .checkbox-container):not(
+    :has(:is(input[role="combobox"], input[type="text"], input[type="number"], textarea))
+  )
+  > .checkbox-container {
+  min-height: calc(var(--rf-action-height) + 2px) !important;
+  align-items: center;
+}
+.form:not(:has(input[type="range"])):has(
+    > .block :is(input[role="combobox"], input[type="text"], input[type="number"], textarea)
+  )
+  > .block:has(> .checkbox-container):not(
+    :has(:is(input[role="combobox"], input[type="text"], input[type="number"], textarea))
+  )
+  > .rf-control-help {
+  top: auto !important;
+  bottom: calc((var(--rf-action-height) - 22px) / 2);
+}
+.form:has(> .block input[type="range"])
+  > .block:has(> .checkbox-container):not(
+    :has(:is(input[role="combobox"], input[type="text"], input[type="number"], textarea))
+  )
+  > .checkbox-container {
+  min-height: calc(var(--rf-inline-control-height) + 2px) !important;
+  align-items: center;
+}
+.form:has(> .block input[type="range"])
+  > .block:has(> .checkbox-container):not(
+    :has(:is(input[role="combobox"], input[type="text"], input[type="number"], textarea))
+  )
+  > .rf-control-help {
+  top: calc((var(--rf-inline-control-height) - 22px) / 2) !important;
+}
 #generation-layout {
   /* Both cells need readable space. A scaled inspector must wrap instead of
      consuming the image column or extending beyond the working area. */
