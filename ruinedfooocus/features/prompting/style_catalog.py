@@ -118,6 +118,12 @@ def style_preview_slug(name):
     return slug or "style"
 
 
+@lru_cache(maxsize=16)
+def _resolved_directory(text):
+    """A preview folder's final name, resolved once per process (it does not move)."""
+    return Path(text).resolve()
+
+
 def style_preview_url(name, *, preview_dir=None, user_dir=None):
     """Return a served URL (or data URI for user overrides) for a style preview image."""
     slug = style_preview_slug(name)
@@ -147,7 +153,7 @@ def style_preview_url(name, *, preview_dir=None, user_dir=None):
         for ext in mime_by_ext:
             candidate = bundled_root / f"{slug}{ext}"
             if candidate.is_file():
-                resolved = candidate.resolve()
+                resolved = _resolved_directory(str(bundled_root)) / candidate.name
                 return "/gradio_api/file=" + quote(resolved.as_posix(), safe="/:")
     return ""
 

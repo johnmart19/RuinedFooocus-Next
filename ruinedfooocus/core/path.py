@@ -180,8 +180,9 @@ class PathManager:
                 ("path_cache", "cache_path", "cache"),
             ):
                 effective = active.get(model_key, self.get_abspath(self._paths[setting]))
-                if Path(effective) == data_path(folder):
-                    missing = not data_path(folder).exists()
+                owned = data_path(folder)
+                if Path(effective) == owned:
+                    missing = not owned.exists()
                     ensure_app_directory(folder)
                     if missing and folder == "outputs":
                         self._output_storage_generation = (

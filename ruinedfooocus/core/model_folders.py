@@ -41,14 +41,28 @@ def ensure_model_root(root, *, required=False):
     root = Path(root)
     configured = Path(os.environ.get("RF_DATA_DIR") or APP_ROOT).expanduser()
     base = Path(os.path.abspath(configured if configured.is_absolute() else APP_ROOT / configured))
+    models = base / "models"
     for name in MODEL_DIRECTORIES:
-        owned = base / "models" / name
-        if root == owned:
+        if root == models / name:
             # Startup and recovery accept links the user placed. A captured
             # request (required) was resolved at capture, so its root equals the
             # lexical folder only if that was no link then: one now was swapped in.
             return ensure_app_directory("models", name, existing_links=not required)
-        if root == owned.resolve():
+    # Resolving every category folder took most of the time of this check, run
+    # for each configured root at startup. Resolve the models folder once; a
+    # category resolves on its own only when it is itself a link or junction.
+    models_resolved = models.resolve()
+    for name in MODEL_DIRECTORIES:
+        owned = models / name
+        try:
+            status = owned.lstat()
+        except OSError:
+            linked = False
+        else:
+            linked = stat.S_ISLNK(status.st_mode) or bool(
+                getattr(status, "st_file_attributes", 0) & 0x400
+            )
+        if root == (owned.resolve() if linked else models_resolved / name):
             # The same folder by its resolved name: through the user's link, or a
             # long name for a short one. An existing folder is used as it is.
             if root.is_dir():

@@ -60,6 +60,10 @@ def create_ui(settings):
         text = (query or "").casefold().strip()
         items = []
         active_groups = []
+        # Resolve the override folder once per list, not once per style card.
+        from ruinedfooocus.core.paths import data_path
+
+        user_previews = data_path("settings", "style_previews")
         for name, style in load_catalog().items():
             group = style.group if style.group in groups else "Custom"
             label = style_label(name)
@@ -70,7 +74,7 @@ def create_ui(settings):
                     name=name,
                     label=label,
                     group=group,
-                    preview=style_preview_url(name),
+                    preview=style_preview_url(name, user_dir=user_previews),
                 )
             )
             if group not in active_groups:

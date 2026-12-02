@@ -15,6 +15,7 @@ LOCATIONS = {
     "outputs": "generated images with their own metadata",
     "settings": "configuration only, never prompt or chat text",
     "models": "model files",
+    "modules": "legacy relative model paths, read only",
     "runtime": "downloaded or built runtimes",
     "assistants": "assistant definitions the user creates deliberately",
     "random_prompt": "wildcard and list files the user provides",

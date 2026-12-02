@@ -97,7 +97,9 @@ def startup_marker(name):
 
 def legacy_model_path(value):
     path = Path(value).expanduser()
-    return path if path.is_absolute() else (data_path() / "modules" / path).resolve()
+    # One resolution of the joined path; resolving the data root first as well
+    # gave the same result at twice the cost (called for every model listing).
+    return path if path.is_absolute() else data_path("modules", path)
 
 
 def content_roots(kind, legacy):
