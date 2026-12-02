@@ -1,0 +1,8 @@
+{
+  "id": "api-preparation-cancellation",
+  "subject": "Keep API preparation serialized after caller cancellation",
+  "requires": ["api-preparation-off-loop", "preparation-admission"],
+  "tests": ["test_api_event_loop.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

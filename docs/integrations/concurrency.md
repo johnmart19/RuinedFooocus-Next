@@ -15,6 +15,12 @@ moment starts a new worker instead of waiting for the one that is ending.
 
 ## Preparation and UI requests
 
+OpenAI-compatible API handlers prepare and submit requests off the event loop.
+Their preparation lock stays held until the active thread finishes, even if
+its caller is cancelled. In that case the completion callback cancels any
+returned job before releasing the slot. A caller cancelled while waiting for
+the lock never starts preparation.
+
 `PreparationAdmission` retains two workers and eight total admitted jobs.
 `submit(prepare, ready, failed)` keeps the compute caller contract;
 `submit_work(prepare, cancelled=event)` returns a future for CPU/I/O-only work.

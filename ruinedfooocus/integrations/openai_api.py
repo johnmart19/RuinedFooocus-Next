@@ -1648,20 +1648,29 @@ def create_apps(backend, key=None):
     preparation = asyncio.Lock()
 
     def _cancel_prepared(pending):
-        if not pending.cancelled() and pending.exception() is None:
-            cancelled = getattr(pending.result(), "cancelled", None)
-            if cancelled is not None:
-                cancelled.set()
+        try:
+            if not pending.cancelled() and pending.exception() is None:
+                cancelled = getattr(pending.result(), "cancelled", None)
+                if cancelled is not None:
+                    cancelled.set()
+        finally:
+            preparation.release()
 
     async def prepare(operation, *args, **kwargs):
-        async with preparation:
-            pending = asyncio.ensure_future(asyncio.to_thread(submit, operation, *args, **kwargs))
+        await preparation.acquire()
+        release_on_exit = True
+        try:
+            pending = asyncio.create_task(asyncio.to_thread(submit, operation, *args, **kwargs))
             try:
                 return await asyncio.shield(pending)
             except asyncio.CancelledError:
-                # The caller left while its request was prepared: its job must not run.
+                # A cancelled caller can leave now, but its thread still owns the slot.
                 pending.add_done_callback(_cancel_prepared)
+                release_on_exit = False
                 raise
+        finally:
+            if release_on_exit:
+                preparation.release()
 
     async def events(job, request):
         deadline = time.monotonic() + 1800
