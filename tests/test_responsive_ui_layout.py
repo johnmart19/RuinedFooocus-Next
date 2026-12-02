@@ -248,6 +248,12 @@ class ResponsiveUILayoutTests(unittest.TestCase):
         self.assertIn("grid-column: 2", rules("#browser-pagination > #browser-page")[0])
         self.assertIn("grid-column: 1 / -1", rules("#browser-page-total")[-1])
         self.assertIn("grid-column: 3", rules("#browser-pagination > button:last-child")[0])
+        # Gradio's unlayered row and Markdown rules beat plain declarations:
+        # the row stretched to 66px and the counter's text sat a line low.
+        self.assertIn("align-items: center !important", rules("#browser-pagination")[0])
+        self.assertIn("height: 44px !important", " ".join(rules("#browser-page input")))
+        self.assertIn("display: contents !important", rules("#browser-page-total span.md")[0])
+        self.assertIn("margin: 0 !important", rules("#browser-page-total p")[0])
         phone = rules("#browser-pagination")[-1]
         self.assertIn("minmax(0, 4.5rem)", phone)
         start = CSS.index("#browser-pagination {", CSS.index("@media (max-width: 600px)"))

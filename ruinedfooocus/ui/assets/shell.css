@@ -1078,15 +1078,7 @@ html {
 .rf-section > .styler {
   gap: 0.5rem;
 }
-/* The Gallery page counter is centered beside its 44px buttons. */
-#browser-page-total {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-}
-#browser-page-total :is(.prose, p) {
-  margin: 0;
-}
+/* The Gallery page counter alignment lives with its row in ui.css. */
 /* Chat attach row: the button and its accepted formats line up on one row. */
 #chat-attachment-picker .prose {
   display: flex;

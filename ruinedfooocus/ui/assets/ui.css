@@ -469,11 +469,15 @@
 #browser-metadata textarea {
   overflow-wrap: anywhere;
 }
+/* Previous, page number, "1 / N" and Next share one 44px line. Gradio's own
+   row and Markdown rules are unlayered and win over plain declarations here:
+   the row stretched every item to 66px, the page box kept its input at the
+   top, and the counter's inline wrapper added an empty line above its text. */
 #browser-pagination {
   display: grid !important;
   grid-template-columns: minmax(0, auto) minmax(3.5rem, 4.5rem) max-content minmax(0, auto);
   justify-content: start;
-  align-items: center;
+  align-items: center !important;
   gap: 0.5rem;
 }
 #browser-pagination > .form:has(#browser-page) {
@@ -486,12 +490,40 @@
   border: 0;
   background: transparent;
 }
+#browser-page,
+#browser-page > .wrap,
+#browser-page label,
+#browser-page input {
+  height: 44px !important;
+  min-height: 0 !important;
+}
+#browser-page input {
+  text-align: center;
+}
 #browser-pagination > button {
   min-width: 0 !important;
+  align-self: center !important;
+}
+#browser-page-total,
+#browser-page-total > div,
+#browser-page-total .prose {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center;
+  height: 44px !important;
+  min-height: 0 !important;
+  overflow: visible !important;
 }
 #browser-page-total {
   min-width: 0 !important;
   padding: 0;
+}
+#browser-page-total span.md {
+  display: contents !important;
+}
+#browser-page-total p {
+  margin: 0 !important;
+  white-space: nowrap;
 }
 #browser-image-count {
   padding: 0.25rem 0;
@@ -819,9 +851,11 @@ textarea {
   #browser-pagination {
     grid-template-columns: minmax(0, 1fr) minmax(0, 4.5rem) minmax(0, 1fr);
   }
+  /* Previous and Next hug the page box, so the three sit centered. */
   #browser-pagination > :first-child {
     grid-column: 1;
     grid-row: 1;
+    justify-self: end;
   }
   #browser-pagination > .form:has(#browser-page),
   #browser-pagination > #browser-page {
@@ -831,6 +865,7 @@ textarea {
   #browser-pagination > button:last-child {
     grid-column: 3;
     grid-row: 1;
+    justify-self: start;
   }
   #browser-page-total {
     grid-column: 1 / -1;
