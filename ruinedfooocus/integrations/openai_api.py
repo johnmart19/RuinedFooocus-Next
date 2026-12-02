@@ -194,7 +194,22 @@ class WeVisOneRequest(BaseModel):
 MAX_IMAGE_PROMPT_CHARS = 131072
 MAX_IMAGE_UPLOAD_BYTES = 21000000
 MAX_INLINE_IMAGE_CHARS = 28000000
-MAX_EDIT_FORM_BYTES = 2 * MAX_IMAGE_UPLOAD_BYTES + MAX_INLINE_IMAGE_CHARS + 1024**2
+MAX_EDIT_BODY_BYTES = 2 * MAX_IMAGE_UPLOAD_BYTES + MAX_INLINE_IMAGE_CHARS + 1024**2
+MAX_EDIT_IMAGES = 16
+
+
+class ImageEditReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    image_url: str = Field(
+        max_length=MAX_INLINE_IMAGE_CHARS,
+        pattern=r"^(data:image/|https?://)",
+        description="An image data URL or an unexpired result URL issued by this server.",
+    )
+
+
+class ImageEditSources(BaseModel):
+    images: list[ImageEditReference] = Field(min_length=1, max_length=MAX_EDIT_IMAGES)
+    mask: ImageEditReference | None = None
 
 
 class MiniMaxImageReference(BaseModel):
@@ -1483,8 +1498,8 @@ def _bounded_edit_request(request):
         nonlocal received
         message = await request.receive()
         received += len(message.get("body", b""))
-        if received > MAX_EDIT_FORM_BYTES:
-            raise HTTPException(413, "Image edit form exceeds the size limit.")
+        if received > MAX_EDIT_BODY_BYTES:
+            raise HTTPException(413, "Image edit request exceeds the size limit.")
         return message
 
     return Request(request.scope, receive=receive)
@@ -1496,7 +1511,26 @@ async def _read_edit_upload(upload, label):
     raw = await upload.read(MAX_IMAGE_UPLOAD_BYTES + 1)
     if len(raw) > MAX_IMAGE_UPLOAD_BYTES:
         raise HTTPException(400, f"The {label} exceeds the size limit.")
-    return base64.b64encode(raw).decode()
+    return (await asyncio.to_thread(base64.b64encode, raw)).decode()
+
+
+async def _read_json_edit(request):
+    try:
+        values = await asyncio.to_thread(json.loads, await request.body())
+    except (ValueError, RecursionError) as error:
+        raise HTTPException(400, "Send a JSON object for an image edit.") from error
+    if not isinstance(values, dict):
+        raise HTTPException(400, "Send a JSON object for an image edit.")
+    if values.keys() & {"input_image", "reference_images"}:
+        raise HTTPException(400, "Use images to supply the source and ordered references.")
+    sources = {field: values.pop(field) for field in ("images", "mask") if field in values}
+    sources = ImageEditSources.model_validate(sources)
+    values["input_image"] = sources.images[0].image_url
+    if len(sources.images) > 1:
+        values["reference_images"] = [ref.image_url for ref in sources.images[1:]]
+    if sources.mask is not None:
+        values["mask"] = sources.mask.image_url
+    return values
 
 
 def create_apps(backend, key=None):
@@ -1563,6 +1597,7 @@ def create_apps(backend, key=None):
         if payload.get("composition_mask"):
             payload["composition_mask"] = inline_image(payload["composition_mask"])
         for key in (
+            "mask",
             "qwen_union_guide",
             "qwen_union_source",
             "qwen_union_mask",
@@ -1698,32 +1733,35 @@ def create_apps(backend, key=None):
         finally:
             job.cancelled.set()
 
+    def model_record(name, info):
+        record = dict(
+            id=name, object="model", created=0, owned_by="ruinedfooocus", type=info["kind"]
+        )
+        if info.get("unavailable_reason"):
+            record.update(
+                family="Unknown",
+                generation_available=False,
+                unavailable_reason=info["unavailable_reason"],
+            )
+        return record
+
     @api.get("/models")
+    @api.get("/models/", include_in_schema=False)
     @tools.get("/models", operation_id="available_models")
     def list_models():
         """List the local chat, image and upscaler model IDs that requests can name."""
         return {
             "object": "list",
-            "data": [
-                dict(
-                    id=name,
-                    object="model",
-                    created=0,
-                    owned_by="ruinedfooocus",
-                    type=info["kind"],
-                    **(
-                        {
-                            "family": "Unknown",
-                            "generation_available": False,
-                            "unavailable_reason": info["unavailable_reason"],
-                        }
-                        if info.get("unavailable_reason")
-                        else {}
-                    ),
-                )
-                for name, info in backend.models().items()
-            ],
+            "data": [model_record(name, info) for name, info in backend.models().items()],
         }
+
+    @api.get("/models/{model_id:path}")
+    def retrieve_model(model_id: str):
+        """Retrieve an installed model by its exact public ID."""
+        info = backend.models().get(model_id)
+        if info is None:
+            raise HTTPException(404, "Local model was not found.")
+        return model_record(model_id, info)
 
     @api.get("/capabilities")
     @tools.get("/capabilities", operation_id="generation_settings")
@@ -1970,10 +2008,29 @@ def create_apps(backend, key=None):
             "requestBody": {
                 "required": True,
                 "description": (
-                    "Upload exactly one source image using image or image[]. "
+                    "Send JSON image URLs or upload the primary image followed by its references. "
                     f"Each file may contain up to {MAX_IMAGE_UPLOAD_BYTES:,} bytes."
                 ),
                 "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["images", "prompt"],
+                            "properties": {
+                                "images": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "maxItems": MAX_EDIT_IMAGES,
+                                    "items": ImageEditReference.model_json_schema(),
+                                },
+                                "mask": ImageEditReference.model_json_schema(),
+                                "model": {"type": "string", "default": "image/default"},
+                                "prompt": {"type": "string", "maxLength": MAX_IMAGE_PROMPT_CHARS},
+                                "size": {"type": "string", "pattern": r"^(auto|[0-9]+x[0-9]+)$"},
+                                "response_format": {"type": "string", "enum": ["url", "b64_json"]},
+                            },
+                        },
+                    },
                     "multipart/form-data": {
                         "schema": {
                             "type": "object",
@@ -1982,9 +2039,11 @@ def create_apps(backend, key=None):
                             "properties": {
                                 "image": {"type": "string", "format": "binary"},
                                 "image[]": {
-                                    "type": "string",
-                                    "format": "binary",
-                                    "description": "Alternate field name for the single source image.",
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "maxItems": MAX_EDIT_IMAGES,
+                                    "items": {"type": "string", "format": "binary"},
+                                    "description": "Repeat for the source and its ordered references.",
                                 },
                                 "mask": {
                                     "type": "string",
@@ -2130,13 +2189,32 @@ def create_apps(backend, key=None):
         },
     )
     async def image_edits(request: Request):
-        """Edit one uploaded image with an optional PNG mask or JSON canvas borders."""
-        async with _bounded_edit_request(request).form(
-            max_files=2, max_fields=20, max_part_size=MAX_INLINE_IMAGE_CHARS
+        """Edit a source image and optionally supply references, a mask or canvas borders."""
+        bounded = _bounded_edit_request(request)
+        try:
+            if (
+                request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+                == "application/json"
+            ):
+                values = await _read_json_edit(bounded)
+            else:
+                values = await read_edit_form(bounded)
+            body = ImageRequest.model_validate(values)
+        except ValidationError as error:
+            raise HTTPException(400, _validation_message(error)) from error
+        return await generate(body, request)
+
+    async def read_edit_form(request):
+        async with request.form(
+            max_files=MAX_EDIT_IMAGES + 1, max_fields=20, max_part_size=MAX_INLINE_IMAGE_CHARS
         ) as form:
-            uploads = form.getlist("image") + form.getlist("image[]")
-            if len(uploads) != 1 or not isinstance(uploads[0], UploadFile):
-                raise HTTPException(400, "Upload exactly one image using image or image[].")
+            single = form.getlist("image")
+            multiple = form.getlist("image[]")
+            if (single and multiple) or len(single) > 1 or not (single or multiple):
+                raise HTTPException(400, "Upload a single image or use image[] for ordered images.")
+            uploads = single or multiple
+            if len(uploads) > MAX_EDIT_IMAGES:
+                raise HTTPException(400, f"Upload at most {MAX_EDIT_IMAGES} images.")
             masks = form.getlist("mask")
             if len(masks) > 1:
                 raise HTTPException(400, "Upload at most one mask file.")
@@ -2188,13 +2266,17 @@ def create_apps(backend, key=None):
                     except ValueError:
                         pass  # Validation names the field and the expected type.
             values["input_image"] = await _read_edit_upload(uploads[0], "source image")
+            if len(uploads) > 1:
+                if "reference_images" in values:
+                    raise HTTPException(
+                        400, "Use image[] or reference_images for ordered references."
+                    )
+                values["reference_images"] = [
+                    await _read_edit_upload(upload, "reference image") for upload in uploads[1:]
+                ]
             if masks:
                 values["mask"] = await _read_edit_upload(masks[0], "PNG mask")
-        try:
-            body = ImageRequest.model_validate(values)
-        except ValidationError as error:
-            raise HTTPException(400, _validation_message(error)) from error
-        return await generate(body, request)
+        return values
 
     @tools.post("/image_generation", operation_id="image_generation")
     async def image_generation(body: ImageRequest, request: Request):

@@ -92,13 +92,23 @@ Qwen Image 2.1 supports localized edits with a mask. Use an `image/` ID from
 extension in `prompt`. The existing unmasked edit operation still selects
 native edit or image-to-image based on the checkpoint.
 
-- `POST /v1/images/edits` accepts one multipart `image` or `image[]` file and an
-  optional `mask` file. For canvas extension, send a `borders` form field
-  containing JSON instead of a mask file.
+- `POST /v1/images/edits` accepts a multipart `image` file or repeated `image[]`
+  files and an optional `mask` file. JSON clients can send
+  `"images": [{"image_url": "data:image/png;base64,..."}]` with an optional
+  `"mask": {"image_url": "data:image/png;base64,..."}`. The first image is the
+  source and the rest are ordered references for models that support them.
+  JSON also accepts unexpired URLs issued by this server. External URLs and
+  OpenAI Files IDs are unsupported. For canvas extension, send `borders` as a
+  JSON object or a multipart field containing JSON.
 - `POST /v1/images/generations` and `POST /tools/image_generation` accept JSON.
   Supply `input_image` as base64, an image data URL, or a current image URL from
   this API. Use `mask` for an inline base64 PNG or a PNG data URL, or supply a
   `borders` object such as `{"left": 128, "bottom": 96, "feather": 16}`.
+
+Use `GET /v1/models/{model_id}` to retrieve a listed local ID, including its
+prefix. The mounted OpenAPI schema describes the supported image parameters.
+Hosted settings such as `quality`, `background` and image streaming are outside
+this API's supported subset.
 
 The PNG mask needs alpha and must match the source dimensions after EXIF
 orientation. Transparent mask pixels are editable, opaque pixels leave that

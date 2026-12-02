@@ -1,0 +1,9 @@
+{
+  "id": "openai-edit-transport",
+  "subject": "Support OpenAI JSON edits and ordered image uploads",
+  "requires": ["api-preparation-cancellation", "review-api-generation", "native-workflows-ui"],
+  "tests": ["test_api_live_contracts.py", "test_api_native_inpaint.py"],
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638"
+}

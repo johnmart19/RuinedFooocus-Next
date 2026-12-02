@@ -62,6 +62,18 @@ class ApiLiveContracts(unittest.TestCase):
             self.client.get("/v1/models", headers=self.headers).json()["data"][0]["id"],
             "image/example",
         )
+        public_models = self.client.get("/v1/models", headers=self.headers).json()["data"]
+        self.assertEqual(
+            self.client.get("/v1/models/", headers=self.headers).json()["data"], public_models
+        )
+        self.assertEqual(
+            self.client.get("/v1/models/image/example", headers=self.headers).json(),
+            public_models[0],
+        )
+        self.assertEqual(self.client.get("/v1/models/image/example").status_code, 401)
+        self.assertEqual(
+            self.client.get("/v1/models/image/missing", headers=self.headers).status_code, 404
+        )
         self.assertEqual(
             self.client.get("/v1/capabilities", headers=self.headers).json(),
             {"samplers": ["example"]},
@@ -188,6 +200,15 @@ class ApiLiveContracts(unittest.TestCase):
             self.assertEqual(self.client.get(url).content, path.read_bytes())
             self.assertEqual(self.client.get("/v1/images/unknown").status_code, 404)
             response = self.client.post(
+                "/v1/images/edits",
+                headers={**self.headers, "Content-Type": "Application/JSON; charset=utf-8"},
+                json={"prompt": "edit", "images": [{"image_url": url}], "mask": {"image_url": url}},
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            edit = self.backend.images.call_args.args[0]
+            self.assertEqual(base64.b64decode(edit["input_image"]), path.read_bytes())
+            self.assertEqual(base64.b64decode(edit["mask"]), path.read_bytes())
+            response = self.client.post(
                 "/v1/images/generations",
                 headers=self.headers,
                 json={"prompt": "synthetic", "response_format": "b64_json"},
@@ -237,6 +258,26 @@ class ApiLiveContracts(unittest.TestCase):
         payload = self.backend.images.call_args.args[0]
         self.assertEqual(payload["styles"], ["style"])
         self.assertEqual(base64.b64decode(payload["input_image"]), b"synthetic")
+
+    def test_json_edit_validates_references_without_fetching_remote_resources(self):
+        for inputs in (
+            [],
+            [{"file_id": "file-local"}],
+            [{"image_url": "https://invalid.example/source.png"}],
+        ):
+            with self.subTest(inputs=inputs):
+                response = self.client.post(
+                    "/v1/images/edits",
+                    headers=self.headers,
+                    json={"images": inputs, "prompt": "edit"},
+                )
+                self.assertEqual(response.status_code, 400, response.text)
+        self.backend.images.assert_not_called()
+        schema = self.client.get("/v1/openapi.json", headers=self.headers).json()
+        edit_formats = schema["paths"]["/images/edits"]["post"]["requestBody"]["content"]
+        self.assertIn("application/json", edit_formats)
+        image_uploads = edit_formats["multipart/form-data"]["schema"]["properties"]["image[]"]
+        self.assertEqual(image_uploads["items"]["format"], "binary")
 
     def test_guest_routes_and_private_headers(self):
         app = FastAPI()

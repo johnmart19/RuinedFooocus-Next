@@ -151,8 +151,10 @@ class NativeInpaintApiTests(unittest.TestCase):
         schema = multipart["schema"]
         self.assertEqual(schema["oneOf"], [{"required": ["image"]}, {"required": ["image[]"]}])
         self.assertEqual(schema["not"], {"required": ["mask", "borders"]})
-        for key in ("image", "image[]", "mask"):
+        for key in ("image", "mask"):
             self.assertEqual(schema["properties"][key]["format"], "binary")
+        self.assertEqual(schema["properties"]["image[]"]["items"]["format"], "binary")
+        self.assertEqual(schema["properties"]["image[]"]["maxItems"], openai_api.MAX_EDIT_IMAGES)
         self.assertEqual(multipart["encoding"]["mask"]["contentType"], "image/png")
         borders = schema["properties"]["borders"]
         self.assertEqual(
@@ -253,7 +255,10 @@ class NativeInpaintApiTests(unittest.TestCase):
             ({"mask": mask, "inpaint_denoise": 0}, "greater than 0"),
             ({"inpaint_mask_grow": 1}, "require a mask or canvas borders"),
             ({"mask": "file:///private.png"}, "valid inline PNG mask"),
-            ({"mask": "https://example.invalid/mask.png"}, "valid inline PNG mask"),
+            (
+                {"mask": "https://example.invalid/mask.png"},
+                "image data URL or an unexpired image URL",
+            ),
             (
                 {"mask": inline(image_bytes(Image.new("RGBA", self.size), format="TIFF"))},
                 "valid inline PNG mask",
@@ -365,8 +370,13 @@ class NativeInpaintApiTests(unittest.TestCase):
 
     def test_upload_byte_and_pixel_bounds(self):
         files = {"image": ("source.png", self.source), "mask": ("mask.png", self.mask)}
-        with patch.object(openai_api, "MAX_EDIT_FORM_BYTES", 40):
+        with patch.object(openai_api, "MAX_EDIT_BODY_BYTES", 40):
             response = self.client.post("/images/edits", files=files)
+            self.assertEqual(response.status_code, 413, response.text)
+            response = self.client.post(
+                "/images/edits",
+                json={"images": [{"image_url": "data:image/png;base64," + inline(self.source)}]},
+            )
             self.assertEqual(response.status_code, 413, response.text)
         with patch.object(openai_api, "MAX_IMAGE_UPLOAD_BYTES", len(self.source)):
             response = self.client.post("/images/edits", files=files)
@@ -377,3 +387,36 @@ class NativeInpaintApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("16 megapixels", response.text)
         self.submit.assert_not_called()
+
+    def test_json_image_urls_and_repeated_uploads_share_native_edit_validation(self):
+        self.selected["family"] = "QwenImage21"
+        reference = image_bytes(Image.new("RGBA", self.size, (11, 87, 149, 40)))
+        response = self.client.post(
+            "/images/edits",
+            json={
+                "prompt": "put the reference on the wall",
+                "images": [
+                    {"image_url": "data:image/png;base64," + inline(raw)}
+                    for raw in (self.source, reference)
+                ],
+                "mask": {"image_url": "data:image/png;base64," + inline(self.mask)},
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.prepared[-1]["qwen_local_edit_mode"], "mask")
+        self.assertEqual(
+            self.prepared[-1]["reference_images"][0].getpixel((0, 0)), (11, 87, 149, 40)
+        )
+        response = self.client.post(
+            "/images/edits",
+            files=[
+                ("image[]", ("source.png", self.source)),
+                ("image[]", ("reference.png", reference)),
+                ("mask", ("mask.png", self.mask)),
+            ],
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.prepared[-1]["qwen_local_edit_mode"], "mask")
+        self.assertEqual(
+            self.prepared[-1]["reference_images"][0].getpixel((0, 0)), (11, 87, 149, 40)
+        )
