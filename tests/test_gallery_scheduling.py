@@ -4,7 +4,6 @@ import ast
 import asyncio
 import json
 import hashlib
-import os
 from pathlib import Path
 import tempfile
 import threading
@@ -194,7 +193,7 @@ class GallerySchedulingTests(unittest.TestCase):
             patch.dict(native, save_file_to_cache=copies),
             patch.object(Image, "open", wraps=Image.open) as opened,
             patch.object(thumbnails, "_thumbnail", wraps=thumbnails._thumbnail) as decoded,
-            patch.object(index_store.os, "walk", wraps=os.walk) as walked,
+            patch.object(index_store, "_library_files", wraps=index_store._library_files) as walked,
         ):
             app, refresh, *_ = self.scope["create_image_gallery"]()
             startup_work = {
@@ -355,7 +354,7 @@ class GallerySchedulingTests(unittest.TestCase):
             patch("ruinedfooocus.app.preparation_admission.preparation_admission", self.pool),
             patch("ruinedfooocus.app.resource_lifecycle.latest_ui_requests", self.fence),
             patch.dict(native, save_file_to_cache=copies),
-            patch.object(index_store.os, "walk", wraps=os.walk) as walked,
+            patch.object(index_store, "_library_files", wraps=index_store._library_files) as walked,
         ):
             app, open_view, open_inputs, open_outputs, _ = self.scope["create_image_gallery"]()
             with app:
@@ -413,7 +412,7 @@ class GallerySchedulingTests(unittest.TestCase):
         with (
             patch("ruinedfooocus.app.preparation_admission.preparation_admission", self.pool),
             patch("ruinedfooocus.app.resource_lifecycle.latest_ui_requests", self.fence),
-            patch.object(index_store.os, "walk", wraps=os.walk) as walked,
+            patch.object(index_store, "_library_files", wraps=index_store._library_files) as walked,
         ):
             app, open_view, *_ = self.scope["create_image_gallery"]()
             functions = {

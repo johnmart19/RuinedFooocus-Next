@@ -50,11 +50,22 @@ def discard_live_previews(current, *, keep=(), max_age=86400):
             continue
 
 
-IMAGE_ROWS = (
-    "("
-    + " OR ".join(f"lower(fullpath) LIKE '%{suffix}'" for suffix in sorted(MEDIA_SUFFIXES))
-    + ")"
-)
+def _suffix_filter(column="fullpath"):
+    """One suffix comparison per length: several times faster than a LIKE per suffix."""
+    lengths = {}
+    for suffix in sorted(MEDIA_SUFFIXES):
+        lengths.setdefault(len(suffix), []).append(f"'{suffix}'")
+    return (
+        "("
+        + " OR ".join(
+            f"lower(substr({column}, -{length})) IN ({', '.join(values)})"
+            for length, values in sorted(lengths.items())
+        )
+        + ")"
+    )
+
+
+IMAGE_ROWS = _suffix_filter()
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()
 
@@ -73,10 +84,25 @@ def check_cancelled(cancelled):
         raise CancelledError("Gallery refresh was cancelled")
 
 
+# Every column a refresh compares and an unfiltered page reads. The metadata
+# JSON (kilobytes per image) sits before them in each row, so without this
+# index each lookup also walks that JSON's overflow pages. Additive: an older
+# application opens the same schema version and ignores it.
+_SIGNATURE_INDEX = (
+    "CREATE INDEX IF NOT EXISTS image_signature ON "
+    "images(identity, size, mtime_ns, ctime_ns, path, fullpath)"
+)
+
+
 def ensure_schema(connection):
     """Keep old rows; their missing signatures make the first refresh a cold scan."""
     version = connection.execute("PRAGMA user_version").fetchone()[0]
     if version == SCHEMA_VERSION:
+        if not connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='index' AND name='image_signature'"
+        ).fetchone():
+            with connection:
+                connection.execute(_SIGNATURE_INDEX)
         return
     if version != 0:
         raise ValueError("This Gallery index schema needs its matching application version")
@@ -92,6 +118,7 @@ def ensure_schema(connection):
             if column not in columns:
                 connection.execute(f"ALTER TABLE images ADD COLUMN {column} {kind}")
         connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS image_identity ON images(identity)")
+        connection.execute(_SIGNATURE_INDEX)
         connection.execute(
             "CREATE TABLE IF NOT EXISTS library_snapshot(id integer PRIMARY KEY CHECK(id=1), "
             "revision integer NOT NULL, roots text NOT NULL)"
@@ -194,6 +221,73 @@ def _walk_error(error):
     raise error
 
 
+def _library_files(folder, cancelled):
+    """Yield (path, relative, identity, signature) for each media file under folder.
+
+    Like os.walk (top-down, links to folders not followed), but each folder is
+    resolved once and each file's size and times come from its directory entry:
+    resolving and stating every file separately took most of a refresh of a
+    large Library on Windows.
+    """
+    pending = [(folder, "")]
+    while pending:
+        directory, relative_directory = pending.pop()
+        check_cancelled(cancelled)
+        directory_key = canonical_path_key(directory)
+        with os.scandir(directory) as listing:
+            entries = list(listing)
+        folders = []
+        for entry in entries:
+            name = entry.name
+            relative = f"{relative_directory}{os.sep}{name}" if relative_directory else name
+            if entry.is_dir():
+                # As os.walk: a junction is entered, a symbolic link is not.
+                if not entry.is_symlink():
+                    folders.append((Path(entry.path), relative))
+                continue
+            if not entry.is_file() or os.path.splitext(name)[1].lower() not in MEDIA_SUFFIXES:
+                continue
+            if not relative_directory and LIVE_PREVIEW.fullmatch(name):
+                continue
+            path = Path(entry.path)
+            identity = (
+                canonical_path_key(path)
+                if entry.is_symlink()
+                else os.path.normcase(os.path.join(directory_key, name))
+            )
+            status = entry.stat()
+            yield path, relative, identity, (status.st_size, status.st_mtime_ns, status.st_ctime_ns)
+        # Reverse so folders are visited in listing order, as os.walk does.
+        pending.extend(reversed(folders))
+
+
+def _with_prefetched_metadata(files, connection, reader, *, workers=6, batch=128):
+    """Pair each file with a future of its metadata when it must be parsed.
+
+    Opening and verifying a picture is mostly file I/O and C code, so a few
+    threads read ahead while the single writer keeps its one transaction and
+    order. A future's exception is raised where the reader would have raised.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    from itertools import islice
+
+    pool = ThreadPoolExecutor(workers, thread_name_prefix="gallery-scan")
+    try:
+        files = iter(files)
+        while chunk := list(islice(files, batch)):
+            futures = {}
+            for path, _relative, identity, signature in chunk:
+                old = connection.execute(
+                    "SELECT size,mtime_ns,ctime_ns FROM images WHERE identity=?", (identity,)
+                ).fetchone()
+                if old is None or tuple(old) != signature:
+                    futures[identity] = pool.submit(reader, path)
+            for item in chunk:
+                yield item, futures.get(item[2])
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+
+
 def incremental_scan(
     connection,
     folders,
@@ -237,78 +331,81 @@ def incremental_scan(
                 check_cancelled(cancelled)
                 if not folder.is_dir():
                     raise OSError(f"Library folder is unavailable: {folder}")
-                for directory, _, filenames in os.walk(folder, onerror=_walk_error):
+                files = _with_prefetched_metadata(
+                    _library_files(folder, cancelled), connection, metadata_reader
+                )
+                for (path, relative, identity, signature), parsed_metadata in files:
                     check_cancelled(cancelled)
-                    top_level = Path(directory) == folder
-                    for filename in filenames:
-                        path = Path(directory) / filename
-                        if path.suffix.lower() not in MEDIA_SUFFIXES:
+                    seen = connection.execute(
+                        "INSERT OR IGNORE INTO rf_seen VALUES(?)", (identity,)
+                    )
+                    if not seen.rowcount:
+                        continue
+                    old = connection.execute(
+                        "SELECT size,mtime_ns,ctime_ns,path,fullpath FROM images WHERE identity=?",
+                        (identity,),
+                    ).fetchone()
+                    if old is not None and tuple(old[:3]) == signature:
+                        if old[3] == relative and old[4] == str(path):
+                            # Unchanged file at the same place: nothing to rewrite.
+                            reused += 1
+                            count += 1
+                            if progress is not None and count % 32 == 0:
+                                progress(count, parsed, reused)
                             continue
-                        if top_level and LIVE_PREVIEW.fullmatch(filename):
-                            continue
-                        check_cancelled(cancelled)
-                        identity = canonical_path_key(path)
-                        seen = connection.execute(
-                            "INSERT OR IGNORE INTO rf_seen VALUES(?)", (identity,)
-                        )
-                        if not seen.rowcount:
-                            continue
-                        signature = _signature(path)
-                        if not path.is_file():
-                            raise OSError(f"Library source is no longer a file: {path}")
-                        relative = str(path.relative_to(folder))
-                        old = connection.execute(
-                            "SELECT size,mtime_ns,ctime_ns,json FROM images WHERE identity=?",
-                            (identity,),
-                        ).fetchone()
-                        if old is not None and tuple(old[:3]) == signature:
-                            metadata = old[3]
-                            # Root ordering can change the relative path without rereading a file.
-                            try:
-                                value = json.loads(metadata)
-                            except (ValueError, TypeError):
-                                old = None
-                            else:
-                                if not isinstance(value, dict):
-                                    old = None
-                                    value = {}
-                                value["file_path"] = relative
-                                metadata = json.dumps(value)
-                        if old is None or tuple(old[:3]) != signature:
-                            try:
-                                value = metadata_reader(path)
-                            except MediaMetadataError as error:
-                                check_cancelled(cancelled)
-                                if _signature(path) != signature:
-                                    raise OSError(
-                                        f"Library source changed while scanning: {path}"
-                                    ) from error
-                                rejected_rows += connection.execute(
-                                    "DELETE FROM images WHERE identity=?", (identity,)
-                                ).rowcount
-                                skipped += 1
-                                if len(warnings) < 20:
-                                    warnings.append(f"{relative}: {error}"[:1024])
-                                continue
+                        metadata = connection.execute(
+                            "SELECT json FROM images WHERE identity=?", (identity,)
+                        ).fetchone()[0]
+                        # Root ordering can change the relative path without rereading a file.
+                        try:
+                            value = json.loads(metadata)
+                        except (ValueError, TypeError):
+                            old = None
+                        else:
                             if not isinstance(value, dict):
-                                raise ValueError(f"Invalid Library metadata: {path}")
+                                old = None
+                                value = {}
+                            value["file_path"] = relative
+                            metadata = json.dumps(value)
+                    if old is None or tuple(old[:3]) != signature:
+                        try:
+                            value = (
+                                parsed_metadata.result()
+                                if parsed_metadata is not None
+                                else metadata_reader(path)
+                            )
+                        except MediaMetadataError as error:
                             check_cancelled(cancelled)
                             if _signature(path) != signature:
-                                raise OSError(f"Library source changed while scanning: {path}")
-                            metadata = json.dumps(value | {"file_path": relative})
-                            parsed += 1
-                        else:
-                            reused += 1
-                        connection.execute(
-                            "INSERT INTO images(fullpath,path,json,identity,size,mtime_ns,ctime_ns) "
-                            "VALUES(?,?,?,?,?,?,?) ON CONFLICT(identity) DO UPDATE SET "
-                            "fullpath=excluded.fullpath,path=excluded.path,json=excluded.json,"
-                            "size=excluded.size,mtime_ns=excluded.mtime_ns,ctime_ns=excluded.ctime_ns",
-                            (str(path), relative, metadata, identity, *signature),
-                        )
-                        count += 1
-                        if progress is not None and (count == 1 or count % 32 == 0):
-                            progress(count, parsed, reused)
+                                raise OSError(
+                                    f"Library source changed while scanning: {path}"
+                                ) from error
+                            rejected_rows += connection.execute(
+                                "DELETE FROM images WHERE identity=?", (identity,)
+                            ).rowcount
+                            skipped += 1
+                            if len(warnings) < 20:
+                                warnings.append(f"{relative}: {error}"[:1024])
+                            continue
+                        if not isinstance(value, dict):
+                            raise ValueError(f"Invalid Library metadata: {path}")
+                        check_cancelled(cancelled)
+                        if _signature(path) != signature:
+                            raise OSError(f"Library source changed while scanning: {path}")
+                        metadata = json.dumps(value | {"file_path": relative})
+                        parsed += 1
+                    else:
+                        reused += 1
+                    connection.execute(
+                        "INSERT INTO images(fullpath,path,json,identity,size,mtime_ns,ctime_ns) "
+                        "VALUES(?,?,?,?,?,?,?) ON CONFLICT(identity) DO UPDATE SET "
+                        "fullpath=excluded.fullpath,path=excluded.path,json=excluded.json,"
+                        "size=excluded.size,mtime_ns=excluded.mtime_ns,ctime_ns=excluded.ctime_ns",
+                        (str(path), relative, metadata, identity, *signature),
+                    )
+                    count += 1
+                    if progress is not None and (count == 1 or count % 32 == 0):
+                        progress(count, parsed, reused)
             check_cancelled(cancelled)
             removed = (
                 rejected_rows
@@ -349,26 +446,49 @@ def page_snapshot(connection, page, search, per_page):
     """Count and page come from one stable read transaction; no full-index stat pass."""
     connection.execute("BEGIN")
     try:
-        query = (f"%{search or ''}%",)
-        count = connection.execute(
-            f"SELECT count(*) FROM images WHERE json LIKE ? AND {IMAGE_ROWS}", query
-        ).fetchone()[0]
-        pages = max(1, (count + per_page - 1) // per_page)
+        # Without a search no metadata is read: the page comes from the
+        # signature index alone instead of every row's JSON.
+        where, query = ("json LIKE ? AND ", (f"%{search}%",)) if search else ("", ())
         try:
-            page = int(page or 1)
+            page = max(1, int(page or 1))
         except (TypeError, ValueError, OverflowError):
             page = 1
-        page = min(max(1, page), pages)
-        rows = connection.execute(
-            f"SELECT fullpath,path,size,mtime_ns,ctime_ns FROM images WHERE json LIKE ? AND {IMAGE_ROWS} "
-            "ORDER BY CASE WHEN path GLOB '[0-9]*' THEN 0 ELSE 1 END, "
-            "CASE WHEN path GLOB '[0-9]*' THEN path END DESC, "
-            "CASE WHEN path NOT GLOB '[0-9]*' THEN Upper(path) END ASC, fullpath ASC "
-            "LIMIT ? OFFSET ?",
-            (*query, per_page, (page - 1) * per_page),
-        ).fetchall()
+
+        def count_rows():
+            return connection.execute(
+                f"SELECT count(*) FROM images WHERE {where}{IMAGE_ROWS}", query
+            ).fetchone()[0]
+
+        def read(page):
+            # A search reads every row's metadata; its total comes with the page
+            # from that one pass instead of a second full read for a count.
+            total = ",count(*) OVER ()" if search else ""
+            return connection.execute(
+                f"SELECT fullpath,path,size,mtime_ns,ctime_ns{total} FROM images "
+                f"WHERE {where}{IMAGE_ROWS} "
+                "ORDER BY CASE WHEN path GLOB '[0-9]*' THEN 0 ELSE 1 END, "
+                "CASE WHEN path GLOB '[0-9]*' THEN path END DESC, "
+                "CASE WHEN path NOT GLOB '[0-9]*' THEN Upper(path) END ASC, fullpath ASC "
+                "LIMIT ? OFFSET ?",
+                (*query, per_page, (page - 1) * per_page),
+            ).fetchall()
+
+        if search:
+            rows = read(page)
+            # No row on page 1 is an empty result; a later empty page is past the end.
+            count = rows[0][5] if rows else 0 if page == 1 else count_rows()
+        else:
+            # Without a search the count comes from the signature index alone.
+            count = count_rows()
+            rows = None
+        pages = max(1, (count + per_page - 1) // per_page)
+        if page > pages:
+            page = pages
+            rows = None
+        if rows is None:
+            rows = read(page) if count else []
         connection.commit()
-        return count, pages, page, rows
+        return count, pages, page, [row[:5] for row in rows]
     except BaseException:
         connection.rollback()
         raise

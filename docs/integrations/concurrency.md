@@ -133,7 +133,15 @@ Each callback owns its SQLite connection. WAL readers see the previous complete
 snapshot while a process-wide per-database writer scans. Canonical source identity
 deduplicates root aliases/overlaps; the first root retains its relative filename.
 Size, mtime and ctime nanoseconds identify changed files. Unchanged metadata is
-reused, including when root ordering changes. Source changes during parsing,
+reused, including when root ordering changes; an unchanged file at the same
+place is not rewritten at all. A refresh resolves each folder once and takes
+sizes and times from its directory entries (`os.walk` order: junctions entered,
+symbolic links to folders not), and parses changed files on a few reader
+threads ahead of the single writer. The additive `image_signature` index holds
+every column a refresh compares and an unfiltered page reads, so neither walks
+the metadata JSON; a search reads it once per page (its total comes with the
+page). At 30,000 images: a refresh with no change about 1.3 s, a page about
+0.1–0.2 s before thumbnails. Source changes during parsing,
 missing roots, I/O/commit failure and cancellation roll back the transaction.
 The final commit also checks the owning UI ticket under its publication lock.
 

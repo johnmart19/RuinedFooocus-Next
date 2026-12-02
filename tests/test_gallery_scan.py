@@ -76,7 +76,9 @@ class GalleryScanTests(unittest.TestCase):
         output = image.parent
         alias = output / "child/.."
         (output / "child").mkdir()
-        with patch.object(os, "walk", wraps=os.walk) as walk:
+        from ruinedfooocus.features.gallery import index_store
+
+        with patch.object(index_store, "_library_files", wraps=index_store._library_files) as walk:
             status, rows, browser = self.scan(output, [output, output.resolve(), str(alias)])
         self.assertEqual(rows, [(str(image), "fixture.png")])
         self.assertEqual(walk.call_count, 1)

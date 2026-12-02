@@ -229,9 +229,9 @@ class ImageBrowser:
         from ruinedfooocus.features.gallery.index_store import index_connection, IMAGE_ROWS
 
         with index_connection(self) as connection:
+            where, query = ("json LIKE ? AND ", (f"%{search}%",)) if search else ("", ())
             image_cnt = connection.execute(
-                f"SELECT count(*) FROM images WHERE json LIKE ? AND {IMAGE_ROWS}",
-                (f"%{search or ''}%",),
+                f"SELECT count(*) FROM images WHERE {where}{IMAGE_ROWS}", query
             ).fetchone()[0]
         pages = max(1, (image_cnt + self.images_per_page - 1) // self.images_per_page)
         return image_cnt, pages
