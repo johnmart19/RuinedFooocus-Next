@@ -218,7 +218,7 @@ class ConcurrencyServiceTests(unittest.TestCase):
             )()
             scope.update(
                 state={"ctrls_obj": [], "ctrls_name": ["_editor_destination"]},
-                generate_clicked=lambda: None,
+                generate_clicked=lambda *args: None,
                 refresh_seed=lambda *args: None,
             )
             exec(compile(ast.Expression(event), "Create generation event", "eval"), scope)

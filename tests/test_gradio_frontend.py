@@ -86,7 +86,7 @@ class GradioFrontendTests(unittest.TestCase):
         pixels = original.tobytes()
         encoded = gr.processing_utils.encode_pil_to_bytes(original, "png")
         with Image.open(io.BytesIO(encoded)) as result:
-            self.assertEqual(list(result.getdata()), [0, 0, 1, 65535, 65535, 65535])
+            self.assertEqual(list(result.get_flattened_data()), [0, 0, 1, 65535, 65535, 65535])
             self.assertEqual(result.info["parameters"], "literal image metadata")
         self.assertEqual(original.mode, "I")
         self.assertEqual(original.tobytes(), pixels)

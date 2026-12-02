@@ -247,7 +247,7 @@ class EditorWorkingCopyTests(unittest.TestCase):
         ]
         self.assertEqual(fitted.size, (20, 10))
         # No transparent bands remain: every pixel comes from the background.
-        self.assertEqual(set(fitted.getdata()), {(0, 0, 200, 255)})
+        self.assertEqual(set(fitted.get_flattened_data()), {(0, 0, 200, 255)})
         self.assertIn(
             "cover", workflows.execution_metadata(step, (20, 10))["background_fit"]["policy"]
         )

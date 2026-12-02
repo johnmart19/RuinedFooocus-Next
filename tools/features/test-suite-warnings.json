@@ -1,0 +1,25 @@
+{
+  "id": "test-suite-warnings",
+  "subject": "Clear the deprecation warnings the tests raised",
+  "requires": [
+    "editor-task-controls",
+    "concurrency-fixture",
+    "openai-compatible-api",
+    "app-composition",
+    "lint-pyflakes-bugbear",
+    "ui-live-settings",
+    "editor-stop-while-preparing"
+  ],
+  "tests": [
+    "test_concurrency_service.py",
+    "test_editor_working_copies.py",
+    "test_gradio_frontend.py",
+    "test_image_shaders.py",
+    "test_rembg_runtime.py",
+    "test_resource_lifecycle.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

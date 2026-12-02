@@ -119,7 +119,9 @@ class BackgroundSessionTests(unittest.TestCase):
         result = self.pipeline.remove_background(source, rembg_session=session)
         self.assertEqual(result.size, source.size)
         self.assertEqual(result.mode, "RGBA")
-        self.assertEqual(list(result.getdata()), [(200, 100, 50, a) for a in (0, 128, 255)])
+        self.assertEqual(
+            list(result.get_flattened_data()), [(200, 100, 50, a) for a in (0, 128, 255)]
+        )
         self.assertEqual(source.tobytes(), original)
         background = PIL.Image.new("RGBA", source.size, "white")
         composite = PIL.Image.alpha_composite(background, result)

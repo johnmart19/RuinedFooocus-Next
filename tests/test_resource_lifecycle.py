@@ -653,9 +653,8 @@ class CallerTests(unittest.TestCase):
         )
         app.add_middleware(PrivateResponses)
         with patch.object(life, "registry", jobs), TestClient(app) as client:
-            response = client.get(
-                "/logout", cookies={"access-token-fixture": "login-A"}, follow_redirects=False
-            )
+            client.cookies.set("access-token-fixture", "login-A")
+            response = client.get("/logout", follow_redirects=False)
         self.assertEqual(response.status_code, 302)
         self.assertTrue(a.cancelled.is_set())
         self.assertFalse(b.cancelled.is_set())

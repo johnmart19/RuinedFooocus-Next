@@ -446,7 +446,7 @@ class ImageShaders(unittest.TestCase):
                 Mock(),
             )[0]
             self.assertEqual([result.getpixel((x, 0))[0] for x in range(4)], [54, 182, 18, 255])
-            self.assertTrue(all(r == g == b for r, g, b, a in result.getdata()))
+            self.assertTrue(all(r == g == b for r, g, b, a in result.get_flattened_data()))
             self.source = Image.new("RGBA", (8, 1))
             self.source.putdata([(x, x, x, x) for x in (0, 42, 43, 127, 128, 212, 213, 255)])
             result = shaders.process(
