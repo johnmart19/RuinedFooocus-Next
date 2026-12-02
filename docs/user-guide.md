@@ -477,8 +477,10 @@ files, dedicated inputs, source denoise and Library/API behavior.
   starts a restricted, generation-only page for other people. `--nobrowser` skips opening a browser.
 - `--api` enables an OpenAI-compatible API; set `--api-key` (or `RF_API_KEY`), which is required when listening
   beyond localhost. `--mcp` starts an MCP server at `/gradio_api/mcp/` with four tools: `api_llama`
-  (local chat), `api_generate_image`, `api_search` (Library search; start the text with `max:N` for
-  more than 10 results) and `api_version`. Invalid `/v1` and `/tools` requests return one
+  (local chat), `api_generate_image`, `api_search` (saved image prompts; start the text with `max:N`
+  for more than 10 results) and `api_version`. A prompt filter matches saved positive prompts,
+  including plain-text PNG metadata. Use an empty filter to browse outputs without prompt metadata.
+  Invalid `/v1` and `/tools` requests return one
   `field — problem` message without echoing the request.
 - Reinstall, repair and PyTorch freeze markers are described in [runtimes and troubleshooting](runtime-and-troubleshooting.md).
 
