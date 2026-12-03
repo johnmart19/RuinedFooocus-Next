@@ -57,7 +57,9 @@ models_offline = (
     or settings.default_settings.get("local_model_metadata", False)
 )
 performance_settings = PerformanceSettings(
-    cache_dir=path_manager.model_paths["cache_path"] / "checkpoints", offline=models_offline
+    cache_dir=path_manager.model_paths["cache_path"] / "checkpoints",
+    offline=models_offline,
+    image_engine=lambda: settings.default_settings.get("image_engine"),
 )
 resolution_settings = ResolutionSettings()
 shared_cache = {}

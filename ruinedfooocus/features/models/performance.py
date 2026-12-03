@@ -105,6 +105,7 @@ class PerformanceSettings:
     CUSTOM_PERFORMANCE = "Own settings"
     MODEL_PERFORMANCE = MODEL_DEFAULT_SELECTIONS[0]
     LEGACY_MODEL_PERFORMANCE = MODEL_DEFAULT_SELECTIONS[1]
+    image_engine = None
 
     RETIRED_PRESETS = {
         "Speed",
@@ -133,10 +134,11 @@ class PerformanceSettings:
         "clip_skip": 1,
     }
 
-    def __init__(self, cache_dir="cache/checkpoints", offline=False):
+    def __init__(self, cache_dir="cache/checkpoints", offline=False, image_engine=None):
         from ruinedfooocus.features.models.model_recommendations import ModelRecommendations
 
         self.model_recommendations = ModelRecommendations(cache_dir=cache_dir, offline=offline)
+        self.image_engine = image_engine
         self.performance_options = self.load_performance()
 
     def load_performance(self):
@@ -180,10 +182,22 @@ class PerformanceSettings:
 
     def get_perf_options(self, name, checkpoint=None, family=None):
         if name in MODEL_DEFAULT_SELECTIONS and checkpoint:
-            samplers, schedulers = self.sampling_choices()
-
             metadata = self.model_recommendations.metadata(checkpoint)
             family = family or metadata.get("baseModel", "Unknown")
+            if (
+                family == "SDXL 1.0"
+                and self.image_engine is not None
+                and self.image_engine() in ("sdcpp-vulkan", "sdcpp-cpu")
+            ):
+                return {
+                    "custom_steps": 20,
+                    "cfg": 7.0,
+                    "sampler_name": "euler",
+                    "scheduler": "normal",
+                    "clip_skip": 1,
+                    "_recipe_baseline": "stable-diffusion.cpp · SDXL 1.0",
+                }
+            samplers, schedulers = self.sampling_choices()
             baseline_family, baseline = self._native_variant_recipe(checkpoint, metadata, family)
             family = baseline_family or family
             native_recipe = self.model_recommendations.family_details(checkpoint, family=family)

@@ -67,7 +67,7 @@ SUPPORT_TEXTS = (
     t("Chat & prompt LLM"),
     t("Background removal"),
     t("Uses your detected GPU automatically"),
-    t("Optional Vulkan GGUF image engine"),
+    t("Optional stable-diffusion.cpp Vulkan"),
     t("No supported backends detected."),
     t("Use CPU for everything is enabled — individual GPU selections are paused."),
     t("Active default: {summary}"),
@@ -289,14 +289,14 @@ def support_matrix_payload(
             opt_state = optional.activation.status("vulkan")
         except Exception:
             opt_state = {}
-        opt_ready = bool(opt_state.get("available") or opt_state.get("prepared"))
-        if gpus:
+        opt_ready = bool(opt_state.get("prepared"))
+        if gpus and opt_state.get("available"):
             image_rows.append(
                 {
                     "id": "image:sdcpp-vulkan",
-                    "label": "Vulkan (GGUF)",
+                    "label": "Vulkan",
                     "runtimeLabel": "stable-diffusion.cpp",
-                    "detail": localize("Optional Vulkan GGUF image engine", locale),
+                    "detail": localize("Optional stable-diffusion.cpp Vulkan", locale),
                     "status": "installed" if opt_ready else "available",
                     "statusLabel": (
                         localize("Installed", locale)
@@ -304,7 +304,7 @@ def support_matrix_payload(
                         else localize("Not installed", locale)
                     ),
                     "isMain": image_engine_choice == "sdcpp-vulkan",
-                    "canSetMain": True,
+                    "canSetMain": opt_ready,
                     "canInstall": not opt_ready,
                     "installLabel": localize("Install", locale),
                     "requiresGpu": True,
@@ -314,9 +314,9 @@ def support_matrix_payload(
             image_rows.append(
                 {
                     "id": "image:sdcpp-vulkan",
-                    "label": "Vulkan (GGUF)",
+                    "label": "Vulkan",
                     "runtimeLabel": "stable-diffusion.cpp",
-                    "detail": localize("Needs a GPU", locale),
+                    "detail": localize("Not available" if gpus else "Needs a GPU", locale),
                     "status": "unavailable",
                     "statusLabel": localize("Not available", locale),
                     "isMain": False,
@@ -329,7 +329,7 @@ def support_matrix_payload(
     if cpu_forced:
         image_summary_name = localize("CPU", locale)
     elif image_engine_choice == "sdcpp-vulkan":
-        image_summary_name = "stable-diffusion.cpp · Vulkan (GGUF)"
+        image_summary_name = "stable-diffusion.cpp · Vulkan"
     else:
         image_summary_name = localize(
             matrix.IMAGE_LABELS.get(image_choice, "Automatic (recommended)"), locale

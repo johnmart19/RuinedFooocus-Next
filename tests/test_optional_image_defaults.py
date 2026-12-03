@@ -107,6 +107,27 @@ class OptionalImageDefaultsTests(unittest.TestCase):
         self.assertEqual(actual["cfg"], self.performance.performance_options["SDXL"]["cfg"])
         self.assertIn("Family fallback settings for SDXL 1.0", actual["sampling_defaults_source"])
 
+    def test_selected_optional_engine_uses_supported_defaults_in_controls_and_submission(self):
+        self.header(family="SDXL 1.0")
+        self.contract.update(architecture="SDXL 1.0", native_class="SDXL")
+        defaults = dict(performance_selection="Model Defaults", base_model_name=str(self.model))
+        native = self.performance.control_options("Model Defaults", str(self.model), "SDXL 1.0")
+        self.assertEqual(native["scheduler"], "karras")
+        for engine in ("sdcpp-vulkan", "sdcpp-cpu"):
+            with self.subTest(engine=engine):
+                self.performance.image_engine = lambda selected=engine: selected
+                options = self.performance.control_options(
+                    "Model Defaults", str(self.model), "SDXL 1.0"
+                )
+                actual = self.performance.apply(defaults, "SDXL 1.0")
+                self.assertEqual(
+                    (options["sampler_name"], options["scheduler"]), ("euler", "normal")
+                )
+                self.assertEqual(actual["sampler_name"], options["sampler_name"])
+                self.assertEqual(actual["scheduler"], options["scheduler"])
+                manual = dict(defaults, performance_selection="Own settings", scheduler="karras")
+                self.assertEqual(self.performance.apply(manual, "SDXL 1.0")["scheduler"], "karras")
+
     def test_current_ordinary_header_can_recover_from_stale_previous_family_metadata(self):
         self.header(family="Unknown")
         self.contract.update(architecture="SDXL 1.0", native_class="SDXL")

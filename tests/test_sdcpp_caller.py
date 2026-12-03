@@ -322,13 +322,12 @@ class SdcppCallerTests(unittest.TestCase):
 
     def test_img2img_loopback_and_mismatched_input_stay_on_native_auto(self):
         self.accepted("img2img")
-        for controls, size in (
-            ({"type": "img2img", "denoise": 0.3, "loopback": True}, (512, 768)),
-            ({"type": "img2img", "denoise": 0.3}, (768, 512)),
+        for controls, image in (
+            ({"type": "img2img", "denoise": 0.3, "loopback": True}, Image.new("RGB", (512, 768))),
+            ({"type": "img2img", "denoise": 0.3}, Image.new("RGB", (768, 512))),
+            ({"type": "img2img", "denoise": 0.3}, Image.new("RGBA", (512, 768), (0, 0, 0, 128))),
         ):
-            data = self.prepare(
-                dict(self.data, controlnet=controls, input_image=Image.new("RGB", size))
-            )
+            data = self.prepare(dict(self.data, controlnet=controls, input_image=image))
             self.assertNotIn("sdcpp", caller.select_pipeline(data, None, self.native).pipeline_type)
 
     def test_explicit_offline_model_verification_populates_signature_bound_identity(self):
@@ -380,7 +379,7 @@ class SdcppCallerTests(unittest.TestCase):
 
     def test_img2img_caller_preserves_input_geometry_and_strength(self):
         self.accepted("img2img")
-        image = Image.new("RGB", (512, 768), "red")
+        image = Image.new("RGBA", (512, 768), (255, 0, 0, 255))
         data = self.prepare(
             dict(self.data, input_image=image, controlnet={"type": "img2img", "denoise": 0.35})
         )
@@ -391,15 +390,17 @@ class SdcppCallerTests(unittest.TestCase):
         def execute(request, *args, **kwargs):
             paths.append(request.init_image)
             with Image.open(request.init_image) as prepared:
+                self.assertEqual(prepared.mode, "RGB")
                 self.assertEqual(prepared.size, (512, 768))
                 self.assertEqual(prepared.getpixel((0, 0)), (255, 0, 0))
             self.assertEqual(request.denoise, 0.35)
-            return runtime.GenerationResult(image.copy(), {"operation": "img2img"}, "")
+            return runtime.GenerationResult(image.convert("RGB"), {"operation": "img2img"}, "")
 
         with patch.object(caller, "generate", side_effect=execute):
             selected.process(data)
         self.assertFalse(paths[0].exists())
         self.assertEqual(image.size, (512, 768))
+        self.assertEqual(image.mode, "RGBA")
 
     def test_status_prepare_and_selection_do_not_install_or_enumerate(self):
         self.accepted()

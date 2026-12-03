@@ -369,12 +369,17 @@ class SettingsProgressTests(unittest.TestCase):
         import json
         from unittest.mock import patch
 
-        from ruinedfooocus.ui import ui_hardware
+        from ruinedfooocus.ui import optional_image_runtime, ui_hardware
 
         fake_gpus = [{"name": "AMD Radeon RX 7900 XTX", "vendor": "amd"}]
         with (
             patch.object(ui_hardware.inventory, "detect_gpus", return_value=fake_gpus),
             patch.object(ui_hardware.inventory, "is_wsl", return_value=False),
+            patch.object(
+                optional_image_runtime.activation,
+                "status",
+                return_value={"available": True, "prepared": False},
+            ),
             patch.object(
                 ui_hardware.inventory,
                 "installed_runtimes",
@@ -431,6 +436,12 @@ class SettingsProgressTests(unittest.TestCase):
         self.assertTrue(all(row["status"] != "unavailable" for row in compact_rows.values()))
         self.assertTrue(compact_rows["image:rocm"]["isMain"])
         self.assertFalse(compact_rows["image:rocm"]["canInstall"])
+        optional_image = compact_rows["image:sdcpp-vulkan"]
+        self.assertEqual(
+            (optional_image["label"], optional_image["status"]), ("Vulkan", "available")
+        )
+        self.assertTrue(optional_image["canInstall"])
+        self.assertFalse(optional_image["canSetMain"])
         self.assertTrue(compact_rows["llama:Vulkan"]["isMain"])
         self.assertFalse(compact_rows["llama:Vulkan"]["canInstall"])
         self.assertTrue(compact_rows["llama:ROCm"]["canInstall"])

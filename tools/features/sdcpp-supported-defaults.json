@@ -1,0 +1,8 @@
+{
+  "id": "sdcpp-supported-defaults",
+  "subject": "Use supported stable-diffusion.cpp defaults in Create",
+  "requires": ["ui-live-settings", "generation-worker", "sdcpp-windows-device-binding"],
+  "tests": ["test_optional_image_defaults.py", "test_settings_ui.py", "test_sdcpp_caller.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

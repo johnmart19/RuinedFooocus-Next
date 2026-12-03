@@ -104,6 +104,9 @@ compatible native GPU first;
 otherwise it considers qualified compatible Vulkan before CPU. A usable compatible
 Vulkan candidate awaiting acceptance stays outside Auto. The app falls back to
 the native CPU path with a terminal warning when it has no qualified GPU route.
+For SDXL 1.0, selecting an explicit stable-diffusion.cpp engine makes Model
+Defaults use Euler and the Normal scheduler. Own settings still submits the
+user's choices for validation.
 Explicit CPU selects only CPU.
 Native failure, crash, missing output and device-verification failure never
 trigger an automatic CPU retry.
@@ -224,9 +227,10 @@ hashing is added to browsing or the compute queue.
 captured file, inspects the bounded header, checks an existing explicit activation
 and captures init-image geometry/identity. It installs nothing and probes no
 device. Missing installed-runtime activation requests an explicit Settings Verify
-action. Init images must already be RGB, correctly oriented and match the exact
-selected canvas; Auto retains native when those conditions fail. Input/model
-replacement after preparation is refused. Images are copied to a private file
+action. Init images must be correctly oriented and match the exact selected
+canvas. An opaque RGBA working image from Editor is copied to RGB. Auto retains
+native when transparency or other unsupported input needs to be preserved.
+Input/model replacement after preparation is refused. Images are copied to a private file
 for the backend, and both caller and backend temporary files are cleaned up.
 
 `backends/sdcpp/activation.py` supplies Settings-facing functions:

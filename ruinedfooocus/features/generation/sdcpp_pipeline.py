@@ -213,6 +213,13 @@ def retarget_image_request(data):
     return result
 
 
+def _pil_geometry(image):
+    mode = image.mode
+    if mode == "RGBA" and image.getchannel("A").getextrema() == (255, 255):
+        mode = "RGB"
+    return (*image.size, mode, image.getexif().get(274, 1))
+
+
 def _input_geometry(snapshot):
     from PIL import Image
 
@@ -222,12 +229,12 @@ def _input_geometry(snapshot):
     if isinstance(image, (str, Path)):
         signature = tuple(file_signature(image))
         with Image.open(image) as source:
-            geometry = (*source.size, source.mode, source.getexif().get(274, 1))
+            geometry = _pil_geometry(source)
         if signature != tuple(file_signature(image)):
             raise ValueError("Input image changed during optional preparation")
         return geometry, signature
     if isinstance(image, Image.Image):
-        return (*image.size, image.mode, image.getexif().get(274, 1)), ()
+        return _pil_geometry(image), ()
     shape = getattr(image, "shape", ())
     if len(shape) == 3:
         mode = (
@@ -562,6 +569,8 @@ class pipeline:
                     image = Image.fromarray(image)
                 if not isinstance(image, Image.Image):
                     raise UnsupportedRequest("Add a prepared RGB image in Image tools")
+                if image.mode == "RGBA" and _pil_geometry(image)[2] == "RGB":
+                    image = image.convert("RGB")
                 initial = Path(directory) / "init.png"
                 image.save(initial)
             request = make_request(self.prepared, gen_data, init_image=initial)
