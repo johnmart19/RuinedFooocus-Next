@@ -69,22 +69,18 @@ def configured_runtime(name):
 
         return RuntimeIdentity(name, VERSION, origin="managed source pin; device unverified")
     if name == "xllamacpp":
-        try:
-            registry_version = load_registry().provenance["runtime_versions"]["xllamacpp"]
-        except RegistryError:
-            return RuntimeIdentity(name, None, origin="source metadata unavailable")
+        from ruinedfooocus.packaging.gpu_installer import XLLAMACPP_LLAMA_TAG, XLLAMACPP_VERSION
+
         try:
             package = version("xllamacpp")
         except PackageNotFoundError:
             return RuntimeIdentity(
                 name,
-                registry_version["llama_tag"],
-                registry_version["latest_pypi"],
+                XLLAMACPP_LLAMA_TAG,
+                XLLAMACPP_VERSION,
                 "installer source pin; not installed",
             )
-        build = (
-            registry_version["llama_tag"] if package == registry_version["latest_pypi"] else None
-        )
+        build = XLLAMACPP_LLAMA_TAG if package == XLLAMACPP_VERSION else None
         return RuntimeIdentity(
             name, build, package, "installed package declaration; device unverified"
         )

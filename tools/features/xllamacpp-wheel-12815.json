@@ -1,0 +1,18 @@
+{
+  "id": "xllamacpp-wheel-12815",
+  "subject": "Refresh the optional xllamacpp wheel to build 12815",
+  "requires": [
+    "dependency-refresh-comfy047",
+    "llama-b12948",
+    "lint-pyflakes-bugbear",
+    "component-support-matrix",
+    "settings-options-consumed",
+    "llama-runtime-policy"
+  ],
+  "tests": [
+    "test_xllamacpp_integration_update.py",
+    "test_installer_gpu.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

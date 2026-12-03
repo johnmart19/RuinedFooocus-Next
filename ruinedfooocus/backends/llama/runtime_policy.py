@@ -73,12 +73,18 @@ def configure_xllamacpp_offload(params, settings, *, cpu=False):
 def configure_xllamacpp_params(
     params, settings, *, engine=None, cpu=False, projector=None, native_defaults=()
 ):
-    """Map RuinedFooocus settings cleanly onto xllamacpp 2026.11.12361 CommonParams.
+    """Map RuinedFooocus settings cleanly onto xllamacpp 2026.11.12815 CommonParams.
 
     Handles flash attention, KV cache quantization, batch sizing, memory-mapping
     load_mode (replacing removed use_mmap), MoE cache CPU share, multimodal
     projector flags, reasoning format/budget, and CPU offload enforcement.
     """
+    # The binding starts its own loopback listener. RF uses the in-process API,
+    # so only a fresh private token can authorize HTTP requests to that listener.
+    if hasattr(params, "api_keys"):
+        from secrets import token_urlsafe
+
+        params.api_keys = [token_urlsafe(32)]
     predict = settings.get("llm_n_predict", -1)
     params.n_predict = int(-1 if predict is None else predict)
     params.n_ctx = int(settings.get("llm_n_ctx", 8192))
