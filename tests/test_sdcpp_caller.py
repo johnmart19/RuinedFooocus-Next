@@ -429,6 +429,54 @@ class SdcppCallerTests(unittest.TestCase):
             ).qualified
         )
 
+    def test_windows_verify_rebinds_only_a_matching_single_adapter(self):
+        driver = {
+            "DeviceID": r"PCI\VEN_1002&DEV_744C\fixture",
+            "DeviceName": self.candidate.device_description,
+            "DriverVersion": "1.2.3",
+            "InfName": "oem1.inf",
+            "DriverProviderName": "fixture vendor",
+        }
+        inventory = {"build": "26200", "drivers": [driver]}
+        with (
+            patch.object(activation, "artifact", return_value=self.item),
+            patch.object(artifacts, "open_runtime", return_value=self.candidate),
+            patch.object(runtime, "verify_device", return_value=self.candidate),
+            patch(
+                "ruinedfooocus.packaging.vendor_admission.windows_driver_inventory",
+                return_value=inventory,
+            ),
+        ):
+            verified = activation.verify(
+                "vulkan", "Vulkan0", check_cancelled=lambda: None, system="Windows"
+            )
+        self.assertTrue(verified.identity.complete)
+        self.assertEqual(verified.identity.adapter_id, driver["DeviceID"].upper())
+        self.assertFalse(verified.candidate.qualified)
+        activation.record_acceptance(verified, self.model, "txt2img", evidence="fixture")
+        self.assertTrue(activation.qualified(verified, self.model, "txt2img").qualified)
+        changed = dict(driver, InfName="oem2.inf")
+        identity = activation.windows_vulkan_identity(
+            driver["DeviceName"], dict(inventory, drivers=changed)
+        )
+        self.assertTrue(identity.complete)
+        self.assertFalse(
+            activation.qualified(
+                replace(verified, identity=identity), self.model, "txt2img"
+            ).qualified
+        )
+        for description, drivers in (
+            ("different gpu", [driver]),
+            (driver["DeviceName"], [driver, changed]),
+            (driver["DeviceName"], [dict(driver, InfName=None)]),
+        ):
+            with self.subTest(description=description, drivers=drivers):
+                self.assertFalse(
+                    activation.windows_vulkan_identity(
+                        description, dict(inventory, drivers=drivers)
+                    ).complete
+                )
+
     def test_unknown_identity_cannot_record_automatic_qualification(self):
         with self.assertRaisesRegex(ValueError, "driver identity"):
             activation.record_acceptance(

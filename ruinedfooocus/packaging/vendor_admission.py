@@ -118,7 +118,7 @@ def linux_image_adapters(observed, *, sysfs=Path("/sys"), amd_targets=()):
 def windows_driver_inventory():
     script = (
         "$drivers = @(Get-CimInstance Win32_PnPSignedDriver -Filter \"DeviceClass='DISPLAY'\" | "
-        "Select-Object DeviceID,DriverVersion); "
+        "Select-Object DeviceID,DeviceName,DriverVersion,InfName,DriverProviderName); "
         "$os = Get-CimInstance Win32_OperatingSystem; "
         "@{build=$os.BuildNumber; drivers=$drivers} | ConvertTo-Json -Depth 4 -Compress"
     )

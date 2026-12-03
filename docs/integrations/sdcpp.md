@@ -238,7 +238,10 @@ progress=...)` is an explicit acquisition action. An offline action can verify
   and reuse an existing immutable bundle; it cannot acquire a missing bundle.
 - `verify(backend, device, check_cancelled=..., identity=DeviceIdentity(...))`
   explicitly opens/verifies the bundle and runs the bounded native device check.
-  It never acquires files or grants workload acceptance.
+  On Windows it binds the verified Vulkan name to the adapter and installed
+  driver package when the host has one physical PCI display adapter and its
+  name matches. Ambiguous hardware stays pending. Verify neither acquires files
+  nor grants workload acceptance.
 - `record_acceptance(activation, model, operation, evidence=...)` records the
   parent's separately performed actual acceptance. Installing/enumerating never
   invokes it. A string evidence reference is a record, not an automatic proof
@@ -251,8 +254,8 @@ progress=...)` is an explicit acquisition action. An offline action can verify
   base provenance or execution qualification. Hashing uses the existing cache
   contract; cancellation is checked before and after that synchronous hash.
 
-All runtime and receipt paths are below `data_path("cache", "sdcpp")`; portable
-data redirection already applies. There is no independent runtime-root preference.
+Runtime bundles and receipts are under the app data root's
+`repositories/sdcpp`. There is no independent runtime-root preference.
 The atomic, installer-locked `acceptance.json` store matches source revision,
 archive hash, full payload-manifest digest, backend name/description, device
 environment, physical adapter identity, driver version/package identity, guest or

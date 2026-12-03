@@ -114,12 +114,46 @@ def install(
     )
 
 
+def windows_vulkan_identity(description, inventory):
+    """Bind the verified Vulkan name on a single-adapter Windows host."""
+    drivers = inventory.get("drivers") or []
+    if isinstance(drivers, dict):
+        drivers = [drivers]
+    physical = [row for row in drivers if (row.get("DeviceID") or "").upper().startswith("PCI\\")]
+    if len(physical) != 1:
+        return DeviceIdentity()
+    row = physical[0]
+    device_name = str(row.get("DeviceName") or "").strip()
+    version = str(row.get("DriverVersion") or "").strip()
+    package = [
+        str(value or "").strip()
+        for value in (inventory.get("build"), row.get("DriverProviderName"), row.get("InfName"))
+    ]
+    if not device_name or device_name.casefold() != description.strip().casefold():
+        return DeviceIdentity()
+    if not version or not all(package):
+        return DeviceIdentity()
+    return DeviceIdentity(
+        adapter_id=row["DeviceID"].upper(),
+        driver_version=version,
+        driver_identity=json.dumps(package, separators=(",", ":")),
+        location="windows-native",
+        stable=True,
+    )
+
+
 def verify(backend, device, *, check_cancelled, identity=None, system=None, machine=None):
     """Explicit active Settings action; no acquisition and no workload qualification."""
     item = artifact(backend, system=system, machine=machine)
     directory = runtime_directory(item)
     candidate = artifacts.open_runtime(directory, item, device=device)
     candidate = runtime.verify_device(candidate, check_cancelled=check_cancelled)
+    if identity is None and backend == "vulkan" and (system or platform.system()) == "Windows":
+        from ruinedfooocus.packaging.vendor_admission import windows_driver_inventory
+
+        check_cancelled()
+        identity = windows_vulkan_identity(candidate.device_description, windows_driver_inventory())
+        check_cancelled()
     identity = identity or DeviceIdentity()
     if not isinstance(identity, DeviceIdentity):
         raise TypeError("Device identity must come from trusted physical/driver inventory")

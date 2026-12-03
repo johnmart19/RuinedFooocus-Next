@@ -1,0 +1,8 @@
+{
+  "id": "sdcpp-windows-device-binding",
+  "subject": "Bind verified Vulkan workloads to the Windows display driver",
+  "requires": ["sdcpp-refresh-1173", "vendor-recipe-admission"],
+  "tests": ["test_sdcpp_caller.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}
