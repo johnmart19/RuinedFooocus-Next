@@ -1154,7 +1154,10 @@ def create_image_gallery():
                     "version": ticket.version,
                     "view_version": descriptor["version"],
                     "index": evt.index,
-                    "value": evt.value,
+                    # A Gallery tile also carries Gradio FileData. Forwarding that
+                    # through JSON makes the queued event try to download its
+                    # display URL. Selection needs only the caption and index.
+                    "caption": evt.value.get("caption") if isinstance(evt.value, dict) else None,
                     "selected": getattr(evt, "selected", True),
                 }
             except CancelledError:
@@ -1190,7 +1193,7 @@ def create_image_gallery():
                 )
                 event = SimpleNamespace(
                     index=selected_request["index"],
-                    value=selected_request["value"],
+                    value={"caption": selected_request["caption"]},
                     selected=selected_request["selected"],
                 )
                 future = preparation_admission.submit_work(

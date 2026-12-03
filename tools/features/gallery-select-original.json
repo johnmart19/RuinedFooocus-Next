@@ -1,0 +1,8 @@
+{
+  "id": "gallery-select-original",
+  "subject": "Keep Gallery previews out of queued image selections",
+  "requires": ["gallery-page-search-speed", "editor-task-controls"],
+  "tests": ["test_gallery_scheduling.py", "test_editor_task_controls.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

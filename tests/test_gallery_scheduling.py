@@ -805,6 +805,40 @@ class GallerySchedulingTests(unittest.TestCase):
 
         asyncio.run(check())
 
+    def test_thumbnail_url_is_not_forwarded_to_queued_selection(self):
+        request = gr.Request(session_hash="thumbnail-test")
+        view = self.functions["request_page"].fn(1, "", 1, request)
+        records = [self.record | {"_view_version": 1}]
+        event = self.selection_event()
+        event.value["image"] = {
+            "url": "http://127.0.0.1:7860/gradio_api/file=preview.webp",
+            "path": "preview.webp",
+            "meta": {"_type": "gradio.FileData"},
+        }
+        selected = self.functions["acknowledge_selection"].fn(records, view, 2, event, request)
+        self.assertEqual(selected["caption"], self.record["caption"])
+        self.assertNotIn("image", json.dumps(selected))
+
+        async def check():
+            callback = self.functions["prepare_selection"]
+            state = SessionState(self.app)
+            state[callback.inputs[0]._id] = records
+            with patch.object(
+                processing_utils,
+                "async_ssrf_protected_download",
+                side_effect=AssertionError("Gallery must use its owned selection record"),
+            ):
+                await self.app.process_api(
+                    block_fn=callback,
+                    inputs=[None, view, selected],
+                    state=state,
+                    request=request,
+                    session_hash=request.session_hash,
+                )
+            self.assertEqual(state[self.selected._id]["path"], str(self.source.resolve()))
+
+        asyncio.run(check())
+
     def test_failed_page_unlocks_an_empty_view_then_allows_browsing_again(self):
         load = self.browser.load_images
         view = self.functions["request_page"].fn(1, "broken", 1, self.request)

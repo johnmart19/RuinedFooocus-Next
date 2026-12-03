@@ -366,7 +366,8 @@ files, dedicated inputs, source denoise and Library/API behavior.
 - `Ctrl+Enter` generates, `Esc` toggles edit mode, **Cancel** stops, and Image number `0` generates forever.
   A seed of `-1` is random.
 - **Gallery** searches earlier generations and keeps every output accessible. The grid uses cached WebP
-  thumbnails for large still images; metadata and editing resolve the selected original. The compact pager
+  thumbnails for large still images. Select a thumbnail to inspect the original's metadata and enable
+  **Open in Editor** and other image actions. The compact pager
   shows current/total pages and disables unavailable directions. Select an image to work in its separate
   **Gallery draft**. **Use prompt** and **Reuse full setup** fill that local draft; missing or mismatched
   resources are reported. If a saved setup no longer matches the selected image, reuse its setup or choose

@@ -294,7 +294,7 @@ class EditorWorkspace:
         if destination == "create":
             return t("Generate")
         return {
-            "generate": t("Generate"),
+            "generate": t("Run image action"),
             "prompt-edit": t("Edit image"),
             "inpaint": t("Inpaint image"),
             "remove-background": t("Remove background"),
