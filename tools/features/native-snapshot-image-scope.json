@@ -1,0 +1,12 @@
+{
+  "id": "native-snapshot-image-scope",
+  "subject": "Limit the native snapshot to still-image workflows",
+  "requires": ["dependency-refresh-comfy047"],
+  "tests": [
+    "test_native_image_snapshot.py",
+    "test_effective_image_plan.py",
+    "test_native_catalogue_dispositions.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true
+}

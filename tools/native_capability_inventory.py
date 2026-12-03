@@ -258,6 +258,8 @@ NODE_PACKETS = {
 SHARED_IMAGE_NODE_PACKETS = {
     "HunyuanRefinerLatent": "G",
     "MiniMaxH3ImageConditioning": "G",
+    "MiniMaxH3SigmaShift": "G",
+    "PH3ImageConditioning": "R",
     "SeedVR2Preprocess": "U",
     "SeedVR2PostProcessing": "U",
     "SeedVR2Conditioning": "U",

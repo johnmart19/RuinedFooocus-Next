@@ -54,6 +54,16 @@ REQUIRED_SCHEMAS = (
     "VAEEncodeTiled",
     "SaveImage",
 )
+NATIVE_FACT_SOURCES = {
+    "comfy/supported_models.py": "supported_models.py",
+    "comfy/supported_models_base.py": "supported_models_base.py",
+    "comfy/model_detection.py": "model_detection.py",
+    "comfy/latent_formats.py": "latent_formats.py",
+    "comfy/sd.py": "sd.py",
+    "comfy/samplers.py": "samplers.py",
+    "comfy/comfy_types/node_typing.py": "node_typing.py",
+    "comfy_api/latest/_io.py": "io.py",
+}
 PRIMITIVES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
 V3_TYPES = {
     "Int": "INT",
@@ -940,15 +950,20 @@ def _model_annotations(root, rows):
     return sources
 
 
-def recipe_facts(recipe_id, raw, schemas, model_annotations, *, source_kind):
+def recipe_facts(recipe_id, raw, schemas, model_annotations, *, source_kind, excluded_nodes=()):
     document = json.loads(raw)
     graph = connected_graph_facts(
         document, schemas, open_image_outputs=source_kind == "pinned-comfy-blueprint"
     )
+    node_ids = {row["node_id"] for row in graph["active_nodes"]}
+    if node_ids.intersection(excluded_nodes):
+        return None
     unresolved = list(graph["unresolved"])
     models = []
     families, variants, classes = set(), set(), set()
     for model in graph["required_models"] + graph["optional_models"]:
+        if model["node_id"] in excluded_nodes:
+            continue
         role = model["directory"]
         if role not in ROLE_CONTRACTS:
             unresolved.append(f"unreviewed-template-model-role:{role}")
@@ -980,7 +995,6 @@ def recipe_facts(recipe_id, raw, schemas, model_annotations, *, source_kind):
         unresolved.append(
             "primary-family-annotation-unresolved" if not families else "multiple-primary-families"
         )
-    node_ids = sorted({row["node_id"] for row in graph["active_nodes"]})
     if (
         sum(
             row["node_id"]
@@ -1027,7 +1041,7 @@ def recipe_facts(recipe_id, raw, schemas, model_annotations, *, source_kind):
         "operation": operation,
         "sampling": sampling,
         "default_size": list(next(iter(sizes))) if len(sizes) == 1 else None,
-        "node_ids": node_ids,
+        "node_ids": sorted(node_ids),
         "required_roles": required,
         "optional_roles": optional,
         "models": models,
@@ -1080,9 +1094,16 @@ def derive_snapshot_facts(
         for row in inventory["recipes"]:
             if row["scope"] == "still-image-or-utility":
                 key = bundle + ":" + row["id"]
-                recipes[key] = recipe_facts(
-                    key, documents[row["id"]], schemas, model_annotations, source_kind=bundle
+                recipe = recipe_facts(
+                    key,
+                    documents[row["id"]],
+                    schemas,
+                    model_annotations,
+                    source_kind=bundle,
+                    excluded_nodes=frozenset(row["excluded_node_ids"]),
                 )
+                if recipe is not None:
+                    recipes[key] = recipe
     required_node_ids = set(REQUIRED_SCHEMAS)
     for row in recipes.values():
         required_node_ids.update(row["node_ids"])
@@ -1197,7 +1218,7 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
         raise ValueError(
             "Official recipe manifest is unavailable or differs; preserve the last good snapshot."
         )
-    inputs, sources = {}, {}
+    inputs, sources, source_paths = {}, {}, {}
     for prefix, checkout, pin in (
         ("native", native_root, ACCEPTED_COMFY_PIN),
         ("gguf", gguf_root, ACCEPTED_GGUF_PIN),
@@ -1208,27 +1229,14 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
             if row["source_key"].startswith(prefix + "/")
         }
         if prefix == "native":
-            paths.update(
-                (
-                    "comfy/supported_models.py",
-                    "comfy/supported_models_base.py",
-                    "comfy/model_detection.py",
-                    "comfy/latent_formats.py",
-                    "comfy/sd.py",
-                    "comfy/samplers.py",
-                    "comfy/comfy_types/node_typing.py",
-                    "comfy_api/latest/_io.py",
-                )
-            )
+            paths.update(NATIVE_FACT_SOURCES)
         read = read_pin_sources(checkout, prefix, pin, sorted(paths))
         for path, raw in read.items():
-            name = path.removeprefix("comfy/") if path.startswith("comfy/") else path
-            if path == "comfy/comfy_types/node_typing.py":
-                name = "node_typing.py"
-            elif path == "comfy_api/latest/_io.py":
-                name = "io.py"
-            sources[f"{prefix}/{name}"] = raw
-            inputs[f"{prefix}/{path}"] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+            name = NATIVE_FACT_SOURCES.get(path, path) if prefix == "native" else path
+            source_name, source_path = f"{prefix}/{name}", f"{prefix}/{path}"
+            sources[source_name] = raw
+            source_paths[source_name] = source_path
+            inputs[source_path] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
     blueprint_paths = subprocess.check_output(
         [
             "git",
@@ -1262,6 +1270,22 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
     )
     if missing := set(REQUIRED_SCHEMAS) - facts["schemas"].keys():
         raise ValueError(f"Required native schemas unavailable: {sorted(missing)}")
+    consumed_sources = {
+        *(f"native/{path}" for path in NATIVE_FACT_SOURCES),
+        *(source_paths[row["source"]] for row in facts["schemas"].values()),
+    }
+    inputs = {path: inputs[path] for path in consumed_sources}
+    recipe_digests = {"pinned-comfy-blueprint": {}, "installed-official-templates": {}}
+    for key, recipe in facts["recipes"].items():
+        bundle, filename = key.split(":", 1)
+        recipe_digests[bundle][filename] = recipe["source"]["sha256"]
+    template_digests = recipe_digests["installed-official-templates"]
+    template_identity.pop("non_recipe_assets", None)
+    template_identity["manifest_mismatches"] = [
+        row
+        for row in template_identity["manifest_mismatches"]
+        if row["filename"] in template_digests
+    ]
     overlay_paths = [
         resource_root / "index.json",
         *sorted((resource_root / "artifacts").glob("*.json")),
@@ -1271,6 +1295,7 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
         (
             root / "ruinedfooocus/features/models/image_components.py",
             root / "tools/update_native_snapshot.py",
+            root / "tools/native_capability_inventory.py",
             root / "ruinedfooocus/features/models/native_snapshot.py",
         )
     )
@@ -1286,17 +1311,11 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
         "native_pin": ACCEPTED_COMFY_PIN,
         "gguf_pin": ACCEPTED_GGUF_PIN,
         "sources": dict(sorted(inputs.items())),
-        "blueprints": {
-            name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(blueprints.items())
-        },
+        "blueprints": recipe_digests["pinned-comfy-blueprint"],
         "template_identity": {
             **template_identity,
-            "observed_json_manifest_sha256": content_digest(
-                {name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(templates.items())}
-            ),
-            "observed_json_sha256": {
-                name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(templates.items())
-            },
+            "observed_json_manifest_sha256": content_digest(template_digests),
+            "observed_json_sha256": template_digests,
         },
         "scope": "Static source facts and connected still-image examples; package artwork, model bytes, device/runtime execution and publisher recommendations are unqualified.",
     }

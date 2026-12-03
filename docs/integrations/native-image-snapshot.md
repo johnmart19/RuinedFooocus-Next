@@ -92,9 +92,13 @@ python tools/update_native_snapshot.py --native-root repositories/ComfyUI --gguf
 The deterministic identity binds accepted pins, normalized consumed source/overlay
 digests, blueprint/official JSON digests, official manifest/package metadata and
 the parser version. No timestamps or checkout-specific absolute paths enter the
-identity. Recipe JSON must match its installed official manifest. Unrelated
-nonrecipe/artwork mismatches are retained as observed/unqualified evidence; they
-do not claim the installed package is fully verified or trigger package repair.
+identity. Recipe JSON must match its installed official manifest. The bundled
+snapshot stores per-file digests only for retained image examples and their
+consumed source modules. An image preview cannot qualify a graph with active
+audio, video, 3D or training dependencies. Disconnected nodes outside the
+image scope contribute no model downloads. Shared nodes used for still images
+can be retained, for example the P-H3 conditioning nodes. The manifest's
+package-wide match flag remains a diagnostic and does not trigger repair.
 
 Review the delta's added/changed/removed/unresolved schemas and graph roles,
 affected family closures, overlay implications and actual caller checks. Then

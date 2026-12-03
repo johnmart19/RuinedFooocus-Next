@@ -127,12 +127,13 @@ def graph_fixture():
     }
 
 
-def facts_fixture(documents=None, sources=None):
+def facts_fixture(documents=None, sources=None, extra_nodes=()):
     report = {
         "native_nodes": [
             {"id": key, "native_domain": "image", "role": "sampling", "RF_source_references": []}
             for key in schemas_fixture()
-        ],
+        ]
+        + list(extra_nodes),
         "native_config_classes": [
             {
                 "class": "Image",
@@ -192,6 +193,29 @@ def document_fixture(facts=None):
 
 
 class NativeSnapshotExtractionTests(unittest.TestCase):
+    def test_non_image_dependencies_are_excluded_even_with_an_image_sink(self):
+        clean = graph_fixture()
+        foreign_node = {
+            "id": 7,
+            "type": "ForeignLoader",
+            "properties": {"models": [{"name": "foreign.sft", "directory": "unet", "url": URL}]},
+        }
+        clean["nodes"].append(foreign_node)
+        mixed = copy.deepcopy(clean)
+        mixed["nodes"][4]["inputs"][0]["link"] = 5
+        mixed["links"].append([5, 7, 0, 5, 0, "IMAGE"])
+        facts = facts_fixture(
+            {
+                "image.json": json.dumps(clean).encode(),
+                "mixed-image.json": json.dumps(mixed).encode(),
+            },
+            extra_nodes=[{"id": "ForeignLoader", "native_domain": "3d"}],
+        )
+        self.assertEqual(set(facts["recipes"]), {"installed-official-templates:image.json"})
+        recipe = next(iter(facts["recipes"].values()))
+        self.assertNotIn("ForeignLoader", recipe["node_ids"])
+        self.assertNotIn("foreign.sft", {model["name"] for model in recipe["models"]})
+
     def test_public_sampler_aliases_concatenations_and_scheduler_keys_are_static(self):
         choices = sampler_choice_facts(source_fixture()["native/samplers.py"])
         self.assertEqual(choices["samplers"], ["euler", "heun", "ddim"])
