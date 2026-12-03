@@ -37,7 +37,9 @@ The legacy **b12110** source contains `--moe-cache-mib` but lacks
 `--moe-cache-cpu-share`. Its requested default therefore remains **inactive**.
 The reviewed **b12327** source contains the option; the installer owns its separate
 pin/platform migration. Source support is not binary or hardware qualification.
-The separately reviewed b12366 source retains this option. Its official Windows
+The b12948 Windows Vulkan archive retains this option. RF verifies the exact
+launcher and parser DLL against the publisher archive before exposing the setting.
+The separately reviewed b12366 source also retains this option. Its official Windows
 Vulkan package has an independently verified archive, launcher and parser-DLL
 identity registered alongside b12327; passive inspection found both option
 literals in that exact DLL. No DLL was loaded or GPU probed for that check.

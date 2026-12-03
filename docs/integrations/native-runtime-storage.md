@@ -32,7 +32,7 @@ the source and reconcile the reported collision/incomplete payload explicitly.
 After migration, existing loaders still check their original runtime/version and
 provider receipts; moving bytes grants no new device or model qualification.
 When acquisition is disabled and the current llama.cpp package directory is
-absent, CPU/Vulkan discovery can reuse the already supported `b12327` or `b12110`
+absent, CPU/Vulkan discovery can reuse a verified `b12803`, `b12366`, `b12327` or `b12110`
 package for the same platform, architecture and backend. It requires the saved
 acquisition receipt, canonical official archive identity and unchanged payload
 hashes; source-pinned archive digests are also checked where available. This does

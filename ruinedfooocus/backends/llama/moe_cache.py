@@ -42,6 +42,11 @@ _MODULAR_PARSERS = {
         "f20843bf69f44ba9b5dfbced1109972013bd938f16f65ee868cf907193527168",
         "5a1fbc0b2a090701f6ed63fb5049f109f9a3c3a81280c0a4a7ff06baf2eafefd",
     ),
+    ("b12948", "llama-b12948-bin-win-vulkan-x64.zip"): (
+        "71b68fe81739eea23b990c4a83661e83a346f9e2fbc5aa03551632fc51a0ae71",
+        "9c8ca4e917dfafb28b9a28db28bb7a7a4e11d4e4fda7d8d4caf7372feaf1a98e",
+        "44cb9a1acdb850b349637511d50ecdd99a1866ec60372e2eb1def264a3a68b8e",
+    ),
 }
 
 

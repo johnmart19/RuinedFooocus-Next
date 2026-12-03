@@ -42,6 +42,13 @@ compatibility. Binary compatibility, device execution, model behavior, quality,
 speed and stability require separate qualification. Existing b12110 runtime
 qualification remains attached to its original source/artifacts.
 
+The December 3 refresh reviewed the exact sources for managed b12948 and
+xllamacpp's embedded b12815. The b12815 model, projector and chat sources in
+the audit match b12803. The b12948 review checked the revised graph helpers and
+the retained model factory, projector and chat-template routes. Existing
+artifact and task restrictions still apply. Neither review grants GPU
+placement or model-output qualification.
+
 Primary source owners at the exact reviewed revision:
 
 - [Architecture factory and input placement](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/src/llama-model.cpp).

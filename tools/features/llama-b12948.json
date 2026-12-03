@@ -1,0 +1,22 @@
+{
+  "id": "llama-b12948",
+  "subject": "Refresh the managed llama.cpp runtime to b12948",
+  "requires": [
+    "llama-managed-server",
+    "llama-moe-cache-policy",
+    "chat-ui-moe-cache",
+    "chat-llama-pipeline",
+    "llama-linux-cuda-build",
+    "native-runtime-paths",
+    "model-capabilities",
+    "lint-pyflakes-bugbear"
+  ],
+  "tests": [
+    "test_llamacpp_integration_update.py",
+    "test_llama_moe_cache_share.py",
+    "test_cached_llama_runtime.py",
+    "test_llama_acquisition.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

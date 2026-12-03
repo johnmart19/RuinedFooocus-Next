@@ -1,0 +1,276 @@
+{
+  "tag_name": "b12948",
+  "target_commitish": "18264f8ee545896fbca793f5ddeb48b4e53d5d4b",
+  "prerelease": true,
+  "published_at": "2026-12-03T10:25:55Z",
+  "assets": [
+    {
+      "name": "cudart-llama-b12948-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "size": 594379119,
+      "digest": "sha256:2293ccc8abed916b59556eebc2451b41066d8ae43fbab63e369543509b4b9707",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/cudart-llama-b12948-bin-ubuntu-cuda-12.8-x64.tar.gz"
+    },
+    {
+      "name": "cudart-llama-b12948-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+      "size": 559873936,
+      "digest": "sha256:3d75565adb5df0e8a497c94926ccea409d73677da8df96466f8849260b8c90cc",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/cudart-llama-b12948-bin-ubuntu-cuda-13.5-arm64.tar.gz"
+    },
+    {
+      "name": "cudart-llama-b12948-bin-ubuntu-cuda-13.5-x64.tar.gz",
+      "size": 444078804,
+      "digest": "sha256:6b9e64d94e019f162dfd58a5d9ac72ccbc87c3f7191bbe9344a57ab98c54babc",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/cudart-llama-b12948-bin-ubuntu-cuda-13.5-x64.tar.gz"
+    },
+    {
+      "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "size": 391443627,
+      "digest": "sha256:8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/cudart-llama-bin-win-cuda-12.4-x64.zip"
+    },
+    {
+      "name": "cudart-llama-bin-win-cuda-13.5-arm64.zip",
+      "size": 278821062,
+      "digest": "sha256:f89e7b2457f627d052dd99f42205ddfd01964454809754cdc649cffc74320dca",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/cudart-llama-bin-win-cuda-13.5-arm64.zip"
+    },
+    {
+      "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "size": 426314199,
+      "digest": "sha256:c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/cudart-llama-bin-win-cuda-13.5-x64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-android-arm64-snapdragon.tar.gz",
+      "size": 72178629,
+      "digest": "sha256:92d0cbd6164c5eb72cc3e0a0e0f57fe4ff502ad42ecaf72759063db77e7b3cf5",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-android-arm64-snapdragon.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-android-arm64.tar.gz",
+      "size": 84089259,
+      "digest": "sha256:269bea0e107f7001738750035e086ad29f68f1f1e955e55625f002a310f05006",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-android-arm64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-linux-arm64-snapdragon.tar.gz",
+      "size": 28678743,
+      "digest": "sha256:39bc2b5524a06173d48c0c059b6b859fbe5d9932b595b1752ca1087f578a01c4",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-linux-arm64-snapdragon.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-macos-arm64.tar.gz",
+      "size": 17061840,
+      "digest": "sha256:1fbcedce981db03dfc92d5cf8d5141950c33cc656402faf923dcbc59bb6375d3",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-macos-arm64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-macos-x64.tar.gz",
+      "size": 12776178,
+      "digest": "sha256:331757dcbe1b8112a3aa566a54af9c507d205edb7622690ab2aa6b6e3dd0b00c",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-macos-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-26.04-s390x.tar.gz",
+      "size": 16574214,
+      "digest": "sha256:0cd043d188829b47f98d925c605cf002765b8b1c654ec2f7c1c7da73bbcc3328",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-26.04-s390x.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-arm64.tar.gz",
+      "size": 19297219,
+      "digest": "sha256:7d18d31cc15d9df4b60c89234e87a813d542f1cb5b6dfc93c3c91fcd169019c7",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-arm64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "size": 229600649,
+      "digest": "sha256:4235484d3665fdd503309c682a02a7de5fcc824884a8e1ceada194896e88bc2e",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-cuda-12.8-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+      "size": 228431717,
+      "digest": "sha256:e5ee2f6e41c0dcc1ced7a4a1b9d49e51dc9646556be8545ff75271dd5ea37fc8",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-cuda-13.5-arm64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-cuda-13.5-x64.tar.gz",
+      "size": 233472778,
+      "digest": "sha256:609468b95b4c19fbc466b7bcaedfdfc92cbe3c2524ccd60cf646cdbf9c87d5d9",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-cuda-13.5-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-openvino-2026.5-x64.tar.gz",
+      "size": 124054269,
+      "digest": "sha256:784b52108e381ecc780d3e170e0299f2443f6b5fea4e1516bdc69c8a592cd332",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-openvino-2026.5-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-rocm-10.0-x64.tar.gz",
+      "size": 305797197,
+      "digest": "sha256:0420e8d0c1dcf9592617196b724dc02d046172ce2605f74c4db9bf2674056e3c",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-rocm-10.0-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-s390x.tar.gz",
+      "size": 17957228,
+      "digest": "sha256:f7d03474ffb5b1b59a2a44c065273b74836ee9a7fc45526dd8ecd1fc4af25eb7",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-s390x.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-sycl-fp16-x64.tar.gz",
+      "size": 70992300,
+      "digest": "sha256:d52dba31d8f34ed994064a300fe69b48fc341a87bc4ba8aa3c7cfc1483d590a3",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-sycl-fp16-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-sycl-fp32-x64.tar.gz",
+      "size": 70904033,
+      "digest": "sha256:ca635dd410bca2b6074d24a53de394e65e5f31321215171196a0f2e1b3b3276e",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-sycl-fp32-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-vulkan-arm64.tar.gz",
+      "size": 29276976,
+      "digest": "sha256:dca4a864ea438455e572fd068145c649c7a5299af19250d63ec77c2cf2c8cc13",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-vulkan-arm64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-vulkan-x64.tar.gz",
+      "size": 36146468,
+      "digest": "sha256:442304095481459969c2ab185af9257320e48d3e75da12cb486ffdac71dbee82",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-vulkan-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-x64.tar.gz",
+      "size": 23752053,
+      "digest": "sha256:27b7dc99d1a8b3a896588328c41c5f16fa67dc9386304162468f2cd6507f70b8",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-x64.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-ubuntu-zdnn-s390x.tar.gz",
+      "size": 14621341,
+      "digest": "sha256:adc9c83fdc3108dc5bfe3144e36d805f6d8831fb2444c70892919d2e2377ed9e",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-ubuntu-zdnn-s390x.tar.gz"
+    },
+    {
+      "name": "llama-b12948-bin-win-cpu-arm64.zip",
+      "size": 13531389,
+      "digest": "sha256:4239219232d7d0f332d0286adba2b827bc2c4b08acb381054116c03507dee32f",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-cpu-arm64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-cpu-x64.zip",
+      "size": 25587144,
+      "digest": "sha256:44f151f8bce9b3915fb7a0fa557f22c4498b7c1f307ab94e10910e25a9cddcd1",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-cpu-x64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-cuda-12.4-x64.zip",
+      "size": 375373329,
+      "digest": "sha256:c1425ca9f93cf0a344a31f34cee2c860ca6aca0c3d654ea869bffe6a118ec130",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-cuda-12.4-x64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-cuda-13.5-arm64.zip",
+      "size": 221749212,
+      "digest": "sha256:e48f3ce34d952bd777c61a563341696bb6d9181fa3d136519bd1caf68aa08247",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-cuda-13.5-arm64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-cuda-13.5-x64.zip",
+      "size": 234604822,
+      "digest": "sha256:969221a0a84aa3cdf7254319cc0934f79903fdc5d649be0d982aa42c9157cc49",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-cuda-13.5-x64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-opencl-adreno-arm64.zip",
+      "size": 14633038,
+      "digest": "sha256:85c13607826d9e8124e0b236e443250a587a6db7212ffb9fd4744c416ddafb03",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-opencl-adreno-arm64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-openvino-2026.5-x64.zip",
+      "size": 107588877,
+      "digest": "sha256:22d68d082ebedd1c126e5a865305e245abd7c5f7f376135a7eaaed8fff681c7f",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-openvino-2026.5-x64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-rocm-10.0-x64.zip",
+      "size": 314624505,
+      "digest": "sha256:da024e5fc5ea61165c7ef2d55da88af6563c8443c19b4b24ba8f240d5028c3e1",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-rocm-10.0-x64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-sycl-x64.zip",
+      "size": 174567310,
+      "digest": "sha256:ce6d5c32b0080b1b26a3db02de0ddd766e638b1cb60868a755f54f179c40e293",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-sycl-x64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-vulkan-arm64.zip",
+      "size": 25759109,
+      "digest": "sha256:27ed137726065ad5fdcbcecd02bf0a88f84f24e106e7979e93f247726f3ab3df",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-vulkan-arm64.zip"
+    },
+    {
+      "name": "llama-b12948-bin-win-vulkan-x64.zip",
+      "size": 38240674,
+      "digest": "sha256:71b68fe81739eea23b990c4a83661e83a346f9e2fbc5aa03551632fc51a0ae71",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-bin-win-vulkan-x64.zip"
+    },
+    {
+      "name": "llama-b12948-ui.tar.gz",
+      "size": 2729441,
+      "digest": "sha256:8c869ce6523b59543df84ec7d5dff9b1e1dc4becdf5a931a582154ff6ea0e3d7",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-ui.tar.gz"
+    },
+    {
+      "name": "llama-b12948-xcframework.zip",
+      "size": 75612167,
+      "digest": "sha256:7f1127307e60a6186505e5a33db7918e1f1d9ea98d82397fcbe8dd927b8a751b",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12948/llama-b12948-xcframework.zip"
+    }
+  ],
+  "source_url": "https://api.github.com/repos/ggml-org/llama.cpp/releases/467573852",
+  "draft": false
+}

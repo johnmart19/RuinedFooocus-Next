@@ -67,7 +67,12 @@ defines these limits and separates CPU fixtures from real provider execution.
 
 ## Reviewed managed prebuilt pin and acquisition
 
-The managed native source pin is **b12366**, source commit
+The managed binary pin is [b12948](https://github.com/ggml-org/llama.cpp/releases/tag/b12948),
+commit `18264f8ee545896fbca793f5ddeb48b4e53d5d4b`. Its published archive metadata
+lives in `backends/llama/releases/b12948.json`. Windows CPU and Vulkan binaries
+expose the existing load-mode, JSONL and MoE cache CLI options.
+
+The previous source review covered **b12366**, source commit
 `31953bcf74ba489a8bbb0c936c5fcf24fcf9485c`. This is an upstream prerelease,
 published 2026-11-13. The versioned
 `backends/llama/releases/b12366.json` freezes all 38 official archive names, byte
