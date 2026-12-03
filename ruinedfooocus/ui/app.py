@@ -3140,6 +3140,8 @@ with shared.gradio_root as block:
                     KSampler.SCHEDULERS,
                     locale=resolve_locale(request=request),
                 )
+                if "edits" in data and data.get("context") == payload["context"]:
+                    payload["editVersion"] = data.get("editVersion")
                 return (
                     new_selection,
                     updated["cfg"],
@@ -3162,6 +3164,7 @@ with shared.gradio_root as block:
                     custom_steps,
                     sampling_table,
                 ],
+                trigger_mode="always_last",
                 show_progress="hidden",
                 api_visibility="undocumented",
             )

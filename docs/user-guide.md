@@ -338,6 +338,9 @@ files, dedicated inputs, source denoise and Library/API behavior.
 
 ## Generations and metadata
 
+- **Sampling** lets you edit Steps, CFG, Sampler, Scheduler and Clip skip directly.
+  Editing a value switches to **Own settings**. Use the reset button beside a
+  changed value to restore its model default.
 - **Image tools → Image prompt adapter** adds a separate reference image: StyleAdapter for SD1,
   Redux for Flux, or PhotoMaker for SDXL. Choose installed local adapter/vision files; no download
   starts here. PhotoMaker needs a prompt such as `portrait of person photomaker`. This reference

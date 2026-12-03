@@ -1,0 +1,8 @@
+{
+  "id": "sampling-table-edit-batches",
+  "subject": "Keep rapid changes to sampling controls",
+  "requires": ["sdcpp-supported-defaults", "sampling-table"],
+  "tests": ["test_model_defaults_ui.py", "test_model_control_events.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

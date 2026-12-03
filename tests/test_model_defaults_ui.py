@@ -194,6 +194,24 @@ class ModelDefaultsUiTests(unittest.TestCase):
         )
         self.assertEqual(restored["custom_steps"], payload["rows"][0]["defaultValue"])
         self.assertIn(restored_mode, ("Model Defaults", "Own settings"))
+        edits = {
+            "context": payload["context"],
+            "edits": {
+                "sampler_name": {"action": "edit", "value": "dpmpp_2m"},
+                "scheduler": {"action": "edit", "value": "karras"},
+                "custom_steps": {"action": "reset_field"},
+            },
+        }
+        args = (self.performance, new_mode, "SDXL")
+        choices = (updated, ["euler", "dpmpp_2m"], ["simple", "karras"])
+        _, combined = apply_sampling_table_action(edits, *args, "local.safetensors", *choices)
+        self.assertEqual(combined["sampler_name"], "dpmpp_2m")
+        self.assertEqual(combined["scheduler"], "karras")
+        self.assertEqual(combined["custom_steps"], payload["rows"][0]["defaultValue"])
+        self.assertEqual(
+            apply_sampling_table_action(edits, *args, "other.safetensors", *choices),
+            (new_mode, updated),
+        )
         self.performance.model_recommendations.describe = Mock(
             side_effect=AssertionError("No recipe exists")
         )

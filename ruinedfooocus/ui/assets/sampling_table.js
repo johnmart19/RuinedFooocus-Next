@@ -1,21 +1,38 @@
 let lastPayloadJson = null;
+let modelContext = "";
+let editVersion = 0;
+const pendingEdits = new Map();
+const renderedRows = new Map();
+let tableShape = "";
+let renderedBody = null;
+
+function submitSamplingEdit(field, action, value) {
+  const context = props.value?.context;
+  if (!context || JSON.stringify(context) !== modelContext) return;
+  pendingEdits.set(field, { action, value, version: ++editVersion });
+  trigger("click", { context, edits: Object.fromEntries(pendingEdits), editVersion });
+}
 
 function renderSamplingTable() {
   const data = props.value || {};
+  const context = JSON.stringify(data.context);
+  const sameModel = context === modelContext;
+  if (!sameModel) {
+    modelContext = context;
+    pendingEdits.clear();
+  }
+  for (const [field, edit] of pendingEdits) {
+    if (edit.version <= data.editVersion) pendingEdits.delete(field);
+  }
   const nextJson = JSON.stringify(data);
-  if (nextJson === lastPayloadJson) return;
+  const tbody = element.querySelector(".rf-sampling-body");
+  if (!tbody || (nextJson === lastPayloadJson && tbody === renderedBody)) return;
   lastPayloadJson = nextJson;
 
   const noticeEl = element.querySelector(".rf-sampling-notice");
   const thSetting = element.querySelector(".rf-st-col-setting");
   const thValue = element.querySelector(".rf-st-col-value");
   const thSource = element.querySelector(".rf-st-col-source");
-  const tbody = element.querySelector(".rf-sampling-body");
-  if (!tbody) return;
-
-  const activeEl = element.contains(document.activeElement) ? document.activeElement : null;
-  const focusField = activeEl?.dataset?.field || null;
-
   const headers = data.headers || {};
   if (thSetting) thSetting.textContent = headers.setting || "Setting";
   if (thValue) thValue.textContent = headers.value || "Value";
@@ -33,90 +50,64 @@ function renderSamplingTable() {
 
   const rows = Array.isArray(data.rows) ? data.rows : [];
   const resetTitle = data.resetLabel || "Reset to default";
-  tbody.replaceChildren();
+  const shape = JSON.stringify(
+    rows.map(({ key, kind, choices, min, max, step }) => [key, kind, choices, min, max, step]),
+  );
+  if (!sameModel || shape !== tableShape || tbody !== renderedBody) {
+    tbody.replaceChildren();
+    renderedRows.clear();
+    tableShape = shape;
+    renderedBody = tbody;
+  }
 
   for (const row of rows) {
-    const tr = document.createElement("tr");
-    tr.dataset.field = row.key || "";
-
-    // Col 1: Setting label
-    const tdLabel = document.createElement("td");
-    const labelSpan = document.createElement("span");
-    labelSpan.className = "rf-st-label";
+    const draft = pendingEdits.get(row.key);
+    const value = draft ? draft.value : row.value;
+    let rendered = renderedRows.get(row.key);
+    if (!rendered) {
+      rendered = createSamplingRow(row, tbody);
+      renderedRows.set(row.key, rendered);
+    }
+    const { labelSpan, control, controlWrap, resetBtn, srcWrap } = rendered;
     labelSpan.textContent = row.label || row.key || "";
-    if (row.info) labelSpan.title = row.info;
-    tdLabel.appendChild(labelSpan);
-
-    // Col 2: Direct editable control + optional single-row reset button
-    const tdControl = document.createElement("td");
-    const controlWrap = document.createElement("div");
-    controlWrap.className = "rf-st-control-cell";
+    labelSpan.title = row.info || "";
 
     if (row.kind === "select") {
-      const sel = document.createElement("select");
-      sel.className = "rf-st-select";
-      sel.dataset.field = row.key;
-      sel.setAttribute("aria-label", row.label || row.key);
-      const choices = Array.isArray(row.choices) ? row.choices : [];
-      const currentStr = String(row.value ?? "");
-      let seen = false;
-      for (const ch of choices) {
-        const opt = document.createElement("option");
-        const val = Array.isArray(ch) ? ch[1] : ch;
-        const lbl = Array.isArray(ch) ? ch[0] : ch;
-        opt.value = String(val);
-        opt.textContent = String(lbl);
-        if (opt.value === currentStr) {
-          opt.selected = true;
-          seen = true;
+      const currentStr = String(value ?? "");
+      if (control.value !== currentStr) {
+        control.querySelector("[data-transient]")?.remove();
+        if (
+          currentStr &&
+          !Array.from(control.options).some((option) => option.value === currentStr)
+        ) {
+          const option = document.createElement("option");
+          option.value = option.textContent = currentStr;
+          option.dataset.transient = "true";
+          control.appendChild(option);
         }
-        sel.appendChild(opt);
+        control.value = currentStr;
       }
-      if (!seen && currentStr !== "") {
-        const opt = document.createElement("option");
-        opt.value = currentStr;
-        opt.textContent = currentStr;
-        opt.selected = true;
-        sel.appendChild(opt);
-      }
-      controlWrap.appendChild(sel);
     } else if (row.kind === "text") {
-      const span = document.createElement("span");
-      span.className = "rf-st-static";
-      span.textContent = row.value !== undefined && row.value !== null ? String(row.value) : "";
-      controlWrap.appendChild(span);
+      control.textContent = String(value ?? "");
     } else {
-      const inp = document.createElement("input");
-      inp.type = "number";
-      inp.className = "rf-st-input";
-      inp.dataset.field = row.key;
-      inp.setAttribute("aria-label", row.label || row.key);
-      if (row.min !== undefined) inp.min = String(row.min);
-      if (row.max !== undefined) inp.max = String(row.max);
-      if (row.step !== undefined) inp.step = String(row.step);
-      inp.value = row.value !== undefined && row.value !== null ? String(row.value) : "";
-      controlWrap.appendChild(inp);
+      const currentStr = String(value ?? "");
+      control.dataset.confirmed = currentStr;
+      if (control.value !== currentStr && !control.dataset.editing) control.value = currentStr;
     }
+    if (row.kind !== "text") control.setAttribute("aria-label", row.label || row.key);
 
     if (row.canReset && row.defaultValue !== undefined && row.defaultValue !== null) {
-      const resetBtn = document.createElement("button");
-      resetBtn.type = "button";
-      resetBtn.className = "rf-st-reset";
-      resetBtn.dataset.resetField = row.key;
       resetBtn.dataset.resetValue = String(row.defaultValue);
       resetBtn.title = `${resetTitle}: ${row.defaultValue}`;
-      resetBtn.textContent = "↺";
-      controlWrap.appendChild(resetBtn);
+      if (!resetBtn.parentNode) controlWrap.appendChild(resetBtn);
+    } else {
+      resetBtn.remove();
     }
 
-    tdControl.appendChild(controlWrap);
-
-    // Col 3: Compact source badge (clickable link when URL exists)
-    const tdSource = document.createElement("td");
-    const srcWrap = document.createElement("div");
-    srcWrap.className = "rf-st-source-wrap";
-
     const badgeKind = row.sourceKind || "preset";
+    const badgeState = JSON.stringify([badgeKind, row.sourceUrl, row.sourceTitle, row.sourceLabel]);
+    if (rendered.badgeState === badgeState) continue;
+    rendered.badgeState = badgeState;
     const badgeEl = row.sourceUrl ? document.createElement("a") : document.createElement("span");
     badgeEl.className = `rf-st-badge rf-st-badge-${badgeKind}`;
     badgeEl.textContent = row.sourceLabel || "";
@@ -126,27 +117,64 @@ function renderSamplingTable() {
       badgeEl.target = "_blank";
       badgeEl.rel = "noopener noreferrer";
     }
-    srcWrap.appendChild(badgeEl);
-    tdSource.appendChild(srcWrap);
-
-    tr.append(tdLabel, tdControl, tdSource);
-    tbody.appendChild(tr);
-  }
-
-  if (focusField) {
-    const nextFocus = tbody.querySelector(`[data-field="${CSS.escape(focusField)}"]`);
-    if (nextFocus && document.activeElement !== nextFocus) {
-      nextFocus.focus({ preventScroll: true });
-    }
+    srcWrap.replaceChildren(badgeEl);
   }
 }
 
-element.addEventListener("change", (event) => {
-  const target = event.target;
+function createSamplingRow(row, tbody) {
+  const tr = document.createElement("tr");
+  tr.dataset.field = row.key || "";
+  const labelSpan = document.createElement("span");
+  labelSpan.className = "rf-st-label";
+  const controlWrap = document.createElement("div");
+  controlWrap.className = "rf-st-control-cell";
+  let control;
+  if (row.kind === "select") {
+    control = document.createElement("select");
+    control.className = "rf-st-select";
+    for (const choice of row.choices || []) {
+      const [label, value] = Array.isArray(choice) ? choice : [choice, choice];
+      const option = document.createElement("option");
+      option.value = String(value);
+      option.textContent = String(label);
+      control.appendChild(option);
+    }
+  } else if (row.kind === "text") {
+    control = document.createElement("span");
+    control.className = "rf-st-static";
+  } else {
+    control = document.createElement("input");
+    control.type = "number";
+    control.className = "rf-st-input";
+    if (row.min !== undefined) control.min = String(row.min);
+    if (row.max !== undefined) control.max = String(row.max);
+    if (row.step !== undefined) control.step = String(row.step);
+  }
+  control.dataset.field = row.key;
+  controlWrap.appendChild(control);
+  const resetBtn = document.createElement("button");
+  resetBtn.type = "button";
+  resetBtn.className = "rf-st-reset";
+  resetBtn.dataset.resetField = row.key;
+  resetBtn.textContent = "↺";
+  const srcWrap = document.createElement("div");
+  srcWrap.className = "rf-st-source-wrap";
+  for (const child of [labelSpan, controlWrap, srcWrap]) {
+    const td = document.createElement("td");
+    td.appendChild(child);
+    tr.appendChild(td);
+  }
+  tbody.appendChild(tr);
+  return { labelSpan, control, controlWrap, resetBtn, srcWrap };
+}
+
+function commitSamplingInput(target) {
   if (!target || !target.dataset || !target.dataset.field) return;
+  delete target.dataset.editing;
   const field = target.dataset.field;
   let value = target.value;
   if (target.type === "number") {
+    if (value === "") return;
     const parsed = Number(value);
     if (!Number.isFinite(parsed)) return;
     const min = target.min !== "" ? Number(target.min) : -Infinity;
@@ -155,7 +183,18 @@ element.addEventListener("change", (event) => {
     value = target.step === "1" ? Math.round(clamped) : Math.round(clamped * 10) / 10;
     target.value = String(value);
   }
-  trigger("click", { action: "edit", field, value });
+  submitSamplingEdit(field, "edit", value);
+}
+
+element.addEventListener("change", (event) => commitSamplingInput(event.target));
+element.addEventListener("input", (event) => {
+  if (event.target.matches("input.rf-st-input")) event.target.dataset.editing = "true";
+});
+element.addEventListener("focusout", (event) => {
+  const target = event.target;
+  if (!target.matches("input.rf-st-input")) return;
+  delete target.dataset.editing;
+  if (target.value === "") target.value = target.dataset.confirmed || "";
 });
 
 element.addEventListener("click", (event) => {
@@ -164,7 +203,7 @@ element.addEventListener("click", (event) => {
   const field = btn.dataset.resetField;
   const raw = btn.dataset.resetValue;
   if (!field) return;
-  trigger("click", { action: "reset_field", field, value: raw });
+  submitSamplingEdit(field, "reset_field", raw);
 });
 
 watch("value", renderSamplingTable);

@@ -253,6 +253,7 @@ def build_sampling_table_payload(
         ),
         notice=recipe_unavailable,
         resetLabel=localize("Reset to default", locale),
+        context=[str(checkpoint or ""), str(family or "")],
         rows=rows,
     )
 
@@ -272,9 +273,14 @@ def apply_sampling_table_action(
     if not isinstance(payload, dict):
         return selection, updated
 
-    action = payload.get("action")
-    field = payload.get("field")
-    if field not in SAMPLING_FIELDS:
+    edits = payload.get("edits")
+    if edits is None:
+        field = payload.get("field")
+        edits = {field: payload} if isinstance(field, str) else {}
+    elif not isinstance(edits, dict) or payload.get("context") != [
+        str(checkpoint or ""),
+        str(family or ""),
+    ]:
         return selection, updated
 
     model_options = performance_settings.control_options(
@@ -282,15 +288,21 @@ def apply_sampling_table_action(
     )
     recipe_available = not model_options.get("_recipe_unavailable")
 
-    if action == "reset_field":
-        if recipe_available and field in model_options:
+    applied = False
+    for field in SAMPLING_FIELDS:
+        edit = edits.get(field)
+        if not isinstance(edit, dict):
+            continue
+        action = edit.get("action")
+        if action == "reset_field" and recipe_available and field in model_options:
             updated[field] = _format_numeric(field, model_options[field])
-    elif action == "edit":
-        coerced = _coerce_value(field, payload.get("value"), samplers, schedulers)
-        if coerced is None:
-            return selection, updated
-        updated[field] = _format_numeric(field, coerced)
-    else:
+            applied = True
+        elif action == "edit":
+            coerced = _coerce_value(field, edit.get("value"), samplers, schedulers)
+            if coerced is not None:
+                updated[field] = _format_numeric(field, coerced)
+                applied = True
+    if not applied:
         return selection, updated
 
     if recipe_available and all(
