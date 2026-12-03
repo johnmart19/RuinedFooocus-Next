@@ -207,12 +207,9 @@ def build_command(request, candidate, output, *, init_image=None):
         str(output),
     ]
     if init_image is not None:
-        command += [
-            "--init-img",
-            str(init_image),
-            "--image-preprocess",
-            "target=init,mode=none",
-        ]
+        # The pinned CLI reads init images at their original size. The caller
+        # prepares an oriented RGB input at the exact requested canvas.
+        command += ["--init-img", str(init_image)]
     return command
 
 

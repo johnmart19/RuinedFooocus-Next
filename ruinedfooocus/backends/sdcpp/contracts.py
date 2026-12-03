@@ -5,8 +5,8 @@ import math
 from pathlib import Path
 import re
 
-SOURCE_REVISION = "fc350be2ceeeb859bcc201ac435591ed7d46821d"
-RELEASE = "master-1068-fc350be"
+SOURCE_REVISION = "95bb623c301d6d7ececcc70c474bec8958afe36f"
+RELEASE = "master-1173-95bb623"
 
 
 class UnsupportedRequest(ValueError):

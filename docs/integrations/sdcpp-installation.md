@@ -1,9 +1,9 @@
 # Optional diffusion runtime installation
 
 `ruinedfooocus/backends/sdcpp/artifacts.py` freezes publisher archives from
-stable-diffusion.cpp revision `fc350be2ceeeb859bcc201ac435591ed7d46821d` and release
-[`master-1068-fc350be`](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1068-fc350be),
-reviewed 2026-11-09. It prepares a separate executable bundle without replacing
+stable-diffusion.cpp revision `95bb623c301d6d7ececcc70c474bec8958afe36f` and release
+[`master-1173-95bb623`](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1173-95bb623),
+reviewed 2026-12-03. It prepares a separate executable bundle without replacing
 the app's Python, Torch or native ComfyUI runtime.
 
 The installer verifies archive size/hash and each published payload, retains MIT

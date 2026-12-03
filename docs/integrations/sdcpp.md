@@ -1,6 +1,6 @@
 # Optional stable-diffusion.cpp image backend
 
-Source contract researched **2026-11-09**. RF owns the isolated adapter in
+The original source contract was researched **2026-11-09**. The runtime was refreshed **2026-12-03**. RF owns the isolated adapter in
 `ruinedfooocus/backends/sdcpp/`; upstream owns model loading, encoding, sampling,
 VAE execution and backend memory. There is no copied ComfyUI sampler or device
 manager. The adapter, nonvideo pipeline registry routing and application caller
@@ -11,20 +11,20 @@ installed runtime or real model execution is certified by these checks.
 ## Pin, artifacts and licenses
 
 The source pin is
-[`fc350be2ceeeb859bcc201ac435591ed7d46821d`](https://github.com/leejet/stable-diffusion.cpp/tree/fc350be2ceeeb859bcc201ac435591ed7d46821d),
+[`95bb623c301d6d7ececcc70c474bec8958afe36f`](https://github.com/leejet/stable-diffusion.cpp/tree/95bb623c301d6d7ececcc70c474bec8958afe36f),
 release
-[`master-1068-fc350be`](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1068-fc350be),
-published 2026-11-08. The publisher's
-[release API](https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1068-fc350be)
+[`master-1173-95bb623`](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1173-95bb623),
+published 2026-12-02. The publisher's
+[release API](https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1173-95bb623)
 supplied these frozen compressed artifact identities. They are acquisition
 inputs, not binary inspection or ABI/device qualification evidence.
 
 | Platform / backend         | Filename                                                     |    Bytes | SHA256                                                             |
 | -------------------------- | ------------------------------------------------------------ | -------: | ------------------------------------------------------------------ |
-| Windows x86-64 CPU         | `sd-master-fc350be-bin-win-cpu-x64.zip`                      | 18225866 | `b3da78a4e222caf8b447144b1ec4f51102b5da902a45ab2c288968729962b1b9` |
-| Windows x86-64 Vulkan      | `sd-master-fc350be-bin-win-vulkan-x64.zip`                   | 29995988 | `b229d9a21858ba91975d061ccfe37fa690254a423bcf77b39e72a1d8435a8b4a` |
-| Ubuntu 26.04 x86-64 CPU    | `sd-master-fc350be-bin-Linux-Ubuntu-26.04-x86_64.zip`        | 29022149 | `11283f1358e0ac7f17a27f473fd51a53de338f9849b708f701516f5c64837ff0` |
-| Ubuntu 26.04 x86-64 Vulkan | `sd-master-fc350be-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip` | 41894957 | `bd46e4dae1e145b91321fd7452d7e8e0765c34a95a336c392dd180f455ba8f17` |
+| Windows x86-64 CPU         | `sd-master-95bb623-bin-win-cpu-x64.zip`                      | 19133970 | `e0cabf6defd59998c0a630158b194e84baf2609eb87e087e54e1f3bebc5a0ba5` |
+| Windows x86-64 Vulkan      | `sd-master-95bb623-bin-win-vulkan-x64.zip`                   | 31164286 | `0cd1da6fd75e941f0b7475a626b6dbd194a43f8509fee5faed23fc6faba4c21d` |
+| Ubuntu 26.04 x86-64 CPU    | `sd-master-95bb623-bin-Linux-Ubuntu-26.04-x86_64.zip`        | 31719794 | `c000082be7ccb55c4cb0519ed06a987bf3275e3a28591da1ee957d48d85ffb1a` |
+| Ubuntu 26.04 x86-64 Vulkan | `sd-master-95bb623-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip` | 44930598 | `8338d2e3b24091a808519b0fa468896b45faf685f96659357bb435ea47399632` |
 
 Linux's published Ubuntu 26.04 build is not a generic glibc or WSL compatibility
 promise. Parent admission must verify OS/loader, CPU instruction support and the
@@ -34,9 +34,9 @@ by this initial adapter. Python is an orchestrator; the executable is isolated
 from the app's Torch/Python ABI and does not require replacing Torch.
 
 Upstream uses the
-[MIT license](https://github.com/leejet/stable-diffusion.cpp/blob/fc350be2ceeeb859bcc201ac435591ed7d46821d/LICENSE).
+[MIT license](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/LICENSE).
 The pinned
-[publisher build workflow](https://github.com/leejet/stable-diffusion.cpp/blob/fc350be2ceeeb859bcc201ac435591ed7d46821d/.github/workflows/build.yml)
+[publisher build workflow](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/.github/workflows/build.yml)
 packages upstream and GGML notices as `stable-diffusion.cpp.txt` and `ggml.txt`.
 Preparation preserves and requires both; distributing a bundle must retain its
 notices and dependency licenses. Model licenses remain independent. One primary
@@ -154,10 +154,10 @@ thread count and checkpoint storage unchanged. It runs in a private directory,
 passes arguments as a list without a shell, and reads only its prepared full
 checkpoint and private image. Unrelated LoRA/embedding directories are not exposed.
 Native arguments come from the pinned
-[CLI argument implementation](https://github.com/leejet/stable-diffusion.cpp/blob/fc350be2ceeeb859bcc201ac435591ed7d46821d/examples/common/common.cpp),
-[backend contract](https://github.com/leejet/stable-diffusion.cpp/blob/fc350be2ceeeb859bcc201ac435591ed7d46821d/docs/backend.md),
-[SD examples](https://github.com/leejet/stable-diffusion.cpp/blob/fc350be2ceeeb859bcc201ac435591ed7d46821d/docs/sd.md)
-and [image preprocessing contract](https://github.com/leejet/stable-diffusion.cpp/blob/fc350be2ceeeb859bcc201ac435591ed7d46821d/docs/image_preprocessing.md).
+[CLI argument implementation](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/examples/common/common.cpp),
+[backend contract](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/docs/backend.md),
+[SD examples](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/docs/sd.md)
+and the [CLI init-image loader](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/examples/cli/main.cpp). RF passes an exact-frame RGB PNG with `--init-img`, which the CLI loads at its original dimensions.
 
 `GenerationResult` owns a copied decoded image, RF request/engine metadata and a
 bounded diagnostic tail. Native PNG metadata is preserved alongside original

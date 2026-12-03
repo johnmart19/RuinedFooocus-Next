@@ -318,9 +318,8 @@ class SdcppTests(unittest.TestCase):
         with patch.object(runtime, "start_process", side_effect=self.fake_process):
             result = self.generate(request)
         self.assertEqual(self.command[self.command.index("--strength") + 1], "0.35")
-        self.assertEqual(
-            self.command[self.command.index("--image-preprocess") + 1], "target=init,mode=none"
-        )
+        self.assertEqual(Path(self.command[self.command.index("--init-img") + 1]).name, "init.png")
+        self.assertNotIn("--image-preprocess", self.command)
         self.assertEqual(result.metadata["denoise"], 0.35)
         self.assertTrue(path.is_file())
         for mode, size in (("RGBA", (512, 768)), ("RGB", (768, 512))):
