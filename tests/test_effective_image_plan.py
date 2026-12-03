@@ -15,6 +15,7 @@ from ruinedfooocus.features.models import effective_image_plan as plans
 from ruinedfooocus.features.models import lora_sources
 from ruinedfooocus.features.models.component_profiles import snapshot_request
 from ruinedfooocus.features.models.model_identity import file_signature
+from ruinedfooocus.features.models.native_snapshot import ACCEPTED_COMFY_PIN
 
 
 def header(path, dtype="F16", metadata=None):
@@ -269,9 +270,7 @@ class EffectiveImagePlanTests(unittest.TestCase):
     def test_plan_captures_real_bundled_snapshot_identity(self):
         with patch.object(plans, "_native_facts", side_effect=self.real_native_facts):
             facts = self.capture()[plans.KEY].metadata()["native_facts"]
-        self.assertEqual(
-            facts["snapshot"]["native_pin"], "cab5f4e13b83c58482cd514afb22ca925e117638"
-        )
+        self.assertEqual(facts["snapshot"]["native_pin"], ACCEPTED_COMFY_PIN)
         self.assertEqual(facts["snapshot"]["gguf_pin"], "35da9968d8eeb0a3c03a1e468203ffd2f6f48348")
         self.assertEqual(len(facts["snapshot"]["snapshot_sha256"]), 64)
         self.assertEqual(facts["family"]["family_id"], "SDXL")

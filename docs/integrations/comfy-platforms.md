@@ -2,7 +2,7 @@
 
 Native contract reviewed on 2026-11-11 against official
 [v0.45.0, `989d93d0d968e704c589ce0146bb18c77f6b50cc`](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.45.0).
-Embedded ComfyUI is now pinned to v0.46.3, `cab5f4e13b83c58482cd514afb22ca925e117638`.
+Embedded ComfyUI is now pinned to v0.47.0, `4ff9e8438fef74e5953a852e9ce22b738f0c837a`.
 The [release adoption contract](comfy045-adoption.md) records the 0.45 delta,
 package ownership and finite new-model dispositions. Bootstrap reconciles the
 vendor checkout on normal startup; an active runtime must finish before its

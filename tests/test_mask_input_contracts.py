@@ -23,7 +23,7 @@ class MaskInputContractTests(unittest.TestCase):
         providers = [("DmlExecutionProvider", {"device_id": "1"}), "CPUExecutionProvider"]
         with (
             patch.dict("sys.modules", {"rembg": rembg}),
-            patch("ruinedfooocus.backends.onnx.model_contracts.version", return_value="2.0.87"),
+            patch("ruinedfooocus.backends.onnx.model_contracts.version", return_value="2.0.88"),
         ):
             self.assertEqual(
                 create_mask_session(
@@ -41,7 +41,7 @@ class MaskInputContractTests(unittest.TestCase):
 
     def test_unknown_versions_and_different_models_keep_native_dimensions(self):
         for default, selected, release in (
-            ("bria-rmbg", "bria-rmbg", "2.0.88"),
+            ("bria-rmbg", "bria-rmbg", "99.0.0"),
             ("u2net", None, "2.0.87"),
             ("bria-rmbg", "u2net", "2.0.87"),
         ):

@@ -50,6 +50,8 @@ REQUIRED_SCHEMAS = (
     "CLIPLoaderGGUF",
     "KSampler",
     "VAEDecode",
+    "VAEDecodeTiled",
+    "VAEEncodeTiled",
     "SaveImage",
 )
 PRIMITIVES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}

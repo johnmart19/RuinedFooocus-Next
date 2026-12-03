@@ -1,4 +1,4 @@
-"""Focused contracts for the ComfyUI v0.46.3 integration update."""
+"""Focused contracts for the ComfyUI v0.47.0 integration update."""
 
 import argparse
 import ast
@@ -28,11 +28,11 @@ from ruinedfooocus.features.models.model_identity import file_signature
 
 ROOT = Path(__file__).resolve().parents[1]
 COMFY_SOURCE = Path(os.environ.get("RF_TEST_COMFY_SOURCE", ROOT / "repositories/ComfyUI"))
-COMFY_V0463_PIN = "cab5f4e13b83c58482cd514afb22ca925e117638"
+COMFY_V0470_PIN = "4ff9e8438fef74e5953a852e9ce22b738f0c837a"
 
 
-class ComfyV0463PinAndParserTests(unittest.TestCase):
-    def test_bootstrap_pins_comfyui_to_v0463(self):
+class ComfyV0470PinAndParserTests(unittest.TestCase):
+    def test_bootstrap_pins_comfyui_to_v0470(self):
         tree = ast.parse((ROOT / "ruinedfooocus/app/bootstrap.py").read_text(encoding="utf-8"))
         repos = ast.literal_eval(
             next(
@@ -46,22 +46,22 @@ class ComfyV0463PinAndParserTests(unittest.TestCase):
             )
         )
         comfy_entry = next(row for row in repos if row["name"] == "ComfyUI")
-        self.assertEqual(comfy_entry["hash"], COMFY_V0463_PIN)
+        self.assertEqual(comfy_entry["hash"], COMFY_V0470_PIN)
 
-    def test_checked_out_comfyui_matches_v0463_version_and_requirements(self):
+    def test_checked_out_comfyui_matches_v0470_version_and_requirements(self):
         version_file = COMFY_SOURCE / "comfyui_version.py"
         if not version_file.is_file():
             self.skipTest("repositories/ComfyUI not checked out in this environment")
         version_tree = ast.parse(version_file.read_text(encoding="utf-8"))
-        self.assertEqual(ast.literal_eval(version_tree.body[0].value), "0.46.3")
+        self.assertEqual(ast.literal_eval(version_tree.body[0].value), "0.47.0")
         reqs = (COMFY_SOURCE / "requirements.txt").read_text(encoding="utf-8").splitlines()
-        self.assertIn("comfyui-frontend-package==1.59.6", reqs)
-        self.assertIn("comfyui-workflow-templates==0.11.118", reqs)
-        self.assertIn("comfyui-embedded-docs==0.5.17", reqs)
+        self.assertIn("comfyui-frontend-package==1.59.15", reqs)
+        self.assertIn("comfyui-workflow-templates==0.11.123", reqs)
+        self.assertIn("comfyui-embedded-docs==0.5.18", reqs)
         self.assertIn("comfy-aimdo==0.6.0", reqs)
-        self.assertIn("comfy-kitchen==0.2.41", reqs)
+        self.assertIn("comfy-kitchen==0.2.42", reqs)
 
-    def test_comfy_destinations_match_v0463_cli_args_without_directml(self):
+    def test_comfy_destinations_match_v0470_cli_args_without_directml(self):
         self.assertNotIn("directml", COMFY_DESTINATIONS)
         parser = argparse.ArgumentParser()
         add_comfy_arguments(parser)

@@ -16,7 +16,7 @@ from types import MappingProxyType
 
 SCHEMA_VERSION = 1
 PARSER_VERSION = "native-image-facts-1"
-ACCEPTED_COMFY_PIN = "cab5f4e13b83c58482cd514afb22ca925e117638"
+ACCEPTED_COMFY_PIN = "4ff9e8438fef74e5953a852e9ce22b738f0c837a"
 ACCEPTED_GGUF_PIN = "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
 DEFAULT_SNAPSHOT = Path(__file__).with_name("native_snapshot.json")
 _MAX_SNAPSHOT_BYTES = 16 * 1024 * 1024

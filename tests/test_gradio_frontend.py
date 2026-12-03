@@ -30,12 +30,15 @@ from ruinedfooocus.ui import gradio_frontend as frontend
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = files("gradio").joinpath("templates/frontend/assets")
 CONTRACT = frontend.CONTRACTS[gr.__version__]
-TRACKER = {"6.31.0": "statustracker-DQF-KcRT.js", "6.32.0": "statustracker-s2_3vshN.js"}[
-    gr.__version__
-]
+TRACKER = {
+    "6.31.0": "statustracker-DQF-KcRT.js",
+    "6.32.0": "statustracker-s2_3vshN.js",
+    "6.33.0": "statustracker-BcTGJ0pX.js",
+}[gr.__version__]
 SYNTAX = {
     "6.31.0": {"event": "s", "stream": "n", "status": "c"},
     "6.32.0": {"event": "o", "stream": "e", "status": "s"},
+    "6.33.0": {"event": "o", "stream": "e", "status": "s"},
 }[gr.__version__]
 
 

@@ -1,6 +1,6 @@
 # Native Gradio completion and hidden progress
 
-`ruinedfooocus/ui/gradio_frontend.py` adapts the pinned Gradio 6.32.0 frontend
+`ruinedfooocus/ui/gradio_frontend.py` adapts the pinned Gradio 6.33.0 frontend
 through the public `Blocks.launch(app_kwargs={"middleware": [...]})` hook.
 Both owner and guest launchers keep `PrivateResponses` outermost. The adapter
 serves corrected bytes for one native asset; it never writes the installed
@@ -17,12 +17,13 @@ The adapter has exact release contracts for these native assets:
 
 | Gradio | Blocks asset         | Original SHA-256                                                   | Corrected SHA-256                                                  |
 | ------ | -------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| 6.33.0 | `Blocks-MVtqv0lS.js` | `b37d3c019c863fa413b272b695b7cdfab14a10b203f0876df92b675635e9da1b` | `f00f8f6857a54d572c7d6cb13d870d283647c40a1493d8f2063e3f456c4dd534` |
 | 6.32.0 | `Blocks-WDOEXx6W.js` | `4b0f4aebda6d990941d1bea997feaa3fbc23f3068334494ff20cf1f6fd37a2cc` | `8f421d2ad9dbd2df54782338601265da5c2d6ea6f6b53e95dac6bebf2d70d0e8` |
 | 6.31.0 | `Blocks-D1GWYZdr.js` | `c870d6727be0b3c596cb996e4a7cae42a333ff65bfd17e122c0a560231bc89d1` | `e00fa530ea3f35046f04669a8c9404dea2a9420a633e2216e723be5b1c27c41c` |
 
 Each contract requires exactly one matching completion expression and verifies
-the complete corrected hash. The older contract retains compatibility with an
-existing 6.31 environment during upgrade; versions never share a minified patch.
+the complete corrected hash. The older contracts cover existing 6.31 and 6.32 environments during upgrade.
+Each version verifies its own asset.
 An unsupported version, missing asset or changed bytes produces one warning per
 process and retains the native asset. Review or remove the adapter when changing
 Gradio. GET retains native gzip/Brotli negotiation and its encoded content length.
@@ -42,9 +43,9 @@ cancellation and queue ownership are unchanged. This normalization is idempotent
 and occurs after callback registration; it does not rewrite dynamically added
 events.
 
-The official [6.32.0 wheel](https://pypi.org/project/gradio/6.32.0/) still contains
-the ordinary-SSE completion defect; its renamed minified variables require the
-separate contract above. Native tracker and ImageEditor fixtures execute that
+The official [6.33.0 wheel](https://pypi.org/project/gradio/6.33.0/) still contains
+the ordinary-SSE completion defect. Its contract binds the exact
+Blocks and tracker assets from that wheel. Native tracker and ImageEditor fixtures execute that
 release's actual code, retaining positive controls for layout snapshots and
 image export. An unknown fixture version fails rather than skipping assertions.
 

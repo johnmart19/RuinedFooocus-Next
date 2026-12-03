@@ -10,7 +10,7 @@ from pathlib import Path
 def _strict_factory(factory, qualified, *, injected=False):
     """Versioned construction adapter; all native model methods stay inherited.
 
-    rembg 2.0.87 BaseSession initializes only model_name and inner_session,
+    rembg 2.0.87 and 2.0.88 BaseSession initialize model_name and inner_session,
     and does not forward enable_fallback. Do that small construction step in
     a subclass rather than mutating rembg/ORT globals. New versions require
     an audit before the GPU path can use this adapter.
@@ -39,6 +39,8 @@ def _strict_factory(factory, qualified, *, injected=False):
         native = next((cls for cls in classes if cls.name() == name), None)
         if native is None:
             raise ValueError(f"No session class found for model '{name}'")
+        if hasattr(native, "is_local") and not native.is_local(*values["args"], **values["kwargs"]):
+            raise ValueError("Background removal requires a local rembg model.")
         if not qualified or native.__init__ is not BaseSession.__init__:
             if kwargs.get("providers") == ["CPUExecutionProvider"]:
                 session = factory(*args, **kwargs)
@@ -80,7 +82,7 @@ def create_mask_session(*args, _factory=None, **kwargs):
     import rembg
 
     try:
-        qualified = version("rembg") == "2.0.87"
+        qualified = version("rembg") in ("2.0.87", "2.0.88")
     except PackageNotFoundError:
         qualified = False
     factory = _factory if _factory is not None else rembg.new_session
@@ -93,7 +95,7 @@ def create_mask_session(*args, _factory=None, **kwargs):
         options = kwargs.get("sess_opts")
         if options is None:
             options = ort.SessionOptions()
-        # BriaRmBgSession.predict in rembg 2.0.87 always normalizes to 1024².
+        # The reviewed BriaRmBgSession.predict normalizes to 1024².
         # Bind its exported symbolic dimensions, not the uploaded image size.
         # Unknown/new preprocessors retain their native dynamic-shape behavior.
         options.add_free_dimension_override_by_name("height", 1024)

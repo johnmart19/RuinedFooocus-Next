@@ -73,7 +73,7 @@ second handwritten sampler list or runtime registry.
 ## Explicit rebuild and promotion
 
 Accepted sources are ComfyUI
-`cab5f4e13b83c58482cd514afb22ca925e117638` and ComfyUI-GGUF
+`4ff9e8438fef74e5953a852e9ce22b738f0c837a` and ComfyUI-GGUF
 `35da9968d8eeb0a3c03a1e468203ffd2f6f48348`, matching bootstrap. The maintainer
 tool reuses `audit_native_model_coverage.py` pinned-source, AST and registration
 readers and `native_capability_inventory.py` recipe/graph helpers. Vendor sources

@@ -1,13 +1,18 @@
 # ComfyUI 0.45 adoption contract
 
 The embedded backend is currently pinned to the official
-[v0.46.3 release](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.46.3), commit
-`cab5f4e13b83c58482cd514afb22ca925e117638`. Its requirements name
-`comfyui-workflow-templates==0.11.118`, `comfy-kitchen==0.2.41` and
+[v0.47.0 release](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.47.0), commit
+`4ff9e8438fef74e5953a852e9ce22b738f0c837a`. Its requirements name
+`comfyui-workflow-templates==0.11.123`, `comfy-kitchen==0.2.42` and
 `comfy-aimdo==0.6.0`; the accepted native snapshot records template packages
-`0.11.118`, core `0.3.408` and JSON `0.1.143`. `test_comfy045_release.py` checks
+`0.11.123`, core `0.3.413` and JSON `0.1.148`. `test_comfy045_release.py` checks
 that pin, those requirements and that template identity, and
-`test_comfy_integration_update.py` owns the v0.46.3 adaptation.
+`test_comfy_integration_update.py` owns the v0.47.0 adaptation.
+
+ComfyUI's supported model and CLIP registrations are unchanged at this release.
+The snapshot updates its workflow examples, keeps the tiled VAE schemas used by
+RF, and records the hidden node ID that upstream added to TextGenerateV2. The
+headless prompt helper uses the native non-streaming path.
 
 The remainder is the record of the preceding adoption of the official
 [v0.45.0 release](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.45.0), commit

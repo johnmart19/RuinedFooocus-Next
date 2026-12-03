@@ -75,7 +75,7 @@ form/saved/initialized status. It reuses `core/profile_store.py` for fresh-page
 restoration and `backends/llama/moe_cache.py` for capability/precedence policy;
 refreshing the status does not construct a Chat runtime.
 
-The native image pin is ComfyUI v0.46.3, `cab5f4e13b83c58482cd514afb22ca925e117638`.
+The native image pin is ComfyUI v0.47.0, `4ff9e8438fef74e5953a852e9ce22b738f0c837a`.
 The [image and optional Chat boundary](integrations/image-chat-scope.md) owns
 product scope; native registrations do not automatically become RF features.
 `backends/comfy/comfy_compat.py` translates finalized launch/profile choices,

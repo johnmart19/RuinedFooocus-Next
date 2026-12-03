@@ -17,7 +17,7 @@ class FrontendContract:
     after: bytes
 
 
-GRADIO_VERSION = "6.32.0"
+GRADIO_VERSION = "6.33.0"
 CONTRACTS = {
     "6.31.0": FrontendContract(
         "Blocks-D1GWYZdr.js",
@@ -30,6 +30,13 @@ CONTRACTS = {
         "Blocks-WDOEXx6W.js",
         "4b0f4aebda6d990941d1bea997feaa3fbc23f3068334494ff20cf1f6fd37a2cc",
         "8f421d2ad9dbd2df54782338601265da5c2d6ea6f6b53e95dac6bebf2d70d0e8",
+        b"if(o.stage===`complete`){e=`closed`,a.forEach",
+        b"if(o.stage===`complete`){r.connection_type===`stream`&&(e=`closed`),a.forEach",
+    ),
+    "6.33.0": FrontendContract(
+        "Blocks-MVtqv0lS.js",
+        "b37d3c019c863fa413b272b695b7cdfab14a10b203f0876df92b675635e9da1b",
+        "f00f8f6857a54d572c7d6cb13d870d283647c40a1493d8f2063e3f456c4dd534",
         b"if(o.stage===`complete`){e=`closed`,a.forEach",
         b"if(o.stage===`complete`){r.connection_type===`stream`&&(e=`closed`),a.forEach",
     ),

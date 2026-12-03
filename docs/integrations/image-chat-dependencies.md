@@ -2,7 +2,7 @@
 
 RF installs Torch and TorchVision for image execution. TorchAudio is no longer
 part of RF's wheel selection, runtime admission or startup requirement. The
-pinned ComfyUI `cab5f4e1` requirements and image callers do not require it. Its
+pinned ComfyUI `4ff9e843` requirements and image callers do not require it. Its
 audio DSP uses native code without importing TorchAudio. Existing user packages
 are not uninstalled by this change.
 
@@ -38,7 +38,7 @@ parser child. A missing or mismatched package removes PDF from advertised picker
 formats; the parser still rejects unsupported PDF extraction safely. DOCX uses
 the existing bounded standard-library XML/ZIP parser and needs no new package.
 
-## Current package branches
+## Package branches
 
 The November 15, 2026 requirement audit uses published PyPI release metadata and
 the exact pinned ComfyUI requirements, rather than replacing the native base.
@@ -77,6 +77,16 @@ Pillow 12.3. Gradio's MCP extra still caps Pydantic at 2.12.5, so newer Pydantic
 2.14 releases are outside this declared closure. The PDF requirement and parser
 manifest move together to pypdf 7.1, with its existing bounded extraction API and
 without selecting PDF image, OCR or cryptography extras.
+
+The December 3 refresh moved Gradio to 6.33, Transformers to 5.25.1 on
+Python 3.11+, txtai to 9.15 on Python 3.11+, and pypdf to 7.2. The Gradio MCP
+extra still caps Pydantic at 2.12.5. ComfyUI 0.47.0 requires comfy-kitchen
+0.2.42 and retains its comfy-aimdo 0.6.0 pin. The OpenCV and rembg ranges
+allow newer releases on NumPy 2.x while retaining their existing NumPy 1.x
+resolution. Python 3.10 keeps its compatible package branches.
+
+The rembg 2.0.88 adapter preserves strict local ONNX construction and the
+reviewed BRIA input dimensions. Background removal accepts only local sessions.
 
 Dependency-only updates preserve exact installed Torch/TorchVision and AMD
 SDK/device wheel versions while resolving the combined native, application,

@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "source": {
-    "native_pin": "cab5f4e13b83c58482cd514afb22ca925e117638",
+    "native_pin": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
     "gguf_pin": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
     "scope_revision": "6b1edc68e804c60abd9256f734456daddeebade8",
     "scope": "Reviewed RF image and utility consumers only; native registrations do not automatically become product capabilities."
   },
   "shards": {
     "configurations-utility.json": {
-      "sha256": "be2de2b04e3f0c0f591552d44ea99b53a93c93155b48141e144c77c5e7742382",
+      "sha256": "3377a84675c21490c87e5db85c31aa1e7dba95a6d82f578b22e61f29c4fff801",
       "kind": "configurations",
       "rows": 6,
       "media": "utility"
     },
     "configurations-image.json": {
-      "sha256": "151f4c82d01d63bb02d25007be928270b068d38041ad10190559659212ad48a8",
+      "sha256": "a5bc076a73dc6376445991b2ee452d682258e2edd36455de1c97f65a4286be71",
       "kind": "configurations",
       "rows": 56,
       "media": "image"
@@ -25,13 +25,13 @@
       "rows": 23
     },
     "text-encoder-types.json": {
-      "sha256": "fe0df9361c2353420a3389f530ae498eb62f02539836d7e9e7fcaa9fa65f1f6f",
+      "sha256": "1a1c7d2e4de2bc429ab27c1bbf6d545f87373ba0ba422c37080bff273798ec94",
       "kind": "clip_types",
       "rows": 28
     },
     "text-encoder-models.json": {
       "kind": "te_models",
-      "sha256": "e51e57279f805fd1147a1c57721c8640fbc16e1631f0f75ca1aae4eb43f3c72c",
+      "sha256": "d76f181f86795c6d642b3e0be6c0a970695455da49a4266f42f09b1226074df5",
       "rows": 26
     }
   },

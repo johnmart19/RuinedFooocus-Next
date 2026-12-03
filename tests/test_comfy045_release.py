@@ -21,9 +21,9 @@ from tools.audit_native_model_coverage import read_official_templates
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path(os.environ.get("RF_TEST_COMFY_SOURCE", ROOT / "repositories/ComfyUI"))
-# The current release pin is ComfyUI v0.46.3; test_comfy_integration_update.py owns its
+# The current release pin is ComfyUI v0.47.0; test_comfy_integration_update.py owns its
 # upstream adaptation, this module the pin/requirements/template-base contract.
-PIN = "cab5f4e13b83c58482cd514afb22ca925e117638"
+PIN = "4ff9e8438fef74e5953a852e9ce22b738f0c837a"
 
 
 class Comfy045ReleaseTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class Comfy045ReleaseTests(unittest.TestCase):
         )
         self.assertEqual(next(row["hash"] for row in repositories if row["name"] == "ComfyUI"), PIN)
         version = ast.parse((SOURCE / "comfyui_version.py").read_text(encoding="utf-8"))
-        self.assertEqual(ast.literal_eval(version.body[0].value), "0.46.3")
+        self.assertEqual(ast.literal_eval(version.body[0].value), "0.47.0")
         layer = plans.read_layer(
             SOURCE / "requirements.txt",
             identity="comfy-core",
@@ -50,8 +50,8 @@ class Comfy045ReleaseTests(unittest.TestCase):
             revision=PIN,
             license="GPL-3.0",
         )
-        self.assertIn("comfyui-workflow-templates==0.11.118", layer.requirements)
-        self.assertIn("comfy-kitchen==0.2.41", layer.requirements)
+        self.assertIn("comfyui-workflow-templates==0.11.123", layer.requirements)
+        self.assertIn("comfy-kitchen==0.2.42", layer.requirements)
         self.assertIn("comfy-aimdo==0.6.0", layer.requirements)
         self.assertFalse(
             any(
@@ -90,7 +90,7 @@ class Comfy045ReleaseTests(unittest.TestCase):
             self.assertEqual(layers[0].digest, hashlib.sha256(raw).hexdigest())
             self.assertEqual(layers[1].requirements, ())
             self.assertIn(
-                "comfyui-workflow-templates==0.11.118", combine.call_args.args[2][0].requirements
+                "comfyui-workflow-templates==0.11.123", combine.call_args.args[2][0].requirements
             )
 
     def test_official_recipe_reader_keeps_reviewed_target_data_separate_from_live_packages(self):
@@ -104,9 +104,9 @@ class Comfy045ReleaseTests(unittest.TestCase):
         self.assertEqual(
             target["packages"],
             {
-                "comfyui_workflow_templates": "0.11.118",
-                "comfyui_workflow_templates_core": "0.3.408",
-                "comfyui_workflow_templates_json": "0.1.143",
+                "comfyui_workflow_templates": "0.11.123",
+                "comfyui_workflow_templates_core": "0.3.413",
+                "comfyui_workflow_templates_json": "0.1.148",
             },
         )
         self.assertTrue(target["recipe_assets_match_manifest"])

@@ -11,7 +11,7 @@ require their published albedo source identities. See
 native output types, safe capture and qualification limits.
 
 RF uses the pinned ComfyUI file loaders for native image checkpoints and standalone
-diffusion weights. The current pin is `cab5f4e13b83c58482cd514afb22ca925e117638` (v0.46.3); the links
+diffusion weights. The current pin is `4ff9e8438fef74e5953a852e9ce22b738f0c837a` (v0.47.0); the links
 below cite
 [`989d93d0d968e704c589ce0146bb18c77f6b50cc`](https://github.com/comfyanonymous/ComfyUI/tree/989d93d0d968e704c589ce0146bb18c77f6b50cc),
 inspected from the local pinned source on 2026-11-12. See

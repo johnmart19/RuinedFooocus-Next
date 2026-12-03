@@ -1,0 +1,36 @@
+{
+  "id": "dependency-refresh-comfy047",
+  "subject": "Refresh application dependencies and adopt ComfyUI 0.47",
+  "requires": [
+    "application-requirement-pins",
+    "bootstrap-requirement-pins",
+    "review-models-folders",
+    "document-parser-manifest",
+    "native-snapshot-updater",
+    "native-coverage-index",
+    "test-suite-warnings",
+    "model-format-suffixes",
+    "onnx-mask-model-contracts",
+    "docs-architecture-map",
+    "docs-integration-index",
+    "hash-locked-package-plan"
+  ],
+  "tests": [
+    "test_comfy045_release.py",
+    "test_comfy_integration_update.py",
+    "test_package_plan.py",
+    "test_gradio_frontend.py",
+    "test_layout_progress_targets.py",
+    "test_guided_result_ui.py",
+    "test_onnx_execution.py",
+    "test_mask_input_contracts.py",
+    "test_native_catalogue_dispositions.py",
+    "test_native_image_snapshot.py",
+    "test_effective_image_plan.py",
+    "test_document_parser_dependency.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

@@ -22,6 +22,15 @@ const contract = {
     dataStart: "async function j(){if(!S(te))try{return await A()}",
     dataEnd: "function M(e){",
   },
+  "6.33.0": {
+    tracker: "statustracker-BcTGJ0pX.js",
+    core: "core-CxhDJ6TN.js",
+    blocks: "Blocks-MVtqv0lS.js",
+    editor: "Index-BTi9HLw9.js",
+    editorBase: "Pe",
+    dataStart: "async function j(){if(!S(te))try{return await A()}",
+    dataEnd: "function M(e){",
+  },
 }[process.argv[3]];
 if (!contract) throw Error("Unreviewed native Gradio fixture version: " + process.argv[3]);
 const request = JSON.parse(fs.readFileSync(0, "utf8"));

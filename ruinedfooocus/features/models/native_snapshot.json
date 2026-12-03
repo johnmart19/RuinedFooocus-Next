@@ -2411,7 +2411,7 @@
               "PrimitiveStringMultiline",
               "SaveImage",
               "StringReplace",
-              "TextGenerate",
+              "TextGenerateV2",
               "UNETLoader",
               "VAEDecode",
               "VAELoader"
@@ -2430,19 +2430,18 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "6713587397dd7f5ae62d17012b55060de262f720d05f9b174967193ce990d7b0"
+              "sha256": "118da7899eda920d1a2f8df4fa0ddeed8dbe4929603f10b633a9df4ab817597b"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
               "PreviewAny:extra-widget-values",
-              "TextGenerate:dynamic-v3-inputs",
-              "TextGenerate:dynamic-v3-outputs",
-              "TextGenerate:extra-widget-values",
+              "TextGenerateV2:dynamic-v3-control",
+              "TextGenerateV2:extra-widget-values",
               "dynamic-native-link-types",
               "linked-widget-value-unresolved:CLIPTextEncode:text",
               "linked-widget-value-unresolved:StringReplace:replace",
               "linked-widget-value-unresolved:StringReplace:string",
-              "native-link-ports-unresolved",
+              "linked-widget-value-unresolved:TextGenerateV2:prompt",
               "subgraph-input-or-widget-override-unresolved"
             ]
           },
@@ -2509,7 +2508,7 @@
               "PrimitiveStringMultiline",
               "SaveImage",
               "StringReplace",
-              "TextGenerate",
+              "TextGenerateV2",
               "UNETLoader",
               "VAEDecode",
               "VAELoader"
@@ -2528,18 +2527,17 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "4592a576b0d2173a6c957b7830c8573ddbc9ee1cd028d0887867005676cfc084"
+              "sha256": "251cf509ff44b04d386ead135e8800ed50d9ab85589eca2e81396e15a57d6991"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
-              "TextGenerate:dynamic-v3-inputs",
-              "TextGenerate:dynamic-v3-outputs",
-              "TextGenerate:extra-widget-values",
+              "TextGenerateV2:dynamic-v3-control",
+              "TextGenerateV2:extra-widget-values",
               "dynamic-native-link-types",
               "linked-widget-value-unresolved:CLIPTextEncode:text",
               "linked-widget-value-unresolved:StringReplace:replace",
               "linked-widget-value-unresolved:StringReplace:string",
-              "native-link-ports-unresolved",
+              "linked-widget-value-unresolved:TextGenerateV2:prompt",
               "subgraph-input-or-widget-override-unresolved"
             ]
           },
@@ -3052,7 +3050,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "444cb3e57811acbc54d4d2c5083222184b9808e52100411899dee1c4a66b5a44"
+              "sha256": "dffaceaaede2f75336950c98cb4b0319d5d4876544ba5cb23b33da9aa19990be"
             },
             "unresolved": [
               "BatchImagesNode:dynamic-v3-control",
@@ -3159,7 +3157,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "7b7b498e9095a6cf047a72afa7c97bcd27e8f9e12585f8e2b9ca94d6ef962fc0"
+              "sha256": "9ce1a80f558fc47b57f2d0fb40bac509b6320252e850f384667d639b6c92d43a"
             },
             "unresolved": [
               "BatchImagesNode:dynamic-v3-control",
@@ -6174,7 +6172,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "d86591629af87e30eff903f5af20550099f3333bec68fe5d2e60c55c4779a428"
+              "sha256": "8c3f3c8530127e15169618f1bc7a2f6bb0d6eedc1b077ee1ba7c5f45fa6a8e77"
             },
             "unresolved": [
               "ComfyMathExpression:dynamic-v3-control",
@@ -6849,7 +6847,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "3dd11f008db9a9053dde82c558821cae4270dec44a02e08b5c663478c23dbb51"
+              "sha256": "728bd3168818c76587a642d7b9d696e9bfc2f76c832bbffccbb084f92eceb5ee"
             },
             "unresolved": [
               "LoadImage:extra-widget-values",
@@ -7368,7 +7366,7 @@
               "ResolutionSelector",
               "SaveImage",
               "StringConcatenate",
-              "TextGenerate",
+              "TextGenerateV2",
               "UNETLoader",
               "VAEDecode",
               "VAELoader"
@@ -7387,19 +7385,17 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "0f98468c96042dba128bc001e91d90b0628ade27bbe946a7fba2fe872e6687f4"
+              "sha256": "ec495a140347da27b1f18160c43c2151d5980a6b3aed6a19edf5eac4fd7ea6e4"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
-              "TextGenerate:dynamic-v3-inputs",
-              "TextGenerate:dynamic-v3-outputs",
-              "TextGenerate:extra-widget-values",
+              "TextGenerateV2:dynamic-v3-control",
+              "TextGenerateV2:extra-widget-values",
               "dynamic-native-link-types",
               "linked-widget-value-unresolved:CLIPTextEncode:text",
               "linked-widget-value-unresolved:EmptyLatentImage:height",
               "linked-widget-value-unresolved:EmptyLatentImage:width",
-              "native-link-ports-unresolved",
-              "subgraph-input-or-widget-override-unresolved",
+              "linked-widget-value-unresolved:TextGenerateV2:prompt",
               "subgraph-widget-overrides-unresolved"
             ]
           },
@@ -9324,7 +9320,7 @@
               "PrimitiveStringMultiline",
               "ResolutionSelector",
               "SaveImage",
-              "TextGenerate",
+              "TextGenerateV2",
               "UNETLoader",
               "VAEDecode",
               "VAELoader"
@@ -9343,15 +9339,14 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "6aa28ab86b41abd31f3c23b257292b03cf0e12aec428ea0052ec01dcba667c86"
+              "sha256": "0a45c99430bc4b2d9c9d27665c7f1b47293661761d2bbefb76e9f0ecdd72a712"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
               "CreateBoundingBoxes:dynamic-v3-input",
               "CreateBoundingBoxes:extra-widget-values",
-              "TextGenerate:dynamic-v3-inputs",
-              "TextGenerate:dynamic-v3-outputs",
-              "TextGenerate:extra-widget-values",
+              "TextGenerateV2:dynamic-v3-control",
+              "TextGenerateV2:extra-widget-values",
               "dynamic-native-link-types",
               "linked-widget-value-unresolved:CLIPTextEncode:text",
               "linked-widget-value-unresolved:CreateBoundingBoxes:height",
@@ -9361,7 +9356,7 @@
               "linked-widget-value-unresolved:MOSSImageLayoutPrompt:height",
               "linked-widget-value-unresolved:MOSSImageLayoutPrompt:width",
               "linked-widget-value-unresolved:PrimitiveStringMultiline:value",
-              "native-link-ports-unresolved",
+              "linked-widget-value-unresolved:TextGenerateV2:prompt",
               "subgraph-input-or-widget-override-unresolved",
               "subgraph-widget-overrides-unresolved"
             ]
@@ -9619,8 +9614,10 @@
               "CLIPLoader",
               "CLIPTextEncode",
               "ComfySwitchNode",
+              "CreateBoundingBoxes",
               "EmptyFlux2LatentImage",
               "KSampler",
+              "MOSSImageLayoutPrompt",
               "PreviewAny",
               "PrimitiveStringMultiline",
               "ResolutionSelector",
@@ -9644,16 +9641,24 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "f6a4dac68bd5be8d4787e42912d3f2d21ad638b80c0786755cc90aef926b54dd"
+              "sha256": "b8bd50f78bb5abbbfdcaab2a7b6adeab1306c6d6da1e209cfb23ed9f97c1f1cf"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
+              "CreateBoundingBoxes:dynamic-v3-input",
+              "CreateBoundingBoxes:extra-widget-values",
               "TextGenerateV2:dynamic-v3-control",
               "TextGenerateV2:extra-widget-values",
               "dynamic-native-link-types",
               "linked-widget-value-unresolved:CLIPTextEncode:text",
+              "linked-widget-value-unresolved:CreateBoundingBoxes:height",
+              "linked-widget-value-unresolved:CreateBoundingBoxes:width",
               "linked-widget-value-unresolved:EmptyFlux2LatentImage:height",
               "linked-widget-value-unresolved:EmptyFlux2LatentImage:width",
+              "linked-widget-value-unresolved:MOSSImageLayoutPrompt:height",
+              "linked-widget-value-unresolved:MOSSImageLayoutPrompt:width",
+              "linked-widget-value-unresolved:PrimitiveStringMultiline:value",
+              "linked-widget-value-unresolved:TextGenerateV2:prompt",
               "subgraph-input-or-widget-override-unresolved",
               "subgraph-widget-overrides-unresolved"
             ]
@@ -9710,7 +9715,7 @@
               "PrimitiveStringMultiline",
               "ResolutionSelector",
               "SaveImage",
-              "TextGenerate",
+              "TextGenerateV2",
               "UNETLoader",
               "VAEDecode",
               "VAELoader"
@@ -9729,15 +9734,14 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "d6b2eda1379cd27bfbeb4951ac2b0a4f93bb209fe518bc1c0c5d1ac3ffdfa856"
+              "sha256": "ad51f9cce190736fb4febdc381625f4fa516cac2aed4e197d61c776064080623"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
               "CreateBoundingBoxes:dynamic-v3-input",
               "CreateBoundingBoxes:extra-widget-values",
-              "TextGenerate:dynamic-v3-inputs",
-              "TextGenerate:dynamic-v3-outputs",
-              "TextGenerate:extra-widget-values",
+              "TextGenerateV2:dynamic-v3-control",
+              "TextGenerateV2:extra-widget-values",
               "dynamic-native-link-types",
               "linked-widget-value-unresolved:CLIPTextEncode:text",
               "linked-widget-value-unresolved:CreateBoundingBoxes:height",
@@ -9747,7 +9751,7 @@
               "linked-widget-value-unresolved:MOSSImageLayoutPrompt:height",
               "linked-widget-value-unresolved:MOSSImageLayoutPrompt:width",
               "linked-widget-value-unresolved:PrimitiveStringMultiline:value",
-              "native-link-ports-unresolved",
+              "linked-widget-value-unresolved:TextGenerateV2:prompt",
               "subgraph-input-or-widget-override-unresolved",
               "subgraph-widget-overrides-unresolved"
             ]
@@ -10502,321 +10506,11 @@
           }
         ],
         "example_recipe": null,
-        "examples": [
-          {
-            "behavioral_variant": "design",
-            "default_size": [1024, 2048],
-            "family_ids": ["MingImage"],
-            "models": [
-              {
-                "activity": "active-required",
-                "graph": "root/call:80",
-                "hashes": {},
-                "name": "ming_image_0.1_design_int8_convrot.safetensors",
-                "node_id": "UNETLoader",
-                "node_instance": 1,
-                "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
-                "role": "diffusion_models",
-                "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.1_design_int8_convrot.safetensors"
-              },
-              {
-                "activity": "active-required",
-                "graph": "root/call:80",
-                "hashes": {},
-                "name": "ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors",
-                "node_id": "CLIPLoader",
-                "node_instance": 23,
-                "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
-                "role": "text_encoders",
-                "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors"
-              },
-              {
-                "activity": "active-required",
-                "graph": "root/call:80",
-                "hashes": {},
-                "name": "ming_image_vae_bf16.safetensors",
-                "node_id": "VAELoader",
-                "node_instance": 14,
-                "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
-                "role": "vae",
-                "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors"
-              }
-            ],
-            "native_classes": ["MingImage"],
-            "node_ids": [
-              "BasicGuider",
-              "BasicScheduler",
-              "BuildJsonPromptIdeogram",
-              "CLIPLoader",
-              "ComfyMathExpression",
-              "ComfyNumberConvert",
-              "ConvertArrayToString",
-              "ConvertDictionaryToString",
-              "CreateBoundingBoxes",
-              "CreateList",
-              "EmptyLatentImage",
-              "EndLoop",
-              "GetImageSize",
-              "GetItemFromList",
-              "ImageStitch",
-              "LoadImage",
-              "ModelAttentionBackend",
-              "ModelSamplingFlux",
-              "PreviewImage",
-              "PrimitiveInt",
-              "RandomNoise",
-              "RegexExtract",
-              "RegexReplace",
-              "SamplerCustomAdvanced",
-              "SamplerLCM",
-              "SaveImageAdvanced",
-              "StartLoop",
-              "StringFormat",
-              "TextEncodeMingImageEdit",
-              "UNETLoader",
-              "VAEDecode",
-              "VAELoader"
-            ],
-            "operation": "edit",
-            "optional_roles": [],
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
-            "required_roles": ["diffusion_models", "text_encoders", "vae"],
-            "sampling": {
-              "custom_steps": 12,
-              "denoise": 1,
-              "scheduler": "simple"
-            },
-            "source": {
-              "bundle": "installed-official-templates",
-              "kind": "native-workflow-example",
-              "sha256": "75915850bb0700c986f410db0a60c7b9cc4781a86e4cb9277d9a681e9d44bb43"
-            },
-            "unresolved": [
-              "BuildJsonPromptIdeogram:dynamic-v3-control",
-              "BuildJsonPromptIdeogram:dynamic-v3-input",
-              "BuildJsonPromptIdeogram:extra-widget-values",
-              "ComfyMathExpression:dynamic-v3-control",
-              "CreateBoundingBoxes:dynamic-v3-input",
-              "CreateBoundingBoxes:extra-widget-values",
-              "CreateList:dynamic-v3-control",
-              "EndLoop:dynamic-input-schema",
-              "EndLoop:dynamic-output-schema",
-              "EndLoop:extra-widget-values",
-              "LoadImage:extra-widget-values",
-              "ModelAttentionBackend:dynamic-input-schema",
-              "ModelAttentionBackend:dynamic-output-schema",
-              "ModelAttentionBackend:extra-widget-values",
-              "SaveImageAdvanced:dynamic-v3-control",
-              "SaveImageAdvanced:extra-widget-values",
-              "StartLoop:dynamic-input-schema",
-              "StartLoop:dynamic-output-schema",
-              "StartLoop:extra-widget-values",
-              "StringFormat:dynamic-v3-control",
-              "TextEncodeMingImageEdit:dynamic-v3-control",
-              "dynamic-native-link-types",
-              "linked-widget-value-unresolved:EmptyLatentImage:height",
-              "linked-widget-value-unresolved:EmptyLatentImage:width",
-              "linked-widget-value-unresolved:ModelSamplingFlux:height",
-              "linked-widget-value-unresolved:ModelSamplingFlux:width",
-              "linked-widget-value-unresolved:PrimitiveInt:value",
-              "linked-widget-value-unresolved:RegexExtract:string",
-              "linked-widget-value-unresolved:RegexReplace:string",
-              "linked-widget-value-unresolved:TextEncodeMingImageEdit:prompt",
-              "muted-or-bypassed-active-node",
-              "native-link-ports-unresolved",
-              "subgraph-input-or-widget-override-unresolved",
-              "subgraph-widget-overrides-unresolved"
-            ]
-          },
-          {
-            "behavioral_variant": "design",
-            "default_size": [1024, 2048],
-            "family_ids": ["MingImage"],
-            "models": [
-              {
-                "activity": "active-required",
-                "graph": "root/call:80",
-                "hashes": {},
-                "name": "ming_image_0.1_design_int8_convrot.safetensors",
-                "node_id": "UNETLoader",
-                "node_instance": 1,
-                "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-                "role": "diffusion_models",
-                "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.1_design_int8_convrot.safetensors"
-              },
-              {
-                "activity": "active-required",
-                "graph": "root/call:80",
-                "hashes": {},
-                "name": "ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors",
-                "node_id": "CLIPLoader",
-                "node_instance": 23,
-                "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-                "role": "text_encoders",
-                "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors"
-              },
-              {
-                "activity": "active-required",
-                "graph": "root/call:80",
-                "hashes": {},
-                "name": "ming_image_vae_bf16.safetensors",
-                "node_id": "VAELoader",
-                "node_instance": 14,
-                "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-                "role": "vae",
-                "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors"
-              },
-              {
-                "activity": "inactive-or-alternative",
-                "graph": "root/subgraphs/0",
-                "hashes": {},
-                "name": "qwen3.8_27b_w4a8.safetensors",
-                "node_id": "CLIPLoader",
-                "node_instance": 46,
-                "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-                "role": "text_encoders",
-                "url": "https://huggingface.co/Comfy-Org/Qwen3.8-27B/resolve/main/text_encoders/qwen3.8_27b_w4a8.safetensors"
-              }
-            ],
-            "native_classes": ["MingImage"],
-            "node_ids": [
-              "BasicGuider",
-              "BasicScheduler",
-              "CLIPLoader",
-              "CLIPTextEncode",
-              "ComfySwitchNode",
-              "EmptyLatentImage",
-              "KSamplerSelect",
-              "ModelAttentionBackend",
-              "ModelSamplingFlux",
-              "PreviewAny",
-              "PrimitiveInt",
-              "PrimitiveStringMultiline",
-              "RandomNoise",
-              "ResolutionSelector",
-              "SamplerCustomAdvanced",
-              "SaveImageAdvanced",
-              "UNETLoader",
-              "VAEDecode",
-              "VAELoader"
-            ],
-            "operation": "generate",
-            "optional_roles": ["text_encoders"],
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-            "required_roles": ["diffusion_models", "text_encoders", "vae"],
-            "sampling": {
-              "custom_steps": 12,
-              "denoise": 1,
-              "sampler_name": "euler",
-              "scheduler": "simple"
-            },
-            "source": {
-              "bundle": "installed-official-templates",
-              "kind": "native-workflow-example",
-              "sha256": "201595db78594e28a4f58ac048b8ce396bbadc32c73c0db41a15e6f946467ea7"
-            },
-            "unresolved": [
-              "ComfySwitchNode:dynamic-v3-control",
-              "ModelAttentionBackend:dynamic-input-schema",
-              "ModelAttentionBackend:dynamic-output-schema",
-              "ModelAttentionBackend:extra-widget-values",
-              "SaveImageAdvanced:dynamic-v3-control",
-              "SaveImageAdvanced:extra-widget-values",
-              "dynamic-native-link-types",
-              "linked-widget-value-unresolved:CLIPTextEncode:text",
-              "linked-widget-value-unresolved:EmptyLatentImage:height",
-              "linked-widget-value-unresolved:EmptyLatentImage:width",
-              "linked-widget-value-unresolved:ModelSamplingFlux:height",
-              "linked-widget-value-unresolved:ModelSamplingFlux:width",
-              "linked-widget-value-unresolved:PrimitiveInt:value",
-              "native-link-ports-unresolved",
-              "subgraph-input-or-widget-override-unresolved",
-              "subgraph-widget-overrides-unresolved"
-            ]
-          }
-        ],
+        "examples": [],
         "family_id": "MingImage",
         "native_classes": ["MingImage"],
-        "template_models": [
-          {
-            "activity": "active-required",
-            "graph": "root/call:80",
-            "hashes": {},
-            "name": "ming_image_0.1_design_int8_convrot.safetensors",
-            "node_id": "UNETLoader",
-            "node_instance": 1,
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
-            "role": "diffusion_models",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.1_design_int8_convrot.safetensors"
-          },
-          {
-            "activity": "active-required",
-            "graph": "root/call:80",
-            "hashes": {},
-            "name": "ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors",
-            "node_id": "CLIPLoader",
-            "node_instance": 23,
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
-            "role": "text_encoders",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors"
-          },
-          {
-            "activity": "active-required",
-            "graph": "root/call:80",
-            "hashes": {},
-            "name": "ming_image_vae_bf16.safetensors",
-            "node_id": "VAELoader",
-            "node_instance": 14,
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
-            "role": "vae",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors"
-          },
-          {
-            "activity": "active-required",
-            "graph": "root/call:80",
-            "hashes": {},
-            "name": "ming_image_0.1_design_int8_convrot.safetensors",
-            "node_id": "UNETLoader",
-            "node_instance": 1,
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-            "role": "diffusion_models",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.1_design_int8_convrot.safetensors"
-          },
-          {
-            "activity": "active-required",
-            "graph": "root/call:80",
-            "hashes": {},
-            "name": "ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors",
-            "node_id": "CLIPLoader",
-            "node_instance": 23,
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-            "role": "text_encoders",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors"
-          },
-          {
-            "activity": "active-required",
-            "graph": "root/call:80",
-            "hashes": {},
-            "name": "ming_image_vae_bf16.safetensors",
-            "node_id": "VAELoader",
-            "node_instance": 14,
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-            "role": "vae",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors"
-          },
-          {
-            "activity": "inactive-or-alternative",
-            "graph": "root/subgraphs/0",
-            "hashes": {},
-            "name": "qwen3.8_27b_w4a8.safetensors",
-            "node_id": "CLIPLoader",
-            "node_instance": 46,
-            "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
-            "role": "text_encoders",
-            "url": "https://huggingface.co/Comfy-Org/Qwen3.8-27B/resolve/main/text_encoders/qwen3.8_27b_w4a8.safetensors"
-          }
-        ],
-        "unresolved": []
+        "template_models": [],
+        "unresolved": ["no-exact-family-template-annotation"]
       },
       "MiniMaxH3Image": {
         "component_roles": [
@@ -10934,7 +10628,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "49b899ed38af8aacc2aab56636748d608ae018c4c3b751d075734acbb21aaf18"
+              "sha256": "bbf3fa70c28ece6cdbf744300721e896cdc435d1cb9e97fdd29663116a0fd7ed"
             },
             "unresolved": [
               "LoadImage:extra-widget-values",
@@ -16054,7 +15748,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "c1e6551759de131f083a040da072ac6f032c3c8401ceca202412cd912897d0fc"
+              "sha256": "c2d60cd5bbffc94a4226d0c54291ac321179642a8721ca1211824d56cca9c219"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
@@ -16148,7 +15842,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "5f2b50eeaf27e56a45456681ad5319df1ae51243d9653ac3f92c7dc05d1e1503"
+              "sha256": "d44a6ce30b93076bd60cf1cae78cf36d8cdaf045891461fdfc52662fc4ed212b"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
@@ -16242,7 +15936,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "5a9622d550866800414afcb9c70523ec5c6965eb171476e401e243a7fe8d5a4e"
+              "sha256": "ecef2f39a16861e302bfa2b067e6a82e731a75d05bb2c9f2c2415519a116dd73"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
@@ -16337,7 +16031,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "3eb9cef2866c0186fbe30172701f112b35e574cf3c6575c6e4a6b5dd1e76a403"
+              "sha256": "7d5e3d65a67df726a795819466a9d73c3d3f9a17dd10e2276c27b60d5aa07dee"
             },
             "unresolved": [
               "ComfySwitchNode:dynamic-v3-control",
@@ -17805,8 +17499,8 @@
               "SeedVR2PostProcessing",
               "SeedVR2Preprocess",
               "UNETLoader",
-              "VAEDecodeTiled",
-              "VAEEncodeTiled",
+              "VAEDecode",
+              "VAEEncode",
               "VAELoader"
             ],
             "operation": "edit",
@@ -17823,7 +17517,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "7075ec75f71f30eeb381510c2a549e3cf7419b906a48e89bd3570a115a608c8c"
+              "sha256": "5a7c710d548ecdaf334bb9824c18ca873fcac3c39c60a0d463357cbdc744d808"
             },
             "unresolved": [
               "LoadImage:extra-widget-values",
@@ -17873,8 +17567,8 @@
               "SeedVR2PostProcessing",
               "SeedVR2Preprocess",
               "UNETLoader",
-              "VAEDecodeTiled",
-              "VAEEncodeTiled",
+              "VAEDecode",
+              "VAEEncode",
               "VAELoader"
             ],
             "operation": "edit",
@@ -17891,7 +17585,7 @@
             "source": {
               "bundle": "installed-official-templates",
               "kind": "native-workflow-example",
-              "sha256": "09d9850e590ffb286373157c558d8202b622fca39f0928d2a514981d58b3b28a"
+              "sha256": "2af5def6f3f4a40e6a0a6096108747a7c83c3ce521f4ec479c269c0b12ab3a5e"
             },
             "unresolved": [
               "LoadImage:extra-widget-values",
@@ -18698,7 +18392,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "eedee0087a04ae46021eac40e8251c6e158d7a8387583e5752a03d4dcbefe530"
+          "sha256": "9f616dbdeba241ab1bdead8f0645dffc76726217871be9d313f965a5a54af359"
         },
         "unresolved": [
           "BlockSparseAttention:dynamic-v3-control",
@@ -21921,7 +21615,7 @@
           "PrimitiveStringMultiline",
           "SaveImage",
           "StringReplace",
-          "TextGenerate",
+          "TextGenerateV2",
           "UNETLoader",
           "VAEDecode",
           "VAELoader"
@@ -21940,19 +21634,18 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "6713587397dd7f5ae62d17012b55060de262f720d05f9b174967193ce990d7b0"
+          "sha256": "118da7899eda920d1a2f8df4fa0ddeed8dbe4929603f10b633a9df4ab817597b"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
           "PreviewAny:extra-widget-values",
-          "TextGenerate:dynamic-v3-inputs",
-          "TextGenerate:dynamic-v3-outputs",
-          "TextGenerate:extra-widget-values",
+          "TextGenerateV2:dynamic-v3-control",
+          "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
           "linked-widget-value-unresolved:StringReplace:replace",
           "linked-widget-value-unresolved:StringReplace:string",
-          "native-link-ports-unresolved",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "subgraph-input-or-widget-override-unresolved"
         ]
       },
@@ -22019,7 +21712,7 @@
           "PrimitiveStringMultiline",
           "SaveImage",
           "StringReplace",
-          "TextGenerate",
+          "TextGenerateV2",
           "UNETLoader",
           "VAEDecode",
           "VAELoader"
@@ -22038,18 +21731,17 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "4592a576b0d2173a6c957b7830c8573ddbc9ee1cd028d0887867005676cfc084"
+          "sha256": "251cf509ff44b04d386ead135e8800ed50d9ab85589eca2e81396e15a57d6991"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
-          "TextGenerate:dynamic-v3-inputs",
-          "TextGenerate:dynamic-v3-outputs",
-          "TextGenerate:extra-widget-values",
+          "TextGenerateV2:dynamic-v3-control",
+          "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
           "linked-widget-value-unresolved:StringReplace:replace",
           "linked-widget-value-unresolved:StringReplace:string",
-          "native-link-ports-unresolved",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "subgraph-input-or-widget-override-unresolved"
         ]
       },
@@ -22145,7 +21837,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "444cb3e57811acbc54d4d2c5083222184b9808e52100411899dee1c4a66b5a44"
+          "sha256": "dffaceaaede2f75336950c98cb4b0319d5d4876544ba5cb23b33da9aa19990be"
         },
         "unresolved": [
           "BatchImagesNode:dynamic-v3-control",
@@ -22252,7 +21944,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "7b7b498e9095a6cf047a72afa7c97bcd27e8f9e12585f8e2b9ca94d6ef962fc0"
+          "sha256": "9ce1a80f558fc47b57f2d0fb40bac509b6320252e850f384667d639b6c92d43a"
         },
         "unresolved": [
           "BatchImagesNode:dynamic-v3-control",
@@ -23631,7 +23323,7 @@
           "PrimitiveStringMultiline",
           "ReferenceMultiLatent",
           "SaveImage",
-          "TextGenerate",
+          "TextGenerateV2",
           "UNETLoader",
           "VAEDecode",
           "VAELoader"
@@ -23650,7 +23342,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "75037b9482769ab98f9d00ac304899c48b9b46b9238686eca19ede42c40924cc"
+          "sha256": "d790223a3db1d135b30153f8efd4ab8cee444a7aec0d60168187ed7aea576fe1"
         },
         "unresolved": [
           "BatchImagesNode:dynamic-v3-control",
@@ -23660,12 +23352,12 @@
           "LoadImage:extra-widget-values",
           "ReferenceMultiLatent:dynamic-v3-control",
           "ReferenceMultiLatent:extra-widget-values",
-          "TextGenerate:dynamic-v3-inputs",
-          "TextGenerate:dynamic-v3-outputs",
-          "TextGenerate:extra-widget-values",
+          "TextGenerateV2:dynamic-v3-control",
+          "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "example-canvas-unresolved",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "native-link-ports-unresolved",
           "primary-family-annotation-unresolved"
         ]
@@ -23749,7 +23441,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "253fa4e783da734acd03b804a8731d0a7a8c564b73961837762800eb5cf85388"
+          "sha256": "0178e5ee0ce4936c18cfb38eeb4c2ea94669d44f73c565f7c0439261102c83d7"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -23825,7 +23517,7 @@
           "PrimitiveStringMultiline",
           "ReferenceMultiLatent",
           "SaveImage",
-          "TextGenerate",
+          "TextGenerateV2",
           "UNETLoader",
           "VAEDecode",
           "VAELoader"
@@ -23844,7 +23536,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "479b4ae80ae3d892ebaf19bb8a9a9d1a8fdbf4045152f1679173625b577f5c61"
+          "sha256": "dc6b6c94a4b8bec1eac50d02c507b511828b9929f41cb0331a3e070e9e353574"
         },
         "unresolved": [
           "BatchImagesNode:dynamic-v3-control",
@@ -23854,12 +23546,12 @@
           "LoadImage:extra-widget-values",
           "ReferenceMultiLatent:dynamic-v3-control",
           "ReferenceMultiLatent:extra-widget-values",
-          "TextGenerate:dynamic-v3-inputs",
-          "TextGenerate:dynamic-v3-outputs",
-          "TextGenerate:extra-widget-values",
+          "TextGenerateV2:dynamic-v3-control",
+          "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "example-canvas-unresolved",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "native-link-ports-unresolved",
           "primary-family-annotation-unresolved"
         ]
@@ -23943,7 +23635,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "42235cc535b9db5631374b2fc3d40e14a0d2689ae2f46214f6b0bd95b32aa670"
+          "sha256": "eac70792117d5c520d2a2ae2785f50b8f12042bc7f60dbbf8a2964f2600bd81a"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -24014,7 +23706,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "c8febb2f631692b774bed6701ef8db858249afca9161b9e07385857cd4706b20"
+          "sha256": "53566238267a9ad18a622a4ef48b266154c6d32abcef57b65aad8e02381fcab6"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -24087,7 +23779,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "d86591629af87e30eff903f5af20550099f3333bec68fe5d2e60c55c4779a428"
+          "sha256": "8c3f3c8530127e15169618f1bc7a2f6bb0d6eedc1b077ee1ba7c5f45fa6a8e77"
         },
         "unresolved": [
           "ComfyMathExpression:dynamic-v3-control",
@@ -24385,7 +24077,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "3dd11f008db9a9053dde82c558821cae4270dec44a02e08b5c663478c23dbb51"
+          "sha256": "728bd3168818c76587a642d7b9d696e9bfc2f76c832bbffccbb084f92eceb5ee"
         },
         "unresolved": [
           "LoadImage:extra-widget-values",
@@ -24565,7 +24257,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "a590dc25a9761e9ba6069ada5dc51a691be6acf14340b9bfca0fa585a93eda7a"
+          "sha256": "1dd1a766bba33a869cce08f4278b571a461b6312ccc8208fef23cf2dc14ea357"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -24645,7 +24337,7 @@
           "ResolutionSelector",
           "SaveImage",
           "StringConcatenate",
-          "TextGenerate",
+          "TextGenerateV2",
           "UNETLoader",
           "VAEDecode",
           "VAELoader"
@@ -24664,19 +24356,17 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "0f98468c96042dba128bc001e91d90b0628ade27bbe946a7fba2fe872e6687f4"
+          "sha256": "ec495a140347da27b1f18160c43c2151d5980a6b3aed6a19edf5eac4fd7ea6e4"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
-          "TextGenerate:dynamic-v3-inputs",
-          "TextGenerate:dynamic-v3-outputs",
-          "TextGenerate:extra-widget-values",
+          "TextGenerateV2:dynamic-v3-control",
+          "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
           "linked-widget-value-unresolved:EmptyLatentImage:height",
           "linked-widget-value-unresolved:EmptyLatentImage:width",
-          "native-link-ports-unresolved",
-          "subgraph-input-or-widget-override-unresolved",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "subgraph-widget-overrides-unresolved"
         ]
       },
@@ -24744,7 +24434,7 @@
           "ResolutionSelector",
           "SaveImage",
           "StringConcatenate",
-          "TextGenerate",
+          "TextGenerateV2",
           "UNETLoader",
           "VAEDecode",
           "VAELoader"
@@ -24763,20 +24453,18 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "486dba5e7e971e8f5b03a8577c505c96d551d0cfcb79fbd2da56902042dec895"
+          "sha256": "eabecd8568663c8780061694bc00e3d45b192fd28924696397e795cbf0b81073"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
-          "TextGenerate:dynamic-v3-inputs",
-          "TextGenerate:dynamic-v3-outputs",
-          "TextGenerate:extra-widget-values",
+          "TextGenerateV2:dynamic-v3-control",
+          "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
           "linked-widget-value-unresolved:EmptyLatentImage:height",
           "linked-widget-value-unresolved:EmptyLatentImage:width",
-          "native-link-ports-unresolved",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "primary-family-annotation-unresolved",
-          "subgraph-input-or-widget-override-unresolved",
           "subgraph-widget-overrides-unresolved"
         ]
       },
@@ -25752,31 +25440,31 @@
         ]
       },
       "installed-official-templates:image_ming_image_01_design_image_edit.json": {
-        "behavioral_variant": "design",
+        "behavioral_variant": null,
         "default_size": [1024, 2048],
-        "family_ids": ["MingImage"],
+        "family_ids": [],
         "models": [
           {
             "activity": "active-required",
             "graph": "root/call:80",
             "hashes": {},
-            "name": "ming_image_0.1_design_int8_convrot.safetensors",
+            "name": "ming_image_0.2_design_int8_convrot.safetensors",
             "node_id": "UNETLoader",
             "node_instance": 1,
             "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
             "role": "diffusion_models",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.1_design_int8_convrot.safetensors"
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.2_design_int8_convrot.safetensors"
           },
           {
             "activity": "active-required",
             "graph": "root/call:80",
             "hashes": {},
-            "name": "ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors",
+            "name": "ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors",
             "node_id": "CLIPLoader",
             "node_instance": 23,
             "recipe_id": "installed-official-templates:image_ming_image_01_design_image_edit.json",
             "role": "text_encoders",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors"
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors"
           },
           {
             "activity": "active-required",
@@ -25790,7 +25478,7 @@
             "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors"
           }
         ],
-        "native_classes": ["MingImage"],
+        "native_classes": [],
         "node_ids": [
           "BasicGuider",
           "BasicScheduler",
@@ -25837,7 +25525,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "75915850bb0700c986f410db0a60c7b9cc4781a86e4cb9277d9a681e9d44bb43"
+          "sha256": "524694d351021267253c9ba7fcf76739020e5720dcd80e1685f5afe88117ce29"
         },
         "unresolved": [
           "BuildJsonPromptIdeogram:dynamic-v3-control",
@@ -25872,36 +25560,37 @@
           "linked-widget-value-unresolved:TextEncodeMingImageEdit:prompt",
           "muted-or-bypassed-active-node",
           "native-link-ports-unresolved",
+          "primary-family-annotation-unresolved",
           "subgraph-input-or-widget-override-unresolved",
           "subgraph-widget-overrides-unresolved"
         ]
       },
       "installed-official-templates:image_ming_image_01_design_t2i.json": {
-        "behavioral_variant": "design",
+        "behavioral_variant": null,
         "default_size": [1024, 2048],
-        "family_ids": ["MingImage"],
+        "family_ids": [],
         "models": [
           {
             "activity": "active-required",
             "graph": "root/call:80",
             "hashes": {},
-            "name": "ming_image_0.1_design_int8_convrot.safetensors",
+            "name": "ming_image_0.2_design_int8_convrot.safetensors",
             "node_id": "UNETLoader",
             "node_instance": 1,
             "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
             "role": "diffusion_models",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.1_design_int8_convrot.safetensors"
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.2_design_int8_convrot.safetensors"
           },
           {
             "activity": "active-required",
             "graph": "root/call:80",
             "hashes": {},
-            "name": "ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors",
+            "name": "ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors",
             "node_id": "CLIPLoader",
             "node_instance": 23,
             "recipe_id": "installed-official-templates:image_ming_image_01_design_t2i.json",
             "role": "text_encoders",
-            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors"
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors"
           },
           {
             "activity": "active-required",
@@ -25926,7 +25615,7 @@
             "url": "https://huggingface.co/Comfy-Org/Qwen3.8-27B/resolve/main/text_encoders/qwen3.8_27b_w4a8.safetensors"
           }
         ],
-        "native_classes": ["MingImage"],
+        "native_classes": [],
         "node_ids": [
           "BasicGuider",
           "BasicScheduler",
@@ -25961,7 +25650,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "201595db78594e28a4f58ac048b8ce396bbadc32c73c0db41a15e6f946467ea7"
+          "sha256": "6526ebd1e1cb78e007e4c5246fbf4e8c323241695deb710b798bafcbb17a9c96"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -25978,6 +25667,7 @@
           "linked-widget-value-unresolved:ModelSamplingFlux:width",
           "linked-widget-value-unresolved:PrimitiveInt:value",
           "native-link-ports-unresolved",
+          "primary-family-annotation-unresolved",
           "subgraph-input-or-widget-override-unresolved",
           "subgraph-widget-overrides-unresolved"
         ]
@@ -26062,7 +25752,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "49b899ed38af8aacc2aab56636748d608ae018c4c3b751d075734acbb21aaf18"
+          "sha256": "bbf3fa70c28ece6cdbf744300721e896cdc435d1cb9e97fdd29663116a0fd7ed"
         },
         "unresolved": [
           "LoadImage:extra-widget-values",
@@ -26509,7 +26199,7 @@
           "PrimitiveStringMultiline",
           "ResolutionSelector",
           "SaveImage",
-          "TextGenerate",
+          "TextGenerateV2",
           "UNETLoader",
           "VAEDecode",
           "VAELoader"
@@ -26528,15 +26218,14 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "6aa28ab86b41abd31f3c23b257292b03cf0e12aec428ea0052ec01dcba667c86"
+          "sha256": "0a45c99430bc4b2d9c9d27665c7f1b47293661761d2bbefb76e9f0ecdd72a712"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
           "CreateBoundingBoxes:dynamic-v3-input",
           "CreateBoundingBoxes:extra-widget-values",
-          "TextGenerate:dynamic-v3-inputs",
-          "TextGenerate:dynamic-v3-outputs",
-          "TextGenerate:extra-widget-values",
+          "TextGenerateV2:dynamic-v3-control",
+          "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
           "linked-widget-value-unresolved:CreateBoundingBoxes:height",
@@ -26546,7 +26235,7 @@
           "linked-widget-value-unresolved:MOSSImageLayoutPrompt:height",
           "linked-widget-value-unresolved:MOSSImageLayoutPrompt:width",
           "linked-widget-value-unresolved:PrimitiveStringMultiline:value",
-          "native-link-ports-unresolved",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "subgraph-input-or-widget-override-unresolved",
           "subgraph-widget-overrides-unresolved"
         ]
@@ -26804,8 +26493,10 @@
           "CLIPLoader",
           "CLIPTextEncode",
           "ComfySwitchNode",
+          "CreateBoundingBoxes",
           "EmptyFlux2LatentImage",
           "KSampler",
+          "MOSSImageLayoutPrompt",
           "PreviewAny",
           "PrimitiveStringMultiline",
           "ResolutionSelector",
@@ -26829,16 +26520,24 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "f6a4dac68bd5be8d4787e42912d3f2d21ad638b80c0786755cc90aef926b54dd"
+          "sha256": "b8bd50f78bb5abbbfdcaab2a7b6adeab1306c6d6da1e209cfb23ed9f97c1f1cf"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
+          "CreateBoundingBoxes:dynamic-v3-input",
+          "CreateBoundingBoxes:extra-widget-values",
           "TextGenerateV2:dynamic-v3-control",
           "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
+          "linked-widget-value-unresolved:CreateBoundingBoxes:height",
+          "linked-widget-value-unresolved:CreateBoundingBoxes:width",
           "linked-widget-value-unresolved:EmptyFlux2LatentImage:height",
           "linked-widget-value-unresolved:EmptyFlux2LatentImage:width",
+          "linked-widget-value-unresolved:MOSSImageLayoutPrompt:height",
+          "linked-widget-value-unresolved:MOSSImageLayoutPrompt:width",
+          "linked-widget-value-unresolved:PrimitiveStringMultiline:value",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "subgraph-input-or-widget-override-unresolved",
           "subgraph-widget-overrides-unresolved"
         ]
@@ -26895,7 +26594,7 @@
           "PrimitiveStringMultiline",
           "ResolutionSelector",
           "SaveImage",
-          "TextGenerate",
+          "TextGenerateV2",
           "UNETLoader",
           "VAEDecode",
           "VAELoader"
@@ -26914,15 +26613,14 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "d6b2eda1379cd27bfbeb4951ac2b0a4f93bb209fe518bc1c0c5d1ac3ffdfa856"
+          "sha256": "ad51f9cce190736fb4febdc381625f4fa516cac2aed4e197d61c776064080623"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
           "CreateBoundingBoxes:dynamic-v3-input",
           "CreateBoundingBoxes:extra-widget-values",
-          "TextGenerate:dynamic-v3-inputs",
-          "TextGenerate:dynamic-v3-outputs",
-          "TextGenerate:extra-widget-values",
+          "TextGenerateV2:dynamic-v3-control",
+          "TextGenerateV2:extra-widget-values",
           "dynamic-native-link-types",
           "linked-widget-value-unresolved:CLIPTextEncode:text",
           "linked-widget-value-unresolved:CreateBoundingBoxes:height",
@@ -26932,7 +26630,7 @@
           "linked-widget-value-unresolved:MOSSImageLayoutPrompt:height",
           "linked-widget-value-unresolved:MOSSImageLayoutPrompt:width",
           "linked-widget-value-unresolved:PrimitiveStringMultiline:value",
-          "native-link-ports-unresolved",
+          "linked-widget-value-unresolved:TextGenerateV2:prompt",
           "subgraph-input-or-widget-override-unresolved",
           "subgraph-widget-overrides-unresolved"
         ]
@@ -27297,12 +26995,12 @@
             "activity": "active-required",
             "graph": "root",
             "hashes": {},
-            "name": "p-h3-image_lora_bf16.safetensors",
+            "name": "p-image-oss_lora_bf16.safetensors",
             "node_id": "LoraLoaderModelOnly",
             "node_instance": 19,
             "recipe_id": "installed-official-templates:image_p_h3_image_edit.json",
             "role": "loras",
-            "url": "https://huggingface.co/PrunaAI/p-h3-image-comfy/resolve/main/loras/p-h3-image_lora_bf16.safetensors"
+            "url": "https://huggingface.co/PrunaAI/P-Image-OSS-Comfy/resolve/main/loras/p-image-oss_lora_bf16.safetensors"
           },
           {
             "activity": "active-required",
@@ -27319,34 +27017,34 @@
             "activity": "active-required",
             "graph": "root",
             "hashes": {},
-            "name": "p-h3-image_text_encoder_int8_convrot.safetensors",
+            "name": "p-image-oss_text_encoder_int8_convrot.safetensors",
             "node_id": "CLIPLoader",
             "node_instance": 2,
             "recipe_id": "installed-official-templates:image_p_h3_image_edit.json",
             "role": "text_encoders",
-            "url": "https://huggingface.co/PrunaAI/p-h3-image-comfy/resolve/main/text_encoders/p-h3-image_text_encoder_int8_convrot.safetensors"
+            "url": "https://huggingface.co/PrunaAI/P-Image-OSS-Comfy/resolve/main/text_encoders/p-image-oss_text_encoder_int8_convrot.safetensors"
           },
           {
             "activity": "active-required",
             "graph": "root",
             "hashes": {},
-            "name": "p-h3-image_vae_int8_convrot.safetensors",
+            "name": "p-image-oss_vae_int8_convrot.safetensors",
             "node_id": "VAELoader",
             "node_instance": 3,
             "recipe_id": "installed-official-templates:image_p_h3_image_edit.json",
             "role": "vae",
-            "url": "https://huggingface.co/PrunaAI/p-h3-image-comfy/resolve/main/vae/p-h3-image_vae_int8_convrot.safetensors"
+            "url": "https://huggingface.co/PrunaAI/P-Image-OSS-Comfy/resolve/main/vae/p-image-oss_vae_int8_convrot.safetensors"
           },
           {
             "activity": "active-required",
             "graph": "root",
             "hashes": {},
-            "name": "p-h3-image_prompt_upsampler_w4a8.safetensors",
+            "name": "p-image-oss_prompt_upsampler_w4a8.safetensors",
             "node_id": "CLIPLoader",
             "node_instance": 4,
             "recipe_id": "installed-official-templates:image_p_h3_image_edit.json",
             "role": "text_encoders",
-            "url": "https://huggingface.co/PrunaAI/p-h3-image-comfy/resolve/main/text_encoders/p-h3-image_prompt_upsampler_w4a8.safetensors"
+            "url": "https://huggingface.co/PrunaAI/P-Image-OSS-Comfy/resolve/main/text_encoders/p-image-oss_prompt_upsampler_w4a8.safetensors"
           }
         ],
         "native_classes": [],
@@ -27380,7 +27078,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "caa6c85a5faf8566c44f15c66b57da38a388f67e6d25c43a45f1c3a72a7cfcb2"
+          "sha256": "ecaab0c36970f911dec0ea96d4dad5508156be33c7340d0537d21023b5f39710"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -27406,12 +27104,12 @@
             "activity": "active-required",
             "graph": "root/call:29",
             "hashes": {},
-            "name": "p-h3-image_lora_bf16.safetensors",
+            "name": "p-image-oss_lora_bf16.safetensors",
             "node_id": "LoraLoaderModelOnly",
             "node_instance": 19,
             "recipe_id": "installed-official-templates:image_p_h3_t2i.json",
             "role": "loras",
-            "url": "https://huggingface.co/PrunaAI/p-h3-image-comfy/resolve/main/loras/p-h3-image_lora_bf16.safetensors"
+            "url": "https://huggingface.co/PrunaAI/P-Image-OSS-Comfy/resolve/main/loras/p-image-oss_lora_bf16.safetensors"
           },
           {
             "activity": "active-required",
@@ -27428,34 +27126,34 @@
             "activity": "active-required",
             "graph": "root/call:29",
             "hashes": {},
-            "name": "p-h3-image_text_encoder_int8_convrot.safetensors",
+            "name": "p-image-oss_text_encoder_int8_convrot.safetensors",
             "node_id": "CLIPLoader",
             "node_instance": 2,
             "recipe_id": "installed-official-templates:image_p_h3_t2i.json",
             "role": "text_encoders",
-            "url": "https://huggingface.co/PrunaAI/p-h3-image-comfy/resolve/main/text_encoders/p-h3-image_text_encoder_int8_convrot.safetensors"
+            "url": "https://huggingface.co/PrunaAI/P-Image-OSS-Comfy/resolve/main/text_encoders/p-image-oss_text_encoder_int8_convrot.safetensors"
           },
           {
             "activity": "active-required",
             "graph": "root/call:29",
             "hashes": {},
-            "name": "p-h3-image_vae_int8_convrot.safetensors",
+            "name": "p-image-oss_vae_int8_convrot.safetensors",
             "node_id": "VAELoader",
             "node_instance": 3,
             "recipe_id": "installed-official-templates:image_p_h3_t2i.json",
             "role": "vae",
-            "url": "https://huggingface.co/PrunaAI/p-h3-image-comfy/resolve/main/vae/p-h3-image_vae_int8_convrot.safetensors"
+            "url": "https://huggingface.co/PrunaAI/P-Image-OSS-Comfy/resolve/main/vae/p-image-oss_vae_int8_convrot.safetensors"
           },
           {
             "activity": "active-required",
             "graph": "root/call:29",
             "hashes": {},
-            "name": "p-h3-image_prompt_upsampler_w4a8.safetensors",
+            "name": "p-image-oss_prompt_upsampler_w4a8.safetensors",
             "node_id": "CLIPLoader",
             "node_instance": 4,
             "recipe_id": "installed-official-templates:image_p_h3_t2i.json",
             "role": "text_encoders",
-            "url": "https://huggingface.co/PrunaAI/p-h3-image-comfy/resolve/main/text_encoders/p-h3-image_prompt_upsampler_w4a8.safetensors"
+            "url": "https://huggingface.co/PrunaAI/P-Image-OSS-Comfy/resolve/main/text_encoders/p-image-oss_prompt_upsampler_w4a8.safetensors"
           }
         ],
         "native_classes": [],
@@ -27489,7 +27187,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "a59d86a29168b2e6be050bf1f4e48a56338c8bfe2179fd4bd13369168251a5c5"
+          "sha256": "c2f14fabd21178dca5dc1801bc311c5bc5688dbde429c51099227bca1ac66ee4"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -28201,7 +27899,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "c1e6551759de131f083a040da072ac6f032c3c8401ceca202412cd912897d0fc"
+          "sha256": "c2d60cd5bbffc94a4226d0c54291ac321179642a8721ca1211824d56cca9c219"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -28295,7 +27993,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "5f2b50eeaf27e56a45456681ad5319df1ae51243d9653ac3f92c7dc05d1e1503"
+          "sha256": "d44a6ce30b93076bd60cf1cae78cf36d8cdaf045891461fdfc52662fc4ed212b"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -28389,7 +28087,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "5a9622d550866800414afcb9c70523ec5c6965eb171476e401e243a7fe8d5a4e"
+          "sha256": "ecef2f39a16861e302bfa2b067e6a82e731a75d05bb2c9f2c2415519a116dd73"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -28484,7 +28182,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "3eb9cef2866c0186fbe30172701f112b35e574cf3c6575c6e4a6b5dd1e76a403"
+          "sha256": "7d5e3d65a67df726a795819466a9d73c3d3f9a17dd10e2276c27b60d5aa07dee"
         },
         "unresolved": [
           "ComfySwitchNode:dynamic-v3-control",
@@ -30310,12 +30008,12 @@
             "activity": "inactive-or-alternative",
             "graph": "root",
             "hashes": {},
-            "name": "qwen3.5_4b_bf16.safetensors",
+            "name": "qwen3.5_9b_w4a8_gptq.safetensors",
             "node_id": "CLIPLoader",
             "node_instance": 1,
             "recipe_id": "installed-official-templates:llm_qwen3_5_text_gen.json",
             "role": "text_encoders",
-            "url": "https://huggingface.co/Comfy-Org/Qwen3.5/resolve/main/text_encoders/qwen3.5_4b_bf16.safetensors"
+            "url": "https://huggingface.co/Comfy-Org/Qwen3.5/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors"
           }
         ],
         "native_classes": [],
@@ -30328,7 +30026,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "302ce45009c7eab46a69e9f304dce6a8066d505c9ce85a138e13fe0c34509b49"
+          "sha256": "0ad1ed3c15a22e4aeac2d9fa2291e3414d7dda2de2c5299f6067b4df800a6a15"
         },
         "unresolved": [
           "example-canvas-unresolved",
@@ -30363,7 +30061,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "a63fe6fb7583ed0c828725f646bad340b51e1b4b443be538051a86dbcf45aab2"
+          "sha256": "9c1ce288fb684994f88e0076a1b9a6d70c6888852248e05c639d8a8179063a86"
         },
         "unresolved": [
           "example-canvas-unresolved",
@@ -30380,12 +30078,12 @@
             "activity": "inactive-or-alternative",
             "graph": "root",
             "hashes": {},
-            "name": "qwen3vl_4b_fp8_scaled.safetensors",
+            "name": "qwen3vl_8b_int8_convrot.safetensors",
             "node_id": "CLIPLoader",
             "node_instance": 5,
             "recipe_id": "installed-official-templates:llm_qwen3vl_text_gen.json",
             "role": "text_encoders",
-            "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"
+            "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors"
           }
         ],
         "native_classes": [],
@@ -30398,7 +30096,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "2be22459ca4d78bca562fc6a8a3e36f5732a0851bbc2727b0bb2d4fb1f0de736"
+          "sha256": "6e9ebb59254937b33a569e3cf4fddcc09652610f15d90ea424d5d03bbe2b8f25"
         },
         "unresolved": [
           "example-canvas-unresolved",
@@ -32850,7 +32548,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "fbcf4d12414bd106fdb0083f8f69e4ed7ad2c16a2086af2660c64798cf862311"
+          "sha256": "3a57ec07c3128b7aea0b3b3fadb2bbad96fc8d45ecbaa178f2c51ada71f4c062"
         },
         "unresolved": [
           "AdjustBrightness:dynamic-v3-inputs",
@@ -33017,8 +32715,8 @@
           "SeedVR2PostProcessing",
           "SeedVR2Preprocess",
           "UNETLoader",
-          "VAEDecodeTiled",
-          "VAEEncodeTiled",
+          "VAEDecode",
+          "VAEEncode",
           "VAELoader"
         ],
         "operation": "edit",
@@ -33035,7 +32733,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "7075ec75f71f30eeb381510c2a549e3cf7419b906a48e89bd3570a115a608c8c"
+          "sha256": "5a7c710d548ecdaf334bb9824c18ca873fcac3c39c60a0d463357cbdc744d808"
         },
         "unresolved": [
           "LoadImage:extra-widget-values",
@@ -33085,8 +32783,8 @@
           "SeedVR2PostProcessing",
           "SeedVR2Preprocess",
           "UNETLoader",
-          "VAEDecodeTiled",
-          "VAEEncodeTiled",
+          "VAEDecode",
+          "VAEEncode",
           "VAELoader"
         ],
         "operation": "edit",
@@ -33103,7 +32801,7 @@
         "source": {
           "bundle": "installed-official-templates",
           "kind": "native-workflow-example",
-          "sha256": "09d9850e590ffb286373157c558d8202b622fca39f0928d2a514981d58b3b28a"
+          "sha256": "2af5def6f3f4a40e6a0a6096108747a7c83c3ce521f4ec479c269c0b12ab3a5e"
         },
         "unresolved": [
           "LoadImage:extra-widget-values",
@@ -34269,7 +33967,7 @@
         "source": {
           "bundle": "pinned-comfy-blueprint",
           "kind": "native-workflow-example",
-          "sha256": "36b87bc74107f95bd74606ad43c4084aa2ccb924b8d58498beafd5cd6bdd5f1a"
+          "sha256": "c6c0c1bd9cc2b970763b2ad6a621b0dc0bcd51bea6a0dd29f55982e97b902cdc"
         },
         "unresolved": [
           "example-canvas-unresolved",
@@ -34510,7 +34208,7 @@
         "source": {
           "bundle": "pinned-comfy-blueprint",
           "kind": "native-workflow-example",
-          "sha256": "d6c2a00eb2ca7de1c78dbd529c9033feb18799ed61e7a823f669d6a0d2d40073"
+          "sha256": "e410a52a660177a5f9563414638c76a9f4e0e7efe2774f29cf9419127b12a126"
         },
         "unresolved": [
           "example-canvas-unresolved",
@@ -35769,7 +35467,7 @@
         "source": {
           "bundle": "pinned-comfy-blueprint",
           "kind": "native-workflow-example",
-          "sha256": "d2c88e47402bed9d65e1d9578d8cac5d55c835914786f1d0a404c462d4187523"
+          "sha256": "f8c03dc11f9f2c5bd9f0cc3d28b5a5aaa118df00e2532cf485a72351c92854fe"
         },
         "unresolved": [
           "example-canvas-unresolved",
@@ -48273,7 +47971,7 @@
       },
       "TextGenerateV2": {
         "class": "TextGenerateV2",
-        "contract_sha256": "f0c2534b1cfbb9120210ef1ad7ba81f4cf357d69a1de1e91fdc8159306437689",
+        "contract_sha256": "7cbb6d381c5af5b88157b040be5f535cddcebf883205da7653488a4a7007499c",
         "inputs": [
           {
             "dynamic_choices": false,
@@ -49554,12 +49252,14 @@
         "UNETLoader",
         "UnetLoaderGGUF",
         "VAEDecode",
+        "VAEDecodeTiled",
+        "VAEEncodeTiled",
         "VAELoader"
       ]
     },
     "schema_version": 1,
-    "snapshot_id": "d411754d93bc8e541c5e8d4355ce9c9755eaf1a588c87166e059bd8d797be203",
-    "snapshot_sha256": "10b307a79cdca64489cfe02c4a8a9a175918cd0bbb159d8ffe571e308ddb7e40",
+    "snapshot_id": "61e5b2c47e93dfc3a3a7ac9e731d5129e4867a4467b63260ae9dcc6b47e0ceb0",
+    "snapshot_sha256": "19ff0b4f070554cc7fb78231b19fce6c4d22e135fee86e93da2bdc099fc28466",
     "source_manifest": {
       "blueprints": {
         "blueprints/Audio Generation (Stable Audio 3 Medium Base).json": "9e56e2b05786419190501ccd031016fdaabc734e3721d55c32b5b7781164da9d",
@@ -49592,13 +49292,13 @@
         "blueprints/Get Any Video Frame.json": "f3f0e12703e4eb65bdd96a1331d40f99408de65dedaf526f030d4217b95766f6",
         "blueprints/Glow.json": "6182399a60a7257e25a3f88522078907147c7f236aa0c472ec24c1df110968c4",
         "blueprints/Hue and Saturation.json": "f20b41729e78dfc76bf281722dfe7182b6e59829d3292d46419e86484f1614f1",
-        "blueprints/Image Albedo Estimation (Marigold V2).json": "36b87bc74107f95bd74606ad43c4084aa2ccb924b8d58498beafd5cd6bdd5f1a",
+        "blueprints/Image Albedo Estimation (Marigold V2).json": "c6c0c1bd9cc2b970763b2ad6a621b0dc0bcd51bea6a0dd29f55982e97b902cdc",
         "blueprints/Image Blur.json": "6b99fbb300590265a7c915812adf950ecb2c0c5abcdef6eb27390c87cb627fdf",
         "blueprints/Image Captioning (gemini).json": "2b3db97de6b5c240fa19bde7f43a01b5dc963eedf33c8a359876b0c219a8c803",
         "blueprints/Image Channels.json": "36f59e40f2e969e9d7faa545ee71c73d97c373661a8979762cfb76519040371a",
         "blueprints/Image Depth Estimation (Depth Anything 3).json": "761c8157be5ed332fa2a8e9ad43ea3c27c362fd579b00c1a238517b539e7ab8d",
         "blueprints/Image Depth Estimation (Lotus Depth).json": "b671e726cbd0f23d7777875462ffbc26c44d40f10f9c7afb2bf0bdd653cf9ba3",
-        "blueprints/Image Depth Estimation (Marigold V2).json": "d6c2a00eb2ca7de1c78dbd529c9033feb18799ed61e7a823f669d6a0d2d40073",
+        "blueprints/Image Depth Estimation (Marigold V2).json": "e410a52a660177a5f9563414638c76a9f4e0e7efe2774f29cf9419127b12a126",
         "blueprints/Image Depth Estimation (MoGe).json": "95a47847cebf60e072ac524d6eb5fe983e2a699edb8877b57de12c01b35c4b23",
         "blueprints/Image Edit (Bernini-R).json": "da28b3c871ac9f5e09c30ca1ed182bcf3ce29cd028cf2383bd43b99013c42ed2",
         "blueprints/Image Edit (FireRed Image Edit 1.1).json": "64d2187e18ca966a1188cc7b23f7e0b315b0af094d299ee07809870efbf16a15",
@@ -49614,7 +49314,7 @@
         "blueprints/Image Inpainting (Flux.1 Fill Dev).json": "2dc1b8947839f272274a647058dd56b152238efea1a9566fb64ee43439ac70f5",
         "blueprints/Image Inpainting (Qwen-image).json": "6dd3ff501ec293031e3f5112d5ea53963ddf45300aa0b65cfab099f6954285e0",
         "blueprints/Image Levels.json": "bd5f7988b97ce3f03130d68d45dfea1ac115611b5093e39fd3c21435bac20f20",
-        "blueprints/Image Normal Estimation (Marigold V2).json": "d2c88e47402bed9d65e1d9578d8cac5d55c835914786f1d0a404c462d4187523",
+        "blueprints/Image Normal Estimation (Marigold V2).json": "f8c03dc11f9f2c5bd9f0cc3d28b5a5aaa118df00e2532cf485a72351c92854fe",
         "blueprints/Image Outpainting (Qwen-Image).json": "59b4e9f6f1ff65998a88e5c8ed1c658062ba7705c5ddb08eeba93a33a6af58ee",
         "blueprints/Image Segmentation (SAM3).json": "2eb5602a6cf96ebda76ca5177a5a04833b90dde00e30e307189d5c975b092a22",
         "blueprints/Image Style Reference (Krea-2 Turbo).json": "1ae5d7791b86fd06d08457ff7273799ce29401f31e94fcb90d6262abdd5b22e7",
@@ -49680,7 +49380,7 @@
         "blueprints/Video to Pose Map (SDPose Multi-Person).json": "e77801573e796b0eb11e4533f865f78a557684848f2012f7431e77d9a78823e6"
       },
       "gguf_pin": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
-      "native_pin": "cab5f4e13b83c58482cd514afb22ca925e117638",
+      "native_pin": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
       "scope": "Static source facts and connected still-image examples; package artwork, model bytes, device/runtime execution and publisher recommendations are unqualified.",
       "sources": {
         "gguf/nodes.py": "7735aaa284530fc66e113afaaecf65c23e27f34f4ec71e2209f1d18e390c70d3",
@@ -49731,7 +49431,7 @@
         "native/comfy_extras/nodes_frame_interpolation.py": "d49129ea754fa7faae46beac469c1db5c0a51f023c4450365f61aa61236cf574",
         "native/comfy_extras/nodes_freelunch.py": "f65d2f896e38a5a3baf17deeec0941b418e76ceb5d611147558c211a209ec6e5",
         "native/comfy_extras/nodes_fresca.py": "595e4cd6e4c8b169d534c741c3a3a4c6faaed5af23125eb7b4aa3e22b1b97bff",
-        "native/comfy_extras/nodes_gaussian_splat.py": "6869dcae9739d78f1b86f8d8d21dbbd025f9dd658a1ce052f474db703b382491",
+        "native/comfy_extras/nodes_gaussian_splat.py": "888b9ca1138716ec9f1b05f2eae3463fd7f7f562b9bf2eefa89cd5623fd2adef",
         "native/comfy_extras/nodes_gits.py": "41667051c97b10d9ecbe0c9aac7991e1abce69382c6406a8444e7b500a559ae6",
         "native/comfy_extras/nodes_glsl.py": "fd4725172fe84e5ea3b9274ceddb44fefedaa27815fb6c9bc2689862760bda9c",
         "native/comfy_extras/nodes_hidream.py": "727fe71d9afa086a0d2613639f9546019c650449cfa04d1b98d8abf8de611a89",
@@ -49756,9 +49456,9 @@
         "native/comfy_extras/nodes_lora_extract.py": "24a26ddb59678e345e0b21ea7db18db587801939f56aac68f6616988967fda08",
         "native/comfy_extras/nodes_lora_stack.py": "1fa4a136da1648ed7d2958c056c4667a1e26bf93d68bdd163eb3d274da7a0f9e",
         "native/comfy_extras/nodes_lotus.py": "a1db3c22c71719b11d470655ddd408daa06b8e13f24e25556f77ce0ba825ee08",
-        "native/comfy_extras/nodes_lt.py": "09ddb30d42244d64ae72e9c64261d1a6b4c512afe0570372222c43dbebd64243",
+        "native/comfy_extras/nodes_lt.py": "24e4236ba31b0080bdbc6b90f53a2c9eefe66046943b5e9da39089cd8cbd30d1",
         "native/comfy_extras/nodes_lt_audio.py": "19e958412230602ae5499f6fc4f9a50b18a42ddefa5fbcf565e4e39a5b9795f6",
-        "native/comfy_extras/nodes_lt_keyframes.py": "803ff1004698b6090d10026aa8e784151af4dee51c032f63255c5dae47229417",
+        "native/comfy_extras/nodes_lt_keyframes.py": "f08010de7012f40448e381290192f8c06b9c3de1cdc28b247e0fbbeba7772d11",
         "native/comfy_extras/nodes_lt_upsampler.py": "c9f225e4c54f19f31452016fd4e546119d69e9dec37b60a9dc4ddf133848a892",
         "native/comfy_extras/nodes_lumina2.py": "e426bb9d8049de24e3a3add80eae1cf19b10949b94927e9cbc78690ce5b54f71",
         "native/comfy_extras/nodes_mage.py": "7b119d33dfb7891249cf28be5e2daaad9eefed8feef9479004e3eec23e68b17e",
@@ -49770,7 +49470,7 @@
         "native/comfy_extras/nodes_mesh_io.py": "85bf019c98bc9b1fd913e180368bebd7ab6ab381cb3d235c866de6ef96c9f567",
         "native/comfy_extras/nodes_mesh_postprocess.py": "2bcd2df133d1f8e4b309e697ae290c03a74829b09877d2290f03cdd29d0e468a",
         "native/comfy_extras/nodes_ming.py": "c4454d27b83a530a1ae56245363216899f8662e85b7ef8fec88d21cc7bb2bf39",
-        "native/comfy_extras/nodes_minimax_h3.py": "217f3b50ede649831c34be347196926211606904610bcb267c8725c18eb62498",
+        "native/comfy_extras/nodes_minimax_h3.py": "32da0ea654f884b6c9dac74caaf81f1354dfd27686109b1b81952a24689f6492",
         "native/comfy_extras/nodes_minimax_music.py": "ff0c9d6dfcd63b76fea0bf52026ee408272dc7a1ffc43fa6ced2097608e25af5",
         "native/comfy_extras/nodes_mochi.py": "75f3dc515fde4ba4f9e76a16282b050d2c648736aa41d6615fdf4b968c75cfea",
         "native/comfy_extras/nodes_model_advanced.py": "f8ec30b55f7a825233508870112ac27351c8a7597d433948a9458e06054b6910",
@@ -49792,7 +49492,7 @@
         "native/comfy_extras/nodes_photomaker.py": "c7e86d4684d2884eda20250bd7122e31a8aaf7bfa003245ad0e0431a9ef1957e",
         "native/comfy_extras/nodes_pid.py": "846df00d2752a8cd5410b16c77880b0280c98fb46a04a853bbdd52fb5b64f8ea",
         "native/comfy_extras/nodes_pixart.py": "ae8049569416689913a93f7ef5679da796501cff51a8a97acbba5e7498666b6b",
-        "native/comfy_extras/nodes_post_processing.py": "4ee06e8e5911c844ba49d97e54c90081c539d57e6dc53f1185900e3a79ce4c98",
+        "native/comfy_extras/nodes_post_processing.py": "6a9d74ae788a92dd54e29d3cbaa1d3a8704fecf4456eb06952bd6285bd3a859b",
         "native/comfy_extras/nodes_preview_any.py": "48cffa3b2ddd08c311af609642da8703abc9bac9e624c400c3dc41f6edcea930",
         "native/comfy_extras/nodes_primitive.py": "329963dd20fbf8985539b7b990780291f4b82ee9cfd42b96b571288b77eaa47a",
         "native/comfy_extras/nodes_qwen.py": "54ce02aa9e167c0b497ce026ac6b558f539427d2d1ed4fc1fcc2ec8e6bc529da",
@@ -49813,14 +49513,14 @@
         "native/comfy_extras/nodes_seedvr.py": "70c27b735456a9b3140cb9ca315c13716abe7f2158a68ced4fb338c91fa991aa",
         "native/comfy_extras/nodes_sensenova.py": "9aaa49b6311d9e5521602ca815ab2fa94573f0585ed6a1721f9cec268c3952c0",
         "native/comfy_extras/nodes_slg.py": "3042fb89646636eea114df5fa0090bdd8de26231bcd30bbfec304041e9ee1213",
-        "native/comfy_extras/nodes_sparse_attention.py": "f205faa57e3d348ead3f60e59caed24c31ebf2976d8d50e9eaaa2e55b36ef067",
+        "native/comfy_extras/nodes_sparse_attention.py": "a937c899bc4499f8c1fcd0761e4c66db0b2af8938e6acb1ab078e9fd0034eb0c",
         "native/comfy_extras/nodes_stable3d.py": "a96f5e52bcbe0a7f08729f640b0a33216d80dbb28964e1a2ac5a97cefe028b54",
         "native/comfy_extras/nodes_stable_cascade.py": "4e708a3c59f6a941ca7cd48c12b015345f444c60311060159347fa4aba3068db",
         "native/comfy_extras/nodes_string.py": "16f98b888e59c6a7a037782e4b2226dded85f38fbaf3985de33bdd4ab4f65c53",
         "native/comfy_extras/nodes_tcfg.py": "d5ff403cc129654eaeef0c7f90e5128e423b370323ad739b3f1f0d7f54242c12",
         "native/comfy_extras/nodes_text.py": "d7de11f4528efa02e3fe8806fe76480876ed81bdf5d47898456a2a733b043395",
         "native/comfy_extras/nodes_text_overlay.py": "bb5063a3192238c0b75d310f08b5af0121abd9fa54a041cf161754de30baf74b",
-        "native/comfy_extras/nodes_textgen.py": "cfda25f0733e51731c4a3302f87b68a74b6b1633c555dbd2c4b4aefb51473330",
+        "native/comfy_extras/nodes_textgen.py": "1aba0c84f970d6844ce76ac309e29cf0fd6b797097c4d4e18bcaf06322e0c0cf",
         "native/comfy_extras/nodes_tomesd.py": "af0e1461ae6ad220dc7c8e5fe8e53508293329e2bdf3272acd96bfce6774c884",
         "native/comfy_extras/nodes_toolkit.py": "7bda3e16f9405905afb1f41d9672aef5859bae25fa19caede623bbdbecb75386",
         "native/comfy_extras/nodes_torch_compile.py": "51a36311466f5f040a784b6b075f48faee28f66889fc2169837230f98dd5a155",
@@ -49830,7 +49530,7 @@
         "native/comfy_extras/nodes_ultratex.py": "e9d6dffa155edf23882fdc50978775258b4236b542f9082387c26a01ab8ec1a1",
         "native/comfy_extras/nodes_upscale_model.py": "fafaf6351a15f981d40157c087490da702e096cad9fbaa85859e501fe7180564",
         "native/comfy_extras/nodes_video.py": "e2ab9d82cb803b6fc2ad922bff0926d32888bd7387ec446b3e66c1d146319c83",
-        "native/comfy_extras/nodes_video_deflicker.py": "8d8f7f40b46ebff11197423b750e3f50dbfac9c8593e14145868a47c36278a92",
+        "native/comfy_extras/nodes_video_deflicker.py": "e5213a9c3b59f9f9cdcf8a9b0524e79a153b956b1d774b7c55fabc98809350a5",
         "native/comfy_extras/nodes_video_model.py": "b3d355bc0878fd5d3068ee54edb94fd08ac0f657dafe448654d530a289838947",
         "native/comfy_extras/nodes_void.py": "d6a4633265932171f4d94e07343e7cdf79d6dca6ec1090deb1d1c28a744643f8",
         "native/comfy_extras/nodes_wan.py": "0e9476c087b5d08b5f418a63649a724a2fe12a02e77091e6cb709c8d89808d23",
@@ -49840,120 +49540,121 @@
         "native/comfy_extras/nodes_wevisone.py": "a279f539b0ccbcf7189d02d17fb6686f49d80a3ae4ffc72c57a6623ef792892a",
         "native/comfy_extras/nodes_yue2.py": "0fa3dcb32704dd6680d54baad1bbd9b9989130dc8e243d5fe09e8775d50814b6",
         "native/comfy_extras/nodes_zimage.py": "0e941cd30df35e9504611b7f416175568124bba4dc64328fe2dc7bdcd3c589b9",
-        "native/nodes.py": "998e8b61e0c1c601de7b6a7085bcfb0870e1456173569f7e95734da9634f5f38",
-        "ruinedfooocus/features/models/image_components.py": "65884cb9ac8a21d96595631377326fc2dfae3f6c1e241a39a25b7011c2414a01",
-        "ruinedfooocus/features/models/native_snapshot.py": "b13353ab65ab74a35cf5d56d53dde8628676ed658d45a4dcf3789760f8a0b856",
+        "native/nodes.py": "40e9fbed11c861bdafa442c1bbb7547bcc9da15fba46d9e727e6f91def21af4e",
+        "ruinedfooocus/features/models/image_components.py": "e6895fd58e8fbcbdc58f9cd02094c4efc44442ece8cb3ac96ab5e5df4582177f",
+        "ruinedfooocus/features/models/native_snapshot.py": "0fe1c0e3038b82bb3dd0ca20745b6fd301dd26c292b575d20112d66f82457aef",
         "ruinedfooocus/resources/model_metadata/artifacts/acceleration_lora.json": "e581a35b7fc7bccaf2551354a12c90f90e2757018b9549aee2fde93d5e23199e",
         "ruinedfooocus/resources/model_metadata/artifacts/background_removal.json": "35f03b1f0c2d861fd50fc4ba00502d5a5032c75b204755d50881e646c7e8b5e5",
         "ruinedfooocus/resources/model_metadata/artifacts/bernini_image.json": "76f4b951cf862bf27c2ab6380da286c50b75494869b9b522102e1bfee9490fe3",
+        "ruinedfooocus/resources/model_metadata/artifacts/comfyui_templates_synced.json": "47489ac360865254e998cd134c739b5689bec1324d4c120519c4b99850eb7243",
         "ruinedfooocus/resources/model_metadata/artifacts/conditioning_adapter.json": "09d724dd2ae4f901f6a6275f00499646d810c550fca5cb84d316b794ea87312a",
         "ruinedfooocus/resources/model_metadata/artifacts/control_conditioning.json": "a3cef9c626d3f0d28e400759aab3cfacf492585564261cb89f6202f721fcdcf2",
         "ruinedfooocus/resources/model_metadata/artifacts/control_sdxl_union.json": "e6b410e08f8ad58a190c182564a28a22d8c36d02b2943f48cc86df9cfa5d1f9c",
         "ruinedfooocus/resources/model_metadata/artifacts/depth_estimation.json": "d6bafc25134de83fb71cd6f73b66d38c7201daaa50d3297ac98e0d4c9d296996",
         "ruinedfooocus/resources/model_metadata/artifacts/face_restoration.json": "18b7f744f07687dbc100f5aa6995bf3ecd344fa45d78dd5de6438894af85ef1b",
         "ruinedfooocus/resources/model_metadata/artifacts/image_codec.json": "1b6831bb6923be56fd7858d497ee4788e4094ba99b79a0f2cbf88e3e58155d8d",
-        "ruinedfooocus/resources/model_metadata/artifacts/image_diffusion_checkpoint.json": "9a8cb8e5dee1779df175d4c4d6402f49cc16fcb2818d721c36475f3eb75c9fe7",
+        "ruinedfooocus/resources/model_metadata/artifacts/image_diffusion_checkpoint.json": "ad1b1f84113dbafbe3f2f968b230c109995886373173b197ff1c670b71eeed9c",
         "ruinedfooocus/resources/model_metadata/artifacts/image_diffusion_companion.json": "f5da96c422b8def568da2ae2ab5285f95659f1e7626f8d6a0691d47ef75dcd66",
         "ruinedfooocus/resources/model_metadata/artifacts/image_text_encoder.json": "8981206f8d2523a276eb0da3fb9afacd0190cc3aa39fb7afaf68d8c1df1da0ad",
         "ruinedfooocus/resources/model_metadata/artifacts/image_utility_encoder.json": "a07baf45769d63598677f53493ef8176319abc1644b20d9dff456963474e2fd5",
         "ruinedfooocus/resources/model_metadata/artifacts/image_utility_model.json": "4e6f4e30f702a33ba4fa81c50747a1d35b5b6f00bd9bfb37d4d9a68b27aa80ac",
         "ruinedfooocus/resources/model_metadata/artifacts/language_atomic_lfm3.json": "bf55bb9af5ced019b534482db63bee56d17247b31671b3b59c99778b15d545d5",
-        "ruinedfooocus/resources/model_metadata/artifacts/language_model.json": "c4577ed414c41eacfaa1efeba3b7742db2f8382d8d126865e52f3bf3b5d72252",
+        "ruinedfooocus/resources/model_metadata/artifacts/language_model.json": "d60ea653fda00e6f6ba99adf46f393ba5bc2e9c7b7af2d422752cf6fc99e505c",
         "ruinedfooocus/resources/model_metadata/artifacts/latent_autoencoder.json": "a560bf24845a0b7b6127994d52be916778384894ae0bca28f01766d32748377e",
         "ruinedfooocus/resources/model_metadata/artifacts/mediapipe_face.json": "f6fd84b6cff0f7f8a64b08294e5033ba4d40e6cd1786d76c17a5f197eedae471",
         "ruinedfooocus/resources/model_metadata/artifacts/pixel_upscaler.json": "52f0627849375f92ca20dd13c30a5d4ed2f7124d19c8cf6ed796eb5c68d45e95",
-        "ruinedfooocus/resources/model_metadata/artifacts/popular_llm_vision.json": "0c03c64146569d18c617c247683807f96379d57760f2a9930815ca2d6e919025",
+        "ruinedfooocus/resources/model_metadata/artifacts/popular_llm_vision.json": "ccc87ef6e07c85cb0ec47b2768c2bd78e63e08ad461f6c44c531911c7b4fc8ea",
         "ruinedfooocus/resources/model_metadata/artifacts/prompt_enhancer.json": "3260202c86da63dcb66bfafe6afd0b7f52b06a469f53b02c3cc2297fea94be96",
         "ruinedfooocus/resources/model_metadata/artifacts/text_and_image_conditioning_encoder.json": "0fa2f2e291f5d81a0b395448f274b94736603299748ae1ad61dd0a5512502290",
         "ruinedfooocus/resources/model_metadata/artifacts/text_conditioning_encoder.json": "b324a2a2bf8f42952df4b976fce3eeb0ff8aef2c0407c312da4bf5d207ef4676",
         "ruinedfooocus/resources/model_metadata/artifacts/text_conditioning_encoder_candidate.json": "f80eeb45f2a6bb7ba25860ff5b9d8537c1d89798c06226c0687aff51735b7066",
-        "ruinedfooocus/resources/model_metadata/artifacts/vision_projector.json": "01b54eb4c5571dc5bd35b7f282bbe30ffe4b5c846779c3d79c0759c960db37e2",
-        "ruinedfooocus/resources/model_metadata/index.json": "a2cbff5ba6b674e7d5064e8be05b0eb331dbd785d4e2d6fe294b3e591f92238d",
-        "ruinedfooocus/resources/model_metadata/native_coverage/configurations-image.json": "80110b0d2c34380a1ee9c53e867a9126ba6cf8887bc121aff4d6ab802513fc6c",
-        "ruinedfooocus/resources/model_metadata/native_coverage/configurations-utility.json": "eb36ac429f2938c5a7b93f59d3e7df077c73ad0800516d23494f3d2731af9be8",
-        "tools/update_native_snapshot.py": "9881a416fcc5cbd283100e809a1e99c228b79af7e3098cc5650b47ed301702b3"
+        "ruinedfooocus/resources/model_metadata/artifacts/vision_projector.json": "c03ab8567a03d43a4c3433428341b081ae344cf2d045eaa35813f26bc985b709",
+        "ruinedfooocus/resources/model_metadata/index.json": "fcc285b761934c959ba19630228d0babfab39a5dbdb0e4e5ecaabf50335f825a",
+        "ruinedfooocus/resources/model_metadata/native_coverage/configurations-image.json": "89918c6f608bcf58e50fedb95be128bf4bf85771c729c045d11dc1a74e61f956",
+        "ruinedfooocus/resources/model_metadata/native_coverage/configurations-utility.json": "033ef2f826db0565f28e76b81ca638fd94df9ca047bcbae80ac067ef0ddfc004",
+        "tools/update_native_snapshot.py": "787d5d1b4685a3e6e24cb3223b0d577fd90cdad002095f2adaa0d1df5cda24d6"
       },
       "template_identity": {
         "all_json_assets_match_manifest": false,
-        "manifest_json_assets": 716,
+        "manifest_json_assets": 735,
         "manifest_mismatches": [
           {
             "filename": "index.ar.json",
-            "manifest_sha256": "12857c9aab0708bed96dc4e40b480d9f101cdb60949d1cf6caa5c8fb8d64da4d",
-            "observed_sha256": "ed5e37349562260fad445998572d9c8f165a31be46eb849a4a1e9dcf3c9ab3bf"
+            "manifest_sha256": "0b003654a2fb8e2cd88fe1c4e4a136fb77e89982eccf01a3ceb2266b9fcd44b8",
+            "observed_sha256": "5c90ad5c816d3cb6a384f45367b3bee02d20ebee7ba268774a2fd5591567b2ad"
           },
           {
             "filename": "index.es.json",
-            "manifest_sha256": "bd36669ceb5326183c448c5051aa2e20145d00596656919160cc3967d2eb56d8",
-            "observed_sha256": "5d160fae905bd97bc753979d4b03347e0c710871685a698425ca3a7c8b96a90f"
+            "manifest_sha256": "3bdbd816bacd50b29dc786ddcac3a53613aef3c3bff61c6bd271e4844839ece3",
+            "observed_sha256": "da8135cd8736e4f7770accef22f9082a6ee1686ad77615882c0d09815c28174f"
           },
           {
             "filename": "index.fa.json",
-            "manifest_sha256": "59c482917fc150747b0938872e1281fb4e18a3cbcc7229cd97260a501dc81d71",
-            "observed_sha256": "02959af2ff28bf59cc36bf88393355c8fcd395d7f0cb703107fe279c6ce1ff0b"
+            "manifest_sha256": "8fced84fb5e4e441aadbc7ac8be69b1df472a343fca356d38d5a9b950d851950",
+            "observed_sha256": "c96767fce702281a2b7ee4bc35c321ce4c5d46a5eee9c72020ca8fb55257899e"
           },
           {
             "filename": "index.fr.json",
-            "manifest_sha256": "8f9cad1482e74f423f71e131f106099f11306cd856974918026ae0feadda63aa",
-            "observed_sha256": "0dd6038d7678d4acfda28643a1b4eceac62696e3ae7e3f5dafacc2bbf5ca5295"
+            "manifest_sha256": "6bd88613fdcf5ccdf7fe44889df5685a46d364625530dbd9609acea27a828ee7",
+            "observed_sha256": "2299701776cdcfda050bca81a9491fe03564b21f9f975be38db276c08c8132a2"
           },
           {
             "filename": "index.he.json",
-            "manifest_sha256": "086d6734f5e3899e7ef93a4fa926d8f427c81e8bb503daf206e1ec6cde047867",
-            "observed_sha256": "9c85a21480126073b9dd4f668860e7f34a8ce0d052423eca8319f3801d7ed635"
+            "manifest_sha256": "956cd276b12f442de53702991df712ac046d110da2fd5455d03ff963169252b7",
+            "observed_sha256": "c79809d1e68cc52b643d18989f8868f37f84fc939359a2fcf573a4d4223be97c"
           },
           {
             "filename": "index.it.json",
-            "manifest_sha256": "09f641efd9e953d8de4ddd9d7953e9abdd40c948a73a81fe686aa8cce6255474",
-            "observed_sha256": "9b20a6cb56070ec01ed373423b374102528ffd920bfcebb6fc42cb3f1883ab41"
+            "manifest_sha256": "6f013c776e6574b3ce9275e6e60f2e22d65af64ba4c4eae7a896e7288c803814",
+            "observed_sha256": "fba8b91c3e89e7271a500d4d865eca21ded571af65e911a6186bdc1cdccfb602"
           },
           {
             "filename": "index.ja.json",
-            "manifest_sha256": "799e3bb1f2357f1be6ac02ecfba0b71e195b72c35e363c6be92141bae46ac6bd",
-            "observed_sha256": "9cda7bf64e4a9b227840672fe0f741ea5d04b0e35437c0741da075aefddd2c9f"
+            "manifest_sha256": "269dee276e1572a03ab825d1a5bf91d5c3e31d97d7186dba5a368dff5bbb0679",
+            "observed_sha256": "0696542ebb61b608117dcb1aadfbdfd02c173698ed753076d5637452264c841c"
           },
           {
             "filename": "index.json",
-            "manifest_sha256": "a6cee123d9230e2150302b4aab80f006c3c101da9eb75a6fef9d17f7a9c7071c",
-            "observed_sha256": "b48d3fe8ce9b580383392913770476a28bb8b387059440247409d197629f5f0d"
+            "manifest_sha256": "8db9468a8ea81a20c197ec67847f276a9368d3c05d1f5ad0f75f1b884edaaabd",
+            "observed_sha256": "00fb2e65e7998e14101e9644c105d24b0ec994879f1df911db2d9a414a9cf554"
           },
           {
             "filename": "index.ko.json",
-            "manifest_sha256": "b171dea89c3449a350cce7bfedfac8bc952ba6600bfa0a66a9bdca2a3a4667ae",
-            "observed_sha256": "7ec1917d5cb0b113e7cf8c8d8dd0315b13f03c5b12b5321b49e334080deebc4b"
+            "manifest_sha256": "92bd1e1444683a1151165da3a6f3f58077c3818608454e31681c60ec20d325b5",
+            "observed_sha256": "bb836788f54a77e35a4dcc9d8606a2fb7854a890d7a1d283d9f6ada22f0e3471"
           },
           {
             "filename": "index.mcp.json",
-            "manifest_sha256": "6650d1248558a8b5b8f57e2ce0d8a6085ff681685442e44fdbf8ba39e5044411",
-            "observed_sha256": "6fc0062b8e7c7241114b8fafad1fd2d88df7783e53510591c0c6d253825d79ca"
+            "manifest_sha256": "527f478fb0e497f24ff695fa4571f32a49b3034910c35659bbc61befd8539569",
+            "observed_sha256": "face8d137ccb32759a9ee8645c4a1cc5309eb69dfcd5bb156f5fcfcbe3ab4ea6"
           },
           {
             "filename": "index.pt-BR.json",
-            "manifest_sha256": "291c1e3b92542cfa82e2620adf994f4efb11c654d37fbc1e9e98b4a431a47017",
-            "observed_sha256": "d1f0e5c85a6e3b1461268e5a70c471a4532d891b16c300efc17e71369644509d"
+            "manifest_sha256": "9f9f1ac6f60007779b6ff62e55eb65f9ea0deeb87a72326af66401e3c526d723",
+            "observed_sha256": "ac2370595c55ca2801ec17e560db21fbd8e304ad3bab890d8fe655e298659355"
           },
           {
             "filename": "index.ru.json",
-            "manifest_sha256": "1228b45c5b0f06bad12f3a1c164b343ba4bf9b4a28725b7dc691e28024700ecd",
-            "observed_sha256": "a74451ea5286da239ada9d61d35803fff550121e6cbaed589b5392ef9aeb01b1"
+            "manifest_sha256": "92184b92b6fefb4381055cd03aab44d5a109e689cdd81b4742c33029534e6873",
+            "observed_sha256": "4801f58e7f60f3cde7ff4a392a90c9fb39afb5a53e32126da4fcc861e1065fb0"
           },
           {
             "filename": "index.tr.json",
-            "manifest_sha256": "5a663143bcc92afe856188784e4da6b21378af77d607bee6ff687988729c2788",
-            "observed_sha256": "7c63558ea2a2dce1bc6cbff031ece72c024dc5efa6a73e7f4a9c125fe3bab1b2"
+            "manifest_sha256": "4e4472eb92960ec850570ff7d64dbb5eee401e6c9cfa9f1d2929de1e0bc046ee",
+            "observed_sha256": "88a1d2143330b0bdacca456de31a4f159f3aae55887b4e3b48fc4cf53d800930"
           },
           {
             "filename": "index.zh-TW.json",
-            "manifest_sha256": "93ac24f3030e4654a0d85f5b1ebe2c44dea503fb530f3b679f9285144bf94b7f",
-            "observed_sha256": "1c6654264744e78701d628ca137afd4caa73cca5a61cc08769231dd8be03d907"
+            "manifest_sha256": "a0b2101d68f516ef592e7c21655b34aff6f423698c846315edafc16232e4af82",
+            "observed_sha256": "aec02d3bbd8daf10792f6f1d011730437a645c797a84f116d9175235cc267892"
           },
           {
             "filename": "index.zh.json",
-            "manifest_sha256": "96fff3dd2e58078ff7a8c7d5b1127fa50f37a077dc2a5a8d432cd889f95af72a",
-            "observed_sha256": "3e005364d752d9352abc8184915c5d7911971e5559a6a3df14f7ac7e68718ada"
+            "manifest_sha256": "3e7007c359c7b55e6cb721acc13592ea23e8ba8b0b07e7b474930fc1f91c91ac",
+            "observed_sha256": "34ba2b93257217cd36ecafda699bc311b47fb7a2e315e064600d951a59b8e419"
           }
         ],
-        "manifest_sha256": "fdbaa62b0d8ea2c5ed1cecdcb9f09ffd1d4e5333858fb75e9e593c64297fb5b0",
+        "manifest_sha256": "008ba1d764e95aca235fabe7c611ec34a0b9d8fc6b738cbc21fe75d3ed314c90",
         "non_recipe_assets": [
           "fuse_options.json",
           "index.ar.json",
@@ -49974,19 +49675,19 @@
           "index.zh.json",
           "index_logo.json"
         ],
-        "observed_json_manifest_sha256": "464077b4c726ac042b0af53acb42e8be9e7dd5448dd15750cfeadf8772e9c41b",
+        "observed_json_manifest_sha256": "67dd2cf111003d49a9eab15754292f79686147d7a93892366c9c3633531fd85b",
         "observed_json_sha256": {
           "3d_hunyuan3d-v2.1.json": "a6374e86efb9c2bd0b4cc5fa6f87f99c0c9f914416c73d5c20234817ccd24bd8",
           "3d_hunyuan3d_image_to_model.json": "96e23811e16f2c9c37b3755fa1cd34ec3f61c47073065b9b0fba64b1c7d7b03e",
           "3d_hunyuan3d_multiview_to_model.json": "6daa56ca1aa06529c117f995cda114119264d8db637a51f8196ec06901d78c6b",
           "3d_hunyuan3d_multiview_to_model_turbo.json": "cce7786008b53d3c1d2fba36eca1b64a84394bd54c9ca416472e859bb6d65e06",
-          "3d_idol_image_to_gaussian_splat.json": "620f294ffee799b9978fcbaa38da4aa200d2e54351cfff7cf52e99e38d433605",
+          "3d_idol_image_to_gaussian_splat.json": "e067fc27d09b5ac323dc5a6525ee73f7dde134b2bfc225f0053977579c2f83e8",
           "3d_moge_panorama_to_mesh.json": "693f54ad6fda6c3c85c04d2a2b32a0ddb210e77037740e7a2646a9756d892c13",
           "3d_moge_perspective_to_mesh.json": "59f21e6f87802ea6ab53dc56a281426e406e0e871bfd2ae539537aa48e877a97",
           "3d_pixal3d_multi_views.json": "6a6a42b5d6e40e758ded2cd6aa541281b5bf082a179816daf76466a370d9d252",
           "3d_pixal3d_trellis2_image_to_model.json": "cedd8c208b178e0fb9d8cbcb20de3a4c0bc44891ac99e7938231d7e13fe1d319",
           "3d_triposplat_image_to_gaussian_splat.json": "25d9256b082e2eed19d686e0e9d3108cef6e8a90fb5b5213e369af5a8380e390",
-          "3d_ultratex_texture_3d_model.json": "eedee0087a04ae46021eac40e8251c6e158d7a8387583e5752a03d4dcbefe530",
+          "3d_ultratex_texture_3d_model.json": "9f616dbdeba241ab1bdead8f0645dffc76726217871be9d313f965a5a54af359",
           "Image_capybara_v0_1_image_edit.json": "4f3d55ac645d079ad2bac04b408738256c171473353a6f267ad714bd31f01368",
           "Image_capybara_v0_1_text_to_image.json": "5eb3b3011126c2dfeea25e0fcb52c168eb20c68c60a27bc0eddc5d12ce511737",
           "api_anthropic_claude.json": "6f59c16e4d0feef07f1a5b68fd41d0aa5939027c414e00120eca413a0a811521",
@@ -50021,12 +49722,17 @@
           "api_bria_video_green_screen.json": "088a48b99a4a6f5df21f1b86c48c95afeb0d1d741c49eb44d973df4dd2675af1",
           "api_bria_video_replace_background.json": "f446e13ee077da6eefe84c502f8ce27198fd4b3ed1a0b66016ba65bacce41cff",
           "api_bria_virtual_try_on.json": "51665f7b5eec406c1e090da0a0396ca9074e39738bbf5ef27cd7cd6709f543de",
-          "api_bytedance_flf2v.json": "345ebad98d285d9f085b63af9f6863d9762231adb2a940ac04d5190d1f5f7882",
-          "api_bytedance_image_to_video.json": "66ec037fc282c6e842dee166dc6be7c3280d75fc32baa8fe1429f7be3e938cbb",
+          "api_bytedance_flf2v.json": "b9e571c50a25afa54babac3447c00697f7773de0735ea9cc34c6a06961ba7023",
+          "api_bytedance_image_to_video.json": "64dd1544f419b914c1d9c8071ff7933e8cf68e62eec5dfcb0bba1da79329de38",
           "api_bytedance_seed.json": "7c1f8762033ac5d74a17e0b715d626844c56b919868cc41abe19d941b48ada41",
           "api_bytedance_seed_audio1_0_t2a.json": "4f773172795ce0a952c6035efb06fc2a3def3c02cfd4d08d57aee5ebbd8dda9b",
           "api_bytedance_seed_audio1_0_ta2a.json": "c97b66a40af560fef3b1c246cd3fe4d6146fe7812747f5756bde46a8ebf68649",
           "api_bytedance_seed_audio1_0_ti2a.json": "97fbd754e634e19634bd5f964aa2c4ff531166719a378ecd6a37194f86c68ea8",
+          "api_bytedance_seed_audio1_5_stem_separation.json": "7c0c73a031ccf3f6a738638cb6fd59abebc78cbb7018124bfd733c0e08e123db",
+          "api_bytedance_seed_audio1_5_t2a.json": "728e5e37e679ea4b71fc2394646e773dee2b03a74c838ec3f783088fd64ca2ef",
+          "api_bytedance_seed_audio1_5_ta2a.json": "39a7a1309f5f753cf5ee3f2d861b2566534c7489bfaa823b89e52d72e9a42cfa",
+          "api_bytedance_seed_audio1_5_video_dubbing.json": "5c1a69a951cdf431e95341a650a73c84b8f2bd304660354ce298cf82d398a5d6",
+          "api_bytedance_seed_audio1_5_video_translation.json": "1f84d1399e2334d6fcf7e47fe4b3ca2af5e118b64174185f8c99ac5132151dd0",
           "api_bytedance_seedance2_5_flash_i2v.json": "c91964680ec4f8be4150330c7cf96838c3c6e835cd31646e7e8b5f4b1b0b6a2d",
           "api_bytedance_seedance2_5_flash_r2v.json": "5a488dbf168af8d9e0596f3fe2442096e206accf811d1358a9d1b13bda5dbab1",
           "api_bytedance_seedance2_5_flash_t2v.json": "1702b2010b5cec70b947e24601467515015365707799e32e48598ef9cda69ecd",
@@ -50040,10 +49746,11 @@
           "api_bytedance_seedream_5_0_pro_t2i.json": "8b46e0100415d441f9bac75dddb6a4598ccaef5e1b30d7eb50d3971cf45cda19",
           "api_bytedance_seedream_5_5_image_edit.json": "f772190f7ce5b6488e4249a84cee22e02d2da0520bc6d30ef46f088d034b0509",
           "api_bytedance_seedream_5_5_t2i.json": "8ff6dfac6e4923faae048494ce13144228d16514683468ec3240d260a233cc7c",
-          "api_bytedance_text_to_video.json": "3a6cefc109abdddf9c6033abf2a212cc26c2a90cc9fc24114399da6dca59a9db",
+          "api_bytedance_text_to_video.json": "f317bc0b7546475c85279f4712431ab752b5acfc5a0bb5cc4f7748a6ca388c6e",
           "api_bytedance_vcube_video_enhance.json": "c2792388c976ffd14a187cc019129021f8869da8b172ea96af7595f495c1a893",
           "api_clarity_ai_crystal_upscale.json": "932803336647c8a7edac3142dbe3466da0af535c60d6e08adba97789d1004b53",
           "api_clarity_ai_crystal_video_upscale.json": "05fde13c5fad0a1b45b6b18eca8c14c4cf39f64127bb9ff433e62723387b9bbb",
+          "api_creatify_aurora_2_avatar.json": "613a7b70eb34ac9ff6d0609bec141e4cbe97b5cc26f9d757b6e553d956cd74ab",
           "api_elevenLabs_speech_to_text.json": "82555951413d362b25461f7c01833f335e9796499aacf620861f915a0388fecd",
           "api_elevenlabs_speech_to_speech.json": "ab7a20faa80d61b7bbe1bda4debbf0a02279e35cbebf7881ca71184d22c5cff3",
           "api_elevenlabs_text_to_dialogue.json": "2dcd1575dc4ac44261a8337cf0b9138ec2e73fe81ed54fc40190dbc3c3a03638",
@@ -50064,6 +49771,7 @@
           "api_flux_video_edit.json": "5dd5d2c50732e449a1df3f7a688d1141390f3ecefa9cf5a464a25b9a4fe7379f",
           "api_flux_vto.json": "3872d6205eb3ae1089268ff59ba3a43ea1d80a155141f5c477c541923021d517",
           "api_from_photo_2_miniature.json": "97971ab26e5f952fe6bab762b4fd29a43e2c02df7fd46d82fbbc325f5fb5003d",
+          "api_gemini_decision.json": "2972e638885741652576b134719c45261d2ec7ea88daa533537e9c94b1b44feb",
           "api_google_gemini.json": "9128681aa70b63fe0f01d121b9942948a8ddfd7de937052f73b1ed4311587233",
           "api_google_gemini_4_hydrogen.json": "8e0e8f533c0e45068ca3be033654527121de4fe7d3fcedbc214555dd6f8a659e",
           "api_google_gemini_image.json": "0c15fa06fd1eaf95118da587a7958262243a680ea381ea62f0dcf5e8a723624d",
@@ -50105,7 +49813,7 @@
           "api_happyhorse1_1_r2v.json": "f0ca426b47b40b57a6933c6d58982a9a32d1aa3c265968cb9933f618758b6895",
           "api_happyhorse1_1_t2v.json": "ea0c722ce5faeb712d95bdb4719cefed17d7799649e7a626890723fff7a16e6d",
           "api_heygen_avatar_6_i2v.json": "17a04fd4d142a68900dd8f9e11c2292c8d4eb33c37eb541eabf7ab2adc5b3bb8",
-          "api_heygen_avatar_6_id2v.json": "81401756db02736a4448853cb8c5528377cca067d46ed8719777c659bf323bc0",
+          "api_heygen_avatar_6_id2v.json": "2d3644d0158b7d5633fc9897fd8ed8ea43784765e231dae37bc4a40667b34e49",
           "api_heygen_avatar_video.json": "1e48c3fb1c035eb07861863c7a751e599bae542ad81e15593c6fb7bbe734cffd",
           "api_heygen_decision_1.json": "b3c8c67299be08e47e2be2295d7f368dc663937330dab6f2f5701c0d8bef090e",
           "api_heygen_talking_photo.json": "64d9c58f0c254d1420790928ac07fc81eb1f856cacf6d86c6e8f6e4813e1c060",
@@ -50114,9 +49822,13 @@
           "api_heygen_video_1_r2v.json": "5d880ade46f01c864fbd14125d3a52bfdddfa6d0cce3ff78eeb919138402922e",
           "api_heygen_video_1_t2v.json": "974bf7a1fce6e2ecd7e3aee44f45d32ed3ed112fc5115fe8456c035ccac30866",
           "api_heygen_video_translate.json": "0b883a5351b90a1e4974121a6d55c3b1f7bec286a38ea560f0c9d7acbc018151",
-          "api_heygen_voice_1.json": "7cc0117a0ee5f3e0c060d3527fc1aee21a720265c50c12e7d222da6f76f6e3f2",
-          "api_heygen_voice_1_turbo.json": "5667cb559fe951119f469faa86a94652935ec2e2ced23eb45c06ed698b3307cd",
+          "api_heygen_voice_1.json": "04e12f737e2f2f40d93ba693218fab1d1fad4753bffa88bda6cdf74ebb307e08",
+          "api_heygen_voice_1_instant_clone.json": "977dcdedd22e1ec3aaabce0fc1e5248f910716a4ac9a48805b1680b5f98bce02",
+          "api_heygen_voice_1_turbo.json": "de49a91cf88a605982f38b6b9a63e53535134e23a6688dc28936d0a9caadafff",
           "api_higgsfield_genjutsu_motion_transfer.json": "0e07dbc509eb7be12eabaf1104eb88721fec6dec9c489f01bb223d3ecd457690",
+          "api_hunyuan3d_3_6_image_to_model.json": "9250f8e9688d7223dd0bd5908c027f557610f220e7b0df1eb636200f6f69922e",
+          "api_hunyuan3d_3_6_multiview_to_model.json": "36c388924e2fe1614aa86ff906cf2b03b290b30acfbc6f8ecf5882930f4695c3",
+          "api_hunyuan3d_3_6_text_to_model.json": "52dea9cc1c7bbaf886d9bd81a87dcd4b766ff6761c8c4343a7dff7b19a84225a",
           "api_hunyuan3d_image_to_model.json": "815006e7537a1d9b3b6e63419a7c018b1c20187a7a5e6c56f1192f940610e873",
           "api_hunyuan3d_model2uv.json": "809e45670eb6729751e9214f218e508a0fa25492b3b9245d5bfca3ed823fd83d",
           "api_hunyuan3d_part.json": "e9a0a83b5c41fdb6ffdd1e4f99cea1663866acb5d6f0c04618fb765e5a4d2073",
@@ -50128,7 +49840,7 @@
           "api_ideogram_v4_5_precise_image_edit.json": "9908d634cec5f2fcf237cae3c81714c63a55bced970234ef4494d7904fffd701",
           "api_ideogram_v4_5_t2i.json": "fcd968635a2f95a9ba187c1386ad10468cb72850936d3b809e6c341da687d4ca",
           "api_ideogram_v4_6_image_edit.json": "3aab8932f94ee0ac59d53f4f12be03e44498e983d16601e3b2925a2608c26d9e",
-          "api_ideogram_v4_6_precise_image_edit.json": "f405f7d43a0e84932926bb7dc962fdb62927353a871d1cc684c7e28b352feb94",
+          "api_ideogram_v4_6_precise_image_edit.json": "dce6a3df3271278481c3b63d87d2f4992e7468ff7c51480292f20b44b4bcffe7",
           "api_ideogram_v4_6_t2i.json": "5f5f48c976243f3e626465b1d4ec929eeaacfc614fe8b6c3e445c558b2b6f804",
           "api_ideogram_v4_t2i.json": "ac423cc3ae632114ff4be474d7dcc8a26c9ef11a76023ecba9b03fcf341c5a20",
           "api_ideogram_vector_1_image_to_svg.json": "ded0471885feae6930b4c913a1c7805cd3b51f69cd238a50ad28d7298cabd325",
@@ -50175,6 +49887,9 @@
           "api_luma_ray3_3_t2v.json": "0530f24af18b7dca48060746adce981062108a4153ef5d921ded481487943a37",
           "api_luma_uni_1_image_create.json": "4c99836221ee7897c66ee886058a604daa811781b20e3e049752e2ac98b9b1ae",
           "api_luma_uni_1_image_edit.json": "0f6d087c40047780fb8cde8a7f508a61305d58a6e8cd8e3f8fcd08c846f2c5b4",
+          "api_magi2_i2v.json": "2bbeb47a25e3c6f80e2ba45e7744f874c068e74400bbad19708c974385a1e172",
+          "api_magi2_r2v.json": "e01ee5e20a9ca4716be6b9326bece4e2a9b8b3614e28986f344d1c382d7376bd",
+          "api_magi2_t2v.json": "83ec1cf4bbce24ae410fa9c418941bd40220299b41fa20f054a3a234e21e22a0",
           "api_magnific_image_relight.json": "e0dfa600bd580864fbc021a2dd0df7c9075d370d9d372a089af2877569b816e0",
           "api_magnific_image_style_transfer.json": "de3a2a1b7d33b54f7ea4901ae60cd8e71bfcf3458263d91e954596cb45ac8771",
           "api_magnific_image_upscale_creative.json": "aed569ef3bc220e7efee703b0e4c619b3b76a2fc0ac89ed5327a3c5be0cf62cc",
@@ -50183,12 +49898,13 @@
           "api_meshy7_1_image_to_model.json": "f8ac869569c3847eadf1defa773d64ff56367be5b6b296a7b53357cd70c7bd0a",
           "api_meshy7_1_text_to_model.json": "6f10aa8d4b88ec743d1e521fb7adb8d5b1af82af5e9f83f8b4226657e8ed9db6",
           "api_meshy7_image_to_model.json": "4cee0b1f0de389748d7668b8ced81bdf6a8efb7e8af5c8daed881937d1285c0c",
-          "api_meshy7_text_to_model.json": "6d89f25f67046bd5d610c0c88cc84a8e4a1396f7b24621f602f727f924cded38",
+          "api_meshy7_text_to_model.json": "bcaa5a2c9b3e4ddc2e79dea7afafab6aff28fb1f53fa61e86e5b6a87001b6033",
           "api_meshy_image_to_model.json": "769f032d5d3005db54e7609e4288e06a3dcd52298e5d854b31c6917da77b5461",
-          "api_meshy_multi_image_to_model.json": "de24bef14e5ebabb4c7355a8bea7b4f1f220a0177034641cea8ef5b819bb7bac",
+          "api_meshy_image_to_relief.json": "e22fffa859c39641399cec8d3701b88c186fdb33fa29d0b9b97602ebcde4c987",
+          "api_meshy_multi_image_to_model.json": "7f45d5877407e8512d083a9751036a158ebf4ec50724eea7325857256ea62bf5",
           "api_meshy_t2_5_smart_topology_i2m.json": "f24466073e5df476128cacc97639412829a73a11ea08469b04dafebb3d8baf83",
           "api_meshy_t2_5_smart_topology_t2m.json": "9e0881287d9eb17765daa999f5908160fd0a77bfb375811a87be60aa62fb097f",
-          "api_meshy_text_to_model.json": "5d2a399b383e3f93963d45afc9654902e591cabcc182493276141640069179f9",
+          "api_meshy_text_to_model.json": "06e2732ac5241c42eeb774440878465aa800985300b255b03a0a782f02e96c8d",
           "api_meta_muse_image_image_edit.json": "a2be10963d40893791e72a4a0d786082f1de1d3b4d419597a9ce8df1a64f2a7c",
           "api_meta_muse_image_t2i.json": "7fbcc75501ada0d4973ddc9a19eaa1131a326a7470629ca30eb4c94314b84fd1",
           "api_minimax_h3_flf2v.json": "4363730af0e192c71b44ebe3eb902e0d7fac0827e8f37733ce72e0e048100e03",
@@ -50213,9 +49929,9 @@
           "api_nano_banana_2_lite_image_edit.json": "13b3e63f0c5429bd908ae0742cf1dc9a557fd659d1c06b14f8100eedd0ce4c59",
           "api_nano_banana_2_lite_t2i.json": "31a8cf795ea1c06397539352e1e04b6a96019b5390951ddeb42c3acf098b17b5",
           "api_nano_banana_pro.json": "9563f4a1c2cf7d503e4b06753e4ec7da16f8018d394dec91554fa64c0a61bcd3",
-          "api_openai_chat.json": "dd4268e42951df85ff4f9e03a0ccb66f2628070b7db02eb9bded7b72d63e3ee0",
-          "api_openai_fashion_billboard_generator.json": "70f01c8294907b38da775722ed289f51ba7794eab6b0ec773947dca1d5dd3963",
-          "api_openai_gpt6_astra.json": "6c13d4560ab3ef54f1b8b2660a2e663ca40a7271e8af8de7f987a93fecf2280a",
+          "api_openai_chat.json": "ea0f55e6d7c598190f8629f5c0438c32430bd05dcad33025adb66cb606f695b8",
+          "api_openai_fashion_billboard_generator.json": "dbdfd58a7f02c34cd6554b13f47ccf596582ea1faad64d9a31bc8bb180ca2a51",
+          "api_openai_gpt6_astra.json": "a51b82a60b962c1a89c238bd8672fc2eeea70a0ec68910c95c311b321ae45986",
           "api_openai_gpt_image_25_flare_image_edit.json": "93d502fd2c4fa668fc40f0460c4250dface35f84a03949edc4e2b6604a0e1f24",
           "api_openai_gpt_image_25_flare_t2i.json": "fa033bdf15c92a9d6f1d3aeab4cc3cf73b81d62956ca5d87868fd46b449a9752",
           "api_openai_gpt_image_25_sunburst_image_edit.json": "acd39ca2b1c54ac8daa4e8c5ac3f6e74b08a9d09a6e15badf92e4e9fdfd38df4",
@@ -50273,8 +49989,8 @@
           "api_rodin3d_gen2_5_image_to_3d.json": "4b9ae772a38c94baa0fecaef843d239b9d122b8ce085849101b7e21b9a6ef143",
           "api_rodin3d_gen2_5_text_to_3d.json": "0aa5bebc197b5d86424181b91e067c37eb53fa128701bff27c0b247e9ee38a05",
           "api_rodin_gen2.json": "a803cd32cdfbd0afc3ede19d759d40acd0b3cc2e759298dde4d1d7b26b779a6a",
-          "api_rodin_image_to_model.json": "b435cf02a56b54edac708702305d59db16adfb0e91d715cfc1f0a22acaa7ec6a",
-          "api_rodin_multiview_to_model.json": "4419d40a3bced88f051a49e113b79503a726df0651e24939a750fd960b5bf6cb",
+          "api_rodin_image_to_model.json": "9a5aabdffcb4b5d7ef70173e314c4ea3a4d345750fbf132e7925011de2f83f13",
+          "api_rodin_multiview_to_model.json": "e7c8c00f0b06747f07e96afa1b2ca433c84c84acd596e7d4c4d95930d97c1ada",
           "api_runway_aleph2_video_edit.json": "ee7590c9fe5a15806e871af78ad84e0fed90393442c28dd9d140f0ed924c7717",
           "api_runway_gen4_turbo_image_to_video.json": "84684350acc37c372bef6fffebd380f3269795016a97ced4521bbd0c0b9be82d",
           "api_runway_reference_to_image.json": "22c4066157d1f3c18734dfae13d2a2b012ffe14777e6dbe3d611f5aa6b48b1d0",
@@ -50312,20 +50028,24 @@
           "api_topaz_image_enhance_wonder4.json": "0ec64c37b525f51e31047b0fc7de10079f2c8b34ec7a298aaccc26ec3595a3af",
           "api_topaz_starlight_precise25.json": "6e3e1ee2eda48b644c3aefc5ed7000b6556eb29abb7e3e3bf6cf85fc3d803719",
           "api_topaz_video_enhance.json": "9989fe057334401f0f7bf32af4c0d060f316fd35ef35ea5b4946912a7faa4802",
-          "api_tripo3_0_image_to_model.json": "a9ab6138e142dce595a00fb0871afc6b16ce8f12302d083bd5fd6fed72d42033",
-          "api_tripo3_0_text_to_model.json": "a01f54233a593d4d82f256bcd4034753ffb30823b1a13ac004fe1a84cbea1bb0",
+          "api_tripo3_0_image_to_model.json": "0807804015d70972fed9e8f56b53fa7e04e1112cf9dca7bcc636d6bd0fc2f4be",
+          "api_tripo3_0_text_to_model.json": "267e88e5d918b4326ddbfaf41cc04835d278d7745f32f058a85c6f11ccdea7a9",
           "api_tripo3_1_image_to_model.json": "b21d27e8bb02127430ed09eee5ab5a3793e1e93abc3068198e6819f8e299d86f",
           "api_tripo3_1_multiview_to_model.json": "95ed72c82cb3c5be64e751c3debacbf350f856cdbde250520f7af6110508e25c",
           "api_tripo3_1_text_to_model.json": "72428f7c10598ef89db328c77a74f8b7a8c65c845e3ca797d508418089291e5c",
-          "api_tripo_image_to_model.json": "25162db9df71a63ca20c9a70a951339fd766fbd7acb07a4a88dee38b23092a16",
-          "api_tripo_multiview_to_model.json": "d1d94f664907dce85d3d2f0ffaa91d70de59b825278f1d8de7a9d5e4aa50ce36",
+          "api_tripo3_5_image_to_model.json": "f3fa8cbb8b451dd9d4b32162515a3ed3edca773b87a40e3c0fbb6351c03c7d47",
+          "api_tripo3_5_multiview_to_model.json": "d5a7a53c16142c7f2483a49d48e57559a96dcdbbc5e9d2d9277c5ef4c0a6adda",
+          "api_tripo3_5_text_to_model.json": "1743ac83097f4b5ad295acab7f622f414912118d80b5e1dd71e6d1a585deaaf9",
+          "api_tripo_image_to_model.json": "9415984460788df4ebaaf57a1e78e3696dfb8144c29751d281e4f02c40b26391",
+          "api_tripo_multiview_to_model.json": "2ec533f6a9326fa488909a3b5ebe3efcb7d78f3a3e3540dfbf4f038e64346742",
           "api_tripo_p1_image_to_model.json": "d4658e25ccaf1888ff1b794fc8a054f7d95cf78e1bc8ca8c8bdba32990586adf",
           "api_tripo_p1_mv_to_model.json": "0391c413fe4aa9cf456e4de2edbc858265720e687f57471d947e17b9cf96b184",
           "api_tripo_p1_text_to_model.json": "82150233b915f2c1a227dd34599104bcc8901a61006a7aa5f4aa506e34951702",
           "api_tripo_p2_image_to_model.json": "a5d711d62e707de7c8ab27cfbec13193a4d46eff4f6a3d57b2644ddcb3a7cd7a",
           "api_tripo_p2_multiview_to_model.json": "7a78f14909664142d0ee0d3e962fb9fd64b86ce976b338d8bfcc6f007b2787cd",
           "api_tripo_p2_text_to_model.json": "02c438824dd54c02ea26b349e6b978592254c2b357ee734953be60ab06c89476",
-          "api_tripo_text_to_model.json": "d6d00cb0b28aa2e5c41a5a6505f643fa4828f4727e39e4e7265ec0897b9a27e1",
+          "api_tripo_text_to_model.json": "d18c28be61d61df762358712c222d2809a851c1ea351222d3b1fb86b242611db",
+          "api_typesafe_jev_decision.json": "2770e9a317a241a6b3d7bdbbd2c14915422896d398ea5a06a4d54e9b850a4e33",
           "api_veed_clean_audio.json": "f88dc928008705622b1c6fe9eea4846fc5945e0e536fef911244afde603cf1c4",
           "api_veed_clean_audio_video.json": "ed0d7b211fc7d5ebc7cceea522437d346bee51ef074f3e3acb17afa5f1ec3af4",
           "api_veed_dubbing.json": "8d802212b05da4eefe351d41839d642d0ab06eaa099b36018660f370cd2416c2",
@@ -50366,14 +50086,14 @@
           "audio_ace_step1_5_xl_turbo.json": "d435e5f70e4b7d05a84bd5baf5726c8658e27db5dc1fb8a8662a55e7da82241a",
           "audio_ace_step_1_5_checkpoint.json": "79a6e892d376ccfac05582b32a81d5e72a3fa67598c4bad60b15b2d91d3350cd",
           "audio_ace_step_1_5_split.json": "0086f2b9c55fc844aabcb146959a2f70907a8911f904855c08275cc66d56279f",
-          "audio_ace_step_1_5_split_4b.json": "82437a029b8628439b015184c46487623d6a7ae53aa2fdcaba21d23c74465943",
-          "audio_ace_step_1_5_split_llm.json": "c6373c20e064e9ca64fb288d1a01af2b7ef5bf58025b4d46883945229366c397",
+          "audio_ace_step_1_5_split_4b.json": "3dfec4d6f8c5caf122254050ee19244710086cd4f08f7fecdcbac21e080a6d86",
+          "audio_ace_step_1_5_split_llm.json": "d39814a42ca035945fc84e2815557aab9f5589af033c9933b4fa7457d14e9926",
           "audio_ace_step_1_m2m_editing.json": "0559213d99dc6208aeca714b125983bd4d1044c900fe19ef936a0d2ab08aabdb",
-          "audio_ace_step_1_t2a_instrumentals.json": "1c77d93a8f4e86f174c7bcbb31c6ec665addccd7c069390e1a9ff182ef192e67",
+          "audio_ace_step_1_t2a_instrumentals.json": "d7c3c39d5b5b4952f7ae68af87965da12a9269b0c418601debb00982dc747556",
           "audio_ace_step_1_t2a_song.json": "13d1e72f502f17e9c5a590643d5b2bddd67e4bc599b01a53867f217a845c6d4c",
           "audio_minimax_music_3.json": "acb8ed644e7d86cf8612f0ec2aca461d15cff7a9a055c90657090ad4b30e77c5",
-          "audio_stable_audio_3_medium.json": "08a9807262a0cf1ab632743aa7e77599597eb78d863bbd52e6a6f7a2ed6160ce",
-          "audio_stable_audio_3_medium_base.json": "ce93a2a712f6a60baba5c327938ea9f23e2015eb8f6e228c4b3043a92293a6e2",
+          "audio_stable_audio_3_medium.json": "a5551e320d5f92fa64125bca494b0c683ad89c8ff836d3c06a30c1bdf10e1f4f",
+          "audio_stable_audio_3_medium_base.json": "2633997d792cf9390464aa6dea97c68da085f5da5dcd162e8c608d4b24a5256e",
           "audio_stable_audio_example.json": "41486a4480370f355222123e0825e840a045fe97eccf54c142ee483e288634fc",
           "audio_yue2_music_cover.json": "a97b840edaaaf4efa262d02527d1336c93a53f7c98d8e2a1835102051965be47",
           "audio_yue2_text2music.json": "7bb53551c90a3fac8edfd6cc4a8cc098de7b21ae2ac2eafb24c5838b8b760494",
@@ -50413,10 +50133,10 @@
           "image_chroma1_radiance_text_to_image.json": "cee4f32cffe0d4cd43dcef6ad2e2693ce725ed6a0331bc6b75ea83a2cf54153b",
           "image_chroma_text_to_image.json": "80ebb283ac7e1df118618acbe4e05fd7c2bc6e74641f89e71438710fc819618c",
           "image_chrono_edit_14B.json": "e91abb35faf473df359104aaa9b1861829e02e9209ca4c258c9ecb4a2050ea52",
-          "image_ernie_image.json": "6713587397dd7f5ae62d17012b55060de262f720d05f9b174967193ce990d7b0",
-          "image_ernie_image_turbo.json": "4592a576b0d2173a6c957b7830c8573ddbc9ee1cd028d0887867005676cfc084",
-          "image_fibo2_edit_dev_pe.json": "444cb3e57811acbc54d4d2c5083222184b9808e52100411899dee1c4a66b5a44",
-          "image_fibo2_edit_turbo_pe.json": "7b7b498e9095a6cf047a72afa7c97bcd27e8f9e12585f8e2b9ca94d6ef962fc0",
+          "image_ernie_image.json": "118da7899eda920d1a2f8df4fa0ddeed8dbe4929603f10b633a9df4ab817597b",
+          "image_ernie_image_turbo.json": "251cf509ff44b04d386ead135e8800ed50d9ab85589eca2e81396e15a57d6991",
+          "image_fibo2_edit_dev_pe.json": "dffaceaaede2f75336950c98cb4b0319d5d4876544ba5cb23b33da9aa19990be",
+          "image_fibo2_edit_turbo_pe.json": "9ce1a80f558fc47b57f2d0fb40bac509b6320252e850f384667d639b6c92d43a",
           "image_firered_image_edit1_1.json": "0e060f71868a2df54665ff9ea415b261c23e1422479743ae0dd6de41b33d57a0",
           "image_flux.1_fill_dev_OneReward.json": "429d0f87e80dc2afba4275efcddf433dc2289b1cce0d71232b2519ceb8fb8daa",
           "image_flux2.json": "fe5058cdb7648794bb02dd18823c462f231e65732e41dc9f363c21058c43fbe2",
@@ -50429,19 +50149,19 @@
           "image_flux2_klein_text_to_image.json": "e8e3362eca5c6f56cee9a85a459b62d62536c915677c389cea3ba7c7f48b5384",
           "image_flux2_text_to_image.json": "c863b76a308024758404469d2a9807d55117ea85bb8bf79792f6edfb09dc51ad",
           "image_flux2_text_to_image_9b.json": "92fc5b2b708d4c9d3fa2163402c8367da1d93f4c218a5929b9d06ccd7a934b44",
-          "image_flux3_klein_distilled_image_edit.json": "75037b9482769ab98f9d00ac304899c48b9b46b9238686eca19ede42c40924cc",
-          "image_flux3_klein_distilled_t2i.json": "253fa4e783da734acd03b804a8731d0a7a8c564b73961837762800eb5cf85388",
-          "image_flux3_klein_image_edit.json": "479b4ae80ae3d892ebaf19bb8a9a9d1a8fdbf4045152f1679173625b577f5c61",
-          "image_flux3_klein_t2i.json": "42235cc535b9db5631374b2fc3d40e14a0d2689ae2f46214f6b0bd95b32aa670",
-          "image_hidream_o1.json": "c8febb2f631692b774bed6701ef8db858249afca9161b9e07385857cd4706b20",
-          "image_hidream_o1_dev.json": "d86591629af87e30eff903f5af20550099f3333bec68fe5d2e60c55c4779a428",
+          "image_flux3_klein_distilled_image_edit.json": "d790223a3db1d135b30153f8efd4ab8cee444a7aec0d60168187ed7aea576fe1",
+          "image_flux3_klein_distilled_t2i.json": "0178e5ee0ce4936c18cfb38eeb4c2ea94669d44f73c565f7c0439261102c83d7",
+          "image_flux3_klein_image_edit.json": "dc6b6c94a4b8bec1eac50d02c507b511828b9929f41cb0331a3e070e9e353574",
+          "image_flux3_klein_t2i.json": "eac70792117d5c520d2a2ae2785f50b8f12042bc7f60dbbf8a2964f2600bd81a",
+          "image_hidream_o1.json": "53566238267a9ad18a622a4ef48b266154c6d32abcef57b65aad8e02381fcab6",
+          "image_hidream_o1_dev.json": "8c3f3c8530127e15169618f1bc7a2f6bb0d6eedc1b077ee1ba7c5f45fa6a8e77",
           "image_ideogram4_t2i.json": "3137e5d520fbb721d5ad6c40e6e68e41e3369d11b0ad5ff7ee4e8687a50b15f2",
           "image_ideogram4_t2i_int8.json": "9ec47072f99c7bcf7f843217b6f98187dae28e8a3e2368c89c7730eb559cc138",
-          "image_joyai_image_edit.json": "3dd11f008db9a9053dde82c558821cae4270dec44a02e08b5c663478c23dbb51",
+          "image_joyai_image_edit.json": "728bd3168818c76587a642d7b9d696e9bfc2f76c832bbffccbb084f92eceb5ee",
           "image_kandinsky5_t2i.json": "460c4f532954f09bd7ffa485037bb76d9a1d0fc49e3285a12d5e7920d2b0e579",
-          "image_krea2_turbo_int8_image_style_reference.json": "a590dc25a9761e9ba6069ada5dc51a691be6acf14340b9bfca0fa585a93eda7a",
-          "image_krea2_turbo_t2i.json": "0f98468c96042dba128bc001e91d90b0628ade27bbe946a7fba2fe872e6687f4",
-          "image_krea2_turbo_t2i_int8.json": "486dba5e7e971e8f5b03a8577c505c96d551d0cfcb79fbd2da56902042dec895",
+          "image_krea2_turbo_int8_image_style_reference.json": "1dd1a766bba33a869cce08f4278b571a461b6312ccc8208fef23cf2dc14ea357",
+          "image_krea2_turbo_t2i.json": "ec495a140347da27b1f18160c43c2151d5980a6b3aed6a19edf5eac4fd7ea6e4",
+          "image_krea2_turbo_t2i_int8.json": "eabecd8568663c8780061694bc00e3d45b192fd28924696397e795cbf0b81073",
           "image_lens_t2i.json": "0eb1453fab1bc203f416acfbdb5cca0f6fb905e7250175f3d07186a8962ec383",
           "image_lens_turbo_t2i.json": "706801318b2aac609a33dcabad1a4b16e54544fa9dc4d67a0fe71b1e44b6f542",
           "image_longcat_image_edit.json": "084d0e9d674f1f2e364408748647761c54b412990effed748ac0afd07f9c0e4c",
@@ -50454,35 +50174,35 @@
           "image_marigold_v2_albedo_estimation.json": "792d5aa15673c27898a469ce9dd47b3dad0a415e9e22cb41836fb78f43a0367f",
           "image_marigold_v2_depth_estimation.json": "166b1484cf6805de4cd2645d48ab0ceac7bdc83b61e565df5f870adfa978f9cf",
           "image_marigold_v2_surface_normal_estimation.json": "fec62f4a57790cd78cf160eed32ed09b4e2e9a1efcd593971badac4ca10ffafd",
-          "image_ming_image_01_design_image_edit.json": "75915850bb0700c986f410db0a60c7b9cc4781a86e4cb9277d9a681e9d44bb43",
-          "image_ming_image_01_design_t2i.json": "201595db78594e28a4f58ac048b8ce396bbadc32c73c0db41a15e6f946467ea7",
-          "image_minimax_h3_image_character_swap.json": "49b899ed38af8aacc2aab56636748d608ae018c4c3b751d075734acbb21aaf18",
+          "image_ming_image_01_design_image_edit.json": "524694d351021267253c9ba7fcf76739020e5720dcd80e1685f5afe88117ce29",
+          "image_ming_image_01_design_t2i.json": "6526ebd1e1cb78e007e4c5246fbf4e8c323241695deb710b798bafcbb17a9c96",
+          "image_minimax_h3_image_character_swap.json": "bbf3fa70c28ece6cdbf744300721e896cdc435d1cb9e97fdd29663116a0fd7ed",
           "image_minimax_h3_image_edit.json": "3f3f00ecf81517bdec1d5413173dfecc30dd7855b03d34de9244e038b1b52850",
           "image_minimax_h3_image_t2i.json": "291fa2392a20cb066dd19e0def89caf6659a0a3a888e00f3226131381a7cf8f1",
           "image_minimax_h3_t2i.json": "813c0f725d55f3c5af0a202f82f956d2faecf5c9ea5c1e1921275f3d57367364",
           "image_moss_image_base_t2i.json": "246c8156ee4f8ed3ac4d0b30c412eac38709671b7a2531ef7f9752a5e50c8bc5",
-          "image_moss_image_base_t2i_bboxes.json": "6aa28ab86b41abd31f3c23b257292b03cf0e12aec428ea0052ec01dcba667c86",
+          "image_moss_image_base_t2i_bboxes.json": "0a45c99430bc4b2d9c9d27665c7f1b47293661761d2bbefb76e9f0ecdd72a712",
           "image_moss_image_color_depth_control.json": "a439c9aa22fbf63f4f1d88a3624d4b02064af443a2285387fece1a8a85bb3ced",
           "image_moss_image_edit.json": "d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c",
-          "image_moss_image_t2i.json": "f6a4dac68bd5be8d4787e42912d3f2d21ad638b80c0786755cc90aef926b54dd",
-          "image_moss_image_t2i_bboxes.json": "d6b2eda1379cd27bfbeb4951ac2b0a4f93bb209fe518bc1c0c5d1ac3ffdfa856",
+          "image_moss_image_t2i.json": "b8bd50f78bb5abbbfdcaab2a7b6adeab1306c6d6da1e209cfb23ed9f97c1f1cf",
+          "image_moss_image_t2i_bboxes.json": "ad51f9cce190736fb4febdc381625f4fa516cac2aed4e197d61c776064080623",
           "image_netayume_lumina_t2i.json": "988b37618599a5bdbbef776f438d64c5f3c5e205800d337cc1280e5e817ca2eb",
           "image_newbieimage_exp0_1-t2i.json": "612942667d71483a4f8cecfbf63f4b412cc9af1f52da3915a875b2348016b450",
           "image_omnigen2_image_edit.json": "edc44da803c4473616ad9f747bd62da7e6f64493cdb9fa93665eab499ba5d283",
           "image_omnigen2_t2i.json": "495a31168162130ec7c7e3791d184c12672c86cc11e21c1e6779af795e188665",
           "image_ovis_text_to_image.json": "3c132404a7dd3bf42a39a1a64cf6f0a52af8327709f46563345dcb25e927b7df",
-          "image_p_h3_image_edit.json": "caa6c85a5faf8566c44f15c66b57da38a388f67e6d25c43a45f1c3a72a7cfcb2",
-          "image_p_h3_t2i.json": "a59d86a29168b2e6be050bf1f4e48a56338c8bfe2179fd4bd13369168251a5c5",
+          "image_p_h3_image_edit.json": "ecaab0c36970f911dec0ea96d4dad5508156be33c7340d0537d21023b5f39710",
+          "image_p_h3_t2i.json": "c2f14fabd21178dca5dc1801bc311c5bc5688dbde429c51099227bca1ac66ee4",
           "image_pixeldit_t2i.json": "81850f6cb73fb7203918c24fead14897880a9f24cb86270b8fcfa7708f2759df",
           "image_qwen_Image_2512.json": "8e18060ad0480467d692074c4589e00209b6b103038a7f607b990b803e0e0789",
           "image_qwen_Image_2512_controlnet.json": "9b22e3d6eed089c9ef79d1621909a2ca511ebf705b168bebe5aa160e7447cc0d",
           "image_qwen_image.json": "9f48ad83dd117c853cd8d717cd67e20a809167f57cd4cca3c33b85f7a80e634f",
           "image_qwen_image_2512_with_2steps_lora.json": "7731b67e9e0d171ce25a723c37a25f982477b4ecb184935d92143cea994102f5",
           "image_qwen_image_2_1_background_removal.json": "2fca0a2581fd428f4a2007d8d4acede4a31dcb79976b177ec5243b8208e19de0",
-          "image_qwen_image_2_1_image_edit.json": "c1e6551759de131f083a040da072ac6f032c3c8401ceca202412cd912897d0fc",
-          "image_qwen_image_2_1_t2i.json": "5f2b50eeaf27e56a45456681ad5319df1ae51243d9653ac3f92c7dc05d1e1503",
-          "image_qwen_image_2_1_turbo_image_edit.json": "5a9622d550866800414afcb9c70523ec5c6965eb171476e401e243a7fe8d5a4e",
-          "image_qwen_image_2_1_turbo_t2i.json": "3eb9cef2866c0186fbe30172701f112b35e574cf3c6575c6e4a6b5dd1e76a403",
+          "image_qwen_image_2_1_image_edit.json": "c2d60cd5bbffc94a4226d0c54291ac321179642a8721ca1211824d56cca9c219",
+          "image_qwen_image_2_1_t2i.json": "d44a6ce30b93076bd60cf1cae78cf36d8cdaf045891461fdfc52662fc4ed212b",
+          "image_qwen_image_2_1_turbo_image_edit.json": "ecef2f39a16861e302bfa2b067e6a82e731a75d05bb2c9f2c2415519a116dd73",
+          "image_qwen_image_2_1_turbo_t2i.json": "7d5e3d65a67df726a795819466a9d73c3d3f9a17dd10e2276c27b60d5aa07dee",
           "image_qwen_image_controlnet_patch.json": "97f00cb01994efeeab5312835c3b26050d202509e6594a739bae367d246bf780",
           "image_qwen_image_edit.json": "8e75383b9aef9abf12824e84cba4a53a0abf5957e2c459f9463d0f8a2a2313bd",
           "image_qwen_image_edit_2509.json": "f7602eb47d38d8b21d19a184669bcd9c7cdb96b04546ebf87556464995cf1c6d",
@@ -50503,27 +50223,27 @@
           "image_z_image_turbo.json": "64d8b089d211eda4cf596f34ca973cd391e817d888a8e93fe1a9b460a8667280",
           "image_z_image_turbo_fun_union_controlnet.json": "09ceb04829cfa0185f31f0bc9a01634602f74a9a280a4b8e6c206ab6aa559afb",
           "image_z_image_turbo_int8.json": "95008242afc8f2c49cb9d2713e6082a2a8f95ef7afc64fd29bf25b9d7824f711",
-          "index.ar.json": "ed5e37349562260fad445998572d9c8f165a31be46eb849a4a1e9dcf3c9ab3bf",
-          "index.es.json": "5d160fae905bd97bc753979d4b03347e0c710871685a698425ca3a7c8b96a90f",
-          "index.fa.json": "02959af2ff28bf59cc36bf88393355c8fcd395d7f0cb703107fe279c6ce1ff0b",
-          "index.fr.json": "0dd6038d7678d4acfda28643a1b4eceac62696e3ae7e3f5dafacc2bbf5ca5295",
-          "index.he.json": "9c85a21480126073b9dd4f668860e7f34a8ce0d052423eca8319f3801d7ed635",
-          "index.it.json": "9b20a6cb56070ec01ed373423b374102528ffd920bfcebb6fc42cb3f1883ab41",
-          "index.ja.json": "9cda7bf64e4a9b227840672fe0f741ea5d04b0e35437c0741da075aefddd2c9f",
-          "index.json": "b48d3fe8ce9b580383392913770476a28bb8b387059440247409d197629f5f0d",
-          "index.ko.json": "7ec1917d5cb0b113e7cf8c8d8dd0315b13f03c5b12b5321b49e334080deebc4b",
-          "index.mcp.json": "6fc0062b8e7c7241114b8fafad1fd2d88df7783e53510591c0c6d253825d79ca",
-          "index.pt-BR.json": "d1f0e5c85a6e3b1461268e5a70c471a4532d891b16c300efc17e71369644509d",
-          "index.ru.json": "a74451ea5286da239ada9d61d35803fff550121e6cbaed589b5392ef9aeb01b1",
+          "index.ar.json": "5c90ad5c816d3cb6a384f45367b3bee02d20ebee7ba268774a2fd5591567b2ad",
+          "index.es.json": "da8135cd8736e4f7770accef22f9082a6ee1686ad77615882c0d09815c28174f",
+          "index.fa.json": "c96767fce702281a2b7ee4bc35c321ce4c5d46a5eee9c72020ca8fb55257899e",
+          "index.fr.json": "2299701776cdcfda050bca81a9491fe03564b21f9f975be38db276c08c8132a2",
+          "index.he.json": "c79809d1e68cc52b643d18989f8868f37f84fc939359a2fcf573a4d4223be97c",
+          "index.it.json": "fba8b91c3e89e7271a500d4d865eca21ded571af65e911a6186bdc1cdccfb602",
+          "index.ja.json": "0696542ebb61b608117dcb1aadfbdfd02c173698ed753076d5637452264c841c",
+          "index.json": "00fb2e65e7998e14101e9644c105d24b0ec994879f1df911db2d9a414a9cf554",
+          "index.ko.json": "bb836788f54a77e35a4dcc9d8606a2fb7854a890d7a1d283d9f6ada22f0e3471",
+          "index.mcp.json": "face8d137ccb32759a9ee8645c4a1cc5309eb69dfcd5bb156f5fcfcbe3ab4ea6",
+          "index.pt-BR.json": "ac2370595c55ca2801ec17e560db21fbd8e304ad3bab890d8fe655e298659355",
+          "index.ru.json": "4801f58e7f60f3cde7ff4a392a90c9fb39afb5a53e32126da4fcc861e1065fb0",
           "index.schema.json": "a1c704218a7db7b1937125d75d26c2b2f45bc50371eec6938ccc1376688f6a57",
-          "index.tr.json": "7c63558ea2a2dce1bc6cbff031ece72c024dc5efa6a73e7f4a9c125fe3bab1b2",
-          "index.zh-TW.json": "1c6654264744e78701d628ca137afd4caa73cca5a61cc08769231dd8be03d907",
-          "index.zh.json": "3e005364d752d9352abc8184915c5d7911971e5559a6a3df14f7ac7e68718ada",
-          "index_logo.json": "984a953bab6beb89c5917bd739ae45f7415f4b7e6f95a404295c09f7d2cbfd66",
-          "llm_gemma4_text_gen.json": "2ffe86d2b809f2a28ae1f1499914792e5324898029db1530865a93f608c267f6",
-          "llm_qwen3_5_text_gen.json": "302ce45009c7eab46a69e9f304dce6a8066d505c9ce85a138e13fe0c34509b49",
-          "llm_qwen3_text_gen.json": "a63fe6fb7583ed0c828725f646bad340b51e1b4b443be538051a86dbcf45aab2",
-          "llm_qwen3vl_text_gen.json": "2be22459ca4d78bca562fc6a8a3e36f5732a0851bbc2727b0bb2d4fb1f0de736",
+          "index.tr.json": "88a1d2143330b0bdacca456de31a4f159f3aae55887b4e3b48fc4cf53d800930",
+          "index.zh-TW.json": "aec02d3bbd8daf10792f6f1d011730437a645c797a84f116d9175235cc267892",
+          "index.zh.json": "34ba2b93257217cd36ecafda699bc311b47fb7a2e315e064600d951a59b8e419",
+          "index_logo.json": "afd46f7e27024ecea47b76ddc5c3561dde0b420e054a487b8a1d626346a5b854",
+          "llm_gemma4_text_gen.json": "a219c7874353b36f3198fe44b74bea87530267ff88115033eff1df96da748748",
+          "llm_qwen3_5_text_gen.json": "0ad1ed3c15a22e4aeac2d9fa2291e3414d7dda2de2c5299f6067b4df800a6a15",
+          "llm_qwen3_text_gen.json": "9c1ce288fb684994f88e0076a1b9a6d70c6888852248e05c639d8a8179063a86",
+          "llm_qwen3vl_text_gen.json": "6e9ebb59254937b33a569e3cf4fddcc09652610f15d90ea424d5d03bbe2b8f25",
           "ltxv_image_to_video.json": "8d41217612e91b4e067c71eaba261555b142d597b46ee7eca5bf3544ec9d80d7",
           "ltxv_text_to_video.json": "8bbd5219ec8351fc55da8e8c8cfadcd687e0e6b28edebc49473c9c26ec156392",
           "sd3.5_large_blur.json": "24f318970da9b3ad2d8b916bfcd8b541b7990cb2274152d89998aa5ccf288b01",
@@ -50538,14 +50258,14 @@
           "template-recraft_create_style.json": "d86d3406f80ec48d0e9c3c125e8dbe71ff8e0ad2a0e63cf78f206504a7614d81",
           "template_character_portrait_relighting.json": "951273aac0bb640eda270d818b83fcb49934bb758ec4fd0e23fabc876e05e5bf",
           "template_contact_sheet-step_1.app.json": "17ac43e516149317dbf0ff1534295da937a2a68e9ec2a26592c96672150dcf88",
-          "template_contact_sheet-step_3.app.json": "404756cb5f7a7e8871aa638f953188c872e3179aee9ea3adabf917c060652577",
+          "template_contact_sheet-step_3.app.json": "163400ddee2896dbb511ef8f441b299dff4919fa6acdae0e964258435fb34ba1",
           "template_eric_exploded_view.json": "da591b710b3abb89fe26cb5e83f1a71b566b3413be929c82530c0372bd37c50b",
-          "template_eric_seedance_5_subject_and_outfit_combine.json": "8708c1b59cc3ffe820a62deede9f6a7ff3d334e1b731fccff65edcfc72d50722",
-          "template_eric_thumbnail_generator.json": "6a111f151631a4cd4d57e05837f75d7e4f3b87cab5f78edbab2d04c0855575d3",
-          "template_image_speech_to_video.json": "fb5e9e3deb2664d7dc6f1fa9e93bf13bcc9103c14521809e7f77c8c8563b164b",
+          "template_eric_seedance_5_subject_and_outfit_combine.json": "8d5008020b4c53ae009532a8e1c2ab15a575bb1aba5aebe9ceec348e5ebfa20a",
+          "template_eric_thumbnail_generator.json": "3cc94de350141d73b64beae69ee4203e5ef9539f79083bda844f675f5b8b94a6",
+          "template_image_speech_to_video.json": "6a1d5ad3bcb7dce07e52a087fa77bac7be4b76da4e779c5514bbd632d0f5f14d",
           "template_ltx2_3_ic_lora_ingredients.json": "a829cc49ea8baedd280497f75dfc6c6f73b1156ace46352f1f941758ff56b31f",
           "template_ltx2_3_style_transition.json": "5e4585aa7755fab24d57c50e06b893725f97d886161f7b27da01cad5870dc6b7",
-          "template_product_placement.json": "013bbca546662fbeb797c29475258028f7bb40a6c7f2ecb1b232d2cc08312645",
+          "template_product_placement.json": "fe3f352ccbf82219c0cbaf309803885737756bf39dd976d586c475ca40e51dcb",
           "template_qwen_Image_2512_360_lora.json": "aa22f5d5e2d7e4c0d15d27f5ef2b1bb25bd2a3dad0e57ca83c51e6b489d87cda",
           "template_qwen_image_edit_2511_systms_action.json": "facfcd007415a1725cb77621298540acf1dfb51e4204605090a6708ccb10c989",
           "template_qwen_image_illustration_lora.json": "cbe44f38460677766617419f51295ee5e73d55b34687ef4448b5ea5791a06d4f",
@@ -50553,33 +50273,33 @@
           "template_rob_realistic_2k_images_quick_variations.json": "6eb4a34dc0560fab13e12d2fc7ba11307dbf068744b33b7c24d075ffa79cb0df",
           "template_seedance2_0_viral_videos_character_swap.json": "f9a7baf356457704853e9a0c8277a2c3c8c21c7f50414f3bb68f76fa8adf6167",
           "template_seedance2_storyboard_to_video.json": "3303408db5ad7fcfcffce59f91ed7b6ccecc7b929faa9a561d08186d95d3cab7",
-          "template_seedance_2_0_plus_llm_prompt_helper.json": "fc4f8bf9bf15b948e019a66c8ba8e67f8bf6311be664a2228482d9b464c557b1",
+          "template_seedance_2_0_plus_llm_prompt_helper.json": "e429bc74868cdf5e31358fad1bf8c93470f3a7f6ec2a09c19f44a15e7633adc1",
           "template_sferro21_product_ad.app.json": "f79a55c06fa5bfb5cd21767464ac5942a87060f1ee6e6b7c477dcda00fb38950",
-          "template_sirolim_image_script_video.json": "68f350f74fa386ce6e6576c5c6c9a21b33911d25d2d9d5f4082260cb5543850a",
+          "template_sirolim_image_script_video.json": "b1c1e5da573f95df9afe4f2155e5c95445d1b68b024845ec17b9d4870b028251",
           "template_sugar_coated_gummy_style_qwen.json": "75eb53d9c33a4e115e5205881ae1d863520d1039178addaa4e2b55fd8aab1864",
           "templates-1_click_multiple_character_angles-v1.0.json": "2e0037a75ab71ca40c7e6f551a9097ddc8a61d45b911ef603ce3447baa9aa3dc",
           "templates-1_click_multiple_scene_angles-v1.0.json": "6027d57f3185a5e1ef40946b4a85a4490126ed00eb290720ab4fb8794ce6e9b8",
           "templates-1_input-multiple_styles_prompt.app.json": "7d5b8b53682f3916c88145ddc05fe279edd0da2d08c55b5c20dd933498b5387e",
-          "templates-3D_logo_texture_animation.json": "7a83f6a1732708951f5b6753aa1527f255336d0789bf664099675d6ee201e644",
+          "templates-3D_logo_texture_animation.json": "d26bfed4b9bd3427fa28bfb6d1a30760c18c7e22003d65fbaf61889c610c87a4",
           "templates-6-key-frames.json": "93ce891afe1743ba146158bffcb578bdd2bd21466135de40d7ccd628bf37384a",
-          "templates-all_in_one-image_edit_models.json": "3e336e6e35fa33c0946f280c78db7b1a962109038db531d95360a7c0873cdf70",
+          "templates-all_in_one-image_edit_models.json": "c04c170d12b2dbc09f23ffea5d000a09b213c1e043f9550382a364e75a5b2e0b",
           "templates-assemble_dieline.json": "271cb21b1e3e244c1eb365412293296abc7be04a1832f9e269e48c5f71e91e4e",
           "templates-car_product.json": "9c54ff7545e4938b2a218382fbe90d93100c1e7aefe57bb00de19fbda2c832c9",
           "templates-character_sheet.json": "9ca4789954af4432ce4d153e3b1ce5366230b0f3a4622dd33b8a24d33a873661",
           "templates-color_illustration.json": "fe340d22eb2dd71ced87786159c0a73958924149550cec0b59ede64c6865f542",
           "templates-image_to_real.json": "495a73cc585da41c8463830ebbc0d163df5b7393486d512696d5d767e046c5a6",
-          "templates-photo_to_product_vid.json": "54ab4faa727c4686d579e39eee9b706ecebe21df2540dc4ad23c51c8a2746b1f",
+          "templates-photo_to_product_vid.json": "e1347f02c57c57927f6f51a7d45c74974f99d66b31878dbbf290e1d8c122dd63",
           "templates-portrait_light_migration.json": "38005c943f3bc5adc508b80f5be50dc04dc52fb71e9f9c2cd5cbd10f51a07a8e",
-          "templates-product_ad-v2.0.json": "6a0cd63334b4e365d27b24f0e1cd2b579987ba9fe0f332968457343e4730f3a7",
-          "templates-product_scene_relight.json": "ee585bfe1944cc78e4b0c8cb6be432f27b4d0cd4514e071b47be0665bb8b2ee3",
+          "templates-product_ad-v2.0.json": "92ec75e214d8a8d9acdf0d88796294e6c274058be6edd9e5b1a129ae31895f8a",
+          "templates-product_scene_relight.json": "4fcb6939be57fec6131813d7db32c6dab147ac00ccbe6723f63e0642551189ad",
           "templates-subject_holding_product.app.json": "f690d88af21e676b3943e453d814211031293f7e22743dd4e30fd9a60f287eee",
           "templates-subject_product_swap.app.json": "589fe4d34753fe3f73afb4e90d537444ab20b48372f0beef751b9278b3702226",
-          "templates-textured_logo_elements.json": "63cfade14736e211de1a2d85ce4aebbf7bbf7825cee41f8c15b394bee642c7cf",
-          "templates-textured_logotype-v2.1.json": "4961a0ca3235f79030b287fd249f235b97cc174955b3881af0e2a3711b789955",
+          "templates-textured_logo_elements.json": "1cbe2ad4ba05c0841164f1078c4949d44627b7a40dc326ef6d4fe1658c84876d",
+          "templates-textured_logotype-v2.1.json": "51c41fc4101dbeef083950326437f867cb200a1727c9f090ac82c57ade52b677",
           "templates_3d_match_game_art_style.app.json": "2d29bcdb28266c75c6cd22f73d0232bf42a622564853c9d316d1a8b4be24f6b0",
           "templates_doc_workbox_poster_recreator.json": "ab88e964eb331d21b01a5c501ae2fec7c2f1e194c1d39829929206040c24b851",
           "templates_graphic_design_recomposer.json": "a32512ac43f8db1d132511746662906e2658e9114bba41bd4baec8af4672dd9d",
-          "templates_mjm_image_to_3d.json": "81bfc4f83bce2f028d096486d7c8e2874d489119c6a2698c87d88fe0cbd35a55",
+          "templates_mjm_image_to_3d.json": "52ce7ac9bb12553deb4d30d917b427a39aa0615a63777b423e6705fcdcbe6cb5",
           "templates_mjm_looped_restyler.json": "bab7af6418645c83707d6bac36fcf2bd4731703840151ef6bf0a11618f81236d",
           "templates_ohneis_i2v.json": "f59f197414287a9a6d360dad1486dd3898be333347d235af2123393ca0ed459e",
           "templates_rob_portrait_light_migration.app.json": "dfe4ead09799685d4a5e2f6debb41d44c769bcaf06e425662e518ae6eb13d3c4",
@@ -50610,15 +50330,15 @@
           "utility_recraft_crisp_image_upscale.json": "9b83dd24122bdf6a0ca1e11f66e725dd0f64309f8cd320f4f6d49c31f62ee148",
           "utility_relayvsr_video_x2_upscale.json": "d5198525386fa1bfe4cf9070d020c14609d9962113b7df42bb424d8a4819c3f9",
           "utility_relayvsr_video_x4_upscale.json": "924c1b9c17ba6c31300a6097a3fa05425922e4e98854ae9582f08ff33ebca0cb",
-          "utility_rmbg3_remove_background.json": "fbcf4d12414bd106fdb0083f8f69e4ed7ad2c16a2086af2660c64798cf862311",
+          "utility_rmbg3_remove_background.json": "3a57ec07c3128b7aea0b3b3fadb2bbad96fc8d45ecbaa178f2c51ada71f4c062",
           "utility_sam3d_body.json": "5514258cf13f513c8f8137985c6de30a8bfc6482e7d54958f55e485b6de668f3",
           "utility_sdpose_multi_person.json": "41087444d5f3580305eb40b981219e776a3c82aa73a01558e0fabb84bf9de5c9",
           "utility_sdpose_multi_person_video.json": "656e88e60757a2f69f628d67701fb3a1b25c2170654c897bff61ced468e44a7a",
           "utility_sdpose_ood_image_to_pose.json": "a5bd63565b53ae3161789aa022884d786c4e830182661119cef3de7bd430ff0b",
           "utility_sdpose_ood_video_to_pose_map.json": "b6b377278690d71919eb23d67648cc4b48eaffd44ef00e1ade755f4c52d94acb",
-          "utility_seedvr2_3b_int8_upscale_image.json": "7075ec75f71f30eeb381510c2a549e3cf7419b906a48e89bd3570a115a608c8c",
-          "utility_seedvr2_3b_int8_upscale_video.json": "83264e1bce7e3045c6e292055be16d0b3bcabbb3bc28d5ea75aa7fd2979e6d4d",
-          "utility_seedvr2_7b_int8_upscale_image.json": "09d9850e590ffb286373157c558d8202b622fca39f0928d2a514981d58b3b28a",
+          "utility_seedvr2_3b_int8_upscale_image.json": "5a7c710d548ecdaf334bb9824c18ca873fcac3c39c60a0d463357cbdc744d808",
+          "utility_seedvr2_3b_int8_upscale_video.json": "102625e58e6b4d6c045c51fa4b19292e43cba65d0f1cbfe79a046e3589f7a7bd",
+          "utility_seedvr2_7b_int8_upscale_image.json": "2af5def6f3f4a40e6a0a6096108747a7c83c3ce521f4ec479c269c0b12ab3a5e",
           "utility_topaz_illustration_upscale.json": "f4889c8e67bc9078dc01243a5bcd35ec35f71fc557ffc7c7a6cb698cf84dd108",
           "utility_video_frame_interpolation.json": "2aa086872c6651e1c7528af818f1f51cbfa6ebb686b32a885854d91e4993532c",
           "utility_video_segment_sam3.json": "c704260719483939621376971feb9f1f1955cc2b4baef5d30220fd109fda09dd",
@@ -50659,7 +50379,7 @@
           "video_minimax_h3_multiframe_reference.json": "2d32dfb7282aed76375526f3092ca6e2e0961eedc54610e2d65a399caa608891",
           "video_minimax_h3_r2v.json": "e083efe44268699f1b5f014f3efa1398161cd32e80781fc358b256e564a9af26",
           "video_minimax_h3_t2v.json": "5bc82b5d318564ff1d31d330a4fd04dbdee8dc761969857d2fd751b208c44f7f",
-          "video_pika_h3_flex_fl2va.json": "176611cc8de3217ef746d7ac69e56ae184a8ad0e2ea0d589630a6717a40bf733",
+          "video_pika_h3_flex_fl2va.json": "c9b98f2d280bbf5d0619b8fa012ea738041b158f825492065f835954c2cc452e",
           "video_pika_h3_flex_ref2va.json": "99336b4cf427693d60c8aa0dde7e2353d6b7016fe1f372cc76ba96d20ef2e70c",
           "video_pika_h3_flex_t2v.json": "0eac43523ea7ee6e2ae3915d940e10a7470ff6dc0c53dbac370f3e51b1539e07",
           "video_wan2.1_alpha_t2v_14B.json": "8f3df0e27bd4d217a0e0cd2e5911c7bf2b68b4417519ae0b1fea437b5547851f",
@@ -50667,7 +50387,7 @@
           "video_wan2.1_fun_camera_v1.1_14B.json": "b8897832a37e291b3767cb3fe8cf3a0e7ddce6b557fcff13165c8cc989170454",
           "video_wan21_scail2_character_replacement.json": "2048278312063ac83b02e705b22bf52c041f53c0387ac3db47366e1bcf7b3f1d",
           "video_wan21_scail2_character_replacement_int8.json": "9336ce2e9bda240848319e1cdc17fdaeed4e49a3ac07b267259410c339ac502d",
-          "video_wan2_1_infinitetalk.json": "3b7f7029adb969b5e6b3159f2aa65d05daba360911ea08deeedc7b9ccde0eee7",
+          "video_wan2_1_infinitetalk.json": "44b61365527338a658b116310994fd00b6311b2e3103e96e8b282062546964bc",
           "video_wan2_2_14B_flf2v.json": "ff505004c8c5db85c6b0615321fa600dacf4d9e30b5b635cc24547294a00bdc4",
           "video_wan2_2_14B_fun_camera.json": "00306e5faa0ad0d32fbe36f5aa73a6c6f8835a0968f87ef7e9d80dc3cbecd5a9",
           "video_wan2_2_14B_fun_control.json": "8106609bfb0075ef7939331cd7111936a14ef529d376c17afbd1f53fb5b83991",
@@ -50694,13 +50414,13 @@
           "wan2.1_fun_inp.json": "fcaa86b3cd82e7a0bb808949f8a1756fc2d3525a8e71f26f80651c4373c16579"
         },
         "packages": {
-          "comfyui_workflow_templates": "0.11.118",
-          "comfyui_workflow_templates_core": "0.3.408",
-          "comfyui_workflow_templates_json": "0.1.143"
+          "comfyui_workflow_templates": "0.11.123",
+          "comfyui_workflow_templates_core": "0.3.413",
+          "comfyui_workflow_templates_json": "0.1.148"
         },
         "recipe_assets_match_manifest": true
       }
     },
-    "source_manifest_sha256": "d1fceef8ad1ada0b03b02477623e7ac9d689852d30f4c6158f9c1727cb6d3267"
+    "source_manifest_sha256": "4b855f0a67afc34f854c0d8585e7081b25220c84826f1fd3e3bd68434d5c765f"
   }
 }

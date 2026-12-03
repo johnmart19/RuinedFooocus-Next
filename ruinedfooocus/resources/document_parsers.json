@@ -1,15 +1,15 @@
 {
   "pdf": {
     "package": "pypdf",
-    "version": "7.1.1",
+    "version": "7.2.0",
     "requires_python": ">=3.10",
     "license": "BSD-3-Clause",
-    "wheel": "pypdf-7.1.1-py3-none-any.whl",
-    "size": 421026,
-    "sha256": "04c5680d4b4cfa04ab505b09393fc949860c34a4dad6565284d11a2f5c3ce8b1",
-    "url": "https://files.pythonhosted.org/packages/5b/ef/11ed995bd10a1632f7fea3da38ae8d42bc3ccc5b9969fe04d8620c844408/pypdf-7.1.1-py3-none-any.whl",
-    "source": "https://pypi.org/pypi/pypdf/7.1.1/json",
-    "checked": "2026-11-21",
+    "wheel": "pypdf-7.2.0-py3-none-any.whl",
+    "size": 428449,
+    "sha256": "5edb9b033dd55cecead9303370e6854c1a3b979669bde1c46024cde0228405b1",
+    "url": "https://files.pythonhosted.org/packages/9d/b5/36b52010264f40f35fcd469f62586c0d88753c16682f2e156c42347f884b/pypdf-7.2.0-py3-none-any.whl",
+    "source": "https://pypi.org/pypi/pypdf/7.2.0/json",
+    "checked": "2026-12-03",
     "extras": []
   }
 }

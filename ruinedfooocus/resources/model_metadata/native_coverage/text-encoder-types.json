@@ -32,7 +32,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1671"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1671"
     },
     {
       "id": "STABLE_CASCADE",
@@ -52,7 +52,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1672"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1672"
     },
     {
       "id": "SD3",
@@ -72,7 +72,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1673"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1673"
     },
     {
       "id": "HUNYUAN_DIT",
@@ -92,7 +92,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1675"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1675"
     },
     {
       "id": "FLUX",
@@ -112,7 +112,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1676"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1676"
     },
     {
       "id": "PIXART",
@@ -132,7 +132,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1680"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1680"
     },
     {
       "id": "COSMOS",
@@ -152,7 +152,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1681"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1681"
     },
     {
       "id": "LUMINA2",
@@ -172,7 +172,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1682"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1682"
     },
     {
       "id": "HIDREAM",
@@ -192,7 +192,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1684"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1684"
     },
     {
       "id": "CHROMA",
@@ -212,7 +212,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1685"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1685"
     },
     {
       "id": "OMNIGEN2",
@@ -232,7 +232,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1687"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1687"
     },
     {
       "id": "QWEN_IMAGE",
@@ -252,7 +252,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1688"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1688"
     },
     {
       "id": "HUNYUAN_IMAGE",
@@ -272,7 +272,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1689"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1689"
     },
     {
       "id": "KANDINSKY5_IMAGE",
@@ -292,7 +292,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1693"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1693"
     },
     {
       "id": "NEWBIE",
@@ -312,7 +312,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1694"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1694"
     },
     {
       "id": "FLUX2",
@@ -332,7 +332,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1695"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1695"
     },
     {
       "id": "LONGCAT_IMAGE",
@@ -352,7 +352,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1696"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1696"
     },
     {
       "id": "LENS",
@@ -372,7 +372,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1698"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1698"
     },
     {
       "id": "PIXELDIT",
@@ -392,7 +392,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1699"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1699"
     },
     {
       "id": "IDEOGRAM4",
@@ -412,7 +412,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1700"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1700"
     },
     {
       "id": "BOOGU",
@@ -432,7 +432,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1701"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1701"
     },
     {
       "id": "KREA2",
@@ -452,7 +452,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1702"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1702"
     },
     {
       "id": "JOYIMAGE",
@@ -472,7 +472,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1703"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1703"
     },
     {
       "id": "MAGE",
@@ -492,7 +492,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1704"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1704"
     },
     {
       "id": "MINIMAX",
@@ -512,7 +512,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1705"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1705"
     },
     {
       "id": "FLUX3",
@@ -532,7 +532,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1707"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1707"
     },
     {
       "id": "MOSS_IMAGE",
@@ -552,7 +552,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1708"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1708"
     },
     {
       "id": "FIBO2",
@@ -572,7 +572,7 @@
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/cab5f4e13b83c58482cd514afb22ca925e117638/comfy/sd.py#L1709"
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1709"
     }
   ]
 }
