@@ -14,7 +14,12 @@ from unittest.mock import Mock, patch
 import gradio as gr
 from gradio.state_holder import SessionState
 from PIL import Image
-from ruinedfooocus.core.translation_manager import localize, resolve_locale, translate_ui
+from ruinedfooocus.core.translation_manager import (
+    localize,
+    request_locale,
+    resolve_locale,
+    translate_ui,
+)
 
 from ruinedfooocus.features.gallery.actions import (
     resolve_resource,
@@ -596,7 +601,7 @@ class GalleryActionsTests(unittest.TestCase):
         trigger = Mock()
         namespace["lock_selection"](trigger, reset=True)
         script = trigger.call_args.kwargs["js"]
-        gallery_update = json.loads(script[script.index("[") + 1 : script.index(", ...Array")])
+        gallery_update = json.loads(script.split("return [", 1)[1].split(", ...Array", 1)[0])
         self.assertNotIn("value", gallery_update)
         self.assertIsNone(gallery_update["selected_index"])
         self.assertFalse(gallery_update["preview"])
@@ -637,6 +642,9 @@ class GalleryActionsTests(unittest.TestCase):
             gr=SimpleNamespace(
                 update=lambda **values: values, SelectData=object, Request=object, Warning=Mock()
             ),
+            localize=localize,
+            resolve_locale=resolve_locale,
+            request_locale=request_locale,
             select_source=select_source,
             source_path=source_path,
             read_metadata=read_metadata,

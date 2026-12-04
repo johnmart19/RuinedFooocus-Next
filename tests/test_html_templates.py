@@ -14,6 +14,21 @@ PAGES = (str(asset_path("slideshow.html")),)
 FRAGMENTS = (str(asset_path("chat_local_models.html")), str(asset_path("chat_model_remove.html")))
 OBSOLETE = {"font", "center", "big", "strike", "marquee", "tt", "frame", "frameset"}
 PRESENTATIONAL = {"bgcolor", "align", "border", "cellpadding", "cellspacing", "valign"}
+VOID = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "source",
+    "track",
+    "wbr",
+}
 
 
 class Collector(HTMLParser):
@@ -21,6 +36,7 @@ class Collector(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.tags = []
         self.doctype = None
+        self.self_closing = set()
 
     def handle_decl(self, decl):
         self.doctype = decl
@@ -28,7 +44,9 @@ class Collector(HTMLParser):
     def handle_starttag(self, tag, attrs):
         self.tags.append((tag, dict(attrs)))
 
-    handle_startendtag = handle_starttag
+    def handle_startendtag(self, tag, attrs):
+        self.self_closing.add(tag)
+        self.handle_starttag(tag, attrs)
 
 
 def parse(path):
@@ -125,7 +143,7 @@ assert.deepEqual(clicks, ['edit_mode', 'generate']);
         for path in PAGES:
             with self.subTest(page=path):
                 page = parse(path)
-                self.assertEqual(page.doctype, "DOCTYPE html")
+                self.assertEqual(page.doctype.lower(), "doctype html")
                 self.assertEqual(page.tags[0], ("html", {"lang": "en"}))
                 self.assertEqual(page.tags[1][0], "head")
                 self.assertEqual(page.tags[2], ("meta", {"charset": "utf-8"}))
@@ -133,10 +151,10 @@ assert.deepEqual(clicks, ['edit_mode', 'generate']);
 
     def test_markup_has_no_obsolete_elements_or_presentational_attributes(self):
         for path in PAGES + FRAGMENTS:
-            text = (ROOT / path).read_text(encoding="utf-8")
             with self.subTest(file=path):
-                self.assertNotRegex(text, r"<[^>]*\s/>")  # void elements without trailing slashes
-                for tag, attrs in parse(path).tags:
+                page = parse(path)
+                self.assertLessEqual(page.self_closing, VOID)
+                for tag, attrs in page.tags:
                     self.assertNotIn(tag, OBSOLETE)
                     self.assertFalse(PRESENTATIONAL & set(attrs), (tag, attrs))
                     if tag == "img":

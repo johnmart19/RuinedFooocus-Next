@@ -20,6 +20,8 @@ from ruinedfooocus.features.generation import image_preparation as assets
 from ruinedfooocus.features.image_editing import image_workflows as workflows
 import test_model_recommendations as recommendations
 
+from pipeline_fixture import pipeline_update
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -133,8 +135,7 @@ class UtilitySamplingCaptureTests(unittest.TestCase):
             "upscale_pipeline": factory,
             "rembg_pipeline": factory,
         }
-        function("ruinedfooocus/features/generation/pipelines.py", "selected_pipeline", route_scope)
-        update = function("ruinedfooocus/features/generation/pipelines.py", "update", route_scope)
+        update = pipeline_update(route_scope)
         process = function(
             "ruinedfooocus/app/async_worker.py",
             "_process",
@@ -142,6 +143,8 @@ class UtilitySamplingCaptureTests(unittest.TestCase):
                 **self.scope,
                 "check_interrupt": lambda value: None,
                 "process_metadata": lambda value: value,
+                "random": random,
+                "resource_path": resource_path,
                 "pipelines": SimpleNamespace(update=update),
                 "get_checkpoint_hashes": Mock(
                     side_effect=AssertionError("Utility hashed diffusion checkpoint")

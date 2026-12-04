@@ -1,0 +1,34 @@
+{
+  "id": "lazy-router-ui-regressions",
+  "subject": "Keep pipeline and localized UI regression checks on their real callers",
+  "requires": [
+    "cpu-child-environment-windows",
+    "first-model-settings-path",
+    "lazy-pipeline-startup",
+    "sdcpp-caller-host-artifact",
+    "startup-path-checks"
+  ],
+  "tests": [
+    "test_chat_boundaries.py",
+    "test_component_overrides.py",
+    "test_gallery_actions.py",
+    "test_html_templates.py",
+    "test_image_composition_integration.py",
+    "test_image_metadata_boundary.py",
+    "test_image_tool_registry.py",
+    "test_image_workflow_modes.py",
+    "test_library_editing_workflow.py",
+    "test_native_seedvr2.py",
+    "test_native_vision.py",
+    "test_release_model_defaults.py",
+    "test_sdcpp_caller.py",
+    "test_session_content_locations.py",
+    "test_settings_ui.py",
+    "test_utility_sampling_capture.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

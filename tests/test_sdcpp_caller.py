@@ -1,6 +1,5 @@
 """Application caller/receipt checks with tiny files and inert native boundaries."""
 
-import ast
 from contextlib import nullcontext
 from dataclasses import replace
 import hashlib
@@ -17,6 +16,7 @@ from PIL import Image
 from ruinedfooocus.backends.sdcpp import activation, artifacts, contracts, runtime
 from ruinedfooocus.features.generation import sdcpp_pipeline as caller
 from ruinedfooocus.features.models.model_identity import file_signature
+from pipeline_fixture import pipeline_update
 
 
 class SdcppCallerTests(unittest.TestCase):
@@ -517,15 +517,6 @@ class SdcppCallerTests(unittest.TestCase):
             self.capture()
 
     def test_registry_selects_optional_only_on_nonvideo_image_branch(self):
-        source = (
-            Path(__file__).resolve().parents[1] / "ruinedfooocus/features/generation/pipelines.py"
-        )
-        tree = ast.parse(source.read_text(encoding="utf-8"))
-        function = next(
-            node
-            for node in tree.body
-            if isinstance(node, ast.FunctionDef) and node.name == "update"
-        )
         state = {"pipeline": None}
         shared = SimpleNamespace(
             models=self.models, settings=SimpleNamespace(default_settings=self.values)
@@ -547,12 +538,12 @@ class SdcppCallerTests(unittest.TestCase):
             "ltx_video_pipeline": video,
             "video_pipeline": video,
         }
-        exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), "exec"), scope)
+        update = pipeline_update(scope)
         self.accepted()
-        self.assertIn("sdcpp", scope["update"](self.prepare()).pipeline_type)
+        self.assertIn("sdcpp", update(self.prepare()).pipeline_type)
         self.metadata["baseModel"] = "Wan Video"
         with self.assertRaisesRegex(RuntimeError, "supports still images and local Chat"):
-            scope["update"](dict(self.data))
+            update(dict(self.data))
 
 
 if __name__ == "__main__":

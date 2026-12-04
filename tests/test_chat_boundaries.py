@@ -17,6 +17,8 @@ import ruinedfooocus.features.generation as generation_modules
 import ruinedfooocus.app.api_runtime as api_runtime
 
 
+from pipeline_fixture import pipeline_update
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -58,12 +60,7 @@ class PromptBoundaryTests(unittest.TestCase):
             "NoPipeLine": lambda: SimpleNamespace(pipeline_type=[]),
             "controlnet": SimpleNamespace(get_settings=lambda data: {}),
         }
-        isolated_function(
-            "ruinedfooocus/features/generation/pipelines.py", "selected_pipeline", namespace
-        )
-        update = isolated_function(
-            "ruinedfooocus/features/generation/pipelines.py", "update", namespace
-        )
+        update = pipeline_update(namespace)
         return update(dict(base_model_name="synthetic.safetensors", **data)).pipeline_type[0]
 
     def test_tool_and_api_prompts_cannot_select_command_handlers(self):

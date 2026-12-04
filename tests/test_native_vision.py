@@ -50,6 +50,7 @@ HEADERS = {
     "wrong": {"bb.layers.1.blocks.0.attn.relative_position_index": [49, 49]},
 }
 COCO = ["person", "cat"]
+from pipeline_fixture import pipeline_update
 
 
 class NativeVisionTests(unittest.TestCase):
@@ -695,8 +696,7 @@ class NativeVisionTests(unittest.TestCase):
             controlnet=controls,
             native_vision_pipeline=NS(pipeline=lambda: pipe),
         )
-        function("ruinedfooocus/features/generation/pipelines.py", "selected_pipeline", route)
-        update = function("ruinedfooocus/features/generation/pipelines.py", "update", route)
+        update = pipeline_update(route)
         self.assertIs(update(dict(prompt="#!ignored", controlnet={"type": kind})), pipe)
         render = function(
             "ruinedfooocus/app/async_worker.py",

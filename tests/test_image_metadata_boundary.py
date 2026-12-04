@@ -12,6 +12,8 @@ from unittest.mock import Mock, patch
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
+from pipeline_fixture import pipeline_update
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -66,7 +68,7 @@ def route(data):
         NoPipeLine=lambda: SimpleNamespace(pipeline_type=[]),
         **factories,
     )
-    run = function("ruinedfooocus/features/generation/pipelines.py", "update", scope)
+    run = pipeline_update(scope)
     selected = run({"base_model_name": "model.safetensors", **data}).pipeline_type[0]
     return selected, factories
 

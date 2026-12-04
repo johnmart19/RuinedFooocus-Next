@@ -28,6 +28,7 @@ from ruinedfooocus.features.generation.image_preparation import (
     prepared_asset,
 )
 from ruinedfooocus.features.image_processing import native_seedvr2 as native
+from pipeline_fixture import pipeline_update
 from test_image_preparation import Manager
 from test_native_variant_defaults import NATIVE, SHAPES, native_backend, write_header
 from test_utility_sampling_capture import function
@@ -576,8 +577,7 @@ class NativeSeedVR2Tests(unittest.TestCase):
             controlnet=controls,
             native_vision_pipeline=NS(pipeline=lambda: pipe),
         )
-        function("ruinedfooocus/features/generation/pipelines.py", "selected_pipeline", route)
-        update = function("ruinedfooocus/features/generation/pipelines.py", "update", route)
+        update = pipeline_update(route)
         render = function(
             "ruinedfooocus/app/async_worker.py",
             "_process",

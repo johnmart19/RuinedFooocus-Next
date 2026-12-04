@@ -140,16 +140,11 @@ class ReleaseDefaultsTests(unittest.TestCase):
                 settings(dict(custom_steps=25, sdxl_refiner_cfg=value))
 
     def test_refiner_auto_help_is_localized_in_every_shipped_language(self):
-        import json
-        from ruinedfooocus.core.paths import resource_path
+        from ruinedfooocus.core.translation_manager import catalogue
 
-        for path in resource_path("translations").glob("*.json"):
-            if path.stem in ("manifest", "legacy-keys"):
-                continue
-            with self.subTest(locale=path.stem):
-                text = json.loads(path.read_text(encoding="utf-8"))[
-                    "generation.blank_refiner_switch_uses_80_percent"
-                ]
+        for locale, messages in catalogue().translations.items():
+            with self.subTest(locale=locale):
+                text = messages["generation.blank_refiner_switch_uses_80_percent"]
                 self.assertIn("0", text)
                 self.assertTrue(text.strip())
 

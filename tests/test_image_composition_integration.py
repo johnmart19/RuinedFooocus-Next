@@ -24,6 +24,8 @@ from ruinedfooocus.features.generation import image_preparation as assets
 from ruinedfooocus.features.image_processing import image_composition as composition
 import ruinedfooocus.features.image_editing as editing
 
+from pipeline_fixture import pipeline_update
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -228,7 +230,7 @@ print('cold-capture-no-runtime: passed')
             controlnet=controls,
             selected_pipeline=lambda: route_scope["state"]["pipeline"],
         )
-        update = function("ruinedfooocus/features/generation/pipelines.py", "update", route_scope)
+        update = pipeline_update(route_scope)
         process = function(
             "ruinedfooocus/app/async_worker.py",
             "_process",

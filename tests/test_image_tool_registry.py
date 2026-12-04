@@ -14,6 +14,8 @@ from unittest.mock import Mock
 from ruinedfooocus.features.generation.image_preparation import CONTROL_MODELS
 from ruinedfooocus.features.image_processing.still_image_utilities import KINDS as DEPTH_UTILITIES
 
+from pipeline_fixture import pipeline_update
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -52,10 +54,6 @@ def control_scope():
 
 
 def route(scope, data):
-    tree = ast.parse(
-        (ROOT / "ruinedfooocus/features/generation/pipelines.py").read_text(encoding="utf-8")
-    )
-    node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "update")
     state = {"pipeline": None}
     factories = {
         name: SimpleNamespace(pipeline=Mock(return_value=SimpleNamespace(pipeline_type=[kind])))
@@ -83,12 +81,9 @@ def route(scope, data):
         NoPipeLine=lambda: SimpleNamespace(pipeline_type=[]),
         **factories,
     )
-    exec(
-        compile(ast.Module(body=[node], type_ignores=[]), "select_image_pipeline", "exec"),
-        namespace,
-    )
+    update = pipeline_update(namespace)
     return (
-        lambda: namespace["update"](dict(prompt="", base_model_name="model.safetensors", **data)),
+        lambda: update(dict(prompt="", base_model_name="model.safetensors", **data)),
         state,
         factories,
     )

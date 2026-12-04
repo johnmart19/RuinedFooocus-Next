@@ -9,6 +9,8 @@ from unittest.mock import Mock
 
 from test_powerup_family_controls import functions
 
+from pipeline_fixture import pipeline_update
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -160,7 +162,7 @@ class ImageWorkflowModeTests(unittest.TestCase):
             **factories,
         )
         return (
-            function("ruinedfooocus/features/generation/pipelines.py", "update", scope),
+            pipeline_update(scope),
             state,
             factories,
         )

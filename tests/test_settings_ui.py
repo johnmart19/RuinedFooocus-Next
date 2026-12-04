@@ -217,6 +217,7 @@ class SettingsProgressTests(unittest.TestCase):
         )
         scope = dict(
             gr=SimpleNamespace(update=lambda **values: values),
+            t=lambda label: label,
             settings_manager=SimpleNamespace(default_settings={"image_number_max": 50}),
             shared=SimpleNamespace(
                 state={"last_config": "now"}, settings=SimpleNamespace(name="fixture")

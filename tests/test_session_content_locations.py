@@ -65,7 +65,11 @@ class SessionContentLocationTests(unittest.TestCase):
             self.assertLess(bootstrap.index(switch), first_gradio, switch)
 
     def test_the_browser_keeps_only_interface_preferences(self):
-        allowed = {"ruinedfooocus-ui-language", "ruinedfooocus-text-scale"}
+        allowed = {
+            "ruinedfooocus-ui-language",
+            "ruinedfooocus-text-scale",
+            "ruinedfooocus-slideshow-copy",  # Locale and fixed UI strings for the separate window.
+        }
         keys = set()
         for path in sorted((ROOT / "ruinedfooocus").rglob("*")):
             if path.suffix not in (".py", ".js", ".html") or not path.is_file():

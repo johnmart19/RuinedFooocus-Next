@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from ruinedfooocus.core import settings as settings_module
+from ruinedfooocus.core.translation_manager import translate_ui
 from ruinedfooocus.features.models import component_profiles as profiles
 from ruinedfooocus.features.models import ui_model_components
 
@@ -113,7 +114,8 @@ class ComponentOverrideTests(unittest.TestCase):
                         self.assertIn(status, label)
                     else:
                         self.assertEqual(label, "Current: custom.safetensors")
-                    self.assertIn(("Automatic", ""), result["choices"])
+                    automatic = [(str(label), key) for label, key in result["choices"]]
+                    self.assertIn((str(translate_ui("Automatic")), ""), automatic)
                     self.assertEqual(choices, {"clip_l": value})
 
     def test_alternatives_are_scoped_to_native_role_and_effective_companions(self):
