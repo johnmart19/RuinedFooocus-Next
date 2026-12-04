@@ -430,12 +430,12 @@ def finish(decoded, data, frame):
 
     decoded = restore_reference_frame(decoded, frame)
     if captured.inpaint_mode == "outpaint":
-        from ruinedfooocus.features.image_editing.inpaint_utils import blend_outpaint
+        from ruinedfooocus.features.image_editing.inpaint_utils import blend_masked_image
 
         prepared = data.get(SOURCE_KEY)
         if not isinstance(prepared, PreparedControlSource) or frame != prepared.frame:
             raise ValueError("The AliMama decoded frame differs from its captured full canvas.")
-        return blend_outpaint(decoded, prepared.pixels, prepared.mask, frame)
+        return blend_masked_image(decoded, prepared.pixels, prepared.mask, frame)
     return decoded
 
 

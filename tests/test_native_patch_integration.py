@@ -466,7 +466,7 @@ class NativePatchIntegrationTests(unittest.TestCase):
                 gen_data=data,
                 reference_frame=frame,
                 decoded_latent=torch.zeros_like(pixels),
-                outpaint_composite=None,
+                mask_composite=None,
                 restore_reference_frame=generic_restore,
                 guided_edit=False,
             )

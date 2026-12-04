@@ -394,7 +394,8 @@ files, dedicated inputs, source denoise and Library/API behavior.
   **Edit strength** starts at 0.3 and stays independent of ControlNet strength. The selected model determines
   how the change is applied. With ordinary models like Janku and Anima, describe what you want to see.
   The image supplies the starting composition and the current prompt guides the redraw. Mask a small area
-  with **Inpaint selected area** to keep the rest of the image.
+  with **Inpaint selected area** to keep the rest of the image. **Mask expansion** adds room around the
+  selection to blend the edit.
   Latest imports the accepted final generation/edit image with its selected
   batch identity; maps, masks, helpers and previews do not replace that shortcut. Those outputs remain accessible
   in Gallery and their explicit guide actions. Choose from Gallery opens a bounded picker inside Editor, using

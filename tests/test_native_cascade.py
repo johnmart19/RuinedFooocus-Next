@@ -233,7 +233,7 @@ class NativeCascadeTests(unittest.TestCase):
                 seed=123,
                 worker=NS(check_interrupt=Mock()),
                 restore_reference_frame=Mock(wraps=restore_reference_frame),
-                outpaint_composite=None,
+                mask_composite=None,
             )
             decoded = Mock(
                 side_effect=lambda *args, scope=scope, **kwargs: scope["input_image"].clone()

@@ -56,6 +56,20 @@ class InpaintGeometryTests(unittest.TestCase):
         self.code = compile(
             ast.Module(body=[branch], type_ignores=[]), "production_inpaint_route", "exec"
         )
+        finish = next(
+            node
+            for node in process.body
+            if isinstance(node, ast.If)
+            and any(
+                isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Name)
+                and call.func.id == "blend_masked_image"
+                for call in ast.walk(node)
+            )
+        )
+        self.finish = compile(
+            ast.Module(body=[finish], type_ignores=[]), "production_inpaint_finish", "exec"
+        )
         self.vae = SimpleNamespace(
             spacial_compression_encode=lambda: 8,
             encode=Mock(
@@ -89,8 +103,6 @@ class InpaintGeometryTests(unittest.TestCase):
         return scope
 
     def test_canvas_extension_encodes_native_border_mask_and_preserves_unfeathered_source(self):
-        from ruinedfooocus.features.image_editing.inpaint_utils import blend_outpaint
-
         image = np.arange(37 * 51 * 3, dtype=np.uint8).reshape(37, 51, 3)
         request = dict(
             width=256,
@@ -112,8 +124,9 @@ class InpaintGeometryTests(unittest.TestCase):
         noise_mask = restore_reference_frame(result["latent"]["noise_mask"][:, 0, ..., None], plan)
         self.assertTrue(torch.all(noise_mask[0, :7] == 1))
         self.assertTrue(torch.all(noise_mask[0, 11:, 9:52] == 0))
-        decoded = torch.zeros((1, 44, 66, 3))
-        composite = blend_outpaint(decoded, *result["outpaint_composite"], plan)
+        result["decoded_latent"] = torch.zeros((1, 44, 66, 3))
+        exec(self.finish, result)
+        composite = result["decoded_latent"]
         np.testing.assert_array_equal(
             np.clip(composite[0, 11:, 9:52].numpy() * 255, 0, 255).astype(np.uint8),
             image[4:, 4:47],
@@ -171,6 +184,26 @@ class InpaintGeometryTests(unittest.TestCase):
         np.testing.assert_array_equal(
             (restored.numpy()[unmasked] * 255).round().astype(np.uint8), image[unmasked]
         )
+
+    def test_output_copies_original_pixels_outside_the_expanded_sampling_mask(self):
+        source = Image.new("RGB", (117, 101), (24, 90, 200))
+        mask = Image.new("L", source.size)
+        ImageDraw.Draw(mask).rectangle((40, 30, 60, 50), fill=255)
+        result = self.route(
+            source,
+            mask,
+            data=dict(width=117, height=101, inpaint_toggle=True, inpaint_mask_grow=8),
+        )
+        # A VAE can produce differences everywhere even when sampling is masked.
+        result["decoded_latent"] = torch.ones((1, 101, 117, 3))
+        exec(self.finish, result)
+        plan = result["reference_frame"]
+        used_mask = restore_reference_frame(result["latent"]["noise_mask"].movedim(1, -1), plan)
+        pixels = (result["decoded_latent"][0].numpy() * 255).astype(np.uint8)
+        active = used_mask[0, ..., 0].bool().numpy()
+        self.assertTrue(np.any(active & (np.array(mask) == 0)))
+        np.testing.assert_array_equal(pixels[~active], np.array(source)[~active])
+        self.assertTrue(np.all(pixels[active] == 255))
 
     def test_source_and_mask_share_the_preserve_or_crop_transform(self):
         from ruinedfooocus.features.image_editing.inpaint_utils import prepare_inpaint

@@ -1327,7 +1327,7 @@ class pipeline:
             )
             gen_data[SIZE_PLAN_KEY] = size_plan
             gen_data["width"], gen_data["height"] = size_plan.content
-        outpaint_composite = None
+        mask_composite = None
         qwen_references = None
         ordered_references = None
         gen_data.pop("image_geometry", None)
@@ -2074,7 +2074,7 @@ class pipeline:
             )
             if inpaint_mask is None:
                 image, mask, reference_frame = prepare_outpaint(inpaint_source, gen_data)
-                outpaint_composite = image, mask
+                mask_composite = image, mask
             else:
                 image, mask, reference_frame = prepare_inpaint(
                     inpaint_source, inpaint_mask, requested_size, guidance["image_resize_mode"]
@@ -2121,6 +2121,9 @@ class pipeline:
                 latent = VAEEncodeForInpaint().encode(
                     vae=self.xl_base_patched.vae, pixels=image, mask=mask, grow_mask_by=mask_grow
                 )[0]
+            if inpaint_mask is not None:
+                # Sampling masks noise in latent space; decoding otherwise changes the full image.
+                mask_composite = image, latent["noise_mask"].squeeze(1)
 
         gen_data["sampling_denoise"] = denoise if denoise is not None else 1.0
 
@@ -2458,7 +2461,7 @@ class pipeline:
                 and architecture != "StableCascade_C"
                 and not layered_model
                 and not gen_data.get("inpaint_toggle")
-                and outpaint_composite is None
+                and mask_composite is None
                 and not sd4x_model
             ):
                 from ruinedfooocus.features.generation.hires_fix import (
@@ -2587,11 +2590,11 @@ class pipeline:
                 decoded_latent, control_source_alpha, reference_frame
             )
         if reference_frame is not None:
-            if outpaint_composite is not None:
-                from ruinedfooocus.features.image_editing.inpaint_utils import blend_outpaint
+            if mask_composite is not None:
+                from ruinedfooocus.features.image_editing.inpaint_utils import blend_masked_image
 
-                decoded_latent = blend_outpaint(
-                    decoded_latent, *outpaint_composite, reference_frame
+                decoded_latent = blend_masked_image(
+                    decoded_latent, *mask_composite, reference_frame
                 )
             gen_data["width"], gen_data["height"] = (
                 reference_frame["width"],

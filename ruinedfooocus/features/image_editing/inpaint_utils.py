@@ -83,8 +83,8 @@ def prepare_outpaint(source, data):
     )
 
 
-def blend_outpaint(decoded, pixels, mask, plan):
-    """Keep the source pixels outside the native edge blend after VAE decoding."""
+def blend_masked_image(decoded, pixels, mask, plan):
+    """Keep the source pixels outside the edit mask after VAE decoding."""
     from ruinedfooocus.features.image_editing.image_geometry import restore_reference_frame
 
     decoded = decoded.float()

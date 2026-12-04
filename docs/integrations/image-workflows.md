@@ -95,6 +95,8 @@ unchanged. The request and completed history record the working conversion;
 native adjustments and precision exports continue to read original samples.
 Owned selection masks keep their exact source/frame identities and soft coverage;
 proven precision mask results normalize to an L8 selection without a color curve.
+Native masked inpainting composites the decoded edit over the working image with
+the expanded sampling mask. Pixels outside that mask come from the working image.
 An edit size change requires explicit `pad` or `crop`; default preservation
 cannot silently resize, crop or stretch. Composition retains native contain/pad
 geometry and source alpha. [Composition](native-image-composition.md) and
