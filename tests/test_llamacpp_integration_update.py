@@ -219,7 +219,7 @@ class LlamaServerFlagsTests(unittest.TestCase):
             "skip_dependency_install",
             side_effect=FileNotFoundError("missing data dir"),
         ):
-            self.assertIsNone(llama_update.ensure_latest_build("Vulkan"))
+            self.assertIsNone(llama_update.ensure_latest_build("Vulkan", auto_update=True))
 
 
 class SamplingAndReasoningControlsTests(unittest.TestCase):

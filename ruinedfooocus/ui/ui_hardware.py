@@ -613,18 +613,6 @@ def image_status_text(locale=None, choice=None, cpu_forced=False, device_name=""
 def create_llama_update_controls(llama_backend, cpu_everywhere, initial_backend):
     from ruinedfooocus.backends.llama import llama_update
 
-    def _auto_update_default():
-        try:
-            import ruinedfooocus.app.state as shared
-
-            return bool(
-                getattr(getattr(shared, "settings", None), "default_settings", {}).get(
-                    "llama_auto_update", True
-                )
-            )
-        except Exception:
-            return True
-
     def local_status(backend, locale=None):
         tag = llama_update.configured_build(backend)
         if tag is None:
@@ -636,7 +624,7 @@ def create_llama_update_controls(llama_backend, cpu_everywhere, initial_backend)
 
     auto_update_toggle = gr.Checkbox(
         label=t("Auto-update llama.cpp to latest release"),
-        value=_auto_update_default(),
+        value=llama_update.automatic_update_enabled(),
         info=t(
             "Automatically check for and install the latest verified official llama.cpp release when online."
         ),
@@ -653,7 +641,7 @@ def create_llama_update_controls(llama_backend, cpu_everywhere, initial_backend)
             import ruinedfooocus.app.state as shared
 
             if getattr(shared, "settings", None) is not None:
-                shared.settings.default_settings["llama_auto_update"] = bool(enabled)
+                shared.settings.default_settings["llama_auto_update"] = enabled is True
                 if hasattr(shared.settings, "save_settings"):
                     shared.settings.save_settings()
         except Exception as error:
