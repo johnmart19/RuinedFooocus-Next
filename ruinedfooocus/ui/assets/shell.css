@@ -503,6 +503,16 @@ html {
 #editor-source-notice:not(:has(p, li)) {
   display: none !important;
 }
+#editor-result-actions:not(:has(.block:not(.hidden), button:not(.hidden))) {
+  display: none !important;
+}
+#editor-result-actions {
+  flex: 0 0 auto !important;
+  gap: var(--rf-space) !important;
+}
+#editor-result-actions > .block:has(.prose) {
+  min-block-size: 0 !important;
+}
 #image-stage #editor-task-help .prose p {
   margin-block: 0 !important;
 }

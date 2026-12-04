@@ -276,11 +276,12 @@ class SamPromptTests(unittest.TestCase):
     def worker(self):
         """Actual serial PNG writer with a tiny pinned-native SAM model stand-in."""
         from ruinedfooocus.core.paths import resource_path
-        from ruinedfooocus.features.image_processing.native_vision_pipeline import pipeline
+        from ruinedfooocus.features.image_processing import native_vision_pipeline
 
         self.paired_header()
         self.runtime()
-        pipe = pipeline()
+        pipe = native_vision_pipeline.pipeline()
+        self.enterContext(patch.object(native_vision_pipeline, "pipeline", lambda: pipe))
 
         def process(gen_data, callback=None):
             result = vision.process(pipe, gen_data, self.fixture.manager, Mock())
@@ -304,7 +305,6 @@ class SamPromptTests(unittest.TestCase):
             state={"pipeline": None},
             shared=shared,
             controlnet=controls,
-            native_vision_pipeline=NS(pipeline=lambda: pipe),
         )
         function("ruinedfooocus/features/generation/pipelines.py", "selected_pipeline", route)
         update = function("ruinedfooocus/features/generation/pipelines.py", "update", route)

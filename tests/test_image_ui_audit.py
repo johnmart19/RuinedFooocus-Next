@@ -54,12 +54,14 @@ class ImageUIAuditTests(unittest.TestCase):
             if isinstance(node, ast.FunctionDef) and node.name == "inpaint_checked"
         )
         with gradio.Blocks(analytics_enabled=False) as app:
-            toggle, image, editor, model = (
+            toggle, image, editor, model, editor_context = (
                 gradio.Checkbox(),
                 gradio.Image(),
                 gradio.ImageEditor(),
                 gradio.Textbox(),
+                gradio.State(None),
             )
+            paint_source = Mock(return_value=Image.new("RGB", (16, 24)))
             namespace = dict(
                 gr=gradio,
                 inpaint_toggle=toggle,
@@ -68,6 +70,8 @@ class ImageUIAuditTests(unittest.TestCase):
                 base_model=model,
                 editor_payload=editor_payload,
                 checkpoint_features=lambda _: {"qwen_local": False},
+                editor_context=editor_context,
+                editor_workspace=SimpleNamespace(paint_source=paint_source),
             )
             registration = ast.Expression(definition.decorator_list[0])
             event = eval(compile(registration, str(path), "eval"), namespace)
@@ -78,14 +82,22 @@ class ImageUIAuditTests(unittest.TestCase):
         self.assertEqual(config["show_progress_on"], [toggle._id])
         self.assertEqual(config["outputs"], [editor._id, toggle._id])
         with patch.object(gradio, "Warning") as warning:
+            state = SessionState(app)
             for enabled in (False, True):
                 result = asyncio.run(
-                    app.process_api(config["id"], [enabled, None, "model"], state=SessionState(app))
+                    app.process_api(config["id"], [enabled, None, "model", None], state=state)
                 )
                 self.assertTrue(result["data"][0]["interactive"])
                 if enabled:
                     self.assertFalse(result["data"][1]["value"])
             warning.assert_called_once()
+            context = {"session_id": "owned", "source_id": "image", "revision": 1}
+            state[editor_context._id] = context
+            result = asyncio.run(
+                app.process_api(config["id"], [True, None, "model", None], state=state)
+            )
+            self.assertTrue(result["data"][0]["value"]["background"])
+            paint_source.assert_called_once_with(context, request=None)
 
     def test_legacy_preset_does_not_inherit_another_checkpoints_shift(self):
         current = {key: spec["default"] for key, spec in FIELD_SCHEMA.items()}
@@ -134,7 +146,7 @@ class ImageUIAuditTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 source_and_mask(image, editor)
-        gr = SimpleNamespace(update=lambda **values: values, Warning=Mock())
+        gr = SimpleNamespace(update=lambda **values: values, Warning=Mock(), Request=object)
         callback = function_body(
             "ruinedfooocus/features/image_editing/ui.py",
             "inpaint_checked",

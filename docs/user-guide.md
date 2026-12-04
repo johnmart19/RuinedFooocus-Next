@@ -154,8 +154,8 @@ handles the common editing steps; the same source, mask and generation controls 
 Use **Latest generated** to open a completed image, or **Choose from Gallery** and
 select its tile. Before anything is generated in this session, an empty Editor
 opens the newest Gallery image; an image that is already open is never replaced.
-The **Image tools** shortcuts open the face-landmark, pose, **Detect objects**
-and **Segment by points** controls (depth maps are an Image action); object selections become masks for the next edit.
+In **Power-ups → Image tool**, choose **Detect objects** to find objects or
+**Segment by points** to make selection masks for the next edit.
 With automatic size and Preserve framing, prompt edits and inpainting keep the
 source dimensions; an explicit size, Pad or Crop remains your choice.
 
@@ -174,8 +174,8 @@ choose **Compose foreground and background** to put the subject back on it.
 With no image model installed, Create shows **Download default image model** under
 the model selector (disabled, with the reason, in offline mode).
 
-SAM segmentation keeps the photo open. Choose returned instances under **Objects**
-and use **Use result as selection mask** to attach their combined mask for
+SAM segmentation keeps the photo open. Choose returned instances under **Mask selection**
+below the result thumbnails, then use **Use result as selection mask** to attach their combined mask for
 inpainting. Cutouts remain separate results and cannot become selection masks.
 **Restore cropped face** processes an already cropped face; it does not detect
 and replace faces in a full photo.

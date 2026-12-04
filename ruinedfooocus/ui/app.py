@@ -1554,6 +1554,14 @@ with shared.gradio_root as block:
             )
             add_ctrl("_generation_gallery", gallery)
 
+            with gr.Column(
+                elem_id="editor-result-actions", elem_classes=["rf-when-editor"], min_width=0
+            ):
+                editor_workspace.guided_results.status.unrender().render()
+                with gr.Row(elem_classes=["rf-actions", "rf-actions-compact"], equal_height=True):
+                    editor_workspace.guided_results.objects.unrender().render()
+                    editor_workspace.use_selection.unrender().render()
+
             @gallery.select(
                 api_visibility="undocumented",
                 inputs=[gallery, generation_artifacts],
@@ -2755,6 +2763,7 @@ with shared.gradio_root as block:
                     upscale_scale=automatic_upscale,
                     upscale_target=automatic_upscale_target,
                     model_refresh=model_metadata_refresh,
+                    editor_workspace=editor_workspace,
                 )
             hires_panel = getattr(shared, "hires_panel", None)
             if hires_panel is not None:

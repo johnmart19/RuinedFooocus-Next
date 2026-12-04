@@ -472,6 +472,7 @@ def add_controlnet_tab(
     upscale_scale=None,
     upscale_target=None,
     model_refresh=None,
+    editor_workspace=None,
 ):
     initial_features = checkpoint_features(base_model.value)
     with gr.Tab(label=t("Image tools"), id="image-tools"):
@@ -1408,21 +1409,28 @@ def add_controlnet_tab(
             api_visibility="undocumented",
         )
 
+        editor_context = (
+            editor_workspace.context if editor_workspace is not None else gr.State(None)
+        )
+
         @inpaint_toggle.change(
             api_visibility="undocumented",
-            inputs=[inpaint_toggle, main_view, base_model],
+            inputs=[inpaint_toggle, main_view, base_model, editor_context],
             outputs=[inpaint_view, inpaint_toggle],
             show_progress_on=inpaint_toggle,
+            trigger_mode="always_last",
         )
-        def inpaint_checked(r, image, checkpoint=None):
+        def inpaint_checked(r, image, checkpoint=None, context=None, request: gr.Request = None):
             if r:
                 try:
+                    if image is None and context:
+                        image = editor_workspace.paint_source(context, request=request)
                     payload = editor_payload(
                         image,
                         preserve_alpha=checkpoint is not None
                         and checkpoint_features(checkpoint)["qwen_local"],
                     )
-                except ValueError as error:
+                except (OSError, ValueError) as error:
                     gr.Warning(str(error))
                     return {
                         inpaint_view: gr.update(interactive=True),

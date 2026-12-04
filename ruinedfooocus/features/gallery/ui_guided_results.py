@@ -397,6 +397,7 @@ class GuidedResultActions:
                 else:
                     updates = use_selection(context, task_id, version, request)
                 return updates | {
+                    self.button: gr.update(visible=False),
                     self.handoff: None,
                     self.status: gr.update(visible=False),
                     self.denoise: gr.update(visible=False),

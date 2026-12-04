@@ -311,6 +311,19 @@ class EditorWorkspace:
     def selected_store(self):
         return self.store or editor_session.default_store()
 
+    def paint_source(self, context, *, request=None):
+        """Recover the owned working image if the browser preview is being replaced."""
+        from ruinedfooocus.features.gallery.actions import source_record
+
+        source = self.selected_store().artifact(
+            context["session_id"],
+            context["source_id"],
+            revision=context["revision"],
+            owner=ui_request_owner(request),
+        )
+        image, _ = working_source(source_record(source.path))
+        return image
+
     def run_version_js(self, destination_index):
         return (
             """(...values) => {

@@ -13,8 +13,8 @@ run produce the results; generation batch size is not the number of objects.
 
 Editor keeps the source photo current when segmentation finishes, including an
 individual run with no matches. Masks and cutouts remain available in the result
-gallery. For grayscale results, **Mask selection** lists the objects in native
-result order, numbered from one. Select one or more, then **Use result as
+gallery. Below the grayscale results, **Mask selection** lists the objects in
+native result order, numbered from one. Select one or more, then **Use result as
 selection mask** to prepare Inpaint on the same photo. Multiple selections use
 the greatest grayscale value at each pixel, retaining soft coverage; source
 alpha remains separate. A cutout's multiplied alpha is never used as a mask.
