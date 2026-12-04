@@ -44,6 +44,11 @@ Settings → Local Chat → Local chat and prompt runtime → Chat sampling expo
 Automatic projector pairing requires matching published weight and projector content; custom models can use an explicit pair.
 Text-only calls do not load a projector. Image input or enabled persistent vision selects the vision load, and temporary image review restores the prior mode.
 **Chat → Vision image detail** offers an optional 2048-pixel PNG for image references and review; Standard keeps the 1024-pixel transport.
+Chat accepts AVIF, BMP, GIF, JPEG, PNG, TIFF, and WebP references and checks
+upload and clipboard dimensions before decoding the first frame. It uses the
+same 16,777,216-pixel limit as Editor. Admitted images retain their full
+dimensions and alpha for editing. Vision keeps smaller images at their original
+size and shrinks larger images proportionally, with transparency shown on white.
 High detail uses more memory, and the model may resize it further. The image-review API accepts `image_detail: "standard"` or `"high"`.
 Original pixels, framing and metadata are preserved in the source; transport uses a separate oriented RGB copy.
 Saved model choices stay selected. GPT-OSS, Qwen and custom local GGUFs remain available as advanced options.

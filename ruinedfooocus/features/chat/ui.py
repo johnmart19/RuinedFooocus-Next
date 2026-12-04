@@ -320,7 +320,9 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                             "Applies to this message. New image ignores retained sources."
                         ),
                     )
-                    image_reference = gr.Image(
+                    from ruinedfooocus.features.chat.image_reference import ChatReferenceImage
+
+                    image_reference = ChatReferenceImage(
                         label=translate_ui("Chat image reference"),
                         type="pil",
                         image_mode="RGBA",

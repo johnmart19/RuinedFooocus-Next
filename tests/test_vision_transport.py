@@ -2,6 +2,7 @@
 
 import base64
 import copy
+from importlib import import_module
 from io import BytesIO
 import inspect
 from pathlib import Path
@@ -22,6 +23,52 @@ def decoded(content):
 
 
 class VisionTransportTests(unittest.TestCase):
+    def test_upload_and_inline_clipboard_admit_headers_before_normalizing_pixels(self):
+        import gradio as gr
+        from gradio.data_classes import ImageData
+
+        from ruinedfooocus.features.chat.image_reference import ChatReferenceImage
+
+        component = ChatReferenceImage(type="pil", image_mode="RGBA")
+        source = Image.new("RGBA", (43, 29), (0, 120, 45, 127))
+        source.getexif()[274] = 6
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "plain-reference.png"
+            source.save(path, exif=source.getexif())
+            clipboard = "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
+            for payload in (ImageData(path=str(path)), ImageData(url=clipboard)):
+                with self.subTest(clipboard=bool(payload.url)):
+                    with (
+                        patch("ruinedfooocus.features.chat.image_reference.MAX_PIXELS", 1000),
+                        patch(
+                            "PIL.ImageOps.exif_transpose",
+                            side_effect=AssertionError("Must not decode before admission"),
+                        ),
+                        self.assertRaisesRegex(gr.Error, "1,000 pixels"),
+                    ):
+                        component.preprocess(payload)
+                    admitted = component.preprocess(payload)
+                    self.assertEqual(admitted.size, (29, 43))
+                    self.assertEqual(admitted.getpixel((0, 0)), (0, 120, 45, 127))
+                    self.assertNotIn(274, admitted.getexif())
+
+    def test_large_rotated_alpha_reference_is_resized_before_flattening(self):
+        from ruinedfooocus.features.image_processing import transparency
+
+        source = Image.new("RGBA", (2300, 1150), (0, 15, 0, 0))
+        source.paste((255, 0, 0, 255), (0, 0, 1150, 575))
+        source.getexif()[274] = 6
+        expected = (512, 1024)
+        before = source.tobytes()
+        with patch.object(transparency, "flatten", wraps=transparency.flatten) as flatten:
+            _, image = decoded(image_content(source, lossless=True))
+        self.assertEqual(flatten.call_args.args[0].size, expected)
+        self.assertEqual(image.size, expected)
+        self.assertEqual(image.getpixel((0, 0)), (255, 255, 255))
+        self.assertEqual(image.getpixel((511, 0)), (255, 0, 0))
+        self.assertEqual(source.tobytes(), before)
+        self.assertEqual(source.getexif()[274], 6)
+
     def test_standard_and_high_are_bounded_without_stretching_or_cropping(self):
         for size in ((1777, 3333), (3301, 1711), (2300, 2300)):
             source = Image.new("RGB", size, (35, 82, 194))
@@ -78,8 +125,10 @@ class VisionTransportTests(unittest.TestCase):
         self.assertNotEqual(requests[0], requests[1])
 
     def test_api_review_keeps_png_and_accepts_bounded_large_originals(self):
-        from ruinedfooocus.app import api_runtime, state as shared
-        from ruinedfooocus.features.chat import llama_models, model_preparation
+        api_runtime = import_module("ruinedfooocus.app.api_runtime")
+        shared = import_module("ruinedfooocus.app.state")
+        llama_models = import_module("ruinedfooocus.features.chat.llama_models")
+        model_preparation = import_module("ruinedfooocus.features.chat.model_preparation")
 
         original = Image.new("RGB", (4097, 4097), "green")
         buffer = BytesIO()

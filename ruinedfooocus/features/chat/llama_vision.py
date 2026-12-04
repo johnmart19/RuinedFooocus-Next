@@ -82,12 +82,16 @@ def image_reference_source(mode, upload, history):
 
 def selected_image_reference(mode, upload, history):
     source, prompt = image_reference_source(mode, upload, history)
-    if source is None:
-        return None, prompt
     if isinstance(source, Image.Image):
-        return source.copy(), prompt
-    with Image.open(source) as image:
-        return ImageOps.exif_transpose(image).copy(), prompt
+        from ruinedfooocus.features.image_processing.native_image_formats import MAX_PIXELS
+
+        check_image_size(source, MAX_PIXELS)
+    return source, prompt
+
+
+def check_image_size(image, max_pixels):
+    if not 0 < image.width * image.height <= max_pixels:
+        raise ValueError(f"Input image exceeds the limit of {max_pixels:,} pixels.")
 
 
 def attach_image(chat, image, *, detail="standard"):
@@ -177,10 +181,23 @@ def image_content(image_path, *, detail="standard", lossless=False):
     with source_context as source:
         from ruinedfooocus.features.image_processing.transparency import flatten
 
-        # Transparency goes on white: the pixels stored under it are not the picture.
-        image = flatten(ImageOps.exif_transpose(source))
+        # Match the existing API review input budget. The Chat upload and Editor
+        # paths already use the smaller still-image budget before decoding.
+        check_image_size(source, 64 * 1024 * 1024)
         limit = 2048 if detail == "high" else 1024
-        image.thumbnail((limit, limit))
+        longest = max(source.size)
+        if longest > limit:
+            size = tuple(max(1, round(side * limit / longest)) for side in source.size)
+            orientation = source.getexif().get(274, 1)
+            # Preserve color-key transparency during resampling. Palette
+            # images retain their key when Pillow resizes palette indices.
+            if "transparency" in source.info and source.mode != "P":
+                source = source.convert("RGBA")
+            source = source.resize(size, Image.Resampling.BICUBIC)
+            if orientation != 1:
+                source.getexif()[274] = orientation
+        # Work on the transported copy. Alpha is placed on white after resizing.
+        image = flatten(ImageOps.exif_transpose(source))
         buffer = BytesIO()
         png = lossless or detail == "high"
         if png:

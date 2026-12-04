@@ -258,7 +258,7 @@ class ChatToolCallerTests(unittest.TestCase):
                 source, prompt = llama_vision.selected_image_reference(
                     "Previous generated image", None, history
                 )
-                self.assertEqual(source.size, (4, 3))
+                self.assertEqual(source, image.resolve())
                 self.assertEqual(prompt, "Current exact prompt")
                 with self.assertRaisesRegex(ValueError, "No generated image"):
                     llama_vision.selected_image_reference(

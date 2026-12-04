@@ -1,0 +1,21 @@
+{
+  "id": "chat-image-admission",
+  "subject": "Bound Chat image references before decoding pixels",
+  "requires": [
+    "api-chat-corrections",
+    "native-vision-ui",
+    "docs-runtime-troubleshooting",
+    "gitignore-user-data",
+    "lint-pyflakes-bugbear"
+  ],
+  "tests": [
+    "test_vision_transport.py",
+    "test_image_request_isolation.py",
+    "test_chat_image_tool_continuation.py",
+    "test_native_vision_ui.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

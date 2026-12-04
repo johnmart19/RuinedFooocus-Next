@@ -1,5 +1,6 @@
 __pycache__
 /ruinedfooocus/features/generation/dimension_number.pyi
+/ruinedfooocus/features/chat/image_reference.pyi
 # Gradio writes these component stubs when the app starts.
 /ruinedfooocus/features/image_editing/tool_type_dropdown.pyi
 /ruinedfooocus/features/image_editing/ui_reference_adapters.pyi

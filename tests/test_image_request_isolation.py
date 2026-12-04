@@ -125,7 +125,7 @@ class ImageSourceTests(unittest.TestCase):
         self.assertIsNone(image)
         self.assertEqual(prompt, "")
         image, prompt = llama_vision.selected_image_reference("Uploaded image", upload, [])
-        self.assertIsNot(image, upload)
+        self.assertIs(image, upload)
         self.assertEqual(image.tobytes(), upload.tobytes())
         self.assertEqual(image.info, upload.info)
         with self.assertRaises(ValueError):
@@ -147,7 +147,7 @@ class ImageSourceTests(unittest.TestCase):
                 image, prompt = llama_vision.selected_image_reference(
                     "Previous generated image", None, history
                 )
-                self.assertEqual(image.tobytes(), upload.tobytes())
+                self.assertEqual(image, path.resolve())
                 self.assertEqual(prompt, "original visual prompt")
                 self.assertEqual(
                     llama_vision.selected_image_reference("New image", None, history), (None, "")
