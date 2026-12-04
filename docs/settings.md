@@ -64,6 +64,11 @@ an installed provider still needs qualification with the selected model.
 | ONNX Runtime         | CPU, CUDA (NVIDIA), MIGraphX (AMD, native Linux), OpenVINO (Intel) | **Install / verify selected ONNX runtime** |
 | Windows ML (Windows) | AMD GPU/VitisAI/MIGraphX, Intel OpenVINO, NVIDIA RTX, Qualcomm QNN | **Install / verify Windows ML provider**   |
 
+Automatic llama.cpp release checks are off by default. To enable them, switch on
+**Auto-update llama.cpp to latest release** in Hardware & backends. Existing selected
+builds and the repository-pinned build remain available without automatic checks.
+You can still check for and install an update manually.
+
 On WSL the GPUs are read from the Windows host, because WSL itself shows only a
 virtual display adapter.
 

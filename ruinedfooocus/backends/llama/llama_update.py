@@ -1,4 +1,4 @@
-"""Managed and automatic updates for official llama.cpp prebuilt releases."""
+"""Managed and opt-in automatic updates for official llama.cpp prebuilt releases."""
 
 from dataclasses import dataclass
 import hashlib
@@ -28,6 +28,9 @@ _RELEASES = "https://api.github.com/repos/ggml-org/llama.cpp/releases"
 _DOWNLOAD = "https://github.com/ggml-org/llama.cpp/releases/download"
 _ASSET_HOSTS = {"release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 MANAGED_BACKENDS = ("CPU", "Vulkan", "ROCm", "SYCL")
+# GitHub release metadata controls both asset selection and its digest, so
+# automatic native updates require an explicit user opt-in.
+AUTO_UPDATE_DEFAULT = False
 AUTO_UPDATE_CHECK_INTERVAL_SECONDS = 6 * 3600
 # The reviewed Linux CUDA 12.8 cudart companion is 594 MB.
 _MAX_ARCHIVE = 768 * 1024**2
@@ -513,21 +516,32 @@ def use_pinned_build(backend):
     return installer.VERSION
 
 
+def automatic_update_enabled():
+    """Read the explicit profile opt-in; absent or invalid values stay off."""
+    try:
+        import ruinedfooocus.app.state as shared
+
+        values = getattr(getattr(shared, "settings", None), "default_settings", {})
+        return values.get("llama_auto_update", AUTO_UPDATE_DEFAULT) is True
+    except Exception:
+        return AUTO_UPDATE_DEFAULT
+
+
 def ensure_latest_build(
     backend,
     *,
-    auto_update=True,
+    auto_update=AUTO_UPDATE_DEFAULT,
     max_age_seconds=AUTO_UPDATE_CHECK_INTERVAL_SECONDS,
     progress_callback=None,
     check_cancelled=None,
 ):
-    """Automatically check and install the latest official llama.cpp release when online.
+    """Check and install the latest official llama.cpp release when explicitly enabled.
 
     Throttled per backend via a local timestamp so startup/Chat loads never exceed
     GitHub API rate limits. Failures never block Chat startup; callers fall back to
     the existing selected or pinned build.
     """
-    if not auto_update or os.environ.get("LLAMA_SERVER"):
+    if auto_update is not True or os.environ.get("LLAMA_SERVER"):
         return None
     try:
         if skip_dependency_install():

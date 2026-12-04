@@ -1,0 +1,12 @@
+{
+  "id": "llama-update-opt-in",
+  "subject": "Require opt-in for automatic llama.cpp updates",
+  "requires": ["hardware-page", "llama-b12948", "docs-settings-guide"],
+  "tests": [
+    "test_llama_update.py",
+    "test_llamacpp_integration_update.py",
+    "test_hardware_provider_ui.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

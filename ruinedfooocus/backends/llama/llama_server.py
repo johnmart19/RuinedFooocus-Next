@@ -124,19 +124,8 @@ def resolve_runtime(gpu, backend, *, check_cancelled=None, progress_callback=Non
     from ruinedfooocus.backends.llama import llama_update
 
     if preferred in llama_update.MANAGED_BACKENDS and not os.environ.get("LLAMA_SERVER"):
-        auto_update = True
-        try:
-            import ruinedfooocus.app.state as shared
-
-            auto_update = bool(
-                getattr(getattr(shared, "settings", None), "default_settings", {}).get(
-                    "llama_auto_update", True
-                )
-            )
-        except Exception:
-            pass
-        if auto_update:
-            llama_update.ensure_latest_build(preferred, **callbacks)
+        if llama_update.automatic_update_enabled():
+            llama_update.ensure_latest_build(preferred, auto_update=True, **callbacks)
         tag, updated = llama_update.selected_build(preferred, **callbacks)
         if updated is not None:
             try:
