@@ -107,6 +107,25 @@ class PowerupsVisibilityAndOrderingTests(unittest.TestCase):
         self.assertLess(values.index("Detect objects"), values.index("Blur image"))
         self.assertLess(values.index("Blur image"), values.index("Make image grid"))
 
+    def test_builtin_powerup_captions_are_translatable_and_keep_saved_names(self):
+        from ruinedfooocus.core.translation_manager import translate_ui
+
+        scope, _ = powerup_functions()
+        presets = json.loads(POWERUP_DEFAULTS.read_text(encoding="utf-8"))
+        presets["My light adjustment"] = {"type": "adjust-brightness"}
+        scope["controlnet"].cn_options = presets
+        scope["t"] = translate_ui
+        choices = {
+            value: caption
+            for caption, value in scope["powerup_choices"](
+                sdxl=True, native_edit=True, control=True, qwen_union=True
+            )
+        }
+        self.assertEqual(choices.pop("My light adjustment"), "My light adjustment")
+        self.assertEqual(str(choices["RemBG"]), str(translate_ui("Remove background")))
+        self.assertEqual(str(choices["Img2Img"]), str(translate_ui("Image to image")))
+        self.assertTrue(all("__i18n__" in str(caption) for caption in choices.values()))
+
     def test_save_tool_preset_guard_and_blank_name_error(self):
         scope, _ = powerup_functions()
         scope["gr"] = NS(update=lambda **kwargs: kwargs, Error=gr.Error)

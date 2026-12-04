@@ -243,7 +243,7 @@ def input_context(
         "latent-compose",
         *DEPTH_UTILITIES,
     ):
-        label = "Input image"
+        label = "Input Image"
     return [
         gr.update(
             visible=bool(kind)
@@ -271,11 +271,44 @@ def powerup_choices(
     qwen_union=False,
     minimax_image=False,
 ):
-    from ruinedfooocus.features.image_processing.still_image_utilities import (
-        KINDS as DEPTH_UTILITIES,
-    )
-
-    choices = [("None", "None")]
+    # Preset names are stored in profiles and PNG metadata. Translate only
+    # application-provided captions and keep user-created names as entered.
+    captions = {
+        "Native image edit": t("Native image edit"),
+        "Qwen Image 2.1 Union": t("Qwen Image 2.1 Union"),
+        "ControlNet / T2I adapter": t("ControlNet / T2I adapter"),
+        "Canny (low)": t("Canny (low)"),
+        "Canny (high)": t("Canny (high)"),
+        "Depth (low)": t("Depth (low)"),
+        "Depth (high)": t("Depth (high)"),
+        "Recolour": t("Recolour"),
+        "Sketch": t("Sketch"),
+        "Img2Img": t("Image to image"),
+        "Restore cropped face": t("Restore cropped face"),
+        "RemBG": t("Remove background"),
+        "Detect objects": t("Detect objects"),
+        "Segment by points": t("Segment by points"),
+        "Depth map": t("Depth map"),
+        "Lotus depth": t("Lotus depth"),
+        "MoGe depth": t("MoGe depth"),
+        "Face landmarks": t("Face landmarks"),
+        "Whole-body pose": t("Whole-body pose"),
+        "Marigold albedo": t("Marigold albedo"),
+        "Blur image": t("Blur image"),
+        "Sharpen image": t("Sharpen image"),
+        "Adjust brightness": t("Adjust brightness"),
+        "Adjust contrast": t("Adjust contrast"),
+        "RGB curves": t("RGB curves"),
+        "GLSL image effect": t("GLSL image effect"),
+        "WeVisOne detection": t("WeVisOne detection"),
+        "WeVisOne matting": t("WeVisOne matting"),
+        "Restore still image (SeedVR2)": t("Restore still image (SeedVR2)"),
+        "Make image grid": t("Make image grid"),
+        "Compose images": t("Compose images"),
+        "Compose saved latents": t("Compose saved latents"),
+        "Adjust image": t("Adjust image"),
+    }
+    choices = [(t("None"), "None")]
     order = {
         "edit": -1,
         "img2img": 0,
@@ -330,22 +363,16 @@ def powerup_choices(
         if (instruct or sd4x or minimax_image) and options["type"] == "img2img":
             continue
         label = (
-            "Diffusion 4× upscale"
+            t("Diffusion 4× upscale")
             if sd4x and options["type"] == "edit"
-            else "Image to image"
-            if name == "Img2Img"
-            else t("Qwen Image 2.1 Union")
-            if name == "Qwen Image 2.1 Union"
-            else t(name)
-            if options["type"] in DEPTH_UTILITIES or name == "Compose saved latents"
-            else name
+            else captions.get(name, name)
         )
         choices.append((label, name))
         if name == "Img2Img":
             choices.append((t("Image to prompt"), "Image to prompt"))
     if "Image to prompt" not in {value for _, value in choices}:
         choices.insert(1, (t("Image to prompt"), "Image to prompt"))
-    return choices + [(NEWCN, NEWCN)]
+    return choices + [(t("Custom..."), NEWCN)]
 
 
 def preset_for(kind):

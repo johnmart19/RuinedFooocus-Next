@@ -1,0 +1,19 @@
+{
+  "id": "localized-powerup-presets",
+  "subject": "Localize the built-in Editor Power-ups without renaming presets",
+  "requires": ["lazy-router-ui-regressions"],
+  "tests": [
+    "test_powerups_button_guards.py",
+    "test_powerup_family_controls.py",
+    "test_depth_utilities_ui.py",
+    "test_image_workflow_modes.py",
+    "test_sd4x_conditioning.py",
+    "test_localization.py",
+    "test_ui_wiring.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

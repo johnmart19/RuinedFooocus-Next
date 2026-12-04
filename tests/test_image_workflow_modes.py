@@ -35,7 +35,7 @@ class ImageWorkflowModeTests(unittest.TestCase):
             "2× General (RealESRGAN)",
             "Input image only",
         )
-        self.assertEqual(image, {"visible": True, "label": "Input image"})
+        self.assertEqual(image, {"visible": True, "label": "Input Image"})
         self.assertEqual(strength, {"visible": False})
         self.assertEqual(mask, {"visible": False, "value": False})
         self.assertIn(("Depth map", "Depth map"), scope["powerup_choices"](sdxl=False))
