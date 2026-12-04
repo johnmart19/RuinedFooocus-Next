@@ -662,7 +662,7 @@ def create_image_gallery():
                         continue_btn = gr.Button(translate_ui("Continue in Create"), min_width=120)
                 with gr.Group(elem_classes=["rf-section"]):
                     with gr.Row(elem_classes=["rf-actions"]):
-                        open_editor_btn = gr.Button(t("Open in Editor"), interactive=False)
+                        open_editor_btn = gr.Button(t("Open in Editor"))
                         edit_btn = gr.Button(translate_ui("Edit image"), interactive=False)
                         inpaint_btn = gr.Button(translate_ui("Inpaint"), interactive=False)
                         upscale_btn = gr.Button(translate_ui("Upscale"), interactive=False)
@@ -696,7 +696,6 @@ def create_image_gallery():
             grid_btn,
             composite_btn,
             export_btn,
-            open_editor_btn,
         ]
         navigation_controls = [update_btn, ib_page, search_btn, search_input]
         refresh_outputs = list(
@@ -722,21 +721,24 @@ def create_image_gallery():
 
         def lock_selection(trigger, reset=False):
             # Client-only updates block stale actions before a server round trip.
-            gallery_update = {"__type__": "update", "elem_classes": ["rf-library-pending"]}
-            if reset:
-                gallery_update["selected_index"] = None
-                gallery_update["preview"] = False
-            locked_controls = [*action_buttons]
+            gallery_update = {
+                "__type__": "update",
+                "elem_classes": ["rf-library-pending"],
+                "selected_index": None,
+                "preview": False,
+            }
             trigger(
                 fn=None,
-                outputs=[gallery, *locked_controls, metadata_output],
+                outputs=[*([gallery] if reset else []), *action_buttons, metadata_output],
                 js=(
                     "() => { const texts = window.gradio_config?.i18n_translations; "
-                    "const key = 'ruinedfooocus.shell.loading_gallery'; "
+                    + ("window.ruinedFooocusGallerySelection?.clear(); " if reset else "")
+                    + "const key = 'ruinedfooocus.shell.loading_gallery'; "
                     "const value = texts?.[window.__rfLocale]?.[key] ?? texts?.en?.[key] "
                     "?? 'Loading Gallery…'; "
-                    f"return [{json.dumps(gallery_update)}, "
-                    f"...Array.from({{length: {len(locked_controls)}}}, "
+                    "return ["
+                    + (f"{json.dumps(gallery_update)}, " if reset else "")
+                    + f"...Array.from({{length: {len(action_buttons)}}}, "
                     "() => ({__type__: 'update', interactive: false})), "
                     "{__type__: 'update', value}]; }"
                 ),
@@ -745,8 +747,8 @@ def create_image_gallery():
             )
 
         lock_selection(gallery.select)
+        lock_selection(update_btn.click)
         for trigger in (
-            update_btn.click,
             ib_page.input,
             previous_page.click,
             next_page.click,
@@ -775,7 +777,6 @@ def create_image_gallery():
                 image,
                 image,
                 image,
-                image,
             ]
             return {
                 button: gr.update(interactive=active)
@@ -787,7 +788,6 @@ def create_image_gallery():
                 selected: None,
                 metadata_json: {},
                 metadata_output: message,
-                gallery: gr.update(elem_classes=[]),
             }
 
         def render_page(page, term, status=None, request=None, cancelled=None):
@@ -1086,6 +1086,33 @@ def create_image_gallery():
             api_visibility="undocumented",
         )
 
+        def selected_metadata(record):
+            path = source_path(record)
+            data = (
+                get_png_metadata(str(path))
+                if path.suffix.lower() == ".png"
+                else get_media_metadata(path)
+            )
+            if path.suffix.lower() not in (".exr", ".avif"):
+                with Image.open(path) as image:
+                    data.update(width=image.width, height=image.height)
+            data["file_path"] = str(path)
+            metadata = read_metadata(data.get("parameters")) or read_metadata(data) or data
+            return data, metadata
+
+        def resolve_editor_selection(previous, caption, records):
+            from ruinedfooocus.features.gallery.index_store import gallery_record
+
+            visible = next((row for row in records if row.get("caption") == caption), None)
+            if caption and isinstance(previous, dict) and previous.get("caption") == caption:
+                record = previous
+            elif visible is not None:
+                record = visible
+            else:
+                record = gallery_record(browser, caption)
+            _, data = selected_metadata(record)
+            return {key: record[key] for key in ("path", "caption", "signature")}, data
+
         def select(records, evt: gr.SelectData, descriptor=None, request: gr.Request = None):
             ticket = None
             if descriptor:
@@ -1103,21 +1130,10 @@ def create_image_gallery():
                     selected: None,
                     metadata_json: {},
                     metadata_output: "",
-                    gallery: gr.update(elem_classes=[]),
                 }
             try:
                 record = select_source(records, evt.index, evt.value.get("caption"))
-                path = source_path(record)
-                data = (
-                    get_png_metadata(str(path))
-                    if path.suffix.lower() == ".png"
-                    else get_media_metadata(path)
-                )
-                if path.suffix.lower() not in (".exr", ".avif"):
-                    with Image.open(path) as image:
-                        data.update(width=image.width, height=image.height)
-                data["file_path"] = str(path)
-                metadata = read_metadata(data.get("parameters")) or read_metadata(data) or data
+                data, metadata = selected_metadata(record)
             except (ValueError, OSError, AttributeError) as error:
                 gr.Warning(
                     localize(
@@ -1129,13 +1145,11 @@ def create_image_gallery():
                     selected: None,
                     metadata_json: {},
                     metadata_output: str(error),
-                    gallery: gr.update(elem_classes=[]),
                 }
             updates = availability(record, metadata) | {
                 selected: record,
                 metadata_json: metadata,
                 metadata_output: format_metadata_string(data, locale=request_locale()),
-                gallery: gr.update(elem_classes=[]),
             }
             return (
                 latest_ui_requests.publish(ticket, lambda: updates)
@@ -1248,7 +1262,13 @@ def create_image_gallery():
         selection_request.change(
             prepare_selection,
             inputs=[page_records, view_request, selection_request],
-            outputs=refresh_outputs,
+            outputs=[
+                selected,
+                metadata_json,
+                metadata_output,
+                *action_buttons,
+                *navigation_controls,
+            ],
             concurrency_id="library_selection",
             concurrency_limit=2,
             trigger_mode="always_last",
@@ -1340,6 +1360,8 @@ def create_image_gallery():
                 metadata_json,
                 prompt_version,
                 validate_record=validate_view_record,
+                resolve_selection=resolve_editor_selection,
+                visible_records=page_records,
             )
 
         def use_prompt(record, metadata, version, request: gr.Request = None):

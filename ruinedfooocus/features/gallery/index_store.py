@@ -544,6 +544,27 @@ def incremental_scan(
     )
 
 
+def gallery_record(browser, caption):
+    """Resolve a rendered caption against indexed stills, never against a client path directly."""
+    if not isinstance(caption, str) or len(caption) > 65536:
+        raise ValueError("Select an image in Gallery first.")
+    name, separator, path = caption.partition("\n")
+    if not separator or not name or not path:
+        raise ValueError("Select an image in Gallery first.")
+    with index_connection(browser) as connection:
+        row = connection.execute(
+            f"SELECT fullpath,size,mtime_ns,ctime_ns FROM images WHERE fullpath=? AND {IMAGE_ROWS}",
+            (path,),
+        ).fetchone()
+    if row is None or caption != f"{Path(row[0]).name}\n{row[0]}":
+        raise ValueError("The image list changed. Select the image again.")
+    from ruinedfooocus.features.gallery.actions import source_path
+
+    record = dict(path=row[0], caption=caption, signature=list(row))
+    source_path(record)
+    return record
+
+
 def page_snapshot(connection, page, search, per_page):
     """Count and page come from one stable read transaction; no full-index stat pass."""
     connection.execute("BEGIN")

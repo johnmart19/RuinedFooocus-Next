@@ -253,6 +253,8 @@ class EditorGalleryImports(unittest.TestCase):
                 True,
                 None,
                 number,
+                None,
+                [],
                 {},
                 self.session.request,
             )

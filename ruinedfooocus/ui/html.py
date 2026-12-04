@@ -158,6 +158,7 @@ window.rfApplyTheme(null, window.__rfThemed);
 
 scripts += "\n" + asset_path("image_layout.js").read_text(encoding="utf-8")
 scripts += "\n" + asset_path("image_viewer.js").read_text(encoding="utf-8")
+scripts += "\n" + asset_path("gallery_selection.js").read_text(encoding="utf-8")
 scripts += "\n" + asset_path("dimension_inputs.js").read_text(encoding="utf-8")
 scripts += "\n" + asset_path("control_help.js").read_text(encoding="utf-8")
 

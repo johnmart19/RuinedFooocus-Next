@@ -679,7 +679,7 @@ class GalleryActionsTests(unittest.TestCase):
         )
         self.assertIsNone(result["selected"])
         self.assertEqual(result["metadata"], {})
-        self.assertEqual(result["gallery"], {"elem_classes": []})
+        self.assertNotIn("gallery", result)
         self.assertFalse(result["edit_btn"]["interactive"])
         self.assertTrue(result["refresh"]["interactive"])
 

@@ -1945,10 +1945,21 @@ class EditorWorkspace:
             api_visibility="private",
         )
 
-    def bind_library(self, button, selected, metadata, prompt_version, *, validate_record):
+    def bind_library(
+        self,
+        button,
+        selected,
+        metadata,
+        prompt_version,
+        *,
+        validate_record,
+        resolve_selection=None,
+        visible_records=None,
+    ):
         from ruinedfooocus.features.prompting.ui_draft_fence import capture_draft, publish_draft
 
         size_auto = self.controls.get("resolution_auto") or gr.State(True)
+        selection = gr.JSON(None, visible=False)
         inputs = [
             selected,
             metadata,
@@ -1962,13 +1973,16 @@ class EditorWorkspace:
             size_auto,
             self.run_controls["task"],
             self.version,
+            selection,
+            visible_records if visible_records is not None else gr.State([]),
         ]
         result = gr.JSON(None, visible=False)
         guard, capture = capture_draft(self.controls["prompt"], inputs, f"editor-open-{result._id}")
         begin = (
-            "(...values) => { window.__rfEditorRequest=(window.__rfEditorRequest||1)+1; values[values.length-2]=window.__rfEditorRequest; return ("
-            + capture
-            + ")(...values); }"
+            "(...values) => { window.__rfEditorRequest=(window.__rfEditorRequest||1)+1; "
+            f"values[{inputs.index(self.version)}]=window.__rfEditorRequest; "
+            f"values[{inputs.index(selection)}]=window.ruinedFooocusGallerySelection?.read() ?? null; "
+            "return (" + capture + ")(...values); }"
         )
 
         def open_library(
@@ -1984,6 +1998,8 @@ class EditorWorkspace:
             automatic,
             task_id,
             publication_version,
+            clicked_caption,
+            records,
             draft,
             request: gr.Request = None,
         ):
@@ -1996,6 +2012,8 @@ class EditorWorkspace:
             owner = ui_request_owner(request)
             ticket = latest_ui_requests.begin(owner, self.channel, int(publication_version))
             try:
+                if resolve_selection is not None:
+                    record, saved = resolve_selection(record, clicked_caption, records)
                 validate_record(record, request)
                 from ruinedfooocus.features.gallery.image_metadata import read_metadata
 

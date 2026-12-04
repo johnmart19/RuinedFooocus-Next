@@ -161,7 +161,12 @@ def setup_fixture(random_seed=True, *, progress_owner="gallery"):
         binding_options = {}
         scope["progress_status"] = scope["status_output"]
         if progress_owner == "workspace":
-            scope.update(browser=object(), open_editor_btn=gr.Button())
+            scope.update(
+                browser=object(),
+                open_editor_btn=gr.Button(),
+                page_records=gr.State([]),
+                resolve_editor_selection=Mock(),
+            )
             workspace = SimpleNamespace(
                 context=gr.State(None),
                 action=gr.State("generate"),

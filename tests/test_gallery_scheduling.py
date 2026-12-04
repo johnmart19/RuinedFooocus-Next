@@ -5,6 +5,7 @@ import asyncio
 import json
 import hashlib
 from pathlib import Path
+import subprocess
 import tempfile
 import threading
 from types import SimpleNamespace
@@ -534,6 +535,83 @@ class GallerySchedulingTests(unittest.TestCase):
             )
             self.assertEqual(len(function.show_progress_on), 1)
 
+    def test_open_in_editor_resolves_clicked_tile_when_page_and_selection_changed(self):
+        import inspect
+
+        path = self.root / "clicked.png"
+        Image.new("RGB", (13, 17), "blue").save(path)
+        clicked = source_record(path)
+        with (
+            patch("ruinedfooocus.app.preparation_admission.preparation_admission", self.pool),
+            patch("ruinedfooocus.app.resource_lifecycle.latest_ui_requests", self.fence),
+        ):
+            *_, bind_actions = self.scope["create_image_gallery"]()
+        resolve = inspect.getclosurevars(bind_actions).nonlocals["resolve_editor_selection"]
+        self.scope["get_png_metadata"] = lambda source: {
+            "parameters": json.dumps({"prompt": Path(source).stem})
+        }
+        previous = self.record | {"_view_version": 1, "_selection_version": 2}
+
+        record, metadata = resolve(previous, clicked["caption"], [clicked | {"_view_version": 1}])
+        self.assertEqual(record, clicked)
+        self.assertEqual(metadata["prompt"], "clicked")
+
+        # A completed refresh pushed the clicked image off this page. Only the
+        # exact indexed source can be opened, even with stale metadata for A.
+        connection = connect_index(self.root / "open-lookup.db")
+        self.addCleanup(connection.close)
+        self.browser.sql_conn = connection
+        with connection:
+            connection.execute(
+                "INSERT INTO images(fullpath, path, json, size, mtime_ns, ctime_ns) "
+                "VALUES (?, ?, '{}', ?, ?, ?)",
+                (str(path.resolve()), path.name, *clicked["signature"][1:]),
+            )
+        record, metadata = resolve(previous, clicked["caption"], [previous])
+        self.assertEqual(record, clicked)
+        self.assertEqual(metadata["prompt"], "clicked")
+        for caption in (None, self.record["caption"] + "-forged"):
+            with self.subTest(caption=caption), self.assertRaises(ValueError):
+                resolve(previous, caption, [])
+        Image.new("RGB", (7, 7), "green").save(path)
+        with self.assertRaisesRegex(ValueError, "changed or was removed"):
+            resolve(previous, clicked["caption"], [previous])
+
+    def test_browser_captures_latest_tile_before_gradio_changes_the_page(self):
+        script = r"""
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const source = require("node:fs").readFileSync(0, "utf8");
+let click;
+const window = {};
+const document = {addEventListener(name, handler, capture) {
+  assert.equal(name, "click");
+  assert.equal(capture, true);
+  click = handler;
+}};
+vm.runInNewContext(source, {window, document});
+const selection = window.ruinedFooocusGallerySelection;
+const tile = (values) => ({target: {closest: () => ({
+  querySelector: () => ({getAttribute: (attr) => values[attr]})
+})}});
+click(tile({alt: "A.png\nA.png"}));
+click(tile({alt: "", title: "B.png\nB.png"}));
+click({target: {closest: () => null}});
+assert.equal(selection.read(), "B.png\nB.png");
+selection.clear();
+assert.equal(selection.read(), null);
+"""
+        result = subprocess.run(
+            ["node", "-e", script],
+            input=(ROOT / "ruinedfooocus/ui/assets/gallery_selection.js").read_text(
+                encoding="utf-8"
+            ),
+            text=True,
+            capture_output=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_request_fallback_uses_the_same_authenticated_login_prefix_as_middleware(self):
         from starlette.requests import Request
 
@@ -740,7 +818,7 @@ class GallerySchedulingTests(unittest.TestCase):
                 release.set()
             result = await current
             self.assertEqual(result[self.selected]["_selection_version"], 3)
-            self.assertEqual(result[self.gallery]["elem_classes"], [])
+            self.assertNotIn(self.gallery, result)
 
         asyncio.run(race())
 
@@ -796,7 +874,7 @@ class GallerySchedulingTests(unittest.TestCase):
         async def check():
             callback = self.functions["prepare_selection"]
             result = await callback.fn(records, view, selected, self.request)
-            self.assertEqual(result[self.gallery]["elem_classes"], [])
+            self.assertNotIn(self.gallery, callback.outputs)
             self.assertIsNone(result[self.selected])
             self.assertEqual(result[self.metadata_output], "fixture metadata failure")
             actions = [
