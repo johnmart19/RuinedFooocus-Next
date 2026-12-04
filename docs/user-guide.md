@@ -172,6 +172,7 @@ After **Depth map**, **Use map for editing** restores the photo, attaches the ma
 selects an installed reviewed SDXL depth ControlNet for you; write a prompt and run.
 After **Select background** or **Generate background** the Editor shows the next step:
 choose **Compose foreground and background** to put the subject back on it.
+Undo back to the background restores the retained subject for another composition.
 With no image model installed, Create shows **Download default image model** under
 the model selector (disabled, with the reason, in offline mode).
 
@@ -183,6 +184,11 @@ between the brush and the attached selection. Switching to the brush starts a
 fresh painted mask. Editor Undo and Redo change the image, clear the brush and
 restore the latest attached selection only on the image it belongs to. The
 brush has its own Undo and Redo for strokes.
+To extend a canvas with a compatible checkpoint, leave the brush blank and set the
+desired margins under **Power-ups → Inpainting → Extend canvas**. Painted strokes
+and attached selection masks keep their own frame. Selecting a different Power-up
+releases any attached editing guide. Editor tools use the current image even when
+Create is set to upscale an upload.
 **Restore cropped face** processes an already cropped face; it does not detect
 and replace faces in a full photo.
 

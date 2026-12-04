@@ -105,6 +105,21 @@ class GuidedResultActions:
             and all(value == context.get(name) for name, value in handoff.public_context().items())
         )
 
+    def detach(self, workspace, handoff, context, request=None):
+        if handoff is None:
+            return {}
+        updates = {
+            self.handoff: None,
+            self.status: gr.update(visible=False),
+            self.denoise: gr.update(visible=False),
+        }
+        if self._matches(handoff, context):
+            updates[workspace.context] = dict(context, additional_image_ids=[])
+            updates[workspace.controls["input_image"]] = workspace.paint_source(
+                context, request=request
+            )
+        return updates
+
     @staticmethod
     def _control_update(component, value):
         """Set a planned control value; a selector also learns an automatically chosen file."""
@@ -208,7 +223,7 @@ class GuidedResultActions:
                 derived = self._derived(snapshot)
                 attached = self._matches(handoff, context)
                 if attached and action != "generate":
-                    updates = workspace.snapshot_updates(snapshot, request=request)
+                    updates = self.detach(workspace, handoff, context, request)
                     self._current(workspace, context, owner)
                     return publish(updates | hidden)
                 if attached:

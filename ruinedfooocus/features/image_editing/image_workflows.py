@@ -9,6 +9,14 @@ import json
 import math
 from uuid import uuid4
 
+from ruinedfooocus.features.image_editing.inpaint_utils import (
+    OUTPAINT_DEFAULT_FEATHER,
+    OUTPAINT_MARGINS,
+    OUTPAINT_MAX_FEATHER,
+    outpaint_margins,
+    outpaint_size,
+)
+
 from ruinedfooocus.features.image_editing.mask_handoffs import (
     ResultMaskHandoff,
     inpaint_inputs,
@@ -26,6 +34,7 @@ ACTIONS = (
     "upscale",
 )
 SAMPLING = ("generate-background", "prompt-edit", "inpaint")
+CANVAS_EXTENSION_FIELDS = {*OUTPAINT_MARGINS, "outpaint_feather"}
 PRESETS = {
     "background-replacement": dict(
         background_mode="select", composition_mode="SRC_OVER", image_resize_mode="preserve"
@@ -75,7 +84,7 @@ ACTION_FIELDS = {
         "composition_height",
     },
     "prompt-edit": SAMPLING_FIELDS | {"denoise"},
-    "inpaint": SAMPLING_FIELDS | {"inpaint_denoise", "inpaint_mask_grow"},
+    "inpaint": SAMPLING_FIELDS | CANVAS_EXTENSION_FIELDS | {"inpaint_denoise", "inpaint_mask_grow"},
     "upscale": {"upscaler"},
 }
 COMMON_FIELDS = {"target_width", "target_height", "image_resize_mode", "alpha_policy"}
@@ -299,13 +308,28 @@ def capture_step(
                 raise ValueError("The selected background owns its exact image dimensions.")
             values[key] = actual
     if action == "inpaint":
-        if not isinstance(mask, ResultMaskHandoff) or (
+        margins = outpaint_margins(values)
+        if any(margins):
+            if mask is not None or family == "QwenImage21":
+                raise ValueError("Canvas extension needs a compatible model and no selection mask.")
+            values.update(zip(OUTPAINT_MARGINS, margins, strict=True))
+            values["outpaint_feather"] = _integer(
+                values.get("outpaint_feather", OUTPAINT_DEFAULT_FEATHER),
+                "Canvas edge blending",
+                0,
+                OUTPAINT_MAX_FEATHER,
+            )
+            values["target_width"], values["target_height"] = outpaint_size(
+                snapshot.current.frame.size, margins
+            )
+        elif not isinstance(mask, ResultMaskHandoff) or (
             mask.session_id,
             mask.revision,
             mask.source_id,
         ) != (session_id, revision, snapshot.current.artifact_id):
             raise ValueError("Use the selection mask captured for this current image revision.")
-        inpaint_inputs(store, mask, owner=owner)
+        else:
+            inpaint_inputs(store, mask, owner=owner)
     elif mask is not None:
         raise ValueError("A result selection mask belongs only to the inpaint step.")
     metadata = dict(values)
@@ -423,9 +447,14 @@ def worker_request(step, store, *, owner):
             denoise=values["denoise"],
         )
     elif step.action == "inpaint":
-        data.update(inpaint_inputs(store, step.mask, owner=owner))
+        if step.mask is None:
+            data.update(main_view=source, input_image=None, inpaint_toggle=True)
+        else:
+            data.update(inpaint_inputs(store, step.mask, owner=owner))
         if values["alpha_policy"] == "flatten-black":
             data["main_view"] = source
+        data.update({key: values.get(key, 0) for key in OUTPAINT_MARGINS})
+        data["outpaint_feather"] = values.get("outpaint_feather", OUTPAINT_DEFAULT_FEATHER)
         data.update(
             inpaint_denoise=values["inpaint_denoise"],
             inpaint_mask_grow=values["inpaint_mask_grow"],
@@ -521,6 +550,8 @@ def execution_metadata(step, result_size, *, actual=None):
         policy=(
             "select-existing-background"
             if step.action == "select-background"
+            else "outpaint"
+            if step.action == "inpaint" and step.mask is None
             else "exact-native-upscale-uniform-fit-pad"
             if step.action == "upscale"
             else values["image_resize_mode"]

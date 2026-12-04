@@ -541,6 +541,36 @@ class EditorWorkspaceActionTests(unittest.TestCase):
             data["_image_workflow_step"].mask.source_id, self.snapshot.current.artifact_id
         )
 
+    def test_canvas_extension_and_painted_edits_use_separate_inputs(self):
+        values = dict(
+            self.values,
+            _editor_action="inpaint",
+            inpaint_toggle=True,
+            outpaint_left=16,
+            outpaint_right=8,
+            outpaint_top=16,
+            outpaint_feather=12,
+        )
+        with patch(
+            "ruinedfooocus.features.image_editing.ui_guidance.family_for_checkpoint",
+            return_value="SDXL",
+        ):
+            extended = self.workspace.build_request(values, request=self.request)
+        step = extended["_image_workflow_step"]
+        self.assertIsNone(step.ticket.mask_id)
+        self.assertIsNone(extended["inpaint_view"])
+        self.assertEqual((extended["custom_width"], extended["custom_height"]), (97, 137))
+        self.assertEqual((extended["outpaint_left"], extended["outpaint_feather"]), (16, 12))
+        self.store.cancel(step.ticket, owner=self.owner)
+
+        layer = Image.new("RGBA", (73, 121), (255, 255, 255, 200))
+        painted = self.workspace.build_request(
+            values | {"inpaint_view": {"layers": [layer]}}, request=self.request
+        )
+        self.assertEqual((painted["custom_width"], painted["custom_height"]), (73, 121))
+        self.assertEqual(painted["outpaint_left"], 0)
+        self.assertIsNotNone(painted["_image_workflow_step"].ticket.mask_id)
+
     def test_editor_workflows_disable_hires_fix_and_preserve_source_frame_when_auto_off(self):
         with patch(
             "ruinedfooocus.features.image_editing.ui_guidance.family_for_checkpoint",

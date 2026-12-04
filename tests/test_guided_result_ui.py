@@ -268,6 +268,19 @@ class GuidedResultUiTests(unittest.TestCase):
         self.assertEqual(self.original.read_bytes(), self.original_bytes)
         self.case.run_request.assert_not_called()
 
+    def test_picking_another_power_up_releases_the_guide_and_restores_source(self):
+        session = self.case.session("change-power-up")
+        original, _ = self.result(session, "depth")
+        self.case.call(session, self.event)
+        tool = self.controls["cn_selection"]
+        self.case.call(session, self.case.event(tool, "input", "select_tool"), {tool: "None"})
+        self.assertIsNone(self.case.value(session, self.helper.handoff))
+        context = self.case.value(session, self.workspace.context)
+        self.assertEqual(context["source_id"], original.current.artifact_id)
+        self.assertEqual(context["additional_image_ids"], [])
+        with Image.open(self.case.value(session, self.controls["input_image"])["path"]) as image:
+            self.assertEqual(image.convert("RGBA").getpixel((0, 0)), (19, 47, 81, 117))
+
     def test_face_selection_reuses_the_existing_registered_inpaint_handoff(self):
         session = self.case.session("guided-face")
         original, completed = self.result(session, "selection")

@@ -128,10 +128,14 @@ class ImageWorkflowModeTests(unittest.TestCase):
                             self.assertEqual(result[4], {"__type__": "update"})
                             self.assertEqual(
                                 result[5],
-                                {"value": "Generated image"}
+                                {"visible": True, "value": "Generated image"}
                                 if scale == "Off" and target != "Generated image"
-                                else {},
+                                else {"visible": True},
                             )
+        editor = run("2× General (RealESRGAN)", "Input image only", False, True, "editor")
+        self.assertTrue(editor[1]["visible"])
+        self.assertFalse(editor[3]["visible"])
+        self.assertEqual(editor[5], {"visible": False})
 
     def route(self, control, inpaint):
         state = {"pipeline": None}

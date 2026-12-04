@@ -3059,18 +3059,19 @@ with shared.gradio_root as block:
                 show_progress_on=[],
             )
 
-            def switch_upscale_view(scale, target, inpainting, editing):
+            def switch_upscale_view(scale, target, inpainting, editing, destination="create"):
                 enabled = scale != "Off"
-                upload = enabled and target == "Input image only"
+                upload = destination != "editor" and enabled and target == "Input image only"
+                target_update = gr.update(visible=destination != "editor")
+                if not enabled and target != "Generated image" and destination != "editor":
+                    target_update["value"] = "Generated image"
                 return [
                     gr.update(visible=True if enabled else "hidden"),
                     gr.update(visible=editing and not upload and not inpainting),
                     gr.update(visible=True if editing and inpainting and not upload else "hidden"),
                     gr.update(visible=editing and upload),
                     gr.skip(),
-                    gr.update(value="Generated image")
-                    if not enabled and target != "Generated image"
-                    else gr.update(),
+                    target_update,
                 ]
 
             image_view_inputs = [
@@ -3078,6 +3079,7 @@ with shared.gradio_root as block:
                 automatic_upscale_target,
                 inpaint_toggle,
                 edit_mode,
+                editor_workspace.destination,
             ]
             gr.on(
                 triggers=[component.change for component in image_view_inputs],
@@ -3674,6 +3676,7 @@ with shared.gradio_root as block:
                 editor_workspace.source_input,
                 editor_workspace.notice,
                 editor_workspace.mask,
+                editor_workspace.background,
                 editor_workspace.latest_generated,
                 editor_workspace.action,
                 *editor_workspace.reference_outputs_from(shared.get_ctrl),

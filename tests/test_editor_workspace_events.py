@@ -789,6 +789,20 @@ process.stdout.write(JSON.stringify({output,memory}));
             self.request_values(session, "generate"), request=session.request
         )
         self.assertEqual(data["cn_selection"], "Face landmarks")
+        data = self.workspace.build_request(
+            self.request_values(session, "generate")
+            | {
+                "_editor_destination": "editor",
+                "automatic_upscale_target": "Input image only",
+                "automatic_upscale": "2× General (RealESRGAN)",
+                "upscale_upload": "unrelated upload",
+            },
+            request=session.request,
+        )
+        self.assertEqual(data["cn_selection"], "Face landmarks")
+        self.assertEqual(data["automatic_upscale"], "Off")
+        self.assertEqual(data["automatic_upscale_target"], "Generated image")
+        self.assertNotIn("upscale_upload", data)
         # Without a tool the action would ignore the image; a new image belongs to Create.
         with self.assertRaisesRegex(ValueError, "Choose a tool in Power-ups"):
             self.workspace.build_request(
@@ -1725,6 +1739,7 @@ process.stdout.write(JSON.stringify({output,memory}));
             selected = self.value(session, self.workspace.context)
             self.assertEqual(selected["session_id"], original["session_id"])
             self.assertEqual(selected["additional_image_ids"], [original["source_id"]])
+            self.assertIsNone(self.value(session, self.workspace.background))
             function = self.event(self.remote["run"])
             result, _ = await self.api(
                 session,
@@ -1764,12 +1779,27 @@ process.stdout.write(JSON.stringify({output,memory}));
         self.call(session, self.event(self.workspace.undo))
         undone = self.value(session, self.workspace.context)
         self.assertNotEqual(undone["source_id"], context["source_id"])
+        self.assertEqual(undone["additional_image_ids"], [original["source_id"]])
+        self.assertEqual(self.value(session, self.workspace.action), "compose")
         self.call(session, self.event(self.workspace.redo))
         self.assertEqual(
             self.value(session, self.workspace.context)["source_id"], context["source_id"]
         )
+        self.assertEqual(self.value(session, self.workspace.context)["additional_image_ids"], [])
         self.assertEqual(self.value(session, self.controls["prompt"]), "Keep this current draft")
         self.assertEqual(self.legacy.path.read_bytes(), original_bytes)
+
+    def test_opening_another_source_clears_the_background_upload(self):
+        session = self.session("replace-background-source")
+        self.open_library(session)
+        path = self.background()
+        session.values[self.workspace.background._id] = {
+            "path": str(path),
+            "orig_name": path.name,
+            "meta": {"_type": "gradio.FileData"},
+        }
+        self.open_library(session)
+        self.assertIsNone(self.value(session, self.workspace.background))
 
     def test_native_reselect_background_retains_original_foreground(self):
         session = self.session()

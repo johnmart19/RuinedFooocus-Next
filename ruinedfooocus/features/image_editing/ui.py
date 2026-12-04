@@ -1276,12 +1276,24 @@ def add_controlnet_tab(
                         value=OUTPAINT_DEFAULT_FEATHER,
                     ),
                 )
-        context_inputs = [inpaint_toggle, cn_selection, cn_type, base_model, moss_format_control]
+        destination = (
+            editor_workspace.destination if editor_workspace is not None else gr.State("create")
+        )
+        context_inputs = [
+            inpaint_toggle,
+            cn_selection,
+            cn_type,
+            base_model,
+            moss_format_control,
+            destination,
+        ]
         if upscale_scale is not None and upscale_target is not None:
             context_inputs += [upscale_scale, upscale_target]
 
-        def inpaint_context(active, selection, kind, checkpoint, moss_format, *upscale):
+        def inpaint_context(active, selection, kind, checkpoint, moss_format, page, *upscale):
             features = checkpoint_features(checkpoint, moss_format)
+            if page == "editor" and upscale:
+                upscale = (upscale[0], "Generated image")
             updates = input_context(
                 active, selection, kind, checkpoint, moss_format, *upscale, features=features
             )
@@ -1453,11 +1465,13 @@ def add_controlnet_tab(
                 }
 
         generation_groups = [generation_guidance, generation_random]
-        generation_inputs = [cn_selection, cn_type]
+        generation_inputs = [cn_selection, cn_type, destination]
         if upscale_scale is not None and upscale_target is not None:
             generation_inputs += [upscale_scale, upscale_target]
 
-        def generation_context(selection, control_type, scale="Off", target="Generated image"):
+        def generation_context(
+            selection, control_type, page, scale="Off", target="Generated image"
+        ):
             from ruinedfooocus.features.image_processing.image_composition import handles
             from ruinedfooocus.features.image_processing.still_image_utilities import (
                 KINDS as DEPTH_UTILITIES,
@@ -1478,7 +1492,7 @@ def add_controlnet_tab(
                     "image-to-prompt",
                     *DEPTH_UTILITIES,
                 )
-                and not (scale != "Off" and target == "Input image only")
+                and not (page != "editor" and scale != "Off" and target == "Input image only")
             )
             return [gr.update(visible=bool(active)) for _ in generation_groups]
 

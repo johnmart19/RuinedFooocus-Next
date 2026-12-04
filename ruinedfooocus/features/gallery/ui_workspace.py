@@ -407,6 +407,7 @@ class EditorWorkspace:
                     self.notice,
                     self.action,
                     self.mask,
+                    self.background,
                     *self.reference_outputs,
                     *(
                         self.controls[name]
@@ -439,6 +440,7 @@ class EditorWorkspace:
                     self.notice,
                     self.action,
                     self.mask,
+                    self.background,
                     *self.controls.values(),
                     self.mask_choice,
                     self.mask_index,
@@ -459,6 +461,20 @@ class EditorWorkspace:
             source_id=snapshot.current.artifact_id,
             additional_image_ids=list(additional),
         )
+
+    @staticmethod
+    def retained_foreground(snapshot):
+        """Find the subject that belongs to a background restored from history."""
+        steps = {step["result_id"]: step for step in snapshot.steps}
+        step = steps.get(snapshot.current.artifact_id)
+        foreground = None
+        for _ in steps:
+            if step is None or step["operation"] in ("compose", "remove-background"):
+                break
+            if step["operation"] in ("select-background", "generate-background"):
+                foreground = step["source_id"]
+            step = steps.get(step["parent_id"])
+        return foreground
 
     def snapshot_updates(self, snapshot, *, additional=(), navigate=False, request=None):
         record = self.selected_store().artifact(
@@ -502,6 +518,7 @@ class EditorWorkspace:
             self.run_controls["inpaint_toggle"]: False,
             self.run_controls["inpaint"]: gr.update(value=None),
             self.mask: None,
+            self.background: None,
         }
         if details["conversion"] != "none":
             updates[self.notice] += " · " + localize(
@@ -886,7 +903,10 @@ class EditorWorkspace:
                     snapshot = getattr(store, operation)(
                         context["session_id"], context["revision"], owner=owner
                     )
-                updates = self.snapshot_updates(snapshot, request=request)
+                foreground = self.retained_foreground(snapshot)
+                updates = self.snapshot_updates(
+                    snapshot, additional=[foreground] if foreground else [], request=request
+                )
                 updates.update(
                     {
                         self.mask_choice: "union",
@@ -898,6 +918,8 @@ class EditorWorkspace:
                 if snapshot.selection_mask_id:
                     updates[self.context]["mask_id"] = snapshot.selection_mask_id
                     updates[self.action] = "inpaint"
+                elif foreground:
+                    updates[self.action] = "compose"
                 elif action == "inpaint":
                     updates[self.action] = "prompt-edit"
                 return updates
@@ -1039,6 +1061,7 @@ class EditorWorkspace:
                 self.source_input: source,
                 self.preview_signature: None,
                 self.mask: None,
+                self.background: None,
                 run_controls["inpaint"]: gr.update(value=None),
             }
 
@@ -1060,6 +1083,7 @@ class EditorWorkspace:
                         self.source_input,
                         self.preview_signature,
                         self.mask,
+                        self.background,
                         run_controls["inpaint"],
                         *self.reference_outputs,
                     ],
@@ -1311,8 +1335,15 @@ class EditorWorkspace:
         canvas = run_controls["inpaint"]
         toggle = run_controls["inpaint_toggle"]
         tool_selection = controls.get("cn_selection")
-        upscale_target = controls.get("automatic_upscale_target")
         checkpoint_control = guide_checkpoint or controls.get("base_model_name")
+        guide = self.guided_results
+        detach_outputs = [
+            self.context,
+            controls["input_image"],
+            guide.handoff,
+            guide.status,
+            guide.denoise,
+        ]
 
         def brush_updates(image, checkpoint):
             from ruinedfooocus.features.image_editing.inpaint_utils import editor_payload
@@ -1337,7 +1368,7 @@ class EditorWorkspace:
             input_image,
             source_origin,
             checkpoint,
-            target,
+            handoff,
             request: gr.Request = None,
         ):
             action = self.resolve_action(task, step, source)
@@ -1345,8 +1376,10 @@ class EditorWorkspace:
                 self.action: action,
                 toggle: False,
                 canvas: gr.update(visible="hidden"),
-                preview: gr.update(visible=target != "Input image only"),
+                preview: gr.update(visible=True),
             }
+            if action != "generate":
+                updates.update(guide.detach(self, handoff, context, request))
             if action == "generate" and create_tabs is not None:
                 updates[create_tabs] = gr.update(selected="image-tools")
             if action != "inpaint":
@@ -1368,8 +1401,6 @@ class EditorWorkspace:
             updates.update(brush)
             if tool_selection is not None:
                 updates[tool_selection] = "None"
-            if upscale_target is not None and target == "Input image only":
-                updates[upscale_target] = "Generated image"
             return updates
 
         gr.on(
@@ -1388,7 +1419,7 @@ class EditorWorkspace:
                 controls["input_image"],
                 self.source_input,
                 checkpoint_control or gr.State(None),
-                upscale_target or gr.State(None),
+                guide.handoff,
             ],
             outputs=[
                 self.action,
@@ -1396,7 +1427,7 @@ class EditorWorkspace:
                 canvas,
                 preview,
                 *([tool_selection] if tool_selection is not None else []),
-                *([upscale_target] if upscale_target is not None else []),
+                *detach_outputs,
                 *([create_tabs] if create_tabs is not None else []),
             ],
             trigger_mode="always_last",
@@ -1517,10 +1548,18 @@ class EditorWorkspace:
                 "Depth map": "depth-map",
                 "Restore still image (SeedVR2)": "restore-seedvr2",
             }
+
+            def select_tool(choice, handoff, context, request: gr.Request = None):
+                return {
+                    self.action: _tool_actions.get(choice, "generate"),
+                    toggle: False,
+                    **guide.detach(self, handoff, context, request),
+                }
+
             legacy_tool.input(
-                lambda choice: (_tool_actions.get(choice, "generate"), False),
-                inputs=legacy_tool,
-                outputs=[self.action, run_controls["inpaint_toggle"]],
+                select_tool,
+                inputs=[legacy_tool, guide.handoff, self.context],
+                outputs=[self.action, toggle, *detach_outputs],
                 queue=False,
                 show_progress="hidden",
                 api_visibility="private",
@@ -2131,6 +2170,7 @@ class EditorWorkspace:
                         # captured request. Source admission must not reset them.
                         for control in (
                             self.mask,
+                            self.background,
                             self.run_controls["inpaint"],
                             self.run_controls["inpaint_toggle"],
                         ):
@@ -2217,8 +2257,8 @@ class EditorWorkspace:
                             context = data.get("_editor_context") or {}
                             additional = context.get("additional_image_ids", ())
                             if data.get("_editor_action") == "generate-background":
-                                additional = [context["source_id"]]
-                            elif data.get("_editor_action") == "compose":
+                                additional = additional or [context["source_id"]]
+                            elif data.get("_editor_action") in ("compose", "remove-background"):
                                 additional = []
                             result = dict(updates) | self.snapshot_updates(
                                 snapshot, additional=additional
@@ -2384,6 +2424,14 @@ class EditorWorkspace:
             result = dict(values)
             if (
                 values.get("_editor_destination") == "editor"
+                and values.get("automatic_upscale_target") == "Input image only"
+            ):
+                # An explicit Editor tool owns the current source; the upload-only
+                # route belongs to the Create viewer.
+                result.update(automatic_upscale_target="Generated image", automatic_upscale="Off")
+                result.pop("upscale_upload", None)
+            if (
+                values.get("_editor_destination") == "editor"
                 and values.get("cn_selection") in (None, "", "None")
                 and not values.get("inpaint_toggle")
                 and values.get("_editor_guide_handoff") is None
@@ -2457,7 +2505,9 @@ class EditorWorkspace:
         parameters = {
             key: values[key]
             for key in workflows.ACTION_FIELDS[action]
-            if key in values and values[key] is not None
+            if key in values
+            and values[key] is not None
+            and key not in workflows.CANVAS_EXTENSION_FIELDS
         }
         parameters.update(
             image_resize_mode=values.get("_editor_framing", "preserve"), alpha_policy="preserve"
@@ -2541,6 +2591,7 @@ class EditorWorkspace:
             parameters.setdefault("composition_mode", "SRC_OVER")
         mask = None
         if action == "inpaint":
+            extending = False
             mask_id = context.get("mask_id")
             uploaded = values.get("_editor_mask")
             canvas = values.get("inpaint_view")
@@ -2548,37 +2599,60 @@ class EditorWorkspace:
                 "inpaint_toggle", not mask_id and not uploaded and canvas is not None
             )
             if painting:
-                from ruinedfooocus.features.image_editing.inpaint_utils import source_and_mask
+                from ruinedfooocus.features.image_editing.inpaint_utils import (
+                    outpaint_margins,
+                    source_and_mask,
+                )
 
-                _, selection = source_and_mask(source.path, canvas, preserve_alpha=True)
-                with self._staged_input(selection) as path:
-                    mask_id = store.bind_mask(
-                        context["session_id"], path, context["source_id"], owner=owner
-                    ).artifact_id
+                _, selection = source_and_mask(
+                    source.path,
+                    canvas,
+                    preserve_alpha=True,
+                    allow_empty=any(outpaint_margins(values)),
+                )
+                if selection is None:
+                    from ruinedfooocus.features.image_editing.ui_guidance import (
+                        family_for_checkpoint,
+                    )
+
+                    family = family_for_checkpoint(values.get("base_model_name"))
+                    extending = True
+                    parameters.update(
+                        (key, values[key])
+                        for key in workflows.CANVAS_EXTENSION_FIELDS
+                        if key in values
+                    )
+                    mask_id = None
+                else:
+                    with self._staged_input(selection) as path:
+                        mask_id = store.bind_mask(
+                            context["session_id"], path, context["source_id"], owner=owner
+                        ).artifact_id
             elif not mask_id and uploaded:
                 with self._staged_input(values["_editor_mask"]) as path:
                     mask_id = store.bind_mask(
                         context["session_id"], path, context["source_id"], owner=owner
                     ).artifact_id
-            if not mask_id:
+            if not mask_id and not extending:
                 raise ValueError(
                     "Choose an exact-frame grayscale selection mask before inpainting."
                 )
             choice = "union" if painting else values.get("_editor_mask_choice", "union")
-            mask = capture_mask_handoff(
-                store,
-                context["session_id"],
-                context["revision"],
-                context["source_id"],
-                mask_id,
-                owner=owner,
-                choice=choice,
-                instance_count=1 if painting else int(values.get("_editor_mask_count", 1)),
-                instance_index=int(values.get("_editor_mask_index", 0))
-                if choice == "instance"
-                else None,
-                invert=values.get("_editor_mask_invert", False),
-            )
+            if mask_id:
+                mask = capture_mask_handoff(
+                    store,
+                    context["session_id"],
+                    context["revision"],
+                    context["source_id"],
+                    mask_id,
+                    owner=owner,
+                    choice=choice,
+                    instance_count=1 if painting else int(values.get("_editor_mask_count", 1)),
+                    instance_index=int(values.get("_editor_mask_index", 0))
+                    if choice == "instance"
+                    else None,
+                    invert=values.get("_editor_mask_invert", False),
+                )
         step = workflows.capture_step(
             store,
             context["session_id"],
