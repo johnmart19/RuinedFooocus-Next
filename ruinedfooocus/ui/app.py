@@ -1478,28 +1478,6 @@ with shared.gradio_root as block:
             add_ctrl("inpaint_view", inpaint_view)
             edit_mode = gr.State(True)
 
-            progress_html = gr.HTML(
-                value=html.make_progress_html(32, "Progress 32%"),
-                visible="hidden",
-                padding=False,
-                elem_id="progress-bar",
-                elem_classes="progress-bar",
-            )
-
-            gallery = gr.Gallery(
-                label=None,
-                show_label=False,
-                object_fit="scale-down",
-                height=60,
-                allow_preview=False,
-                preview=False,
-                interactive=False,
-                visible="hidden",
-                buttons=["download", "fullscreen"],
-                value=[str(asset_path("init_image.png"))],
-            )
-            add_ctrl("_generation_gallery", gallery)
-
             add_ctrl("_editor_destination", editor_workspace.destination)
             add_ctrl("_editor_context", editor_workspace.context)
             add_ctrl("_editor_source_input", editor_workspace.source_input)
@@ -1554,6 +1532,27 @@ with shared.gradio_root as block:
                         value=None,
                         scale=1,
                     )
+
+            progress_html = gr.HTML(
+                value=html.make_progress_html(32, "Progress 32%"),
+                visible="hidden",
+                padding=False,
+                elem_id="progress-bar",
+                elem_classes="progress-bar",
+            )
+            gallery = gr.Gallery(
+                label=None,
+                show_label=False,
+                object_fit="scale-down",
+                height=60,
+                allow_preview=False,
+                preview=False,
+                interactive=False,
+                visible="hidden",
+                buttons=["download", "fullscreen"],
+                value=[str(asset_path("init_image.png"))],
+            )
+            add_ctrl("_generation_gallery", gallery)
 
             @gallery.select(
                 api_visibility="undocumented",

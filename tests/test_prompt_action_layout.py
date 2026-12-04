@@ -68,6 +68,19 @@ class PromptActionLayoutTests(unittest.TestCase):
             )
         )
         label = "Згенерувати зображення з докладним описом"
+        workspace = next(
+            node for node in ast.walk(tree) if isinstance(node, ast.With) and row in node.body
+        )
+        for section in ("progress_html", "gallery"):
+            assignment = next(
+                node
+                for node in workspace.body
+                if isinstance(node, ast.Assign)
+                and any(
+                    isinstance(target, ast.Name) and target.id == section for target in node.targets
+                )
+            )
+            self.assertLess(workspace.body.index(row), workspace.body.index(assignment))
         scope = dict(
             gr=gr,
             t=lambda value: label if value == "Generate" else value,
