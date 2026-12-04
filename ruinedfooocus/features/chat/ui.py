@@ -935,14 +935,10 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                       button[data-action="delete"] { background: #b91c1c; color: white; }
                     """,
                 )
-                llama_system = gr.Textbox(
-                    visible=False,
-                    value=assistant_info(default_bot)["system"],
-                )
-                llama_embed = gr.Textbox(
-                    visible=False,
-                    value=assistant_info(default_bot)["embed"],
-                )
+                # Keep the selected catalogue context in server-side session state.
+                default_assistant = assistant_info(default_bot)
+                llama_system = gr.State(default_assistant["system"])
+                llama_embed = gr.State(default_assistant["embed"])
 
         def llama_get_text(message, force, active_model, selected_model):
             return validate_message(message, active_model), bool(force)

@@ -45,6 +45,47 @@ class SavedAssistantTests(unittest.TestCase):
         roots.start()
         self.addCleanup(roots.stop)
 
+    def test_chat_context_is_session_state_and_keeps_selected_snapshot(self):
+        from gradio.state_holder import SessionState
+
+        tree = ast.parse((ROOT / "ruinedfooocus/features/chat/ui.py").read_text(encoding="utf-8"))
+        fields = {"llama_system", "llama_embed"}
+        definitions = {
+            target.id: node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Assign)
+            for target in node.targets
+            if isinstance(target, ast.Name) and target.id in fields
+        }
+        self.assertEqual(set(definitions), fields)
+        for node in definitions.values():
+            self.assertIsInstance(node, ast.Call)
+            self.assertEqual(ast.unparse(node.func), "gr.State")
+        with gr.Blocks() as demo:
+            system = gr.State("")
+            context = gr.State([])
+            select = gr.Button()
+            selection = select.click(
+                lambda: (
+                    gr.update(value="Research assistant"),
+                    gr.update(value=[["text", "Notes"]]),
+                ),
+                outputs=[system, context],
+            )
+            rendered = gr.Textbox()
+            submit = gr.Button()
+            turn = submit.click(lambda sys, ctx: f"{sys}:{len(ctx)}", [system, context], rendered)
+
+        async def check():
+            first, second = SessionState(demo), SessionState(demo)
+            await demo.process_api(selection["id"], [], state=first)
+            chosen = await demo.process_api(turn["id"], [None, None], state=first)
+            default = await demo.process_api(turn["id"], [None, None], state=second)
+            self.assertEqual(chosen["data"], ["Research assistant:1"])
+            self.assertEqual(default["data"], [":0"])
+
+        asyncio.run(check())
+
     def test_unicode_name_rename_and_restart_keep_identity_without_optional_fields(self):
         identity, revision = self.assistants.save_assistant("Кіт 猫", "Be a cat.")
         path = self.assistants.user_assistant_path(identity)

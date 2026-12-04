@@ -34,6 +34,7 @@ chat name. Names you save remain literal text, including when the language chang
 Refreshing repairs a removed selection and its portrait/instructions to General
 without clearing messages or the draft. For an available selection, it refreshes
 the name/image while keeping that conversation's instructions until explicit selection.
+Chat stores the selected instructions and context in server-side session state.
 
 Saved assistants use stable IDs independent of names, under
 `assistants/<stable_id>/info.json` in the writable data folder. Legacy absolute

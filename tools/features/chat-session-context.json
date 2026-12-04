@@ -1,0 +1,8 @@
+{
+  "id": "chat-session-context",
+  "subject": "Keep selected Chat assistant context in session state",
+  "requires": ["chat-ui", "lint-pyflakes-bugbear"],
+  "tests": ["test_chatbots.py", "test_chat_preparation.py", "test_chat_ui_acceptance.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}
