@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Make image grid",
   "image_editing.compose_saved_latents": "Compose saved latents",
   "image_editing.diffusion_4_upscale": "Diffusion 4× upscale",
-  "image_editing.custom": "Custom..."
+  "image_editing.custom": "Custom...",
+  "image_editing.control_guide": "Control guide",
+  "image_editing.image_edit_reference": "Image edit reference",
+  "image_editing.image_to_upscale_4x": "Image to upscale (4×)"
 }

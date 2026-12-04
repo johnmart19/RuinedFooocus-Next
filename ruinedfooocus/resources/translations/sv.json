@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Skapa bildrutnät",
   "image_editing.compose_saved_latents": "Sammanfoga sparade latenta representationer",
   "image_editing.diffusion_4_upscale": "Skala upp 4× med diffusion",
-  "image_editing.custom": "Anpassat…"
+  "image_editing.custom": "Anpassat…",
+  "image_editing.control_guide": "Styrbild",
+  "image_editing.image_edit_reference": "Referensbild för redigering",
+  "image_editing.image_to_upscale_4x": "Bild att förstora (4×)"
 }

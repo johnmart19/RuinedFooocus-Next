@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Afbeeldingsraster maken",
   "image_editing.compose_saved_latents": "Opgeslagen latente representaties samenvoegen",
   "image_editing.diffusion_4_upscale": "4× vergroten met diffusie",
-  "image_editing.custom": "Aangepast…"
+  "image_editing.custom": "Aangepast…",
+  "image_editing.control_guide": "Sturingsafbeelding",
+  "image_editing.image_edit_reference": "Referentiebeeld voor bewerking",
+  "image_editing.image_to_upscale_4x": "Afbeelding om 4× te vergroten"
 }

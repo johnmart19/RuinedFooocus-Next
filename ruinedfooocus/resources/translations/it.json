@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Crea griglia di immagini",
   "image_editing.compose_saved_latents": "Componi latenti salvati",
   "image_editing.diffusion_4_upscale": "Ingrandimento 4× per diffusione",
-  "image_editing.custom": "Personalizzato…"
+  "image_editing.custom": "Personalizzato…",
+  "image_editing.control_guide": "Guida di controllo",
+  "image_editing.image_edit_reference": "Immagine di riferimento per la modifica",
+  "image_editing.image_to_upscale_4x": "Immagine da ingrandire (4×)"
 }

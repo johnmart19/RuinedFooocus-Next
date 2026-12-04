@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Crear cuadrícula de imágenes",
   "image_editing.compose_saved_latents": "Componer latentes guardados",
   "image_editing.diffusion_4_upscale": "Ampliar 4× por difusión",
-  "image_editing.custom": "Personalizado…"
+  "image_editing.custom": "Personalizado…",
+  "image_editing.control_guide": "Guía de control",
+  "image_editing.image_edit_reference": "Referencia para editar la imagen",
+  "image_editing.image_to_upscale_4x": "Imagen para ampliar (4×)"
 }

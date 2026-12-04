@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Criar grade de imagens",
   "image_editing.compose_saved_latents": "Compor latentes salvos",
   "image_editing.diffusion_4_upscale": "Ampliar 4× por difusão",
-  "image_editing.custom": "Personalizado…"
+  "image_editing.custom": "Personalizado…",
+  "image_editing.control_guide": "Guia de controle",
+  "image_editing.image_edit_reference": "Imagem de referência para edição",
+  "image_editing.image_to_upscale_4x": "Imagem para ampliar (4×)"
 }

@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "画像グリッドを作成",
   "image_editing.compose_saved_latents": "保存済み潜在表現を合成",
   "image_editing.diffusion_4_upscale": "拡散モデルで 4 倍に拡大",
-  "image_editing.custom": "カスタム…"
+  "image_editing.custom": "カスタム…",
+  "image_editing.control_guide": "制御ガイド",
+  "image_editing.image_edit_reference": "編集用の参照画像",
+  "image_editing.image_to_upscale_4x": "4 倍に拡大する画像"
 }

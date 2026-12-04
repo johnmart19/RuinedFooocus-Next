@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "이미지 격자 만들기",
   "image_editing.compose_saved_latents": "저장된 잠재 표현 합성",
   "image_editing.diffusion_4_upscale": "확산 모델로 4배 확대",
-  "image_editing.custom": "사용자 지정…"
+  "image_editing.custom": "사용자 지정…",
+  "image_editing.control_guide": "제어 가이드",
+  "image_editing.image_edit_reference": "편집용 참조 이미지",
+  "image_editing.image_to_upscale_4x": "4배로 확대할 이미지"
 }

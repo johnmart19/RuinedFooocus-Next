@@ -45,6 +45,17 @@ class LocalizationTests(unittest.TestCase):
                 breadcrumb = " → ".join(messages[manager.aliases[label]] for label in settings)
                 self.assertIn(f"**{breadcrumb}**", messages[key])
 
+    def test_editor_source_labels_have_translations_for_every_shipped_locale(self):
+        manager = TranslationManager(legacy_root=Path("no-custom-test-catalogues"))
+        for label in ("Control guide", "Image edit reference", "Image to upscale (4×)"):
+            key = manager.aliases[label]
+            self.assertNotEqual(translate_ui(label), label)
+            for locale, messages in manager.translations.items():
+                with self.subTest(label=label, locale=locale):
+                    self.assertTrue(messages[key].strip())
+                    if locale != "en":
+                        self.assertNotEqual(messages[key], label)
+
     def test_custom_html_and_native_widget_captions_have_catalogue_entries(self):
         ids = set()
         for name in ("assistant_remove.html", "chat_local_models.html", "chat_model_remove.html"):

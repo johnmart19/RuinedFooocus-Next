@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Görüntü ızgarası oluştur",
   "image_editing.compose_saved_latents": "Kaydedilmiş gizil temsilleri birleştir",
   "image_editing.diffusion_4_upscale": "Difüzyonla 4× büyüt",
-  "image_editing.custom": "Özel…"
+  "image_editing.custom": "Özel…",
+  "image_editing.control_guide": "Kontrol kılavuzu",
+  "image_editing.image_edit_reference": "Düzenleme için referans görsel",
+  "image_editing.image_to_upscale_4x": "Büyütülecek görüntü (4×)"
 }

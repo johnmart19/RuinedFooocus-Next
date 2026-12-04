@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Создать сетку изображений",
   "image_editing.compose_saved_latents": "Скомпоновать сохранённые латенты",
   "image_editing.diffusion_4_upscale": "Увеличить в 4 раза диффузионной моделью",
-  "image_editing.custom": "Пользовательский…"
+  "image_editing.custom": "Пользовательский…",
+  "image_editing.control_guide": "Управляющее изображение",
+  "image_editing.image_edit_reference": "Референс для редактирования",
+  "image_editing.image_to_upscale_4x": "Изображение для увеличения (4×)"
 }

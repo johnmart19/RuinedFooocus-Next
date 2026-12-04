@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Bildraster erstellen",
   "image_editing.compose_saved_latents": "Gespeicherte Latents zusammensetzen",
   "image_editing.diffusion_4_upscale": "4×-Diffusionsskalierung",
-  "image_editing.custom": "Benutzerdefiniert …"
+  "image_editing.custom": "Benutzerdefiniert …",
+  "image_editing.control_guide": "Steuervorlage",
+  "image_editing.image_edit_reference": "Referenzbild für die Bearbeitung",
+  "image_editing.image_to_upscale_4x": "Bild für die 4×-Vergrößerung"
 }

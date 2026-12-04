@@ -2314,5 +2314,8 @@
   "image_editing.make_image_grid": "Utwórz siatkę obrazów",
   "image_editing.compose_saved_latents": "Połącz zapisane reprezentacje latentne",
   "image_editing.diffusion_4_upscale": "Powiększenie 4× przez dyfuzję",
-  "image_editing.custom": "Własne…"
+  "image_editing.custom": "Własne…",
+  "image_editing.control_guide": "Obraz sterujący",
+  "image_editing.image_edit_reference": "Obraz referencyjny do edycji",
+  "image_editing.image_to_upscale_4x": "Obraz do powiększenia (4×)"
 }
