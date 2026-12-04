@@ -157,16 +157,26 @@ class TranslationManager:
         import gradio as gr
 
         english = self.translations["en"]
+        native_ids = gradio_message_ids()
         return gr.I18n(
             **{
                 locale: {
-                    # Gradio 6.31's status live region requests this absent native key.
-                    "common.complete": values.get("shell.completed", "Complete"),
+                    **{
+                        key: values[message]
+                        for key, message in native_ids.items()
+                        if message in values
+                    },
                     **{native_key(key): text for key, text in (english | values).items()},
                 }
                 for locale, values in self.translations.items()
             }
         )
+
+
+@lru_cache(maxsize=1)
+def gradio_message_ids():
+    """Associate Gradio widget messages with the app's catalogue IDs."""
+    return read_json(resource_path("translations", "gradio-messages.json"))
 
 
 @lru_cache(maxsize=1)

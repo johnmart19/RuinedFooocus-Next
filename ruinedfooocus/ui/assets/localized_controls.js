@@ -12,9 +12,11 @@
     "Reset to default value": "shell.reset_default_value",
     "Empty value": "shell.empty_value",
     "chatbot conversation": "chat.conversation",
+    Close: "image_processing.close",
+    "Click to upload or drop files": "shell.click_to_upload_or_drop_files",
   };
   const selector =
-    '[data-rf-i18n], [data-rf-i18n-aria], [data-rf-native], button[aria-label], button[title], [role="log"], [aria-label="Empty value"]';
+    '[data-rf-i18n], [data-rf-i18n-aria], [data-rf-native], button[aria-label], button[title], [role="log"], [aria-label="Empty value"], [aria-label="Click to upload or drop files"]';
   const nativeLabels = new WeakMap();
   let locale = "en";
   let observer;
@@ -26,7 +28,7 @@
   }
 
   function relabel(control) {
-    const { rfI18n, rfI18nAria, rfI18nModel } = control.dataset;
+    const { rfI18n, rfI18nAria, rfI18nModel, rfI18nShortcut } = control.dataset;
     if (rfI18n) {
       const text = message(rfI18n, control.textContent);
       if (control.textContent !== text) control.textContent = text;
@@ -37,7 +39,10 @@
         () => rfI18nModel ?? "",
       );
       if (control.getAttribute("aria-label") !== label) control.setAttribute("aria-label", label);
-      if (rfI18nModel && control.title !== label) control.title = label;
+      if (rfI18nModel || rfI18nShortcut !== undefined) {
+        const title = rfI18nShortcut ? `${label} (${rfI18nShortcut})` : label;
+        if (control.title !== title) control.title = title;
+      }
       return;
     }
     if (!control.closest(".gradio-container")) return;

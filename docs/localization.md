@@ -56,13 +56,18 @@ The authoritative catalogues are in `ruinedfooocus/resources/translations/`:
 - `manifest.json` declares display names and review status.
 - `legacy-keys.json` maps older English-key calls to stable IDs. Existing custom
   `language/*.json` overrides in the writable data root remain read-only inputs.
+- `gradio-messages.json` maps native widget message IDs to the same catalogues.
+  It includes mask and layer controls, file pickers, Chat actions, table controls,
+  queue status, and sign-in prompts. It includes adapted phrases from Gradio
+  6.33.0's Apache-2.0 language packs and new phrases for missing entries, including
+  Italian widget captions. [Gradio license](../ruinedfooocus/resources/translations/gradio-license.txt)
 
 There is no duplicate shipped `resources/language` catalogue. Catalogues are
 validated for string values, duplicate IDs and matching placeholders, conversions
 and format specifications. Missing or malformed locale data falls back to English.
 The application never calls an LLM or a translation service to display the UI.
 
-Gradio 6.31's tab-label adapter uses one browser-local observer for label redraws
+The Gradio tab-label adapter uses one browser-local observer for label redraws
 and lazily mounted tab bars. Locale changes still relabel every tab from the
 current catalogue. Unrelated body text and child updates, including Chat tokens,
 card artwork and progress messages, do not schedule a full tab scan. A burst of
@@ -85,6 +90,13 @@ captions. The browser adapter maps those specific captions to catalogue IDs and
 relabels newly mounted controls. App HTML can opt in with `data-rf-i18n` for
 visible text or `data-rf-i18n-aria` for accessible names. Use stable message IDs
 and keep interpolated model names in the supplied data.
+
+Create refreshes recommended size captions when the browser changes language.
+The size and model dropdowns keep their backend values and preserve saved custom
+names. Chat applies the request language to model progress, candidate availability,
+and sampling summaries. Gallery uses the same locale for loading and metadata
+headings. Its standalone slideshow reads the current browser language from
+same-origin storage.
 
 ## Contribute
 

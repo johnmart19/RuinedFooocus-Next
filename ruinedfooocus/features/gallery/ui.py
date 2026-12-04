@@ -732,10 +732,14 @@ def create_image_gallery():
                 fn=None,
                 outputs=[gallery, *locked_controls, metadata_output],
                 js=(
-                    f"() => [{json.dumps(gallery_update)}, "
+                    "() => { const texts = window.gradio_config?.i18n_translations; "
+                    "const key = 'ruinedfooocus.shell.loading_gallery'; "
+                    "const value = texts?.[window.__rfLocale]?.[key] ?? texts?.en?.[key] "
+                    "?? 'Loading Gallery…'; "
+                    f"return [{json.dumps(gallery_update)}, "
                     f"...Array.from({{length: {len(locked_controls)}}}, "
                     "() => ({__type__: 'update', interactive: false})), "
-                    "{__type__: 'update', value: 'Loading Library…'}]"
+                    "{__type__: 'update', value}]; }"
                 ),
                 queue=False,
                 api_visibility="undocumented",
@@ -1131,7 +1135,7 @@ def create_image_gallery():
             updates = availability(record, metadata) | {
                 selected: record,
                 metadata_json: metadata,
-                metadata_output: format_metadata_string(data),
+                metadata_output: format_metadata_string(data, locale=request_locale()),
                 gallery: gr.update(elem_classes=[]),
             }
             return (

@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
     <title>Slideshow – RuinedFooocus</title>
     <style>
       html,
@@ -37,6 +37,27 @@
         }
       }
     </style>
+    <script>
+      function slideshowCopy() {
+        try {
+          return JSON.parse(localStorage.getItem("ruinedfooocus-slideshow-copy")) || {};
+        } catch {
+          return {};
+        }
+      }
+      function applySlideshowLanguage() {
+        const { locale, title, image } = slideshowCopy();
+        document.documentElement.lang = locale || "en";
+        document.title = `${title || "Slideshow"} – RuinedFooocus`;
+        for (const display of document.querySelectorAll("[data-generated]")) {
+          display.alt = image || "Generated image";
+        }
+      }
+      applySlideshowLanguage();
+      window.addEventListener("storage", (event) => {
+        if (event.key === "ruinedfooocus-slideshow-copy") applySlideshowLanguage();
+      });
+    </script>
     <script type="module">
       import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client@2.7.1/dist/index.min.js";
       const app = await Client.connect(window.location.origin);
@@ -70,7 +91,8 @@
         if (images.length) {
           const display = displays[currentDisplay];
           display.dataset.pending = "1";
-          display.alt = "Generated image";
+          display.dataset.generated = "true";
+          display.alt = slideshowCopy().image || "Generated image";
           display.src = images[Math.floor(Math.random() * images.length)];
         }
         setTimeout(showImage, updatePeriod);
@@ -82,11 +104,12 @@
   </head>
   <body>
     <main>
-      <img id="display1" src="/gradio_api/file=ruinedfooocus/ui/assets/logo.png" alt="">
+      <img id="display1" src="/gradio_api/file=ruinedfooocus/ui/assets/logo.png" alt="" />
       <img
         id="display2"
         src="/gradio_api/file=ruinedfooocus/ui/assets/logo.png"
-        alt="RuinedFooocus logo">
+        alt="RuinedFooocus"
+      />
     </main>
   </body>
 </html>

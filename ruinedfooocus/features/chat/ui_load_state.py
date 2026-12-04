@@ -59,9 +59,20 @@ def progress_text(event, *, locale=None):
     name = " · ".join(
         str(runtime[key]) for key in ("tag", "backend", "package") if runtime.get(key)
     )
-    message = (
-        event.get("message") or str(event.get("phase", "Loading")).replace("_", " ").capitalize()
-    )
+    phases = {
+        "resolving_runtime": localize("Resolving runtime…", locale),
+        "downloading_runtime": localize("Downloading runtime…", locale),
+        "verifying_runtime": localize("Verifying runtime…", locale),
+        "staging_runtime": localize("Staging runtime…", locale),
+        "probing_device": localize("Checking device…", locale),
+        "loading_model": localize("Loading model…", locale),
+        "ready": localize("Ready", locale),
+        "cancelled": localize("Cancelled", locale),
+        "failed": localize("Failed", locale),
+    }
+    message = event.get("message")
+    if not message:
+        message = phases.get(event.get("phase"), localize("Loading…", locale))
     transfer = event.get("transfer") or event
     received, total = transfer.get("received"), transfer.get("total")
     percent = (
@@ -79,7 +90,7 @@ def progress_text(event, *, locale=None):
     )
     return (
         escape(localize(str(message), locale)) + (" · " + escape(name) if name else "") + amount,
-        f'<progress max="100"{value} aria-label="Model loading progress" style="width:100%"></progress>',
+        f'<progress max="100"{value} aria-label="{escape(localize("Model loading progress", locale), quote=True)}" style="width:100%"></progress>',
     )
 
 

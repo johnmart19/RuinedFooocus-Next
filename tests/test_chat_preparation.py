@@ -8,6 +8,7 @@ import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
+from ui_test_helpers import function_from
 
 from ruinedfooocus.app.preparation_admission import PreparationAdmission
 from ruinedfooocus.core.preparation import PreparationRequest, PreparationService
@@ -22,18 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def callback(name, scope):
-    tree = ast.parse((ROOT / "ruinedfooocus/features/chat/ui.py").read_text(encoding="utf-8"))
-    create = next(
-        node
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "create_chat"
-    )
-    node = next(
-        node for node in ast.walk(create) if isinstance(node, ast.FunctionDef) and node.name == name
-    )
-    node.decorator_list = []
-    exec(compile(ast.Module(body=[node], type_ignores=[]), "chat/ui.py", "exec"), scope)
-    return scope[name]
+    return function_from("ruinedfooocus/features/chat/ui.py", name, scope)
 
 
 class Manager:

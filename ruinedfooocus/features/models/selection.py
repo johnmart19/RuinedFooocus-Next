@@ -5,6 +5,7 @@ from pathlib import Path
 import hashlib
 import re
 
+from ruinedfooocus.core.translation_manager import localize, request_locale
 from ruinedfooocus.features.models.image_scope import retired_family
 from ruinedfooocus.features.models.utility_models import is_image_utility
 from ruinedfooocus.features.models.stage_companions import is_stage_companion
@@ -68,7 +69,7 @@ def resource_caption(label, identity):
     return f"{label} · {short_id}"
 
 
-def checkpoint_choices(names, selected=None, metadata=None):
+def checkpoint_choices(names, selected=None, metadata=None, *, locale=None):
     names = list(names)
     choices = [(r["label"], r["name"]) for r in checkpoint_records(names, metadata)]
     if selected and selected not in [value for _, value in choices]:
@@ -78,7 +79,14 @@ def checkpoint_choices(names, selected=None, metadata=None):
             or is_stage_companion(metadata(selected))
         ):
             return choices
-        status = "outside image filter" if selected in names else "not installed"
+        locale = locale or request_locale()
+        status = (
+            localize("Outside image filter", locale)
+            if selected in names
+            else localize("Not installed", locale)
+        )
+        if locale == "en":
+            status = status.lower()
         choices.append((f"{model_label(selected)} ({status})", selected))
     return choices
 

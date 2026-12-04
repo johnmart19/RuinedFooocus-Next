@@ -12,6 +12,7 @@ from unittest.mock import Mock, patch
 import gradio as gr
 from gradio.state_holder import SessionState
 
+from ruinedfooocus.core.translation_manager import translate_ui
 from ruinedfooocus.features.models.performance import PerformanceSettings
 from ruinedfooocus.features.models.resolution_dropdown import ResolutionDropdown
 from ruinedfooocus.features.models.resolutions import ResolutionSettings
@@ -70,6 +71,7 @@ class ModelControlGraph:
             setattr(performance, name, MethodType(getattr(PerformanceSettings, name), performance))
         self.scope = dict(
             gr=gr,
+            t=translate_ui,
             shared=SimpleNamespace(
                 models=SimpleNamespace(
                     get_models_by_path=Mock(return_value={"baseModel": "SDXL"}),

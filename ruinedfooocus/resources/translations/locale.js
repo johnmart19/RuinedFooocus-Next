@@ -39,12 +39,27 @@ async (value) => {
   native.changeLocale(locale);
   // Server-built text (model defaults, counts, statuses) reads the same choice.
   if (typeof document !== "undefined") {
+    if (document.documentElement) document.documentElement.lang = locale;
     document.cookie = `rf_ui_locale=${encodeURIComponent(locale)}; path=/; max-age=31536000; SameSite=Lax`;
     // Gradio 6.31 draws tab labels in the page's first locale and re-renders only a
     // tab that gets selected afterwards. Relabel tab buttons from the same catalogue
     // now and whenever Gradio adds or redraws tab bars (lazy panels).
     window.__rfLocale = locale;
     window.__rfLocalizeControls?.(locale);
+    // The standalone Gallery slideshow opens in another tab on the same origin.
+    const messages = window.gradio_config?.i18n_translations?.[locale];
+    if (messages?.["ruinedfooocus.gallery.slideshow"]) {
+      try {
+        localStorage.setItem(
+          "ruinedfooocus-slideshow-copy",
+          JSON.stringify({
+            locale,
+            title: messages["ruinedfooocus.gallery.slideshow"],
+            image: messages["ruinedfooocus.shell.generated_image"],
+          }),
+        );
+      } catch {}
+    }
     if (!window.__rfTabRelabel) {
       // Built on each run: the config can still be incomplete when this first runs.
       const keysForTabs = () => {

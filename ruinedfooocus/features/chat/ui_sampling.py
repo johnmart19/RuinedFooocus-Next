@@ -2,18 +2,22 @@
 
 from ruinedfooocus.features.chat.model_profiles import SAMPLERS, validate_sampling
 from ruinedfooocus.features.chat.sampling_sources import cached_sampling_source, offline_mode
+from ruinedfooocus.core.translation_manager import localize, request_locale
 
 
-def active_runtime_status(model, result):
-    runtime = result.get("runtime_name") or "Unknown"
+def active_runtime_status(model, result, *, locale=None):
+    locale = request_locale() if locale is None else locale
+    runtime = result.get("runtime_name") or localize("Unknown", locale)
     if result.get("runtime_label"):
         runtime += " · " + result["runtime_label"]
     rows = [
-        f"Active: {model}",
-        f"Runtime: {runtime}",
+        localize("Active: {model}", locale, model=model),
+        localize("Runtime: {runtime}", locale, runtime=runtime),
     ]
     if result.get("fallback_reason"):
-        rows.append("Backend selection: " + result["fallback_reason"])
+        rows.append(
+            localize("Backend selection: {reason}", locale, reason=result["fallback_reason"])
+        )
     return "\n\n".join(rows)
 
 
@@ -61,32 +65,44 @@ def source_evidence(path):
     return rows
 
 
-def active_sampling_status(state):
+def active_sampling_status(state, *, locale=None):
+    locale = request_locale() if locale is None else locale
     if not isinstance(state, dict):
-        return "No active Chat model sampling state."
+        return localize("No active Chat model sampling state.", locale)
     values = validate_sampling(
         {key: value for key, value in state.get("effective", {}).items() if key in SAMPLERS}
     )
     origins = state.get("origins", {})
     labels = {
-        "publisher_defaults": "Publisher / verified variant",
-        "prompt_enhancement": "Task default",
-        "saved_overrides": "Saved override",
-        "native_cli": "Native server argument",
-        "request_overrides": "Explicit request",
+        "publisher_defaults": localize("Publisher / verified variant", locale),
+        "prompt_enhancement": localize("Task default", locale),
+        "saved_overrides": localize("Saved override", locale),
+        "native_cli": localize("Native server argument", locale),
+        "request_overrides": localize("Explicit request", locale),
     }
     title = {
-        "publisher_defaults": "Recommended settings",
-        "user_overrides": "Your overrides",
-        "task_defaults": "Task defaults",
-    }.get(state.get("status"), "Runtime defaults")
-    rows = [f"**{title} · active model**"]
+        "publisher_defaults": localize("Recommended settings", locale),
+        "user_overrides": localize("Your overrides", locale),
+        "task_defaults": localize("Task defaults", locale),
+    }.get(state.get("status"), localize("Runtime defaults", locale))
+    rows = ["**" + localize("{title} · active model", locale, title=title) + "**"]
     if values:
-        table = ["| Setting | Effective value | Source |", "|---|---|---|"]
+        table = [
+            "| "
+            + " | ".join(
+                (
+                    localize("Setting", locale),
+                    localize("Effective value", locale),
+                    localize("Source", locale),
+                )
+            )
+            + " |",
+            "|---|---|---|",
+        ]
         table += [
-            f"| {key} | {value} | {labels.get(origins.get(key), 'Runtime')} |"
+            f"| {key} | {value} | {labels.get(origins.get(key), localize('Runtime', locale))} |"
             for key, value in values.items()
         ]
         rows.append("\n".join(table))
-    rows.append("Other values use runtime defaults.")
+    rows.append(localize("Other values use runtime defaults.", locale))
     return "\n\n".join(rows)

@@ -5,6 +5,7 @@ import json
 from typing import Dict
 from pathlib import Path
 from ruinedfooocus.app.state import settings, path_manager
+from ruinedfooocus.core.translation_manager import localize
 
 
 def format_metadata(metadata: Dict) -> Dict:
@@ -82,60 +83,70 @@ def format_metadata(metadata: Dict) -> Dict:
         return metadata
 
 
-def format_metadata_string(metadata: Dict) -> str:
+def format_metadata_string(metadata: Dict, *, locale=None) -> str:
     """Convert formatted metadata into a readable string."""
+    field_names = {
+        "Negative Prompt": "Negative prompt",
+        "Sampler_name": "Sampler",
+        "Clip_skip": "Clip skip",
+        "Cfg": "CFG",
+    }
+
+    def label(text):
+        return text if locale in (None, "en") else localize(field_names.get(text, text), locale)
+
     try:
         formatted = format_metadata(metadata)
         output = []
 
         # File path
-        output.append(f"File: {formatted['File Path']}\n")
+        output.append(f"{label('File')}: {formatted['File Path']}\n")
 
         # Prompt
         if "Prompt" in formatted:
-            output.append("Prompt:")
+            output.append(f"{label('Prompt')}:")
             output.append(formatted["Prompt"])
             output.append("")
 
         # Negative prompt
         if "Negative Prompt" in formatted and formatted["Negative Prompt"]:
-            output.append("Negative Prompt:")
+            output.append(f"{label('Negative Prompt')}:")
             output.append(formatted["Negative Prompt"])
             output.append("")
 
         # Model info
         if "Model" in formatted:
-            output.append(f"Model: {formatted['Model']}")
+            output.append(f"{label('Model')}: {formatted['Model']}")
             if "Model Hash" in formatted:
-                output.append(f"Hash: {formatted['Model Hash']}")
+                output.append(f"{label('Hash')}: {formatted['Model Hash']}")
             output.append("")
 
         # Settings
         if "Settings" in formatted:
-            output.append("Generation Settings:")
+            output.append(f"{label('Generation Settings')}:")
             for key, value in formatted["Settings"].items():
-                output.append(f"  {key}: {value}")
+                output.append(f"  {label(key)}: {value}")
             output.append("")
 
         for key in ("Generation size", "Output size"):
             if key in formatted:
-                output.append(f"{key}: {formatted[key]}")
+                output.append(f"{label(key)}: {formatted[key]}")
         if "Upscale" in formatted:
             output.append(
-                f"Upscale: {formatted['Upscale']['Option']} ({formatted['Upscale']['Model']})"
+                f"{label('Upscale')}: {formatted['Upscale']['Option']} ({formatted['Upscale']['Model']})"
             )
 
         # Comment
         if "Meta_Comment" in formatted:
-            output.append(f"Comment: {formatted['Meta_Comment']}")
+            output.append(f"{label('Comment')}: {formatted['Meta_Comment']}")
 
         # Software
         if "Software" in formatted:
-            output.append(f"Software: {formatted['Software']}")
+            output.append(f"{label('Software')}: {formatted['Software']}")
 
         # LoRAs
         if "LoRAs" in formatted and formatted["LoRAs"]:
-            output.append("\nLoRAs:")
+            output.append(f"\n{label('LoRAs')}:")
             for lora in formatted["LoRAs"]:
                 output.append(f"  {lora}")
 

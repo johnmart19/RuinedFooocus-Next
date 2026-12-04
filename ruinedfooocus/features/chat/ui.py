@@ -3,6 +3,7 @@ from ruinedfooocus.core.translation_manager import (
     request_locale,
     translate_ui,
     resolve_locale,
+    localized_output,
 )
 from ruinedfooocus.features.chat.assistants import (
     assistant_choices,
@@ -51,6 +52,7 @@ from ruinedfooocus.features.chat.ui_load_state import (
     initialized_text,
     same_initialized_instance,
 )
+from ruinedfooocus.features.chat.ui_model_choices import quant_choices
 from ruinedfooocus.features.chat.attachment_ui import AttachmentControls, source_summary
 import time
 from concurrent.futures import CancelledError
@@ -590,7 +592,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                         ),
                         interactive=len(default_choices) > 1,
                         visible=bool(default_quant),
-                        choices=default_choices,
+                        choices=quant_choices(default_choices, static=True),
                         value=default_quant,
                     )
                     from ruinedfooocus.features.chat.model_browser import model_action_state
@@ -1226,9 +1228,9 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                         value=message, interactive=bool(product["active_model"])
                     )
                     updates[sampling_status] = (
-                        "Reload to inspect active sampling."
+                        localize("Reload to inspect active sampling.", request_locale())
                         if product["active_model"]
-                        else "No active Chat model sampling state."
+                        else localize("No active Chat model sampling state.", request_locale())
                     )
                 yield updates
                 return
@@ -1250,7 +1252,8 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 ),
             }
 
-        def action_updates(value, session=None, decision=None):
+        def action_updates(value, session=None, decision=None, *, locale=None):
+            locale = request_locale() if locale is None else locale
             state = model_action_state(
                 value, path_manager.DOWNLOADABLE_FILES, session, roots=model_roots()
             )
@@ -1296,13 +1299,13 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 cancel_download: gr.update(visible=state["cancel_visible"]),
                 cancel_load: gr.update(visible=loading and not stopping),
                 llama_use: gr.update(
-                    value="Stopping…"
+                    value=localize("Stopping…", locale)
                     if stopping
-                    else "Loading…"
+                    else localize("Loading…", locale)
                     if loading
-                    else "Loaded"
+                    else localize("Loaded", locale)
                     if loaded
-                    else "Load",
+                    else localize("Load", locale),
                     interactive=state["load_available"] and eligible and not (loading or loaded),
                 ),
             }
@@ -1319,12 +1322,13 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
             }
 
         def download_update(progress, model=None, session=None):
+            locale = request_locale()
             received, total, speed = progress
             if received is None:
                 return {
                     **action_updates(model, session),
                     llama_download: gr.update(visible=False),
-                    preparation_status: "Verifying model…",
+                    preparation_status: localize("Verifying model…", locale),
                 }
             amount = f"{received / 1000000:.1f} MB"
             value = ""
@@ -1334,7 +1338,12 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 amount = f"{percent:.0f}%"
             return {
                 **action_updates(model, session),
-                preparation_status: f"Downloading: {amount} · Speed: {speed / 1000000:.1f} MB/s",
+                preparation_status: localize(
+                    "Downloading: {amount} · Speed: {speed:.1f} MB/s",
+                    locale,
+                    amount=amount,
+                    speed=speed / 1000000,
+                ),
                 llama_download: gr.update(
                     visible=True,
                     value=f'<progress max="100" {value} style="width:100%;accent-color:var(--color-accent)"></progress>',
@@ -1369,9 +1378,9 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 else None
             )
             message = (
-                (decision.reason if not decision.allowed else "")
+                (localize(decision.reason, request_locale()) if not decision.allowed else "")
                 if decision
-                else "Choose a model or import a local GGUF."
+                else localize("Choose a model or import a local GGUF.", request_locale())
             )
             if session is not None:
                 session.select(value)
@@ -1381,7 +1390,10 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 llama_selection: model,
                 llama_selected_quant: value,
                 llama_quant: gr.update(
-                    choices=choices, value=value, visible=bool(value), interactive=len(choices) > 1
+                    choices=quant_choices(choices),
+                    value=value,
+                    visible=bool(value),
+                    interactive=len(choices) > 1,
                 ),
                 llama_model_status: message,
             }
@@ -1452,7 +1464,9 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 **action_updates(session.selected, session),
                 **(
                     {
-                        preparation_status: "Loading cancelled. You can retry.",
+                        preparation_status: localize(
+                            "Loading cancelled. You can retry.", request_locale()
+                        ),
                         llama_download: gr.update(visible=False),
                     }
                     if operation.cancelled.is_set() and session.current(revision)
@@ -1462,7 +1476,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
 
         @recover_controls
         def use_model(model, selection, source, action, session, request: gr.Request = None):
-            locale = resolve_locale(request=request)
+            locale = resolve_locale(request=request) if request is not None else request_locale()
             if action == "Unload":
                 yield {
                     llama_model_status: localize("Unloading model…", locale),
@@ -1480,8 +1494,8 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     yield {
                         llama_active_model: None,
                         chat_reasoning_capability: None,
-                        active_status: "No active Chat model.",
-                        sampling_status: "No active Chat model sampling state.",
+                        active_status: localize("No active Chat model.", locale),
+                        sampling_status: localize("No active Chat model sampling state.", locale),
                         llama_model_status: localize("Model unloaded.", locale),
                         llama_msg: gr.update(interactive=False),
                         llama_use: post_unload[llama_use],
@@ -1591,17 +1605,23 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     yield {
                         llama_active_model: str(prepared.model),
                         chat_reasoning_capability: result.get("reasoning_capability"),
-                        active_status: active_runtime_status(prepared.model.name, result),
-                        sampling_status: active_sampling_status(result.get("sampling_state")),
+                        active_status: active_runtime_status(
+                            prepared.model.name, result, locale=locale
+                        ),
+                        sampling_status: active_sampling_status(
+                            result.get("sampling_state"), locale=locale
+                        ),
                         llama_model_status: initialized_text(
                             session.initialized_runtime, locale=locale
                         )
                         if session.initialized_runtime
-                        else f"Ready: {Path(model).name}",
+                        else localize("Ready: {model}", locale, model=Path(model).name),
                         preparation_status: "",
                         llama_msg: gr.update(interactive=True),
                         llama_use: gr.update(
-                            value="Loaded" if session.initialized_runtime else "Load",
+                            value=localize("Loaded", locale)
+                            if session.initialized_runtime
+                            else localize("Load", locale),
                             interactive=not bool(session.initialized_runtime),
                         ),
                     }
@@ -1621,12 +1641,16 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                             {
                                 llama_active_model: session.active,
                                 chat_reasoning_capability: None,
-                                sampling_status: "Reload to inspect active sampling."
+                                sampling_status: localize(
+                                    "Reload to inspect active sampling.", locale
+                                )
                                 if session.active
-                                else "No active Chat model sampling state.",
-                                active_status: f"Active: {Path(session.active).name}"
+                                else localize("No active Chat model sampling state.", locale),
+                                active_status: localize(
+                                    "Active: {model}", locale, model=Path(session.active).name
+                                )
                                 if session.active
-                                else "No active Chat model.",
+                                else localize("No active Chat model.", locale),
                                 llama_msg: gr.update(interactive=bool(session.active)),
                             }
                         )
@@ -1637,8 +1661,9 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
             }
 
         def download_model(model, session):
+            locale = request_locale()
             if not model:
-                yield {preparation_status: "Choose a candidate first."}
+                yield {preparation_status: localize("Choose a candidate first.", locale)}
                 return
             try:
                 revision = session.select(model)
@@ -1654,7 +1679,11 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 if session.current(revision):
                     yield {
                         **action_updates(model, session),
-                        preparation_status: f"Downloaded: {request.model.name}. Click Load to use it.",
+                        preparation_status: localize(
+                            "Downloaded: {model}. Click Load to use it.",
+                            locale,
+                            model=request.model.name,
+                        ),
                         llama_download: gr.update(visible=False),
                     }
             except CancelledError:
@@ -1880,7 +1909,10 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
             choices = model_catalogue("Local models").get(selection, [])
             if quant in [value for _, value in choices]:
                 updates[llama_quant] = gr.update(
-                    choices=choices, value=quant, visible=bool(quant), interactive=len(choices) > 1
+                    choices=quant_choices(choices),
+                    value=quant,
+                    visible=bool(quant),
+                    interactive=len(choices) > 1,
                 )
                 updates[llama_msg] = gr.skip()
                 updates[llama_use] = gr.skip()
@@ -1889,7 +1921,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 **updates,
                 llama_model_status: localize("File deleted.", request_locale())
                 if action == "delete"
-                else "Removed from list. The file was kept.",
+                else localize("Removed from list. The file was kept.", request_locale()),
             }
 
         local_picker.click(
@@ -2050,7 +2082,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     worker.interrupt_processing(operation.task_id)
             return {
                 **action_updates(value, session),
-                preparation_status: "Stopping model loading…",
+                preparation_status: localize("Stopping model loading…", request_locale()),
                 llama_download: gr.update(visible=False),
             }
 
@@ -2944,4 +2976,17 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
         model_session,
     ]
     app_llama_chat.refresh_browser_outputs = model_outputs
+
+    def render_model_captions(locale, source, model, quant, session):
+        choices, _, _ = selection_choices(model_catalogue(source), model, quant)
+        return {
+            llama_quant: gr.update(choices=quant_choices(choices, locale)),
+            **action_updates(quant, session, locale=locale),
+        }
+
+    localized_output(
+        render_model_captions,
+        [llama_source, llama_selection, llama_selected_quant, model_session],
+        [llama_quant, download_candidate, cancel_download, cancel_load, llama_use],
+    )
     return app_llama_chat

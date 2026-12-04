@@ -16,6 +16,7 @@ from ruinedfooocus.core.paths import ASSET_ROOT
 from ruinedfooocus.core.translation_manager import (
     TranslationManager,
     catalogue,
+    gradio_message_ids,
     locale_change_js,
     locale_choices,
     native_key,
@@ -36,9 +37,14 @@ class LocalizationTests(unittest.TestCase):
         for name in ("assistant_remove.html", "chat_local_models.html", "chat_model_remove.html"):
             html = (ASSET_ROOT / name).read_text(encoding="utf-8")
             ids.update(re.findall(r'data-rf-i18n(?:-aria)?="([\w.]+)"', html))
-        for name in ("localized_controls.js", "chat_local_models.js", "error_messages.js"):
+        for name in (
+            "localized_controls.js",
+            "chat_local_models.js",
+            "error_messages.js",
+            "image_viewer.js",
+        ):
             js = (ASSET_ROOT / name).read_text(encoding="utf-8")
-            ids.update(re.findall(r'"((?:shell|chat)\.[a-z_]+)"', js))
+            ids.update(re.findall(r'"((?:shell|chat|viewer|image_processing)\.[a-z_]+)"', js))
         self.assertIn("shell.paste_from_clipboard", ids)
         self.assertIn("chat.remove_named_model", ids)
         for locale, messages in catalogue().translations.items():
@@ -226,7 +232,7 @@ class LocalizationTests(unittest.TestCase):
             self.assertNotEqual(manager.translate("Generate", locale=locale), "Generate")
             self.assertEqual(
                 set(manager.native().translations_dict[locale]),
-                {native_key(key) for key in english} | {"common.complete"},
+                {native_key(key) for key in english} | gradio_message_ids().keys(),
             )
             for text in (
                 "Create",
@@ -466,15 +472,21 @@ class LocalizationTests(unittest.TestCase):
             config["i18n_translations"]["sv"]["ruinedfooocus.common.generate"], "Generera"
         )
         self.assertNotIn("common.settings", config["i18n_translations"]["en"])
+        native_ids = gradio_message_ids()
         for locale, messages in config["i18n_translations"].items():
             with self.subTest(locale=locale):
                 self.assertEqual(
-                    messages["common.complete"], messages["ruinedfooocus.shell.completed"]
-                )
-                self.assertEqual(
                     {key for key in messages if not key.startswith("ruinedfooocus.")},
-                    {"common.complete"},
+                    native_ids.keys(),
                 )
+                for key, message in native_ids.items():
+                    self.assertEqual(messages[key], messages[native_key(message)])
+        self.assertEqual(
+            config["i18n_translations"]["it"]["image_editor.add_layer"], "Aggiungi livello"
+        )
+        self.assertEqual(
+            config["i18n_translations"]["ja"]["image_editor.brush_size"], "ブラシサイズ"
+        )
         self.assertEqual(
             config["i18n_translations"]["en"]["ruinedfooocus.common.settings"], "Settings"
         )

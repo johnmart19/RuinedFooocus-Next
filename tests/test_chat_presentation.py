@@ -299,15 +299,15 @@ for (const cancel of [null,...data.cancels]) {
                 wire = str([reply["data"] for reply in replies])
                 if superseded == "cancel_verification":
                     self.assertEqual(fixture.sent, [])
-                    self.assertIn("Loading cancelled. You can retry.", wire)
-                    self.assertNotIn("Stopping…", str(replies[-2]["data"]))
+                    self.assertIn(localize("Loading cancelled. You can retry.", "uk"), wire)
+                    self.assertNotIn(localize("Stopping…", "uk"), str(replies[-2]["data"]))
                 else:
                     self.assertIn("Fixture probe", wire)
                 if superseded:
-                    self.assertNotIn("'value': 'Loaded'", wire)
+                    self.assertNotIn(f"'value': {localize('Loaded', 'uk')!r}", wire)
                     self.assertIsNone(session.initialized_runtime)
                 else:
-                    self.assertIn("'value': 'Loaded'", wire)
+                    self.assertIn(f"'value': {localize('Loaded', 'uk')!r}", wire)
                     self.assertIn("fixture-build", wire)
                     # The request locale reaches server-built text, translated or not.
                     self.assertIn(localize("Loading model…", "uk"), wire)

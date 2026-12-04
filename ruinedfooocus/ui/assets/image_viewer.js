@@ -381,15 +381,8 @@
   }
   const handle = document.getElementById("viewer-resize");
   if (handle) {
-    const syncHandleLabel = () => {
-      const label = handle.textContent.trim();
-      if (!label) return;
-      handle.setAttribute("aria-label", label);
-      handle.title = label;
-    };
-    syncHandleLabel();
-    handle.addEventListener("pointerenter", syncHandleLabel);
-    handle.addEventListener("focus", syncHandleLabel);
+    handle.dataset.rfI18nShortcut = "";
+    handle.dataset.rfI18nAria = "viewer.resize";
     handle.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || !root) return;
       event.preventDefault();
@@ -431,24 +424,17 @@
   // Tooltips name the keyboard shortcut; icon buttons keep their text as the
   // accessible name.
   const shortcuts = {
-    "viewer-zoom-out": "-",
-    "viewer-zoom-in": "+",
-    "viewer-fit": "0",
-    "viewer-fill": "",
-    "viewer-actual": "1",
+    "viewer-zoom-out": ["viewer.zoom_out", "-"],
+    "viewer-zoom-in": ["viewer.zoom_in", "+"],
+    "viewer-fit": ["viewer.fit", "0"],
+    "viewer-fill": ["viewer.fill", ""],
+    "viewer-actual": ["viewer.actual_size", "1"],
   };
-  for (const [id, key] of Object.entries(shortcuts)) {
+  for (const [id, [label, shortcut]] of Object.entries(shortcuts)) {
     const button = document.getElementById(id);
     if (!button) continue;
-    const syncLabel = () => {
-      const label = button.textContent.trim();
-      if (!label) return;
-      button.setAttribute("aria-label", label);
-      button.title = key ? `${label} (${key})` : label;
-    };
-    syncLabel();
-    button.addEventListener("pointerenter", syncLabel);
-    button.addEventListener("focus", syncLabel);
+    button.dataset.rfI18nShortcut = shortcut;
+    button.dataset.rfI18nAria = label;
   }
   const readout = document.querySelector("#viewer-zoom-value output");
   if (readout) {

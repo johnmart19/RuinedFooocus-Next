@@ -2,13 +2,23 @@
 
 import ast
 from pathlib import Path
-from ruinedfooocus.core.translation_manager import translate_ui
+from ruinedfooocus.core.translation_manager import (
+    localize,
+    request_locale,
+    resolve_locale,
+    translate_ui,
+)
+from ruinedfooocus.features.chat.ui_model_choices import quant_choices
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def function_from(path, name, namespace):
     namespace.setdefault("translate_ui", translate_ui)
+    namespace.setdefault("localize", localize)
+    namespace.setdefault("request_locale", request_locale)
+    namespace.setdefault("resolve_locale", resolve_locale)
+    namespace.setdefault("quant_choices", quant_choices)
     tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
     node = next(
         node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == name

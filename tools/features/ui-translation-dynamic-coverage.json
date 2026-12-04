@@ -1,0 +1,21 @@
+{
+  "id": "ui-translation-dynamic-coverage",
+  "subject": "Keep dynamic and native UI text in the selected language",
+  "requires": [
+    "ui-translation-native-catalogues",
+    "ui-translation-wiring",
+    "gallery-prefetch-ownership"
+  ],
+  "tests": [
+    "test_localization.py",
+    "test_chat_ui_localization.py",
+    "test_chat_presentation.py",
+    "test_resolution_localization.py",
+    "test_gallery_metadata_text.py",
+    "test_model_selection.py",
+    "test_model_control_events.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a"
+}

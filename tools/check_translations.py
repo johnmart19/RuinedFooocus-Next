@@ -345,6 +345,14 @@ def main():
     manager = TranslationManager(legacy_root=root / "no-custom-catalogues")
     if manager.errors:
         raise SystemExit("\n".join(manager.errors))
+    native_map = root / "gradio-messages.json"
+    if native_map.is_file():
+        native_ids = set(read_json(native_map).values())
+        for locale in manager.manifest["locales"]:
+            if missing_native := native_ids - manager.translations[locale].keys():
+                raise SystemExit(
+                    f"{locale}: unregistered native widget messages: {', '.join(sorted(missing_native))}"
+                )
     for locale, values in manager.translations.items():
         translated = sum(value != english[key] for key, value in values.items() if key in english)
         print(

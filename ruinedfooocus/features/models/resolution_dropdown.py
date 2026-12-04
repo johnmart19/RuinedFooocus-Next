@@ -20,13 +20,18 @@ def dimension_value(value):
 def choice_values(choices):
     result, seen = [], set()
     for choice in choices or ():
-        label, value = choice if isinstance(choice, (tuple, list)) else (choice, choice)
-        value = dimension_value(value)
-        if value not in seen:
+        paired = isinstance(choice, (tuple, list))
+        label, value = choice if paired else (choice, choice)
+        dimensions = dimension_value(value)
+        if dimensions not in seen:
             # A family-only relabel must also change the frontend value: native
             # Dropdown keeps its visible input text when that value is equal.
-            result.append((label, label if dimension_value(label) == value else value))
-            seen.add(value)
+            # Explicit display/value pairs retain the original English token;
+            # translated captions are never parsed as dimensions or saved names.
+            result.append(
+                (label, value if paired or dimension_value(label) == dimensions else dimensions)
+            )
+            seen.add(dimensions)
     return result
 
 

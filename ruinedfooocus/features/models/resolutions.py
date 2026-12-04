@@ -231,6 +231,42 @@ class ResolutionSettings:
         sizes, source, _ = self._recommendation(family, checkpoint, performance)
         return sizes, source
 
+    def localized_choices(self, choices, locale=None):
+        """Translate generated captions while retaining saved names and wire values."""
+        import re
+        from ruinedfooocus.core.translation_manager import localize, request_locale
+
+        locale = locale or request_locale()
+        result = []
+        for value in choices:
+            if value == self.CUSTOM_RESOLUTION:
+                result.append((localize("Custom", locale) + "...", value))
+                continue
+            if self.is_custom(value):
+                result.append(value)
+                continue
+            match = re.fullmatch(r"([0-9]+x[0-9]+) \((.+)\)", value)
+            if match is None:
+                result.append(value)
+                continue
+            dimensions, caption = match.groups()
+            if caption.endswith(" recommended"):
+                caption = localize(
+                    "{family} recommended", locale, family=caption.removesuffix(" recommended")
+                )
+            elif caption == "Generic fallback":
+                caption = localize("Generic fallback", locale)
+            elif caption == "ComfyUI preset":
+                caption = localize("ComfyUI preset", locale)
+            elif re.fullmatch(r"[0-9]+:[0-9]+ · ComfyUI preset", caption):
+                ratio = caption.removesuffix(" · ComfyUI preset")
+                caption = f"{ratio} · {localize('ComfyUI preset', locale)}"
+            else:
+                result.append(value)
+                continue
+            result.append((f"{dimensions} ({caption})", value))
+        return result
+
     def _recommendation(self, family, checkpoint=None, performance=None):
         """Read bounded, local recommendation data without fetching or sampling."""
         import re

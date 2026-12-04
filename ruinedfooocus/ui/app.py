@@ -1649,6 +1649,24 @@ with shared.gradio_root as block:
                     interactive=True,
                     elem_id="create-model",
                 )
+
+                def checkpoint_caption(locale, selected):
+                    names = shared.models.get_names("checkpoints")
+                    if not selected or selected in names:
+                        return gr.skip()
+                    return gr.update(
+                        choices=checkpoint_choices(
+                            names,
+                            selected,
+                            lambda name: shared.models.get_models_by_path(
+                                "checkpoints", name, fetch=False
+                            ),
+                            locale=locale,
+                        ),
+                        value=selected,
+                    )
+
+                localized_output(checkpoint_caption, [base_model], [base_model])
                 with gr.Row(elem_classes=["rf-actions", "rf-actions-compact"]):
                     create_models_button = gr.Button(
                         t("Models"), size="sm", elem_id="create-open-models"
@@ -1946,7 +1964,7 @@ with shared.gradio_root as block:
                     )
                     aspect_ratios_selection = ResolutionDropdown(
                         label=t("Size"),
-                        choices=initial_choices,
+                        choices=resolution_settings.localized_choices(initial_choices),
                         value=initial_resolution,
                     )
                     add_ctrl("aspect_ratios_selection", aspect_ratios_selection)
@@ -2152,7 +2170,10 @@ with shared.gradio_root as block:
                                 )
                             )
                         choices = resolution_settings.choices_for_model(family)
-                        return gr.update(choices=choices, value=new_ratio_name), False
+                        return gr.update(
+                            choices=resolution_settings.localized_choices(choices),
+                            value=new_ratio_name,
+                        ), False
 
                     @ratio_delete.click(
                         inputs=[aspect_ratios_selection, model_family],
@@ -2166,7 +2187,9 @@ with shared.gradio_root as block:
                             )
                         resolution_settings.remove_custom(selection)
                         return gr.update(
-                            choices=resolution_settings.choices_for_model(family),
+                            choices=resolution_settings.localized_choices(
+                                resolution_settings.choices_for_model(family)
+                            ),
                             value=resolution_settings.selection_for_model(family, None),
                         )
 
@@ -2445,7 +2468,24 @@ with shared.gradio_root as block:
                             performance_settings,
                             force=force,
                         )
-                        return gr.update(choices=choices, value=selection), automatic
+                        return gr.update(
+                            choices=resolution_settings.localized_choices(choices), value=selection
+                        ), automatic
+
+                    def refresh_resolution_labels(locale, family, checkpoint, current):
+                        choices, selection, _ = resolution_settings.model_selection(
+                            family, current, False, checkpoint, performance_settings
+                        )
+                        return gr.update(
+                            choices=resolution_settings.localized_choices(choices, locale),
+                            value=selection,
+                        )
+
+                    localized_output(
+                        refresh_resolution_labels,
+                        [model_family, base_model, aspect_ratios_selection],
+                        [aspect_ratios_selection],
+                    )
 
                     resolution_auto.input(
                         lambda family, checkpoint, current, automatic: (
