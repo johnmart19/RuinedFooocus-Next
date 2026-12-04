@@ -1,0 +1,8 @@
+{
+  "id": "ui-translation-catalogue-refresh",
+  "subject": "Fill UI translation gaps across all shipped languages",
+  "requires": ["settings-mcp-connection", "create-powerups-scope"],
+  "tests": [],
+  "native_comfy": false,
+  "native_gguf": false
+}
