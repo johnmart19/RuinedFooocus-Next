@@ -116,6 +116,7 @@ def add_api():
 
 def add_fastapi():
     from fastapi import Request
+    from ruinedfooocus.features.gallery.slideshow import add_slideshow_route
     from ruinedfooocus.integrations.web_access import require_ui_login
 
     async def last_image(request: Request, w: int = 0, h: int = 0, format: str = "PNG"):
@@ -145,3 +146,4 @@ def add_fastapi():
         )
 
     shared.server_app.add_api_route("/last_image", last_image, methods=["GET"])
+    add_slideshow_route(shared.server_app, shared.shared_cache["browser"], settings)

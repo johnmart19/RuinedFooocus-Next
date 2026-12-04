@@ -59,57 +59,37 @@
       });
     </script>
     <script type="module">
-      import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client@2.7.1/dist/index.min.js";
-      const app = await Client.connect(window.location.origin);
       const displays = [document.getElementById("display1"), document.getElementById("display2")];
-      const updatePeriod = 10000;
-      let currentDisplay = 0;
-      let images = [];
+      const base = window.location.pathname.split("/gradio_api/file=", 1)[0];
+      const framePath = `${base}/gallery/slideshow/frame`;
+      let current = 1;
+      let sequence = 0;
 
-      async function getImages() {
-        try {
-          const result = await app.predict("/search", { text: "max:100000 all:" });
-          images = result.data[0];
-        } catch {
-          // Keep showing the current list; it is refreshed below.
+      function nextFrame() {
+        const display = displays[1 - current];
+        function finish(loaded) {
+          display.onload = null;
+          display.onerror = null;
+          if (loaded) {
+            displays[current].classList.remove("fade");
+            display.classList.add("fade");
+            current = 1 - current;
+          }
+          setTimeout(nextFrame, 10000);
         }
-        // Update the list every 10 minutes.
-        setTimeout(getImages, 10 * 60 * 1000);
+        display.onload = () => finish(true);
+        display.onerror = () => finish(false);
+        display.dataset.generated = "true";
+        display.alt = slideshowCopy().image || "Generated image";
+        display.src = `${framePath}?frame=${++sequence}`;
       }
-
-      // Fade in the image that just loaded and fade out the other one.
-      function loaded(event) {
-        if (!event.target.dataset.pending) return;
-        delete event.target.dataset.pending;
-        displays[currentDisplay].classList.add("fade");
-        currentDisplay = (currentDisplay + 1) % 2;
-        displays[currentDisplay].classList.remove("fade");
-      }
-      for (const display of displays) display.addEventListener("load", loaded);
-
-      function showImage() {
-        if (images.length) {
-          const display = displays[currentDisplay];
-          display.dataset.pending = "1";
-          display.dataset.generated = "true";
-          display.alt = slideshowCopy().image || "Generated image";
-          display.src = images[Math.floor(Math.random() * images.length)];
-        }
-        setTimeout(showImage, updatePeriod);
-      }
-      setTimeout(getImages, 10);
-      setTimeout(showImage, 5000);
-      displays[1].classList.add("fade"); // Initial fade-in of the logo
+      nextFrame();
     </script>
   </head>
   <body>
     <main>
-      <img id="display1" src="/gradio_api/file=ruinedfooocus/ui/assets/logo.png" alt="" />
-      <img
-        id="display2"
-        src="/gradio_api/file=ruinedfooocus/ui/assets/logo.png"
-        alt="RuinedFooocus"
-      />
+      <img id="display1" alt="" />
+      <img id="display2" class="fade" src="logo.png" alt="RuinedFooocus" />
     </main>
   </body>
 </html>

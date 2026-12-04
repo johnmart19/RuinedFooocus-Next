@@ -383,7 +383,8 @@ files, dedicated inputs, source denoise and Library/API behavior.
   separate next draft without cancelling the accepted job. **Open result in Editor** opens its completed
   image history. **Open in Editor**, **Start image grid**, **Start image composition** and **Continue in Create**
   remain explicit navigation choices. Create keeps its current draft while you work locally in Gallery.
-  The separate **Slideshow** fits complete images within the screen. Thumbnail size and cleanup are under
+  The separate **Slideshow** fits complete images within the screen and reads one image at a time from the
+  local Gallery index. It works offline. Thumbnail size and cleanup are under
   [Settings → Maintenance → Cache storage](settings.md#cache-storage).
 - **Editor** offers **Open current image**, **Latest generated** and **Choose from Gallery** above the preview.
   Choose or upload an image, select **Edit selected image**, enter the change and choose a model, then

@@ -1,0 +1,13 @@
+{
+  "id": "local-gallery-slideshow",
+  "subject": "Run Gallery Slideshow from the local image index",
+  "requires": ["lazy-router-ui-regressions"],
+  "tests": [
+    "test_gallery_slideshow.py",
+    "test_html_templates.py",
+    "test_api_image_urls.py",
+    "test_mcp_tools.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}
