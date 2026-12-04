@@ -732,7 +732,7 @@
   "models.applies_on_the_next_load_automatic_keeps_the_normal_vae_a_full_approximate_codec_requires_its_encoder_and_decoder": "Applies on the next load. Automatic keeps the normal VAE; a full approximate codec requires its encoder and decoder.",
   "models.approximate_codec_alias_encoder_decoder": "Approximate codec: {alias} (encoder + decoder)",
   "models.show_all_component_files_advanced": "Show all component files (advanced)",
-  "models.add_checkpoints_to_models_checkpoints_or_configure_settings_storage_paths_then_refresh_files_the_default_sdxl_checkpoint_is_an_optional_download_of_several_gb_no_model_weights_are_included_in_source_releases": "Add checkpoints to `models/checkpoints` or configure **Settings → Storage → Paths**, then refresh files. The default SDXL checkpoint is an optional download of several GB; no model weights are included in source releases.",
+  "models.add_checkpoints_to_models_checkpoints_or_configure_settings_storage_paths_then_refresh_files_the_default_sdxl_checkpoint_is_an_optional_download_of_several_gb_no_model_weights_are_included_in_source_releases": "Add checkpoints to `models/checkpoints` or configure **Settings → Profiles & storage → Paths**, then refresh files. The default SDXL checkpoint is an optional download of several GB; no model weights are included in source releases.",
   "models.download_default_image_model": "Download default image model",
   "models.offline_mode_add_a_checkpoint_locally_or_restart_online_to_download_the_default_model": "Offline mode: add a checkpoint locally or restart online to download the default model.",
   "models.select_an_image_checkpoint_and_click_refresh_components": "Select an image checkpoint and click Refresh components.",

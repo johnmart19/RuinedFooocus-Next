@@ -43,7 +43,7 @@ def download_default(progress=gr.Progress()):
 def create_ui(base_model):
     gr.Markdown(
         translate_ui(
-            "Add checkpoints to `models/checkpoints` or configure **Settings → Storage → Paths**, then refresh files. The default SDXL checkpoint is an optional download of several GB; no model weights are included in source releases."
+            "Add checkpoints to `models/checkpoints` or configure **Settings → Profiles & storage → Paths**, then refresh files. The default SDXL checkpoint is an optional download of several GB; no model weights are included in source releases."
         )
     )
     if offline():

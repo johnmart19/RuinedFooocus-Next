@@ -732,7 +732,7 @@
   "models.applies_on_the_next_load_automatic_keeps_the_normal_vae_a_full_approximate_codec_requires_its_encoder_and_decoder": "下次加载时生效。自动保留常规 VAE；完整近似编解码器需同时具备编码器和解码器。",
   "models.approximate_codec_alias_encoder_decoder": "近似编解码器：{alias}（编码器 + 解码器）",
   "models.show_all_component_files_advanced": "显示所有组件文件 (高级)",
-  "models.add_checkpoints_to_models_checkpoints_or_configure_settings_storage_paths_then_refresh_files_the_default_sdxl_checkpoint_is_an_optional_download_of_several_gb_no_model_weights_are_included_in_source_releases": "请将检查点模型添加至 `models/checkpoints`，或配置 **设置 → 存储 → 路径**，然后刷新文件。默认 SDXL 检查点模型为数 GB 的可选下载项；源码发行版中不包含任何模型权重。",
+  "models.add_checkpoints_to_models_checkpoints_or_configure_settings_storage_paths_then_refresh_files_the_default_sdxl_checkpoint_is_an_optional_download_of_several_gb_no_model_weights_are_included_in_source_releases": "请将检查点模型添加至 `models/checkpoints`，或配置 **设置 → 配置文件与存储 → 路径**，然后刷新文件。默认 SDXL 检查点模型为数 GB 的可选下载项；源码发行版中不包含任何模型权重。",
   "models.download_default_image_model": "下载默认图像模型",
   "models.offline_mode_add_a_checkpoint_locally_or_restart_online_to_download_the_default_model": "离线模式：请在本地添加检查点模型，或以在线模式重启以自动下载默认模型。",
   "models.select_an_image_checkpoint_and_click_refresh_components": "请选择一个图像检查点模型，然后点击“刷新组件”。",

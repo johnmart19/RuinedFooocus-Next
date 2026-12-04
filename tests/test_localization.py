@@ -32,6 +32,19 @@ class LocalizationTests(unittest.TestCase):
     def test_literal_gradio_properties_use_the_catalogue(self):
         self.assertEqual(list(check_translations.untranslated_properties()), [])
 
+    def test_first_model_help_matches_the_settings_navigation_labels(self):
+        manager = TranslationManager(legacy_root=Path("no-custom-test-catalogues"))
+        (key,) = (
+            key
+            for source, key in manager.aliases.items()
+            if source.startswith("Add checkpoints to `models/checkpoints` or configure")
+        )
+        settings = ["Settings", "Profiles & storage", "Paths"]
+        for locale, messages in manager.translations.items():
+            with self.subTest(locale=locale):
+                breadcrumb = " → ".join(messages[manager.aliases[label]] for label in settings)
+                self.assertIn(f"**{breadcrumb}**", messages[key])
+
     def test_custom_html_and_native_widget_captions_have_catalogue_entries(self):
         ids = set()
         for name in ("assistant_remove.html", "chat_local_models.html", "chat_model_remove.html"):

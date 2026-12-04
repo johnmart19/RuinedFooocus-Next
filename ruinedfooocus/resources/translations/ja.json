@@ -732,7 +732,7 @@
   "models.applies_on_the_next_load_automatic_keeps_the_normal_vae_a_full_approximate_codec_requires_its_encoder_and_decoder": "次の読み込み時に適用します。自動は通常のVAEを維持します。完全な近似コーデックにはエンコーダーとデコーダーの両方が必要です。",
   "models.approximate_codec_alias_encoder_decoder": "近似コーデック：{alias}（エンコーダー＋デコーダー）",
   "models.show_all_component_files_advanced": "すべてのコンポーネントファイルを表示 (高度な設定)",
-  "models.add_checkpoints_to_models_checkpoints_or_configure_settings_storage_paths_then_refresh_files_the_default_sdxl_checkpoint_is_an_optional_download_of_several_gb_no_model_weights_are_included_in_source_releases": "`models/checkpoints` にチェックポイントを追加するか、**設定 → ストレージ → パス** を設定してからファイルを更新してください。デフォルトのSDXLチェックポイントは数GBの任意ダウンロードです。ソースリリースにはモデルのウェイトは含まれていません。",
+  "models.add_checkpoints_to_models_checkpoints_or_configure_settings_storage_paths_then_refresh_files_the_default_sdxl_checkpoint_is_an_optional_download_of_several_gb_no_model_weights_are_included_in_source_releases": "`models/checkpoints` にチェックポイントを追加するか、**設定 → プロファイルとストレージ → パス** を設定してからファイルを更新してください。デフォルトのSDXLチェックポイントは数GBの任意ダウンロードです。ソースリリースにはモデルのウェイトは含まれていません。",
   "models.download_default_image_model": "デフォルトの画像モデルをダウンロード",
   "models.offline_mode_add_a_checkpoint_locally_or_restart_online_to_download_the_default_model": "オフラインモード: ローカルにチェックポイントを追加するか、オンラインで再起動してデフォルトモデルをダウンロードしてください。",
   "models.select_an_image_checkpoint_and_click_refresh_components": "画像チェックポイントを選択し、「コンポーネントを更新」をクリックしてください。",

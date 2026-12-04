@@ -1,0 +1,8 @@
+{
+  "id": "first-model-settings-path",
+  "subject": "Point first-run model setup to the correct Settings page",
+  "requires": ["ui-translation-dynamic-coverage"],
+  "tests": ["test_localization.py", "test_settings_navigation.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}
