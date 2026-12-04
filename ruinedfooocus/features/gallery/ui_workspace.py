@@ -166,7 +166,9 @@ class EditorWorkspace:
                 value="select-background",
                 visible=False,
             )
-            self.task_help = gr.Markdown(self.task_guidance("prompt-edit"))
+            self.task_help = gr.Markdown(
+                self.task_guidance("prompt-edit"), elem_id="editor-task-help"
+            )
             self.prompt_processing = gr.Checkbox(
                 label=t("Apply current styles and negative processing"),
                 value=False,

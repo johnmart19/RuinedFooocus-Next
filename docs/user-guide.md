@@ -420,7 +420,8 @@ files, dedicated inputs, source denoise and Library/API behavior.
 
 - The conversation and model controls share an adjustable divider when there is room.
   At narrower widths or larger text sizes, the model controls move below the conversation.
-  On narrow screens, **Model library** above the conversation jumps to the model controls.
+  **Model library** is at the top of the Chat side panel. On narrow screens, use the
+  **Model library** link above the conversation to jump to it.
 - Choose an assistant; **New**, **Edit**, **Delete**, **Refresh** and **Use at startup** remain available.
   Expand **Model library** for Installed/Download, search, Model, exact Quantization, **Load**, **Import GGUF**,
   **Download**, **Cancel download** and **Unload**. Opening the library revalidates external files; ordinary

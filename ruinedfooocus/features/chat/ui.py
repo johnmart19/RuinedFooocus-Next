@@ -413,93 +413,6 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 + (ASSET_ROOT / "chat_avatar_label.js").read_text(encoding="utf-8"),
             )
             with gr.Column(scale=2, min_width=0, elem_id="chat-controls"):
-                with gr.Column(elem_id="chat-assistant-head", min_width=0, scale=0):
-                    llama_avatar = gr.Image(
-                        buttons=["fullscreen"],
-                        value=assistant_avatar(assistant_info(default_bot)),
-                        label=assistant_info(default_bot)["name"],
-                        height="clamp(8rem, 19dvh, 12rem)",
-                        elem_id="chat-avatar",
-                        show_label=False,
-                        container=False,
-                        min_width=0,
-                        scale=0,
-                        visible=assistant_info(default_bot)["avatar"] is not None,
-                    )
-                    llama_assistants = gr.Dropdown(
-                        choices=assistant_choices(),
-                        value=default_bot,
-                        label=translate_ui("Assistant"),
-                        show_label=True,
-                        interactive=True,
-                        min_width=0,
-                        scale=1,
-                    )
-                with gr.Row(
-                    elem_id="chat-assistant-actions",
-                    elem_classes=["rf-actions"],
-                    equal_height=True,
-                ):
-                    assistant_new = gr.Button(translate_ui("New"), size="sm", min_width=80)
-                    assistant_edit = gr.Button(translate_ui("Edit"), size="sm", min_width=80)
-                    assistant_delete = gr.Button(
-                        translate_ui("Delete"),
-                        size="sm",
-                        min_width=80,
-                        interactive=default_bot != "__normal__",
-                    )
-                    llama_reload = gr.Button(translate_ui("Refresh"), size="sm", min_width=80)
-                    assistant_startup = gr.Button(
-                        translate_ui("Use at startup"),
-                        size="sm",
-                        variant="secondary",
-                        min_width=96,
-                    )
-                assistant_draft = gr.State(None)
-                assistant_version = gr.State(None)
-                with gr.Group(visible=False) as assistant_editor:
-                    assistant_name = gr.Textbox(label=translate_ui("Assistant name"), max_lines=1)
-                    assistant_prompt = gr.Textbox(label=translate_ui("System prompt"), lines=6)
-                    assistant_image = gr.Image(
-                        label=translate_ui("Assistant image (optional)"),
-                        type="pil",
-                        sources=["upload"],
-                        buttons=[],
-                        height=160,
-                    )
-                    with gr.Row(elem_classes=["rf-actions"], equal_height=True):
-                        assistant_save = gr.Button(
-                            translate_ui("Save"),
-                            variant="primary",
-                            size="sm",
-                            min_width=96,
-                            interactive=False,
-                        )
-                        assistant_save_as = gr.Button(
-                            translate_ui("Save as new"),
-                            size="sm",
-                            min_width=96,
-                            interactive=False,
-                        )
-                        assistant_cancel = gr.Button(
-                            translate_ui("Cancel"), size="sm", min_width=96
-                        )
-                assistant_status = gr.Markdown("")
-                pending_assistant_delete = gr.State(None)
-                assistant_delete_dialog = gr.HTML(
-                    "",
-                    html_template=(ASSET_ROOT / "assistant_remove.html").read_text(
-                        encoding="utf-8"
-                    ),
-                    js_on_load=(ASSET_ROOT / "assistant_remove.js").read_text(encoding="utf-8"),
-                    css_template="""dialog { max-width: min(480px, 90vw); margin: auto; padding: 24px;
-                      border-radius: 8px; background: var(--block-background-fill); color: var(--body-text-color);
-                      border: 1px solid var(--border-color-primary); } dialog::backdrop { background: #0009; }
-                      .assistant-name { overflow-wrap: anywhere; } .actions { display: flex; gap: 8px; margin-top: 16px; }
-                      button { padding: 8px 12px; min-height: 44px; border-radius: 6px; cursor: pointer;
-                        background: var(--button-secondary-background-fill); color: var(--body-text-color); }
-                      button[data-action="delete"] { background: #b91c1c; color: white; }""",
-                )
                 llama_active_model = gr.State(None)
                 model_session = gr.State(ChatModelSession())
                 chat_reasoning_capability = gr.State(None)
@@ -671,6 +584,93 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     )
                     llama_download = gr.HTML(visible=False)
                     preparation_status = gr.Markdown("")
+                with gr.Column(elem_id="chat-assistant-head", min_width=0, scale=0):
+                    llama_avatar = gr.Image(
+                        buttons=["fullscreen"],
+                        value=assistant_avatar(assistant_info(default_bot)),
+                        label=assistant_info(default_bot)["name"],
+                        height="clamp(8rem, 19dvh, 12rem)",
+                        elem_id="chat-avatar",
+                        show_label=False,
+                        container=False,
+                        min_width=0,
+                        scale=0,
+                        visible=assistant_info(default_bot)["avatar"] is not None,
+                    )
+                    llama_assistants = gr.Dropdown(
+                        choices=assistant_choices(),
+                        value=default_bot,
+                        label=translate_ui("Assistant"),
+                        show_label=True,
+                        interactive=True,
+                        min_width=0,
+                        scale=1,
+                    )
+                with gr.Row(
+                    elem_id="chat-assistant-actions",
+                    elem_classes=["rf-actions"],
+                    equal_height=True,
+                ):
+                    assistant_new = gr.Button(translate_ui("New"), size="sm", min_width=80)
+                    assistant_edit = gr.Button(translate_ui("Edit"), size="sm", min_width=80)
+                    assistant_delete = gr.Button(
+                        translate_ui("Delete"),
+                        size="sm",
+                        min_width=80,
+                        interactive=default_bot != "__normal__",
+                    )
+                    llama_reload = gr.Button(translate_ui("Refresh"), size="sm", min_width=80)
+                    assistant_startup = gr.Button(
+                        translate_ui("Use at startup"),
+                        size="sm",
+                        variant="secondary",
+                        min_width=96,
+                    )
+                assistant_draft = gr.State(None)
+                assistant_version = gr.State(None)
+                with gr.Group(visible=False) as assistant_editor:
+                    assistant_name = gr.Textbox(label=translate_ui("Assistant name"), max_lines=1)
+                    assistant_prompt = gr.Textbox(label=translate_ui("System prompt"), lines=6)
+                    assistant_image = gr.Image(
+                        label=translate_ui("Assistant image (optional)"),
+                        type="pil",
+                        sources=["upload"],
+                        buttons=[],
+                        height=160,
+                    )
+                    with gr.Row(elem_classes=["rf-actions"], equal_height=True):
+                        assistant_save = gr.Button(
+                            translate_ui("Save"),
+                            variant="primary",
+                            size="sm",
+                            min_width=96,
+                            interactive=False,
+                        )
+                        assistant_save_as = gr.Button(
+                            translate_ui("Save as new"),
+                            size="sm",
+                            min_width=96,
+                            interactive=False,
+                        )
+                        assistant_cancel = gr.Button(
+                            translate_ui("Cancel"), size="sm", min_width=96
+                        )
+                assistant_status = gr.Markdown("")
+                pending_assistant_delete = gr.State(None)
+                assistant_delete_dialog = gr.HTML(
+                    "",
+                    html_template=(ASSET_ROOT / "assistant_remove.html").read_text(
+                        encoding="utf-8"
+                    ),
+                    js_on_load=(ASSET_ROOT / "assistant_remove.js").read_text(encoding="utf-8"),
+                    css_template="""dialog { max-width: min(480px, 90vw); margin: auto; padding: 24px;
+                      border-radius: 8px; background: var(--block-background-fill); color: var(--body-text-color);
+                      border: 1px solid var(--border-color-primary); } dialog::backdrop { background: #0009; }
+                      .assistant-name { overflow-wrap: anywhere; } .actions { display: flex; gap: 8px; margin-top: 16px; }
+                      button { padding: 8px 12px; min-height: 44px; border-radius: 6px; cursor: pointer;
+                        background: var(--button-secondary-background-fill); color: var(--body-text-color); }
+                      button[data-action="delete"] { background: #b91c1c; color: white; }""",
+                )
                 active_status = gr.State("No active Chat model.")
                 sampling_status = gr.State("No active Chat model sampling state.")
                 add_ctrl("chat_selected_quant", llama_selected_quant)

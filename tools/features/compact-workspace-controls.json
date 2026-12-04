@@ -1,0 +1,18 @@
+{
+  "id": "compact-workspace-controls",
+  "subject": "Put workspace controls in reach and remove layout gaps",
+  "requires": ["balanced-control-layout"],
+  "tests": [
+    "test_responsive_ui_layout.py",
+    "test_prompt_action_layout.py",
+    "test_navigation_shell.py",
+    "test_chat_presentation.py",
+    "test_gallery_scheduling.py",
+    "test_gallery_page_delivery.py",
+    "test_model_acquisition_ui.py",
+    "test_settings_navigation.py",
+    "test_editor_task_controls.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}
