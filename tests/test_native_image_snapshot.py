@@ -3,10 +3,13 @@
 import ast
 import builtins
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -565,6 +568,55 @@ class Native:
 
 
 class NativeSnapshotRuntimeTests(unittest.TestCase):
+    def test_required_choices_use_matching_windows_source_and_import_changed_registry(self):
+        from ruinedfooocus.features.models.performance import PerformanceSettings
+
+        reviewed = b"# reviewed sampler definitions\n"
+        bundled = runtime.load_native_snapshot()
+        snapshot = SimpleNamespace(
+            manifest={
+                "source_manifest": {
+                    "sources": {"native/comfy/samplers.py": hashlib.sha256(reviewed).hexdigest()}
+                }
+            },
+            schemas=bundled.schemas,
+        )
+        original_import = builtins.__import__
+        live = SimpleNamespace(
+            KSampler=SimpleNamespace(SAMPLERS=["euler", "new_sampler"], SCHEDULERS=["normal"])
+        )
+        imports = []
+
+        def import_with_registry(name, *args, **kwargs):
+            if name == "comfy.samplers":
+                imports.append(name)
+                return live
+            return original_import(name, *args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "samplers.py"
+            source.write_bytes(reviewed.replace(b"\n", b"\r\n"))
+            with (
+                patch.dict(sys.modules, {"comfy.samplers": None}),
+                patch.object(runtime, "load_native_snapshot", return_value=snapshot),
+                patch.object(
+                    runtime, "find_spec", return_value=SimpleNamespace(origin=str(source))
+                ),
+                patch("builtins.__import__", side_effect=import_with_registry),
+            ):
+                self.assertEqual(
+                    PerformanceSettings.sampling_choices(required=True),
+                    runtime.native_sampler_choices(snapshot),
+                )
+                self.assertEqual(imports, [])
+
+                source.write_bytes(b"# changed sampler definitions\n")
+                self.assertEqual(
+                    PerformanceSettings.sampling_choices(required=True),
+                    (("euler", "new_sampler"), ("normal",)),
+                )
+                self.assertEqual(imports, ["comfy.samplers"])
+
     def test_cold_published_choices_need_no_native_import_scan_or_user_cache(self):
         original_import = builtins.__import__
 

@@ -95,12 +95,13 @@ def stage_b_choices(models):
 
 def create_ui(base_model, *, preset_selection=None, main_model=None, model_refresh=None):
     import ruinedfooocus.app.state as shared
-    from comfy.samplers import KSampler
     from ruinedfooocus.features.image_editing.ui_guidance import family_for_checkpoint
     from ruinedfooocus.features.image_editing.image_guidance import effective_preset_checkpoint
+    from ruinedfooocus.features.models.performance import PerformanceSettings
     from ruinedfooocus.features.models.yaml_recipes import FAMILIES, discover_local_recipes
 
     defaults = shared.settings.default_settings
+    samplers, schedulers = PerformanceSettings.sampling_choices(required=True)
     family = family_for_checkpoint(base_model.value)
     initial = workflow_visibility(family)
     controls = {}
@@ -139,13 +140,13 @@ def create_ui(base_model, *, preset_selection=None, main_model=None, model_refre
         with gr.Row():
             controls["cascade_b_sampler"] = gr.Dropdown(
                 label=t("Stage B sampler"),
-                choices=sorted(KSampler.SAMPLERS),
+                choices=sorted(samplers),
                 value=defaults.get("cascade_b_sampler"),
                 min_width=180,
             )
             controls["cascade_b_scheduler"] = gr.Dropdown(
                 label=t("Stage B scheduler"),
-                choices=sorted(KSampler.SCHEDULERS),
+                choices=sorted(schedulers),
                 value=defaults.get("cascade_b_scheduler"),
                 min_width=180,
             )

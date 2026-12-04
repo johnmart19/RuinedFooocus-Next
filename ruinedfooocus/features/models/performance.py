@@ -314,14 +314,19 @@ class PerformanceSettings:
             return self.default_settings | {"_recipe_unavailable": str(error)}
 
     @staticmethod
-    def sampling_choices():
-        """Use loaded runtime enums, otherwise accepted bundled source constants."""
+    def sampling_choices(*, required=False):
+        """Use loaded runtime choices or the snapshot, importing only for a required fallback."""
         current = getattr(sys.modules.get("comfy.samplers"), "KSampler", None)
         if current is not None:
             return tuple(current.SAMPLERS), tuple(current.SCHEDULERS)
         from ruinedfooocus.features.models.native_snapshot import native_sampler_choices
 
-        return native_sampler_choices()
+        choices = native_sampler_choices(match_runtime_source=required)
+        if not required or all(choices):
+            return choices
+        from comfy.samplers import KSampler
+
+        return tuple(KSampler.SAMPLERS), tuple(KSampler.SCHEDULERS)
 
     @staticmethod
     def _native_ready():

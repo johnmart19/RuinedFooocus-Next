@@ -215,6 +215,10 @@ the difference, and each is easy to undo by accident:
   again. CUDA is not remembered because its probe also exercises the driver.
 - **Imports on first use.** `rembg` and its compiler stack took 1.7 seconds at
   every launch; `rembg_pipeline.py` now imports it when a background is removed.
+  Create and Editor fill their sampler and scheduler menus from the reviewed
+  native snapshot when it matches the installed sampler source. A source mismatch
+  or missing snapshot uses the live registry. Generation still uses the native
+  sampler implementation.
 
 To see where a launch spends its time, sample the main thread rather than trace
 it: a tracing profiler multiplies the cost of import-heavy code and points at

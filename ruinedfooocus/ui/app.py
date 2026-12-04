@@ -78,7 +78,6 @@ from ruinedfooocus.features.image_editing.qwen_image21_local_edit import PAINT_C
 from ruinedfooocus.app.api import add_api, add_fastapi
 from ruinedfooocus.features.image_processing.interrogate import metadata_prompt
 
-from comfy.samplers import KSampler
 from ruinedfooocus.features.prompting.sdxl_styles import load_styles
 from ruinedfooocus.features.prompting import ui_styles
 from ruinedfooocus.features.prompting.prompt_processing import get_promptlist, use_random_prompt
@@ -1720,6 +1719,7 @@ with shared.gradio_root as block:
                         elem_id="sampling-mode",
                     )
                     add_ctrl("performance_selection", performance_selection)
+                    samplers, schedulers = performance_settings.sampling_choices(required=True)
                     initial_recipe = performance_settings.control_options(
                         initial_performance, initial_checkpoint, initial_model_base
                     )
@@ -1754,8 +1754,8 @@ with shared.gradio_root as block:
                             initial_model_base,
                             initial_checkpoint,
                             custom_default_values,
-                            KSampler.SAMPLERS,
-                            KSampler.SCHEDULERS,
+                            samplers,
+                            schedulers,
                         ),
                         elem_id="sampling-table",
                         padding=False,
@@ -1790,7 +1790,7 @@ with shared.gradio_root as block:
                     add_ctrl("cfg", cfg)
                     sampler_name = gr.Dropdown(
                         label=t("Sampler"),
-                        choices=sorted(KSampler.SAMPLERS),
+                        choices=sorted(samplers),
                         value=custom_default_values["sampler_name"],
                         visible=False,
                     )
@@ -1798,7 +1798,7 @@ with shared.gradio_root as block:
 
                     scheduler = gr.Dropdown(
                         label=t("Scheduler"),
-                        choices=scheduler_choices(KSampler.SCHEDULERS),
+                        choices=scheduler_choices(schedulers),
                         value=custom_default_values["scheduler"],
                         visible=False,
                     )
@@ -3144,8 +3144,7 @@ with shared.gradio_root as block:
                         scheduler=scheduler_val,
                         clip_skip=skip_val,
                     ),
-                    KSampler.SAMPLERS,
-                    KSampler.SCHEDULERS,
+                    *performance_settings.sampling_choices(),
                     locale=resolve_locale(request=request),
                 )
 
@@ -3175,8 +3174,7 @@ with shared.gradio_root as block:
                         scheduler=scheduler_val,
                         clip_skip=skip_val,
                     ),
-                    KSampler.SAMPLERS,
-                    KSampler.SCHEDULERS,
+                    *performance_settings.sampling_choices(),
                 )
                 payload = build_sampling_table_payload(
                     performance_settings,
@@ -3184,8 +3182,7 @@ with shared.gradio_root as block:
                     family,
                     checkpoint,
                     updated,
-                    KSampler.SAMPLERS,
-                    KSampler.SCHEDULERS,
+                    *performance_settings.sampling_choices(),
                     locale=resolve_locale(request=request),
                 )
                 if "edits" in data and data.get("context") == payload["context"]:
@@ -3222,8 +3219,9 @@ with shared.gradio_root as block:
             ):
                 locale = resolve_locale(request=request)
                 store = performance_settings.model_recommendations
+                samplers, schedulers = performance_settings.sampling_choices()
                 if force or automatic:
-                    store.refresh(checkpoint, KSampler.SAMPLERS, KSampler.SCHEDULERS, force)
+                    store.refresh(checkpoint, samplers, schedulers, force)
                 from ruinedfooocus.features.models.model_recommendations import FAMILY_PRESETS
 
                 options = performance_settings.control_options(
@@ -3234,8 +3232,8 @@ with shared.gradio_root as block:
                 return store.describe(
                     checkpoint,
                     options,
-                    KSampler.SAMPLERS,
-                    KSampler.SCHEDULERS,
+                    samplers,
+                    schedulers,
                     family_default=FAMILY_PRESETS.get(family, family)
                     in performance_settings.performance_options,
                     locale=locale,
@@ -3319,8 +3317,7 @@ with shared.gradio_root as block:
                         scheduler=schedule,
                         clip_skip=skip,
                     ),
-                    KSampler.SAMPLERS,
-                    KSampler.SCHEDULERS,
+                    *performance_settings.sampling_choices(),
                 )
                 return performance_settings.MODEL_PERFORMANCE
 
@@ -3544,8 +3541,7 @@ with shared.gradio_root as block:
                             scheduler=scheduler_val,
                             clip_skip=skip_val,
                         ),
-                        KSampler.SAMPLERS,
-                        KSampler.SCHEDULERS,
+                        *performance_settings.sampling_choices(),
                         locale=locale,
                     )
                 ),

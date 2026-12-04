@@ -61,6 +61,7 @@ class ModelControlGraph:
             model_recommendations=self.publisher,
             performance_options={"SDXL": {}},
             family_preset=Mock(return_value="SDXL"),
+            sampling_choices=lambda: (("euler",), ("simple",)),
             control_options=Mock(
                 return_value=dict(
                     cfg=7, sampler_name="euler", scheduler="simple", clip_skip=2, custom_steps=12
@@ -81,7 +82,6 @@ class ModelControlGraph:
             performance_settings=performance,
             resolution_settings=self.resolutions,
             resolve_locale=lambda **_: "en",
-            KSampler=SimpleNamespace(SAMPLERS=["euler"], SCHEDULERS=["simple"]),
         )
         tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
         callback_names = (

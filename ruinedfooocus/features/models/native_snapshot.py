@@ -7,6 +7,7 @@ only read this data; a recipe is provenance, never model admission or execution.
 from collections.abc import Mapping
 from dataclasses import dataclass
 import hashlib
+from importlib.util import find_spec
 import json
 import os
 from pathlib import Path
@@ -207,15 +208,28 @@ def get_image_family_facts(family, *, snapshot=None):
     return snapshot.families.get(snapshot.aliases.get(family, family))
 
 
-def native_sampler_choices(snapshot=None):
+def native_sampler_choices(snapshot=None, *, match_runtime_source=False):
     """Published native choices from bundled facts; never import a sampler.
 
     The accepted source's public KSampler aliases are resolved at snapshot build
     time. A missing/legacy snapshot returns empty tuples for a labelled fallback.
+    Menus can require current source identity before relying on the snapshot.
     """
     snapshot = snapshot if snapshot is not None else load_native_snapshot()
     if snapshot is None:
         return (), ()
+    if match_runtime_source:
+        sources = snapshot.manifest["source_manifest"].get("sources", {})
+        expected = sources.get("native/comfy/samplers.py")
+        try:
+            spec = find_spec("comfy.samplers")
+            if not expected or spec is None or spec.origin is None:
+                return (), ()
+            source = Path(spec.origin).read_bytes().replace(b"\r\n", b"\n")
+            if hashlib.sha256(source).hexdigest() != expected:
+                return (), ()
+        except (ImportError, OSError, ValueError):
+            return (), ()
     schema = snapshot.schemas.get("KSampler", {})
     ports = {port["name"]: port for port in schema.get("inputs", ())}
 
