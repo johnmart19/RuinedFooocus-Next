@@ -13,6 +13,7 @@ from PIL import Image
 
 from ruinedfooocus.app.resource_lifecycle import JobIdentity, WorkItem, cleanup_interrupt, job_scope
 from ruinedfooocus.features.gallery.index_store import LIVE_PREVIEW, discard_live_previews
+from ruinedfooocus.integrations.media_paths import owner_media_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,7 +44,9 @@ class LivePreviewAndStopRecoveryTests(unittest.TestCase):
             )
             gen_data = {
                 "_job": item,
-                "_image_capture_paths": NS(model_paths={"temp_preview_path": str(base)}),
+                "_image_capture_paths": NS(
+                    model_paths={"temp_preview_path": base, "temp_outputs_path": base.parent}
+                ),
             }
             frame = Image.new("RGB", (64, 64), color=(180, 40, 40))
 
@@ -69,6 +72,22 @@ class LivePreviewAndStopRecoveryTests(unittest.TestCase):
             self.assertEqual(final_path.name, "preview-abc123.jpg")
             self.assertTrue(final_path.is_file())
             self.assertEqual(gen_data["_last_preview_path"], str(final_path))
+
+    def test_preview_with_custom_outputs_uses_the_served_cache(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir).resolve()
+            paths = NS(
+                model_paths={
+                    "temp_preview_path": root / "default-outputs" / "preview.jpg",
+                    "temp_outputs_path": root / "custom-outputs",
+                    "cache_path": root / "cache",
+                }
+            )
+            frame = Image.new("RGB", (16, 16))
+            preview = Path(_save_step_preview(frame, {"_image_capture_paths": paths}))
+            self.assertEqual(preview.parent, root / "cache" / "native-image-previews")
+            self.assertIn(str(preview.parent), owner_media_paths(paths, NS(cache_paths={}), {}))
+            self.assertFalse((root / "default-outputs").exists())
 
     def test_discard_live_previews_removes_all_step_files_for_job_only(self):
         with tempfile.TemporaryDirectory() as tmpdir:

@@ -385,7 +385,7 @@ class CallerTests(unittest.TestCase):
                 self.assertEqual(next(stream), {"owned-task": 42})
                 if disconnected:
                     stream.close()
-                    worker.interrupt_processing.assert_called_once_with(42)
+                    worker.interrupt_processing.assert_called_once_with(42, owner=None)
                 else:
                     self.assertIsNone(next(stream)["owned-task"])
                     self.assertEqual(list(stream), [])

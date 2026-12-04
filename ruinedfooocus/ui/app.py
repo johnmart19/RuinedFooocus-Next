@@ -1268,8 +1268,10 @@ def generate_clicked(*args):
 def generate_request(values):
     """Stream one Create or Library request through the existing owned worker."""
     from copy import deepcopy
+    from ruinedfooocus.app.resource_lifecycle import current_owner
     from ruinedfooocus.features.image_processing.image_composition import handles
 
+    owner = current_owner()
     task_id = None
     finished = False
     composition_utility = handles(
@@ -1336,7 +1338,7 @@ def generate_request(values):
             except Exception as error:
                 from ruinedfooocus.core.task_errors import describe_error
 
-                worker.interrupt_processing(task_id)
+                worker.interrupt_processing(task_id, owner=owner)
                 finished = True
                 gr.Warning(describe_error(error))
                 yield display(update_results([]))
@@ -1364,8 +1366,9 @@ def generate_request(values):
                 max(0.01, float(shared.settings.default_settings.get("update_interval", 0.1)))
             )
     finally:
-        if not finished:
-            worker.interrupt_processing(task_id)
+        if not finished and task_id is not None:
+            # Gradio can close a generator outside the authenticated request context.
+            worker.interrupt_processing(task_id, owner=owner)
         shared.state["interrupted"] = False
 
 

@@ -2,6 +2,7 @@
 
 import asyncio
 from concurrent.futures import CancelledError
+from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import patch
 
@@ -10,6 +11,7 @@ from PIL import Image
 
 import test_editor_workspace_events as fixtures
 from ui_test_helpers import function_from
+from ruinedfooocus.app.resource_lifecycle import JobRegistry, current_owner, job_scope
 
 
 class EditorRunOutputTests(unittest.TestCase):
@@ -17,6 +19,42 @@ class EditorRunOutputTests(unittest.TestCase):
         self.ui = fixtures.EditorWorkspaceEventTests()
         self.ui.setUp()
         self.addCleanup(self.ui.doCleanups)
+
+    def test_closed_generation_stream_cancels_only_its_admitted_job(self):
+        registry = JobRegistry()
+        expected = registry.create(owner=("ui", "", "local", "editor"))
+        unrelated = registry.create(owner=("ui", "", "local", "other"))
+        interrupt = function_from(
+            "ruinedfooocus/app/async_worker.py",
+            "interrupt_processing",
+            {"registry": registry, "_active_job": None},
+        )
+        task_control = object()
+        run = function_from(
+            "ruinedfooocus/ui/app.py",
+            "generate_request",
+            {
+                "ui_controlnet": NS(tool_kind=lambda *_: None, family_for_checkpoint=None),
+                "generation_task": task_control,
+                "shared": NS(state={}, models=object(), settings=NS(default_settings={})),
+                "settings_manager": NS(default_settings={}),
+                "update_clicked": dict,
+                "append_work": lambda _: expected.task_id,
+                "worker": NS(interrupt_processing=interrupt),
+            },
+        )
+        stream = run({})
+        with patch(
+            "ruinedfooocus.features.generation.ui_request.build_ui_request",
+            lambda values, **_: values,
+        ):
+            with job_scope(expected):
+                self.assertIsNone(next(stream)[task_control])
+                self.assertEqual(next(stream)[task_control], expected.task_id)
+            self.assertIsNone(current_owner())
+            stream.close()
+        self.assertTrue(expected.cancelled.is_set())
+        self.assertFalse(unrelated.cancelled.is_set())
 
     def test_early_declared_reference_gallery_delivers_for_all_run_entries_and_terminals(self):
         ui = self.ui

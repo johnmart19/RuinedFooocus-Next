@@ -389,7 +389,7 @@ files, dedicated inputs, source denoise and Library/API behavior.
   local Gallery index. It works offline. Thumbnail size and cleanup are under
   [Settings → Maintenance → Cache storage](settings.md#cache-storage).
 - **Editor** offers **Open current image**, **Latest generated** and **Choose from Gallery** above the preview.
-  Choose or upload an image, select **Edit selected image**, enter the change and choose a model, then
+  Choose or upload an image, select **Edit with a prompt**, enter the change and choose a model, then
   **Edit image**. Run opens the displayed image automatically; **Open current image** is optional.
   **Edit strength** starts at 0.3 and stays independent of ControlNet strength. The selected model determines
   how the change is applied; ordinary image models redraw from the image and its description.
