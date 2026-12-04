@@ -17,7 +17,7 @@ Clear an active PNG preset before saving those defaults.
 | Section               | Controls and scope                                                                                                                                       |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Appearance & language | Browser text size/language, profile language default, local metadata, theme and UI limits                                                                |
-| Profiles & storage    | Startup browser/port/offline/package policy, model/embedding/output folders and profile actions                                                          |
+| Profiles & storage    | Startup browser, port, offline mode, source updates, package policy, model/output folders and profile actions                                            |
 | Hardware & backends   | Detected GPUs, a **Supported on this PC** table, **Use CPU for everything**, and backends for ComfyUI, llama.cpp, xllamacpp, ONNX Runtime and Windows ML |
 | Image runtime         | Visible active backend/device/build, collapsed runtime diagnostics, preload and native memory/precision/attention controls                               |
 | Local Chat            | Shared runtime choice, context, sampling, vision, prompt-rewrite preferences and collapsed Chat model diagnostics                                        |
@@ -262,11 +262,14 @@ caches keep their own maintenance actions. See the
 
 ## Offline and access
 
-Offline startup is read before startup updates/downloads. **Use installed
-packages** skips dependency installation while allowing online source updates;
-`--skip-dependency-install` is the equivalent CLI flag. `--offline` additionally
-disables network startup work. Existing repair requests stay pending when installs
-are disabled.
+Automatic application source updates are off by default. Enable **Automatically
+update RuinedFooocus** in **Profiles & storage → Startup preferences**, save the
+profile, and restart to apply the preference. It stays enabled for that profile
+until you turn it off. Offline startup takes priority.
+
+**Use installed packages** and `--skip-dependency-install` skip dependency
+installation. `--offline` also disables network startup work. Existing repair
+requests stay pending when installation is disabled.
 
 Binding beyond localhost still requires UI authentication and API credentials
 when the API is enabled. Set credentials using `RF_UI_AUTH` / `RF_API_KEY` or their

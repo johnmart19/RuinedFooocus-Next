@@ -20,8 +20,10 @@ cd RuinedFooocus
 On Windows, run `RuinedFooocus.bat`. On Linux/WSL, run `./RuinedFooocus.sh`.
 Both launchers print a status immediately, then use explicit `PYTHON`, an active
 virtual environment or the checkout's `venv`, in that order. They create `venv`
-when no environment has been selected. Git update checks have a 10-second deadline;
-see [startup behavior and measured limits](docs/integrations/startup.md).
+when no environment has been selected. Automatic source updates are off by default.
+Enable **Automatically update RuinedFooocus** under Settings → Profiles & storage →
+Startup preferences, save the profile, and restart to use them. See
+[startup behavior and measured limits](docs/integrations/startup.md).
 On apt-based systems, the shell launcher can install missing Python, venv and
 OpenMP runtime packages with administrator access. Offline launches require those prerequisites
 to be present already. An explicit `PYTHON` selection is kept.

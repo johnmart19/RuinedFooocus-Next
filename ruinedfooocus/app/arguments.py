@@ -63,7 +63,7 @@ parser.add_argument("--offline", action="store_true", help="Disable startup upda
 parser.add_argument(
     "--skip-dependency-install",
     action="store_true",
-    help="Use installed packages without pip or native-runtime installation; allow source updates.",
+    help="Use installed packages without pip or native-runtime installation.",
 )
 parser.add_argument(
     "--rocm10",

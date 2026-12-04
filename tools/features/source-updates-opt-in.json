@@ -1,0 +1,14 @@
+{
+  "id": "source-updates-opt-in",
+  "subject": "Require profile opt-in for automatic source updates",
+  "requires": ["python-entrypoints", "project-readme", "settings-mcp-connection"],
+  "tests": [
+    "test_startup_updates.py",
+    "test_startup_options.py",
+    "test_startup_profile_data.py",
+    "test_source_updates.py",
+    "test_git_transport.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

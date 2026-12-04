@@ -33,6 +33,7 @@ class StartupProfileDataTests(unittest.TestCase):
                     {
                         "startup_offline": True,
                         "startup_skip_dependency_install": False,
+                        "startup_source_updates": True,
                         "grid_columns": 0,
                     }
                 ),
@@ -51,14 +52,16 @@ class FeatureImportsForbidden(importlib.abc.MetaPathFinder):
 
 sys.meta_path.insert(0, FeatureImportsForbidden())
 from ruinedfooocus.packaging.startup_options import (
-    saved_startup_policy, offline_startup, skip_dependency_install,
+    saved_startup_policy, offline_startup, skip_dependency_install, source_updates_enabled,
 )
 options = ['--settings=saved']
 assert saved_startup_policy(options) == {
     'startup_offline': True, 'startup_skip_dependency_install': False,
+    'startup_source_updates': True,
 }
 assert offline_startup(options) is True
 assert skip_dependency_install(options) is True
+assert source_updates_enabled(options) is True
 """
             result = subprocess.run(
                 [sys.executable, "-c", script],
@@ -75,7 +78,11 @@ assert skip_dependency_install(options) is True
 
     def test_startup_flags_reject_non_booleans_without_rewriting_the_profile(self):
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, RF_DATA_DIR=folder):
-            for field in ("startup_offline", "startup_skip_dependency_install"):
+            for field in (
+                "startup_offline",
+                "startup_skip_dependency_install",
+                "startup_source_updates",
+            ):
                 for value in (0, 1, "false", None, [], {}):
                     with self.subTest(field=field, value=value):
                         path = self.profile(folder, {field: value})

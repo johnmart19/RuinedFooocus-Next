@@ -104,6 +104,7 @@ BOOLEAN_FIELDS = {
     "startup_browser",
     "startup_offline",
     "startup_skip_dependency_install",
+    "startup_source_updates",
     "startup_api",
     "startup_mcp",
 }
@@ -167,7 +168,13 @@ STARTUP_CONTROLS = (
         "startup_skip_dependency_install",
         "Use installed packages",
         False,
-        "Skip dependency installation at startup; source updates remain allowed when online.",
+        "Skip dependency installation at startup.",
+    ),
+    (
+        "startup_source_updates",
+        "Automatically update RuinedFooocus",
+        False,
+        "Download and apply application source updates at startup. Offline mode takes priority.",
     ),
 )
 

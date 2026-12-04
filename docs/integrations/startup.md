@@ -7,7 +7,11 @@ checks and optional native initialization.
 
 ## Source ownership and deadlines
 
-Application fetches and missing pinned-backend fetches run in a short-lived child
+Application source updates require **Automatically update RuinedFooocus** to be
+enabled in the selected saved profile. Fresh profiles and existing profiles
+without that setting start with it off. The preference applies across restarts.
+
+Enabled application fetches and missing pinned-backend fetches run in a short-lived child
 using the selected interpreter and the installed pygit2/libgit2. A fetch has a
 10-second deadline. Timeout kills and waits for that worker; no detached network
 task continues after startup proceeds. Startup reports the failure and continues
@@ -32,8 +36,8 @@ native libraries are imported. User modifications are never reset.
 
 Offline policy is read before any fetch or dependency work, including the saved
 profile, `RF_OFFLINE=1`, `--offline` and accepted CLI abbreviations.
-`--skip-dependency-install` prevents package changes while still allowing a source
-update. Explicit repair markers remain pending while installation is disabled.
+`--skip-dependency-install` prevents package changes independently of the source
+update preference. Explicit repair markers remain pending while installation is disabled.
 Archive installations do not attempt Git application updates. These changes do
 not alter package compatibility checks or optional runtime/model acquisition.
 

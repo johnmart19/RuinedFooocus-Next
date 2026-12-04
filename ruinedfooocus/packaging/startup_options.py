@@ -1,4 +1,4 @@
-"""Dependency-install policy shared by both startup entrypoints."""
+"""Read startup and installation policy before importing feature code."""
 
 import os
 import sys
@@ -34,12 +34,17 @@ def saved_startup_policy(argv=None):
 
     values = read_profile_data(saved_profile_path(argv))
     policy = {}
-    for name in ("startup_offline", "startup_skip_dependency_install"):
+    for name in ("startup_offline", "startup_skip_dependency_install", "startup_source_updates"):
         if name in values:
             if type(values[name]) is not bool:
                 raise ValueError(f"{name}: choose enabled or disabled (a boolean).")
             policy[name] = values[name]
     return policy
+
+
+def source_updates_enabled(argv=None):
+    """Require an explicit opt-in in the selected profile."""
+    return saved_startup_policy(argv).get("startup_source_updates") is True
 
 
 def _policy_flag(options, flag, minimum):

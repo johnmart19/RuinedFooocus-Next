@@ -6,7 +6,11 @@ print("Starting RuinedFooocus Python; checking startup policy...", flush=True)
 
 from pathlib import Path
 from ruinedfooocus.core.paths import source_checkout, startup_marker
-from ruinedfooocus.packaging.startup_options import skip_dependency_install, offline_startup
+from ruinedfooocus.packaging.startup_options import (
+    offline_startup,
+    skip_dependency_install,
+    source_updates_enabled,
+)
 
 root = Path(__file__).resolve().parent
 sys.path.append(str(root))
@@ -38,7 +42,14 @@ if not skip_dependency_install():
     sys._rf_bootstrap_checked = True
     # ruinedfooocus/app/bootstrap.py must not replace pygit2/cffi after the updater loads their DLLs.
 
-if not offline and source_checkout(root):
+if offline:
+    print("Offline mode. No update.", flush=True)
+elif not source_checkout(root):
+    print(
+        "Archive installation: Git updates are disabled. Replace application files to upgrade.",
+        flush=True,
+    )
+elif source_updates_enabled():
     bupdated = False
     repo = None
     try:
@@ -96,12 +107,7 @@ if not offline and source_checkout(root):
         # imports can hold native package DLLs open on Windows.
         os.execv(sys.executable, [sys.executable, *sys.argv])
 else:
-    print(
-        "Offline mode. No update."
-        if offline
-        else "Archive installation: Git updates are disabled. Replace application files to upgrade.",
-        flush=True,
-    )
+    print("Automatic application source updates are off for this profile.", flush=True)
 print("Preparing application runtime...", flush=True)
 # Importing the module prepares the runtime and starts the application.
 import ruinedfooocus.app.bootstrap  # noqa: E402,F401

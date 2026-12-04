@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stdout
 import io
+import json
 import os
 from pathlib import Path
 import sys
@@ -21,6 +22,8 @@ class StartupUpdateTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
+        self.data = self.root / "data"
+        self.data.mkdir()
         self.origin = pygit2.init_repository(self.root / "origin", initial_head="main")
         self.addCleanup(self.origin.free)
         self.first = self.commit("first")
@@ -53,7 +56,7 @@ class StartupUpdateTests(unittest.TestCase):
             redirect_stdout(output),
             patch.object(sys, "argv", argv),
             patch.object(sys, "path", list(sys.path)),
-            patch.dict(os.environ, RF_OFFLINE="0"),
+            patch.dict(os.environ, RF_DATA_DIR=str(self.data), RF_OFFLINE="0"),
             patch("os.chdir"),
             patch("os.execv") as restart,
             patch.dict(sys.modules, {"ruinedfooocus.app.bootstrap": bootstrap}),
@@ -67,13 +70,37 @@ class StartupUpdateTests(unittest.TestCase):
         self.assertIn("Preparing application runtime", output.getvalue())
         return output.getvalue(), network, restart, argv
 
+    def save_opt_in(self, value=True, *, profile=None):
+        folder = self.data / "settings"
+        if profile:
+            folder /= profile
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "settings.json").write_text(
+            json.dumps({"startup_source_updates": value}), encoding="utf-8"
+        )
+
+    def test_missing_and_disabled_policy_never_fetch(self):
+        target = self.commit("pending local update")
+        for enabled in (None, False):
+            with self.subTest(enabled=enabled):
+                if enabled is False:
+                    self.save_opt_in(False)
+                output, network, restart, _ = self.execute()
+                self.assertIn("Automatic application source updates are off", output)
+                network.assert_not_called()
+                restart.assert_not_called()
+                self.assertEqual(self.repo.head.target, self.first)
+                self.assertNotEqual(self.repo.head.target, target)
+
     def test_latest_source_continues_without_restarting(self):
+        self.save_opt_in()
         output, network, restart, _ = self.execute()
         self.assertIn("You have the latest version", output)
         network.assert_called_once_with("fetch", self.path.resolve(), "origin")
         restart.assert_not_called()
 
     def test_timeout_is_visible_and_does_not_apply_a_cached_remote_revision(self):
+        self.save_opt_in()
         target = self.commit("remote update")
         self.repo.remotes["origin"].fetch()
         output, _, restart, _ = self.execute(failure=TimeoutError("fake slow Git deadline"))
@@ -84,6 +111,7 @@ class StartupUpdateTests(unittest.TestCase):
         restart.assert_not_called()
 
     def test_offline_and_abbreviated_offline_never_fetch(self):
+        self.save_opt_in()
         for option in ("--offline", "--of"):
             with self.subTest(option=option):
                 output, network, restart, _ = self.execute(option)
@@ -92,6 +120,7 @@ class StartupUpdateTests(unittest.TestCase):
                 restart.assert_not_called()
 
     def test_dirty_and_detached_source_never_fetch(self):
+        self.save_opt_in()
         path = self.path / "source.txt"
         path.write_text("user modification", encoding="utf-8")
         output, network, _, _ = self.execute()
@@ -105,12 +134,20 @@ class StartupUpdateTests(unittest.TestCase):
         network.assert_not_called()
 
     def test_fast_forward_restarts_with_the_exact_interpreter_and_arguments(self):
+        profile = "profile with spaces"
+        self.save_opt_in(profile=profile)
         target = self.commit("remote update")
-        output, _, restart, argv = self.execute("--settings", "profile with spaces", "--cpu")
+        _, network, _, _ = self.execute()
+        network.assert_not_called()
+        output, _, restart, argv = self.execute("--settings", profile, "--cpu")
         self.assertEqual(self.repo.head.target, target)
         self.assertEqual((self.path / "source.txt").read_text(), "remote update")
         self.assertIn("Update succeeded", output)
         restart.assert_called_once_with(sys.executable, [sys.executable, *argv])
+        output, network, restart, _ = self.execute(f"--settings={profile}", "--cpu")
+        self.assertIn("You have the latest version", output)
+        network.assert_called_once_with("fetch", self.path.resolve(), "origin")
+        restart.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -75,7 +75,7 @@ class StartupOptionsTests(unittest.TestCase):
 
     def test_updater_never_installs_bootstrap_packages_when_installation_is_disabled(self):
         source = (ROOT / "entry_with_update.py").read_text(encoding="utf-8")
-        prefix = source.split("if not offline and source_checkout(root):")[0]
+        prefix = source.split("if offline:\n")[0]
         for flag in ("--skip-dependency-install", LEGACY_SKIP_FLAG, "--offline"):
             with (
                 self.subTest(flag=flag),
