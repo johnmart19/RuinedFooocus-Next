@@ -16,6 +16,8 @@ from ruinedfooocus.core.paths import asset_path
 import os
 
 os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
+# Preserve the quiet default without importing Transformers to set its log level.
+os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
 if os.name == "nt":
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
@@ -42,6 +44,10 @@ import version
 from ruinedfooocus.features.models.selection import checkpoint_choices, primary_checkpoint_selection
 from ruinedfooocus.features.models.resolution_dropdown import ResolutionDropdown
 from ruinedfooocus.features.generation.dimension_number import DimensionNumber
+from ruinedfooocus.backends.comfy.model_paths import register_image_model_paths
+
+# Standalone Editor tools also use the configured native model roots.
+register_image_model_paths(path_manager)
 
 if args.guest:
     from ruinedfooocus.ui.ui_guest import launch_guest
@@ -61,9 +67,6 @@ _startup_log_level = logging.getLogger().level
 logging.getLogger().setLevel(logging.ERROR)
 try:
     import ruinedfooocus.app.async_worker as worker
-
-    # Load every pipeline now, not inside the first job.
-    import ruinedfooocus.features.generation.pipelines as _pipelines  # noqa: F401
 finally:
     logging.getLogger().setLevel(_startup_log_level)
 worker.start_worker()
@@ -74,11 +77,6 @@ import ruinedfooocus.features.image_editing.ui as ui_controlnet
 from ruinedfooocus.features.image_editing.qwen_image21_local_edit import PAINT_COLOR
 from ruinedfooocus.app.api import add_api, add_fastapi
 from ruinedfooocus.features.image_processing.interrogate import metadata_prompt
-
-# Block the "Token indices sequence length is longer than the specified maximum sequence length for this model" warning
-import transformers
-
-transformers.utils.logging.set_verbosity_error()
 
 from comfy.samplers import KSampler
 from ruinedfooocus.features.prompting.sdxl_styles import load_styles

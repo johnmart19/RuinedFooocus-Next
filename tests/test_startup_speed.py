@@ -1,10 +1,12 @@
-"""Startup shortcuts: the remembered Torch validation and the single interface build.
+"""Startup shortcuts for Torch checks, interface assembly and pipeline imports.
 
-Stand-ins replace the child-process probe. These checks do not time a launch.
+These checks exercise startup behavior without timing a launch or loading weights.
 """
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -113,6 +115,42 @@ class SingleInterfaceBuildTests(unittest.TestCase):
         self.assertTrue({"button", "textbox"} <= kinds, kinds)
         self.assertEqual(len(config["dependencies"]), 1)
         self.assertIsNotNone(blocks.App.create_app(page, mcp_server=False))
+
+
+class PipelineStartupTests(unittest.TestCase):
+    def test_build_and_chat_leave_image_generation_for_the_first_image_job(self):
+        script = """
+import sys
+
+from tools.check_ui_wiring import build_app
+
+image_module = "ruinedfooocus.features.generation.image_pipeline"
+chat_module = "ruinedfooocus.features.chat.llama_pipeline"
+build_app()
+assert image_module not in sys.modules, "The main UI imported image generation"
+assert chat_module not in sys.modules, "The main UI imported the Chat pipeline"
+
+from ruinedfooocus.features.generation import pipelines
+
+chat = pipelines.update({"task_type": "llama"})
+assert "llama" in chat.pipeline_type
+assert pipelines.update({"task_type": "llama"}) is chat
+assert image_module not in sys.modules, "Chat loaded the image pipeline"
+
+# The worker maintains a separate resident pipeline for each service.
+pipelines.state["pipeline"] = None
+image = pipelines.update({"image_engine": "native"})
+assert "sdxl" in image.pipeline_type
+assert image_module in sys.modules
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

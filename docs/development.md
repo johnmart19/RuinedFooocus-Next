@@ -45,6 +45,21 @@ a fresh one. For the same reason the runner imports `torch.distributed.tensor`
 before discovery; `torch.testing.assert_close` loads it lazily, and loading it a
 second time fails because torch registers its operator library only once.
 
+### Startup and first jobs
+
+The interface initializes the native memory configuration and model folders
+before accepting work. The worker imports the pipeline selected by the first
+job in that service. The optional image engine does not import the native
+generation pipeline unless routing falls back to it. An explicit image preload
+still runs on the image worker at startup. Keep model and pipeline loading in the
+owning service so opening the UI or using Chat alone avoids unrelated work.
+
+Measure process start to the local URL in fresh processes with the same settings
+and flags, then measure browser readiness separately. An offline CPU run through
+`entry_with_update.py` isolates interface startup from source updates, package
+installation and GPU initialization. Use Python's `-X importtime` on a separate
+run to attribute import cost.
+
 ## Documentation is part of a feature
 
 Each worker updates the guide owned by its feature, or records why the existing

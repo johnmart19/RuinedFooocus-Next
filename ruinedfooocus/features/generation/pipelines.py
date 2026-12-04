@@ -1,14 +1,6 @@
 from ruinedfooocus.app.state import state
 import ruinedfooocus.app.state as shared
 
-import ruinedfooocus.features.generation.image_pipeline as image_pipeline
-import ruinedfooocus.features.automation.template_pipeline as template_pipeline
-import ruinedfooocus.features.image_processing.upscale_pipeline as upscale_pipeline
-import ruinedfooocus.features.automation.search_pipeline as search_pipeline
-import ruinedfooocus.features.image_processing.rembg_pipeline as rembg_pipeline
-import ruinedfooocus.features.image_processing.native_vision_pipeline as native_vision_pipeline
-import ruinedfooocus.features.chat.llama_pipeline as llama_pipeline
-import ruinedfooocus.features.automation.hashbang_pipeline as hashbang_pipeline
 import ruinedfooocus.features.image_editing.controlnet as controlnet
 
 
@@ -22,6 +14,23 @@ def selected_pipeline():
     selected = state["pipeline"]
     remember_pipeline(selected)
     return selected
+
+
+def _native_image_pipeline():
+    from ruinedfooocus.features.generation.image_pipeline import pipeline
+
+    return pipeline()
+
+
+def _select_image_pipeline(gen_data):
+    from ruinedfooocus.features.generation.sdcpp_pipeline import select_pipeline
+
+    return select_pipeline(
+        gen_data,
+        state["pipeline"],
+        _native_image_pipeline,
+        values=getattr(getattr(shared, "settings", None), "default_settings", {}),
+    )
 
 
 def update(gen_data):
@@ -88,26 +97,38 @@ def update(gen_data):
             )
         if "task_type" in gen_data and gen_data["task_type"] == "llama":
             if state["pipeline"] is None or "llama" not in state["pipeline"].pipeline_type:
+                from ruinedfooocus.features.chat import llama_pipeline
+
                 state["pipeline"] = llama_pipeline.pipeline()
 
         elif prompt.lower() == "ruinedfooocuslogo":
             if state["pipeline"] is None or "template" not in state["pipeline"].pipeline_type:
+                from ruinedfooocus.features.automation import template_pipeline
+
                 state["pipeline"] = template_pipeline.pipeline()
 
         elif prompt.startswith("#!"):
             if state["pipeline"] is None or "hashbang" not in state["pipeline"].pipeline_type:
+                from ruinedfooocus.features.automation import hashbang_pipeline
+
                 state["pipeline"] = hashbang_pipeline.pipeline()
 
         elif prompt.lower().startswith("search:"):
             if state["pipeline"] is None or "search" not in state["pipeline"].pipeline_type:
+                from ruinedfooocus.features.automation import search_pipeline
+
                 state["pipeline"] = search_pipeline.pipeline()
 
         elif cn_type.lower() == "upscale":
             if state["pipeline"] is None or "upscale" not in state["pipeline"].pipeline_type:
+                from ruinedfooocus.features.image_processing import upscale_pipeline
+
                 state["pipeline"] = upscale_pipeline.pipeline()
 
         elif cn_type.lower() == "rembg":
             if state["pipeline"] is None or "rembg" not in state["pipeline"].pipeline_type:
+                from ruinedfooocus.features.image_processing import rembg_pipeline
+
                 state["pipeline"] = rembg_pipeline.pipeline()
 
         elif composition_utility:
@@ -131,6 +152,8 @@ def update(gen_data):
             elif (
                 state["pipeline"] is None or "native_vision" not in state["pipeline"].pipeline_type
             ):
+                from ruinedfooocus.features.image_processing import native_vision_pipeline
+
                 state["pipeline"] = native_vision_pipeline.pipeline()
 
         else:
@@ -147,25 +170,11 @@ def update(gen_data):
             if state["pipeline"] is None:
                 state["pipeline"] = NoPipeLine()
             if baseModel is not None:
-                from ruinedfooocus.features.generation.sdcpp_pipeline import select_pipeline
-
-                state["pipeline"] = select_pipeline(
-                    gen_data,
-                    state["pipeline"],
-                    image_pipeline.pipeline,
-                    values=getattr(getattr(shared, "settings", None), "default_settings", {}),
-                )
+                state["pipeline"] = _select_image_pipeline(gen_data)
 
         if state["pipeline"] is None or len(state["pipeline"].pipeline_type) == 0:
             print("Using default pipeline.")
-            from ruinedfooocus.features.generation.sdcpp_pipeline import select_pipeline
-
-            state["pipeline"] = select_pipeline(
-                gen_data,
-                state["pipeline"],
-                image_pipeline.pipeline,
-                values=getattr(getattr(shared, "settings", None), "default_settings", {}),
-            )
+            state["pipeline"] = _select_image_pipeline(gen_data)
 
         return selected_pipeline()
     except Exception as error:

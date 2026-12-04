@@ -2176,7 +2176,7 @@ worker_thread = None
 
 
 def start_worker():
-    """Start after pipeline imports complete; a later request can restart a dead worker."""
+    """Start the serial worker, or restart it after an unexpected exit."""
     global worker_thread
     with task_lock:
         if worker_thread is None or not worker_thread.is_alive():
