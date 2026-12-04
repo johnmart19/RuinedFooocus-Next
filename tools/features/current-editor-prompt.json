@@ -1,0 +1,24 @@
+{
+  "id": "current-editor-prompt",
+  "subject": "Condition Editor redraws on the current prompt",
+  "requires": [
+    "gallery-upscale-output-size",
+    "localized-powerup-presets",
+    "owned-live-image-previews"
+  ],
+  "tests": [
+    "test_editor_prompt_routing.py",
+    "test_editor_workspace_actions.py",
+    "test_library_editing_workflow.py",
+    "test_image_workflow_handoffs.py",
+    "test_image_workflow_modes.py",
+    "test_prompt_processing.py",
+    "test_metadata_guidance_replay.py",
+    "test_image_request_isolation.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

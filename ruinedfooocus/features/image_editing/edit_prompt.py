@@ -1,4 +1,4 @@
-"""Literal Editor conditioning from the already captured owned source recipe."""
+"""Literal Editor conditioning with provenance from the owned source recipe."""
 
 from copy import deepcopy
 
@@ -29,7 +29,7 @@ def _previous(source):
 
 
 def render_prompt(instruction, data):
-    """Keep requested text intact; only ordinary Editor img2img adds source context."""
+    """Keep the source recipe in metadata and condition on the current text."""
     from ruinedfooocus.features.image_editing.image_workflows import KEY, WorkflowStep
 
     data.pop(REQUEST_KEY, None)
@@ -78,15 +78,7 @@ def render_prompt(instruction, data):
         instruction=instruction,
         context_omission=omission,
     )
-    from ruinedfooocus.features.models.lora_names import parse_loras
-    from ruinedfooocus.features.prompting.prompt_resources import RESOURCE
-
-    # Prior text is context, never permission to load another adapter or restorer.
-    context = [
-        RESOURCE.sub("", parse_loras(value, "")[1]).replace("<facerestore>", "")
-        for value in [source_prompt, *history]
-    ]
-    return "\n".join(value for value in [*context, instruction] if value) or instruction
+    return instruction
 
 
 def attach_metadata(data, metadata):

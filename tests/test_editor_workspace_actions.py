@@ -72,11 +72,12 @@ class EditorWorkspaceActionTests(unittest.TestCase):
             self.snapshot.revision,
         )
 
-    def test_uploaded_png16_and_native_original_keep_saved_prompt_context(self):
+    def test_uploaded_png16_and_native_original_keep_the_saved_prompt_in_history(self):
         import json
         import numpy as np
 
         from ruinedfooocus.features.generation.request_metadata import capture_source_generation
+        from ruinedfooocus.features.image_editing.edit_prompt import attach_metadata, METADATA_KEY
         from ruinedfooocus.features.image_processing.native_image_outputs import (
             NativeImageOutput,
             result_presentation,
@@ -125,7 +126,10 @@ class EditorWorkspaceActionTests(unittest.TestCase):
                 data = capture_source_generation(data, store=self.store, owner=self.owner)
                 self.assertEqual(
                     process_prompt([], instruction, data["negative"], data),
-                    (source_prompt + "\n" + instruction, "no blur"),
+                    (instruction, "no blur"),
+                )
+                self.assertEqual(
+                    attach_metadata(data, {})[METADATA_KEY]["source_prompt"], source_prompt
                 )
                 self.assertEqual(data["raw_prompt"], instruction)
                 self.assertEqual(data["base_model_name"], "fixture.safetensors")

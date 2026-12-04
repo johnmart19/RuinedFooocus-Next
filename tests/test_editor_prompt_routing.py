@@ -116,13 +116,13 @@ class EditorPromptRoutingTests(unittest.TestCase):
         )
 
     def test_plain_models_keep_instruction_source_pixels_dimensions_and_current_settings(self):
-        instruction = "  Make her more detailed.\nKeep café 0007 exactly!  "
+        instruction = "  A woman with a crimson scarf.\nKeep café 0007 exactly!  "
         for family in ("SDXL", "Anima"):
             with self.subTest(family=family):
                 data = self.capture(instruction, family=family)
                 source_recipe = deepcopy(data["_source_generation"])
                 positive, negative = self.render(data)
-                self.assertEqual(positive, self.base + "\n" + instruction)
+                self.assertEqual(positive, instruction)
                 self.assertEqual(data["prompt"], instruction)
                 self.assertEqual(data["raw_prompt"], instruction)
                 self.assertEqual(negative, "current negative")
@@ -151,14 +151,14 @@ class EditorPromptRoutingTests(unittest.TestCase):
                 self.assertEqual(descriptor["source_prompt"], "")
                 self.assertEqual(descriptor["previous_instructions"], [])
 
-    def test_ordinary_masked_editor_retains_context_and_owned_mask_transport(self):
+    def test_ordinary_masked_editor_uses_current_text_and_the_owned_mask(self):
         for family in ("SDXL", "SD15", "Flux"):
             with self.subTest(family=family):
                 instruction = "Make her face more detailed, keep café 0007."
                 data = self.capture(instruction, family=family, action="inpaint")
                 ticket = data[EDITOR_KEY]
                 positive, negative = self.render(data)
-                self.assertEqual(positive, self.base + "\n" + instruction)
+                self.assertEqual(positive, instruction)
                 self.assertEqual(negative, "current negative")
                 self.assertEqual(data["raw_prompt"], instruction)
                 self.assertTrue(data["inpaint_toggle"])
@@ -177,7 +177,7 @@ class EditorPromptRoutingTests(unittest.TestCase):
                 self.assertEqual(data["prompt"], instruction)
                 self.assertTrue(data["inpaint_toggle"])
 
-    def test_chain_carries_recent_literal_edits_without_nesting_combined_prompts(self):
+    def test_chain_records_recent_edits_and_conditions_on_only_the_current_edit(self):
         snapshot = self.snapshot
         instructions = [f"literal edit {index}" for index in range(8)]
         for index, instruction in enumerate(instructions):
@@ -188,8 +188,7 @@ class EditorPromptRoutingTests(unittest.TestCase):
             )
             positive, negative = self.render(data)
             expected = instructions[max(0, index - 3) : index + 1]
-            self.assertEqual(positive, "\n".join([self.base, *expected]))
-            self.assertEqual(positive.count(self.base), 1)
+            self.assertEqual(positive, instruction)
             metadata = self.metadata(data, positive, negative)
             descriptor = generation_provenance(metadata)[edit_prompt.METADATA_KEY]
             self.assertEqual(descriptor["source_prompt"], self.base)
@@ -226,7 +225,7 @@ class EditorPromptRoutingTests(unittest.TestCase):
         positive, _ = self.render(data)
         descriptor = data[edit_prompt.REQUEST_KEY]
         self.assertEqual(descriptor["previous_instructions"], ["recent " * 400])
-        self.assertEqual(positive, self.base + "\n" + "recent " * 400 + "\nnew instruction")
+        self.assertEqual(positive, "new instruction")
 
     def test_inherited_inline_models_are_inert_but_current_directives_remain_explicit(self):
         from ruinedfooocus.features.prompting.prompt_processing import parse_loras
@@ -248,12 +247,16 @@ class EditorPromptRoutingTests(unittest.TestCase):
         self.assertNotIn("<facerestore>", positive)
         self.assertNotIn("embedding:old", positive)
         self.assertNotIn("<style:Old>", positive)
-        self.assertIn("lazyneg", positive)
-        self.assertTrue(positive.endswith(instruction))
+        self.assertEqual(positive, instruction)
         self.assertEqual(data["raw_prompt"], instruction)
         descriptor = data[edit_prompt.REQUEST_KEY]
         self.assertEqual(descriptor["source_prompt"], source)
         self.assertEqual(descriptor["previous_instructions"], [previous])
+
+    def test_empty_edit_prompt_stays_empty_for_ordinary_image_models(self):
+        data = self.capture("")
+        self.assertEqual(self.render(data), ("", "current negative"))
+        self.assertEqual(data[edit_prompt.REQUEST_KEY]["source_prompt"], self.base)
 
     def test_new_generation_after_editor_does_not_use_or_emit_source_context(self):
         data = self.capture("Editor instruction")

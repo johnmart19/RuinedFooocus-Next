@@ -392,7 +392,9 @@ files, dedicated inputs, source denoise and Library/API behavior.
   Choose or upload an image, select **Edit with a prompt**, enter the change and choose a model, then
   **Edit image**. Run opens the displayed image automatically; **Open current image** is optional.
   **Edit strength** starts at 0.3 and stays independent of ControlNet strength. The selected model determines
-  how the change is applied; ordinary image models redraw from the image and its description.
+  how the change is applied. With ordinary models like Janku and Anima, describe what you want to see.
+  The image supplies the starting composition and the current prompt guides the redraw. Mask a small area
+  with **Inpaint selected area** to keep the rest of the image.
   Latest imports the accepted final generation/edit image with its selected
   batch identity; maps, masks, helpers and previews do not replace that shortcut. Those outputs remain accessible
   in Gallery and their explicit guide actions. Choose from Gallery opens a bounded picker inside Editor, using

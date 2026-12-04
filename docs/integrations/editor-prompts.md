@@ -1,43 +1,30 @@
 # Editor prompt conditioning
 
-Editor **Edit selected image** captures the current owned image, selected model,
+Editor **Edit with a prompt** captures the current owned image, selected model,
 exact instruction, dimensions and denoise before execution. The existing
 `image_components.edit_control` selects a native image-edit route when supported,
 otherwise ordinary image-to-image. This does not change the selected model.
 
-Native editors receive the exact instruction directly. Ordinary image models,
-including SDXL/Janku and Anima, receive the frozen source generation's positive
-description followed by the exact instruction. This gives image-to-image useful
-scene context without an LLM, captioning pass, download or additional inference.
-It does not turn those models into native instruction editors: their ability to
-make a requested change still depends on the model and denoise.
+Native editors receive the exact instruction. Ordinary image models, including
+SDXL/Janku and Anima, redraw from the source pixels at the selected edit strength.
+Their text conditioning comes from the current prompt. Describe the desired
+result for ordinary models. Inpainting uses the selected mask, source pixels
+and the current prompt to redraw the selected area.
 
-`features/image_editing/edit_prompt.py` changes rendered positive conditioning
-only for an explicit captured `prompt-edit` workflow using `img2img`, or owned
-SD/SDXL/Flux masked inpainting identified by the bound image plan. Qwen Image 2.1
-local masked editing still receives its literal instruction. Unknown inpaint
-families do not borrow source context. Requested
-`prompt`, `raw_prompt` and the operation ticket retain the exact current text.
+`features/image_editing/edit_prompt.py` records the route for captured
+`prompt-edit` and supported inpainting. Requested `prompt`, `raw_prompt` and
+the operation ticket retain the exact current text.
 PNG `image_edit_prompt` metadata records the base source positive, current
 instruction, up to three recent prior instructions and the actual route. Repeated
-edits reuse that base instead of nesting previously combined prompts. Prior
+edits keep that same source description in their provenance. Prior
 instructions have a combined 4,096-character budget; whole oldest entries are
 dropped. Older changes remain in the current pixels and owned history.
 
-Source context longer than 16,384 characters is omitted with a metadata reason;
-the current instruction is never truncated. Missing or empty source descriptions
-leave the instruction alone, without inventing a caption. The source recipe stays
-in its existing lineage. Its negative prompt, style choices, LoRA selections,
-model settings and source handles are not imported or reapplied. Styles and random/enhancement processing remain
-off by default for Editor instructions. A later new-image request or native edit
-does not use the ordinary image-to-image context descriptor.
-
-Inherited explicit LoRA, style and embedding references and the legacy `<facerestore>` marker remain recorded
-as literal source/history text, but are removed from inherited conditioning so
-they cannot silently activate extra models. Current instruction directives retain
-their existing explicit behavior.
-The shared `prompt_resources.RESOURCE` grammar is unchanged from prompt rewrite;
-ordinary words and bare embedding trigger words keep their normal meaning.
+Source descriptions longer than 16,384 characters are omitted from this metadata
+with a reason. The current instruction stays intact. Earlier commands, style
+choices and model references remain in lineage and history. Explicit directives
+in the current prompt still apply. Optional styles and automatic negative
+processing use the current Editor controls.
 
 ## Explicit image description
 
