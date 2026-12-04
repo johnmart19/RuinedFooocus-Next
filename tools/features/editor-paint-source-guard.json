@@ -1,0 +1,14 @@
+{
+  "id": "editor-paint-source-guard",
+  "subject": "Bind the painting canvas to its loaded Editor revision",
+  "requires": ["editor-action-independence"],
+  "tests": [
+    "test_editor_paint.py",
+    "test_editor_workspace_events.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

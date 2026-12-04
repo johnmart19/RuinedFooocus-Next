@@ -168,6 +168,7 @@ Depth, pose and landmark results are guides for a later edit, not finished image
 **Image workspace → Paint and crop** loads the current image into a canvas with a
 brush, eraser, colour picker, layers and crop handles. **Apply painting** flattens
 what you see, saves it to Gallery and records it as a step that **Undo** takes back.
+Opening another image or revision clears this painting canvas.
 After **Depth map**, **Use map for editing** restores the photo, attaches the map and
 selects an installed reviewed SDXL depth ControlNet for you; write a prompt and run.
 After **Select background** or **Generate background** the Editor shows the next step:

@@ -1789,6 +1789,23 @@ process.stdout.write(JSON.stringify({output,memory}));
         self.assertEqual(self.value(session, self.controls["prompt"]), "Keep this current draft")
         self.assertEqual(self.legacy.path.read_bytes(), original_bytes)
 
+    def test_paint_canvas_cannot_apply_the_pixels_of_a_previous_source(self):
+        session = self.session("paint-source-switch")
+        self.open_library(session)
+        paint = self.workspace.paint
+        self.call(session, self.event(paint.load))
+        old_canvas = self.value(session, paint.canvas)
+        self.assertIsNotNone(old_canvas)
+        self.open_library(session)
+        with self.assertRaisesRegex(gr.Error, "current image changed"):
+            self.call(session, self.event(paint.apply), {paint.canvas: old_canvas})
+        clear = self.event(self.workspace.context, "change", "clear_stale_canvas")
+        updates = self.call(session, clear)
+        self.assertFalse(updates[paint.apply]["interactive"])
+        self.assertIsNone(self.value(session, paint.canvas))
+        self.assertIsNone(self.value(session, paint.loaded_source))
+        self.run_request.assert_not_called()
+
     def test_opening_another_source_clears_the_background_upload(self):
         session = self.session("replace-background-source")
         self.open_library(session)

@@ -15,6 +15,12 @@ OPERATION = "paint"
 PALETTE = ["#000000", "#FFFFFF", "#E5484D", "#F5A524", "#30A46C", "#0090FF", "#8E4EC6"]
 
 
+def canvas_source(context):
+    if not isinstance(context, dict) or not context.get("session_id"):
+        return None
+    return tuple(context.get(key) for key in ("session_id", "revision", "source_id"))
+
+
 def flattened(value):
     """The visible canvas as RGBA, or None when nothing was loaded."""
     from PIL import Image
@@ -80,6 +86,7 @@ def execution(source_frame, image, layers):
 
 class PaintCanvas:
     def __init__(self):
+        self.loaded_source = gr.State(None)
         with gr.Accordion(t("Paint and crop"), open=False, elem_id="editor-paint"):
             gr.Markdown(
                 t(
@@ -133,8 +140,10 @@ class PaintCanvas:
                     owner=owner,
                 )
                 with Image.open(record.path) as image:
-                    return ImageOps.exif_transpose(image).convert("RGBA"), gr.update(
-                        interactive=True
+                    return (
+                        ImageOps.exif_transpose(image).convert("RGBA"),
+                        canvas_source(context),
+                        gr.update(interactive=True),
                     )
             except (ValueError, OSError, KeyError) as error:
                 raise gr.Error(str(error)) from None
@@ -142,29 +151,44 @@ class PaintCanvas:
         self.load.click(
             load,
             inputs=workspace.context,
-            outputs=[self.canvas, self.apply],
+            outputs=[self.canvas, self.loaded_source, self.apply],
             show_progress="minimal",
             api_visibility="private",
         )
 
-        def sync_paint_buttons(context, value):
-            has_context = isinstance(context, dict) and bool(context.get("session_id"))
-            return (
-                gr.update(interactive=has_context),
-                gr.update(interactive=has_context and flattened(value) is not None),
-            )
+        def clear_stale_canvas(context, loaded):
+            if loaded is not None and loaded != canvas_source(context):
+                return None, None, gr.update(interactive=False)
+            return gr.skip(), gr.skip(), gr.skip()
 
-        gr.on(
-            triggers=[workspace.context.change, self.canvas.change],
-            fn=sync_paint_buttons,
-            inputs=[workspace.context, self.canvas],
-            outputs=[self.load, self.apply],
+        workspace.context.change(
+            clear_stale_canvas,
+            inputs=[workspace.context, self.loaded_source],
+            outputs=[self.canvas, self.loaded_source, self.apply],
             queue=False,
             show_progress="hidden",
             api_visibility="private",
         )
 
-        def apply(value, context, task_id, version, request: gr.Request = None):
+        def sync_apply(context, loaded, value):
+            return gr.update(
+                interactive=loaded is not None
+                and loaded == canvas_source(context)
+                and flattened(value) is not None
+            )
+
+        self.canvas.change(
+            sync_apply,
+            inputs=[workspace.context, self.loaded_source, self.canvas],
+            outputs=self.apply,
+            queue=False,
+            show_progress="hidden",
+            api_visibility="private",
+        )
+
+        def apply(value, context, loaded, task_id, version, request: gr.Request = None):
+            if loaded is None or loaded != canvas_source(context):
+                raise gr.Error("The current image changed. Load it again before painting.")
             image = flattened(value)
             if image is None:
                 raise gr.Error("Load the current image and paint or crop it first.")
@@ -212,6 +236,7 @@ class PaintCanvas:
             inputs=[
                 self.canvas,
                 workspace.context,
+                self.loaded_source,
                 workspace.run_controls["task"],
                 workspace.version,
             ],
