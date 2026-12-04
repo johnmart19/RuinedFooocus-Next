@@ -55,6 +55,8 @@
   "image_processing.download_on_first_use_name": "首次使用時下載：{name}",
   "gallery.selection_mask_attached_to_its_original_image_the_source_pixels_and_alpha_were_preserved": "選取遮罩已附加至原圖。來源像素與透明度均已保留。",
   "gallery.use_result_as_selection_mask": "將結果用作選取遮罩",
+  "gallery.paint_a_mask": "繪製遮罩",
+  "gallery.use_attached_mask": "使用已附加的遮罩",
   "gallery.adjust_image": "調整影像",
   "generation.bernini_r_image_edit_two_stages": "Bernini-R 影像編輯 · 兩階段",
   "generation.use_native_image_edit_with_a_source_image_and_optional_ordered_references_standard_40_steps_cfg_5_split_20_lightx2v_6_steps_cfg_1_split_3_explicit_sampling_values_remain_yours_required_components_are_shown_before_run_their_download_size_is_separate_from_runtime_memory": "請使用原生影像編輯，提供來源影像及選用的有序參考圖。標準：40 步、CFG 5、第 20 步切換。Lightx2v：6 步、CFG 1、第 3 步切換。保留明確指定的取樣設定。執行前會顯示所需元件；下載大小與執行記憶體分開計算。",

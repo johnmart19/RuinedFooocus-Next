@@ -3,6 +3,7 @@
 from concurrent.futures import CancelledError, ThreadPoolExecutor
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import threading
 import unittest
 from unittest.mock import patch
@@ -324,6 +325,76 @@ class SamEditorUiTests(unittest.TestCase):
                 np.testing.assert_array_equal(np.asarray(selection), expected)
                 self.assertEqual(self.fixture.original.read_bytes(), self.fixture.original_bytes)
                 self.case.run_request.assert_not_called()
+
+    def test_mask_switch_and_image_history_use_only_the_current_mask(self):
+        session = self.case.session("sam-mask-switch-history")
+        completed, _ = self.result(session)
+        self.case.call(session, self.fixture.projection)
+        self.case.call(session, self.fixture.event, {self.helper.objects: ["1"]})
+        attached = self.case.value(session, self.workspace.context)["mask_id"]
+        toggle = self.workspace.run_controls["inpaint_toggle"]
+        switch = self.case.event(self.workspace.mask_switch)
+        edits = SimpleNamespace(
+            checkpoint_features=lambda name: {"inpaint": True, "qwen_local": False}
+        )
+        with patch.dict("sys.modules", {"ruinedfooocus.features.image_editing.ui": edits}):
+            self.assertTrue(self.case.call(session, switch)[toggle])
+
+        layer = np.zeros((13, 17, 4), dtype=np.uint8)
+        layer[:, :3, 3] = 255
+        brush = {"layers": [Image.fromarray(layer)]}
+        values = self.case.request_values(session, "inpaint") | {
+            "inpaint_toggle": self.case.value(session, toggle),
+            "inpaint_view": brush,
+            "_editor_mask_choice": "instance",
+            "_editor_mask_index": 1,
+            "_editor_mask_count": 2,
+        }
+        with self.assertRaisesRegex(ValueError, "Paint a mask"):
+            self.workspace.build_request(values | {"inpaint_view": None}, request=session.request)
+        request = self.workspace.build_request(values, request=session.request)
+        step = request["_image_workflow_step"]
+        self.assertNotEqual(step.ticket.mask_id, attached)
+        self.assertEqual(step.mask.choice, "union")
+        self.assertEqual(step.mask.instance_count, 1)
+        painted = request["inpaint_view"]["layers"][0].getchannel("A")
+        np.testing.assert_array_equal(np.asarray(painted), layer[..., 3])
+        self.store.cancel(step.ticket, owner=session.owner)
+
+        self.assertFalse(self.case.call(session, switch)[toggle])
+        values = self.case.request_values(session, "inpaint") | {
+            "inpaint_toggle": False,
+            "inpaint_view": brush,
+        }
+        request = self.workspace.build_request(values, request=session.request)
+        ticket = request["_image_workflow_step"].ticket
+        self.assertEqual(ticket.mask_id, attached)
+        edited = self.case.root / "mask-history-edit.png"
+        Image.new("RGBA", (17, 13), (60, 90, 140, 117)).save(edited)
+        snapshot = self.store.complete(ticket, edited, owner=session.owner)
+        session.state[self.workspace.context._id] = self.workspace.public_context(snapshot)
+
+        undo = self.case.call(session, self.case.event(self.workspace.undo))
+        context = self.case.value(session, self.workspace.context)
+        self.assertEqual(context["source_id"], completed.current.artifact_id)
+        self.assertEqual(context["mask_id"], attached)
+        self.assertFalse(undo[toggle])
+        self.assertEqual(undo[self.workspace.action], "inpaint")
+        redo = self.case.call(session, self.case.event(self.workspace.redo))
+        context = self.case.value(session, self.workspace.context)
+        self.assertEqual(context["source_id"], snapshot.current.artifact_id)
+        self.assertNotIn("mask_id", context)
+        self.assertFalse(redo[toggle])
+        self.assertEqual(redo[self.workspace.action], "prompt-edit")
+        with self.assertRaisesRegex(ValueError, "grayscale selection mask"):
+            self.workspace.build_request(
+                self.case.request_values(session, "inpaint")
+                | {
+                    "inpaint_toggle": False,
+                    "inpaint_view": brush,
+                },
+                request=session.request,
+            )
 
     def test_zero_matches_and_cutouts_do_not_offer_selection_cta(self):
         for output, count in (("mask", 0), ("cutout", 2)):

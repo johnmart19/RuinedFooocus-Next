@@ -178,6 +178,11 @@ the model selector (disabled, with the reason, in offline mode).
 SAM segmentation keeps the photo open. Choose returned instances under **Mask selection**
 below the result thumbnails, then use **Use result as selection mask** to attach their combined mask for
 inpainting. Cutouts remain separate results and cannot become selection masks.
+Use **Paint a mask** or **Use attached mask** in the Inpaint controls to switch
+between the brush and the attached selection. Switching to the brush starts a
+fresh painted mask. Editor Undo and Redo change the image, clear the brush and
+restore the latest attached selection only on the image it belongs to. The
+brush has its own Undo and Redo for strokes.
 **Restore cropped face** processes an already cropped face; it does not detect
 and replace faces in a full photo.
 

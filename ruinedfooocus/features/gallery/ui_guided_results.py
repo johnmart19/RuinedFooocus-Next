@@ -377,6 +377,7 @@ class GuidedResultActions:
                                 workspace.mask_choice: "instance" if len(indices) == 1 else "union",
                                 workspace.mask_index: indices[0] if len(indices) == 1 else 0,
                                 workspace.mask_count: len(derived["result_ids"]),
+                                workspace.invert: False,
                                 workspace.notice: t(
                                     "Selection mask attached to its original image. The source pixels and alpha were preserved."
                                 ),

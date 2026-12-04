@@ -55,6 +55,8 @@
   "image_processing.download_on_first_use_name": "Download al primo utilizzo: {name}",
   "gallery.selection_mask_attached_to_its_original_image_the_source_pixels_and_alpha_were_preserved": "Maschera di selezione associata all’immagine originale. I pixel sorgente e l’alfa sono stati preservati.",
   "gallery.use_result_as_selection_mask": "Usa il risultato come maschera di selezione",
+  "gallery.paint_a_mask": "Dipingi una maschera",
+  "gallery.use_attached_mask": "Usa la maschera associata",
   "gallery.adjust_image": "Regola immagine",
   "generation.bernini_r_image_edit_two_stages": "Modifica Bernini-R · due fasi",
   "generation.use_native_image_edit_with_a_source_image_and_optional_ordered_references_standard_40_steps_cfg_5_split_20_lightx2v_6_steps_cfg_1_split_3_explicit_sampling_values_remain_yours_required_components_are_shown_before_run_their_download_size_is_separate_from_runtime_memory": "Usa Native image edit con un’immagine sorgente e riferimenti ordinati facoltativi. Standard: 40 passi, CFG 5, cambio a 20. Lightx2v: 6 passi, CFG 1, cambio a 3. I valori di campionamento espliciti restano invariati. I componenti richiesti appaiono prima dell’avvio; la dimensione del download è distinta dalla memoria di esecuzione.",

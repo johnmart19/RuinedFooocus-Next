@@ -55,6 +55,8 @@
   "image_processing.download_on_first_use_name": "처음 사용할 때 다운로드: {name}",
   "gallery.selection_mask_attached_to_its_original_image_the_source_pixels_and_alpha_were_preserved": "선택 마스크를 원본 이미지에 연결했습니다. 원본 픽셀과 알파가 보존되었습니다.",
   "gallery.use_result_as_selection_mask": "결과를 선택 마스크로 사용",
+  "gallery.paint_a_mask": "마스크 그리기",
+  "gallery.use_attached_mask": "첨부한 마스크 사용",
   "gallery.adjust_image": "이미지 조정",
   "generation.bernini_r_image_edit_two_stages": "Bernini-R 이미지 편집 · 2단계",
   "generation.use_native_image_edit_with_a_source_image_and_optional_ordered_references_standard_40_steps_cfg_5_split_20_lightx2v_6_steps_cfg_1_split_3_explicit_sampling_values_remain_yours_required_components_are_shown_before_run_their_download_size_is_separate_from_runtime_memory": "원본 이미지와 선택적인 순서 있는 참조 이미지로 네이티브 이미지 편집을 사용하세요. 표준: 40단계, CFG 5, 전환 20. Lightx2v: 6단계, CFG 1, 전환 3. 직접 지정한 샘플링 값은 유지됩니다. 필요한 구성 요소는 실행 전에 표시되며, 다운로드 크기와 실행 메모리는 별개입니다.",

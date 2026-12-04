@@ -55,6 +55,8 @@
   "image_processing.download_on_first_use_name": "Hämtas vid första användning: {name}",
   "gallery.selection_mask_attached_to_its_original_image_the_source_pixels_and_alpha_were_preserved": "Markeringsmasken har kopplats till originalbilden. Källpixlarna och alfa bevarades.",
   "gallery.use_result_as_selection_mask": "Använd resultatet som markeringsmask",
+  "gallery.paint_a_mask": "Måla en mask",
+  "gallery.use_attached_mask": "Använd den bifogade masken",
   "gallery.adjust_image": "Justera bild",
   "generation.bernini_r_image_edit_two_stages": "Bernini-R-bildredigering · två steg",
   "generation.use_native_image_edit_with_a_source_image_and_optional_ordered_references_standard_40_steps_cfg_5_split_20_lightx2v_6_steps_cfg_1_split_3_explicit_sampling_values_remain_yours_required_components_are_shown_before_run_their_download_size_is_separate_from_runtime_memory": "Använd Native image edit med en källbild och valfria ordnade referenser. Standard: 40 steg, CFG 5, byte 20. Lightx2v: 6 steg, CFG 1, byte 3. Dina uttryckliga samplingsvärden behålls. Nödvändiga komponenter visas före körning; nedladdningsstorlek är skild från minnesbehov vid körning.",

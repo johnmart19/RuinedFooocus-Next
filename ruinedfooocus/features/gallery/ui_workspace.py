@@ -182,6 +182,9 @@ class EditorWorkspace:
                 visible=True,
             )
             with gr.Accordion(t("Action inputs"), open=True) as self.action_inputs:
+                self.mask_switch = gr.Button(
+                    t("Paint a mask"), size="sm", visible=False, elem_id="editor-mask-switch"
+                )
                 self.mask = gr.File(
                     label=t("Selection mask (grayscale)"),
                     type="filepath",
@@ -437,6 +440,10 @@ class EditorWorkspace:
                     self.action,
                     self.mask,
                     *self.controls.values(),
+                    self.mask_choice,
+                    self.mask_index,
+                    self.mask_count,
+                    self.invert,
                     *self.run_controls.values(),
                     self.latest_generated,
                     *self.navigation,
@@ -867,7 +874,7 @@ class EditorWorkspace:
             api_visibility="private",
         )
 
-        def history(context, task_id, version, request: gr.Request = None, *, operation):
+        def history(context, action, task_id, version, request: gr.Request = None, *, operation):
             if not context:
                 raise gr.Error("Open an image history first.")
             store, owner = self.selected_store(), ui_request_owner(request)
@@ -879,7 +886,21 @@ class EditorWorkspace:
                     snapshot = getattr(store, operation)(
                         context["session_id"], context["revision"], owner=owner
                     )
-                return self.snapshot_updates(snapshot, request=request)
+                updates = self.snapshot_updates(snapshot, request=request)
+                updates.update(
+                    {
+                        self.mask_choice: "union",
+                        self.mask_index: 0,
+                        self.mask_count: 1,
+                        self.invert: False,
+                    }
+                )
+                if snapshot.selection_mask_id:
+                    updates[self.context]["mask_id"] = snapshot.selection_mask_id
+                    updates[self.action] = "inpaint"
+                elif action == "inpaint":
+                    updates[self.action] = "prompt-edit"
+                return updates
 
             try:
                 return self._source_action(task_id, version, request, move)
@@ -897,8 +918,14 @@ class EditorWorkspace:
         ):
             button.click(
                 partial(history, operation=operation),
-                inputs=[self.context, run_controls["task"], self.version],
-                outputs=self.source_outputs,
+                inputs=[self.context, self.action, run_controls["task"], self.version],
+                outputs=[
+                    *self.source_outputs,
+                    self.mask_choice,
+                    self.mask_index,
+                    self.mask_count,
+                    self.invert,
+                ],
                 js=self.version_js,
                 show_progress="minimal",
                 show_progress_on=self.notice,
@@ -921,6 +948,10 @@ class EditorWorkspace:
                     self.public_context(snapshot), mask_id=mask.artifact_id
                 )
                 updates[self.action] = "inpaint"
+                updates[self.mask_choice] = "union"
+                updates[self.mask_index] = 0
+                updates[self.mask_count] = 1
+                updates[self.invert] = False
                 updates[self.notice] = t(
                     "Selection mask attached to its original image. The source pixels and alpha were preserved."
                 )
@@ -1160,7 +1191,14 @@ class EditorWorkspace:
             )
 
         def action_context(
-            action, destination, tool, mask_choice, checkpoint=None, request: gr.Request = None
+            action,
+            destination,
+            tool,
+            mask_choice,
+            checkpoint=None,
+            context=None,
+            painting=False,
+            request: gr.Request = None,
         ):
             task, step, source = self.task_for_action(action)
             guidance = self.task_guidance(action, tool, resolve_locale(request=request))
@@ -1171,6 +1209,7 @@ class EditorWorkspace:
                     "2.1 model in Main, or use Edit with a prompt."
                 )
             masking = action == "inpaint"
+            selection_options = masking and not painting
             background = action in ("select-background", "compose")
             framing = action in (
                 "prompt-edit",
@@ -1190,10 +1229,14 @@ class EditorWorkspace:
                     )
                 ),
                 self.action_inputs: gr.update(visible=masking or background or framing, open=True),
+                self.mask_switch: gr.update(
+                    visible=masking and bool((context or {}).get("mask_id")),
+                    value=t("Use attached mask") if painting else t("Paint a mask"),
+                ),
                 self.mask: gr.update(visible=masking),
-                self.mask_choice: gr.update(visible=masking),
-                self.mask_index: gr.update(visible=masking and mask_choice == "instance"),
-                self.mask_count: gr.update(visible=masking and mask_choice == "instance"),
+                self.mask_choice: gr.update(visible=selection_options),
+                self.mask_index: gr.update(visible=selection_options and mask_choice == "instance"),
+                self.mask_count: gr.update(visible=selection_options and mask_choice == "instance"),
                 self.invert: gr.update(visible=masking),
                 self.background: gr.update(visible=background),
                 self.framing: gr.update(visible=framing),
@@ -1226,6 +1269,8 @@ class EditorWorkspace:
                 self.action.change,
                 self.destination.change,
                 self.mask_choice.change,
+                self.context.change,
+                run_controls["inpaint_toggle"].change,
                 *([controls["cn_selection"].change] if "cn_selection" in controls else []),
                 *([controls["base_model_name"].change] if "base_model_name" in controls else []),
             ],
@@ -1236,10 +1281,13 @@ class EditorWorkspace:
                 controls.get("cn_selection") or gr.State(None),
                 self.mask_choice,
                 controls.get("base_model_name") or gr.State(None),
+                self.context,
+                run_controls["inpaint_toggle"],
             ],
             outputs=[
                 run_controls["run"],
                 self.action_inputs,
+                self.mask_switch,
                 self.mask,
                 self.mask_choice,
                 self.mask_index,
@@ -1266,6 +1314,20 @@ class EditorWorkspace:
         upscale_target = controls.get("automatic_upscale_target")
         checkpoint_control = guide_checkpoint or controls.get("base_model_name")
 
+        def brush_updates(image, checkpoint):
+            from ruinedfooocus.features.image_editing.inpaint_utils import editor_payload
+            from ruinedfooocus.features.image_editing.ui import checkpoint_features
+
+            features = checkpoint_features(checkpoint)
+            if features["inpaint"] and not self._is_placeholder_preview(image):
+                payload = editor_payload(image, preserve_alpha=features["qwen_local"])
+                return {
+                    canvas: gr.update(value=payload, visible=True),
+                    preview: gr.update(visible=False),
+                    toggle: True,
+                }
+            return {}
+
         def choose_task(
             task,
             step,
@@ -1290,32 +1352,20 @@ class EditorWorkspace:
             if action != "inpaint":
                 return updates
 
-            from ruinedfooocus.features.image_editing.inpaint_utils import editor_payload
-            from ruinedfooocus.features.image_editing.ui import checkpoint_features
-
-            features = checkpoint_features(checkpoint)
-            if not features["inpaint"]:
-                return updates
             try:
                 if context:
                     image = self.paint_source(context, request=request)
                 elif source_origin == "input":
                     image = input_image
-                if self._is_placeholder_preview(image):
-                    return updates
-                payload = editor_payload(image, preserve_alpha=features["qwen_local"])
+                brush = brush_updates(image, checkpoint)
             except (OSError, ValueError, KeyError) as error:
                 gr.Warning(str(error))
                 return updates
 
             # Initialize from this click even when the Power-ups checkbox is unmounted.
-            updates.update(
-                {
-                    canvas: gr.update(value=payload, visible=True),
-                    preview: gr.update(visible=False),
-                    toggle: True,
-                }
-            )
+            if not brush:
+                return updates
+            updates.update(brush)
             if tool_selection is not None:
                 updates[tool_selection] = "None"
             if upscale_target is not None and target == "Input image only":
@@ -1353,6 +1403,52 @@ class EditorWorkspace:
             queue=False,
             show_progress="hidden",
             show_progress_on=[],
+            api_visibility="private",
+        )
+
+        def switch_mask(
+            painting, context, checkpoint, task_id, version, request: gr.Request = None
+        ):
+            if not context or not context.get("mask_id"):
+                return gr.skip()
+
+            def switch():
+                if painting:
+                    self.selected_store().artifact(
+                        context["session_id"],
+                        context["mask_id"],
+                        revision=context["revision"],
+                        owner=ui_request_owner(request),
+                    )
+                    return {
+                        toggle: False,
+                        preview: gr.update(visible=True),
+                        canvas: gr.update(value=None, visible="hidden"),
+                        self.notice: t(
+                            "Selection mask attached to its original image. The source pixels and alpha were preserved."
+                        ),
+                    }
+                image = self.paint_source(context, request=request)
+                brush = brush_updates(image, checkpoint)
+                return brush | {self.notice: t("Paint a mask")} if brush else gr.skip()
+
+            try:
+                return self._source_action(task_id, version, request, switch, prepare=True)
+            except (OSError, ValueError, KeyError) as error:
+                raise gr.Error(str(error)) from None
+
+        self.mask_switch.click(
+            switch_mask,
+            inputs=[
+                toggle,
+                self.context,
+                checkpoint_control or gr.State(None),
+                run_controls["task"],
+                self.version,
+            ],
+            outputs=[toggle, preview, canvas, self.notice],
+            js=self.version_js,
+            show_progress="hidden",
             api_visibility="private",
         )
 
@@ -1432,30 +1528,47 @@ class EditorWorkspace:
 
         def adopt_mask(path, context, request: gr.Request = None):
             if not path:
-                return context
+                return gr.skip()
             if not context:
                 # Run owns source and mask admission together for a fresh upload.
-                return None
-            store, owner = self.selected_store(), ui_request_owner(request)
-            store.artifact(
-                context["session_id"],
-                context["source_id"],
-                revision=context["revision"],
-                owner=owner,
-            )
-            with self._staged_input(path) as owned_path:
-                mask = store.bind_mask(
+                bound = None
+            else:
+                store, owner = self.selected_store(), ui_request_owner(request)
+                store.artifact(
                     context["session_id"],
-                    owned_path,
                     context["source_id"],
+                    revision=context["revision"],
                     owner=owner,
                 )
-            return dict(context, mask_id=mask.artifact_id)
+                with self._staged_input(path) as owned_path:
+                    mask = store.bind_mask(
+                        context["session_id"], owned_path, context["source_id"], owner=owner
+                    )
+                bound = dict(context, mask_id=mask.artifact_id)
+            return {
+                self.context: bound,
+                toggle: False,
+                preview: gr.update(visible=True),
+                canvas: gr.update(value=None, visible="hidden"),
+                self.mask_choice: "union",
+                self.mask_index: 0,
+                self.mask_count: 1,
+                self.invert: False,
+            }
 
         self.mask.upload(
             adopt_mask,
             inputs=[self.mask, self.context],
-            outputs=self.context,
+            outputs=[
+                self.context,
+                toggle,
+                preview,
+                canvas,
+                self.mask_choice,
+                self.mask_index,
+                self.mask_count,
+                self.invert,
+            ],
             api_visibility="private",
         )
 
@@ -2429,29 +2542,29 @@ class EditorWorkspace:
         mask = None
         if action == "inpaint":
             mask_id = context.get("mask_id")
-            if not mask_id and values.get("_editor_mask"):
-                with self._staged_input(values["_editor_mask"]) as path:
+            uploaded = values.get("_editor_mask")
+            canvas = values.get("inpaint_view")
+            painting = values.get(
+                "inpaint_toggle", not mask_id and not uploaded and canvas is not None
+            )
+            if painting:
+                from ruinedfooocus.features.image_editing.inpaint_utils import source_and_mask
+
+                _, selection = source_and_mask(source.path, canvas, preserve_alpha=True)
+                with self._staged_input(selection) as path:
                     mask_id = store.bind_mask(
                         context["session_id"], path, context["source_id"], owner=owner
                     ).artifact_id
-            if not mask_id and values.get("inpaint_view") is not None:
-                from ruinedfooocus.features.image_editing.inpaint_utils import source_and_mask
-
-                _, selection = source_and_mask(
-                    source.path, values["inpaint_view"], preserve_alpha=True
-                )
-                with self._staged_input(selection) as path:
+            elif not mask_id and uploaded:
+                with self._staged_input(values["_editor_mask"]) as path:
                     mask_id = store.bind_mask(
-                        context["session_id"],
-                        path,
-                        context["source_id"],
-                        owner=owner,
+                        context["session_id"], path, context["source_id"], owner=owner
                     ).artifact_id
             if not mask_id:
                 raise ValueError(
                     "Choose an exact-frame grayscale selection mask before inpainting."
                 )
-            choice = values.get("_editor_mask_choice", "union")
+            choice = "union" if painting else values.get("_editor_mask_choice", "union")
             mask = capture_mask_handoff(
                 store,
                 context["session_id"],
@@ -2460,7 +2573,7 @@ class EditorWorkspace:
                 mask_id,
                 owner=owner,
                 choice=choice,
-                instance_count=int(values.get("_editor_mask_count", 1)),
+                instance_count=1 if painting else int(values.get("_editor_mask_count", 1)),
                 instance_index=int(values.get("_editor_mask_index", 0))
                 if choice == "instance"
                 else None,

@@ -55,6 +55,8 @@
   "image_processing.download_on_first_use_name": "Загрузка при первом использовании: {name}",
   "gallery.selection_mask_attached_to_its_original_image_the_source_pixels_and_alpha_were_preserved": "Маска выделения привязана к исходному изображению. Пиксели и альфа источника сохранены.",
   "gallery.use_result_as_selection_mask": "Использовать результат как маску выделения",
+  "gallery.paint_a_mask": "Нарисовать маску",
+  "gallery.use_attached_mask": "Использовать прикреплённую маску",
   "gallery.adjust_image": "Настроить изображение",
   "generation.bernini_r_image_edit_two_stages": "Редактирование Bernini-R · два этапа",
   "generation.use_native_image_edit_with_a_source_image_and_optional_ordered_references_standard_40_steps_cfg_5_split_20_lightx2v_6_steps_cfg_1_split_3_explicit_sampling_values_remain_yours_required_components_are_shown_before_run_their_download_size_is_separate_from_runtime_memory": "Используйте нативное редактирование с исходным изображением и необязательными упорядоченными референсами. Стандартно: 40 шагов, CFG 5, переход на 20. Lightx2v: 6 шагов, CFG 1, переход на 3. Явно заданные параметры сэмплирования сохраняются. Нужные компоненты показаны до запуска; размер загрузки отделён от потребления памяти при работе.",

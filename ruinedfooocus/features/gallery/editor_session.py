@@ -156,6 +156,7 @@ class SessionSnapshot:
     expires_at: float
     derived_results_json: str = "null"
     redo_count: int = 0
+    selection_mask_id: str | None = None
 
     @property
     def can_undo(self):
@@ -436,17 +437,31 @@ class EditorSessionStore:
             raise CancelledError("A newer editor revision replaced this operation.")
 
     def _snapshot(self, value):
+        current = self._get(value, value["head_id"])
+        mask_id = value.get("selection_mask_id")
+        selection = value["artifacts"].get(mask_id, {})
+        if (
+            selection.get("source_image_id") != current.artifact_id
+            or selection.get("source_frame_id") != current.frame_id
+        ):
+            mask_id = None
+        if mask_id is not None:
+            try:
+                self._get(value, mask_id, kind="mask")
+            except (OSError, ValueError):
+                mask_id = None
         return SessionSnapshot(
             value["session_id"],
             value["revision"],
             self._get(value, value["original_id"]),
-            self._get(value, value["head_id"]),
+            current,
             value["head_id"],
             _json(value["source_generation"]),
             _json(value["steps"], limit=MAX_MANIFEST_BYTES),
             value["expires_at"],
             _json(value.get("derived_results")),
             len(value["redo"]),
+            mask_id,
         )
 
     def start(self, path, *, provenance=None, owner=None):
@@ -647,13 +662,13 @@ class EditorSessionStore:
                 protected.update(derived.get("result_ids", ()))
             selection_id = value.get("selection_mask_id")
             selection = value["artifacts"].get(selection_id, {})
-            if selection.get("source_image_id") == value["head_id"]:
-                protected.add(selection_id)
             for step in value["steps"]:
                 protected.update((step["source_id"], step["result_id"]))
                 protected.update(step["additional_image_ids"])
                 if step["mask_id"] is not None:
                     protected.add(step["mask_id"])
+            if selection.get("source_image_id") in protected:
+                protected.add(selection_id)
             if len(protected) <= self.max_artifacts:
                 break
             if not value["steps"]:
@@ -814,7 +829,6 @@ class EditorSessionStore:
                 value.update(
                     revision=revision,
                     pending=None,
-                    selection_mask_id=None,
                     derived_results=dict(
                         operation="segment",
                         operation_id=ticket.operation_id,
@@ -1100,6 +1114,7 @@ class EditorSessionStore:
                     revision=revision + 1,
                     pending=None,
                     redo=[result_id],
+                    selection_mask_id=mask.artifact_id,
                 )
                 snapshot = self._snapshot(value)
                 self._save(value)

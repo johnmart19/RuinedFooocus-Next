@@ -55,6 +55,8 @@
   "image_processing.download_on_first_use_name": "Download bij eerste gebruik: {name}",
   "gallery.selection_mask_attached_to_its_original_image_the_source_pixels_and_alpha_were_preserved": "Selectiemasker gekoppeld aan de oorspronkelijke afbeelding. Bronpixels en alfa zijn behouden.",
   "gallery.use_result_as_selection_mask": "Resultaat als selectiemasker gebruiken",
+  "gallery.paint_a_mask": "Een masker tekenen",
+  "gallery.use_attached_mask": "Gekoppeld masker gebruiken",
   "gallery.adjust_image": "Afbeelding aanpassen",
   "generation.bernini_r_image_edit_two_stages": "Bernini-R-bewerking · twee fasen",
   "generation.use_native_image_edit_with_a_source_image_and_optional_ordered_references_standard_40_steps_cfg_5_split_20_lightx2v_6_steps_cfg_1_split_3_explicit_sampling_values_remain_yours_required_components_are_shown_before_run_their_download_size_is_separate_from_runtime_memory": "Gebruik Native image edit met een bronafbeelding en optionele geordende referenties. Standaard: 40 stappen, CFG 5, wissel bij 20. Lightx2v: 6 stappen, CFG 1, wissel bij 3. Expliciete samplingwaarden blijven behouden. Vereiste componenten verschijnen vóór uitvoeren; downloadgrootte en werkgeheugen staan los van elkaar.",
