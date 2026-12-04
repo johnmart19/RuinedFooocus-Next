@@ -1259,17 +1259,68 @@ class EditorWorkspace:
             api_visibility="private",
         )
 
-        def select_action(action):
-            updates = {run_controls["inpaint_toggle"]: action == "inpaint"}
-            if action == "generate":
-                if create_tabs is not None:
-                    # The tool for this action is chosen in Power-ups.
-                    updates[create_tabs] = gr.update(selected="image-tools")
-            return updates
+        preview = run_controls["preview"]
+        canvas = run_controls["inpaint"]
+        toggle = run_controls["inpaint_toggle"]
+        tool_selection = controls.get("cn_selection")
+        upscale_target = controls.get("automatic_upscale_target")
+        checkpoint_control = guide_checkpoint or controls.get("base_model_name")
 
-        def choose_task(task, step, source):
+        def choose_task(
+            task,
+            step,
+            source,
+            context,
+            image,
+            input_image,
+            source_origin,
+            checkpoint,
+            target,
+            request: gr.Request = None,
+        ):
             action = self.resolve_action(task, step, source)
-            return {self.action: action, **select_action(action)}
+            updates = {
+                self.action: action,
+                toggle: False,
+                canvas: gr.update(visible="hidden"),
+                preview: gr.update(visible=target != "Input image only"),
+            }
+            if action == "generate" and create_tabs is not None:
+                updates[create_tabs] = gr.update(selected="image-tools")
+            if action != "inpaint":
+                return updates
+
+            from ruinedfooocus.features.image_editing.inpaint_utils import editor_payload
+            from ruinedfooocus.features.image_editing.ui import checkpoint_features
+
+            features = checkpoint_features(checkpoint)
+            if not features["inpaint"]:
+                return updates
+            try:
+                if context:
+                    image = self.paint_source(context, request=request)
+                elif source_origin == "input":
+                    image = input_image
+                if self._is_placeholder_preview(image):
+                    return updates
+                payload = editor_payload(image, preserve_alpha=features["qwen_local"])
+            except (OSError, ValueError, KeyError) as error:
+                gr.Warning(str(error))
+                return updates
+
+            # Initialize from this click even when the Power-ups checkbox is unmounted.
+            updates.update(
+                {
+                    canvas: gr.update(value=payload, visible=True),
+                    preview: gr.update(visible=False),
+                    toggle: True,
+                }
+            )
+            if tool_selection is not None:
+                updates[tool_selection] = "None"
+            if upscale_target is not None and target == "Input image only":
+                updates[upscale_target] = "Generated image"
+            return updates
 
         gr.on(
             triggers=[
@@ -1278,13 +1329,27 @@ class EditorWorkspace:
                 self.background_source.input,
             ],
             fn=choose_task,
-            inputs=[self.task, self.background_step, self.background_source],
+            inputs=[
+                self.task,
+                self.background_step,
+                self.background_source,
+                self.context,
+                preview,
+                controls["input_image"],
+                self.source_input,
+                checkpoint_control or gr.State(None),
+                upscale_target or gr.State(None),
+            ],
             outputs=[
                 self.action,
-                run_controls["inpaint_toggle"],
-                *([controls["cn_selection"]] if "cn_selection" in controls else []),
+                toggle,
+                canvas,
+                preview,
+                *([tool_selection] if tool_selection is not None else []),
+                *([upscale_target] if upscale_target is not None else []),
                 *([create_tabs] if create_tabs is not None else []),
             ],
+            trigger_mode="always_last",
             queue=False,
             show_progress="hidden",
             show_progress_on=[],

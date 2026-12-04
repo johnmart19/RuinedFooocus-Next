@@ -429,6 +429,37 @@ process.stdout.write(JSON.stringify({output,memory}));
             },
         )
 
+    def test_first_inpaint_click_initializes_canvas_from_owned_gallery_source(self):
+        session = self.session()
+        self.open_library(session)
+        controls = self.workspace
+        context = self.value(session, controls.context)
+        self.assertTrue(context["source_id"])
+        change = self.event(controls.task, name="input", callback="choose_task")
+        features = Mock(return_value={"inpaint": True, "qwen_local": False})
+        edits = SimpleNamespace(checkpoint_features=features)
+        with patch.dict("sys.modules", {"ruinedfooocus.features.image_editing.ui": edits}):
+            opened = self.call(
+                session,
+                change,
+                {
+                    controls.task: "inpaint",
+                    self.remote["preview"]: None,
+                    self.controls["cn_selection"]: "Detect objects",
+                },
+            )
+            closed = self.call(session, change, {controls.task: "prompt-edit"})
+
+        self.assertEqual(opened[controls.action], "inpaint")
+        self.assertTrue(opened[self.remote["inpaint_toggle"]])
+        self.assertTrue(opened[self.remote["inpaint"]]["visible"])
+        self.assertTrue(opened[self.remote["inpaint"]]["value"]["background"])
+        self.assertFalse(opened[self.remote["preview"]]["visible"])
+        self.assertEqual(opened[self.controls["cn_selection"]], "None")
+        self.assertFalse(closed[self.remote["inpaint_toggle"]])
+        self.assertEqual(closed[self.remote["inpaint"]]["visible"], "hidden")
+        self.assertTrue(closed[self.remote["preview"]]["visible"])
+
     def cancel_owned(self, task_id, request: gr.Request = None):
         self.jobs.cancel(task_id, owner=life.ui_request_owner(request))
 

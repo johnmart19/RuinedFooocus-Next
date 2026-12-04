@@ -156,6 +156,7 @@ select its tile. Before anything is generated in this session, an empty Editor
 opens the newest Gallery image; an image that is already open is never replaced.
 In **Power-ups → Image tool**, choose **Detect objects** to find objects or
 **Segment by points** to make selection masks for the next edit.
+Choose **Inpaint selected area** on an open image to bring up the mask brush.
 With automatic size and Preserve framing, prompt edits and inpainting keep the
 source dimensions; an explicit size, Pad or Crop remains your choice.
 

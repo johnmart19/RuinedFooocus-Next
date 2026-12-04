@@ -1413,7 +1413,7 @@ def add_controlnet_tab(
             editor_workspace.context if editor_workspace is not None else gr.State(None)
         )
 
-        @inpaint_toggle.change(
+        @inpaint_toggle.input(
             api_visibility="undocumented",
             inputs=[inpaint_toggle, main_view, base_model, editor_context],
             outputs=[inpaint_view, inpaint_toggle],

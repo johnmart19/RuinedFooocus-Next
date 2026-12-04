@@ -1,0 +1,16 @@
+{
+  "id": "editor-auto-open-mask-canvas",
+  "subject": "Open the Editor mask canvas on the first Inpaint click",
+  "requires": ["editor-mask-result-controls"],
+  "tests": [
+    "test_editor_workspace_events.py",
+    "test_image_ui_audit.py",
+    "test_image_workflow_modes.py",
+    "test_editor_workspace_actions.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}
