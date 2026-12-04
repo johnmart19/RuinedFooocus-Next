@@ -167,6 +167,10 @@ rather than layout containers. Scope every binding, including refresh wrappers.
 Full feedback uses an existing status or control leaf. Values, errors,
 input validation and processing of existing shared tracker entries are unchanged.
 
+Models artwork polling starts in the visible Download tab of an online session.
+Visited Gradio panels stay mounted, so tab changes also stop their artwork timer.
+Model download progress uses its own timer.
+
 Check Markdown links and the documented UI routes after label changes.
 
 Run browser acceptance on a separate CPU/offline profile with automatic model

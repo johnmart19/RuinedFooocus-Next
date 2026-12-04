@@ -355,6 +355,8 @@ class AcquisitionUiTests(unittest.TestCase):
             with gr.Blocks(analytics_enabled=False) as app:
                 ui = create_ui(self.manager, SimpleNamespace(), offline=lambda: True)
         self.addCleanup(ui.preview_cache.close)
+        self.assertFalse(ui.artwork_timer.active)
+        self.assertFalse(ui.artwork_online)
         row = self.catalogue.record("checkpoints/a.safetensors")
         row["annotation"]["artifact"].update(
             pinned_url="https://huggingface.co/owner/model/resolve/" + "a" * 40 + "/weight.gguf",

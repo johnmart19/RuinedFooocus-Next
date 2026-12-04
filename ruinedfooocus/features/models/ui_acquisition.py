@@ -565,7 +565,7 @@ def create_ui(manager, models, *, offline):
         progress = gr.Markdown(t("No download running."))
         cancel = gr.Button(t("Cancel this download"), interactive=False, visible=False, size="sm")
         timer = gr.Timer(0.5, active=False)
-        artwork_timer = gr.Timer(0.4, active=True)
+        artwork_timer = gr.Timer(0.4, active=False)
 
     def refresh_rows(
         search, kind, view, workflow, quant, selected, current_page, request=None, ticket=None
@@ -1260,6 +1260,8 @@ def create_ui(manager, models, *, offline):
         bind_component_context=bind_component_context,
         use_component=use_component,
         preview_cache=previews,
+        artwork_timer=artwork_timer,
+        artwork_online=not offline(),
         refresh=refresh,
         refresh_rows=refresh_local,
         refresh_inputs=refresh_inputs,

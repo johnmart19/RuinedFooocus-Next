@@ -625,6 +625,28 @@ def launch_app(args):
             outputs=popular["outputs"],
             **popular["options"],
         )
+        if app_settings.acquisition.artwork_online:
+            # Gradio keeps visited panels mounted. Gate its timer using the
+            # current client layout.
+            gr.on(
+                triggers=[top_tabs.change, shell.model_destinations.change],
+                fn=None,
+                outputs=[app_settings.acquisition.artwork_timer],
+                js="""async () => {
+                    await new Promise(requestAnimationFrame);
+                    const models = document.getElementById('rf-nav-models-button');
+                    const catalogue = document.getElementById('model-acquisition');
+                    return [{
+                        __type__: 'update',
+                        active: models?.getAttribute('aria-selected') === 'true'
+                            && Boolean(catalogue?.getClientRects().length)
+                    }];
+                }""",
+                queue=False,
+                show_progress="hidden",
+                show_progress_on=[],
+                api_visibility="private",
+            )
         gr.on(
             triggers=[shell.models.select, app_settings.models_tab.select],
             fn=app_settings.acquisition.refresh_rows,
