@@ -5,7 +5,7 @@
 .adapter-card-pager {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   gap: 0.5rem;
   margin-block-end: 0.5rem;
 }
@@ -14,7 +14,7 @@
 }
 .adapter-card-pager button {
   flex: 0 1 auto;
-  min-width: 0;
+  min-inline-size: min(100%, 5.5rem);
   min-height: var(--rf-action-height, 44px);
   padding: 0.4rem 0.65rem;
   color: var(--button-secondary-text-color, var(--body-text-color));
@@ -30,10 +30,12 @@
   outline-offset: 2px;
 }
 .adapter-card-pager button:disabled {
+  margin: 0;
   opacity: 0.5;
   cursor: default;
 }
 .adapter-card-pager span {
+  align-self: center;
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;

@@ -299,7 +299,16 @@ class ResponsiveUILayoutTests(unittest.TestCase):
         side = "#image-stage #generation-controls .tab-container"
         self.assertEqual(rules("#generation-controls .tab-container.wrap"), [])
         self.assertIn("inline-size: 100%", rules(side, SHELL_CSS)[0])
-        self.assertIn("flex: 1 1 auto", rules(side + ' > [role="tab"]', SHELL_CSS)[0])
+        self.assertIn("repeat(6, minmax(0, 1fr))", rules(side, SHELL_CSS)[0])
+        self.assertIn("grid-column: span 2", rules(side + ' > [role="tab"]', SHELL_CSS)[0])
+        self.assertIn(
+            "grid-column: span 3",
+            rules(
+                "#image-stage:not(.rf-editor) #generation-controls .tab-container"
+                ' > [role="tab"]:nth-child(n + 4)',
+                SHELL_CSS,
+            )[0],
+        )
         self.assertEqual(len(rules(":is(#app-tabs, #image-stage) .tab-like-container")), 1)
         self.assertEqual(len(rules("#chat-message-input textarea")), 1)
         self.assertIn(

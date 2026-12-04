@@ -1,0 +1,17 @@
+{
+  "id": "balanced-control-layout",
+  "subject": "Align controls and tighten workspace spacing across the app",
+  "requires": ["first-model-settings-path", "responsive-page-layout-polish"],
+  "tests": [
+    "test_responsive_ui_layout.py",
+    "test_prompt_action_layout.py",
+    "test_navigation_shell.py",
+    "test_chat_presentation.py",
+    "test_gallery_scheduling.py",
+    "test_gallery_page_delivery.py",
+    "test_model_acquisition_ui.py",
+    "test_settings_navigation.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}
