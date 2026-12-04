@@ -119,6 +119,12 @@ class LibraryEditor:
                 step=0.01,
                 value=0.3,
             )
+            self.upscale_size = gr.Radio(
+                label=t("Output size"),
+                choices=[(t("Automatic"), "native"), (t("Custom"), "custom")],
+                value="native",
+                visible=False,
+            )
             with gr.Row():
                 self.width = gr.Number(
                     label=t("Width"),
@@ -611,9 +617,22 @@ class LibraryEditor:
             show_progress_on=[],
             api_visibility="undocumented",
         )
-        self.operation.change(
-            lambda action: [gr.update(visible=action != "restore-seedvr2") for _ in range(7)],
-            inputs=self.operation,
+
+        def show_draft_controls(action, upscale_size):
+            upscale = action == "upscale"
+            sampling = action not in ("restore-seedvr2", "upscale")
+            dimensions = sampling or (upscale and upscale_size == "custom")
+            return [
+                *(gr.update(visible=sampling) for _ in range(5)),
+                gr.update(visible=dimensions),
+                gr.update(visible=dimensions),
+                gr.update(visible=upscale),
+            ]
+
+        gr.on(
+            triggers=[self.operation.change, self.upscale_size.input],
+            fn=show_draft_controls,
+            inputs=[self.operation, self.upscale_size],
             outputs=[
                 self.model,
                 self.prompt,
@@ -622,6 +641,7 @@ class LibraryEditor:
                 self.denoise,
                 self.width,
                 self.height,
+                self.upscale_size,
             ],
             queue=False,
             show_progress="hidden",
@@ -718,6 +738,7 @@ class LibraryEditor:
             strength,
             width,
             height,
+            upscale_size,
             tool_resource,
             mask,
             prompt_processing,
@@ -824,6 +845,7 @@ class LibraryEditor:
                     strength=strength,
                     mask=mask,
                     tool_resource=tool_resource,
+                    upscale_size=(width, height) if upscale_size == "custom" else None,
                     prompt_processing=prompt_processing,
                     editor_context=context,
                     editor_store=store,
@@ -898,6 +920,7 @@ class LibraryEditor:
                 self.denoise,
                 self.width,
                 self.height,
+                self.upscale_size,
                 self.resource,
                 self.mask,
                 self.prompt_processing,

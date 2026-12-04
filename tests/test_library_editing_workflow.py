@@ -204,6 +204,23 @@ class LibraryRequestTests(unittest.TestCase):
         self.assertNotIn("input_image", values)
         self.assertFalse(result["generate_forever"])
 
+    def test_gallery_upscale_uses_the_source_scale_until_a_custom_target_is_requested(self):
+        from ruinedfooocus.features.generation.size_plan import KEY, capture_size_plan
+
+        # Match the former UI payload: the draft's dimensions were copied from
+        # the selected image even when the user had never entered an output size.
+        self.controls.update(
+            width=73, height=121, custom_width=73, custom_height=121, resolution_auto=True
+        )
+        with patch("ruinedfooocus.features.generation.automatic_upscale.scale_for", return_value=2):
+            automatic = capture_size_plan(self.build("upscale"), None)[KEY]
+            custom = capture_size_plan(self.build("upscale", upscale_size=(150, 240)), None)[KEY]
+        self.assertEqual(automatic.target, (146, 242))
+        self.assertEqual(automatic.content, (73, 121))
+        self.assertEqual(custom.target, (150, 240))
+        self.assertEqual(self.controls["custom_width"], 73)
+        self.assertTrue(self.controls["resolution_auto"])
+
     def test_saved_rendered_prompt_is_literal_unless_current_prompt_processing_is_explicit(self):
         self.controls.update(
             style_selection=["selected-style"],

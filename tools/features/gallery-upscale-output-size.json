@@ -1,0 +1,20 @@
+{
+  "id": "gallery-upscale-output-size",
+  "subject": "Use native-scale output for automatic Gallery upscaling",
+  "requires": ["local-gallery-slideshow"],
+  "tests": [
+    "test_library_editing_workflow.py",
+    "test_gallery_actions.py",
+    "test_gallery_setup_outputs.py",
+    "test_gallery_scheduling.py",
+    "test_image_upscale_metadata.py",
+    "test_size_plan.py",
+    "test_editor_task_controls.py",
+    "test_ui_wiring.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

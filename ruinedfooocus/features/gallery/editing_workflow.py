@@ -244,6 +244,7 @@ def build_library_request(
     strength=None,
     mask=None,
     tool_resource=None,
+    upscale_size=None,
     prompt_processing=False,
     editor_context=None,
     editor_store=None,
@@ -367,11 +368,28 @@ def build_library_request(
         source_and_mask(image, mask, preserve_alpha=bool(features.get("qwen_local")))
         data.update(inpaint_toggle=True, inpaint_view=deepcopy(mask), cn_selection="None")
     elif action == "upscale":
+        from ruinedfooocus.features.generation.automatic_upscale import scale_for
+        from ruinedfooocus.features.generation.size_plan import dimension
+
         data.update(upscale_upload=image.copy(), automatic_upscale_target="Input image only")
         if tool_resource is not None:
             data["automatic_upscale"] = tool_resource
         if data.get("automatic_upscale", "Off") == "Off":
             data["automatic_upscale"] = "2× General (RealESRGAN)"
+        if upscale_size is None:
+            factor = scale_for(data["automatic_upscale"])
+            width, height = image.width * factor, image.height * factor
+        else:
+            width, height = map(dimension, upscale_size)
+        data.update(
+            width=width,
+            height=height,
+            custom_width=width,
+            custom_height=height,
+            aspect_ratios_selection="Custom...",
+            size_mode="target",
+            resolution_auto=False,
+        )
     elif action in ("edit", "rembg", "depth-map", "restore-seedvr2"):
         kind = "img2img" if action == "edit" and not features.get("native_edit") else action
         data.update(activation_values(kind, presets=presets, custom=custom, features=features))
