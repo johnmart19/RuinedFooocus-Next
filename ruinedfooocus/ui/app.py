@@ -1402,13 +1402,16 @@ with shared.gradio_root as block:
 
     with gr.Row(elem_id="generation-layout"):
         with gr.Column(scale=5, min_width=0, elem_id="generation-workspace"):
+            from ruinedfooocus.features.gallery.ui_workspace import EditorWorkspace
+
+            editor_workspace = EditorWorkspace()
             main_view = gr.Image(
                 label=t("Image"),
                 elem_id="main_view",
                 value=str(asset_path("init_image.png")),
                 # Phones: no taller than the column is wide, so a square image is not
                 # letterboxed above and below. A dragged size still takes precedence.
-                height="var(--rf-viewer-height, min(65dvh, 100vw))",
+                height="var(--rf-viewer-height, var(--rf-viewer-default-height, min(65dvh, 100vw)))",
                 type="filepath",
                 image_mode=None,
                 format="png",
@@ -1475,9 +1478,6 @@ with shared.gradio_root as block:
             )
             add_ctrl("_generation_gallery", gallery)
 
-            from ruinedfooocus.features.gallery.ui_workspace import EditorWorkspace
-
-            editor_workspace = EditorWorkspace()
             add_ctrl("_editor_destination", editor_workspace.destination)
             add_ctrl("_editor_context", editor_workspace.context)
             add_ctrl("_editor_source_input", editor_workspace.source_input)
@@ -1496,6 +1496,11 @@ with shared.gradio_root as block:
             add_ctrl("_editor_guide_handoff", editor_workspace.guided_results.handoff)
             add_ctrl("control_guide_denoise", editor_workspace.guided_results.denoise)
 
+            with gr.Column(
+                elem_id="editor-action-selector", elem_classes=["rf-when-editor"], min_width=0
+            ):
+                editor_workspace.task.unrender().render()
+
             with gr.Row(elem_id="prompt-row"):
                 with gr.Column(scale=5, min_width=0):
                     with gr.Group():
@@ -1506,7 +1511,7 @@ with shared.gradio_root as block:
                                 placeholder=t("Type prompt here."),
                                 container=False,
                                 autofocus=True,
-                                lines=3,
+                                lines=2,
                                 value=ui_defaults["prompt"],
                                 scale=5,
                             )

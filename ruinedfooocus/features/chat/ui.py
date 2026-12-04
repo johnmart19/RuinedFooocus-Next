@@ -200,6 +200,11 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     f"<p>{translate_ui('Talk to a language model running on this PC.')}</p>",
                     elem_classes=["rf-page-head"],
                 )
+                gr.HTML(
+                    f'<a href="#chat-model-library">{translate_ui("Model library")}</a>',
+                    elem_id="chat-model-link",
+                    padding=False,
+                )
                 llama_history = gr.State(assistant_info(default_bot)["chatstart"])
                 llama_chat = gr.Chatbot(
                     label="",
@@ -212,9 +217,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     sanitize_html=True,
                     value=assistant_info(default_bot)["chatstart"],
                     # An empty conversation says what to do instead of showing a blank box.
-                    placeholder=translate_ui(
-                        "Choose an assistant and a model on the right and click Load, then write a message below."
-                    ),
+                    placeholder=translate_ui("Choose a model and quantization first."),
                 )
                 llama_msg = gr.Textbox(
                     label=translate_ui("Message"),
@@ -415,7 +418,7 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                         buttons=["fullscreen"],
                         value=assistant_avatar(assistant_info(default_bot)),
                         label=assistant_info(default_bot)["name"],
-                        height="clamp(10rem, 28dvh, 18rem)",
+                        height="clamp(8rem, 19dvh, 12rem)",
                         elem_id="chat-avatar",
                         show_label=False,
                         container=False,

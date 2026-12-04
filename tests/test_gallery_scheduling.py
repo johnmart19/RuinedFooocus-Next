@@ -19,7 +19,12 @@ from PIL.PngImagePlugin import PngImageFile, PngInfo
 
 from ruinedfooocus.app.preparation_admission import PreparationAdmission
 from ruinedfooocus.app.resource_lifecycle import LatestUIRequests
-from ruinedfooocus.core.translation_manager import localize, resolve_locale, translate_ui
+from ruinedfooocus.core.translation_manager import (
+    localize,
+    request_locale,
+    resolve_locale,
+    translate_ui,
+)
 from ruinedfooocus.features.gallery.actions import select_source, source_path, source_record
 from ruinedfooocus.features.gallery.image_metadata import read_metadata
 from ruinedfooocus.features.gallery.index_store import MEDIA_SUFFIXES, connect_index
@@ -79,13 +84,14 @@ class GallerySchedulingTests(unittest.TestCase):
             t=lambda text: text,
             translate_ui=translate_ui,
             localize=localize,
+            request_locale=request_locale,
             resolve_locale=resolve_locale,
             read_metadata=read_metadata,
             select_source=select_source,
             source_path=source_path,
             get_png_metadata=lambda path: {"parameters": json.dumps({"prompt": "saved prompt"})},
             get_media_metadata=lambda path: {},
-            format_metadata_string=lambda metadata: "selected metadata",
+            format_metadata_string=lambda metadata, *, locale=None: "selected metadata",
             request_version_js=script,
             browser=self.browser,
         )

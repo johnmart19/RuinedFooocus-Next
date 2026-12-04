@@ -146,9 +146,7 @@ class DownloadSelectionPlacementTests(unittest.TestCase):
             Path(__file__).resolve().parents[1] / "ruinedfooocus/features/models/ui_acquisition.py"
         ).read_text(encoding="utf-8")
         cards = source.index('elem_id="acquisition-cards"')
-        self.assertLess(
-            source.index('status = gr.Markdown(t("Select a model or component."))'), cards
-        )
+        self.assertLess(source.index('elem_id="model-selection-status"'), cards)
         self.assertLess(source.index('t("Download selected files")'), cards)
         self.assertLess(source.index('t("Use installed checkpoint in Create")'), cards)
 

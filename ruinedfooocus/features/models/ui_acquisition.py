@@ -431,41 +431,44 @@ def create_ui(manager, models, *, offline):
     )
     preview_revision = gr.State(0)
     with gr.Column(elem_id="model-acquisition", min_width=0):
-        gr.Markdown(
-            t(
-                "Browse installed files and available downloads. Downloading never changes your active model."
-            )
-        )
         # Search, library and the three filters are one "find" card.
         with gr.Group(elem_classes=["rf-section"]):
-            with gr.Row(elem_classes=["rf-filters"]):
+            with gr.Row(elem_id="model-search-controls", elem_classes=["rf-filters"]):
                 query = gr.Textbox(
                     label=t("Search models and components"),
                     placeholder=t("Name, filename or workflow"),
+                    elem_id="model-catalogue-search",
                     scale=3,
                 )
                 view = gr.Radio(
                     [(t("Discover"), "discover"), (t("On device"), "on-device")],
                     value="discover",
                     label=t("Model library"),
+                    elem_id="model-library-view",
                     scale=2,
                     min_width=160,
                 )
-            with gr.Row(elem_classes=["rf-filters"]):
+            with gr.Row(elem_id="model-filter-controls", elem_classes=["rf-filters"]):
                 category = gr.Dropdown(
-                    ["All", *sorted({"Image tools", *CATEGORIES.values()})],
+                    [
+                        (t(label), label)
+                        for label in ("All", *sorted({"Image tools", *CATEGORIES.values()}))
+                    ],
                     value="All",
                     label=t("Category"),
                 )
                 task = gr.Dropdown(
                     [
-                        "All",
-                        "Image",
-                        "Chat",
-                        "Component",
-                        "Image tools",
-                        "Local import",
-                        "Bundle",
+                        (t(label), label)
+                        for label in (
+                            "All",
+                            "Image",
+                            "Chat",
+                            "Component",
+                            "Image tools",
+                            "Local import",
+                            "Bundle",
+                        )
                     ],
                     value="All",
                     label=t("Workflow"),
@@ -483,8 +486,10 @@ def create_ui(manager, models, *, offline):
             refresh = gr.Button(t("Refresh local catalogue"), size="sm", scale=0, min_width=0)
         # The selection and its action sit above the cards: below a long grid they were
         # off-screen, so choosing a card appeared to do nothing.
-        status = gr.Markdown(t("Select a model or component."))
-        with gr.Row(elem_classes=["rf-actions"]):
+        status = gr.Markdown(
+            t("Select a model or component."), container=False, elem_id="model-selection-status"
+        )
+        with gr.Row(elem_id="model-primary-actions", elem_classes=["rf-actions"]):
             download = gr.Button(
                 t("Download selected files"), interactive=False, visible=False, variant="primary"
             )
@@ -520,6 +525,12 @@ def create_ui(manager, models, *, offline):
                 wrap=True,
             )
         with gr.Accordion(t("Download options"), open=False):
+            gr.Markdown(
+                t(
+                    "Browse installed files and available downloads. Downloading never changes your active model."
+                ),
+                container=False,
+            )
             companions = gr.Checkbox(
                 label=t("Include registered companions"),
                 info=t(

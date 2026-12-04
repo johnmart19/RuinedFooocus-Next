@@ -267,6 +267,32 @@ class ResponsiveUILayoutTests(unittest.TestCase):
         start = CSS.index("#browser-pagination {", CSS.index("@media (max-width: 600px)"))
         self.assertGreater(CSS.rfind("@media (max-width: 600px)", 0, start), 0)
 
+    def test_gallery_browse_controls_precede_the_grid_and_selection_actions(self):
+        tree = ast.parse(
+            (ROOT / "ruinedfooocus/features/gallery/ui.py").read_text(encoding="utf-8")
+        )
+
+        def container_id(node):
+            if not isinstance(node, ast.With):
+                return None
+            for item in node.items:
+                call = item.context_expr
+                if isinstance(call, ast.Call):
+                    for kw in call.keywords:
+                        if kw.arg == "elem_id" and isinstance(kw.value, ast.Constant):
+                            return kw.value.value
+            return None
+
+        layout = next(node for node in ast.walk(tree) if container_id(node) == "browser-layout")
+        self.assertEqual(
+            [container_id(child) for child in layout.body],
+            ["browser-toolbar", "browser-images", "browser-controls"],
+        )
+        self.assertIn(
+            "grid-column: 1 / -1",
+            rules("#browser-layout > #browser-toolbar", SHELL_CSS)[0],
+        )
+
     def test_narrow_tabs_do_not_keep_an_unbounded_minimum_or_duplicate_slider_rules(self):
         # shell.css loads after ui.css; only a rule there with two IDs outranks the
         # segmented `:is(#app-tabs .tabitem, #image-stage) .tab-container` layout.

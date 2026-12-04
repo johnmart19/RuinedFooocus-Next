@@ -44,8 +44,8 @@ the Main picker. **Power-ups** adds to a generation: image to image, guides, ref
 advanced tools. **Prompt tools** and **Details** complete the row. The Models page in the sidebar is the
 download catalogue.
 
-Editor works on an existing image. Its right panel opens on **Edit**: choose the image (the current one, the
-latest generated, one from Gallery or an upload), then the action and its options. Choosing an action keeps
+Editor works on an existing image. Choose the source above the preview or upload it there.
+Pick the **Image action** beside the prompt, then adjust its options in the **Edit** panel. Choosing an action keeps
 you on Edit; actions whose options live in Power-ups (Depth map, Restore, Remove background, Adjust image and
 the **Power-ups** action itself) open that tab. The **Power-ups** action runs the tool selected there on the
 image. The Editor does not start a new image from a prompt alone: without a tool it asks you to choose one or
@@ -368,7 +368,8 @@ files, dedicated inputs, source denoise and Library/API behavior.
   **Details** shows the metadata; pasting its JSON into the prompt box also reuses the saved setup.
 - `Ctrl+Enter` generates, `Esc` toggles edit mode, **Cancel** stops, and Image number `0` generates forever.
   A seed of `-1` is random.
-- **Gallery** searches earlier generations and keeps every output accessible. The grid uses cached WebP
+- **Gallery** searches earlier generations and keeps every output accessible. Search, refresh, and slideshow
+  controls sit above the thumbnail grid. The grid uses cached WebP
   thumbnails for large still images. Select a thumbnail to inspect the original's metadata and enable
   **Open in Editor** and other image actions. The compact pager
   shows current/total pages and disables unavailable directions. Select an image to work in its separate
@@ -384,7 +385,7 @@ files, dedicated inputs, source denoise and Library/API behavior.
   remain explicit navigation choices. Create keeps its current draft while you work locally in Gallery.
   The separate **Slideshow** fits complete images within the screen. Thumbnail size and cleanup are under
   [Settings → Maintenance → Cache storage](settings.md#cache-storage).
-- **Editor → Image workspace** offers **Open current image**, **Latest generated** and **Choose from Gallery**.
+- **Editor** offers **Open current image**, **Latest generated** and **Choose from Gallery** above the preview.
   Choose or upload an image, select **Edit selected image**, enter the change and choose a model, then
   **Edit image**. Run opens the displayed image automatically; **Open current image** is optional.
   **Edit strength** starts at 0.3 and stays independent of ControlNet strength. The selected model determines
@@ -416,7 +417,7 @@ files, dedicated inputs, source denoise and Library/API behavior.
 
 - The conversation and model controls share an adjustable divider when there is room.
   At narrower widths or larger text sizes, the model controls move below the conversation.
-  **Choose / load model** opens and focuses the model library in either layout.
+  On narrow screens, **Model library** above the conversation jumps to the model controls.
 - Choose an assistant; **New**, **Edit**, **Delete**, **Refresh** and **Use at startup** remain available.
   Expand **Model library** for Installed/Download, search, Model, exact Quantization, **Load**, **Import GGUF**,
   **Download**, **Cancel download** and **Unload**. Opening the library revalidates external files; ordinary

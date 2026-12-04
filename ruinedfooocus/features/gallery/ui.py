@@ -590,6 +590,28 @@ def create_image_gallery():
         selection_request = gr.JSON(value={}, visible=False)
         request_version = gr.Number(value=0, visible=False, precision=0)
         with gr.Row(elem_id="browser-layout"):
+            with gr.Row(elem_id="browser-toolbar"):
+                with gr.Row(elem_id="browser-search", equal_height=True):
+                    search_input = gr.Textbox(
+                        label=t("Search metadata"),
+                        show_label=False,
+                        placeholder=t("Search metadata"),
+                        value="",
+                        scale=1,
+                        min_width=0,
+                        container=False,
+                    )
+                    search_btn = gr.Button(t("Search"), scale=0, min_width=0)
+                with gr.Row(elem_id="browser-actions", elem_classes=["rf-actions"]):
+                    update_btn = gr.Button(t("Refresh images"), min_width=0)
+                    cancel_refresh_btn = gr.Button(t("Cancel refresh"), min_width=0)
+                    gr.Button(
+                        translate_ui("Slideshow"),
+                        link="gradio_api/file=ruinedfooocus/ui/assets/slideshow.html",
+                        link_target="_blank",
+                        min_width=0,
+                        elem_id="browser-slideshow",
+                    )
             with gr.Column(scale=2, min_width=0, elem_id="browser-images"):
                 gallery = gr.Gallery(
                     buttons=["download", "download_all", "fullscreen"],
@@ -623,31 +645,8 @@ def create_image_gallery():
                     )
                     page_total = gr.Markdown(f"1 / {pages}", elem_id="browser-page-total")
                     next_page = gr.Button(t("Next"), scale=0, min_width=80, interactive=pages > 1)
-                ib_range = gr.Markdown("", elem_id="browser-image-count")
+                ib_range = gr.Markdown("", elem_id="browser-image-count", container=False)
             with gr.Column(scale=1, min_width=0, elem_id="browser-controls") as browser_controls:
-                # Find images first, then act on the selected one; details last.
-                with gr.Row(elem_id="browser-search", equal_height=True):
-                    search_input = gr.Textbox(
-                        label=t("Search metadata"),
-                        show_label=False,
-                        placeholder=t("Search metadata"),
-                        value="",
-                        scale=1,
-                        min_width=0,
-                        container=False,
-                    )
-                    search_btn = gr.Button(t("Search"), scale=0, min_width=96)
-                with gr.Row(elem_id="browser-actions"):
-                    # min_width lets the row wrap on phones instead of squeezing labels.
-                    update_btn = gr.Button(t("Refresh images"), min_width=120)
-                    cancel_refresh_btn = gr.Button(t("Cancel refresh"), min_width=120)
-                    gr.Button(
-                        translate_ui("Slideshow"),
-                        link="gradio_api/file=ruinedfooocus/ui/assets/slideshow.html",
-                        link_target="_blank",
-                        min_width=120,
-                        elem_id="browser-slideshow",
-                    )
                 with gr.Group(elem_classes=["rf-section"]):
                     prompt_version = gr.Radio(
                         [

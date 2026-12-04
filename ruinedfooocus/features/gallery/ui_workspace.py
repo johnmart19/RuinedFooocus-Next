@@ -75,23 +75,12 @@ class EditorWorkspace:
         self.run_controls = {}
         self.navigation = []
         self.version_js = "(...values) => { window.__rfEditorRequest=(window.__rfEditorRequest||1)+1; values[values.length-1]=window.__rfEditorRequest; return values; }"
-        self.panel = gr.Accordion(t("Image workspace"), open=True, elem_id="editor-workspace")
-        with self.panel:
-            with gr.Row(elem_classes=["rf-actions", "rf-actions-compact"]):
+        with gr.Column(elem_id="editor-sources", elem_classes=["rf-when-editor"], min_width=0):
+            with gr.Row(elem_id="editor-source-actions", elem_classes=["rf-actions"]):
                 self.open_current = gr.Button(t("Open current image"), size="sm", interactive=False)
                 self.open_latest = gr.Button(t("Latest generated"), size="sm")
                 self.choose_gallery = gr.Button(t("Choose from Gallery"), size="sm")
-            with gr.Row(elem_classes=["rf-actions", "rf-actions-compact"]):
-                self.undo = gr.Button(t("Undo"), size="sm", interactive=False)
-                self.redo = gr.Button(t("Redo"), size="sm", interactive=False)
-                self.reopen = gr.Button(t("Reopen image history"), size="sm", interactive=False)
-                self.use_selection = gr.Button(
-                    t("Use result as selection mask"), size="sm", visible=False
-                )
-            self.guided_results = GuidedResultActions(self.use_selection)
-            self.notice = gr.Markdown(
-                t("Choose an image, an action and a model, then run it. The original is kept.")
-            )
+            self.notice = gr.Markdown(elem_id="editor-source-notice", container=False)
             with gr.Group(visible=False, elem_id="editor-gallery-picker") as self.picker:
                 self.picker_records = gr.State([])
                 self.picker_selected = gr.State(None)
@@ -123,6 +112,16 @@ class EditorWorkspace:
                     )
                     self.picker_close = gr.Button(t("Close picker"), size="sm")
                 self.picker_notice = gr.Markdown()
+        self.panel = gr.Accordion(t("Image workspace"), open=True, elem_id="editor-workspace")
+        with self.panel:
+            with gr.Row(elem_classes=["rf-actions", "rf-actions-compact"]):
+                self.undo = gr.Button(t("Undo"), size="sm", interactive=False)
+                self.redo = gr.Button(t("Redo"), size="sm", interactive=False)
+                self.reopen = gr.Button(t("Reopen image history"), size="sm", interactive=False)
+                self.use_selection = gr.Button(
+                    t("Use result as selection mask"), size="sm", visible=False
+                )
+            self.guided_results = GuidedResultActions(self.use_selection)
             # The backend action. Users choose it through the task, the background
             # step and its source below; code paths may also set it directly.
             self.action = gr.Radio(

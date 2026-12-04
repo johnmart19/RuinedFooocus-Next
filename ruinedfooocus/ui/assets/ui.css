@@ -45,7 +45,7 @@
   min-width: 0 !important;
 }
 #prompt-row {
-  align-items: stretch;
+  align-items: flex-end;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -58,6 +58,7 @@
   flex: 0 1 max-content !important;
   min-inline-size: min(100%, 7.5rem) !important;
   max-inline-size: 100%;
+  align-self: flex-end;
 }
 :is(#app-tabs, #image-stage) #prompt-actions button {
   min-height: 2.75rem;
@@ -805,7 +806,7 @@ textarea {
 @media (max-width: 1000px) {
   :is(#app-tabs, #image-stage) {
     --rf-preview-height: clamp(12rem, 40dvh, 30rem);
-    --rf-chat-height: clamp(300px, 56dvh, 680px);
+    --rf-chat-height: clamp(16rem, 43dvh, 32rem);
     --rf-gallery-height: clamp(300px, 60dvh, 680px);
   }
   #generation-layout,
@@ -1227,6 +1228,11 @@ body:not(.dark) #details-links img {
 }
 #prompt-row textarea {
   min-height: calc(3lh + 1rem + 2px) !important;
+}
+@media (max-width: 600px) {
+  #image-stage.rf-editor #prompt-row textarea {
+    min-height: calc(2lh + 1rem + 2px) !important;
+  }
 }
 #chat-message-input textarea {
   min-height: calc(2lh + 1rem + 2px) !important;
