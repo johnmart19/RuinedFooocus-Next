@@ -24,6 +24,7 @@
     close.type = "button";
     close.textContent = "×";
     close.setAttribute("aria-label", "Dismiss");
+    close.setAttribute("data-rf-i18n-aria", "shell.dismiss");
     close.addEventListener("click", () => notice.remove());
     notice.append(message, close);
     region.append(notice);

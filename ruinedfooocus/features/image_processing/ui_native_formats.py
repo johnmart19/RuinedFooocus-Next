@@ -10,10 +10,14 @@ from ruinedfooocus.features.image_processing.native_image_formats import FORMAT_
 from ruinedfooocus.core.translation_manager import localize, request_locale
 
 
+def bit_depth_choices(kind):
+    return [(t(value), value) for value in OPTIONS[kind][0]]
+
+
 def format_choices(kind):
     depths, spaces = OPTIONS[kind]
     return (
-        gr.update(choices=list(depths), value=depths[0]),
+        gr.update(choices=bit_depth_choices(kind), value=depths[0]),
         gr.update(choices=list(spaces), value=spaces[0], visible=len(spaces) > 1),
         gr.update(visible=kind == "avif"),
     )
@@ -23,7 +27,7 @@ def create_controls():
     controls = {}
     controls["output_format"] = gr.Dropdown(
         label=t("Image file format"),
-        choices=[("PNG", "png"), ("OpenEXR", "exr"), ("Still AVIF", "avif")],
+        choices=[("PNG", "png"), ("OpenEXR", "exr"), (t("Still AVIF"), "avif")],
         value="png",
         info=t(
             "PNG for standard images; OpenEXR for floating-point HDR; Still AVIF for compact RGB."
@@ -31,7 +35,7 @@ def create_controls():
     )
     with gr.Row():
         controls["output_bit_depth"] = gr.Dropdown(
-            label=t("Image bit depth"), choices=list(OPTIONS["png"][0]), value="8-bit"
+            label=t("Image bit depth"), choices=bit_depth_choices("png"), value="8-bit"
         )
         controls["output_color_space"] = gr.Dropdown(
             label=t("Input color space"),
@@ -67,10 +71,12 @@ def replay_values(metadata):
     from ruinedfooocus.features.image_processing.native_image_formats import format_settings
 
     values = format_settings({key: metadata[key] for key in FORMAT_FIELDS if key in metadata})
-    depths, spaces = OPTIONS[values["output_format"]]
+    _, spaces = OPTIONS[values["output_format"]]
     return {
         "output_format": gr.update(value=values["output_format"]),
-        "output_bit_depth": gr.update(choices=list(depths), value=values["output_bit_depth"]),
+        "output_bit_depth": gr.update(
+            choices=bit_depth_choices(values["output_format"]), value=values["output_bit_depth"]
+        ),
         "output_color_space": gr.update(
             choices=list(spaces), value=values["output_color_space"], visible=len(spaces) > 1
         ),

@@ -153,7 +153,10 @@ def picker_labels(locale):
         "formats": capability["label"],
         "help": localize("Select up to four files of 256 KiB each.", locale)
         + " "
-        + localize(capability["notes"], locale),
+        + localize(
+            "Text PDF only, at most 32 pages; scanned/encrypted PDFs and OCR are unsupported. DOCX document text only. Select a .rag manifest by itself.",
+            locale,
+        ),
         "reading": localize("Reading files…", locale),
         "limit_message": localize("Select up to four files of 256 KiB each.", locale),
         "manifest_alone": localize("Select one .rag manifest by itself.", locale),

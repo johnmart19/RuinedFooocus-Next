@@ -256,7 +256,12 @@ class NativeImageFormatsTests(unittest.TestCase):
         index = next(key for key, fn in app.fns.items() if fn.fn.__name__ == "format_choices")
         result = asyncio.run(app.process_api(index, ["exr"], state=SessionState(app)))["data"]
         self.assertEqual(result[0]["value"], "16-bit float")
-        self.assertIn(["32-bit float", "32-bit float"], result[0]["choices"])
+        self.assertEqual(
+            [value for _, value in result[0]["choices"]], ["16-bit float", "32-bit float"]
+        )
+        self.assertEqual(
+            result[0]["choices"][1][0].key, "ruinedfooocus.image_processing.depth_32float"
+        )
         restored = ui.replay_values(
             dict(
                 output_format="avif", output_bit_depth="10-bit YUV420", output_color_space="HDR PQ"

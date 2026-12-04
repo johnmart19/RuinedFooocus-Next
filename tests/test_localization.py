@@ -1,6 +1,7 @@
 """CPU-only catalogue and installed native Gradio integration contracts."""
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from string import Formatter
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 from unittest.mock import patch
 from tools import check_translations
+from ruinedfooocus.core.paths import ASSET_ROOT
 
 from ruinedfooocus.core.translation_manager import (
     TranslationManager,
@@ -26,6 +28,23 @@ from ruinedfooocus.core.translation_manager import (
 
 
 class LocalizationTests(unittest.TestCase):
+    def test_literal_gradio_properties_use_the_catalogue(self):
+        self.assertEqual(list(check_translations.untranslated_properties()), [])
+
+    def test_custom_html_and_native_widget_captions_have_catalogue_entries(self):
+        ids = set()
+        for name in ("assistant_remove.html", "chat_local_models.html", "chat_model_remove.html"):
+            html = (ASSET_ROOT / name).read_text(encoding="utf-8")
+            ids.update(re.findall(r'data-rf-i18n(?:-aria)?="([\w.]+)"', html))
+        for name in ("localized_controls.js", "chat_local_models.js", "error_messages.js"):
+            js = (ASSET_ROOT / name).read_text(encoding="utf-8")
+            ids.update(re.findall(r'"((?:shell|chat)\.[a-z_]+)"', js))
+        self.assertIn("shell.paste_from_clipboard", ids)
+        self.assertIn("chat.remove_named_model", ids)
+        for locale, messages in catalogue().translations.items():
+            with self.subTest(locale=locale):
+                self.assertLessEqual(ids, messages.keys())
+
     def test_current_ui_messages_are_registered_and_new_actions_have_draft_translations(self):
         manager = TranslationManager(legacy_root=Path("no-custom-test-catalogues"))
         english = manager.translations["en"]
@@ -449,7 +468,9 @@ class LocalizationTests(unittest.TestCase):
         self.assertNotIn("common.settings", config["i18n_translations"]["en"])
         for locale, messages in config["i18n_translations"].items():
             with self.subTest(locale=locale):
-                self.assertEqual(messages["common.complete"], "Complete")
+                self.assertEqual(
+                    messages["common.complete"], messages["ruinedfooocus.shell.completed"]
+                )
                 self.assertEqual(
                     {key for key in messages if not key.startswith("ruinedfooocus.")},
                     {"common.complete"},

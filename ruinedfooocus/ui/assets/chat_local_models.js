@@ -3,10 +3,14 @@ function renderModels() {
   const summary = element.querySelector("summary");
   const options = element.querySelector(".model-options");
   const choices = props.value?.choices || [];
-  summary.textContent =
+  const selectedLabel =
     choices.find((item) => item[1] === props.value?.selected)?.[0] ||
     props.value?.selected_label ||
-    "Choose a local model";
+    "";
+  summary.querySelector("[data-rf-i18n]").hidden = Boolean(selectedLabel);
+  const selection = summary.querySelector(".selected-model-label");
+  selection.textContent = selectedLabel;
+  selection.hidden = !selectedLabel;
   options.replaceChildren();
   for (const [label, model] of choices) {
     const row = document.createElement("div");
@@ -23,7 +27,8 @@ function renderModels() {
     remove.textContent = "×";
     remove.className = "remove-model";
     remove.setAttribute("aria-label", "Remove " + label);
-    remove.title = "Remove " + label;
+    remove.dataset.rfI18nAria = "chat.remove_named_model";
+    remove.dataset.rfI18nModel = label;
     remove.addEventListener("click", () => {
       details.open = false;
       // Establish the visible return target before the confirmation opens.
@@ -34,7 +39,7 @@ function renderModels() {
     row.append(choose, remove);
     options.append(row);
   }
-  if (!choices.length) options.textContent = "No local models. Import a GGUF to add one.";
+  if (!choices.length) options.append(element.querySelector("template").content.cloneNode(true));
 }
 watch("value", renderModels);
 renderModels();

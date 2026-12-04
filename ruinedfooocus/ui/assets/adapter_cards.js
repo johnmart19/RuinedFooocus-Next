@@ -81,6 +81,10 @@ function renderCards() {
   const grid = element.querySelector(".adapter-card-grid");
   heading.textContent = data.heading;
   grid.setAttribute("aria-label", data.heading);
+  if (data.headingKey) {
+    heading.dataset.rfI18n = data.headingKey;
+    grid.dataset.rfI18nAria = data.headingKey;
+  }
   grid.classList.toggle("adapter-drop-zone", data.acceptsDrop);
   const previouslyFocused = document.activeElement?.dataset.adapter;
   const scrollTop = grid.scrollTop;

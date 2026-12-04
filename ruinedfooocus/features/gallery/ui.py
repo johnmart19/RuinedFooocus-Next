@@ -1,4 +1,9 @@
-from ruinedfooocus.core.translation_manager import localize, resolve_locale, translate_ui
+from ruinedfooocus.core.translation_manager import (
+    localize,
+    request_locale,
+    resolve_locale,
+    translate_ui,
+)
 import gradio as gr
 import json
 from pathlib import Path
@@ -1111,7 +1116,12 @@ def create_image_gallery():
                 data["file_path"] = str(path)
                 metadata = read_metadata(data.get("parameters")) or read_metadata(data) or data
             except (ValueError, OSError, AttributeError) as error:
-                gr.Warning("Could not select this file. Refresh Gallery and select it again.")
+                gr.Warning(
+                    localize(
+                        "Could not select this file. Refresh Gallery and select it again.",
+                        request_locale(),
+                    )
+                )
                 return availability(None, {}) | {
                     selected: None,
                     metadata_json: {},

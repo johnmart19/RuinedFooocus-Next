@@ -8,7 +8,7 @@ import gradio as gr
 from PIL import Image, ImageOps
 
 from ruinedfooocus.core.paths import asset_path
-from ruinedfooocus.core.translation_manager import translate_ui
+from ruinedfooocus.core.translation_manager import localize, request_locale, translate_ui
 from ruinedfooocus.features.prompting.image_to_prompt import (
     ANIME_VISION_LABEL,
     DEFAULT_STYLE,
@@ -21,7 +21,7 @@ from ruinedfooocus.features.prompting.ui_draft_fence import fence_event
 
 
 def _vision_model_choices():
-    choices = [("Auto (best installed)", "Auto")]
+    choices = [(translate_ui("Auto (best installed)"), "Auto")]
     try:
         for label, path in installed_vision_models():
             choices.append((label, path))
@@ -67,11 +67,13 @@ def download_anime_vision(progress=gr.Progress()):
                 amount = f"{received / 2**30:.2f} / {total / 2**30:.2f} GB" if total else ""
                 progress(received / total if total else None, desc=f"{filename} {amount}")
 
-            progress(None, desc="Preparing " + filename)
+            progress(
+                None, desc=localize("Preparing {filename}", request_locale(), filename=filename)
+            )
             path_manager.prepare_file(key, progress=report).result()
     except Exception as error:
         return (
-            f"{translate_ui('Download failed:')} {error}",
+            localize("Download failed: {detail}", request_locale(), detail=error),
             gr.update(visible=True),
             gr.update(),
         )
@@ -85,7 +87,7 @@ def download_anime_vision(progress=gr.Progress()):
 
 def _char_count_markdown(text):
     count = len(text or "")
-    return f"*{count:,} characters*" if count else ""
+    return localize("*{count:,} characters*", request_locale(), count=count) if count else ""
 
 
 def _is_placeholder_path(image):
@@ -246,7 +248,7 @@ def add_describe_controls(
             info=translate_ui(
                 "Output format for the generated prompt (tags, detailed prose, concise, cinematic, or FLUX/DiT)."
             ),
-            choices=list(PROMPT_STYLES),
+            choices=[(translate_ui(label), value) for label, value in PROMPT_STYLES],
             value=DEFAULT_STYLE,
             elem_classes=["rf-chips"],
             elem_id=f"{id_prefix}-prompt-style",
@@ -262,7 +264,7 @@ def add_describe_controls(
                     "Auto tags anime with the anime tagger and writes prose with a local "
                     "Vision LLM, falling back to Florence-2."
                 ),
-                choices=list(ENGINE_CHOICES),
+                choices=[(translate_ui(label), value) for label, value in ENGINE_CHOICES],
                 value=default_engine,
                 interactive=True,
                 elem_id=f"{id_prefix}-engine",
@@ -311,7 +313,9 @@ def add_describe_controls(
         with gr.Accordion(translate_ui("Prompt options"), open=False):
             extra_box = gr.Textbox(
                 label=translate_ui("Extra instructions (optional)"),
-                placeholder="e.g. Focus on outfit, pose, and lighting; ignore background",
+                placeholder=translate_ui(
+                    "e.g. Focus on outfit, pose, and lighting; ignore background"
+                ),
                 lines=1,
                 elem_id=f"{id_prefix}-extra-instructions",
             )
@@ -320,7 +324,10 @@ def add_describe_controls(
                 info=translate_ui(
                     "Image resolution sent to the Vision LLM. High detail captures small text and details at higher VRAM/time cost."
                 ),
-                choices=[("Standard (1024 px)", "standard"), ("High detail (2048 px)", "high")],
+                choices=[
+                    (translate_ui("Standard (1024 px)"), "standard"),
+                    (translate_ui("High detail (2048 px)"), "high"),
+                ],
                 value="standard",
                 elem_classes=["rf-chips"],
                 elem_id=f"{id_prefix}-vision-detail",
@@ -348,7 +355,9 @@ def add_describe_controls(
             undo = gr.Button(translate_ui("Undo description"), size="sm", interactive=False)
         result_box = gr.Textbox(
             label=translate_ui("Generated prompt"),
-            placeholder="Click 'Generate prompt' above. You can edit, copy, or send it straight to Generate.",
+            placeholder=translate_ui(
+                "Click 'Generate prompt' above. You can edit, copy, or send it straight to Generate."
+            ),
             lines=5,
             max_lines=10,
             buttons=["copy"],

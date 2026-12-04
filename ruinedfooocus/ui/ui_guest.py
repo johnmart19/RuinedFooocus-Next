@@ -105,7 +105,10 @@ def launch_guest(args):
     def change_model(model):
         presets, sizes = options(model)
         return (
-            gr.update(choices=presets, value=presets[0] if presets else None),
+            gr.update(
+                choices=[(translate_ui(name), name) for name in presets],
+                value=presets[0] if presets else None,
+            ),
             gr.update(choices=sizes, value=sizes[0] if sizes else None),
         )
 
@@ -184,7 +187,7 @@ def launch_guest(args):
                     label=translate_ui("Model"),
                 )
                 preset = gr.Dropdown(
-                    presets,
+                    [(translate_ui(name), name) for name in presets],
                     value=presets[0] if presets else None,
                     label=translate_ui("Performance"),
                 )

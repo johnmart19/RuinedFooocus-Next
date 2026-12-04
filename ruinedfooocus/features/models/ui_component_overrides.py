@@ -27,7 +27,7 @@ def role_choices(name, key, overrides, scope, advanced=False, locale=None):
             return gr.update(choices=[], value=None, interactive=False)
         if row.get("locked"):
             return gr.update(
-                choices=[("Bundled local file", "")],
+                choices=[(translate_ui("Bundled local file"), "")],
                 value="",
                 interactive=False,
                 info=localize(
@@ -41,7 +41,7 @@ def role_choices(name, key, overrides, scope, advanced=False, locale=None):
         embedded = row["status"] == "Embedded in checkpoint" or row.get("embedded_fallback", False)
         if embedded and key not in ALIASES.values():
             return gr.update(
-                choices=[("Built into checkpoint", "")],
+                choices=[(translate_ui("Built into checkpoint"), "")],
                 value="",
                 interactive=False,
                 info=localize(
@@ -52,7 +52,7 @@ def role_choices(name, key, overrides, scope, advanced=False, locale=None):
         candidates = installed_candidates(key, path_manager, companion_rows=state["rows"])
         if embedded:
             candidates = [item for item in candidates if is_choice(item["name"])]
-        options = [("Automatic", "")]
+        options = [(translate_ui("Automatic"), "")]
         options += [
             (
                 (

@@ -1,5 +1,20 @@
-<span id="chat-model-picker-label" class="model-picker-label">Model</span>
+<span id="chat-model-picker-label" class="model-picker-label" data-rf-i18n="common.model"
+  >Model</span
+>
 <details aria-labelledby="chat-model-picker-label">
-  <summary>Choose a local model</summary>
-  <div class="model-options" role="group" aria-label="Local models"></div>
+  <summary>
+    <span data-rf-i18n="chat.choose_a_local_model">Choose a local model</span>
+    <span class="selected-model-label" hidden></span>
+  </summary>
+  <div
+    class="model-options"
+    role="group"
+    aria-label="Local models"
+    data-rf-i18n-aria="chat.local_models"
+  ></div>
 </details>
+<template
+  ><span data-rf-i18n="chat.no_local_models"
+    >No local models. Import a GGUF to add one.</span
+  ></template
+>

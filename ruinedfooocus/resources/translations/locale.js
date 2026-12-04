@@ -21,10 +21,20 @@ async (value) => {
   }
   let locale = chosen;
   if (chosen === "auto") {
-    const browser = navigator.languages || [navigator.language || "en"];
+    const browser = navigator.languages?.length
+      ? navigator.languages
+      : [navigator.language || "en"];
+    const canonical = new Map([...allowed].map((code) => [code.toLowerCase(), code]));
+    const fallbacks = __REGIONAL_FALLBACKS__;
     locale =
-      browser.flatMap((code) => [code, code.split("-")[0]]).find((code) => allowed.has(code)) ||
-      "en";
+      browser
+        .flatMap((code) => {
+          const tag = code.replaceAll("_", "-").toLowerCase();
+          const parts = tag.split("-");
+          return [tag, parts.slice(0, 2).join("-"), parts[0]];
+        })
+        .map((tag) => canonical.get(tag) || fallbacks[tag])
+        .find((code) => code !== "auto" && allowed.has(code)) || "en";
   }
   native.changeLocale(locale);
   // Server-built text (model defaults, counts, statuses) reads the same choice.
@@ -34,6 +44,7 @@ async (value) => {
     // tab that gets selected afterwards. Relabel tab buttons from the same catalogue
     // now and whenever Gradio adds or redraws tab bars (lazy panels).
     window.__rfLocale = locale;
+    window.__rfLocalizeControls?.(locale);
     if (!window.__rfTabRelabel) {
       // Built on each run: the config can still be incomplete when this first runs.
       const keysForTabs = () => {

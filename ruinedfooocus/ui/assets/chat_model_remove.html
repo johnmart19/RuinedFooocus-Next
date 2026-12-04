@@ -1,13 +1,21 @@
 <dialog aria-labelledby="remove-model-title">
-  <h2 id="remove-model-title">Remove local model?</h2>
-  <label for="remove-quant">Local file</label>
+  <h2 id="remove-model-title" data-rf-i18n="chat.confirm_remove_model">Remove local model?</h2>
+  <label for="remove-quant" data-rf-i18n="chat.local_file">Local file</label>
   <select id="remove-quant"></select>
-  <p>This affects the selected quantization only.</p>
+  <p data-rf-i18n="chat.remove_model_quantization_only"
+    >This affects the selected quantization only.</p
+  >
   <p class="model-path"></p>
-  <p>Remove from list keeps the file. Delete file too permanently deletes the GGUF.</p>
+  <p data-rf-i18n="chat.remove_model_file_help"
+    >Remove from list keeps the file. Delete file too permanently deletes the GGUF.</p
+  >
   <div class="actions">
-    <button type="button" data-action="cancel">Cancel</button>
-    <button type="button" data-action="hide">Remove from list</button>
-    <button type="button" data-action="delete">Delete file too</button>
+    <button type="button" data-action="cancel" data-rf-i18n="chat.cancel">Cancel</button>
+    <button type="button" data-action="hide" data-rf-i18n="chat.remove_from_list"
+      >Remove from list</button
+    >
+    <button type="button" data-action="delete" data-rf-i18n="chat.delete_file_too"
+      >Delete file too</button
+    >
   </div>
 </dialog>

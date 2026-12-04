@@ -16,7 +16,7 @@ from gradio.state_holder import SessionState
 import test_chat_image_ui_events as fixtures
 from ruinedfooocus.features.chat.model_preparation import runtime_selection_key
 from ruinedfooocus.features.chat.ui_load_state import progress_text
-from ruinedfooocus.core.translation_manager import catalogue
+from ruinedfooocus.core.translation_manager import catalogue, localize
 
 
 def captured_model(model, values):
@@ -258,8 +258,9 @@ for (const cancel of [null,...data.cancels]) {
                             request=gr.Request(headers={"accept-language": "uk"}),
                         )
                         replies.append(reply)
-                        if superseded == "cancel_verification" and "Verifying candidate" in str(
-                            reply["data"]
+                        if (
+                            superseded == "cancel_verification"
+                            and localize("Verifying candidate…", "uk") in reply["data"]
                         ):
                             await app.process_api(
                                 self.function(app, "cancel_model_load"), [None, None], state=state
@@ -308,9 +309,8 @@ for (const cancel of [null,...data.cancels]) {
                 else:
                     self.assertIn("'value': 'Loaded'", wire)
                     self.assertIn("fixture-build", wire)
-                    from ruinedfooocus.core.translation_manager import localize
-
                     # The request locale reaches server-built text, translated or not.
+                    self.assertIn(localize("Loading model…", "uk"), wire)
                     self.assertIn(
                         localize("Observed placement: {placement}", "uk", placement="mixed"),
                         wire,

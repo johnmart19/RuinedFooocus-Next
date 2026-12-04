@@ -1,0 +1,25 @@
+{
+  "id": "ui-translation-wiring",
+  "subject": "Localize image and Chat controls across the UI",
+  "requires": [
+    "ui-translation-catalogue-refresh",
+    "dependency-refresh-comfy047",
+    "gallery-select-original",
+    "model-cache-scan-adoption",
+    "review-api-generation",
+    "sampling-table-edit-batches"
+  ],
+  "tests": [
+    "test_localization.py",
+    "test_request_locale.py",
+    "test_user_errors.py",
+    "test_error_messages_script.py",
+    "test_chat_model_browser.py",
+    "test_chat_presentation.py",
+    "test_image_tools_localization.py",
+    "test_native_image_formats.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a"
+}

@@ -261,6 +261,7 @@ def card_data(rows, selected, manager, page=1, locale=None, previews=None):
         )
     return dict(
         heading=localize("Models and downloads", locale),
+        headingKey="models.models_and_downloads",
         acceptsDrop=False,
         empty=localize("No matching models.", locale),
         selected=selected or "",
@@ -469,7 +470,9 @@ def create_ui(manager, models, *, offline):
                     value="All",
                     label=t("Workflow"),
                 )
-                quantization = gr.Dropdown(["All"], value="All", label=t("Quantization"))
+                quantization = gr.Dropdown(
+                    [(t("All"), "All")], value="All", label=t("Quantization")
+                )
         # Result count and catalogue refresh share one line above the cards.
         with gr.Row(
             elem_id="model-catalogue-actions",
@@ -496,6 +499,7 @@ def create_ui(manager, models, *, offline):
         cards = gr.HTML(
             value=dict(
                 heading=localize("Models and downloads"),
+                headingKey="models.models_and_downloads",
                 acceptsDrop=False,
                 empty=localize("Refresh to browse models."),
                 selected="",
@@ -617,9 +621,9 @@ def create_ui(manager, models, *, offline):
                 localize("{count} matching files", resolve_locale(request=request), count=matched),
                 gr.update(
                     choices=[
-                        ("All", "All"),
+                        (t("All"), "All"),
                         *(
-                            (quantization_label(value) or "Unspecified", value)
+                            (quantization_label(value) or t("Unspecified"), value)
                             for value in all_quantizations
                         ),
                     ],

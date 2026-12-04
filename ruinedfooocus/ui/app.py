@@ -1277,8 +1277,11 @@ def generate_request(values):
 
     if values.get("cn_selection") == "Image to prompt":
         gr.Info(
-            "Use 'Describe image' in the Image to prompt panel to generate a prompt, "
-            "then click 'Generate image'."
+            localize(
+                "Use 'Describe image' in the Image to prompt panel to generate a prompt, "
+                "then click 'Generate image'.",
+                request_locale(),
+            )
         )
         yield display(update_results([]))
         return
@@ -1691,7 +1694,7 @@ with shared.gradio_root as block:
                     performance_selection = gr.Radio(
                         label=t("Performance"),
                         show_label=False,
-                        choices=initial_performance_choices,
+                        choices=[(t(choice), choice) for choice in initial_performance_choices],
                         value=initial_performance,
                         elem_id="sampling-mode",
                     )
@@ -2415,7 +2418,9 @@ with shared.gradio_root as block:
                             model_base, name, performance
                         )
                         return (
-                            gr.update(choices=choices, value=selection),
+                            gr.update(
+                                choices=[(t(choice), choice) for choice in choices], value=selection
+                            ),
                             model_base,
                         )
 
@@ -3645,7 +3650,10 @@ with shared.gradio_root as block:
                     maximum=settings_manager.default_settings.get("image_number_max", 50)
                 ),
                 performance_selection: gr.update(
-                    choices=performance_settings.choices_for_model(family, checkpoint)
+                    choices=[
+                        (t(choice), choice)
+                        for choice in performance_settings.choices_for_model(family, checkpoint)
+                    ]
                 ),
                 aspect_ratios_selection: resolution_update,
                 resolution_auto: automatic,
@@ -3790,7 +3798,11 @@ with shared.gradio_root as block:
             raise gr.Error(str(error), print_exception=False) from error
         shared.settings.default_settings.update(defaults)
         shared.settings.save_settings()
-        gr.Info("Saved generation defaults to this profile for the next launch.")
+        gr.Info(
+            localize(
+                "Saved generation defaults to this profile for the next launch.", request_locale()
+            )
+        )
 
     save_defaults_btn.click(
         save_current_defaults, inputs=list(default_controls.values()), api_visibility="undocumented"

@@ -107,7 +107,7 @@ class ImageToolsLocalizationTests(unittest.TestCase):
                 for locale in manager.manifest["locales"]:
                     self.assertTrue(key in manager.translations[locale], f"{locale}: {key}")
                 for label, wire in getattr(control, "choices", ()):
-                    if field in (HDR_MIRROR, "moge_normal_convention"):
+                    if field == "moge_normal_convention":
                         self.assertEqual(
                             label,
                             {"opengl": "OpenGL", "directx": "DirectX"}.get(wire, wire),
@@ -136,8 +136,8 @@ class ImageToolsLocalizationTests(unittest.TestCase):
         )
         self.assertEqual(controls["color_text"].value, "猫 {literal}\nSecond line")
         self.assertEqual(
-            controls[HDR_MIRROR].choices,
-            [("16-bit float", "16-bit float"), ("32-bit float", "32-bit float")],
+            [wire for _, wire in controls[HDR_MIRROR].choices],
+            ["16-bit float", "32-bit float"],
         )
         self.assertEqual(
             controls["moge_normal_convention"].choices,

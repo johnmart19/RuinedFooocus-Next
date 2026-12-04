@@ -71,6 +71,21 @@ configuration so late-mounted panels retain their translations. The CPU DOM
 fixture checks these work counts and label recovery; rendered browser latency
 requires a separate profile.
 
+## Widget labels and notices
+
+Browser Auto matches regional Portuguese and Chinese tags to the nearest
+shipped catalogue. Runtime notices use the requesting browser's selected locale.
+The callback error adapter translates registered app messages and retains the
+details returned by outside libraries. Raw runtime diagnostics may still contain
+English. Localized choice labels keep the original dropdown values used by
+profiles, the image backend, and Chat.
+
+The image toolbar and certain Gradio accessibility controls ship with literal
+captions. The browser adapter maps those specific captions to catalogue IDs and
+relabels newly mounted controls. App HTML can opt in with `data-rf-i18n` for
+visible text or `data-rf-i18n-aria` for accessible names. Use stable message IDs
+and keep interpolated model names in the supplied data.
+
 ## Contribute
 
 The adjustment panel's local `field` helper and its three declared utility enum
@@ -87,7 +102,9 @@ python tools/check_cpu.py test_localization.py
 Extraction registers new presentation strings without rewriting existing IDs or
 translations. Review generated IDs before committing; keep protocol/user values
 out of the extraction set. Register static labels, help, placeholders and buttons
-with `translate_ui`; native Gradio performs per-client resolution. Dynamic messages
+with `translate_ui`; native Gradio performs per-client resolution. The checker
+flags raw literals passed directly to presentation properties even if their text
+is present in the catalogue. Dynamic messages
 can use `TranslationManager.translate(..., locale=..., escape=True)` when rendering
 user-provided values as HTML. Never change a shared server locale from a client
 callback.

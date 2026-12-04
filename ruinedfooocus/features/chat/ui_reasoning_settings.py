@@ -32,7 +32,7 @@ def preference_controls(capability, chat_mode, chat_effort, rewrite_mode, rewrit
     computation_optional = supported and "Off" in modes
 
     def update(choices, value, enabled, *, legacy=False, visible=True):
-        choices = list(choices)
+        choices = [(t(choice), choice) for choice in choices]
         if legacy:
             choices.insert(0, (t("Keep saved rewrite behavior"), ""))
         if value not in {item[1] if isinstance(item, tuple) else item for item in choices}:
@@ -82,9 +82,10 @@ def create_reasoning_settings(values, add_setting, capability):
             ("llm_rewrite_reasoning_mode", "Rewrite reasoning computation", True),
             ("llm_rewrite_reasoning_effort", "Rewrite reasoning effort", False),
         ):
-            choices = (
+            values_for_control = (
                 ["Auto", "Off", "On"] if key.endswith("mode") else ["Auto", "Low", "Medium", "High"]
             )
+            choices = [(t(choice), choice) for choice in values_for_control]
             if legacy:
                 choices.insert(0, (t("Keep saved rewrite behavior"), ""))
             control = gr.Dropdown(
@@ -97,7 +98,7 @@ def create_reasoning_settings(values, add_setting, capability):
             controls.append(control)
         legacy_effort = gr.Dropdown(
             label=t("Saved rewrite effort"),
-            choices=["Low", "Medium", "High"],
+            choices=[(t(choice), choice) for choice in ("Low", "Medium", "High")],
             value=values.get("llm_rewrite_reasoning", "Low"),
             visible=values.get("llm_rewrite_reasoning_mode") is None,
             info=t("Retains the earlier model-specific rewrite behavior."),

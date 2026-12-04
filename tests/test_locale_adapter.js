@@ -9,6 +9,10 @@ const source = fs
   .replace(/;$/, "")
   .replace("__CORE_ASSET__", JSON.stringify("core-test.js"))
   .replace("__DEFAULT_LOCALE__", JSON.stringify("sv"))
+  .replace(
+    "__REGIONAL_FALLBACKS__",
+    JSON.stringify({ pt: "pt-BR", "zh-hant": "zh-TW", zh: "zh-CN" }),
+  )
   .replace("await import(url.href)", "await nativeImport(url.href)");
 
 function client(root, languages, saved, dom = {}) {
@@ -23,7 +27,10 @@ function client(root, languages, saved, dom = {}) {
     URL,
     navigator: { languages },
     window: {
-      gradio_config: { root, i18n_translations: { en: {}, sv: {}, de: {}, "pt-BR": {} } },
+      gradio_config: {
+        root,
+        i18n_translations: { en: {}, sv: {}, de: {}, "pt-BR": {}, "zh-TW": {}, "zh-CN": {} },
+      },
       location: { href: "http://localhost:7860/" },
     },
     localStorage: {
@@ -124,6 +131,16 @@ function tabDOM() {
   assert.equal(first.context.locale, "en");
   assert.equal(await first.run(false, "auto"), "auto");
   assert.equal(first.context.locale, "de");
+  for (const [tag, locale] of [
+    ["PT-pt", "pt-BR"],
+    ["de_de", "de"],
+    ["zh-Hant-HK", "zh-TW"],
+    ["zh-SG", "zh-CN"],
+  ]) {
+    const regional = client("", [tag], "auto");
+    await regional.run(true);
+    assert.equal(regional.context.locale, locale);
+  }
   const dom = tabDOM();
   const localized = client("", ["de-DE"], "de", dom.globals);
   const config = localized.context.window.gradio_config;

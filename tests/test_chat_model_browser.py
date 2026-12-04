@@ -214,30 +214,35 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const script = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
 const node = () => ({
-  textContent: '', children: [], setAttribute() {}, addEventListener() {},
+  textContent: '', children: [], dataset: {}, setAttribute() {}, addEventListener() {},
   focus() {}, append(...children) { this.children.push(...children); },
   replaceChildren() { this.children = []; }
 });
 const summary = node(), options = node(), details = node(), events = [];
+const fallback = { textContent: 'Choose a local model' }, selection = node();
+summary.querySelector = (selector) => selector === '[data-rf-i18n]' ? fallback : selection;
+const template = { content: { cloneNode: () => node() } };
 const props = { value: {
   choices: [['LFM3', 'lfm']], selected: 'gpt', selected_label: 'GPT-OSS 20B'
 } };
 let render;
 vm.runInNewContext(script, {
   props, document: { createElement: node }, trigger: (...event) => events.push(event),
-  element: { querySelector: name => ({ summary, details, '.model-options': options })[name] },
+  element: { querySelector: name => ({ summary, details, template, '.model-options': options })[name] },
   watch: (name, callback) => { render = callback; }
 });
-assert.equal(summary.textContent, 'GPT-OSS 20B');
+assert.equal(selection.textContent, 'GPT-OSS 20B');
+assert.equal(fallback.hidden, true);
 assert.equal(options.children.length, 1);
 assert.equal(options.children[0].children[0].textContent, 'LFM3');
 props.value.choices.push(['GPT-OSS 20B', 'gpt']);
 render();
-assert.equal(summary.textContent, 'GPT-OSS 20B');
+assert.equal(selection.textContent, 'GPT-OSS 20B');
 assert.equal(options.children.length, 2);
 props.value = { choices: [], selected: null, selected_label: null };
 render();
-assert.equal(summary.textContent, 'Choose a local model');
+assert.equal(fallback.hidden, false);
+assert.equal(selection.hidden, true);
 assert.deepEqual(events, []);
 """
         result = subprocess.run(

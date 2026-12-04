@@ -4,23 +4,46 @@ Callbacks raise ValueError, PermissionError or FileNotFoundError with text writt
 for the user ("Select an image in Gallery first."). Gradio shows only a generic
 "Error" for exceptions other than gr.Error, so those three become gr.Error with
 the same text. Other exceptions are unexpected and keep Gradio's generic message.
-Existing gr.Error instances keep their message, display options and identity.
+Registered messages use the request locale. Existing display options are kept.
 """
 
 import functools
 import inspect
 from contextlib import aclosing
+from copy import copy
 
 import gradio as gr
+
+from ruinedfooocus.core.translation_manager import localize, request_locale
 
 USER_ERRORS = (ValueError, PermissionError, FileNotFoundError)
 
 
 def _user_error(error):
+    locale = request_locale()
     return gr.Error(
-        str(error) or "This action could not be completed.",
+        (
+            localize(str(error), locale)
+            if str(error)
+            else localize("This action could not be completed.", locale)
+        ),
+        title=localize("Error", locale),
         print_exception=False,
     )
+
+
+def _localize_gradio_error(error):
+    locale = request_locale()
+    message = localize(error.message, locale)
+    title = localize(error.title, locale)
+    if message != error.message or title != error.title:
+        localized = copy(error)
+        localized.message = message
+        localized.title = title
+        localized.print_exception = False
+        return localized
+    error.print_exception = False
+    return error
 
 
 def as_user_errors(fn):
@@ -36,8 +59,10 @@ def as_user_errors(fn):
                     async for item in values:
                         yield item
             except gr.Error as error:
-                error.print_exception = False
-                raise
+                localized = _localize_gradio_error(error)
+                if localized is error:
+                    raise
+                raise localized from error
             except USER_ERRORS as error:
                 raise _user_error(error) from error
 
@@ -48,8 +73,10 @@ def as_user_errors(fn):
             try:
                 yield from fn(*args, **kwargs)
             except gr.Error as error:
-                error.print_exception = False
-                raise
+                localized = _localize_gradio_error(error)
+                if localized is error:
+                    raise
+                raise localized from error
             except USER_ERRORS as error:
                 raise _user_error(error) from error
 
@@ -60,8 +87,10 @@ def as_user_errors(fn):
             try:
                 return await fn(*args, **kwargs)
             except gr.Error as error:
-                error.print_exception = False
-                raise
+                localized = _localize_gradio_error(error)
+                if localized is error:
+                    raise
+                raise localized from error
             except USER_ERRORS as error:
                 raise _user_error(error) from error
 
@@ -72,8 +101,10 @@ def as_user_errors(fn):
             try:
                 return fn(*args, **kwargs)
             except gr.Error as error:
-                error.print_exception = False
-                raise
+                localized = _localize_gradio_error(error)
+                if localized is error:
+                    raise
+                raise localized from error
             except USER_ERRORS as error:
                 raise _user_error(error) from error
 

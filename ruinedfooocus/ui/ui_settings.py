@@ -13,7 +13,7 @@ from ruinedfooocus.app.state import (
     models,
 )
 
-from ruinedfooocus.core.translation_manager import translate_ui as t
+from ruinedfooocus.core.translation_manager import localize, request_locale, translate_ui as t
 
 SETTINGS_INDEX = {
     "Models / downloads": "installed, available, catalogue, download, cancel, components, source, license, disk, memory, quantization",
@@ -846,7 +846,7 @@ def create_settings(*, models_in_settings=True):
                     add_setting("llm_n_gpu_layers", llm_n_gpu_layers)
                     llm_flash_attn = gr.Dropdown(
                         label=t("Flash Attention"),
-                        choices=["Auto", "On", "Off"],
+                        choices=[(t(choice), choice) for choice in ("Auto", "On", "Off")],
                         value=settings.default_settings.get("llm_flash_attn", "Auto"),
                         info=t(
                             "Speeds up long-context attention and is required for quantized KV caches."
@@ -855,7 +855,7 @@ def create_settings(*, models_in_settings=True):
                     add_setting("llm_flash_attn", llm_flash_attn)
                     llm_kv_cache_type = gr.Dropdown(
                         label=t("KV cache quantization"),
-                        choices=["Auto", "f16", "q8_0", "q4_0"],
+                        choices=[(t("Auto"), "Auto"), "f16", "q8_0", "q4_0"],
                         value=settings.default_settings.get("llm_kv_cache_type", "Auto"),
                         info=t(
                             "q8_0 halves context VRAM with minimal quality impact; q4_0 saves more VRAM for long contexts."
@@ -876,7 +876,7 @@ def create_settings(*, models_in_settings=True):
                     add_setting("llm_batch_size", llm_batch_size)
                     llm_mmap = gr.Dropdown(
                         label=t("Memory-mapped weights (mmap)"),
-                        choices=["Auto", "Enabled", "Disabled"],
+                        choices=[(t(choice), choice) for choice in ("Auto", "Enabled", "Disabled")],
                         value=settings.default_settings.get("llm_mmap", "Auto"),
                         info=t(
                             "Auto uses llama.cpp default mmap loading. Disable if loading from slow drives or troubleshooting RAM pressure."
@@ -1144,7 +1144,10 @@ def create_settings(*, models_in_settings=True):
         def trigger_reinstall_all():
             data_path("reinstall").touch()
             gr.Info(
-                "Application Python packages and Torch will be reinstalled on the next online restart, using this Python environment. Overrides freezetorch."
+                localize(
+                    "Application Python packages and Torch will be reinstalled on the next online restart, using this Python environment. Overrides freezetorch.",
+                    request_locale(),
+                )
             )
 
         reinstall_all_btn.click(

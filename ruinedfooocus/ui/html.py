@@ -34,6 +34,7 @@ def startup_head(app_id, *, themed=False, sidebar=True, language="auto"):
             f"<script>window.__rfAppId = {json.dumps(str(app_id))}; "
             f"window.__rfThemed = {json.dumps(bool(themed))};</script>"
         )
+        + f"<script>{asset_path('localized_controls.js').read_text(encoding='utf-8')}</script>"
         # Before Gradio's client starts, so its unqueued requests are observed.
         + f"<script>{asset_path('error_messages.js').read_text(encoding='utf-8')}</script>"
         # The saved language used to be applied only by the page's load event, seconds

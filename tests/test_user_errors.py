@@ -3,13 +3,33 @@
 import asyncio
 import inspect
 import unittest
+from unittest.mock import patch
 
 import gradio as gr
 
+from ruinedfooocus.core.translation_manager import localize
 from ruinedfooocus.ui.user_errors import as_user_errors, apply
 
 
 class UserErrorTests(unittest.TestCase):
+    def test_registered_errors_are_localized_per_browser_with_display_options(self):
+        message = "Generate a prompt first."
+        error = gr.Error(message, duration=7, visible=False)
+
+        def fail():
+            raise error
+
+        for locale in ("ru", "de", "en"):
+            with self.subTest(locale=locale):
+                with patch("ruinedfooocus.ui.user_errors.request_locale", return_value=locale):
+                    with self.assertRaises(gr.Error) as raised:
+                        as_user_errors(fail)()
+                self.assertEqual(raised.exception.message, localize(message, locale))
+                self.assertEqual(raised.exception.title, localize("Error", locale))
+                self.assertEqual(raised.exception.duration, 7)
+                self.assertFalse(raised.exception.visible)
+                self.assertEqual(error.message, message)
+
     def test_existing_gradio_errors_are_preserved_for_every_callback_kind(self):
         error = gr.Error("Choose an available provider.", duration=7, print_exception=False)
 

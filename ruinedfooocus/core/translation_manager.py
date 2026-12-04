@@ -9,6 +9,14 @@ from ruinedfooocus.core.paths import data_path, resource_path
 
 
 LOCALE_COOKIE = "rf_ui_locale"
+REGIONAL_FALLBACKS = {
+    "pt": "pt-BR",
+    "zh": "zh-CN",
+    "zh-hans": "zh-CN",
+    "zh-hant": "zh-TW",
+    "zh-hk": "zh-TW",
+    "zh-mo": "zh-TW",
+}
 
 
 def native_key(key):
@@ -153,7 +161,7 @@ class TranslationManager:
             **{
                 locale: {
                     # Gradio 6.31's status live region requests this absent native key.
-                    "common.complete": "Complete",
+                    "common.complete": values.get("shell.completed", "Complete"),
                     **{native_key(key): text for key, text in (english | values).items()},
                 }
                 for locale, values in self.translations.items()
@@ -183,18 +191,31 @@ def resolve_locale(value=None, request=None):
     An explicit choice wins; "auto" or no choice uses the language cookie set by
     the picker (not for "auto"), then the browser's Accept-Language, then English.
     """
-    known = {code.casefold(): code for code in catalogue().translations}
+    available = catalogue().translations
+    known = {code.casefold(): code for code in available}
     candidates = [] if value in (None, "", "auto") else [value]
     if request is not None:
         if value != "auto":
             candidates.append((getattr(request, "cookies", None) or {}).get(LOCALE_COOKIE))
         header = (getattr(request, "headers", None) or {}).get("accept-language", "")
+        weighted = []
         for part in header.split(","):
-            code = part.split(";")[0].strip()
-            candidates += [code, code.split("-")[0]]
+            code, _, parameter = part.partition(";")
+            try:
+                weight = float(parameter.strip().removeprefix("q=")) if parameter else 1.0
+            except ValueError:
+                continue
+            if 0 < weight <= 1:
+                weighted.append((weight, code.strip()))
+        candidates.extend(code for _, code in sorted(weighted, key=lambda item: -item[0]))
     for code in candidates:
-        if code and (match := known.get(str(code).replace("_", "-").casefold())):
-            return match
+        if not code:
+            continue
+        tag = str(code).replace("_", "-").casefold()
+        for candidate in (tag, "-".join(tag.split("-")[:2]), tag.split("-")[0]):
+            if match := known.get(candidate) or REGIONAL_FALLBACKS.get(candidate):
+                if match in available:
+                    return match
     return "en"
 
 
@@ -276,4 +297,5 @@ def locale_change_js(default="auto", *, initialize=False):
         script.replace("__CORE_ASSET__", json.dumps(cores[0].name))
         .replace("__DEFAULT_LOCALE__", json.dumps(normalize_locale(default)))
         .replace("__INITIALIZE__", "true" if initialize else "false")
+        .replace("__REGIONAL_FALLBACKS__", json.dumps(REGIONAL_FALLBACKS))
     )

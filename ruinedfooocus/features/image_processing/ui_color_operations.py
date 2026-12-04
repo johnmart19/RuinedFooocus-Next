@@ -3,6 +3,7 @@
 import gradio as gr
 from ruinedfooocus.core.translation_manager import translate_ui as t
 from ruinedfooocus.features.image_processing import image_color_tools as color
+from ruinedfooocus.features.image_processing.ui_native_formats import bit_depth_choices
 
 HDR_MIRROR = "_adjustment_hdr_precision"
 
@@ -34,7 +35,7 @@ def create_controls(field, visibility, initial_operation):
         field("color_hdr_luminance", "HDR luminance (nits; 0 uses calibration)", high=10000, step=1)
         precision = gr.Dropdown(
             label=t("HDR EXR output"),
-            choices=[("16-bit float", "16-bit float"), ("32-bit float", "32-bit float")],
+            choices=bit_depth_choices("exr"),
             value=None,
         )
     for panel, operation in (
@@ -61,7 +62,7 @@ def bind_output_controls():
             raise gr.Error("Choose 16-bit or 32-bit floating point EXR output.")
         return (
             gr.update(value="exr"),
-            gr.update(choices=list(OPTIONS["exr"][0]), value=value),
+            gr.update(choices=bit_depth_choices("exr"), value=value),
             gr.update(choices=list(OPTIONS["exr"][1]), value="HDR"),
             gr.update(visible=False),
         )
