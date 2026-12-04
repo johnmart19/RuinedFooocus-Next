@@ -1,0 +1,12 @@
+{
+  "id": "cpu-child-environment-windows",
+  "subject": "Preserve empty Windows environment values in CPU test subprocesses",
+  "requires": ["cpu-check-runner", "feature-replay-cache"],
+  "tests": [
+    "test_cpu_check_runner.py",
+    "test_feature_cherry_pick_manifest.py",
+    "test_feature_validation_reuse.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

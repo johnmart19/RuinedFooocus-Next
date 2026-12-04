@@ -12,6 +12,35 @@ from tools.check_cpu import run
 
 
 class CpuRunnerTests(unittest.TestCase):
+    def test_subprocess_keeps_an_empty_environment_value_after_fixture_restoration(self):
+        source = """
+import os
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+class WindowsEnvironment(unittest.TestCase):
+    def test_child_after_restoring_environment(self):
+        with patch.dict(os.environ, {"RF_ENV_FIXTURE_ONLY": "active"}, clear=True):
+            self.assertNotIn("RF_EMPTY_TEST_VALUE", os.environ)
+        command = [sys.executable, "-c",
+                   "import os; assert os.environ.get('RF_EMPTY_TEST_VALUE') == ''"]
+        subprocess.run(command, check=True)
+        command[-1] = "import os; assert 'RF_EMPTY_TEST_VALUE' not in os.environ"
+        environment = dict(os.environ)
+        del environment["RF_EMPTY_TEST_VALUE"]
+        subprocess.run(command, check=True, env=environment)
+"""
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.dict(os.environ, RF_EMPTY_TEST_VALUE=""),
+        ):
+            root = Path(folder)
+            (root / "tests").mkdir()
+            (root / "tests/test_inert.py").write_text(source, encoding="utf-8")
+            self.assertEqual(run(["test_inert.py"], root=root, timeout=30), 0)
+
     def test_real_explicit_unittest_skips_match_only_their_discovered_leaves(self):
         fixtures = (
             (

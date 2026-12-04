@@ -342,6 +342,26 @@ def cpu_test_code(patterns):
 import sys
 import unittest
 from collections import Counter
+if os.name == 'nt':
+    import inspect
+    import subprocess
+    from functools import wraps
+
+    # Restoring os.environ in a fixture keeps empty values in Python's mapping,
+    # but the Windows CRT removes them from the native inherited environment.
+    # Pass the same mapping explicitly; Git's numbered config can require ''.
+    start_process = subprocess.Popen.__init__
+    start_signature = inspect.signature(start_process)
+
+    @wraps(start_process)
+    def start_with_test_environment(self, *args, **kwargs):
+        call = start_signature.bind(self, *args, **kwargs)
+        if call.arguments.get('env') is None:
+            call.arguments['env'] = os.environ.copy()
+        return start_process(*call.args, **call.kwargs)
+
+    subprocess.Popen.__init__ = start_with_test_environment
+
 # Child processes inherit these. ROCm on WSL aborts the whole process on '-1'
 # ("Sequence '-1' ... not recognized"), while an empty list hides every device.
 # Windows deletes a variable set to '', so it keeps '-1'.
