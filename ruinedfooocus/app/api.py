@@ -12,6 +12,19 @@ from fastapi.responses import Response
 from io import BytesIO
 from PIL import Image, ImageOps
 
+LAST_IMAGE_MAX_SIDE = 16_384
+LAST_IMAGE_FORMATS = {
+    "PNG": "image/png",
+    "JPEG": "image/jpeg",
+    "WEBP": "image/webp",
+    "AVIF": "image/avif",
+    "GIF": "image/gif",
+    "BMP": "image/bmp",
+    "TIFF": "image/tiff",
+    "ICO": "image/x-icon",
+}
+LAST_IMAGE_FORMAT_ALIASES = {"JPG": "JPEG", "TIF": "TIFF"}
+
 
 def image_file_url(filename):
     """Build a Gradio URL without Windows separators or browser dot segments."""
@@ -115,35 +128,49 @@ def add_api():
 
 
 def add_fastapi():
-    from fastapi import Request
+    from fastapi import HTTPException, Request
+    from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.features.gallery.slideshow import add_slideshow_route
+    from ruinedfooocus.features.image_processing import native_image_formats
     from ruinedfooocus.integrations.web_access import require_ui_login
 
-    async def last_image(request: Request, w: int = 0, h: int = 0, format: str = "PNG"):
+    def last_image(request: Request, w: int = 0, h: int = 0, format: str = "PNG"):
         require_ui_login(request)
-        filename = get_last_image()
-        from ruinedfooocus.core.cache_contract import configured_cache_root
-        from ruinedfooocus.features.image_processing.native_image_formats import display_image
+        if request.app.auth is None and request.headers.get("sec-fetch-site") == "cross-site":
+            raise HTTPException(403, "Open the last image from this app or a direct client.")
+        kind = format.upper()
+        kind = LAST_IMAGE_FORMAT_ALIASES.get(kind, kind)
+        if kind not in LAST_IMAGE_FORMATS:
+            raise HTTPException(400, "Choose a supported still-image format.")
+        if min(w, h) < 0 or max(w, h) > LAST_IMAGE_MAX_SIDE:
+            raise HTTPException(400, f"Use dimensions from 0 to {LAST_IMAGE_MAX_SIDE:,}.")
 
-        filename = display_image(filename, configured_cache_root(shared.path_manager))
-        img = Image.open(filename)
-        ow, oh = img.size
-        if w > 0 or h > 0:
-            if w == 0:
-                w = int(ow * h / oh)
-            if h == 0:
-                h = int(oh * w / ow)
-            img = ImageOps.fit(
-                img, (w, h), method=Image.Resampling.LANCZOS, bleed=0.0, centering=(0.5, 0.5)
-            )
-        if format == "JPEG":
-            img = img.convert("RGB")
-        buf = BytesIO()
-        img.save(buf, format=format)
-        return Response(
-            content=buf.getvalue(),
-            media_type=f"image/{format.lower()}",
+        max_pixels = native_image_formats.MAX_PIXELS
+        filename = native_image_formats.display_image(
+            get_last_image(), configured_cache_root(shared.path_manager)
         )
+        with Image.open(filename) as source:
+            ow, oh = source.size
+            if ow * oh > max_pixels:
+                raise HTTPException(400, f"The source image exceeds {max_pixels:,} pixels.")
+            if w or h:
+                w = w or max(1, ow * h // oh)
+                h = h or max(1, oh * w // ow)
+            else:
+                w, h = source.size
+            if max(w, h) > LAST_IMAGE_MAX_SIDE or w * h > max_pixels:
+                raise HTTPException(
+                    400,
+                    f"Use up to {LAST_IMAGE_MAX_SIDE:,} pixels per side and {max_pixels:,} pixels total.",
+                )
+            image = source
+            if (w, h) != source.size:
+                image = ImageOps.fit(source, (w, h), method=Image.Resampling.LANCZOS)
+            if kind == "JPEG":
+                image = image.convert("RGB")
+            buf = BytesIO()
+            image.save(buf, format=kind)
+        return Response(content=buf.getvalue(), media_type=LAST_IMAGE_FORMATS[kind])
 
     shared.server_app.add_api_route("/last_image", last_image, methods=["GET"])
     add_slideshow_route(shared.server_app, shared.shared_cache["browser"], settings)

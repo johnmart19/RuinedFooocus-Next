@@ -1,0 +1,8 @@
+{
+  "id": "last-image-sizing",
+  "subject": "Bound the latest-image preview before resizing",
+  "requires": ["local-gallery-slideshow", "docs-user-guide"],
+  "tests": ["test_last_image_route.py", "test_gallery_slideshow.py", "test_api_image_urls.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

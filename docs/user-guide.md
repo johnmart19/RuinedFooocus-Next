@@ -515,6 +515,11 @@ files, dedicated inputs, source denoise and Library/API behavior.
 
 ## Preview without generating
 
+The local `/last_image` preview preserves image dimensions by default. Supply
+`w` or `h` to resize proportionally, or both to crop to the requested frame.
+Preview sizes are limited to 16,384 pixels per side and 16,777,216 pixels overall.
+The `format` parameter selects PNG (default), JPEG, WebP, AVIF, GIF, BMP, TIFF or ICO.
+
 1. **Random Prompt:** open Create → Prompt tools → Random Prompt and click **Generate prompt**, with an optional subject. Its quick defaults do not reuse configurable One Button state or call Chat. Prompt options contains seed and append mode. Undo restores your previous draft.
 2. **One Button Prompt:** choose a preset, optionally enter a subject and click **Generate prompt**. Choose Custom for advanced controls; Format and enhancement contains optional model-aware format and local Chat enhancement. If you edited the draft while a result was being built, it appears as Pending prompt with Apply result or Dismiss result. The main **Generate** remains the separate image action. Applying a generated draft turns off automatic prompt replacement so the image uses that draft.
 3. **Styles:** choose a category and real styles (headings cannot be selected), Preview, then Bake into prompt if desired. Inspect the result before Generate.
