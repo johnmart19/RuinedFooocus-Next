@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from urllib.parse import unquote, urlsplit
 
+from packaging.specifiers import SpecifierSet
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = (
     ROOT / "tools/README.md",
@@ -120,7 +122,8 @@ class ToolContractTests(unittest.TestCase):
         config = (ROOT / "pyproject.toml").read_text()
         requirements = (ROOT / "tools/format/requirements.txt").read_text().split()
         ruff = next(line for line in requirements if line.startswith("ruff=="))
-        self.assertIn(f'required-version = "{ruff.removeprefix("ruff")}"', config)
+        required = re.search(r'^required-version = "([^"]+)"$', config, re.MULTILINE)
+        self.assertIn(ruff.removeprefix("ruff=="), SpecifierSet(required.group(1)))
         # Every developer tool is pinned exactly, Python and Node alike.
         self.assertTrue(all("==" in line for line in requirements), requirements)
         pyright = package["devDependencies"]["pyright"]

@@ -8,6 +8,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from packaging.specifiers import SpecifierSet
+
 from tools import format_code
 from tools.format_code import canonical_html, command_batches
 
@@ -30,8 +32,10 @@ class FormatterDependencyTests(unittest.TestCase):
         pins = re.findall(r"^ruff==([^\s;]+)$", requirements, re.MULTILINE)
         self.assertEqual(len(pins), 1)
         config = (format_code.ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        required = re.findall(r'^required-version = "==([^\"]+)"$', config, re.MULTILINE)
-        self.assertEqual(required, pins)
+        # Dependabot updates the install pin; the configuration states the floor.
+        required = re.findall(r'^required-version = "([^"]+)"$', config, re.MULTILINE)
+        self.assertEqual(len(required), 1)
+        self.assertIn(pins[0], SpecifierSet(required[0]))
 
     def test_prettier_manifest_and_lock_describe_the_same_tool(self):
         folder = format_code.ROOT / "tools/format"

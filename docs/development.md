@@ -140,6 +140,12 @@ other authors' credit, and verify the pushed tip.
 Prefer normal pushes. History replacement needs a verified rollback reference
 and an exact force-with-lease against the freshly observed remote.
 
+## Dependency updates
+
+Dependabot proposes Python and formatter updates per supported Python version.
+See [dependency updates](integrations/dependency-updates.md) for the tracks, groups
+and how to validate a proposal.
+
 ## Formatting and browser checks
 
 Formatting tools are isolated in `tools/format`; do not reinstall the application
@@ -156,8 +162,8 @@ tools/format/.venv/Scripts/python.exe tools/format_code.py --check
 ```
 
 On Linux/WSL, use `venv/bin/python` and `tools/format/.venv/bin/python` for the
-corresponding interpreters. Ruff's install pin and `pyproject.toml` required version
-must move together; regenerate the npm lockfile after changing Prettier's exact
+corresponding interpreters. Ruff's install pin must satisfy the `pyproject.toml`
+required version (a floor); regenerate the npm lockfile after changing Prettier's exact
 pin. Vendored sources, model data and user files are excluded from formatting.
 
 Hidden navigation/view callbacks use `show_progress_on=[]`; native Gradio then

@@ -47,6 +47,7 @@ PDD text-to-image/reference-edit graph and keeps artifact/device qualification s
 | Model geometry/sampling sources, behavioral variants and overrides     | [Family defaults](model-defaults.md)                  |
 | App source ownership and UI-to-backend routes                          | [Architecture](../architecture.md)                    |
 | Cache identities, retention, migration and targeted Maintenance        | [Cache contract](cache-contract.md)                   |
+| Weekly per-Python dependency proposals, groups and validation          | [Dependency updates](dependency-updates.md)           |
 | Bounded preparation, Library transactions and UI request ownership     | [Concurrency](concurrency.md)                         |
 | Direct Library drafts, source capture and installed Image Tools        | [Library editing](library-editing.md)                 |
 | Owned Face selection and separate depth/normal editing-guide actions   | [Map-guided editing](map-guided-editing.md)           |

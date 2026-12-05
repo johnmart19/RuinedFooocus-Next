@@ -1,0 +1,115 @@
+version: 2
+
+# Python pins live in requirements_versions.txt (hash-locked bootstrap),
+# requirements_api_versions.txt and pip/modules.txt. Several packages carry
+# one pin per Python range ("; python_version < '3.11'"). Dependabot resolves
+# each entry with a single Python version, read from the entry folder's
+# .python-version, and skips requirement lines whose python_version marker
+# excludes that version. Each folder under .github/dependabot/ includes the
+# shared manifests with -r, so one track proposes only releases that its
+# Python can install:
+#
+#   python-3.10  every unmarked pin (all supported Pythons must install it)
+#                and every "< 3.11" pin
+#   python-3.11  only packages with a separate pin starting at 3.11
+#   python-3.12  only packages with a separate pin starting at 3.12
+#
+# tests/test_dependabot_config.py keeps the allow lists equal to the markers in
+# the manifests. See docs/integrations/dependency-updates.md.
+
+updates:
+  - package-ecosystem: pip
+    directory: /.github/dependabot/python-3.10
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 6
+    labels: [dependencies, python-3.10]
+    ignore:
+      # Exact pins in the pinned ComfyUI requirements; they follow ComfyUI updates.
+      - dependency-name: comfy-kitchen
+      - dependency-name: comfy-aimdo
+      # Gradio's MCP extra caps Pydantic at 2.12.5. Revisit with each Gradio update.
+      - dependency-name: pydantic
+        versions: [">2.12.5"]
+    groups:
+      py310-bootstrap:
+        # Hash-locked early bootstrap closure; versions and wheel hashes move together.
+        patterns: [pip, wheel, setuptools, packaging, pygit2, cffi, pycparser, torchruntime]
+      py310-interface:
+        # Gradio fixes the FastAPI, multipart, Pydantic and websockets it runs on.
+        patterns: [gradio, fastapi, python-multipart, pydantic, websockets]
+      py310-huggingface:
+        patterns: [transformers, tokenizers, safetensors, accelerate, diffusers, timm]
+      py310-http:
+        patterns: [requests, urllib3, charset-normalizer]
+      py310-compatible:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /.github/dependabot/python-3.11
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 6
+    labels: [dependencies, python-3.11]
+    allow:
+      - dependency-name: accelerate
+      - dependency-name: av
+      - dependency-name: diffusers
+      - dependency-name: fastapi
+      - dependency-name: filelock
+      - dependency-name: imageio
+      - dependency-name: kornia
+      - dependency-name: onnxruntime
+      - dependency-name: pillow
+      - dependency-name: pycparser
+      - dependency-name: pygit2
+      - dependency-name: python-multipart
+      - dependency-name: rembg
+      - dependency-name: transformers
+      - dependency-name: txtai
+      - dependency-name: websockets
+    ignore:
+      # Exact pins in the pinned ComfyUI requirements; they follow ComfyUI updates.
+      - dependency-name: comfy-kitchen
+      - dependency-name: comfy-aimdo
+      # Gradio's MCP extra caps Pydantic at 2.12.5. Revisit with each Gradio update.
+      - dependency-name: pydantic
+        versions: [">2.12.5"]
+    groups:
+      py311-bootstrap:
+        # Hash-locked early bootstrap closure; versions and wheel hashes move together.
+        patterns: [pip, wheel, setuptools, packaging, pygit2, cffi, pycparser, torchruntime]
+      py311-interface:
+        # Gradio fixes the FastAPI, multipart, Pydantic and websockets it runs on.
+        patterns: [gradio, fastapi, python-multipart, pydantic, websockets]
+      py311-huggingface:
+        patterns: [transformers, tokenizers, safetensors, accelerate, diffusers, timm]
+      py311-compatible:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /.github/dependabot/python-3.12
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    labels: [dependencies, python-3.12]
+    allow:
+      - dependency-name: av
+    groups:
+      py312-compatible:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /.github/dependabot/format-tools
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 2
+    labels: [dependencies, tooling]
+    groups:
+      format-tools-python:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /tools/format
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 2
+    labels: [dependencies, tooling]
+    groups:
+      format-tools-node:
+        patterns: ["*"]

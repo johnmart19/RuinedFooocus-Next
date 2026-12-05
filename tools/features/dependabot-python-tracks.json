@@ -1,0 +1,30 @@
+{
+  "id": "dependabot-python-tracks",
+  "subject": "Propose dependency updates per supported Python version",
+  "requires": [
+    "visible-model-artwork-polling",
+    "sampler-menu-startup",
+    "lazy-pipeline-startup",
+    "dependency-refresh-comfy047",
+    "docs-integration-index",
+    "toolchain-refresh-20261203",
+    "analysis-tools",
+    "lint-pyflakes-bugbear",
+    "code-formatter",
+    "action-contract-audit",
+    "early-bootstrap-wheel-lock",
+    "api-requirement-pins"
+  ],
+  "tests": [
+    "test_dependabot_config.py",
+    "test_formatting.py",
+    "test_tool_contracts.py",
+    "test_early_bootstrap_lock.py",
+    "test_api_requirement_pins.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}
