@@ -1,0 +1,8 @@
+{
+  "id": "gradio-upload-storage-limits",
+  "subject": "Bound Gradio uploads with durable per-account storage limits",
+  "requires": ["gradio-upload-guard", "settings-cache-maintenance"],
+  "tests": ["test_gradio_uploads.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

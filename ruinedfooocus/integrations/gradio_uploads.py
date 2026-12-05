@@ -1,4 +1,4 @@
-"""Uploads that arrive twice or stop halfway, without errors or files left behind.
+"""Bound browser uploads and keep Gradio's content-addressed file handling.
 
 Gradio stores an upload in a folder named after the SHA-256 of its bytes. The
 image editor sends the same picture several times at once (for example a blank
@@ -15,10 +15,32 @@ keeps the partial temporary file. Nobody is left to answer, so the request ends
 quietly and the partial file is removed.
 """
 
+from contextvars import ContextVar
+import hashlib
+import os
 from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
+import threading
+
+from filelock import FileLock, Timeout
+from starlette.exceptions import HTTPException
+
+from ruinedfooocus.integrations.web_access import authenticated_owner
 
 _INSTALLED = False
+MAX_UPLOAD_FILE_BYTES = 512 * 1024**2
+MAX_UPLOAD_REQUEST_BYTES = 3 * MAX_UPLOAD_FILE_BYTES + 4 * 1024**2
+MAX_OWNER_BYTES = 4 * 1024**3
+MAX_CACHE_BYTES = 16 * 1024**3
+MAX_OWNER_FILES = 1024
+MAX_CACHE_FILES = 4096
+MIN_FREE_BYTES = 1024**3
+MAX_FILES_PER_UPLOAD = 32
+_UPLOAD_ACTIVE = ContextVar("rf_upload_active", default=False)
+_SLOTS = threading.BoundedSemaphore(4)
+_DISK_LOCK = threading.Lock()
+_RESERVED = 0
 
 
 def _same_stored_file(source, destination):
@@ -66,6 +88,144 @@ def _discard_partial_uploads(parser):
         _discard(file.name)
 
 
+def _usage(root, file_limit):
+    """Read the durable ownership tree, bounded even if files were changed on disk."""
+    files = size = entries = 0
+    if not root.exists():
+        return files, size
+
+    def fail(error):
+        raise HTTPException(503, "Upload storage is unavailable.") from error
+
+    for directory, folders, names in os.walk(root, onerror=fail):
+        parent = Path(directory)
+        folders[:] = [name for name in folders if (parent / name).resolve() == parent / name]
+        entries += len(folders) + len(names)
+        if entries > 3 * file_limit:
+            raise HTTPException(413, "Upload storage has reached its file limit.")
+        for name in names:
+            path = parent / name
+            if path.is_symlink():
+                continue
+            try:
+                files += 1
+                size += path.stat().st_size
+            except FileNotFoundError:
+                files -= 1
+    return files, size
+
+
+def _publish_uploads(root, owner_dir, staging, output_files):
+    """Keep original Gradio names and hashes, with a durable account directory."""
+    collection = root / "rf-owned-uploads"
+    owner_root = collection / owner_dir
+    sources = {Path(path): owner_root / Path(path).relative_to(staging) for path in output_files}
+    if collection.is_symlink() or collection.resolve() != collection:
+        raise HTTPException(503, "Upload storage is unavailable.")
+    collection.mkdir(exist_ok=True)
+    try:
+        with FileLock(str(root / ".rf-upload-commit.lock"), timeout=10):
+            if any(dest.resolve() != dest for dest in sources.values()):
+                raise HTTPException(503, "Upload storage is unavailable.")
+            additions = {
+                source: dest
+                for source, dest in sources.items()
+                if not _same_stored_file(source, dest)
+            }
+            if additions:
+                owner_count, owner_bytes = _usage(owner_root, MAX_OWNER_FILES)
+                count, cache_bytes = _usage(collection, MAX_CACHE_FILES)
+                size = sum(path.stat().st_size for path in additions)
+                if (
+                    owner_count + len(additions) > MAX_OWNER_FILES
+                    or owner_bytes + size > MAX_OWNER_BYTES
+                ):
+                    raise HTTPException(413, "Your stored upload quota has been reached.")
+                if count + len(additions) > MAX_CACHE_FILES or cache_bytes + size > MAX_CACHE_BYTES:
+                    raise HTTPException(413, "Shared upload storage is full.")
+
+                stored = []
+                try:
+                    for source, dest in additions.items():
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        move_to_cache([source], [dest])
+                        stored.append(dest)
+                except BaseException:
+                    for dest in reversed(stored):
+                        _discard(dest)
+                        try:
+                            dest.parent.rmdir()
+                        except OSError:
+                            pass
+                    raise
+    except Timeout as error:
+        raise HTTPException(503, "Upload storage is busy. Try again.") from error
+    return [str(sources[Path(path)]) for path in output_files]
+
+
+async def _stage_upload(original, request, upload_dir, max_file_size, upload_id, upload_progress):
+    from starlette.concurrency import run_in_threadpool
+    from starlette.requests import Request
+
+    global _RESERVED
+
+    length = request.headers.get("content-length")
+    if length is not None:
+        maximum = str(MAX_UPLOAD_REQUEST_BYTES)
+        if not length.isascii() or not length.isdecimal():
+            raise HTTPException(400, "Invalid upload length.")
+        length = length.lstrip("0") or "0"
+        if (len(length), length) > (len(maximum), maximum):
+            raise HTTPException(413, "Upload request exceeds the size limit.")
+
+    if not _SLOTS.acquire(blocking=False):
+        raise HTTPException(429, "Too many uploads in progress. Try again.")
+    consumed = held = 0
+    marker = _UPLOAD_ACTIVE.set(True)
+    try:
+        root = Path(upload_dir).resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        owner = authenticated_owner(request)
+        key = "login:" + owner[1] if owner is not None else "local"
+        owner_dir = hashlib.sha256(key.encode()).hexdigest()
+
+        async def receive():
+            nonlocal consumed, held
+            global _RESERVED
+            event = await request.receive()
+            size = len(event.get("body", b""))
+            consumed += size
+            if consumed > MAX_UPLOAD_REQUEST_BYTES:
+                raise HTTPException(413, "Upload request exceeds the size limit.")
+            with _DISK_LOCK:
+                _RESERVED -= held
+                held = 0
+                if size and shutil.disk_usage(root).free - _RESERVED - size < MIN_FREE_BYTES:
+                    raise HTTPException(413, "Upload storage is low on disk space.")
+                _RESERVED += size
+                held = size
+            return event
+
+        with TemporaryDirectory(prefix=".rf-upload-", dir=root) as directory:
+            staging = Path(directory)
+            outputs, sources, destinations = await original(
+                Request(request.scope, receive=receive),
+                staging,
+                min(max_file_size, MAX_UPLOAD_FILE_BYTES),
+                upload_id,
+                force_move=False,
+                upload_progress=upload_progress,
+            )
+            await run_in_threadpool(move_to_cache, sources, destinations)
+            paths = await run_in_threadpool(_publish_uploads, root, owner_dir, staging, outputs)
+        return paths, [], []
+    finally:
+        with _DISK_LOCK:
+            _RESERVED -= held
+        _UPLOAD_ACTIVE.reset(marker)
+        _SLOTS.release()
+
+
 def install():
     """Patch Gradio's upload handling once; later calls do nothing."""
     global _INSTALLED
@@ -73,6 +233,7 @@ def install():
         return
     import gradio.route_utils as route_utils
     import gradio.routes as routes
+    from asyncio import CancelledError
     from starlette.requests import ClientDisconnect
 
     route_utils.move_uploaded_files_to_cache = move_to_cache
@@ -80,14 +241,29 @@ def install():
     routes.move_uploaded_files_to_cache = move_to_cache
     parser_class = route_utils.GradioMultiPartParser
     original_parse = parser_class.parse
+    original_upload = routes.upload_fn
+
+    async def upload(
+        request, upload_dir, max_file_size, upload_id, force_move=True, upload_progress=None
+    ):
+        return await _stage_upload(
+            original_upload, request, upload_dir, max_file_size, upload_id, upload_progress
+        )
 
     async def parse(self):
+        if _UPLOAD_ACTIVE.get():
+            self.max_files = min(self.max_files, MAX_FILES_PER_UPLOAD)
+            self.max_fields = 0
         try:
             return await original_parse(self)
-        except ClientDisconnect:
+        except (ClientDisconnect, CancelledError, HTTPException):
             _discard_partial_uploads(self)
             raise
+        finally:
+            if _UPLOAD_ACTIVE.get() and self.upload_progress is not None:
+                self.upload_progress.set_done(self.upload_id)
 
+    routes.upload_fn = upload
     parse.__wrapped__ = original_parse
     parser_class.parse = parse
     _INSTALLED = True

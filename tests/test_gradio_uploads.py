@@ -5,6 +5,7 @@ move that raises `PermissionError`; these checks do not hold a real file lock.
 """
 
 import asyncio
+from io import BytesIO
 from pathlib import Path
 import tempfile
 import unittest
@@ -13,6 +14,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import gradio as gr
+from PIL import Image
 from starlette.middleware import Middleware
 
 from ruinedfooocus.integrations import gradio_uploads
@@ -71,20 +73,151 @@ class UploadRouteTests(unittest.TestCase):
     def setUp(self):
         self.uploads = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch.dict("os.environ", {"GRADIO_TEMP_DIR": str(self.uploads)}))
+        self.app = self.mount()
+
+    def mount(self, auth=None):
         with gr.Blocks(analytics_enabled=False) as blocks:
             gr.ImageEditor()
         self.addCleanup(blocks.close)
-        self.app = gr.mount_gradio_app(
+        return gr.mount_gradio_app(
             FastAPI(),
             blocks,
             path="/",
+            auth=auth,
             ssr_mode=False,
             mcp_server=False,
             app_kwargs={"middleware": [Middleware(UploadGuard)]},
         )
 
     def leftovers(self):
-        return sorted(path.name for path in self.uploads.rglob("tmp*"))
+        return sorted(
+            path.name
+            for pattern in ("tmp*", ".rf-upload-*/")
+            for path in self.uploads.rglob(pattern)
+        )
+
+    @staticmethod
+    def image(color):
+        data = BytesIO()
+        Image.new("RGB", (16, 16), color).save(data, format="PNG")
+        return data.getvalue()
+
+    @staticmethod
+    def upload(client, data, name="reference.png"):
+        return client.post("/gradio_api/upload", files={"files": (name, data, "image/png")})
+
+    def test_account_quota_persists_across_app_restart_and_login_rotation(self):
+        first = self.image("red")
+        second = self.image("blue")
+        accounts = [("alex", "fixture"), ("beth", "fixture")]
+        with patch.object(gradio_uploads, "MAX_OWNER_BYTES", len(first)):
+            with TestClient(self.mount(auth=accounts)) as client:
+                self.assertEqual(
+                    client.post(
+                        "/login", data={"username": "alex", "password": "fixture"}
+                    ).status_code,
+                    200,
+                )
+                response = self.upload(client, first)
+                self.assertEqual(response.status_code, 200, response.text)
+                stored = Path(response.json()[0])
+                self.assertEqual(stored.read_bytes(), first)
+
+            with TestClient(self.mount(auth=accounts)) as client:
+
+                def login(username):
+                    client.cookies.clear()
+                    response = client.post(
+                        "/login", data={"username": username, "password": "fixture"}
+                    )
+                    self.assertEqual(response.status_code, 200)
+
+                login("alex")
+                duplicate = self.upload(client, first)
+                self.assertEqual(duplicate.status_code, 200, duplicate.text)
+                self.assertEqual(Path(duplicate.json()[0]), stored)
+                self.assertEqual(self.upload(client, second).status_code, 413)
+                preview = client.get(f"/gradio_api/file={stored.as_posix()}")
+                self.assertEqual(preview.content, first)
+                login("beth")
+                independent = self.upload(client, first)
+                self.assertEqual(independent.status_code, 200, independent.text)
+                self.assertNotEqual(Path(independent.json()[0]), stored)
+        self.assertEqual(self.leftovers(), [])
+
+    def test_mounted_upload_rejects_at_file_request_and_shared_cache_limits(self):
+        first = self.image("orange")
+        second = self.image("cyan")
+        with TestClient(self.app) as client:
+            for limit in ("MAX_UPLOAD_FILE_BYTES", "MAX_UPLOAD_REQUEST_BYTES"):
+                with self.subTest(limit=limit), patch.object(gradio_uploads, limit, len(first) - 1):
+                    self.assertEqual(self.upload(client, first).status_code, 413)
+                    self.assertEqual(self.leftovers(), [])
+            with patch.object(gradio_uploads, "MAX_CACHE_FILES", 1):
+                self.assertEqual(self.upload(client, first).status_code, 200)
+                self.assertEqual(self.upload(client, second).status_code, 413)
+                self.assertEqual(self.upload(client, first).status_code, 200)
+            with patch.object(gradio_uploads, "MIN_FREE_BYTES", 1024**5):
+                self.assertEqual(self.upload(client, second).status_code, 413)
+            self.assertEqual(self.upload(client, second).status_code, 200)
+        self.assertEqual(self.leftovers(), [])
+
+    def test_mounted_chunked_form_is_bounded_and_can_be_retried(self):
+        from httpx import ASGITransport, AsyncClient, Request
+
+        form = Request(
+            "POST",
+            "http://testserver/gradio_api/upload",
+            files={"files": ("reference.png", self.image("green"), "image/png")},
+        )
+        body = form.read()
+
+        async def send(limit):
+            async def chunks():
+                yield body[: len(body) - 12]
+                yield body[len(body) - 12 :]
+
+            with patch.object(gradio_uploads, "MAX_UPLOAD_REQUEST_BYTES", limit):
+                async with AsyncClient(
+                    transport=ASGITransport(app=self.app), base_url="http://testserver"
+                ) as client:
+                    return await client.post(
+                        "/gradio_api/upload",
+                        content=chunks(),
+                        headers={"Content-Type": form.headers["content-type"]},
+                    )
+
+        self.assertEqual(asyncio.run(send(len(body) - 1)).status_code, 413)
+        self.assertEqual(self.leftovers(), [])
+        self.assertFalse((self.uploads / "rf-owned-uploads").exists())
+        self.assertEqual(asyncio.run(send(len(body))).status_code, 200)
+        self.assertEqual(self.leftovers(), [])
+
+    def test_concurrent_mounted_uploads_share_the_same_remaining_quota(self):
+        from httpx import ASGITransport, AsyncClient
+
+        async def send():
+            async with AsyncClient(
+                transport=ASGITransport(app=self.app), base_url="http://testserver"
+            ) as client:
+                return await asyncio.gather(
+                    *(
+                        client.post(
+                            "/gradio_api/upload",
+                            files={"files": (color + ".png", self.image(color), "image/png")},
+                        )
+                        for color in ("orange", "blue")
+                    )
+                )
+
+        with patch.object(gradio_uploads, "MAX_OWNER_FILES", 1):
+            responses = asyncio.run(send())
+        self.assertEqual(sorted(response.status_code for response in responses), [200, 413])
+        stored = list((self.uploads / "rf-owned-uploads").rglob("*.png"))
+        self.assertEqual(len(stored), 1)
+        with Image.open(stored[0]) as image:
+            self.assertEqual(image.size, (16, 16))
+        self.assertEqual(self.leftovers(), [])
 
     def test_the_same_picture_sent_twice_at_once_and_again_later_is_stored_once(self):
         def locked(*args):

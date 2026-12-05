@@ -50,6 +50,20 @@ payloads or validating/rehashing a model. None appears in **Cache to clear**;
 direct clear requests are rejected. The separate **Library thumbnails** category
 is derived and supports explicit cleanup.
 
+## Browser upload storage
+
+An upload accepts up to 32 files, up to 512 MiB per file, and up to 1,540 MiB
+for the multipart request. Uploaded files are counted in the on-disk cache by
+account, so signing in again or restarting the app retains the same quota.
+Unauthenticated localhost use shares one local quota.
+
+New uploads can occupy up to 4 GiB and 1,024 files per account, or 16 GiB and
+4,096 files across accounts. Identical uploads with the same filename reuse
+the stored copy for that account. Active transfers check a 1 GiB free-space
+reserve. Existing uploads outside the account directories remain usable and
+continue to occupy volume space. Browser upload accounting only tracks new
+files published through the Gradio upload route.
+
 ## Gallery thumbnails
 
 `gallery/thumbnails.py` creates disposable WebP grid copies for ordinary still
