@@ -33,6 +33,18 @@ RUNTIME_SETTING_KEYS = (
     "llm_rewrite_reasoning_mode",
     "llm_rewrite_reasoning_effort",
 )
+MAX_REMOTE_CONTEXT_FILES = 4
+MAX_REMOTE_CONTEXT_BYTES = 256 * 1024
+REMOTE_CONTEXT_DOWNLOAD_SECONDS = 120
+
+
+def read_remote_context(path):
+    """Read only the allowed bytes even if a cached file changed after preparation."""
+    with Path(path).open("rb") as source:
+        data = source.read(MAX_REMOTE_CONTEXT_BYTES + 1)
+    if len(data) > MAX_REMOTE_CONTEXT_BYTES:
+        raise ValueError("Each Chat URL context must be 256 KiB or smaller.")
+    return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def runtime_selection_key(model, values, *, vision=False, projector=None):
@@ -314,10 +326,17 @@ def capture_chat_request(data, values, manager, local, *, launch_args=None):
     from ruinedfooocus.core.util import url_to_filename
 
     sources = json.loads(result.get("embed") or "[]")
+    urls = [value for kind, value in sources if kind == "url"]
+    if len(urls) > MAX_REMOTE_CONTEXT_FILES:
+        raise ValueError("Use at most four URL contexts per Chat request.")
     result["_context_preparation"] = tuple(
-        PreparationRequest(value, data_path("cache", "embeds", url_to_filename(value)))
-        for kind, value in sources
-        if kind == "url"
+        PreparationRequest(
+            url,
+            data_path("cache", "embeds", url_to_filename(url)),
+            max_bytes=MAX_REMOTE_CONTEXT_BYTES,
+            download_seconds=REMOTE_CONTEXT_DOWNLOAD_SECONDS,
+        )
+        for url in urls
     )
     if (sources or attachments is not None) and not result.get("load_only"):
         from ruinedfooocus.features.chat.rag_preparation import capture_chat_rag
@@ -363,8 +382,12 @@ def prepare_chat_request(data, progress=None, cancelled=None):
     prepare_rag(rag, progress=progress, cancelled=cancelled)
     subscriptions = []
     try:
+        context_artifacts = set(data.get("_context_preparation", ()))
         for artifact in chat_artifacts(data):
-            if not artifact.destination.is_file():
+            if artifact in context_artifacts and artifact.destination.is_file():
+                with preparation_service.artifact_lease(artifact.destination, cancelled=cancelled):
+                    verify_file(artifact.destination, artifact, cancelled)
+            elif not artifact.destination.is_file():
                 subscriptions.append(preparation_service.submit(artifact, progress))
         for subscription in subscriptions:
             while not subscription.done():

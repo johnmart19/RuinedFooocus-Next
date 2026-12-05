@@ -10,6 +10,7 @@ from contextvars import copy_context
 from dataclasses import dataclass, field
 import errno
 import hashlib
+import math
 import os
 from pathlib import Path
 import threading
@@ -24,6 +25,9 @@ from ruinedfooocus.core.cache_contract import (
     resolved_path,
     file_identity,
 )
+
+DEFAULT_DOWNLOAD_BYTES = 64 * 1024**3
+DEFAULT_DOWNLOAD_SECONDS = 6 * 60 * 60
 
 
 class PreparationBusy(RuntimeError):
@@ -41,6 +45,8 @@ class PreparationRequest:
     expected_size: int | None = None
     sha256: str | None = None
     model_root: Path | None = None
+    max_bytes: int | None = None
+    download_seconds: float = DEFAULT_DOWNLOAD_SECONDS
 
     def __post_init__(self):
         object.__setattr__(self, "destination", resolved_path(self.destination))
@@ -51,6 +57,12 @@ class PreparationRequest:
             object.__setattr__(self, "model_root", root)
         if self.expected_size is not None and self.expected_size <= 0:
             raise ValueError("Expected size must be positive")
+        if self.max_bytes is not None and (type(self.max_bytes) is not int or self.max_bytes <= 0):
+            raise ValueError("Maximum size must be a positive byte count")
+        if self.expected_size and self.max_bytes and self.expected_size > self.max_bytes:
+            raise ValueError("Expected size exceeds the maximum size")
+        if not math.isfinite(self.download_seconds) or self.download_seconds <= 0:
+            raise ValueError("Download duration must be positive and finite")
         if self.sha256 is not None:
             digest = self.sha256.lower()
             if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
@@ -542,6 +554,8 @@ def verify_file(path, request, cancelled=None):
         raise IOError("Prepared artifact must be a nonempty regular file")
     if request.expected_size is not None and size != request.expected_size:
         raise IOError("Prepared artifact size does not match expected size")
+    if request.max_bytes is not None and size > request.max_bytes:
+        raise IOError("Prepared artifact exceeds its size limit")
     if request.sha256 is not None:
         digest = hashlib.sha256()
         with path.open("rb") as source:
@@ -555,7 +569,11 @@ def verify_file(path, request, cancelled=None):
 
 def transfer_file(request, staging, progress, cancelled):
     """Transport contract: return a complete staged file, never write the final path."""
-    if urlparse(request.url).hostname == "huggingface.co":
+    if (
+        urlparse(request.url).hostname == "huggingface.co"
+        and request.max_bytes is None
+        and request.download_seconds == DEFAULT_DOWNLOAD_SECONDS
+    ):
         from ruinedfooocus.core.hub_download import _transfer_hub_file
 
         return _transfer_hub_file(
@@ -570,34 +588,62 @@ def transfer_file(request, staging, progress, cancelled):
     import requests
 
     temporary = staging / "artifact.part"
+    limit = request.expected_size or request.max_bytes or DEFAULT_DOWNLOAD_BYTES
+    started = time.monotonic()
+    deadline = started + request.download_seconds
+
+    def check_transfer():
+        _check_cancelled(cancelled)
+        now = time.monotonic()
+        if now >= deadline:
+            raise TimeoutError("Artifact download exceeded its time limit")
+        return now
+
     try:
         # Ask for the bytes as stored: a compressed transfer reports the compressed
         # length while the body arrives decoded, so the two could never be compared.
         with requests.get(
             request.url,
             stream=True,
-            timeout=(15, 60),
+            timeout=(
+                min(15, request.download_seconds),
+                min(60 if request.max_bytes is None else 10, request.download_seconds),
+            ),
             headers={"Accept-Encoding": "identity"},
         ) as response:
             response.raise_for_status()
+            last_update = check_transfer()
             encoded = response.headers.get("content-encoding", "identity").lower() != "identity"
-            total = 0 if encoded else int(response.headers.get("content-length", 0))
+            declared = response.headers.get("content-length")
+            if declared is not None:
+                if not declared.isascii() or not declared.isdecimal():
+                    raise IOError("Invalid artifact download length")
+                declared = declared.lstrip("0") or "0"
+                wire_limit = max(limit, DEFAULT_DOWNLOAD_BYTES) if encoded else limit
+                if request.max_bytes is not None:
+                    wire_limit = request.max_bytes if encoded else limit
+                if len(declared) > len(str(wire_limit)) or int(declared) > wire_limit:
+                    raise IOError("Declared artifact download exceeds its size limit")
+                declared = int(declared)
+            total = None if encoded else declared
+            if total is not None and request.expected_size is not None and total != limit:
+                raise IOError("Declared artifact download does not match its expected size")
             received = 0
-            started = last_update = time.monotonic()
-            progress(0, total, 0)
+            progress(0, total or 0, 0)
             with temporary.open("wb") as output:
-                for chunk in response.iter_content(chunk_size=1024 * 1024):
-                    _check_cancelled(cancelled)
+                for chunk in response.iter_content(chunk_size=min(1024 * 1024, limit + 1)):
+                    now = check_transfer()
+                    if received + len(chunk) > limit:
+                        raise IOError("Artifact download exceeds its size limit")
                     received += output.write(chunk)
-                    now = time.monotonic()
                     if now - last_update >= 0.5:
-                        progress(received, total, received / max(now - started, 0.001))
+                        progress(received, total or 0, received / max(now - started, 0.001))
                         last_update = now
                 output.flush()
                 os.fsync(output.fileno())
-            if total and received != total:
+            if total is not None and received != total:
                 raise IOError("Incomplete model download; retry to download again")
-        _check_cancelled(cancelled)
+        check_transfer()
         return temporary
     except BaseException:
         temporary.unlink(missing_ok=True)

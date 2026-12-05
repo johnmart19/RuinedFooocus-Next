@@ -69,6 +69,53 @@ class ChatFeatureEntrypointTests(unittest.TestCase):
                             self.assertEqual(client.sampling_state()["effective"], {})
                         client.close()
 
+    def test_chat_remote_context_checks_cache_and_bounds_reader(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from threading import Thread
+
+        from ruinedfooocus.core.preparation import PreparationRequest, PreparationService
+        from ruinedfooocus.features.chat import model_preparation
+
+        payload = b"a note"
+
+        class Note(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *_args):
+                pass
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(model_preparation, "MAX_REMOTE_CONTEXT_BYTES", 8))
+        service = PreparationService(staging_root=root / "staging")
+        self.addCleanup(service.close)
+        self.enterContext(patch.object(model_preparation, "preparation_service", service))
+        server = self.enterContext(ThreadingHTTPServer(("127.0.0.1", 0), Note))
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        self.addCleanup(worker.join, 5)
+        self.addCleanup(server.shutdown)
+        url = f"http://127.0.0.1:{server.server_port}/note.txt"
+        cached = root / "note.txt"
+        request = PreparationRequest(url, cached, max_bytes=8, download_seconds=120)
+        data = {"_context_preparation": (request,)}
+        cached.write_text("old notes", encoding="utf-8")
+        with self.assertRaisesRegex(OSError, "size limit"):
+            model_preparation.prepare_chat_request(data)
+        with self.assertRaisesRegex(ValueError, "256 KiB"):
+            model_preparation.read_remote_context(cached)
+        self.assertEqual(cached.read_text(encoding="utf-8"), "old notes")
+        cached.write_text("note", encoding="utf-8")
+        self.assertIs(model_preparation.prepare_chat_request(data), data)
+        self.assertEqual(model_preparation.read_remote_context(cached), "note")
+        cached.unlink()
+        self.assertIs(model_preparation.prepare_chat_request(data), data)
+        self.assertEqual(model_preparation.read_remote_context(cached), payload.decode())
+
     def test_chat_capture_imports_url_helper_without_embeds(self):
         from ruinedfooocus.app import resource_lifecycle as life, state as shared
         from ruinedfooocus.core.paths import data_path
@@ -86,6 +133,11 @@ class ChatFeatureEntrypointTests(unittest.TestCase):
             plain = capture_chat_request({}, values, shared.path_manager, {})
             self.assertEqual(plain["_chat_preparation"].model, model.resolve())
             self.assertEqual(plain["_context_preparation"], ())
+            urls = [["url", f"https://example.invalid/note-{i}.txt"] for i in range(5)]
+            with self.assertRaisesRegex(ValueError, "at most four URL contexts"):
+                capture_chat_request(
+                    {"embed": json.dumps(urls), "load_only": True}, values, shared.path_manager, {}
+                )
 
             # Capture needs the finite local snapshot identities, never embedding execution.
             cache = data_path("models", "rag_embeddings", rag_preparation.MODEL_REVISION)
@@ -115,6 +167,8 @@ class ChatFeatureEntrypointTests(unittest.TestCase):
                 )
             request = captured["_context_preparation"][0]
             self.assertEqual(request.url, url)
+            self.assertEqual(request.max_bytes, 256 * 1024)
+            self.assertEqual(request.download_seconds, 120)
             self.assertEqual(
                 request.destination, data_path("cache", "embeds", url_to_filename(url))
             )

@@ -666,13 +666,15 @@ class pipeline:
                 path = context_file(content)
                 content = path.read_text(encoding="utf-8")
             elif kind == "url":
+                from ruinedfooocus.features.chat.model_preparation import read_remote_context
+
                 if prepared_sources is not None:
                     filename = prepared_sources.get(content)
                     if filename is None or not Path(filename).is_file():
                         raise ValueError("Prepared Chat context is missing; retry the request.")
                 else:
                     raise ValueError("Prepare URL context before entering Chat compute.")
-                content = Path(filename).read_text(encoding="utf-8")
+                content = read_remote_context(filename)
             documents.extend(
                 part.strip() for part in re.split(r"\n\s*\n|\n(?=#)", content) if part.strip()
             )

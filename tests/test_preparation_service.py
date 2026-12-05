@@ -617,6 +617,36 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(get.call_args.kwargs["headers"], {"Accept-Encoding": "identity"})
         self.assertEqual(destination.read_bytes(), b"decoded body")
 
+    def test_generic_transfer_checks_declared_and_streamed_budgets_before_publish(self):
+        from unittest.mock import MagicMock
+
+        payload = b"ordinary note"
+        service = self.service(transfer_file)
+        for headers in ({"content-length": str(len(payload))}, {}, {"content-encoding": "gzip"}):
+            with self.subTest(headers=headers):
+                response = MagicMock()
+                response.__enter__.return_value = response
+                response.headers = headers
+                response.iter_content.return_value = iter((payload[:4], payload[4:]))
+                request = self.request(max_bytes=len(payload) - 1)
+                with patch("requests.get", return_value=response):
+                    with self.assertRaisesRegex(OSError, "size limit"):
+                        service.submit(request).result(5)
+                if "content-length" in headers:
+                    response.iter_content.assert_not_called()
+                self.assertFalse(request.destination.exists())
+                self.assertFalse(list(self.root.rglob("*.part")))
+
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.headers = {}
+        response.iter_content.return_value = iter((payload[:4], payload[4:]))
+        request = self.request(
+            expected_size=len(payload), sha256=hashlib.sha256(payload).hexdigest()
+        )
+        with patch("requests.get", return_value=response):
+            self.assertEqual(service.submit(request).result(5).read_bytes(), payload)
+
 
 if __name__ == "__main__":
     unittest.main()

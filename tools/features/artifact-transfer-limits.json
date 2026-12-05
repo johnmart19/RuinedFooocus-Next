@@ -1,0 +1,9 @@
+{
+  "id": "artifact-transfer-limits",
+  "subject": "Bound generic artifact and Chat URL downloads",
+  "requires": ["download-sync-standalone-tools", "review-chat-prompts", "cache-maintenance"],
+  "tests": ["test_preparation_service.py", "test_chat_feature_entrypoints.py"],
+  "native_comfy": true,
+  "native_gguf": false,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638"
+}

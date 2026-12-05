@@ -151,6 +151,14 @@ relocated by it.
 
 ## Ownership and accounting
 
+Generic HTTP artifact staging enforces the catalogue byte count when known,
+otherwise an explicit caller budget or a 64 GiB ceiling. It checks decoded
+bytes before writing and retains the existing size and hash verification before
+publication. Dedicated Hugging Face model acquisition keeps its existing transport.
+Chat URL context accepts up to four files of 256 KiB each. The same per-file
+limit applies when reading previously cached URL context. Transfer duration is
+checked while streaming, alongside the HTTP connection and read timeouts.
+
 Artifact leases come from the existing process-local `PreparationService`.
 Writers/removers use exclusive leases. Hash readers retain the cache writer
 lease while validating or producing a record; loaders own source-file read
