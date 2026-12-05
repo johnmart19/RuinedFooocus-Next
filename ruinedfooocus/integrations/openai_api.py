@@ -18,6 +18,7 @@ from typing import Annotated, Literal
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, ValidationError
 from starlette.datastructures import UploadFile
@@ -196,6 +197,43 @@ MAX_IMAGE_UPLOAD_BYTES = 21000000
 MAX_INLINE_IMAGE_CHARS = 28000000
 MAX_EDIT_BODY_BYTES = 2 * MAX_IMAGE_UPLOAD_BYTES + MAX_INLINE_IMAGE_CHARS + 1024**2
 MAX_EDIT_IMAGES = 16
+MAX_CHAT_BODY_BYTES = 64 * 1024**2
+MAX_GENERATION_BODY_BYTES = 96 * 1024**2
+
+
+class _BoundedBodyRoute(APIRoute):
+    async def handle(self, scope, receive, send):
+        # The edit route already bounds its own JSON and multipart streams.
+        if scope["method"] != "POST" or "POST" not in self.methods or self.path == "/images/edits":
+            return await super().handle(scope, receive, send)
+        if self.path == "/chat/completions":
+            limit = MAX_CHAT_BODY_BYTES
+        elif self.path in {"/images/generations", "/image_generation"}:
+            limit = MAX_GENERATION_BODY_BYTES
+        else:
+            limit = MAX_EDIT_BODY_BYTES
+
+        message = f"Request body exceeds the {limit:,}-byte limit."
+        length = Request(scope).headers.get("content-length", "")
+        if length.isascii() and length.isdecimal():
+            # Compare the normalized decimal string without converting arbitrary input to int.
+            length = length.lstrip("0") or "0"
+            maximum = str(limit)
+            if (len(length), length) > (len(maximum), maximum):
+                raise HTTPException(413, message)
+
+        received = 0
+
+        async def bounded_receive():
+            nonlocal received
+            event = await receive()
+            if event["type"] == "http.request":
+                received += len(event.get("body", b""))
+                if received > limit:
+                    raise HTTPException(413, message)
+            return event
+
+        return await super().handle(scope, bounded_receive, send)
 
 
 class ImageEditReference(BaseModel):
@@ -1544,6 +1582,8 @@ def create_apps(backend, key=None):
 
     api = FastAPI(title="RuinedFooocus API", version="1", dependencies=[Depends(authorize)])
     tools = FastAPI(title="RuinedFooocus tools", version="1", dependencies=[Depends(authorize)])
+    for app in (api, tools):
+        app.router.route_class = _BoundedBodyRoute
     assets = {}
     assets_lock = threading.Lock()
 

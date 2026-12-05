@@ -8,10 +8,11 @@ import tempfile
 import threading
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from ruinedfooocus.integrations import openai_api
 from ruinedfooocus.integrations.openai_api import ChatRequest, create_apps
 from ruinedfooocus.integrations.web_access import PrivateResponses, require_ui_login
 
@@ -82,6 +83,71 @@ class ApiLiveContracts(unittest.TestCase):
             response = self.client.get(path, headers=self.headers)
             self.assertEqual(response.status_code, 200)
             self.assertTrue(response.json()["paths"])
+
+    def test_mounted_json_routes_enforce_body_limits_before_backend_dispatch(self):
+        cases = (
+            (
+                "/v1/chat/completions",
+                b'{"messages":[{"role":"user","content":"Hello there"}]}',
+                "MAX_CHAT_BODY_BYTES",
+            ),
+            (
+                "/v1/images/generations",
+                b'{"prompt":"A small watercolor sketch of a house"}',
+                "MAX_GENERATION_BODY_BYTES",
+            ),
+            (
+                "/tools/image_generation",
+                b'{"prompt":"A small watercolor sketch of a house"}',
+                "MAX_GENERATION_BODY_BYTES",
+            ),
+            (
+                "/v1/images/upscale",
+                b'{"model":"upscaler/example","input_image":"cG5n"}',
+                "MAX_EDIT_BODY_BYTES",
+            ),
+        )
+        headers = {**self.headers, "Content-Type": "application/json"}
+        for path, body, budget in cases:
+            with self.subTest(path=path), patch.object(openai_api, budget, len(body) - 1):
+                response = self.client.post(path, content=body, headers=headers)
+                self.assertEqual(response.status_code, 413, response.text)
+                self.assertEqual(response.json()["error"]["type"], "invalid_request_error")
+        self.backend.resolve_model.assert_not_called()
+
+    def test_ordinary_streamed_chat_json_at_budget_preserves_extras(self):
+        from httpx import ASGITransport, AsyncClient
+
+        body = (
+            b'{"messages":[{"role":"user","content":"Hello there"}],'
+            b'"response_format":{"type":"json_object"}}'
+        )
+        self.backend.chat.side_effect = lambda *_args: job(("result", {"choices": []}))
+
+        async def request_at_budget(budget):
+            async def chunks():
+                yield body[:24]
+                yield body[24:]
+
+            with patch.object(openai_api, "MAX_CHAT_BODY_BYTES", budget):
+                async with AsyncClient(
+                    transport=ASGITransport(app=self.client.app), base_url="http://testserver"
+                ) as client:
+                    return await client.post(
+                        "/v1/chat/completions",
+                        content=chunks(),
+                        headers={**self.headers, "Content-Type": "application/json"},
+                    )
+
+        response = asyncio.run(request_at_budget(len(body)))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(
+            self.backend.chat.call_args.args[0]["response_format"], {"type": "json_object"}
+        )
+        self.backend.chat.reset_mock()
+        response = asyncio.run(request_at_budget(len(body) - 1))
+        self.assertEqual(response.status_code, 413, response.text)
+        self.backend.chat.assert_not_called()
 
     def test_image_review_detail_is_validated_and_forwarded(self):
         payload = {

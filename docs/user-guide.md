@@ -507,6 +507,10 @@ files, dedicated inputs, source denoise and Library/API behavior.
   including plain-text PNG metadata. Use an empty filter to browse outputs without prompt metadata.
   Invalid `/v1` and `/tools` requests return one
   `field — problem` message without echoing the request.
+  Request bodies are capped at 64 MiB for Chat and 96 MiB for image generation
+  under both mounts. Other API POST routes use a 71,048,576-byte cap. Image edits
+  also enforce their existing per-file limits. A request over its body limit
+  returns HTTP 413.
 - Reinstall, repair and PyTorch freeze markers are described in [runtimes and troubleshooting](runtime-and-troubleshooting.md).
 
 ## Preview without generating

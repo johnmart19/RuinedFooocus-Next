@@ -1,0 +1,10 @@
+{
+  "id": "openai-request-body-limits",
+  "subject": "Limit API request bodies before parsing",
+  "requires": ["openai-edit-transport", "chat-image-admission", "automation-prompt-search"],
+  "tests": ["test_api_live_contracts.py", "test_api_native_inpaint.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}
