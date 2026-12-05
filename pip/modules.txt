@@ -50,7 +50,7 @@ txtai==9.15.0; python_version >= "3.11"
 # Text-only PDF ingestion. No crypto/OCR/image extras or external executable.
 pypdf==7.2.0
 # Later ONNX Runtime releases no longer publish CPython 3.10 wheels.
-onnxruntime==1.23.2; python_version < "3.11"
+onnxruntime==1.24.3; python_version < "3.11"
 onnxruntime==1.32.0; python_version >= "3.11"
 # Gradio's MCP extra currently caps Pydantic at 2.12.5.
 pydantic==2.12.5
