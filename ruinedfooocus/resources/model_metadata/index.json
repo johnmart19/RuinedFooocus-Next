@@ -6613,7 +6613,7 @@
       ]
     }
   ],
-  "source_document_sha256": "aa4bc31c0610fbf99e40f7be3d3423c7f2a638089c07d0502b37177a6b90f620",
+  "source_document_sha256": "d34cef868fff8dea664174c4dcde1ecfeb26ce8774a39d710da73d0f79e568c3",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -7388,6 +7388,38 @@
       "alias_digests": ["038a1c407f6347d0b0072dcfadba0b33cedc02e75b16e4fc94312dfb6fdaed05"],
       "source_document_sha256": "78fe28c0da9ac3592e74f6259db1c217e06de9e419836ef56798b6ddf9bd3e28",
       "download_identities_sha256": "c2d454cd743cf7f338506a70d4d4230fdcde0b3324ebd73c4c571730d5f77455"
+    },
+    "artifact_evidence_revisions": {
+      "existing:RealESRGAN_x2plus.pth": {
+        "bytes": 67061725,
+        "sha256": null,
+        "hash_evidence": null,
+        "full_file_hash_recomputed": false,
+        "pinned_url": null,
+        "availability": "payload_reachable_bounded",
+        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
+        "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference."
+      },
+      "existing:RealESRGAN_x4plus.pth": {
+        "bytes": 67040989,
+        "sha256": null,
+        "hash_evidence": null,
+        "full_file_hash_recomputed": false,
+        "pinned_url": null,
+        "availability": "payload_reachable_bounded",
+        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
+        "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference."
+      },
+      "existing:RealESRGAN_x4plus_anime_6B.pth": {
+        "bytes": 17938799,
+        "sha256": null,
+        "hash_evidence": null,
+        "full_file_hash_recomputed": false,
+        "pinned_url": null,
+        "availability": "payload_reachable_bounded",
+        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
+        "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference."
+      }
     }
   },
   "download_identities_sha256": "b1b77431ac4935b585e8fd572102046d17556bd72a727cd0a021b53d75ea2755"

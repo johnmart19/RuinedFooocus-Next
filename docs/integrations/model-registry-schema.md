@@ -30,6 +30,14 @@ metadata or download registries. Both historical hashes remain available for
 Git-history comparison; a removed unrelated original record or changed retained
 annotation fails verification.
 
+When the evidence for an original file improves, for example after its full
+SHA-256 was recomputed from the publisher's release, the earlier `artifact`
+evidence is kept under `migration_baseline.artifact_evidence_revisions` and
+verification compares the original projection against it. A revision cannot
+change the file's byte count. The three RealESRGAN weights are recorded this way.
+After any reviewed resource change, run `python tools/split_model_registry.py` and
+update `source_document_sha256` so the split resources match.
+
 URLs, paths, filenames and projectors remain owned by `model_catalogue/*.json`.
 `annotations_for` checks the complete tuple before returning metadata. Qualification
 describes its recorded artifact/runtime/device and never certifies another

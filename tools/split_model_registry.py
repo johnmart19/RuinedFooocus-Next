@@ -34,8 +34,32 @@ def baseline_manifest(document):
     }
 
 
+def restore_artifact_evidence(artifacts, baseline):
+    """Put back the original evidence of artifacts whose file evidence was later reviewed.
+
+    A revision may improve how a file was checked (for example a recomputed SHA-256);
+    it can never change the file itself, so its byte count must stay the same.
+    """
+    revisions = baseline.get("artifact_evidence_revisions", {})
+    if not isinstance(revisions, dict) or not set(revisions) <= set(baseline["artifact_ids"]):
+        raise ValueError("Invalid migration artifact evidence revision.")
+    restored = dict(artifacts)
+    for identity, original in revisions.items():
+        current = artifacts.get(identity)
+        if (
+            current is None
+            or not isinstance(original, dict)
+            or original.get("bytes") != current["artifact"].get("bytes")
+        ):
+            raise ValueError("Invalid migration artifact evidence revision.")
+        restored[identity] = {**current, "artifact": original}
+    return restored
+
+
 def baseline_projection(document, baseline):
-    artifacts = {entry["id"]: entry for entry in document["artifacts"]}
+    artifacts = restore_artifact_evidence(
+        {entry["id"]: entry for entry in document["artifacts"]}, baseline
+    )
     retirement = baseline.get("scope_retirement", {})
 
     def active(key):

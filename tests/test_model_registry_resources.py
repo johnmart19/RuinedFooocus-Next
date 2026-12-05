@@ -196,6 +196,34 @@ class RegistryResourceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Invalid migration scope retirement"):
                 verify(folder)
 
+    def test_artifact_evidence_revisions_restore_only_evidence_never_file_bytes(self):
+        index = json.loads(
+            resource_path("model_metadata", "index.json").read_text(encoding="utf-8")
+        )
+        baseline = index["migration_baseline"]
+        revised = "existing:RealESRGAN_x4plus.pth"
+        self.assertIn(revised, baseline["artifact_evidence_revisions"])
+        with tempfile.TemporaryDirectory() as folder:
+            document = registry_document()
+            entry = next(row for row in document["artifacts"] if row["id"] == revised)
+            self.assertEqual(len(entry["artifact"]["sha256"]), 64)
+            # Without the recorded revision the reviewed evidence reads as a changed annotation.
+            unrecorded = copy.deepcopy(baseline)
+            unrecorded["artifact_evidence_revisions"].pop(revised)
+            split(document, folder, migration_baseline=unrecorded)
+            with self.assertRaisesRegex(ValueError, "Original migration annotations"):
+                verify(folder)
+            for change in ("bytes", "unknown"):
+                invalid = copy.deepcopy(baseline)
+                if change == "bytes":
+                    invalid["artifact_evidence_revisions"][revised]["bytes"] += 1
+                else:
+                    invalid["artifact_evidence_revisions"]["existing:not-original"] = {}
+                split(registry_document(), folder, migration_baseline=invalid)
+                with self.subTest(change=change):
+                    with self.assertRaisesRegex(ValueError, "artifact evidence revision"):
+                        verify(folder)
+
     def test_index_artifact_profile_reads_never_open_qualification_until_requested(self):
         registry = load_registry()
         paths = []
