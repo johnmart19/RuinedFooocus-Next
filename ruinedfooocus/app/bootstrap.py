@@ -88,8 +88,6 @@ def prepare_environment(skip_install=False):
     print(f"Python {sys.version}")
     print(f"RuinedFooocus version: {version.version}")
 
-    requirements_file = "requirements_versions.txt"
-
     modules_file = "pip/modules.txt"
 
     if skip_install:
@@ -104,24 +102,13 @@ def prepare_environment(skip_install=False):
         print("Skip pip check.")
     else:
         from ruinedfooocus.core.dependency_cache import needed, record
+        from ruinedfooocus.packaging.bootstrap_lock import install_bootstrap
 
         maintenance_needed = needed(script_path, "maintenance", force=REINSTALL_ALL)
-        if maintenance_needed:
-            run(
-                f'"{python}" -m pip install --quiet --upgrade pip',
-                "Check pip",
-                "Couldn't check pip",
-                live=False,
-            )
         if not getattr(sys, "_rf_bootstrap_checked", False) and needed(
             script_path, "bootstrap", force=REINSTALL_ALL
         ):
-            run(
-                f'"{python}" -m pip install --quiet {"--force-reinstall " if REINSTALL_ALL else ""}-r "{requirements_file}"',
-                "Check pre-requirements",
-                "Couldn't check pre-reqs",
-                live=False,
-            )
+            install_bootstrap(script_path, force=REINSTALL_ALL)
         if maintenance_needed:
             run(
                 f'"{python}" -m pip uninstall --quiet -y llama-cpp-python',

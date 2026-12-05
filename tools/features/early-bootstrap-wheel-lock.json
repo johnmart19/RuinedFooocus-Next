@@ -1,0 +1,8 @@
+{
+  "id": "early-bootstrap-wheel-lock",
+  "subject": "Install early bootstrap dependencies from pinned wheels",
+  "requires": ["app-bootstrap", "source-updates-opt-in", "dependency-refresh-comfy047"],
+  "tests": ["test_early_bootstrap_lock.py", "test_bootstrap_package_contract.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

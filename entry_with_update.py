@@ -1,5 +1,4 @@
 import os
-import subprocess
 import sys
 
 print("Starting RuinedFooocus Python; checking startup policy...", flush=True)
@@ -20,24 +19,13 @@ offline = offline_startup()
 
 if not skip_dependency_install():
     from ruinedfooocus.core.dependency_cache import needed, record
+    from ruinedfooocus.packaging.bootstrap_lock import install_bootstrap
 
     # Bootstrap before importing application helpers, which require packaging.
-    reinstall_bootstrap = ["--force-reinstall"] if startup_marker("reinstall").exists() else []
-    if needed(root, "bootstrap", force=bool(reinstall_bootstrap)):
+    reinstall_bootstrap = startup_marker("reinstall").exists()
+    if needed(root, "bootstrap", force=reinstall_bootstrap):
         print("Check pre-requirements", flush=True)
-        subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "pip",
-                "install",
-                "--quiet",
-                *reinstall_bootstrap,
-                "-r",
-                "requirements_versions.txt",
-            ],
-            check=True,
-        )
+        install_bootstrap(root, force=reinstall_bootstrap)
         record(root, "bootstrap")
     sys._rf_bootstrap_checked = True
     # ruinedfooocus/app/bootstrap.py must not replace pygit2/cffi after the updater loads their DLLs.
