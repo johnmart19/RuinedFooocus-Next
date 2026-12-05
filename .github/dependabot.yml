@@ -32,6 +32,9 @@ updates:
       # Gradio's MCP extra caps Pydantic at 2.12.5. Revisit with each Gradio update.
       - dependency-name: pydantic
         versions: [">2.12.5"]
+      # 1.24+ keeps Requires-Python >=3.10 but publishes no CPython 3.10 wheels.
+      - dependency-name: onnxruntime
+        versions: [">1.23.2"]
     groups:
       py310-bootstrap:
         # Hash-locked early bootstrap closure; versions and wheel hashes move together.
@@ -120,4 +123,13 @@ updates:
     labels: [dependencies, tooling]
     groups:
       format-tools-node:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 2
+    labels: [dependencies, tooling]
+    groups:
+      github-actions:
         patterns: ["*"]

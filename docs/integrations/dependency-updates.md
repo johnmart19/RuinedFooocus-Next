@@ -74,6 +74,17 @@ requirements and move with a ComfyUI revision update. Pydantic stays at or below
 Ruff's `required-version` in `pyproject.toml` is a floor, so a Ruff update from
 Dependabot stays valid; reformat in the same pull request when its output changes.
 
+## Wheel check
+
+[`tools/check_wheels.py`](../../tools/check_wheels.py) closes that gap for
+installability. For every pin and every supported Python its marker selects, it
+checks PyPI for a wheel that installs on Windows x64 and on manylinux x86_64; a
+range is checked at its newest allowed release. It also reports an exact pin of
+a yanked release, which pip still installs. The `Dependency wheels` workflow runs
+it on every pull request that changes a manifest and weekly. When a release drops
+a Python's wheels but keeps its `Requires-Python`, add an `ignore` rule for those
+versions to that track; onnxruntime above 1.23.2 is ignored on `python-3.10`.
+
 ## Validating a proposal
 
 Check out the branch and run the focused checks for the packages it changes, plus

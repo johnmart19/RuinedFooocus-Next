@@ -1,0 +1,35 @@
+name: Dependency wheels
+
+# Dependabot checks Requires-Python only. This checks that every pin publishes a
+# wheel each supported Python can install on Windows x64 and manylinux x86_64,
+# and that no exact pin names a yanked release. See tools/check_wheels.py.
+
+on:
+  pull_request:
+    paths:
+      - requirements_versions.txt
+      - requirements_api_versions.txt
+      - pip/modules.txt
+      - tools/check_wheels.py
+      - .github/workflows/dependency-wheels.yml
+  schedule:
+    # Releases get yanked after they are pinned.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install packaging==26.4
+      - run: python tools/check_wheels.py
