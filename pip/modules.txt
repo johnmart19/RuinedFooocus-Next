@@ -25,7 +25,7 @@ diffusers==0.43.0; python_version >= "3.11"
 ftfy==6.3.1
 clip_interrogator==0.6.0
 # A NumPy 1.x environment selects the compatible OpenCV 4.11 build.
-opencv-python-headless>=4.11.0.86,<=5.1.0.95
+opencv-python-headless<=5.1.0.95,>=5.1.0.95
 kornia==0.8.2; python_version < "3.11"
 # Kornia 0.9 requires Torch 2.5.1; the range retains 0.8.3.
 kornia>=0.8.3,<=0.9.2; python_version >= "3.11"
