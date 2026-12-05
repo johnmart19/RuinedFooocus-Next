@@ -56,9 +56,9 @@ onnxruntime==1.32.0; python_version >= "3.11"
 pydantic==2.12.5
 typing-extensions==4.16.0
 timm==1.0.31
-transformers>=5.13.0,<=5.20.2; python_version < "3.11"
+transformers<=5.20.2,>=5.20.2; python_version < "3.11"
 transformers>=5.13.0,<=5.25.1; python_version >= "3.11"
-tokenizers>=0.22.2,<=0.23.3
+tokenizers<=0.23.3,>=0.23.3
 xmltodict==1.0.5
 websockets==16.1.1; python_version < "3.11"
 websockets==17.4; python_version >= "3.11"
