@@ -16,6 +16,6 @@
   ],
   "native_comfy": true,
   "native_gguf": true,
-  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
   "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
 }
