@@ -221,13 +221,13 @@
       "download_identity": "34593b3f34030ff81a0fc0bb9354e12dd3900129dfcce4c0a9c9c6fae728af17",
       "artifact": {
         "bytes": 67061725,
-        "sha256": null,
-        "hash_evidence": null,
-        "full_file_hash_recomputed": false,
+        "sha256": "49fafd45f8fd7aa8d31ab2a22d14d91b536c34494a5cfe31eb5d89c2fa266abb",
+        "hash_evidence": "publisher_release_bytes",
+        "full_file_hash_recomputed": true,
         "pinned_url": null,
-        "availability": "payload_reachable_bounded",
-        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
-        "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference."
+        "availability": "payload_reachable",
+        "checked_utc": "2026-12-05T03:08:00+00:00",
+        "evidence_scope": "Full publisher GitHub release bytes; size and SHA-256 verified without loading weights."
       },
       "runtime": {
         "native_llama_cpp": {
@@ -271,13 +271,13 @@
       "download_identity": "c30939725ca6bb833b20e203b8f18ccdb7c4ed33bcdbd3878d552fa469edc833",
       "artifact": {
         "bytes": 67040989,
-        "sha256": null,
-        "hash_evidence": null,
-        "full_file_hash_recomputed": false,
+        "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+        "hash_evidence": "publisher_release_bytes",
+        "full_file_hash_recomputed": true,
         "pinned_url": null,
-        "availability": "payload_reachable_bounded",
-        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
-        "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference."
+        "availability": "payload_reachable",
+        "checked_utc": "2026-12-05T03:08:00+00:00",
+        "evidence_scope": "Full publisher GitHub release bytes; size and SHA-256 verified without loading weights."
       },
       "runtime": {
         "native_llama_cpp": {
@@ -321,13 +321,13 @@
       "download_identity": "e8915481261ba5e708eb48b8ceeb9c7f7e8dfe2db8635a6b74858afe27c7bab9",
       "artifact": {
         "bytes": 17938799,
-        "sha256": null,
-        "hash_evidence": null,
-        "full_file_hash_recomputed": false,
+        "sha256": "f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da",
+        "hash_evidence": "publisher_release_bytes",
+        "full_file_hash_recomputed": true,
         "pinned_url": null,
-        "availability": "payload_reachable_bounded",
-        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
-        "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference."
+        "availability": "payload_reachable",
+        "checked_utc": "2026-12-05T03:08:00+00:00",
+        "evidence_scope": "Full publisher GitHub release bytes; size and SHA-256 verified without loading weights."
       },
       "runtime": {
         "native_llama_cpp": {

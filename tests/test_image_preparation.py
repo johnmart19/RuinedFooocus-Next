@@ -215,6 +215,30 @@ class NativeImagePreparationTests(unittest.TestCase):
         self.assertEqual(automatic[assets.KEY].automatic_upscale_scale, 2)
         self.assertTrue(assets.needs_image_preparation(explicit))
 
+    def test_registered_upscaler_reuse_requires_content_verification(self):
+        name = "RealESRGAN_x2plus.pth"
+        path = self.local("upscalers", name, b"edit")
+        service = self.service(Mock(side_effect=AssertionError("Installed files stay local")))
+        data = self.capture({"type": "upscale", "upscaler": name})
+        self.assertTrue(assets.needs_image_preparation(data))
+        with self.assertRaisesRegex(OSError, "SHA256"):
+            assets.prepare_image_assets(data, check_cancelled=lambda: None, service=service)
+        with self.assertRaisesRegex(OSError, "SHA256"):
+            with assets.prepared_asset(
+                data, "upscaler", name, self.manager, "upscalers", service=service
+            ):
+                self.fail("Unexpected native loader path")
+        self.assertEqual(path.read_bytes(), b"edit")
+
+        path.write_bytes(b"good")
+        data = self.capture({"type": "upscale", "upscaler": name})
+        prepared = assets.prepare_image_assets(data, check_cancelled=lambda: None, service=service)
+        self.assertFalse(assets.needs_image_preparation(prepared))
+        with assets.prepared_asset(
+            prepared, "upscaler", name, self.manager, "upscalers", service=service
+        ) as captured:
+            self.assertEqual(captured, path)
+
     def test_text_only_chat_does_not_capture_or_prepare_irrelevant_image_companions(self):
         registry = JobRegistry()
         scope = dict(

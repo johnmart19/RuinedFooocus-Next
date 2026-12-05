@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import torch
 import folder_paths
@@ -46,6 +48,9 @@ class pipeline:
             folder_paths.add_model_folder_path(
                 "upscale_models", str(model_path.parent), is_default=True
             )
+            resolved = folder_paths.get_full_path_or_raise("upscale_models", model_path.name)
+            if Path(resolved).resolve() != model_path:
+                raise ValueError("The native upscaler path differs from the prepared file.")
             out = UpscaleModelLoader.execute(model_path.name)[0]
             self.upscaler_model = out
             self.upscaler_file_signature = signature

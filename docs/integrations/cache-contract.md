@@ -112,6 +112,15 @@ venv/Scripts/python.exe tools/check_cpu.py test_gallery_page_work.py test_galler
 These source/CPU checks do not certify browser rendering, production storage
 latency, image-generation quality or multi-process coordination.
 
+## Built-in upscaler files
+
+The built-in RealESRGAN 2×, 4× and 4× Anime presets use byte counts and SHA-256
+digests verified against the publisher's release files. Downloaded bytes are
+checked before publication. Installed copies are verified under a read lease
+before native loading, and a mismatch leaves the existing file in place.
+Select a differently named local model to use custom upscaler weights.
+[RealESRGAN releases](https://github.com/xinntao/Real-ESRGAN/releases)
+
 ## New derived record contract
 
 `core/cache_contract.py` is used by the SHA256 writer. A record contains

@@ -34,6 +34,11 @@ class ImageArtifact:
     request: PreparationRequest
     signature: tuple | None
     receipt_required: bool = False
+    upscaler_verified: bool = False
+
+    @property
+    def needs_upscaler_verification(self):
+        return self.role == "upscaler" and bool(self.request.sha256) and not self.upscaler_verified
 
 
 @dataclass(frozen=True)
@@ -1622,7 +1627,9 @@ def capture_image_assets(
 def needs_image_preparation(data):
     captured = data.get(KEY)
     return isinstance(captured, ImageAssets) and any(
-        item.signature is None or not item.request.destination.is_file()
+        item.signature is None
+        or item.needs_upscaler_verification
+        or not item.request.destination.is_file()
         for item in captured.artifacts
     )
 
@@ -1727,11 +1734,22 @@ def prepare_image_assets(data, *, check_cancelled, progress=None, service=prepar
                 if item.signature is not None and item.signature != signature:
                     raise ValueError(f"Image {item.role} changed after submission: {item.name}.")
                 receipt = receipts.get(path)
-                if item.signature is None and (
+                check_upscaler = item.needs_upscaler_verification
+                if (item.signature is None or check_upscaler) and (
                     receipt is None or dict(receipt) != file_identity(path)
                 ):
                     verify_file(path, item.request, _Cancellation(check_cancelled))
-                artifacts.append(replace(item, signature=signature))
+                    if check_upscaler and tuple(file_signature(path)) != signature:
+                        raise ValueError(
+                            f"Image upscaler changed during verification: {item.name}."
+                        )
+                artifacts.append(
+                    replace(
+                        item,
+                        signature=signature,
+                        upscaler_verified=item.upscaler_verified or check_upscaler,
+                    )
+                )
         warnings = list(captured.source_warnings)
         if captured.cache_root is not None:
             from ruinedfooocus.features.models.model_identity import record_prepared_native_source
@@ -1799,6 +1817,10 @@ def prepared_asset(data, role, name, manager, category, *, service=preparation_s
     ) as path:
         if tuple(file_signature(path)) != item.signature:
             raise ValueError(f"Image {role} changed after submission. Submit it again: {name}.")
+        if item.needs_upscaler_verification:
+            verify_file(path, item.request, getattr(job, "cancelled", None))
+            if tuple(file_signature(path)) != item.signature:
+                raise ValueError(f"Image upscaler changed during verification: {name}.")
         yield path
 
 

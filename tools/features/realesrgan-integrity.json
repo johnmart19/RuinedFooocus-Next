@@ -1,0 +1,20 @@
+{
+  "id": "realesrgan-integrity",
+  "subject": "Verify RealESRGAN publisher weights before native loading",
+  "requires": [
+    "model-cache-by-folder",
+    "model-metadata-index",
+    "metadata-utility-artifacts",
+    "image-to-prompt-anime-vision",
+    "joycaption-architecture",
+    "generation-early-refusals",
+    "clear-preset-and-upscale-messages",
+    "generation-batch-corrections",
+    "settings-cache-maintenance"
+  ],
+  "tests": ["test_image_preparation.py", "test_model_cache.py", "test_model_registry.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

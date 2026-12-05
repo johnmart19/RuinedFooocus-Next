@@ -632,6 +632,7 @@ class ModelCacheTests(unittest.TestCase):
     def test_upscaler_cache_reloads_replaced_weights(self):
         path = self.file("upscaler.pth")
         native = Mock(return_value=[object()])
+        paths = Mock(get_full_path_or_raise=Mock(return_value=str(path)))
         run = method(
             "ruinedfooocus/features/image_processing/upscale_pipeline.py",
             "load_upscaler_model",
@@ -641,7 +642,7 @@ class ModelCacheTests(unittest.TestCase):
                     get_model_folders=lambda category: [self.root],
                     model_paths={"upscaler_path": str(self.root)},
                 ),
-                folder_paths=Mock(),
+                folder_paths=paths,
                 Path=Path,
                 os=os,
             ),
@@ -658,6 +659,11 @@ class ModelCacheTests(unittest.TestCase):
             self.assertIs(run(owner, path.name), run(owner, path.name))
             self.assertEqual(native.call_count, 1)
             self.replace(path)
+            paths.get_full_path_or_raise.return_value = str(self.root / "other" / path.name)
+            with self.assertRaisesRegex(ValueError, "differs from the prepared file"):
+                run(owner, path.name)
+            self.assertEqual(native.call_count, 1)
+            paths.get_full_path_or_raise.return_value = str(path)
             run(owner, path.name)
         self.assertEqual(native.call_count, 2)
 
