@@ -56,7 +56,38 @@ def restore_artifact_evidence(artifacts, baseline):
     return restored
 
 
+def evidence_relocations(baseline):
+    """Reviewed moves of an evidence URL, mapped from the new URL back to the original."""
+    rows = baseline.get("evidence_relocations", [])
+    if not isinstance(rows, list) or not all(
+        isinstance(row, dict)
+        and set(row) == {"from", "to"}
+        and all(isinstance(row[key], str) and row[key].startswith("https://") for key in row)
+        and row["from"] != row["to"]
+        for row in rows
+    ):
+        raise ValueError("Invalid migration evidence relocation.")
+    restored = {row["to"]: row["from"] for row in rows}
+    if len(restored) != len(rows):
+        raise ValueError("Invalid migration evidence relocation.")
+    return restored
+
+
+def restore_evidence(value, restored):
+    """Return the value as originally annotated: only exact relocated strings change."""
+    if isinstance(value, dict):
+        return {key: restore_evidence(item, restored) for key, item in value.items()}
+    if isinstance(value, list):
+        return [restore_evidence(item, restored) for item in value]
+    if isinstance(value, str):
+        return restored.get(value, value)
+    return value
+
+
 def baseline_projection(document, baseline):
+    restored = evidence_relocations(baseline)
+    if restored:
+        document = restore_evidence(document, restored)
     artifacts = restore_artifact_evidence(
         {entry["id"]: entry for entry in document["artifacts"]}, baseline
     )

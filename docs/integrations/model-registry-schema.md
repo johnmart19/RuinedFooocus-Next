@@ -35,6 +35,10 @@ SHA-256 was recomputed from the publisher's release, the earlier `artifact`
 evidence is kept under `migration_baseline.artifact_evidence_revisions` and
 verification compares the original projection against it. A revision cannot
 change the file's byte count. The three RealESRGAN weights are recorded this way.
+Likewise `evidence_relocations` lists source links that moved: the original links
+named a commit of the retired `RuinedFooocus-ROCm` repository that the rebuilt
+history no longer contains, so each now names the first `RuinedFooocus-Next`
+commit holding the cited file and the information the profile was taken from.
 After any reviewed resource change, run `python tools/split_model_registry.py` and
 update `source_document_sha256` so the split resources match.
 

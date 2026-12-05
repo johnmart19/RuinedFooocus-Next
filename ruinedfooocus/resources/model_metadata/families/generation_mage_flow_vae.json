@@ -32,7 +32,7 @@
       ],
       "sources": [
         "https://huggingface.co/Comfy-Org/Mage-Flow",
-        "https://github.com/johnmart19/RuinedFooocus-ROCm/blob/85285a4a0076391d7c6b1dec8d2355c01ccaec10/ruinedfooocus/features/models/resource_defaults.py"
+        "https://github.com/johnmart19/RuinedFooocus-Next/blob/33ffde05652fdb0c681ccbdab853884c7a209420/ruinedfooocus/features/models/resource_defaults.py"
       ],
       "standalone_vram_status": "bundle_and_workload_dependent"
     }

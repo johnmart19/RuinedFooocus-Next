@@ -1,0 +1,24 @@
+{
+  "id": "registry-evidence-links",
+  "subject": "Point model metadata evidence at commits in this repository",
+  "requires": [
+    "registry-evidence-revisions",
+    "model-registry",
+    "metadata-text-encoder-profiles",
+    "metadata-vae-profiles",
+    "metadata-sd-profiles",
+    "realesrgan-integrity",
+    "joycaption-architecture",
+    "qualification-image-models",
+    "model-registry-splitter"
+  ],
+  "tests": [
+    "test_model_registry_resources.py",
+    "test_model_registry.py",
+    "test_model_default_resources.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

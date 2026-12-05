@@ -224,6 +224,33 @@ class RegistryResourceTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "artifact evidence revision"):
                         verify(folder)
 
+    def test_evidence_relocations_restore_exact_original_urls_only(self):
+        index = json.loads(
+            resource_path("model_metadata", "index.json").read_text(encoding="utf-8")
+        )
+        baseline = index["migration_baseline"]
+        rows = baseline["evidence_relocations"]
+        self.assertTrue(rows)
+        for row in rows:
+            # Evidence links point at a commit published in this repository.
+            self.assertRegex(
+                row["to"], r"^https://github\.com/johnmart19/RuinedFooocus-Next/blob/[0-9a-f]{40}/"
+            )
+        text = json.dumps(registry_document())
+        self.assertNotIn("RuinedFooocus-ROCm", text)
+        with tempfile.TemporaryDirectory() as folder:
+            unrecorded = copy.deepcopy(baseline)
+            unrecorded["evidence_relocations"] = rows[1:]
+            split(registry_document(), folder, migration_baseline=unrecorded)
+            with self.assertRaisesRegex(ValueError, "Original migration annotations"):
+                verify(folder)
+            for invalid_rows in ([{"from": rows[0]["from"]}], rows + rows[:1]):
+                invalid = copy.deepcopy(baseline)
+                invalid["evidence_relocations"] = invalid_rows
+                split(registry_document(), folder, migration_baseline=invalid)
+                with self.assertRaisesRegex(ValueError, "Invalid migration evidence relocation"):
+                    verify(folder)
+
     def test_index_artifact_profile_reads_never_open_qualification_until_requested(self):
         registry = load_registry()
         paths = []

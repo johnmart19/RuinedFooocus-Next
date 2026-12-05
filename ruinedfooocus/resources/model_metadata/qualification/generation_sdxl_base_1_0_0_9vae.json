@@ -24,7 +24,7 @@
         "source_urls": [
           "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0",
           "https://stability.ai/news-updates/stable-diffusion-sdxl-1-announcement",
-          "https://github.com/johnmart19/RuinedFooocus-ROCm/blob/85285a4a0076391d7c6b1dec8d2355c01ccaec10/ruinedfooocus/features/models/image_components.py"
+          "https://github.com/johnmart19/RuinedFooocus-Next/blob/a110ade38642196f42e1e50a14f53850e97f4aca/ruinedfooocus/features/models/image_components.py"
         ]
       },
       "local_reproduction": false,
