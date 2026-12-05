@@ -3,9 +3,10 @@
 The early startup install uses the repository-owned `requirements_versions.txt`.
 It pins pip, wheel, packaging, pygit2, setuptools, torchruntime, cffi and
 pycparser, including the older Python 3.10 variants. Both application entry paths
-use the same wheel-only installer. It enforces SHA-256, disables pip
-configuration and the version check, and uses the official PyPI index.
-The offline test can pass a verified local wheelhouse to the same installer.
+use the same wheel-only installer. It enforces SHA-256 and disables pip configuration and the version check. Online
+startup stages the selected locked wheels from the official PyPI index before
+installing from the staging directory with index access disabled. A verified
+local wheelhouse can also be passed to the same offline installer.
 
 The lock contains 236 wheel SHA-256 values from ten exact PyPI releases. Each
 digest and length was compared with the full download from

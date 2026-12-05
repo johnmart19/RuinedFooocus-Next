@@ -51,7 +51,28 @@ class EarlyBootstrapLockTests(unittest.TestCase):
     def test_online_source_is_explicit_and_config_is_disabled(self):
         with patch.object(bootstrap_lock.subprocess, "run") as run:
             bootstrap_lock.install_bootstrap(ROOT)
-        command = run.call_args.args[0]
+        download, install = run.call_args_list
+        command = download.args[0]
         self.assertIn("--isolated", command)
+        self.assertIn("--no-deps", command)
+        self.assertIn("download", command)
         self.assertEqual(command[command.index("--index-url") + 1], "https://pypi.org/simple")
-        self.assertEqual(run.call_args.kwargs["env"]["PIP_CONFIG_FILE"], bootstrap_lock.os.devnull)
+        offline = install.args[0]
+        self.assertIn("--no-index", offline)
+        self.assertIn("--require-hashes", offline)
+        self.assertNotIn("--index-url", offline)
+        self.assertEqual(
+            offline[offline.index("--find-links") + 1], command[command.index("--dest") + 1]
+        )
+        for invocation in (download, install):
+            self.assertEqual(invocation.kwargs["env"]["PIP_CONFIG_FILE"], bootstrap_lock.os.devnull)
+
+    def test_failed_acquisition_cannot_start_install(self):
+        import subprocess
+
+        error = subprocess.CalledProcessError(1, ["pip", "download"])
+        with patch.object(bootstrap_lock.subprocess, "run", side_effect=error) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                bootstrap_lock.install_bootstrap(ROOT)
+        self.assertEqual(run.call_count, 1)
+        self.assertIn("download", run.call_args.args[0])
