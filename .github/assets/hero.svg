@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 200" width="880" height="200" role="img" aria-label="RuinedFooocus: local image generation, editing and Chat on your own GPU">
+  <title>RuinedFooocus</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0c0b0a"/>
+      <stop offset="55%" stop-color="#15120f"/>
+      <stop offset="100%" stop-color="#100e0c"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b91c1c"/>
+      <stop offset="35%" stop-color="#ea580c"/>
+      <stop offset="70%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+    <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <radialGradient id="glowL" cx="9%" cy="45%" r="40%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR" cx="96%" cy="100%" r="45%">
+      <stop offset="0%" stop-color="#dc2626" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#241f1a" stroke-width="0.7" opacity="0.55"/>
+    </pattern>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="200" rx="12" fill="url(#bg)"/>
+  <rect width="880" height="200" rx="12" fill="url(#grid)"/>
+  <rect width="880" height="200" rx="12" fill="url(#glowL)"/>
+  <rect width="880" height="200" rx="12" fill="url(#glowR)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="198.5" rx="11.25" fill="none" stroke="#2e2620" stroke-width="1.5"/>
+  <rect x="1" y="1" width="878" height="3.5" rx="1.75" fill="url(#ember)"/>
+
+  <!-- Emblem: a cracked stone diamond inside a stone frame, like the application logo -->
+  <g transform="translate(30 30)">
+    <rect width="96" height="96" rx="8" fill="#16130f" stroke="#3b332b" stroke-width="2"/>
+    <g fill="#2a241e" stroke="#4a4037" stroke-width="1.2">
+      <rect x="6" y="6" width="18" height="10" rx="2"/>
+      <rect x="72" y="6" width="18" height="10" rx="2"/>
+      <rect x="6" y="80" width="18" height="10" rx="2"/>
+      <rect x="72" y="80" width="18" height="10" rx="2"/>
+    </g>
+    <path d="M48 8 L88 48 L48 88 L8 48 Z" fill="#1d1915" stroke="#5a4d40" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 8 L56 20 M88 48 L74 52 M48 88 L42 76 M8 48 L22 44" stroke="#8a5a32" stroke-width="1.4" opacity="0.8"/>
+    <text x="48" y="58" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="30" font-weight="900" fill="#f59e0b" filter="url(#blur)" opacity="0.75">RF</text>
+    <text x="48" y="58" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="30" font-weight="900" fill="url(#glyph)">RF</text>
+  </g>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <text x="148" y="70" fill="#f8f3ea" font-size="36" font-weight="800" letter-spacing="-0.5">RuinedFooocus</text>
+    <rect x="444" y="46" width="96" height="24" rx="12" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.55"/>
+    <text x="492" y="62" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle">DEVELOPMENT</text>
+    <rect x="548" y="46" width="72" height="24" rx="12" fill="#22c55e" fill-opacity="0.12" stroke="#22c55e" stroke-opacity="0.5"/>
+    <text x="584" y="62" fill="#4ade80" font-size="11" font-weight="700" text-anchor="middle">GPL-3.0</text>
+    <text x="148" y="98" fill="#c9bfb1" font-size="14.5">Local image generation, editing and Chat on your own GPU.</text>
+    <text x="148" y="119" fill="#8f8577" font-size="12.5">A pinned ComfyUI image backend and a shared llama.cpp runtime behind one web UI.</text>
+  </g>
+
+  <line x1="30" y1="142" x2="850" y2="142" stroke="#2a231d" stroke-width="1"/>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600">
+    <rect x="30" y="154" width="152" height="30" rx="7" fill="#17130f" stroke="#30281f"/>
+    <circle cx="45" cy="169" r="4" fill="#f97316"/>
+    <text x="56" y="173" fill="#e8dfd2">Pinned ComfyUI</text>
+
+    <rect x="192" y="154" width="152" height="30" rx="7" fill="#17130f" stroke="#30281f"/>
+    <circle cx="207" cy="169" r="4" fill="#2dd4bf"/>
+    <text x="218" y="173" fill="#e8dfd2">llama.cpp Chat</text>
+
+    <rect x="354" y="154" width="190" height="30" rx="7" fill="#17130f" stroke="#30281f"/>
+    <circle cx="369" cy="169" r="4" fill="#ef4444"/>
+    <text x="380" y="173" fill="#e8dfd2">CUDA · ROCm · XPU · CPU</text>
+
+    <rect x="554" y="154" width="152" height="30" rx="7" fill="#17130f" stroke="#30281f"/>
+    <circle cx="569" cy="169" r="4" fill="#a78bfa"/>
+    <text x="580" y="173" fill="#e8dfd2">OpenAI API · MCP</text>
+
+    <rect x="716" y="154" width="134" height="30" rx="7" fill="#17130f" stroke="#30281f"/>
+    <circle cx="731" cy="169" r="4" fill="#facc15"/>
+    <text x="742" y="173" fill="#e8dfd2">Python 3.11–3.14</text>
+  </g>
+</svg>

@@ -74,7 +74,7 @@ CPU checks remain separate from rendered browser or device qualification.
 
 ### Windows
 
-    git clone https://github.com/johnmart19/RuinedFooocus-ROCm.git RuinedFooocus
+    git clone https://github.com/johnmart19/RuinedFooocus-Next.git RuinedFooocus
     cd RuinedFooocus
     RuinedFooocus.bat
 
@@ -84,7 +84,7 @@ of a new local environment. Arguments and the application's exit code are kept.
 
 ### Linux and WSL
 
-    git clone https://github.com/johnmart19/RuinedFooocus-ROCm.git RuinedFooocus
+    git clone https://github.com/johnmart19/RuinedFooocus-Next.git RuinedFooocus
     cd RuinedFooocus
     ./RuinedFooocus.sh
 

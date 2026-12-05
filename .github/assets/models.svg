@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 372" width="880" height="372" role="img" aria-label="Supported image model families and Chat models">
+  <title>Model families</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0c0b0a"/>
+      <stop offset="100%" stop-color="#14110e"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b91c1c"/>
+      <stop offset="35%" stop-color="#ea580c"/>
+      <stop offset="70%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#241f1a" stroke-width="0.7" opacity="0.5"/>
+    </pattern>
+  </defs>
+
+  <rect width="880" height="372" rx="12" fill="url(#bg)"/>
+  <rect width="880" height="372" rx="12" fill="url(#grid)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="370.5" rx="11.25" fill="none" stroke="#2e2620" stroke-width="1.5"/>
+  <rect x="1" y="1" width="878" height="3.5" rx="1.75" fill="url(#ember)"/>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <text x="30" y="42" fill="#f8f3ea" font-size="18" font-weight="800">Image model families</text>
+    <text x="850" y="42" fill="#8f8577" font-size="12" text-anchor="end">Safetensors and GGUF checkpoints, including UNet-only files</text>
+    <text x="30" y="64" fill="#8f8577" font-size="12">ComfyUI detects each checkpoint; Models lists and downloads the text encoders and VAE it needs.</text>
+  </g>
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="12" font-weight="600">
+    <rect x="30" y="78" width="60" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="60" y="96" fill="#fed7aa" text-anchor="middle">SD 1.5</text>
+    <rect x="98" y="78" width="55" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="125.5" y="96" fill="#fed7aa" text-anchor="middle">SDXL</text>
+    <rect x="161" y="78" width="195" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="258.5" y="96" fill="#fed7aa" text-anchor="middle">Pony · Illustrious · NoobAI</text>
+    <rect x="364" y="78" width="48" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="388" y="96" fill="#fed7aa" text-anchor="middle">SD3</text>
+    <rect x="420" y="78" width="52" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="446" y="96" fill="#fed7aa" text-anchor="middle">Flux</text>
+    <rect x="480" y="78" width="64" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="512" y="96" fill="#fed7aa" text-anchor="middle">Flux 2</text>
+    <rect x="552" y="78" width="64" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="584" y="96" fill="#fed7aa" text-anchor="middle">Flux 3</text>
+    <rect x="624" y="78" width="96" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="672" y="96" fill="#fed7aa" text-anchor="middle">Qwen-Image</text>
+    <rect x="728" y="78" width="74" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="765" y="96" fill="#fed7aa" text-anchor="middle">HiDream</text>
+    <rect x="30" y="116" width="90" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="75" y="134" fill="#fed7aa" text-anchor="middle">HiDream O1</text>
+    <rect x="128" y="116" width="78" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="167" y="134" fill="#fed7aa" text-anchor="middle">Lumina 2</text>
+    <rect x="214" y="116" width="74" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="251" y="134" fill="#fed7aa" text-anchor="middle">Z-Image</text>
+    <rect x="296" y="116" width="59" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="325.5" y="134" fill="#fed7aa" text-anchor="middle">Anima</text>
+    <rect x="363" y="116" width="67" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="396.5" y="134" fill="#fed7aa" text-anchor="middle">Krea 2</text>
+    <rect x="438" y="116" width="96" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="486" y="134" fill="#fed7aa" text-anchor="middle">MOSS Image</text>
+    <rect x="542" y="116" width="64" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="574" y="134" fill="#fed7aa" text-anchor="middle">Fibo 2</text>
+    <rect x="614" y="116" width="86" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="657" y="134" fill="#fed7aa" text-anchor="middle">Mage Flow</text>
+    <rect x="708" y="116" width="100" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="758" y="134" fill="#fed7aa" text-anchor="middle">Ernie Image</text>
+    <rect x="30" y="154" width="107" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="83.5" y="172" fill="#fed7aa" text-anchor="middle">NewBie Image</text>
+    <rect x="145" y="154" width="67" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="178.5" y="172" fill="#fed7aa" text-anchor="middle">PixArt</text>
+    <rect x="220" y="154" width="75" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="257.5" y="172" fill="#fed7aa" text-anchor="middle">PixelDiT</text>
+    <rect x="303" y="154" width="81" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="343.5" y="172" fill="#fed7aa" text-anchor="middle">AuraFlow</text>
+    <rect x="392" y="154" width="134" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="459" y="172" fill="#fed7aa" text-anchor="middle">Cosmos Predict 2</text>
+    <rect x="534" y="154" width="62" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="565" y="172" fill="#fed7aa" text-anchor="middle">Boogu</text>
+    <rect x="604" y="154" width="150" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="679" y="172" fill="#fed7aa" text-anchor="middle">Ideogram 4 (limited)</text>
+  </g>
+
+  <line x1="30" y1="202" x2="850" y2="202" stroke="#2a231d"/>
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <text x="30" y="236" fill="#f8f3ea" font-size="18" font-weight="800">Chat models</text>
+    <text x="850" y="236" fill="#8f8577" font-size="12" text-anchor="end">Local GGUF on llama.cpp; vision models pair with their projectors</text>
+  </g>
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="12" font-weight="600">
+    <rect x="30" y="248" width="143" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="101.5" y="266" fill="#99f6e4" text-anchor="middle">LFM3 1.7B (default)</text>
+    <rect x="181" y="248" width="74" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="218" y="266" fill="#99f6e4" text-anchor="middle">LFM3-VL</text>
+    <rect x="263" y="248" width="110" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="318" y="266" fill="#99f6e4" text-anchor="middle">Qwen 3.5 · 3.8</text>
+    <rect x="381" y="248" width="74" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="418" y="266" fill="#99f6e4" text-anchor="middle">Gemma 4</text>
+    <rect x="463" y="248" width="82" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="504" y="266" fill="#99f6e4" text-anchor="middle">MiniCPM-V</text>
+    <rect x="553" y="248" width="74" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="590" y="266" fill="#99f6e4" text-anchor="middle">Granite</text>
+    <rect x="635" y="248" width="82" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="676" y="266" fill="#99f6e4" text-anchor="middle">Ministral</text>
+    <rect x="725" y="248" width="52" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="751" y="266" fill="#99f6e4" text-anchor="middle">Ling</text>
+    <rect x="30" y="286" width="84" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="72" y="304" fill="#99f6e4" text-anchor="middle">Nemotron</text>
+    <rect x="122" y="286" width="74" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="159" y="304" fill="#99f6e4" text-anchor="middle">GPT-OSS</text>
+    <rect x="204" y="286" width="115" height="28" rx="14" fill="#2dd4bf" fill-opacity="0.10" stroke="#2dd4bf" stroke-opacity="0.42"/><text x="261.5" y="304" fill="#99f6e4" text-anchor="middle">Your own GGUF</text>
+  </g>
+  <text x="30" y="346" fill="#8f8577" font-size="12" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">Chat, prompt enhancement and image review share the selected model and its publisher sampling.</text>
+</svg>

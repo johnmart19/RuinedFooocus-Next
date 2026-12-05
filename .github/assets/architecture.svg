@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-label="How it works: launcher and bootstrap, then the web UI, API and MCP share one worker that drives ComfyUI, llama.cpp, ONNX Runtime and stable-diffusion.cpp">
+  <title>How RuinedFooocus fits together</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0c0b0a"/>
+      <stop offset="100%" stop-color="#14110e"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b91c1c"/>
+      <stop offset="35%" stop-color="#ea580c"/>
+      <stop offset="70%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#241f1a" stroke-width="0.7" opacity="0.5"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <rect width="880" height="340" rx="12" fill="url(#bg)"/>
+  <rect width="880" height="340" rx="12" fill="url(#grid)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="338.5" rx="11.25" fill="none" stroke="#2e2620" stroke-width="1.5"/>
+  <rect x="1" y="1" width="878" height="3.5" rx="1.75" fill="url(#ember)"/>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <text x="30" y="42" fill="#f8f3ea" font-size="18" font-weight="800">How it fits together</text>
+    <text x="850" y="42" fill="#8f8577" font-size="12" text-anchor="end">Native runtimes are reused, not copied</text>
+
+    <g font-size="10.5" font-weight="700" fill="#8f8577" letter-spacing="0.6">
+      <text x="30" y="72">1 · START</text>
+      <text x="236" y="72">2 · INTERFACES</text>
+      <text x="442" y="72">3 · WORK</text>
+      <text x="648" y="72">4 · NATIVE RUNTIMES</text>
+    </g>
+
+    <!-- Column 1: launch -->
+    <g transform="translate(30 82)">
+      <rect width="182" height="66" rx="9" fill="#17130f" stroke="#30281f"/>
+      <text x="14" y="26" fill="#f8f3ea" font-size="13.5" font-weight="700">Launcher</text>
+      <text x="14" y="46" fill="#c9bfb1" font-size="11.5" font-family="Consolas, Menlo, monospace">RuinedFooocus.bat</text>
+      <text x="14" y="60" fill="#c9bfb1" font-size="11.5" font-family="Consolas, Menlo, monospace">./RuinedFooocus.sh</text>
+    </g>
+    <g transform="translate(30 162)">
+      <rect width="182" height="112" rx="9" fill="#17130f" stroke="#30281f"/>
+      <text x="14" y="26" fill="#f8f3ea" font-size="13.5" font-weight="700">Bootstrap</text>
+      <text x="14" y="48" fill="#c9bfb1" font-size="11.5">Python and venv</text>
+      <text x="14" y="66" fill="#c9bfb1" font-size="11.5">Hash-locked first wheels</text>
+      <text x="14" y="84" fill="#c9bfb1" font-size="11.5">PyTorch for your GPU</text>
+      <text x="14" y="102" fill="#c9bfb1" font-size="11.5">Pinned ComfyUI checkout</text>
+    </g>
+    <path d="M121 148 V160" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <!-- Column 2: interfaces -->
+    <g transform="translate(236 82)">
+      <rect width="182" height="60" rx="9" fill="#17130f" stroke="#30281f"/>
+      <rect x="0" y="12" width="3" height="36" rx="1.5" fill="#f97316"/>
+      <text x="14" y="26" fill="#f8f3ea" font-size="13.5" font-weight="700">Web UI</text>
+      <text x="14" y="45" fill="#c9bfb1" font-size="11.5">Gradio, in your browser</text>
+    </g>
+    <g transform="translate(236 148)">
+      <rect width="182" height="60" rx="9" fill="#17130f" stroke="#30281f"/>
+      <rect x="0" y="12" width="3" height="36" rx="1.5" fill="#a78bfa"/>
+      <text x="14" y="26" fill="#f8f3ea" font-size="13.5" font-weight="700">OpenAI-style API</text>
+      <text x="14" y="45" fill="#c9bfb1" font-size="11.5" font-family="Consolas, Menlo, monospace">--api</text>
+    </g>
+    <g transform="translate(236 214)">
+      <rect width="182" height="60" rx="9" fill="#17130f" stroke="#30281f"/>
+      <rect x="0" y="12" width="3" height="36" rx="1.5" fill="#2dd4bf"/>
+      <text x="14" y="26" fill="#f8f3ea" font-size="13.5" font-weight="700">MCP server</text>
+      <text x="14" y="45" fill="#c9bfb1" font-size="11.5" font-family="Consolas, Menlo, monospace">--mcp</text>
+    </g>
+    <path d="M212 216 C224 216 224 112 234 112" fill="none" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <!-- Column 3: worker -->
+    <g transform="translate(442 82)">
+      <rect width="182" height="192" rx="9" fill="#1b150f" stroke="#7c4a1f" stroke-width="1.4"/>
+      <text x="14" y="28" fill="#fbbf24" font-size="13.5" font-weight="700">Worker</text>
+      <text x="14" y="52" fill="#c9bfb1" font-size="11.5">One queue for generation,</text>
+      <text x="14" y="68" fill="#c9bfb1" font-size="11.5">editing and Chat tools</text>
+      <text x="14" y="96" fill="#c9bfb1" font-size="11.5">Owns GPU memory and</text>
+      <text x="14" y="112" fill="#c9bfb1" font-size="11.5">model loading</text>
+      <text x="14" y="140" fill="#c9bfb1" font-size="11.5">Writes images with their</text>
+      <text x="14" y="156" fill="#c9bfb1" font-size="11.5">settings as metadata</text>
+    </g>
+    <path d="M418 112 H440" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M418 178 H440" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M418 244 H440" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <!-- Column 4: runtimes -->
+    <g transform="translate(648 82)">
+      <rect width="202" height="42" rx="9" fill="#17130f" stroke="#30281f"/>
+      <circle cx="16" cy="21" r="4" fill="#f97316"/>
+      <text x="28" y="19" fill="#f8f3ea" font-size="12.5" font-weight="700">ComfyUI</text>
+      <text x="28" y="34" fill="#8f8577" font-size="11">Images, pinned revision</text>
+    </g>
+    <g transform="translate(648 132)">
+      <rect width="202" height="42" rx="9" fill="#17130f" stroke="#30281f"/>
+      <circle cx="16" cy="21" r="4" fill="#2dd4bf"/>
+      <text x="28" y="19" fill="#f8f3ea" font-size="12.5" font-weight="700">llama.cpp</text>
+      <text x="28" y="34" fill="#8f8577" font-size="11">Chat and prompt enhancement</text>
+    </g>
+    <g transform="translate(648 182)">
+      <rect width="202" height="42" rx="9" fill="#17130f" stroke="#30281f"/>
+      <circle cx="16" cy="21" r="4" fill="#38bdf8"/>
+      <text x="28" y="19" fill="#f8f3ea" font-size="12.5" font-weight="700">ONNX Runtime</text>
+      <text x="28" y="34" fill="#8f8577" font-size="11">Background removal tools</text>
+    </g>
+    <g transform="translate(648 232)">
+      <rect width="202" height="42" rx="9" fill="#17130f" stroke="#30281f" stroke-dasharray="4 3"/>
+      <circle cx="16" cy="21" r="4" fill="#94a3b8"/>
+      <text x="28" y="19" fill="#f8f3ea" font-size="12.5" font-weight="700">stable-diffusion.cpp</text>
+      <text x="28" y="34" fill="#8f8577" font-size="11">Optional image backend</text>
+    </g>
+    <path d="M624 103 H646" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M624 153 H646" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M624 203 H646" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M624 253 H646" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+    <!-- Storage -->
+    <g transform="translate(30 290)">
+      <rect width="820" height="34" rx="9" fill="#14110e" stroke="#30281f"/>
+      <text x="14" y="22" fill="#fbbf24" font-size="12" font-weight="700">Your data</text>
+      <text x="96" y="22" fill="#c9bfb1" font-size="12"><tspan font-family="Consolas, Menlo, monospace">models/</tspan>  weights  ·  <tspan font-family="Consolas, Menlo, monospace">outputs/</tspan>  images  ·  <tspan font-family="Consolas, Menlo, monospace">settings/</tspan>  profiles  ·  keep them elsewhere with <tspan font-family="Consolas, Menlo, monospace">RF_DATA_DIR</tspan></text>
+    </g>
+  </g>
+</svg>
