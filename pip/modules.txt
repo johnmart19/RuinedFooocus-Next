@@ -37,7 +37,7 @@ imageio==2.38.0; python_version < "3.11"
 imageio==2.38.2; python_version >= "3.11"
 # Native AVIF/EXR still-image decoding and pinned ComfyUI require PyAV.
 av==17.1.0; python_version < "3.11"
-av==18.1.0; python_version == "3.11"
+av==18.1.1; python_version == "3.11"
 av==19.0.2; python_version >= "3.12"
 beautifulsoup4==4.15.0
 protobuf==7.36.2
