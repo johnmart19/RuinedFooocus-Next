@@ -28,7 +28,7 @@ clip_interrogator==0.6.0
 opencv-python-headless>=4.11.0.86,<=5.1.0.95
 kornia==0.8.2; python_version < "3.11"
 # Kornia 0.9 requires Torch 2.5.1; the range retains 0.8.3.
-kornia>=0.8.3,<=0.9.2; python_version >= "3.11"
+kornia<=0.9.2,>=0.9.2; python_version >= "3.11"
 sentencepiece==0.2.3
 spandrel==0.4.2
 spandrel_extra_arches==0.2.0
