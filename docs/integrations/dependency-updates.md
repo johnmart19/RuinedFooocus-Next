@@ -40,9 +40,16 @@ until the allow lists match the markers, adds or removes tracks as needed, and
 rejects two lines for one package with the same requirement text (Dependabot
 finds the line to change by that text; merge them into one unmarked pin instead).
 
+Every pip entry uses `versioning-strategy: increase-if-necessary`. A range such
+as `kornia>=0.8.3,<=0.9.2` keeps its lower bound for older Torch and NumPy 1.x
+stacks; only the upper bound moves when a release falls outside it. Exact pins
+move to the new release.
+
 Dependabot checks each release's `Requires-Python` against the track's Python.
-It does not resolve the whole set together with ComfyUI or Torch; the startup
-package plan does that, so validate a proposal before merging.
+It does not check that the release publishes a wheel for that Python or for
+Windows and Linux, and it does not resolve the whole set together with ComfyUI
+or Torch; the startup package plan does that, so validate a proposal before
+merging.
 
 ## Groups and exclusions
 

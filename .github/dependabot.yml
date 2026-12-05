@@ -23,6 +23,8 @@ updates:
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 6
     labels: [dependencies, python-3.10]
+    # Keep ranges' lower bounds; raise an upper bound or exact pin only when needed.
+    versioning-strategy: increase-if-necessary
     ignore:
       # Exact pins in the pinned ComfyUI requirements; they follow ComfyUI updates.
       - dependency-name: comfy-kitchen
@@ -49,6 +51,8 @@ updates:
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 6
     labels: [dependencies, python-3.11]
+    # Keep ranges' lower bounds; raise an upper bound or exact pin only when needed.
+    versioning-strategy: increase-if-necessary
     allow:
       - dependency-name: accelerate
       - dependency-name: av
@@ -90,6 +94,8 @@ updates:
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 3
     labels: [dependencies, python-3.12]
+    # Keep ranges' lower bounds; raise an upper bound or exact pin only when needed.
+    versioning-strategy: increase-if-necessary
     allow:
       - dependency-name: av
     groups:
@@ -101,6 +107,8 @@ updates:
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 2
     labels: [dependencies, tooling]
+    # Keep ranges' lower bounds; raise an upper bound or exact pin only when needed.
+    versioning-strategy: increase-if-necessary
     groups:
       format-tools-python:
         patterns: ["*"]

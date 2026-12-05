@@ -80,6 +80,12 @@ class DependabotConfigTests(unittest.TestCase):
                 self.assertNotIn(key, seen, f"{path}: merge {item.name} into one unmarked pin")
                 seen[key] = item
 
+    def test_pip_updates_keep_range_lower_bounds(self):
+        # "increase" would raise ">=old,<=max" to ">=new,<=new" and drop older stacks.
+        for update in self.updates:
+            if update["package-ecosystem"] == "pip":
+                self.assertEqual(update.get("versioning-strategy"), "increase-if-necessary", update)
+
     def test_supporting_folders_and_group_names_are_unique(self):
         directories = [update["directory"] for update in self.updates]
         self.assertEqual(len(directories), len(set(directories)))
