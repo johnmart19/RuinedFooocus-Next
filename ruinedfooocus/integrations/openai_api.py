@@ -201,6 +201,20 @@ MAX_CHAT_BODY_BYTES = 64 * 1024**2
 MAX_GENERATION_BODY_BYTES = 96 * 1024**2
 
 
+def _check_content_length(headers, limit, message):
+    raw = headers.get("content-length")
+    if raw is None:
+        return
+    length = raw.strip()
+    if not length or not length.isascii() or not length.isdecimal():
+        raise HTTPException(400, "Invalid Content-Length header.")
+    # Compare the normalized decimal string without converting arbitrary input to int.
+    length = length.lstrip("0") or "0"
+    maximum = str(limit)
+    if (len(length), length) > (len(maximum), maximum):
+        raise HTTPException(413, message)
+
+
 class _BoundedBodyRoute(APIRoute):
     async def handle(self, scope, receive, send):
         # The edit route already bounds its own JSON and multipart streams.
@@ -214,13 +228,7 @@ class _BoundedBodyRoute(APIRoute):
             limit = MAX_EDIT_BODY_BYTES
 
         message = f"Request body exceeds the {limit:,}-byte limit."
-        length = Request(scope).headers.get("content-length", "")
-        if length.isascii() and length.isdecimal():
-            # Compare the normalized decimal string without converting arbitrary input to int.
-            length = length.lstrip("0") or "0"
-            maximum = str(limit)
-            if (len(length), length) > (len(maximum), maximum):
-                raise HTTPException(413, message)
+        _check_content_length(Request(scope).headers, limit, message)
 
         received = 0
 
@@ -1530,6 +1538,9 @@ def _validation_message(error):
 
 
 def _bounded_edit_request(request):
+    _check_content_length(
+        request.headers, MAX_EDIT_BODY_BYTES, "Image edit request exceeds the size limit."
+    )
     received = 0
 
     async def receive():

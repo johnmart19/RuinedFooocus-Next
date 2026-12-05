@@ -29,7 +29,11 @@ def download_hub_file(url, destination, progress=None):
 
 def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None, sha256=None):
     """Keep downloads in destination-owned staging."""
-    from ruinedfooocus.core.preparation import _check_cancelled
+    from ruinedfooocus.core.preparation import (
+        DEFAULT_DOWNLOAD_BYTES,
+        DEFAULT_DOWNLOAD_SECONDS,
+        _check_cancelled,
+    )
 
     parsed = urlparse(url)
     parts = parsed.path.strip("/").split("/")
@@ -58,6 +62,10 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
                 self.n += amount
             result = super().update(amount)
             now = time.monotonic()
+            if self.n > (expected_size or DEFAULT_DOWNLOAD_BYTES):
+                raise IOError("Artifact download exceeds its size limit")
+            if now - self.started >= DEFAULT_DOWNLOAD_SECONDS:
+                raise TimeoutError("Artifact download exceeded its time limit")
             if progress and now - self.last_update >= 0.5:
                 progress(
                     self.n,

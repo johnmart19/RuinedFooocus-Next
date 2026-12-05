@@ -39,9 +39,10 @@ def get_last_image() -> str:
     """
     global state
     if "last_image" in state:
-        return Path(state["last_image"]).resolve().as_posix()
-    else:
-        return Path(str(asset_path("logo.png"))).resolve().as_posix()
+        candidate = Path(state["last_image"])
+        if candidate.is_file():
+            return candidate.resolve().as_posix()
+    return Path(str(asset_path("logo.png"))).resolve().as_posix()
 
 
 def add_api():
@@ -149,27 +150,38 @@ def add_fastapi():
         filename = native_image_formats.display_image(
             get_last_image(), configured_cache_root(shared.path_manager)
         )
-        with Image.open(filename) as source:
-            ow, oh = source.size
-            if ow * oh > max_pixels:
-                raise HTTPException(400, f"The source image exceeds {max_pixels:,} pixels.")
-            if w or h:
-                w = w or max(1, ow * h // oh)
-                h = h or max(1, oh * w // ow)
-            else:
-                w, h = source.size
-            if max(w, h) > LAST_IMAGE_MAX_SIDE or w * h > max_pixels:
-                raise HTTPException(
-                    400,
-                    f"Use up to {LAST_IMAGE_MAX_SIDE:,} pixels per side and {max_pixels:,} pixels total.",
-                )
-            image = source
-            if (w, h) != source.size:
-                image = ImageOps.fit(source, (w, h), method=Image.Resampling.LANCZOS)
-            if kind == "JPEG":
-                image = image.convert("RGB")
-            buf = BytesIO()
-            image.save(buf, format=kind)
+        try:
+            with Image.open(filename) as source:
+                ow, oh = source.size
+                if ow * oh > max_pixels:
+                    raise HTTPException(400, f"The source image exceeds {max_pixels:,} pixels.")
+                source = ImageOps.exif_transpose(source)
+                ow, oh = source.size
+                if w or h:
+                    w = w or max(1, ow * h // oh)
+                    h = h or max(1, oh * w // ow)
+                else:
+                    w, h = source.size
+                if max(w, h) > LAST_IMAGE_MAX_SIDE or w * h > max_pixels:
+                    raise HTTPException(
+                        400,
+                        f"Use up to {LAST_IMAGE_MAX_SIDE:,} pixels per side and {max_pixels:,} pixels total.",
+                    )
+                image = source
+                if (w, h) != source.size:
+                    image = ImageOps.fit(source, (w, h), method=Image.Resampling.LANCZOS)
+                if kind in ("JPEG", "BMP") and image.mode not in ("RGB", "L"):
+                    image = image.convert("RGB")
+                elif image.mode not in ("RGB", "RGBA", "L", "LA", "P"):
+                    image = image.convert("RGBA" if "A" in image.mode else "RGB")
+                buf = BytesIO()
+                image.save(buf, format=kind)
+        except HTTPException:
+            raise
+        except (Image.DecompressionBombError, OSError, ValueError) as error:
+            raise HTTPException(
+                400, "The last image cannot be read or converted to the requested format."
+            ) from error
         return Response(content=buf.getvalue(), media_type=LAST_IMAGE_FORMATS[kind])
 
     shared.server_app.add_api_route("/last_image", last_image, methods=["GET"])

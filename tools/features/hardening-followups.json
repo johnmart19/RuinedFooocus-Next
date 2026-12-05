@@ -1,0 +1,35 @@
+{
+  "id": "hardening-followups",
+  "subject": "Pin every upscaler and harden uploads, the last-image API and Chat URL contexts",
+  "requires": [
+    "realesrgan-integrity",
+    "gradio-upload-storage-limits",
+    "artifact-transfer-limits",
+    "last-image-sizing",
+    "local-gallery-slideshow",
+    "gradio-api-endpoints",
+    "hub-download",
+    "chat-empty-message-guard",
+    "chat-model-preparation",
+    "gradio-upload-guard",
+    "openai-request-body-limits",
+    "openai-edit-transport",
+    "api-preparation-cancellation",
+    "catalogue-upscalers",
+    "update-log",
+    "registry-evidence-revisions"
+  ],
+  "tests": [
+    "test_hardening_followups.py",
+    "test_gradio_uploads.py",
+    "test_hub_download.py",
+    "test_api_live_contracts.py",
+    "test_api_image_edits.py",
+    "test_image_preparation.py",
+    "test_model_registry_resources.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

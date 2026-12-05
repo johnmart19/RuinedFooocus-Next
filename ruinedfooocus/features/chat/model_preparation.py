@@ -44,7 +44,11 @@ def read_remote_context(path):
         data = source.read(MAX_REMOTE_CONTEXT_BYTES + 1)
     if len(data) > MAX_REMOTE_CONTEXT_BYTES:
         raise ValueError("Each Chat URL context must be 256 KiB or smaller.")
-    return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ValueError("Each Chat URL context must be valid UTF-8 text.") from error
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def runtime_selection_key(model, values, *, vision=False, projector=None):
@@ -325,10 +329,16 @@ def capture_chat_request(data, values, manager, local, *, launch_args=None):
     from ruinedfooocus.core.paths import data_path
     from ruinedfooocus.core.util import url_to_filename
 
+    from urllib.parse import urlparse
+
     sources = json.loads(result.get("embed") or "[]")
     urls = [value for kind, value in sources if kind == "url"]
     if len(urls) > MAX_REMOTE_CONTEXT_FILES:
         raise ValueError("Use at most four URL contexts per Chat request.")
+    for url in urls:
+        parsed = urlparse(url) if isinstance(url, str) else None
+        if parsed is None or parsed.scheme not in ("http", "https") or not parsed.hostname:
+            raise ValueError("Chat URL contexts must use http:// or https:// URLs.")
     result["_context_preparation"] = tuple(
         PreparationRequest(
             url,

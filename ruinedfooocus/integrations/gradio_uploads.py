@@ -22,6 +22,7 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 import threading
+import time
 
 from filelock import FileLock, Timeout
 from starlette.exceptions import HTTPException
@@ -37,6 +38,8 @@ MAX_OWNER_FILES = 1024
 MAX_CACHE_FILES = 4096
 MIN_FREE_BYTES = 1024**3
 MAX_FILES_PER_UPLOAD = 32
+MAX_UPLOAD_AGE_SECONDS = 24 * 3600
+_DISK_CHECK_STRIDE = 4 * 1024**2
 _UPLOAD_ACTIVE = ContextVar("rf_upload_active", default=False)
 _SLOTS = threading.BoundedSemaphore(4)
 _DISK_LOCK = threading.Lock()
@@ -115,6 +118,34 @@ def _usage(root, file_limit):
     return files, size
 
 
+def _prune_expired(root, max_age_seconds):
+    """Remove expired cached uploads under `root` and any emptied folders."""
+    if max_age_seconds is None or max_age_seconds < 0 or not root.exists():
+        return 0
+    cutoff = time.time() - max_age_seconds
+    removed = 0
+    for directory, _folders, names in os.walk(root, topdown=False):
+        parent = Path(directory)
+        if parent.is_symlink():
+            continue
+        for name in names:
+            path = parent / name
+            if path.is_symlink():
+                continue
+            try:
+                if path.stat().st_mtime < cutoff:
+                    path.unlink(missing_ok=True)
+                    removed += 1
+            except OSError:
+                pass
+        if parent != root:
+            try:
+                parent.rmdir()
+            except OSError:
+                pass
+    return removed
+
+
 def _publish_uploads(root, owner_dir, staging, output_files):
     """Keep original Gradio names and hashes, with a durable account directory."""
     collection = root / "rf-owned-uploads"
@@ -140,7 +171,17 @@ def _publish_uploads(root, owner_dir, staging, output_files):
                     owner_count + len(additions) > MAX_OWNER_FILES
                     or owner_bytes + size > MAX_OWNER_BYTES
                 ):
+                    if _prune_expired(owner_root, MAX_UPLOAD_AGE_SECONDS):
+                        owner_count, owner_bytes = _usage(owner_root, MAX_OWNER_FILES)
+                        count, cache_bytes = _usage(collection, MAX_CACHE_FILES)
+                if (
+                    owner_count + len(additions) > MAX_OWNER_FILES
+                    or owner_bytes + size > MAX_OWNER_BYTES
+                ):
                     raise HTTPException(413, "Your stored upload quota has been reached.")
+                if count + len(additions) > MAX_CACHE_FILES or cache_bytes + size > MAX_CACHE_BYTES:
+                    if _prune_expired(collection, MAX_UPLOAD_AGE_SECONDS):
+                        count, cache_bytes = _usage(collection, MAX_CACHE_FILES)
                 if count + len(additions) > MAX_CACHE_FILES or cache_bytes + size > MAX_CACHE_BYTES:
                     raise HTTPException(413, "Shared upload storage is full.")
 
@@ -189,8 +230,11 @@ async def _stage_upload(original, request, upload_dir, max_file_size, upload_id,
         key = "login:" + owner[1] if owner is not None else "local"
         owner_dir = hashlib.sha256(key.encode()).hexdigest()
 
+        since_disk_check = _DISK_CHECK_STRIDE
+        last_free = None
+
         async def receive():
-            nonlocal consumed, held
+            nonlocal consumed, held, since_disk_check, last_free
             global _RESERVED
             event = await request.receive()
             size = len(event.get("body", b""))
@@ -200,18 +244,32 @@ async def _stage_upload(original, request, upload_dir, max_file_size, upload_id,
             with _DISK_LOCK:
                 _RESERVED -= held
                 held = 0
-                if size and shutil.disk_usage(root).free - _RESERVED - size < MIN_FREE_BYTES:
-                    raise HTTPException(413, "Upload storage is low on disk space.")
+                if size:
+                    since_disk_check += size
+                    near_limit = (
+                        last_free is None
+                        or last_free - _RESERVED - size < MIN_FREE_BYTES + 64 * 1024**2
+                    )
+                    if since_disk_check >= _DISK_CHECK_STRIDE or near_limit:
+                        last_free = shutil.disk_usage(root).free
+                        since_disk_check = 0
+                    if last_free - _RESERVED - size < MIN_FREE_BYTES:
+                        raise HTTPException(413, "Upload storage is low on disk space.")
                 _RESERVED += size
                 held = size
             return event
 
+        file_limit = (
+            MAX_UPLOAD_FILE_BYTES
+            if max_file_size is None
+            else min(max_file_size, MAX_UPLOAD_FILE_BYTES)
+        )
         with TemporaryDirectory(prefix=".rf-upload-", dir=root) as directory:
             staging = Path(directory)
             outputs, sources, destinations = await original(
                 Request(request.scope, receive=receive),
                 staging,
-                min(max_file_size, MAX_UPLOAD_FILE_BYTES),
+                file_limit,
                 upload_id,
                 force_move=False,
                 upload_progress=upload_progress,

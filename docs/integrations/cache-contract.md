@@ -114,8 +114,10 @@ latency, image-generation quality or multi-process coordination.
 
 ## Built-in upscaler files
 
-The built-in RealESRGAN 2×, 4× and 4× Anime presets use byte counts and SHA-256
-digests verified against the publisher's release files. Downloaded bytes are
+Every catalogued upscaler (39 files in `model_catalogue/upscalers.json`) has a
+byte count and SHA-256 digest checked against its publisher: Hugging Face LFS
+metadata, GitHub release assets, or a full download where neither publishes a
+digest. `test_hardening_followups.py` keeps every entry pinned. Downloaded bytes are
 checked before publication. Installed copies are verified under a read lease
 before native loading, and a mismatch leaves the existing file in place.
 Select a differently named local model to use custom upscaler weights.

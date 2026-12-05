@@ -5,7 +5,9 @@
     "filename": "2x-Futsuu-Anime.pth",
     "source": "https://openmodeldb.info/models/2x-Futsuu-Anime",
     "author": "Zarxrax",
-    "license": "WTFPL"
+    "license": "WTFPL",
+    "size": 4838409,
+    "sha256": "5ed232c71599b01911e045c0246530fcfe5b2e0791242ff7d3964f97d74f8df0"
   },
   "2x-AniScale.pth": {
     "url": "https://objectstorage.us-phoenix-1.oraclecloud.com/n/ax6ygfvpvzka/b/open-modeldb-files/o/2x-AniScale.pth",
@@ -13,7 +15,9 @@
     "filename": "2x-AniScale.pth",
     "source": "https://openmodeldb.info/models/2x-AniScale",
     "author": "Sirosky",
-    "license": "CC-BY-NC-4.0"
+    "license": "CC-BY-NC-4.0",
+    "size": 4838301,
+    "sha256": "8036d8e4da1c1f16db79a4aefbda86f7c9a07c6a7fa03d5d2d9e2f0012909671"
   },
   "2x-AnimeSharpV4_Fast_RCAN_PU.safetensors": {
     "url": "https://github.com/Kim2091/Kim2091-Models/releases/download/2x-AnimeSharpV4/2x-AnimeSharpV4_Fast_RCAN_PU.safetensors",
@@ -21,7 +25,9 @@
     "filename": "2x-AnimeSharpV4_Fast_RCAN_PU.safetensors",
     "source": "https://openmodeldb.info/models/2x-AnimeSharpV4-Fast-RCAN-PU",
     "author": "Kim2091",
-    "license": "CC-BY-NC-SA-4.0"
+    "license": "CC-BY-NC-SA-4.0",
+    "size": 31359158,
+    "sha256": "b641c9eb10b43f26538177aa8f0fef8b9fc2a153afd1431d0a062a84c49ce6d0"
   },
   "RealESRGAN_x2plus.pth": {
     "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth",
@@ -47,166 +53,232 @@
   "DAT-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/DAT-4x.pth",
     "path": "path_upscalers",
-    "filename": "DAT-4x.pth"
+    "filename": "DAT-4x.pth",
+    "size": 154692051,
+    "sha256": "391a6ce69899dff5ea3214557e9d585608254579217169faf3d4c353caff049e"
   },
   "DAT-Helaman-LSDIR-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/DAT-Helaman-LSDIR-4x.pth",
     "path": "path_upscalers",
-    "filename": "DAT-Helaman-LSDIR-4x.pth"
+    "filename": "DAT-Helaman-LSDIR-4x.pth",
+    "size": 154682919,
+    "sha256": "d76391730a9126f4a72ddb79a834e264809642d0b9c6fe394d6aadc150d0859e"
   },
   "DAT-Helaman-Nomos-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/DAT-Helaman-Nomos-4x.pth",
     "path": "path_upscalers",
-    "filename": "DAT-Helaman-Nomos-4x.pth"
+    "filename": "DAT-Helaman-Nomos-4x.pth",
+    "size": 154697745,
+    "sha256": "a19a652c01d765537a7899abcee9ba190ca13ca8d1ee6c6d5d81f0503dda965f"
   },
   "DAT-Helaman-SSDIR-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/DAT-Helaman-SSDIR-4x.pth",
     "path": "path_upscalers",
-    "filename": "DAT-Helaman-SSDIR-4x.pth"
+    "filename": "DAT-Helaman-SSDIR-4x.pth",
+    "size": 154682919,
+    "sha256": "390fcba6c25dc5c0f6e5706a542d00f9a42bceda92c530933c17a33c6994fc4c"
   },
   "ESRGAN-BigFace-v3-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-BigFace-v3-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-BigFace-v3-4x.pth"
+    "filename": "ESRGAN-BigFace-v3-4x.pth",
+    "size": 66906130,
+    "sha256": "e8e7a3ecccc405c823db1504a66a9027e0c5f2745ed4d9412ff5043f54577863"
   },
   "ESRGAN-Box-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-Box-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-Box-4x.pth"
+    "filename": "ESRGAN-Box-4x.pth",
+    "size": 66958607,
+    "sha256": "add6c8944c16d02fad148fc40485385dbfe98f32b0c6fb2cddb362d463e0b3d5"
   },
   "ESRGAN-Helaman-HFA2k-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-Helaman-HFA2k-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-Helaman-HFA2k-4x.pth"
+    "filename": "ESRGAN-Helaman-HFA2k-4x.pth",
+    "size": 67020037,
+    "sha256": "35dfd9f6e9d2d264f0e79c6a054798a5e71b1c752bd8b668786c01ebd62fe2b0"
   },
   "ESRGAN-Helaman-LSDIRplus-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-Helaman-LSDIRplus-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-Helaman-LSDIRplus-4x.pth"
+    "filename": "ESRGAN-Helaman-LSDIRplus-4x.pth",
+    "size": 67010245,
+    "sha256": "b549ddb71199fb8c54a0d33084bfe8ffd74882b383d85668066ca2ba57d49427"
   },
   "ESRGAN-HugePaint-8x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-HugePaint-8x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-HugePaint-8x.pth"
+    "filename": "ESRGAN-HugePaint-8x.pth",
+    "size": 67054134,
+    "sha256": "e53467d7822920156c86b146cabf0331ddf1f6878767e9654357c7656f5b5d01"
   },
   "ESRGAN-NMKD-Siax-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-NMKD-Siax-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-NMKD-Siax-4x.pth"
+    "filename": "ESRGAN-NMKD-Siax-4x.pth",
+    "size": 66957746,
+    "sha256": "560424d9f68625713fc47e9e7289a98aabe1d744e1cd6a9ae5a35e9957fd127e"
   },
   "ESRGAN-NMKD-Superscale-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-NMKD-Superscale-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-NMKD-Superscale-4x.pth"
+    "filename": "ESRGAN-NMKD-Superscale-4x.pth",
+    "size": 66958607,
+    "sha256": "1d1b0078fe71446e0469d8d4df59e96baa80d83cda600d68237d655830821bcc"
   },
   "ESRGAN-NMKD-Superscale-8x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-NMKD-Superscale-8x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-NMKD-Superscale-8x.pth"
+    "filename": "ESRGAN-NMKD-Superscale-8x.pth",
+    "size": 67106707,
+    "sha256": "1fb44a906b9bc4dd89d6bf8d1d28e6cc59cc58c2a28251aa88c85a38e72c8507"
   },
   "ESRGAN-NMKD-YandereNeoXL-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-NMKD-YandereNeoXL-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-NMKD-YandereNeoXL-4x.pth"
+    "filename": "ESRGAN-NMKD-YandereNeoXL-4x.pth",
+    "size": 66961958,
+    "sha256": "ddcb5856b948654b6298fd50ed90a461eff8442d298779c23724a8c0e7bbbab1"
   },
   "ESRGAN-Remacri-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-Remacri-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-Remacri-4x.pth"
+    "filename": "ESRGAN-Remacri-4x.pth",
+    "size": 67025055,
+    "sha256": "e1a73bd89c2da1ae494774746398689048b5a892bd9653e146713f9df8bca86a"
   },
   "ESRGAN-UltraSharp-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-UltraSharp-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-UltraSharp-4x.pth"
+    "filename": "ESRGAN-UltraSharp-4x.pth",
+    "size": 66961958,
+    "sha256": "a5812231fc936b42af08a5edba784195495d303d5b3248c24489ef0c4021fe01"
   },
   "ESRGAN-Valar-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/ESRGAN-Valar-4x.pth",
     "path": "path_upscalers",
-    "filename": "ESRGAN-Valar-4x.pth"
+    "filename": "ESRGAN-Valar-4x.pth",
+    "size": 67544144,
+    "sha256": "90c3192bef43e4baaa095c04751868065f23c52d98c1b42e6d0916bfeda75646"
   },
   "HAT-2x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/HAT-2x.pth",
     "path": "path_upscalers",
-    "filename": "HAT-2x.pth"
+    "filename": "HAT-2x.pth",
+    "size": 84546053,
+    "sha256": "35e9409849016ab2bfc0c549639ea4f1d4d5b2bdd75f856a925e124dd05670d0"
   },
   "HAT-3x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/HAT-3x.pth",
     "path": "path_upscalers",
-    "filename": "HAT-3x.pth"
+    "filename": "HAT-3x.pth",
+    "size": 85284613,
+    "sha256": "453c90b94d494d041c8bff2d222987af311f07b4a09b4dafbd9ab6492f15206c"
   },
   "HAT-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/HAT-4x.pth",
     "path": "path_upscalers",
-    "filename": "HAT-4x.pth"
+    "filename": "HAT-4x.pth",
+    "size": 85137601,
+    "sha256": "02dabea478aa5902a7170ad89350124e691bd89c91356f24b3267022622dc030"
   },
   "HAT-Helaman-Lexica-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/HAT-Helaman-Lexica-4x.pth",
     "path": "path_upscalers",
-    "filename": "HAT-Helaman-Lexica-4x.pth"
+    "filename": "HAT-Helaman-Lexica-4x.pth",
+    "size": 85149569,
+    "sha256": "f3441f602f221ae111253b72ccb561e9f7a1a3dc84ab27923edea0a9581ea1dd"
   },
   "HAT-Helaman-Nomos8kL-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/HAT-Helaman-Nomos8kL-4x.pth",
     "path": "path_upscalers",
-    "filename": "HAT-Helaman-Nomos8kL-4x.pth"
+    "filename": "HAT-Helaman-Nomos8kL-4x.pth",
+    "size": 331564661,
+    "sha256": "9e7726ba191fdf05b87ea8585d78164b6e96e2ee04fdbb3285c3efa37db4b5b0"
   },
   "HAT-L-2x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/HAT-L-2x.pth",
     "path": "path_upscalers",
-    "filename": "HAT-L-2x.pth"
+    "filename": "HAT-L-2x.pth",
+    "size": 165182573,
+    "sha256": "2818c7ca8d72ec4cc5f31c93203d55252a662dd35cda34ce1a69661f97dcd38f"
   },
   "HAT-L-3x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/HAT-L-3x.pth",
     "path": "path_upscalers",
-    "filename": "HAT-L-3x.pth"
+    "filename": "HAT-L-3x.pth",
+    "size": 165921133,
+    "sha256": "78af181bedf1e805fd7517d3738bc5824f7ebdc477fc9f757b708bcf49ad4e3d"
   },
   "HAT-L-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/HAT-L-4x.pth",
     "path": "path_upscalers",
-    "filename": "HAT-L-4x.pth"
+    "filename": "HAT-L-4x.pth",
+    "size": 165774123,
+    "sha256": "5992bd38522f2b8faf11ea4bd8ee08de92465bb66892166576999afc36d60043"
   },
   "OmniSR-Helaman-HFA2k-2x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/OmniSR-Helaman-HFA2k-2x.pth",
     "path": "path_upscalers",
-    "filename": "OmniSR-Helaman-HFA2k-2x.pth"
+    "filename": "OmniSR-Helaman-HFA2k-2x.pth",
+    "size": 6551545,
+    "sha256": "8cf209b73e3b8bd16e6e0267cff0ca01db01e755041b1da94ca61c359e7a6772"
   },
   "RRDBNet-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/RRDBNet-4x.pth",
     "path": "path_upscalers",
-    "filename": "RRDBNet-4x.pth"
+    "filename": "RRDBNet-4x.pth",
+    "size": 66954395,
+    "sha256": "985fba37421353716ef2fbd7fbbab061e76409994d168cf52527aa8ee53f81ec"
   },
   "RealHAT-GAN-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/RealHAT-GAN-4x.pth",
     "path": "path_upscalers",
-    "filename": "RealHAT-GAN-4x.pth"
+    "filename": "RealHAT-GAN-4x.pth",
+    "size": 170277017,
+    "sha256": "f5b1e3bbbb05147ca2beefcc715279cb647d7976cbda67d62ea7e6e20d5ffcc7"
   },
   "RealHAT-Sharper-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/RealHAT-Sharper-4x.pth",
     "path": "path_upscalers",
-    "filename": "RealHAT-Sharper-4x.pth"
+    "filename": "RealHAT-Sharper-4x.pth",
+    "size": 170277017,
+    "sha256": "5800b67136006eb8cab3b4ed7c8d73b6a195bb18e6cc709b674f9aa069c00271"
   },
   "SRFormer-Light-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/SRFormer-Light-4x.pth",
     "path": "path_upscalers",
-    "filename": "SRFormer-Light-4x.pth"
+    "filename": "SRFormer-Light-4x.pth",
+    "size": 38812063,
+    "sha256": "b60d4d3b9e7df7c580a54cfcfc69ef32bc547cc5cec8441896c89de86c5f950c"
   },
   "SRFormer-Nomos-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/SRFormer-Nomos-4x.pth",
     "path": "path_upscalers",
-    "filename": "SRFormer-Nomos-4x.pth"
+    "filename": "SRFormer-Nomos-4x.pth",
+    "size": 194403301,
+    "sha256": "f0730b12f88fd628313f0c77315ed592adb4cd883d5fd8b7211446c622811c9b"
   },
   "SwiftSR-2x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/SwiftSR-2x.pth",
     "path": "path_upscalers",
-    "filename": "SwiftSR-2x.pth"
+    "filename": "SwiftSR-2x.pth",
+    "size": 2410125,
+    "sha256": "b57a94a2be1e84eded4059aabce31e768a0c1e43887a14d457a586f3b1fcd877"
   },
   "SwiftSR-4x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/SwiftSR-4x.pth",
     "path": "path_upscalers",
-    "filename": "SwiftSR-4x.pth"
+    "filename": "SwiftSR-4x.pth",
+    "size": 922571,
+    "sha256": "f741441dccb163c394afe095f76a5ca4a85732e699032732dc29320a900a609e"
   },
   "SwinIR-Helaman-Lexica-2x.pth": {
     "url": "https://huggingface.co/vladmandic/sdnext-upscalers/resolve/main/SwinIR-Helaman-Lexica-2x.pth",
     "path": "path_upscalers",
-    "filename": "SwinIR-Helaman-Lexica-2x.pth"
+    "filename": "SwinIR-Helaman-Lexica-2x.pth",
+    "size": 59011833,
+    "sha256": "443441716478b970eba85d21e2d3e4abf8273b82b1030cb91b8885fe0c98f575"
   }
 }
