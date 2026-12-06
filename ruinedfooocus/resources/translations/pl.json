@@ -2321,5 +2321,6 @@
   "image_editing.custom": "Własne…",
   "image_editing.control_guide": "Obraz sterujący",
   "image_editing.image_edit_reference": "Obraz referencyjny do edycji",
-  "image_editing.image_to_upscale_4x": "Obraz do powiększenia (4×)"
+  "image_editing.image_to_upscale_4x": "Obraz do powiększenia (4×)",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "Bieżący obraz się zmienił. Wczytaj go ponownie przed malowaniem."
 }

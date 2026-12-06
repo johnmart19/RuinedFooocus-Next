@@ -64,7 +64,7 @@ class PowerupsVisibilityAndOrderingTests(unittest.TestCase):
             ("Remove background", False),
         ):
             with self.subTest(selection=selection):
-                updates = generation_context(selection, "Canny")
+                updates = generation_context(selection, "Canny", "create")
                 self.assertEqual([u["visible"] for u in updates], [expected, expected])
         models.detect_checkpoint_base.return_value = "SD_X4Upscaler"
         self.assertFalse(scope["sd4x_output_info"](None, "selected", "Image to prompt")["visible"])

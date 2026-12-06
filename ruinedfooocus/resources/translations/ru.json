@@ -2321,5 +2321,6 @@
   "image_editing.custom": "Пользовательский…",
   "image_editing.control_guide": "Управляющее изображение",
   "image_editing.image_edit_reference": "Референс для редактирования",
-  "image_editing.image_to_upscale_4x": "Изображение для увеличения (4×)"
+  "image_editing.image_to_upscale_4x": "Изображение для увеличения (4×)",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "Текущее изображение изменилось. Загрузите его снова, прежде чем рисовать."
 }

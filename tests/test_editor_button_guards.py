@@ -11,6 +11,7 @@ from PIL import Image
 from ruinedfooocus.app.resource_lifecycle import ui_request_owner
 from ruinedfooocus.core.paths import asset_path
 from ruinedfooocus.features.gallery.editor_session import EditorSessionStore
+from ruinedfooocus.features.gallery.ui_paint import canvas_source
 from ruinedfooocus.features.gallery.ui_workspace import EditorWorkspace
 
 # The readiness test swaps the worker in sys.modules with patch.dict, which also
@@ -273,7 +274,7 @@ class EditorButtonGuardTests(unittest.TestCase):
         for btn in (self.workspace.undo, self.workspace.redo, self.workspace.reopen):
             ev = _find_event(self.app, btn, "click")
             with self.assertRaisesRegex(gr.Error, "Open an image history first"):
-                ev.fn(None, None, 2, request=self.request)
+                ev.fn(None, "generate", None, 2, request=self.request)
 
         # Undo / Redo when history has no earlier/later step -> clean gr.Error, not raw ValueError.
         initial = self.store.start(self.source, owner=self.owner)
@@ -281,9 +282,9 @@ class EditorButtonGuardTests(unittest.TestCase):
         undo_ev = _find_event(self.app, self.workspace.undo, "click")
         redo_ev = _find_event(self.app, self.workspace.redo, "click")
         with self.assertRaisesRegex(gr.Error, "no earlier step"):
-            undo_ev.fn(ctx, None, 3, request=self.request)
+            undo_ev.fn(ctx, "generate", None, 3, request=self.request)
         with self.assertRaisesRegex(gr.Error, "no retained editor result to redo"):
-            redo_ev.fn(ctx, None, 4, request=self.request)
+            redo_ev.fn(ctx, "generate", None, 4, request=self.request)
 
         # Paint Load & Apply with no context or empty canvas.
         paint_load = _find_event(self.app, self.workspace.paint.load, "click")
@@ -291,15 +292,18 @@ class EditorButtonGuardTests(unittest.TestCase):
             paint_load.fn(None, request=self.request)
         paint_apply = _find_event(self.app, self.workspace.paint.apply, "click")
         with self.assertRaisesRegex(gr.Error, "Load the current image"):
-            paint_apply.fn(None, ctx, None, 5, request=self.request)
-        with self.assertRaisesRegex(gr.Error, "Open an image in the Editor first"):
-            paint_apply.fn(
-                {"composite": Image.new("RGBA", (8, 8), (255, 0, 0, 255))},
-                None,
-                None,
-                6,
-                request=self.request,
-            )
+            paint_apply.fn(None, ctx, canvas_source(ctx), None, 5, request=self.request)
+        # A canvas that was never loaded for the current image cannot be applied.
+        for context, loaded in ((None, None), (ctx, None), (ctx, ("other", 0, "src"))):
+            with self.assertRaisesRegex(gr.Error, "Load it again before painting"):
+                paint_apply.fn(
+                    {"composite": Image.new("RGBA", (8, 8), (255, 0, 0, 255))},
+                    context,
+                    loaded,
+                    None,
+                    6,
+                    request=self.request,
+                )
 
         # GuidedResultActions use_map with no context.
         use_map = _find_event(self.app, self.workspace.use_selection, "click")
@@ -325,6 +329,8 @@ class EditorButtonGuardTests(unittest.TestCase):
                 True,
                 None,
                 9,
+                None,
+                [],
                 {},
                 request=self.request,
             )
@@ -333,22 +339,18 @@ class EditorButtonGuardTests(unittest.TestCase):
         initial = self.store.start(self.source, owner=self.owner)
         ctx = self.workspace.public_context(initial)
         paint_load = _find_event(self.app, self.workspace.paint.load, "click")
-        loaded_img, apply_update = paint_load.fn(ctx, request=self.request)
+        loaded_img, loaded_source, apply_update = paint_load.fn(ctx, request=self.request)
         self.assertIsInstance(loaded_img, Image.Image)
+        # Apply later checks that the canvas still belongs to this image revision.
+        self.assertIsNotNone(loaded_source)
         self.assertTrue(apply_update["interactive"])
 
-        sync_paint = _find_event(
-            self.app, self.workspace.paint.canvas, "change", "sync_paint_buttons"
-        )
-        load_u, apply_u = sync_paint.fn(None, {"composite": loaded_img})
-        self.assertFalse(load_u["interactive"])
-        self.assertFalse(apply_u["interactive"])
-        load_u, apply_u = sync_paint.fn(ctx, None)
-        self.assertTrue(load_u["interactive"])
-        self.assertFalse(apply_u["interactive"])
-        load_u, apply_u = sync_paint.fn(ctx, {"composite": loaded_img})
-        self.assertTrue(load_u["interactive"])
-        self.assertTrue(apply_u["interactive"])
+        sync_apply = _find_event(self.app, self.workspace.paint.canvas, "change", "sync_apply")
+        painted = {"composite": loaded_img}
+        self.assertFalse(sync_apply.fn(None, loaded_source, painted)["interactive"])
+        self.assertFalse(sync_apply.fn(ctx, None, painted)["interactive"])
+        self.assertFalse(sync_apply.fn(ctx, loaded_source, None)["interactive"])
+        self.assertTrue(sync_apply.fn(ctx, loaded_source, painted)["interactive"])
 
         close_picker = _find_event(self.app, self.workspace.picker_close, "click")
         picker_vis, selected, open_update = close_picker.fn(request=self.request)
@@ -366,7 +368,6 @@ class EditorButtonGuardTests(unittest.TestCase):
             "Next",
             "Use prompt",
             "Reuse full setup",
-            "Open in Editor",
             "Edit image",
             "Inpaint",
             "Upscale",
@@ -387,6 +388,16 @@ class EditorButtonGuardTests(unittest.TestCase):
         self.assertEqual(set(found), disabled_labels)
         for label, interactive in found.items():
             self.assertFalse(interactive, f"Gallery button {label!r} should start non-interactive")
+        # Open in Editor stays clickable so a click during a refresh resolves the
+        # clicked image; an empty selection is rejected by its callback instead.
+        open_editor = [
+            block
+            for block in app.blocks.values()
+            if isinstance(block, gr.Button)
+            and str(block.value) in {"Open in Editor", str(translate_ui("Open in Editor"))}
+        ]
+        self.assertEqual(len(open_editor), 1)
+        self.assertIsNot(open_editor[0].interactive, False)
 
 
 if __name__ == "__main__":

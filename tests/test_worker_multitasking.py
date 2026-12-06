@@ -169,7 +169,9 @@ class SubmissionFailureTests(unittest.TestCase):
 
         destination = Unreachable()
         artifact = SimpleNamespace(
-            signature="known", request=SimpleNamespace(destination=destination)
+            signature="known",
+            needs_upscaler_verification=False,
+            request=SimpleNamespace(destination=destination),
         )
         captured = {assets.KEY: assets.ImageAssets((artifact,), offline=True)}
         jobs = life.JobRegistry(capacity=1)

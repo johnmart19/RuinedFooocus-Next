@@ -2321,5 +2321,6 @@
   "image_editing.custom": "Власний…",
   "image_editing.control_guide": "Керувальне зображення",
   "image_editing.image_edit_reference": "Зображення-зразок для редагування",
-  "image_editing.image_to_upscale_4x": "Зображення для збільшення (4×)"
+  "image_editing.image_to_upscale_4x": "Зображення для збільшення (4×)",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "Поточне зображення змінилося. Завантажте його знову, перш ніж малювати."
 }

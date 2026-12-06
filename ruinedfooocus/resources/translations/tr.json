@@ -2321,5 +2321,6 @@
   "image_editing.custom": "Özel…",
   "image_editing.control_guide": "Kontrol kılavuzu",
   "image_editing.image_edit_reference": "Düzenleme için referans görsel",
-  "image_editing.image_to_upscale_4x": "Büyütülecek görüntü (4×)"
+  "image_editing.image_to_upscale_4x": "Büyütülecek görüntü (4×)",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "Geçerli görüntü değişti. Boyamadan önce yeniden yükleyin."
 }

@@ -2321,5 +2321,6 @@
   "image_editing.custom": "Personalizado…",
   "image_editing.control_guide": "Guia de controle",
   "image_editing.image_edit_reference": "Imagem de referência para edição",
-  "image_editing.image_to_upscale_4x": "Imagem para ampliar (4×)"
+  "image_editing.image_to_upscale_4x": "Imagem para ampliar (4×)",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "A imagem atual mudou. Carregue-a novamente antes de pintar."
 }

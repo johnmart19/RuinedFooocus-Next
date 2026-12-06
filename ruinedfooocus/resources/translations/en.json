@@ -2321,5 +2321,6 @@
   "image_editing.custom": "Custom...",
   "image_editing.control_guide": "Control guide",
   "image_editing.image_edit_reference": "Image edit reference",
-  "image_editing.image_to_upscale_4x": "Image to upscale (4×)"
+  "image_editing.image_to_upscale_4x": "Image to upscale (4×)",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "The current image changed. Load it again before painting."
 }

@@ -2321,5 +2321,6 @@
   "image_editing.custom": "Benutzerdefiniert …",
   "image_editing.control_guide": "Steuervorlage",
   "image_editing.image_edit_reference": "Referenzbild für die Bearbeitung",
-  "image_editing.image_to_upscale_4x": "Bild für die 4×-Vergrößerung"
+  "image_editing.image_to_upscale_4x": "Bild für die 4×-Vergrößerung",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "Das aktuelle Bild hat sich geändert. Lade es erneut, bevor du malst."
 }

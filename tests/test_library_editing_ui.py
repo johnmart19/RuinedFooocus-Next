@@ -373,6 +373,7 @@ else {
             None,
             None,
             False,
+            False,  # prompt_processing
             *copy.deepcopy(list(self.defaults.values())),
         ]
 
@@ -633,7 +634,7 @@ if(output[1]!==''||Object.hasOwn(output[0],'value'))throw Error('clear did not p
         arguments = self.arguments()
         arguments[4] = None
         arguments[5] = "rembg"
-        arguments[9] = "selected-birefnet.safetensors"
+        arguments[10] = "selected-birefnet.safetensors"
         callback = self.functions["run"].fn
         inputs, *_ = special_args(callback, arguments, request=gr.Request(session_hash="utility"))
         stream = callback(*inputs)

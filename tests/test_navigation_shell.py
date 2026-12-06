@@ -533,6 +533,8 @@ class NavigationShellTests(unittest.TestCase):
         ):
             callbacks["browser"] = object()
             callbacks["open_editor_btn"] = gr.Button("Open in Editor")
+            callbacks["page_records"] = gr.State([])
+            callbacks["resolve_editor_selection"] = Mock()
             callbacks["bind_actions"](
                 shell.tabs,
                 next(
@@ -690,7 +692,7 @@ class NavigationShellTests(unittest.TestCase):
         editor.open_library(session)
         self.assertEqual(editor.value(session, workspace.action), "prompt-edit")
         policy = SimpleNamespace(
-            checkpoint_features=lambda *_: {"inpaint": True},
+            checkpoint_features=lambda *_: {"inpaint": True, "qwen_local": False},
             edit_tool=lambda *_: "Img2Img",
             tool_kind=lambda *_: "img2img",
             controlnet=SimpleNamespace(cn_options={}),
@@ -728,7 +730,9 @@ class NavigationShellTests(unittest.TestCase):
             changes = {workspace.task: task}
             if step is not None:
                 changes[workspace.background_step] = step
-            editor.call(session, user_action, changes)
+            # Choosing a task refreshes brush controls from the editing policy.
+            with patch.dict("sys.modules", {"ruinedfooocus.features.image_editing.ui": policy}):
+                editor.call(session, user_action, changes)
             self.assertEqual(editor.value(session, editor.remote["inpaint_toggle"]), intended)
 
 

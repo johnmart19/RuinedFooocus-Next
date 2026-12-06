@@ -2,6 +2,7 @@ from ruinedfooocus.core.paths import asset_path, resource_path
 
 """Exercise actual Windows path normalization without importing application services."""
 import ast
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import quote, unquote
@@ -37,9 +38,12 @@ class ImageURLTests(unittest.TestCase):
         self.assertEqual(unquote(url.split("file=", 1)[1]), path.resolve().as_posix())
 
     def test_last_image_returns_canonical_path_for_display_and_file_access(self):
-        path = ROOT / "modules" / ".." / "outputs" / "image.png"
-        get = function("get_last_image", state={"last_image": str(path)})
-        self.assertEqual(get(), path.resolve().as_posix())
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "outputs").mkdir()
+            (Path(folder) / "outputs" / "image.png").write_bytes(b"png")
+            path = Path(folder) / "modules" / ".." / "outputs" / "image.png"
+            get = function("get_last_image", state={"last_image": str(path)})
+            self.assertEqual(get(), path.resolve().as_posix())
         self.assertEqual(
             function("get_last_image", state={})(), (ROOT / str(asset_path("logo.png"))).as_posix()
         )

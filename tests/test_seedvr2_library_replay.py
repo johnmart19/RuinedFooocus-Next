@@ -230,7 +230,7 @@ class SeedVR2LibraryReplayTests(unittest.TestCase):
         fixture.policy.controlnet.cn_options.update(self.presets)
         fixture.policy.checkpoint_features = Mock(side_effect=AssertionError("generation lookup"))
         arguments = fixture.arguments()
-        arguments[4], arguments[5], arguments[9] = None, native.KIND, str(self.fixture.model)
+        arguments[4], arguments[5], arguments[10] = None, native.KIND, str(self.fixture.model)
         arguments.extend([str(self.fixture.codec), 1.25, "none"])
         callback = fixture.functions["run"].fn
         inputs, *_ = special_args(

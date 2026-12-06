@@ -2321,5 +2321,6 @@
   "image_editing.custom": "カスタム…",
   "image_editing.control_guide": "制御ガイド",
   "image_editing.image_edit_reference": "編集用の参照画像",
-  "image_editing.image_to_upscale_4x": "4 倍に拡大する画像"
+  "image_editing.image_to_upscale_4x": "4 倍に拡大する画像",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "現在の画像が変更されました。ペイントする前にもう一度読み込んでください。"
 }

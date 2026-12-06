@@ -2321,5 +2321,6 @@
   "image_editing.custom": "自訂…",
   "image_editing.control_guide": "控制引導圖",
   "image_editing.image_edit_reference": "編輯參考圖",
-  "image_editing.image_to_upscale_4x": "要放大的影像（4 倍）"
+  "image_editing.image_to_upscale_4x": "要放大的影像（4 倍）",
+  "gallery.the_current_image_changed_load_it_again_before_painting": "目前影像已變更。請在繪畫前重新載入。"
 }

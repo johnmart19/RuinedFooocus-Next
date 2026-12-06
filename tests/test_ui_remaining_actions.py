@@ -90,17 +90,36 @@ class AdoptMaskTests(unittest.TestCase):
         staged = Mock()
         staged.return_value.__enter__ = Mock(return_value="owned.png")
         staged.return_value.__exit__ = Mock(return_value=False)
-        owner = SimpleNamespace(selected_store=lambda: self.store, _staged_input=staged)
+        owner = SimpleNamespace(
+            selected_store=lambda: self.store,
+            _staged_input=staged,
+            context="context",
+            mask_choice="mask_choice",
+            mask_index="mask_index",
+            mask_count="mask_count",
+            invert="invert",
+        )
         self.adopt = function_from(
             "ruinedfooocus/features/gallery/ui_workspace.py",
             "adopt_mask",
-            {"self": owner, "gr": GR, "ui_request_owner": lambda request: ("ui", "", "local")},
+            {
+                "self": owner,
+                "gr": GR,
+                "ui_request_owner": lambda request: ("ui", "", "local"),
+                "toggle": "toggle",
+                "preview": "preview",
+                "canvas": "canvas",
+            },
         )
         self.context = dict(session_id="s", source_id="src", revision=3)
 
     def test_mask_is_bound_to_the_current_owned_image_revision(self):
         result = self.adopt("mask.png", self.context)
-        self.assertEqual(result, dict(self.context, mask_id="mask-1"))
+        self.assertEqual(result["context"], dict(self.context, mask_id="mask-1"))
+        # A newly attached mask replaces any brush painting and resets mask choices.
+        self.assertFalse(result["toggle"])
+        self.assertEqual(result["canvas"], {"value": None, "visible": "hidden"})
+        self.assertEqual((result["mask_choice"], result["mask_count"]), ("union", 1))
         self.store.artifact.assert_called_once_with(
             "s", "src", revision=3, owner=("ui", "", "local")
         )
@@ -109,8 +128,8 @@ class AdoptMaskTests(unittest.TestCase):
         )
 
     def test_no_file_keeps_context_and_a_fresh_upload_waits_for_run(self):
-        self.assertIs(self.adopt(None, self.context), self.context)
-        self.assertIsNone(self.adopt("mask.png", None))
+        self.assertEqual(self.adopt(None, self.context), "skip")
+        self.assertIsNone(self.adopt("mask.png", None)["context"])
         self.store.bind_mask.assert_not_called()
 
 

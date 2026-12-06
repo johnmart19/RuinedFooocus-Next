@@ -5,6 +5,7 @@ import json
 import unittest
 from unittest.mock import Mock
 
+from ruinedfooocus.core.preparation import DEFAULT_DOWNLOAD_SECONDS
 from ruinedfooocus.features.models import effective_image_plan as plans
 from ruinedfooocus.features.models.model_identity import file_signature
 import test_effective_image_plan as plan_fixtures
@@ -66,7 +67,14 @@ class LocalPlanComponentTests(unittest.TestCase):
         self.assertIsNone(row["download_key"])
         self.assertEqual(
             row["acquisition"],
-            dict(url="", destination=str(self.local), expected_size=None, sha256=None),
+            dict(
+                url="",
+                destination=str(self.local),
+                expected_size=None,
+                sha256=None,
+                max_bytes=None,
+                download_seconds=DEFAULT_DOWNLOAD_SECONDS,
+            ),
         )
         self.assertEqual(row["signature"], file_signature(self.local))
 

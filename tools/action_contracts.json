@@ -118,8 +118,8 @@
     {
       "id": "editor-workspace-mask-capture",
       "sources": ["ruinedfooocus/features/gallery/ui_workspace.py"],
-      "callbacks": "adopt_mask$",
-      "work": "Bind an explicitly uploaded exact-frame selection mask to the current owned image revision.",
+      "callbacks": "adopt_mask$|switch_mask$",
+      "work": "Bind an explicitly uploaded exact-frame selection mask to the current owned image revision, or switch between its attached mask and brush painting.",
       "resource_owner": "EditorSessionStore authenticated session/source/revision and bounded EditorWorkspace staged input capture with PreparationService artifact lease",
       "persistence": "Copy the uploaded mask into an owned artifact and atomically bind its source/frame identity; original upload and source image remain intact. Failed staging deletes only its own new input copy.",
       "cancellation": "A stale, absent or replaced source fails before mask binding. Changing image intent invalidates pending worker publication; the mask itself does not start native compute or cancel another session.",
@@ -167,7 +167,7 @@
     {
       "id": "editor-workspace-local-controls",
       "sources": ["ruinedfooocus/features/gallery/ui_workspace.py"],
-      "callbacks": "invalidate$|source_changed$|action_context$|adjustment_action$|<lambda>|choose_task$|select_action$|capture_upscale_target$|mark_output_explicit$|preview_source$|on_source$|sync_action_buttons$",
+      "callbacks": "invalidate$|source_changed$|action_context$|adjustment_action$|<lambda>|choose_task$|select_action$|capture_upscale_target$|mark_output_explicit$|preview_source$|on_source$|sync_action_buttons$|select_tool$",
       "work": "Project action-specific inputs, Run label and source/history button availability, open More tools for explicit Adjust image intent, reset stale source context and advance the browser-owned Editor intent version.",
       "resource_owner": "Per-browser Editor controls and LatestUIRequests authenticated workspace channel; optional cancellation targets only its bound task ID",
       "persistence": "Control/version updates only; no editor artifact, profile or generated image is published by these callbacks. The tool selector sets explicit Adjust image intent for that alias and Generate intent for other tools.",
@@ -319,6 +319,16 @@
       "persistence": "Read/stream existing output or derived display bytes; API capability never accepts an arbitrary client filesystem path.",
       "cancellation": "HTTP response lifespan; no generation, model load, install or cross-owner job cancellation.",
       "acceptance": "Imperative route/source identity verified; HTTP media transfer and browser display are separate acceptance."
+    },
+    {
+      "id": "library-slideshow-frame",
+      "sources": ["ruinedfooocus/features/gallery/slideshow.py"],
+      "callbacks": "slideshow_frame$",
+      "work": "Authenticated redirect to one random indexed Gallery image display copy for the slideshow.",
+      "resource_owner": "UI login gate, Gallery index connection and configured output/archive roots; display-copy cache owner",
+      "persistence": "Reads existing images and may write a derived display copy in the cache; originals and the index are not changed.",
+      "cancellation": "HTTP request lifespan; no generation, model load or cross-owner job cancellation.",
+      "acceptance": "Route/source identity and root containment verified on CPU; browser slideshow display remains separate acceptance."
     },
     {
       "id": "api-discovery",
