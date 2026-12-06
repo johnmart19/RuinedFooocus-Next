@@ -303,7 +303,7 @@
       "family": "Flux.1 D",
       "variant": "kontext-dev",
       "media": "image",
-      "sha256": "56b012a90046b55d1798f276590fba3aeaaf0907b4153dbad2df558deccf3830"
+      "sha256": "6ae7b0e41b90bf97f808a8e6740f4b502e20165866df7fa3c05fb27d8353040b"
     },
     "Native FluxInpaint fill-dev": {
       "path": "image/native-fluxinpaint-fill-dev.json",
@@ -311,7 +311,7 @@
       "family": "FluxInpaint",
       "variant": "fill-dev",
       "media": "image",
-      "sha256": "2719eabcb865da5a06f56dd1052990888ec5ce94d3882c9e3302b3c546f04b50"
+      "sha256": "26de6a8616138e052d1606d2f6c13ec136d79258e3396c8eee04185e0e02de4d"
     },
     "Native Flux2Klein4B klein-base-4b": {
       "path": "image/native-flux2klein4b-klein-base-4b.json",
@@ -423,7 +423,7 @@
       "family": "PiD",
       "variant": "flux1-1024-to-4096-4step",
       "media": "image",
-      "sha256": "55405ff6ccbd3654bca905a7425f0bdff776cc7bd720156343285d1d1de0a48a"
+      "sha256": "97506daece8060e042fcf8013b71982f0785637a7dc3745f490238258e770699"
     },
     "Native QwenImage 2512": {
       "path": "image/native-qwenimage-2512.json",
@@ -447,7 +447,7 @@
       "family": "QwenImage",
       "variant": "layered",
       "media": "image",
-      "sha256": "926b9b27be0b3ceedd5635cd3b5445e3fbf8b57895ec1b7db91565e6aae512bc"
+      "sha256": "15e711ff34d5a24da074a12c1008490c66f907c02fa52d7f295a686799eb8a94"
     },
     "Native ZImage base": {
       "path": "image/native-zimage-base.json",
@@ -527,7 +527,7 @@
       "family": "SD 2.0",
       "variant": "wd-beta2-aesthetic",
       "media": "image",
-      "sha256": "d3e9b7bd64ca931527a65e013a1d142afa5d517de185597e33478b17e32b9570"
+      "sha256": "f03817fed7cd9bd2f5a08949dcb5ce4f3e3b1789c6d2c69ffd6963a374dff7f9"
     },
     "Native extended SD21UnclipL unclip-l": {
       "path": "image/native-extended-sd21unclipl-unclip-l.json",
@@ -535,7 +535,7 @@
       "family": "SD21UnclipL",
       "variant": "unclip-l",
       "media": "image",
-      "sha256": "2204a2cd3261984427306cda877e1a62b7f126f3331d6fcb682401be69e8649b"
+      "sha256": "1a7f1ad3685752ee738f5246557af1e4a7f38c02d28903472e09286f32f63b68"
     },
     "Native extended SD21UnclipH unclip-h": {
       "path": "image/native-extended-sd21uncliph-unclip-h.json",
@@ -543,7 +543,7 @@
       "family": "SD21UnclipH",
       "variant": "unclip-h",
       "media": "image",
-      "sha256": "875d87434d2be67780266022b05a323c2d0ba8b1c33698f738723fb458779498"
+      "sha256": "73b311749d05ab87a85d902df005fbca13e4e3b514cebdf8b385a20062d4c049"
     },
     "Native extended SD15_instructpix2pix base": {
       "path": "image/native-extended-sd15-instructpix2pix-base.json",
@@ -551,7 +551,7 @@
       "family": "SD15_instructpix2pix",
       "variant": "base",
       "media": "image",
-      "sha256": "5d8662da75a560ac61e78fa2935a9619ada7881565d2027ad977d158bc6af59d"
+      "sha256": "4a80951692197f53355b4704de576b1f626e27b7757777a56d67b0c244fd5ef3"
     },
     "Native extended SDXL_instructpix2pix base": {
       "path": "image/native-extended-sdxl-instructpix2pix-base.json",
@@ -559,7 +559,7 @@
       "family": "SDXL_instructpix2pix",
       "variant": "base",
       "media": "image",
-      "sha256": "725586d96e566d912d8f25736f9b5d1f8fb21e6594395332b7e6c2bfc89214a9"
+      "sha256": "afcb8fcfd3b27716c14ac0fb0f6a259c6d626ae10847383de20339b582e6677c"
     },
     "Native extended SDXLRefiner base": {
       "path": "image/native-extended-sdxlrefiner-base.json",
@@ -623,7 +623,7 @@
       "family": "PixArt",
       "variant": "xl-2-1024-ms",
       "media": "image",
-      "sha256": "3251d639d7477cab99d4d9c7b31ded2bff170eb80eb647ed593f69bbdf39c8a5"
+      "sha256": "6728de6f8fb483f14821057432d36b926928dc27a4cabce731381f4b0338aa0d"
     },
     "Native extended PixArtSigma xl-2-1024-ms": {
       "path": "image/native-extended-pixartsigma-xl-2-1024-ms.json",
@@ -631,7 +631,7 @@
       "family": "PixArt",
       "variant": "xl-2-1024-ms",
       "media": "image",
-      "sha256": "952455a61fce50a0fa751bfb265ddc57495a1f8751169889dc30c4c919246b89"
+      "sha256": "7d64263d3206eb85a6f7073122f2e2d0209f8ca9786dd70148ce568c46f40465"
     },
     "Native extended HunyuanDiT1 1.0": {
       "path": "image/native-extended-hunyuandit1-1.0.json",
@@ -639,7 +639,7 @@
       "family": "HunyuanDiT1",
       "variant": "1.0",
       "media": "image",
-      "sha256": "d287b4cdb7ea1d576132a0ea6aa116bd2df9bfdb37148ee98f29c974797e44e9"
+      "sha256": "2e8c9ee4589b76c4af53e219a0be21cf5dec67b61afc179ba063325fab14b2e8"
     },
     "Native extended HunyuanDiT1 1.1": {
       "path": "image/native-extended-hunyuandit1-1.1.json",
@@ -647,7 +647,7 @@
       "family": "HunyuanDiT1",
       "variant": "1.1",
       "media": "image",
-      "sha256": "26b86e52e03bde02c2d4e74782cb1098653ee0ddbcdfcce926669a0909aeeeb3"
+      "sha256": "883ac5eab1277c2d019c5a047749d34303dfb8c5130220cfae3cacb7b0ae9593"
     },
     "Native extended HunyuanImage21 base": {
       "path": "image/native-extended-hunyuanimage21-base.json",
@@ -655,7 +655,7 @@
       "family": "HunyuanImage21",
       "variant": "base",
       "media": "image",
-      "sha256": "3c529c14a542a3a2cb69847363e525e6f228ea334560750ded35385cd77da14f"
+      "sha256": "c30158dca56de9650beb1edb1f6a78df29749f89ef0dc115bcf3b023e0129cac"
     },
     "Native extended HunyuanImage21Refiner refiner": {
       "path": "image/native-extended-hunyuanimage21refiner-refiner.json",
@@ -663,7 +663,7 @@
       "family": "HunyuanImage21Refiner",
       "variant": "refiner",
       "media": "image",
-      "sha256": "692626f7f8727113e03b33a341884cec173b03f728923db871c41c6b11cc2820"
+      "sha256": "818c4611b8aa2b08b8998aef2749e6aaf6da54974ae32806a0989e37e44d987f"
     },
     "Native extended CosmosT2IPredict2 2b-t2i": {
       "path": "image/native-extended-cosmost2ipredict2-2b-t2i.json",
@@ -727,7 +727,7 @@
       "family": "ZImagePixelSpace",
       "variant": "x0-pixel",
       "media": "image",
-      "sha256": "e65de4af8163cfe1bd8541f82602edce46fb1ae94ed9ec569c48ed99bc583308"
+      "sha256": "38b2f557d1de0ba94e86fb82f0cf0058ec20e7d7d4dc5b2e3614f6a65579827b"
     },
     "Native MiniMax H3 Image PDD": {
       "path": "image/native-minimax-h3-image.json",

@@ -32,13 +32,13 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
-    "runtime_requirements": ["PiDConditioning", "source latent upscale utility"],
+    "auto_recipe_supported": true,
+    "runtime_requirements": [],
     "default_for_native_configuration": false
   },
   "provenance": {
     "kind": "native_workflow",
-    "label": "Native ComfyUI PiD flux1-1024-to-4096-4step workflow",
+    "label": "Native ComfyUI PiD flux1-1024-to-4096-4step workflow (4 LCM steps at the native shift 1.5); 1024 to 4096 restoration verified 06.12.2026",
     "source_url": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/utility_pid_latent_upscale_dit.json",
     "source_revision": "comfyui_workflow_templates_json==0.1.129",
     "resource_sha256": "696b67103fc7ec6ac91ca91a54e58ff07ee36e219a5dd4044aa4f14f4ebdf973",
@@ -50,11 +50,6 @@
       "node": "BasicScheduler",
       "mode": 0,
       "values": ["simple", 4, 1]
-    },
-    {
-      "node": "ModelSamplingAuraFlow",
-      "mode": 0,
-      "values": [3]
     }
   ],
   "legacy": null,

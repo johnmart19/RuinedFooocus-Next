@@ -6,14 +6,15 @@
   "variant": "x0-pixel",
   "aliases": [],
   "sampling": {
-    "custom_steps": null,
-    "cfg": null,
-    "sampler_name": null,
-    "scheduler": null,
-    "clip_skip": null
+    "custom_steps": 30,
+    "cfg": 3.8,
+    "sampler_name": "er_sde",
+    "scheduler": "beta",
+    "clip_skip": 1,
+    "sampling_shift": 8
   },
-  "recommended_sizes": [],
-  "default_size": null,
+  "recommended_sizes": [[1024, 1024]],
+  "default_size": [1024, 1024],
   "applicability": {
     "native_class": "ZImagePixelSpace",
     "architecture": "ZImagePixelSpace",
@@ -37,17 +38,18 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
+    "auto_recipe_supported": true,
     "runtime_requirements": [],
     "default_for_native_configuration": true
   },
   "provenance": {
     "kind": "local_family_recipe",
-    "label": "Native Zeta pixel-space components; sampling unqualified",
+    "label": "Zeta-Chroma publisher workflow (30 steps, CFG 3.8, er_sde, beta, AuraFlow shift 8, 1024); native output verified 06.12.2026",
     "source_url": "https://huggingface.co/lodestones/Zeta-Chroma/tree/38ddc5f3e26fbbcb0ee4ff374b3f5cc384376d4b",
     "source_revision": "38ddc5f3e26fbbcb0ee4ff374b3f5cc384376d4b",
     "resource_sha256": "369a607fe9480b5523b89910618bf0221ebead4f5fdfe5f444e446cf3ca3e16e",
-    "inspected_at_utc": "2026-11-11"
+    "inspected_at_utc": "2026-12-06",
+    "geometry_evidence": "The publisher workflow_zeta.png at revision 3a76053a0a4ce9b53c8c76739cccf91f69af2910 embeds a 1024x1024 EmptyImage and these sampler settings."
   },
   "source_workflow_controls": [],
   "legacy": null

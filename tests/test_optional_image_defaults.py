@@ -264,7 +264,6 @@ class OptionalImageDefaultsTests(unittest.TestCase):
         for family, native, native_class in (
             ("QwenImage21", "QwenImage21", "QwenImage21"),
             ("Flux3", "Flux3", "Flux3"),
-            ("PixArt", "PixArt", "PixArtAlpha"),
             ("Fibo2", "Fibo2", "Fibo2"),
             ("FutureUnsupported", "FutureUnsupported", "FutureUnsupported"),
             ("Wan Video", "Wan Video", "WAN21_T2V"),

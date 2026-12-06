@@ -5,9 +5,15 @@
   "media": "image",
   "variant": "base",
   "aliases": [],
-  "sampling": {},
-  "recommended_sizes": [[1024, 1024]],
-  "default_size": [1024, 1024],
+  "sampling": {
+    "custom_steps": 10,
+    "cfg": 7.5,
+    "sampler_name": "euler_ancestral",
+    "scheduler": "normal",
+    "clip_skip": 1
+  },
+  "recommended_sizes": [[512, 512]],
+  "default_size": [512, 512],
   "applicability": {
     "native_class": "SD15_instructpix2pix",
     "architecture": "SD15_instructpix2pix",
@@ -24,19 +30,17 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
+    "auto_recipe_supported": true,
     "default_for_native_configuration": false,
-    "runtime_requirements": [
-      "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-    ]
+    "runtime_requirements": []
   },
   "provenance": {
     "kind": "local_family_recipe",
-    "label": "SD15_instructpix2pix provisional working canvas; native sampling review pending",
+    "label": "InstructPix2Pix publisher example (10 Euler ancestral steps, guidance 7.5) with image guidance 1.5; source edit verified 06.12.2026",
     "source_url": "https://huggingface.co/timbrooks/instruct-pix2pix/blob/31519b5cb02a7fd89b906d88731cd4d6a7bbf88d/README.md",
     "source_revision": "31519b5cb02a7fd89b906d88731cd4d6a7bbf88d",
     "geometry_evidence": "Unqualified working canvas, not a publisher dimension recommendation.",
-    "inspected_at_utc": "2026-11-11",
+    "inspected_at_utc": "2026-12-06",
     "fetched_at_utc": null
   },
   "source_workflow_controls": [],

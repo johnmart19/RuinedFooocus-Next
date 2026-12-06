@@ -118,7 +118,7 @@
       "catalogue_key": "checkpoints/sd_xl_base_1.0_0.9vae.safetensors",
       "state": "existing",
       "profile_id": "generation:sdxl_base_1_0_0_9vae",
-      "label": "Stable Diffusion XL 1.0 base \u2014 0.9-VAE named checkpoint",
+      "label": "Stable Diffusion XL 1.0 base — 0.9-VAE named checkpoint",
       "role": "image_diffusion_checkpoint",
       "chat_weight": false,
       "uses_chat_runtime": false,
@@ -2575,7 +2575,7 @@
           "vae": false
         },
         "source_workflow": "flux_kontext_dev_basic.json",
-        "required_runtime_nodes": ["FluxGuidance(2.5)", "FluxKontextImageScale"],
+        "required_runtime_nodes": [],
         "workflow_controls": [
           {
             "node": "FluxGuidance",
@@ -2617,11 +2617,11 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\11114c384a8ead2a01a058de50b298b6bbf0bd1c487147ea808190a6b41399ba.artifact.json"
         },
         "default_recipe_id": "native-flux-1-d-kontext-dev",
-        "auto_recipe_supported": false,
-        "recipe_requirements": ["FluxGuidance(2.5)", "FluxKontextImageScale"],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
-      "auto_recipe_supported": false
+      "auto_recipe_supported": true
     },
     "existing:diffusion_models/flux1-fill-dev.safetensors": {
       "id": "existing:diffusion_models/flux1-fill-dev.safetensors",
@@ -2704,7 +2704,7 @@
           "vae": false
         },
         "source_workflow": "flux_fill_inpaint_example.json",
-        "required_runtime_nodes": ["FluxGuidance(30)", "InpaintModelConditioning"],
+        "required_runtime_nodes": [],
         "workflow_controls": [
           {
             "node": "FluxGuidance",
@@ -2746,11 +2746,11 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\54aa932eb84f302d02c05c0d70031f9fcd7399d2ac55ff219db6c838c4396867.artifact.json"
         },
         "default_recipe_id": "native-fluxinpaint-fill-dev",
-        "auto_recipe_supported": false,
-        "recipe_requirements": ["FluxGuidance(30)", "InpaintModelConditioning"],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
-      "auto_recipe_supported": false
+      "auto_recipe_supported": true
     },
     "existing:diffusion_models/flux-2-klein-base-4b-fp8.safetensors": {
       "id": "existing:diffusion_models/flux-2-klein-base-4b-fp8.safetensors",
@@ -4415,7 +4415,7 @@
           "vae": false
         },
         "source_workflow": "utility_pid_latent_upscale_dit.json",
-        "required_runtime_nodes": ["PiDConditioning", "source latent upscale utility"],
+        "required_runtime_nodes": [],
         "workflow_controls": [
           {
             "node": "BasicScheduler",
@@ -4449,11 +4449,11 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\6a46dcf6ce439610a446738ae8ed0a38576ba04ff6410fc5aed3f4199de8ab36.artifact.json"
         },
         "default_recipe_id": "native-pid-flux1-1024-to-4096-4step",
-        "auto_recipe_supported": false,
-        "recipe_requirements": ["PiDConditioning", "source latent upscale utility"],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
-      "auto_recipe_supported": false
+      "auto_recipe_supported": true
     },
     "existing:diffusion_models/qwen_image_fp8_e4m3fn.safetensors": {
       "id": "existing:diffusion_models/qwen_image_fp8_e4m3fn.safetensors",
@@ -5093,11 +5093,7 @@
           "vae": false
         },
         "source_workflow": "image_qwen_image_layered.json",
-        "required_runtime_nodes": [
-          "EmptyQwenImageLayeredLatentImage",
-          "Qwen layered RGBA VAE",
-          "layer count and frame decode"
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": [
           {
             "node": "ModelSamplingAuraFlow",
@@ -5131,15 +5127,11 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\753193a8c8d3b707b426b7368f438bb27ff8f230a30b46fd96327ead2cbeb2e4.artifact.json"
         },
         "default_recipe_id": "native-qwenimage-layered",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "EmptyQwenImageLayeredLatentImage",
-          "Qwen layered RGBA VAE",
-          "layer count and frame decode"
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
-      "auto_recipe_supported": false
+      "auto_recipe_supported": true
     },
     "existing:diffusion_models/z_image_int8_convrot.safetensors": {
       "id": "existing:diffusion_models/z_image_int8_convrot.safetensors",
@@ -5692,7 +5684,7 @@
       "native_class": "SD20",
       "native_family": "SD 2.0",
       "behavioral_variant": "wd-beta2-aesthetic",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -5746,9 +5738,7 @@
           "vae": true
         },
         "source_workflow": "publisher",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": []
       },
       "hardware": {
@@ -5782,10 +5772,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\62897f742066799adfea1ba3210cc6faf1af331e434010967ba9f488f3df6382.artifact.json"
         },
         "default_recipe_id": "native-extended-sd20-wd-beta2-aesthetic",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -5802,7 +5790,7 @@
       "native_class": "SD21UnclipL",
       "native_family": "SD21UnclipL",
       "behavioral_variant": "unclip-l",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -5865,9 +5853,7 @@
           "clip_vision": true
         },
         "source_workflow": "example:unclip/unclip_example.png",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": [
           {
             "node": "KSampler",
@@ -5916,10 +5902,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\53ca1252e180ba664130b0d186885cf6af3d04a12e0ee7186848f3564a89d918.artifact.json"
         },
         "default_recipe_id": "native-extended-sd21unclipl-unclip-l",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -5936,7 +5920,7 @@
       "native_class": "SD21UnclipH",
       "native_family": "SD21UnclipH",
       "behavioral_variant": "unclip-h",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -5999,9 +5983,7 @@
           "clip_vision": true
         },
         "source_workflow": "example:unclip/unclip_example.png",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": [
           {
             "node": "KSampler",
@@ -6050,10 +6032,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\da131ddb6a5f4366ae380a7d2ec9258f1a778b9374535092f5a7c33eee19c203.artifact.json"
         },
         "default_recipe_id": "native-extended-sd21uncliph-unclip-h",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -6070,7 +6050,7 @@
       "native_class": "SD15_instructpix2pix",
       "native_family": "SD15_instructpix2pix",
       "behavioral_variant": "base",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -6126,9 +6106,7 @@
           "vae": true
         },
         "source_workflow": "publisher",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": []
       },
       "hardware": {
@@ -6162,10 +6140,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\9eba269fccb4727155c01172c3e09c878e3725458eb42c3b673eb1bc5d93ff69.artifact.json"
         },
         "default_recipe_id": "native-extended-sd15-instructpix2pix-base",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -6182,7 +6158,7 @@
       "native_class": "SDXL_instructpix2pix",
       "native_family": "SDXL_instructpix2pix",
       "behavioral_variant": "base",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -6246,9 +6222,7 @@
           "vae": false
         },
         "source_workflow": "publisher",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": []
       },
       "hardware": {
@@ -6285,10 +6259,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\90f11ca58292dca43c78d020bdbc60c938940184991adb5e8e628cbb16211cf7.artifact.json"
         },
         "default_recipe_id": "native-extended-sdxl-instructpix2pix-base",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -7131,7 +7103,7 @@
       "native_class": "PixArtAlpha",
       "native_family": "PixArt",
       "behavioral_variant": "xl-2-1024-ms",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -7188,9 +7160,7 @@
           "vae": false
         },
         "source_workflow": "publisher",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": []
       },
       "hardware": {
@@ -7215,10 +7185,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\9ff0c2d8ad09f1970f3c2907cd8579c8bd5eefff877cd4ed7ab18170fa941dee.artifact.json"
         },
         "default_recipe_id": "native-extended-pixartalpha-xl-2-1024-ms",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -7235,7 +7203,7 @@
       "native_class": "PixArtSigma",
       "native_family": "PixArt",
       "behavioral_variant": "xl-2-1024-ms",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -7268,7 +7236,7 @@
       "companions": {
         "text": [
           "existing:clip/t5-v1_1-xxl-encoder-Q3_K_S.gguf",
-          "existing:vae/pixart_vae_fp16.safetensors"
+          "existing:vae/sdxl_vae.safetensors"
         ],
         "image": []
       },
@@ -7281,9 +7249,9 @@
             "embedded": false
           },
           {
-            "role": "vae_pixart",
-            "filename": "pixart_vae_fp16.safetensors",
-            "artifact_id": "existing:vae/pixart_vae_fp16.safetensors",
+            "role": "vae_sdxl",
+            "filename": "sdxl_vae.safetensors",
+            "artifact_id": "existing:vae/sdxl_vae.safetensors",
             "embedded": false
           }
         ],
@@ -7292,9 +7260,7 @@
           "vae": false
         },
         "source_workflow": "publisher",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": []
       },
       "hardware": {
@@ -7318,10 +7284,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\9665ea48ba0f5e2c9222152de4b556cb90b4f89a2a013f8aa893a3f1d9862556.artifact.json"
         },
         "default_recipe_id": "native-extended-pixartsigma-xl-2-1024-ms",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -7338,7 +7302,7 @@
       "native_class": "HunyuanDiT1",
       "native_family": "HunyuanDiT1",
       "behavioral_variant": "1.0",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -7399,9 +7363,7 @@
           "vae": true
         },
         "source_workflow": "example:hunyuan_dit/hunyuan_dit_1.2_example.png",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": [
           {
             "node": "KSampler",
@@ -7434,10 +7396,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\8ec4c377d13ef2c37af8c9d1d2ea87c592f5a9ef73b89636ed55a04ee23fab9e.artifact.json"
         },
         "default_recipe_id": "native-extended-hunyuandit1-1.0",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -7454,7 +7414,7 @@
       "native_class": "HunyuanDiT1",
       "native_family": "HunyuanDiT1",
       "behavioral_variant": "1.1",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -7515,9 +7475,7 @@
           "vae": true
         },
         "source_workflow": "example:hunyuan_dit/hunyuan_dit_1.2_example.png",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": [
           {
             "node": "KSampler",
@@ -7550,10 +7508,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\31088e8b0f1d1e7bc076cecff4b9bff1b326055e7102b0ce570ee9bb10b733ac.artifact.json"
         },
         "default_recipe_id": "native-extended-hunyuandit1-1.1",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -7570,7 +7526,7 @@
       "native_class": "HunyuanImage21",
       "native_family": "HunyuanImage21",
       "behavioral_variant": "base",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -7634,9 +7590,7 @@
           "vae": false
         },
         "source_workflow": "publisher",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": []
       },
       "hardware": {
@@ -7673,10 +7627,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\ef8523ae1bc239e8700fb278fcd6860a425cf282a67b1deeb53944f6b0a58cc3.artifact.json"
         },
         "default_recipe_id": "native-extended-hunyuanimage21-base",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -7693,7 +7645,7 @@
       "native_class": "HunyuanImage21Refiner",
       "native_family": "HunyuanImage21Refiner",
       "behavioral_variant": "refiner",
-      "auto_recipe_supported": false,
+      "auto_recipe_supported": true,
       "media": "image",
       "format": "safetensors",
       "quantization": {
@@ -7750,9 +7702,7 @@
           "vae": false
         },
         "source_workflow": "publisher",
-        "required_runtime_nodes": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "required_runtime_nodes": [],
         "workflow_controls": []
       },
       "hardware": {
@@ -7789,10 +7739,8 @@
           "evidence_file": "cache\\plan-execution-20261111\\publisher-payload-review\\6db4ec43d6bb487c69c16e739f26ceefcb31bffd35d20ca4b5340602695ac6b2.artifact.json"
         },
         "default_recipe_id": "native-extended-hunyuanimage21refiner-refiner",
-        "auto_recipe_supported": false,
-        "recipe_requirements": [
-          "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-        ],
+        "auto_recipe_supported": true,
+        "recipe_requirements": [],
         "behavioral_variant_source": "Exact publisher tuple/primary native workflow, never local filename inference."
       }
     },
@@ -8016,10 +7964,10 @@
           "evidence_file": "tests/fixtures/zeta-l2p-source-headers.json.gz"
         },
         "default_recipe_id": "native-zeta-pixel-unqualified",
-        "auto_recipe_supported": false,
+        "auto_recipe_supported": true,
         "behavioral_variant_source": "Exact publisher filename at immutable revision; no local filename inference."
       },
-      "auto_recipe_supported": false
+      "auto_recipe_supported": true
     },
     "existing:diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors": {
       "id": "existing:diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",

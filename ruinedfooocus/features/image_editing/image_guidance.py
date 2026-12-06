@@ -77,6 +77,7 @@ SHIFT_FAMILIES = {
     "AuraFlow": "AuraFlow",
     "Lumina2": "AuraFlow",
     "ZImage": "AuraFlow",
+    "ZImagePixelSpace": "AuraFlow",
     "HiDream": "SD3",
     "SD3": "SD3",
     "NewBieImage": "AuraFlow",

@@ -93,7 +93,7 @@ def workflow(annotation, profile):
     if role == "image_diffusion_checkpoint":
         return (
             "Image",
-            "Available source · RuinedFooocus has no image workflow for this model."
+            "Available source · no GPU-verified recipe for this checkpoint yet, so Create does not offer it."
             if annotation.get("auto_recipe_supported") is False
             else ("Create · " + ", ".join(consumers))
             if consumers

@@ -6098,10 +6098,10 @@
       "sha256": "07cec8ca7191eb853b91b65ef1e5ae731938eb74cbd876896556312973be0177"
     },
     "families/generation_reviewed_modern_flux_1_d_kontext_dev.json": {
-      "sha256": "1e4042b334de8d0edf75e953005be9318cd3ac113711e5538a66764b2ed648e6"
+      "sha256": "9621ac9344b39e3d1f56a58c638c1df05c39cc31d4aa3dea9663501e4b973f83"
     },
     "families/generation_reviewed_modern_fluxinpaint_fill_dev.json": {
-      "sha256": "1360060f047bc77edb3b6efbe33efbf64f926c2716f6c66a1609312078a860eb"
+      "sha256": "1db3e3908176fc76f0a33d3329351dd3b2b9a7c4ce74ac4521d9b6aa642a58c3"
     },
     "families/generation_reviewed_modern_flux2klein4b_klein_base_4b.json": {
       "sha256": "73c8ebbddb26585f06ae0c923a90f1336fb48d07d713a9e54d2f148c5fd10548"
@@ -6146,7 +6146,7 @@
       "sha256": "d955a1c63828505761a5463f73c1aab2faea4bad97f35c4320b10767facdaabf"
     },
     "families/generation_reviewed_modern_pid_flux1_1024_to_4096_4step.json": {
-      "sha256": "14d512ebe58915d73ee953129048b2c013d14fbbb8fe1fa10a3ffa8b7cbf6da4"
+      "sha256": "eaf61b4ebefe6d475686f8e911fcdf3e46a9fa6283caaa1ed80bba053e46274d"
     },
     "families/generation_reviewed_modern_qwenimage_base.json": {
       "sha256": "b2f586621ce36f705aed28c9175389d0fd1ebb7a4701972997720e5fac5186b1"
@@ -6164,7 +6164,7 @@
       "sha256": "6266fff7f533084a24d921920236dba0c3a53021b36eca8d80f683d010e2a206"
     },
     "families/generation_reviewed_modern_qwenimage_layered.json": {
-      "sha256": "c9f2160762c046b3c3fa145817c5a07f8b275176a02827682cc5febe9fd72cba"
+      "sha256": "7a04c980130d1da115ae05ca046b8c31011b21e4e5801f9a3a5bb97130c304f2"
     },
     "families/generation_reviewed_modern_zimage_base.json": {
       "sha256": "a83701f8126885ec3ffaea53bd6bc3289024c28e9293e2813b4b26f07dde4cda"
@@ -6188,19 +6188,19 @@
       "sha256": "0501b1b6625897d9cfdcb3eeb2b8bce404a2f95384dafe63d93d19718fef0dc0"
     },
     "families/generation_reviewed_extended_sd20_wd_beta2_aesthetic.json": {
-      "sha256": "b3c7e328ccb60e4fac29a80f2f2f5cadf2e9e5d692aa1fcf60550bf5479f5130"
+      "sha256": "1fda29e295334d5fbfd6c3d5a4a714a5623643170a44dd4194dd0c3d3ea50fce"
     },
     "families/generation_reviewed_extended_sd21unclipl_unclip_l.json": {
-      "sha256": "d5c33d69c52ec3ab45a6b82cb18b533fdee59197d2d9f09939d3a14ce1b5d600"
+      "sha256": "4b1d95805e7d7439ded46c6f22db2cee815b76b0ed389095f6ca2f9052dee1cd"
     },
     "families/generation_reviewed_extended_sd21uncliph_unclip_h.json": {
-      "sha256": "584cf52ee1ef8d5a06703d0e088bd39d956f077ff86dd8c59e6b7658265e93a6"
+      "sha256": "2a9203aba0722f27d5528c215090f111e25d2c5a655b51556b7d7aa2ef68cf7a"
     },
     "families/generation_reviewed_extended_sd15_instructpix2pix_base.json": {
-      "sha256": "68332b6b7771169e1df2578599a1ed0e0e200918530fc1dc2dd93bb274cd83ca"
+      "sha256": "56c18ccad5e4e2aefe8f4c8e0d41d7aabaad294bca8821e8e73750fbc124e94b"
     },
     "families/generation_reviewed_extended_sdxl_instructpix2pix_base.json": {
-      "sha256": "4383c3796ff8cb7645ee307c43013448cd9ff9e41c057ad30bbb316802bf2aea"
+      "sha256": "b39b4abee229b72dfe5854796f1fe55faabab8d0fa4eac594298d2792de02381"
     },
     "families/generation_reviewed_extended_sdxlrefiner_base.json": {
       "sha256": "181cb9370c2a5bd02196e984e3aaf65a192d59ed55744a65441f2129e2b3a14b"
@@ -6224,22 +6224,22 @@
       "sha256": "d88cc29081077b670aa4da01409d2569076155f1594993181903ed91d9ca3426"
     },
     "families/generation_reviewed_extended_pixartalpha_xl_2_1024_ms.json": {
-      "sha256": "a53cfa9d8967bddd52b95beaafa8cb2a3dff72adfc16e31c4362b97ccf17fb5e"
+      "sha256": "bb7966ba600ae9b861f2fa2dd173f016d421953c4d0e70391dac8579b5942d60"
     },
     "families/generation_reviewed_extended_pixartsigma_xl_2_1024_ms.json": {
-      "sha256": "7c0afd2cde004f1217874c1523c43c4cc578b8dee2a9638602413c7deb0c79b0"
+      "sha256": "d5edb8d980e3f5a4d30edf95db315b31f8728cf226666b94a837bfe679edf384"
     },
     "families/generation_reviewed_extended_hunyuandit1_1.0.json": {
-      "sha256": "d9af5d4da7fddfc10335bd63f610c61ddd3ba5d24d6d8a3946b0ddf2488a45e0"
+      "sha256": "9309c3849828fbbbea2b2a630c2b5b9890ddbef9451d9e786019a912127f6655"
     },
     "families/generation_reviewed_extended_hunyuandit1_1.1.json": {
-      "sha256": "08b77d814e542788ae493c665d8412e4dc9e20331e53461878bd196016ebb93e"
+      "sha256": "7c65b81b338e2f6e9ff136ef02ddb2f704b3c8c4da881e73e007cc211a4d2b3b"
     },
     "families/generation_reviewed_extended_hunyuanimage21_base.json": {
-      "sha256": "3d4a2e31b4ac5fa9ef60cbd39fa9a30ef6ae0ed25b786fe05ca26930fad3158d"
+      "sha256": "b7255722a24751f7a9dd159720e6c0d83015902bf7cf7be9901bc35445ba501c"
     },
     "families/generation_reviewed_extended_hunyuanimage21refiner_refiner.json": {
-      "sha256": "f7e3d454400e914691aff7ebb095b60660f0be4cd9cb78d770389abcd2fd9df2"
+      "sha256": "dbd6264a9093bc58c583734ad6e6a18cb47e51906d22044241f04f1090443321"
     },
     "families/generation_reviewed_extended_cosmost2ipredict2_2b_t2i.json": {
       "sha256": "316780db1c660f5f66e57b20a3d7fd9a45c9c47b915cdd0d5185115b9276d262"
@@ -6263,7 +6263,7 @@
       "sha256": "ca8591ec3dee67bc6f7c4fb04b5b8a3e1ba9315650748299e4d3a0795323dc67"
     },
     "families/generation_zeta_chroma_pixel_x0.json": {
-      "sha256": "c70c927a4e4daec82344e6337eeddcd89504bff14a936e0110d4510f08180b9d"
+      "sha256": "dd2958017df9046d25e7510c9bde0c8e38f89eb31761b2bd356aed150121b421"
     },
     "families/generation_minimax_h3_image.json": {
       "sha256": "9b00d3a46ca09eda073391b4f780497a3c64b5aebd179967670a1eedf32869ea"
@@ -6293,7 +6293,7 @@
       "sha256": "4de69fc6d8f7af6ff132ad0eed3a4d4ad9c5d3aa8de0bf79512cff75aba40b95"
     },
     "artifacts/image_diffusion_checkpoint.json": {
-      "sha256": "feaebfc27a4f2abd40ec3fd7af87970ed58906757ed2e8835b0acaafef3c5035"
+      "sha256": "0f4f4564185fe092605a039b6b6d9533f502803995410ccdaee8933e9eb02bad"
     },
     "artifacts/acceleration_lora.json": {
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
@@ -6613,7 +6613,7 @@
       ]
     }
   ],
-  "source_document_sha256": "0c532120e07256bc518e64a8a73a6723e72ffffee8a9f4204cba0f819153c386",
+  "source_document_sha256": "93dd62a573ddc22ad696cabc5a8e2dbeff150427a48d9c05968ae682960bbc56",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",

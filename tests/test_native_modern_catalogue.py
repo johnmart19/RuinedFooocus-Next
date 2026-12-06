@@ -54,7 +54,9 @@ class ModernCatalogueTests(unittest.TestCase):
         self.assertEqual(codec["component_contract"]["encoder_input_shape"], (96, 4, 3, 3, 3))
         layered = registry.artifact("existing:diffusion_models/qwen_image_layered_bf16.safetensors")
         self.assertIn(codec["id"], layered["companions"]["text"])
-        self.assertFalse(layered["evidence"]["auto_recipe_supported"])
+        self.assertTrue(layered["evidence"]["auto_recipe_supported"])
+        # The unconditional Ideogram4 model is a guider companion, never an image model.
+        self.assertFalse(registry.artifact(secondary_id)["auto_recipe_supported"])
 
     def test_variant_sampling_and_operation_contracts_are_not_filename_guesses(self):
         base = load_family_recipe("native-zimage-base")

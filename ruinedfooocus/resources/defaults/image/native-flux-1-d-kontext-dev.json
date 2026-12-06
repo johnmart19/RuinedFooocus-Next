@@ -7,7 +7,7 @@
   "aliases": [],
   "sampling": {
     "custom_steps": 20,
-    "cfg": 1,
+    "cfg": 2.5,
     "sampler_name": "euler",
     "scheduler": "simple",
     "clip_skip": 1
@@ -53,13 +53,13 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
-    "runtime_requirements": ["FluxGuidance(2.5)", "FluxKontextImageScale"],
+    "auto_recipe_supported": true,
+    "runtime_requirements": [],
     "default_for_native_configuration": false
   },
   "provenance": {
     "kind": "native_workflow",
-    "label": "Native ComfyUI Flux.1 D kontext-dev workflow",
+    "label": "Native ComfyUI Flux.1 D kontext-dev workflow; FluxGuidance 2.5 applied as CFG, reference-latent edit verified 06.12.2026",
     "source_url": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/flux_kontext_dev_basic.json",
     "source_revision": "comfyui_workflow_templates_json==0.1.129",
     "resource_sha256": "28d57d262f04c7a1de809aa593428df519afe120337017b0645e75e4cfd41011",

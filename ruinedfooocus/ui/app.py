@@ -1814,7 +1814,7 @@ with shared.gradio_root as block:
                     cfg = gr.Slider(
                         label=t("CFG"),
                         minimum=0.0,
-                        maximum=20.0,
+                        maximum=30.0,
                         step=0.1,
                         value=custom_default_values["cfg"],
                         visible=False,

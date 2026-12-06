@@ -42,8 +42,14 @@ requirements remain explicit instead of substituting generic defaults:
 - Flux2/Klein needs `Flux2Scheduler`; Ideogram 4 needs its dedicated scheduler and
   `DualModelGuider` with the second checkpoint.
 - ChromaRadiance uses beta alpha/beta 0.4/0.4, not the generic beta schedule.
-- Kontext/Fill retain their guidance and image-conditioning requirements. PiD
-  remains a source-latent utility.
+- Flux.1 sends CFG as its distilled guidance, so the Kontext recipe sets CFG 2.5
+  and Fill CFG 30 (the templates' `FluxGuidance` values; the CFG range is 0–30).
+  Kontext edits through `FluxKontextImageScale` and `ReferenceLatent`; Fill needs a
+  painted mask and uses `InpaintModelConditioning`.
+- PiD restores a source to four times its size with its input VAE
+  (`pid_input_vae`, `pid_latent_format`) at its native shift 1.5. The template's
+  `ModelSamplingAuraFlow(3)` belongs to its Z-Image first stage: AuraFlow's
+  multiplier 1.0 breaks PiD's 1000-step flow timesteps.
 - Qwen Layered requires its four-channel image/16-channel latent VAE, layer count
   and ordered output handling. It cannot use the ordinary RGB Qwen/Anima codec.
 
@@ -51,9 +57,11 @@ The native specialized sampling adapter now consumes six of those contracts:
 Flux2 Dev, Klein Base 4B, distilled 4B and 9B KV, ChromaRadiance, and Ideogram4's
 conditional primary model. Their artifact, profile and recipe Auto projections
 are enabled together. The KV source also records the native `FluxKVCache` patch
-node. Five rows remain disabled: Kontext, Fill, PiD, Layered and Ideogram4's
-standalone unconditional companion. Sampler/source CPU checks establish these
-caller contracts; they do not qualify weights, output quality or GPU execution.
+node. Kontext, Fill, PiD and Layered were enabled on 06.12.2026 after GPU runs
+of their recipes; only Ideogram4's unconditional companion stays disabled, because
+it is the second model of the Ideogram4 guider, not an image model of its own.
+Sampler/source CPU checks establish the caller contracts; the GPU runs cover these
+artifacts on one RX 7900 XTX, not other devices or memory budgets.
 
 The current Qwen base/Edit template graphs also contain optional Lightning LoRAs.
 Their 8/4-step controls are not applied to an unmodified base checkpoint. Those

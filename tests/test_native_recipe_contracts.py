@@ -145,18 +145,22 @@ class NativeRecipeTests(unittest.TestCase):
                     path.write_bytes(b"header placeholder")
                     self.assertEqual(compatible_native_recipe(path, {}), {})
 
-    def test_exact_source_receipt_resolves_offline_and_exposes_unimplemented_graph_requirements(
+    def test_exact_source_receipt_resolves_offline_and_keeps_unverified_recipes_out_of_defaults(
         self,
     ):
         original = load_registry().artifact("existing:diffusion_models/flux1-fill-dev.safetensors")
+        self.assertTrue(original["auto_recipe_supported"])
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             path = root / "renamed.safetensors"
             path.write_bytes(b"small exact source fixture")
             checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+            # An exact source whose recipe has not been verified on real output.
             row = dict(original) | dict(
+                auto_recipe_supported=False,
                 artifact=dict(original["artifact"])
-                | dict(sha256=checksum, bytes=path.stat().st_size)
+                | dict(sha256=checksum, bytes=path.stat().st_size),
+                evidence=dict(original["evidence"]) | dict(auto_recipe_supported=False),
             )
             registry = SimpleNamespace(
                 entries=lambda **kw: (row,),
@@ -216,9 +220,8 @@ class NativeRecipeTests(unittest.TestCase):
             self.assertEqual(recipe["identity_basis"], "verified_publisher_artifact")
             self.assertFalse(recipe["artifact_qualified"])
             self.assertFalse(recipe["auto_recipe_supported"])
-            self.assertIn(
-                "InpaintModelConditioning", recipe["applicability"]["runtime_requirements"]
-            )
+            # The verified Fill recipe sends the template's FluxGuidance as CFG.
+            self.assertEqual(recipe["sampling"]["cfg"], 30)
 
 
 if __name__ == "__main__":

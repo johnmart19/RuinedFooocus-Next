@@ -5,7 +5,13 @@
   "media": "image",
   "variant": "xl-2-1024-ms",
   "aliases": [],
-  "sampling": {},
+  "sampling": {
+    "custom_steps": 20,
+    "cfg": 4.5,
+    "sampler_name": "euler",
+    "scheduler": "normal",
+    "clip_skip": 1
+  },
   "recommended_sizes": [[1024, 1024]],
   "default_size": [1024, 1024],
   "applicability": {
@@ -28,19 +34,17 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
+    "auto_recipe_supported": true,
     "default_for_native_configuration": false,
-    "runtime_requirements": [
-      "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-    ]
+    "runtime_requirements": []
   },
   "provenance": {
     "kind": "local_family_recipe",
-    "label": "PixArt provisional working canvas; native sampling review pending",
+    "label": "PixArt publisher pipeline defaults (20 steps, guidance 4.5); native euler/normal output verified 06.12.2026",
     "source_url": "https://huggingface.co/PixArt-alpha/PixArt-XL-2-1024-MS/blob/b89adadeccd9ead2adcb9fa2825d3fabec48d404/README.md",
     "source_revision": "b89adadeccd9ead2adcb9fa2825d3fabec48d404",
     "geometry_evidence": "Unqualified working canvas, not a publisher dimension recommendation.",
-    "inspected_at_utc": "2026-11-11",
+    "inspected_at_utc": "2026-12-06",
     "fetched_at_utc": null
   },
   "source_workflow_controls": [],

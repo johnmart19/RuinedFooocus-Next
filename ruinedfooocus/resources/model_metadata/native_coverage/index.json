@@ -14,7 +14,7 @@
       "media": "utility"
     },
     "configurations-image.json": {
-      "sha256": "a5bc076a73dc6376445991b2ee452d682258e2edd36455de1c97f65a4286be71",
+      "sha256": "a59cc1d531a3c1c77ceae80dec127d73eb70feaaf0a99bd229332135a29b657c",
       "kind": "configurations",
       "rows": 56,
       "media": "image"

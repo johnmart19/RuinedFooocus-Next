@@ -169,12 +169,37 @@ class ExtendedCatalogueTests(unittest.TestCase):
         self.assertTrue(cosmos["applicability"]["auto_recipe_supported"])
         unclip = load_family_recipe("native-extended-sd21uncliph-unclip-h")
         self.assertEqual(unclip["sampling"]["custom_steps"], 26)
-        self.assertFalse(unclip["applicability"]["auto_recipe_supported"])
+        self.assertTrue(unclip["applicability"]["auto_recipe_supported"])
+        self.assertIn("ComfyUI unCLIP example", unclip["provenance"]["label"])
         pixart = load_family_recipe("native-extended-pixartalpha-xl-2-1024-ms")
-        self.assertEqual(pixart["sampling"], {})
+        self.assertEqual(
+            pixart["sampling"],
+            dict(custom_steps=20, cfg=4.5, sampler_name="euler", scheduler="normal", clip_skip=1),
+        )
+        self.assertIn("publisher pipeline defaults", pixart["provenance"]["label"])
         self.assertEqual(pixart["provenance"]["kind"], "local_family_recipe")
         self.assertIn("not a publisher", pixart["provenance"]["geometry_evidence"])
         self.assertFalse(pixart["applicability"]["default_for_native_configuration"])
+        sigma = load_family_recipe("native-extended-pixartsigma-xl-2-1024-ms")
+        self.assertEqual(sigma["applicability"]["component_contract"]["vae_role"], "vae_sdxl")
+        self.assertEqual(pixart["applicability"]["component_contract"]["vae_role"], "vae_pixart")
+        # Every extended image checkpoint now has a GPU-verified automatic recipe.
+        for recipe_id in (
+            "native-extended-sd20-wd-beta2-aesthetic",
+            "native-extended-sd21unclipl-unclip-l",
+            "native-extended-sd15-instructpix2pix-base",
+            "native-extended-sdxl-instructpix2pix-base",
+            "native-extended-pixartsigma-xl-2-1024-ms",
+            "native-extended-hunyuandit1-1.0",
+            "native-extended-hunyuandit1-1.1",
+            "native-extended-hunyuanimage21-base",
+            "native-extended-hunyuanimage21refiner-refiner",
+        ):
+            with self.subTest(recipe=recipe_id):
+                recipe = load_family_recipe(recipe_id)
+                self.assertTrue(recipe["applicability"]["auto_recipe_supported"])
+                self.assertEqual(recipe["applicability"]["runtime_requirements"], [])
+                self.assertIn("verified 06.12.2026", recipe["provenance"]["label"])
 
     def test_layered_codec_slot_validates_full_rgba_layout_and_rejects_rgb(self):
         shapes = qwen_wan21_shapes()

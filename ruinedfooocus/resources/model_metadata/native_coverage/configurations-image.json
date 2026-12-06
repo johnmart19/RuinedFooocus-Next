@@ -440,7 +440,7 @@
       "qualification": "not-inherited-from-source-support",
       "component_roles": {
         "text": ["clip_t5"],
-        "vae": "vae_pixart"
+        "vae": "vae_sdxl"
       }
     },
     {

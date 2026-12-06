@@ -12,7 +12,7 @@ _SAFE_SOURCE_HOSTS = ("civitai.com", "huggingface.co")
 
 _NUMERIC_BOUNDS = {
     "custom_steps": (1, 200, True),
-    "cfg": (0.0, 20.0, False),
+    "cfg": (0.0, 30.0, False),
     "clip_skip": (1, 5, True),
 }
 

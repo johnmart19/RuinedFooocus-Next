@@ -32,15 +32,13 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
+    "auto_recipe_supported": true,
     "default_for_native_configuration": false,
-    "runtime_requirements": [
-      "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-    ]
+    "runtime_requirements": []
   },
   "provenance": {
     "kind": "native_workflow",
-    "label": "Compatible HunyuanDiT1 native family example",
+    "label": "ComfyUI HunyuanDiT native example settings (30 steps, CFG 6, euler, sgm_uniform); native output verified 06.12.2026",
     "source_url": "https://raw.githubusercontent.com/comfyanonymous/ComfyUI_examples/f9431bb000ce792094ff345446e22cac1ea6cef3/hunyuan_dit/hunyuan_dit_1.2_example.png",
     "source_revision": "f9431bb000ce792094ff345446e22cac1ea6cef3",
     "resource_sha256": "2bcc41b8f01a6ece719d80ddf01bfe676164b63bb9edd6610e93a373f45ac5d7",

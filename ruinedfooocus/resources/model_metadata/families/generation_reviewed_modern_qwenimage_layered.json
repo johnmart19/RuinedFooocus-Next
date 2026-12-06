@@ -12,7 +12,7 @@
       },
       "settings": {
         "default_recipe_id": "native-qwenimage-layered",
-        "auto_recipe_supported": false,
+        "auto_recipe_supported": true,
         "source_recipe": "image_qwen_image_layered.json",
         "source_template_package": "comfyui_workflow_templates_json==0.1.129"
       },

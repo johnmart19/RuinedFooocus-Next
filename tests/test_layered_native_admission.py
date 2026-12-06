@@ -61,7 +61,8 @@ class LayeredNativeAdmissionTests(unittest.TestCase):
                 path = self.checkpoint(name)
                 recipe = compatible_native_recipe(path, {})
                 self.assertEqual(recipe.get("id"), "native-qwenimage-layered")
-                self.assertIs(recipe["auto_recipe_supported"], False)
+                # The recipe is GPU-verified; the renamed file itself is not qualified.
+                self.assertIs(recipe["auto_recipe_supported"], True)
                 self.assertIs(recipe["artifact_qualified"], False)
                 data = layered.capture(
                     dict(

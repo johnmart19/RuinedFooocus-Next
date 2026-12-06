@@ -18,9 +18,24 @@ restoration caller. HunyuanDiT and UnCLIP checkpoints retain their bundled
 components. Qwen Layered keeps its separate RGBA image codec and channel/layout
 checks; its shared WAN ancestry does not make it a video operation.
 
-Recipes without a reviewed sampling contract retain
-`auto_recipe_supported=false`. A local working size is not a publisher default,
-and source metadata does not qualify real-model output or memory fit. Publisher
+On 06.12.2026 every extended image checkpoint was downloaded at its pinned
+SHA-256, generated on the GPU and given an automatic recipe: WD 1.5 (SD 2.0),
+both SD 2.1 UnCLIP variants, InstructPix2Pix SD 1.5/SDXL, PixArt Alpha/Sigma,
+HunyuanDiT 1.0/1.1 and HunyuanImage 2.1 with its refiner. Each recipe label names
+its source settings. Three runtime fixes came out of those runs:
+
+- PixArt Sigma was trained on the SDXL VAE, Alpha on the SD 1.x VAE. The Sigma
+  recipe's component contract names `vae_sdxl`; recipes in
+  `LAYOUT_FAMILIES` may override their family's default roles.
+- InstructPix2Pix samples with `DualCFGGuider`: text guidance from CFG and the
+  publishers' image guidance 1.5. Comfy's two-branch conditioning alone equals
+  image guidance 1.0, at which SDXL InstructPix2Pix discards the source.
+- WD 1.5 and both UnCLIP checkpoints ship OpenCLIP without its last layer. With
+  DynamicVRAM, ComfyUI allocates such a missing Linear weight transposed;
+  `backends/comfy/missing_weights.py` allocates it as `(out, in)` zeros.
+
+A local working size is still not a publisher default, and these runs do not
+qualify memory fit on other devices. Publisher
 access gaps for retained SAM3/Flux3 and the local SenseNova sharded reader remain
 separate from exact acquisition and device qualification.
 

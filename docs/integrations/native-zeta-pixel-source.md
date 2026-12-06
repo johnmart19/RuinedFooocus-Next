@@ -17,11 +17,12 @@ and pixel codec; no external VAE is required. Native header configuration gives
 three RGB channels and a 32-pixel patch size. Header compatibility does not qualify
 installed tensor values, memory fit or image quality.
 
-Use Own settings or a complete saved checkpoint configuration. The local family
-resource explicitly has `auto_recipe_supported=false`, no sampling values, no
-recommended sizes and no default size. Its component contract is inspectable in
-the normal model/default UI, while Auto remains unavailable until a recipe is
-qualified. The `1024` publisher filename alone is not a sampling/geometry recipe.
+Model Defaults use the publisher's own graph. `workflow_zeta.png` at revision
+`3a76053a0a4ce9b53c8c76739cccf91f69af2910` embeds 30 steps, CFG 3.8, `er_sde`,
+`beta`, `ModelSamplingAuraFlow` shift 8 and a 1024x1024 canvas; the recipe
+carries those values, including `sampling_shift`, which the native flow model
+receives through the same AuraFlow patch as Z-Image. A GPU run of that recipe on
+06.12.2026 reproduced the publisher's example prompt, painted text included.
 
 ## Why official L2P is a different source
 

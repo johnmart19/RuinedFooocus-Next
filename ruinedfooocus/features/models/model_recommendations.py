@@ -75,7 +75,14 @@ def validated(values, samplers, schedulers, *, native_sampling=None):
     if not isinstance(values, dict):
         return {}
     result = {}
-    for key, low, high in (("custom_steps", 1, 200), ("cfg", 0, 20), ("clip_skip", 1, 5)):
+    # CFG 30 is Flux Fill's published distilled guidance; the API allows the same range.
+    # A recipe's sampling_shift is the publisher graph's ModelSamplingAuraFlow/SD3 shift.
+    for key, low, high in (
+        ("custom_steps", 1, 200),
+        ("cfg", 0, 30),
+        ("clip_skip", 1, 5),
+        ("sampling_shift", 0.01, 100),
+    ):
         value = values.get(key)
         if (
             isinstance(value, (int, float))
@@ -83,8 +90,8 @@ def validated(values, samplers, schedulers, *, native_sampling=None):
             and low <= value <= high
             and math.isfinite(value)
         ):
-            if key == "cfg" or int(value) == value:
-                result[key] = value if key == "cfg" else int(value)
+            if key in ("cfg", "sampling_shift") or int(value) == value:
+                result[key] = value if key in ("cfg", "sampling_shift") else int(value)
     for key, allowed in (("sampler_name", samplers), ("scheduler", schedulers)):
         native = (
             key == "scheduler"

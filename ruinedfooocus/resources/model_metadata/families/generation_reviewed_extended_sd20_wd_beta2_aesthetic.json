@@ -12,7 +12,7 @@
       },
       "settings": {
         "default_recipe_id": "native-extended-sd20-wd-beta2-aesthetic",
-        "auto_recipe_supported": false,
+        "auto_recipe_supported": true,
         "source_workflow": "publisher"
       },
       "evidence_scope": "Exact immutable tuple and bounded native-classified header; no weight values or hardware execution."

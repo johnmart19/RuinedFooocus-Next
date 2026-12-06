@@ -12,7 +12,7 @@
       },
       "settings": {
         "default_recipe_id": "native-pid-flux1-1024-to-4096-4step",
-        "auto_recipe_supported": false,
+        "auto_recipe_supported": true,
         "source_recipe": "utility_pid_latent_upscale_dit.json",
         "source_template_package": "comfyui_workflow_templates_json==0.1.129"
       },

@@ -5,9 +5,15 @@
   "media": "image",
   "variant": "base",
   "aliases": [],
-  "sampling": {},
-  "recommended_sizes": [[1024, 1024]],
-  "default_size": [1024, 1024],
+  "sampling": {
+    "custom_steps": 50,
+    "cfg": 3,
+    "sampler_name": "euler",
+    "scheduler": "normal",
+    "clip_skip": 1
+  },
+  "recommended_sizes": [[768, 768]],
+  "default_size": [768, 768],
   "applicability": {
     "native_class": "SDXL_instructpix2pix",
     "architecture": "SDXL_instructpix2pix",
@@ -24,19 +30,17 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
+    "auto_recipe_supported": true,
     "default_for_native_configuration": false,
-    "runtime_requirements": [
-      "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-    ]
+    "runtime_requirements": []
   },
   "provenance": {
     "kind": "local_family_recipe",
-    "label": "SDXL_instructpix2pix provisional working canvas; native sampling review pending",
+    "label": "SDXL InstructPix2Pix publisher example (50 steps, guidance 3.0, image guidance 1.5, 768); source edit verified 06.12.2026",
     "source_url": "https://huggingface.co/diffusers/sdxl-instructpix2pix-768/blob/06653d47f8d22f2c2205a5884d6a24c5e76d2ca7/README.md",
     "source_revision": "06653d47f8d22f2c2205a5884d6a24c5e76d2ca7",
     "geometry_evidence": "Unqualified working canvas, not a publisher dimension recommendation.",
-    "inspected_at_utc": "2026-11-11",
+    "inspected_at_utc": "2026-12-06",
     "fetched_at_utc": null
   },
   "source_workflow_controls": [],

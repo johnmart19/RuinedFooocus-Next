@@ -30,15 +30,13 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
+    "auto_recipe_supported": true,
     "default_for_native_configuration": false,
-    "runtime_requirements": [
-      "Specialized native conditioning/staging or a reviewed native sampling baseline is required."
-    ]
+    "runtime_requirements": []
   },
   "provenance": {
     "kind": "native_workflow",
-    "label": "Compatible SD21UnclipH native family example",
+    "label": "ComfyUI unCLIP example settings (26 steps, CFG 8, uni_pc_bh2); image-embedding variation verified 06.12.2026",
     "source_url": "https://raw.githubusercontent.com/comfyanonymous/ComfyUI_examples/f9431bb000ce792094ff345446e22cac1ea6cef3/unclip/unclip_example.png",
     "source_revision": "f9431bb000ce792094ff345446e22cac1ea6cef3",
     "resource_sha256": "44d70861657045d5e848f3722e107fb4966be1419b438e784c0a9c538ba58305",

@@ -116,7 +116,12 @@ def _recipe_file(path, modified, size, digest):
         and isinstance(document.get("provenance"), dict),
         "Invalid family recipe contract.",
     )
-    for key, low, high in (("custom_steps", 1, 200), ("cfg", 0, 20), ("clip_skip", 1, 5)):
+    for key, low, high in (
+        ("custom_steps", 1, 200),
+        ("cfg", 0, 30),
+        ("clip_skip", 1, 5),
+        ("sampling_shift", 0.01, 100),
+    ):
         value = document["sampling"].get(key)
         _require(
             value is None
@@ -124,7 +129,7 @@ def _recipe_file(path, modified, size, digest):
                 type(value) in (int, float)
                 and math.isfinite(value)
                 and low <= value <= high
-                and (key == "cfg" or int(value) == value)
+                and (key in ("cfg", "sampling_shift") or int(value) == value)
             ),
             "Invalid family sampling value.",
         )

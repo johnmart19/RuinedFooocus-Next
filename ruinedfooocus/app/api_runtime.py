@@ -1206,12 +1206,19 @@ def _image_size_request(
     """One existing native-canvas bound for preflight and installed execution."""
     from ruinedfooocus.features.generation.size_plan import SizePlan
 
+    # PiD restores a source to exactly four times its size (1024 -> 4096).
     max_side = (
-        4096 if alimama_outpaint or family in ("HiDreamO1", "HiDream O1", "QwenImage21") else 2048
+        4096
+        if alimama_outpaint or family in ("HiDreamO1", "HiDream O1", "QwenImage21", "PiD")
+        else 2048
     )
     multiple = 16 if layered or family == "QwenImage21" and not source else 8
     max_pixels = (
-        4096 * 4096 if alimama_outpaint else 2400 * 1792 if family == "QwenImage21" else 2048 * 2048
+        4096 * 4096
+        if alimama_outpaint or family == "PiD"
+        else 2400 * 1792
+        if family == "QwenImage21"
+        else 2048 * 2048
     )
     plan = SizePlan.create(size, scale, alignment=multiple)
     width, height = plan.canvas
@@ -1988,6 +1995,10 @@ def _image_operation(
         values = performance_settings.get_perf_options(performance, selected["name"], family)
     if performance == performance_settings.CUSTOM_PERFORMANCE:
         values.update({key: defaults[key] for key in values if key in defaults})
+    from ruinedfooocus.features.models.performance import MODEL_DEFAULT_SELECTIONS
+
+    # The request runs as Custom, so a Model Defaults recipe shift is applied here.
+    recipe_shift = values.get("sampling_shift") if performance in MODEL_DEFAULT_SELECTIONS else None
     for source, target in (
         ("steps", "custom_steps"),
         ("cfg", "cfg"),
@@ -2115,6 +2126,8 @@ def _image_operation(
         if key in payload or (same_checkpoint and key in defaults)
     }
     values.update(resolve_guidance(guidance, settings, family, selected["name"]))
+    if recipe_shift is not None and values.get("sampling_shift") is None:
+        values["sampling_shift"] = recipe_shift
     if default_control and not layered:
         from ruinedfooocus.features.models.image_components import edit_control
 

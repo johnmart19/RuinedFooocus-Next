@@ -39,6 +39,11 @@ def write_l2p_fixture(path):
     )
 
 
+PUBLISHER_SAMPLING = dict(
+    custom_steps=30, cfg=3.8, sampler_name="er_sde", scheduler="beta", clip_skip=1, sampling_shift=8
+)
+
+
 class NativePixelSourceTests(unittest.TestCase):
     def test_named_guard_checks_real_tensor_topology_and_cached_file_changes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -52,19 +57,22 @@ class NativePixelSourceTests(unittest.TestCase):
             for suffix in (".pt", ".bin", ".json"):
                 require_native_pixel_source(path.with_suffix(suffix))
 
-    def test_exact_zeta_tuple_keeps_auto_disabled_and_no_sampling_or_size_guess(self):
+    def test_exact_zeta_tuple_uses_the_publisher_workflow_recipe(self):
         row = load_registry().artifact(ARTIFACT)
         self.assertEqual(row["native_class"], "ZImagePixelSpace")
-        self.assertFalse(row["auto_recipe_supported"])
+        self.assertTrue(row["auto_recipe_supported"])
         self.assertEqual(row["artifact"]["bytes"], 12997743288)
         self.assertEqual(
             row["artifact"]["sha256"],
             "c652596db0e8b8211ae19b527295184ddfe99e60677fe1b10920ebc0d8572964",
         )
         recipe = load_family_recipe(row["evidence"]["default_recipe_id"])
-        self.assertFalse(recipe["applicability"]["auto_recipe_supported"])
-        self.assertTrue(all(value is None for value in recipe["sampling"].values()))
-        self.assertIsNone(recipe["default_size"])
+        self.assertTrue(recipe["applicability"]["auto_recipe_supported"])
+        # workflow_zeta.png at the pinned revision embeds these KSamplerAdvanced,
+        # ModelSamplingAuraFlow and EmptyImage values.
+        self.assertEqual(recipe["sampling"], PUBLISHER_SAMPLING)
+        self.assertEqual(recipe["default_size"], [1024, 1024])
+        self.assertIn("workflow_zeta.png", recipe["provenance"]["geometry_evidence"])
         self.assertEqual(recipe["applicability"]["component_contract"]["vae_role"], "pixel_space")
 
     def test_actual_native_classifiers_dispatcher_components_and_defaults(self):
@@ -121,7 +129,6 @@ def check_native():
     from ruinedfooocus.features.models.model_recommendations import ModelRecommendations
     from ruinedfooocus.features.models.performance import (
         PerformanceSettings,
-        UnavailableModelRecipe,
     )
     from test_image_preparation import Manager
 
@@ -168,8 +175,8 @@ def check_native():
         check.assertEqual([row["key"] for row in inventory["rows"]], ["clip_qwen3_4b"])
         check.assertFalse(any(row["category"] == "vae" for row in inventory["rows"]))
         recipe = compatible_native_recipe(path, {})
-        check.assertFalse(recipe["auto_recipe_supported"])
-        check.assertTrue(all(value is None for value in recipe["sampling"].values()))
+        check.assertTrue(recipe["auto_recipe_supported"])
+        check.assertEqual(recipe["sampling"], PUBLISHER_SAMPLING)
         performance = object.__new__(PerformanceSettings)
         performance.default_settings = dict(
             custom_steps=20, cfg=1, sampler_name="euler", scheduler="simple", clip_skip=1
@@ -178,8 +185,8 @@ def check_native():
         performance.model_recommendations = ModelRecommendations(
             cache_dir=root / "cache", path=root / "settings.json", offline=True
         )
-        with check.assertRaisesRegex(UnavailableModelRecipe, "Own settings"):
-            performance.get_perf_options("Model Defaults", str(path), "ZImagePixelSpace")
+        defaults = performance.get_perf_options("Model Defaults", str(path), "ZImagePixelSpace")
+        check.assertEqual({key: defaults[key] for key in PUBLISHER_SAMPLING}, PUBLISHER_SAMPLING)
         check.assertEqual(
             performance.get_perf_options("Own settings"), performance.default_settings
         )

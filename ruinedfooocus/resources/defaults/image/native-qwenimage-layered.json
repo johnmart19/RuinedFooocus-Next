@@ -34,17 +34,13 @@
       "embedded_components_first": true,
       "vae_gguf_image_supported": false
     },
-    "auto_recipe_supported": false,
-    "runtime_requirements": [
-      "EmptyQwenImageLayeredLatentImage",
-      "Qwen layered RGBA VAE",
-      "layer count and frame decode"
-    ],
+    "auto_recipe_supported": true,
+    "runtime_requirements": [],
     "default_for_native_configuration": false
   },
   "provenance": {
     "kind": "native_workflow",
-    "label": "Native ComfyUI QwenImage layered workflow",
+    "label": "Native ComfyUI QwenImage layered workflow (20 steps, CFG 2.5, AuraFlow shift 1, RGBA codec); three-layer decomposition verified 06.12.2026",
     "source_url": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_qwen_image_layered.json",
     "source_revision": "comfyui_workflow_templates_json==0.1.129",
     "resource_sha256": "c93da5dffc492d739208630bfff1cc6554fb802cba824da7cde87a23947923ab",

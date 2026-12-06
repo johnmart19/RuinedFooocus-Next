@@ -12,7 +12,7 @@
       },
       "settings": {
         "default_recipe_id": "native-zeta-pixel-unqualified",
-        "auto_recipe_supported": false
+        "auto_recipe_supported": true
       },
       "evidence_scope": "Exact publisher tuple and pinned native header classification; sampling and hardware remain unqualified."
     }

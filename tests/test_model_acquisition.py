@@ -249,7 +249,7 @@ class AcquisitionTests(unittest.TestCase):
                     self.assertEqual(row["task"], "Component")
                     self.assertEqual(catalogue.records(category="Image models"), [])
                 else:
-                    self.assertIn("no image workflow", row["support"])
+                    self.assertIn("no GPU-verified recipe", row["support"])
 
     def test_two_sessions_share_legacy_tuple_and_cancel_only_their_own_subscription(self):
         ready, release = threading.Event(), threading.Event()
