@@ -134,10 +134,11 @@ def capture_pending_image_selection(
     allow_unknown_size=True,
 ):
     """Freeze a missing, explicitly selected trusted primary; never acquire it here."""
+    from ruinedfooocus.features.image_processing.utility_kinds import skips_generation
+
     if pending_image_selection(data) is not None:
         return data
     from ruinedfooocus.features.image_processing import (
-        still_image_utilities,
         image_composition,
         latent_composition,
     )
@@ -158,17 +159,8 @@ def capture_pending_image_selection(
     if (
         data.get("task_type") in ("llama", "chat")
         or _local_prompt_command(data)
-        or kind
-        in (
-            "detect",
-            "segment",
-            "depth-map",
-            "restore-seedvr2",
-            "upscale",
-            "rembg",
-            *still_image_utilities.KINDS,
-            *image_composition.KINDS,
-        )
+        or skips_generation(kind)
+        or kind in image_composition.KINDS
         or latent_composition.handles(kind)
     ):
         return None
@@ -967,6 +959,11 @@ def capture_image_assets(
     reserve_gib=0,
     allow_unknown_size=True,
 ):
+    from ruinedfooocus.features.image_processing.utility_kinds import (
+        is_native_utility,
+        skips_generation,
+    )
+
     if "_image_preparation_policy" in data:
         reserve_gib, allow_unknown_size = data["_image_preparation_policy"]
     _validate_policy(reserve_gib, allow_unknown_size)
@@ -1006,18 +1003,7 @@ def capture_image_assets(
     from ruinedfooocus.features.image_editing import qwen_image21_union
     from ruinedfooocus.features.image_processing import still_image_utilities as depth_utilities
 
-    native_utility = (
-        isinstance(controls, dict)
-        and str(controls.get("type", "")).lower()
-        in (
-            "detect",
-            "segment",
-            "depth-map",
-            "restore-seedvr2",
-        )
-        or isinstance(controls, dict)
-        and depth_utilities.is_utility(controls.get("type"))
-    )
+    native_utility = isinstance(controls, dict) and is_native_utility(controls.get("type"))
     result = (
         dict(data, controlnet=controls, prompt="")
         if native_utility
@@ -1044,12 +1030,7 @@ def capture_image_assets(
     if controls:
         result["controlnet"] = controls
     kind = str(controls.get("type", "")).lower()
-    native_utility = kind in (
-        "detect",
-        "segment",
-        "depth-map",
-        "restore-seedvr2",
-    ) or depth_utilities.is_utility(kind)
+    native_utility = is_native_utility(kind)
     if kind == "restore-seedvr2":
         from ruinedfooocus.features.image_processing.native_seedvr2 import (
             capture_assets,
@@ -1067,13 +1048,9 @@ def capture_image_assets(
         )
         result[KEY] = captured(items)
         return depth_utilities.worker_data(result)
-    if kind in ("detect", "segment", "depth-map", "restore-seedvr2", "rembg", "upscale"):
+    if skips_generation(kind):
         result = omit_generation_conditioning(result)
-    if (
-        models is not None
-        and result.get("base_model_name")
-        and kind not in ("detect", "segment", "depth-map", "restore-seedvr2", "upscale", "rembg")
-    ):
+    if models is not None and result.get("base_model_name") and not skips_generation(kind):
         from ruinedfooocus.features.generation.layered import capture as capture_layered
         from ruinedfooocus.features.models.utility_models import is_image_utility
 

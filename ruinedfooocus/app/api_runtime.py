@@ -1689,6 +1689,8 @@ def _latent_composition_operation(payload):
 def _image_operation(
     payload, selected, defaults=None, *, owner=None, runtime=None, prepared_primary=None
 ):
+    from ruinedfooocus.features.image_processing.utility_kinds import is_native_utility
+
     from ruinedfooocus.features.models.image_scope import (
         require_image_family,
         require_image_operation,
@@ -1770,13 +1772,7 @@ def _image_operation(
         )
     control = payload.get("controlnet")
     qwen_union = isinstance(control, dict) and control.get("type") == "qwen-union"
-    native_utility = isinstance(control, dict) and control.get("type") in (
-        "detect",
-        "segment",
-        "depth-map",
-        "restore-seedvr2",
-        *depth_utilities.KINDS,
-    )
+    native_utility = isinstance(control, dict) and is_native_utility(control.get("type"))
     family = selected.get("family", "")
     from ruinedfooocus.features.generation.layered import is_layered_recipe
 

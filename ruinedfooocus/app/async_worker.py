@@ -361,7 +361,7 @@ def editor_result(task_id):
 def image_stage(function):
     @wraps(function)
     def run(gen_data):
-        from ruinedfooocus.features.image_processing import still_image_utilities as depth_utilities
+        from ruinedfooocus.features.image_processing.utility_kinds import is_native_utility
 
         item = gen_data.get("_job") or current_job()
         if item is None:
@@ -385,14 +385,11 @@ def image_stage(function):
         from ruinedfooocus.features.image_processing.image_composition import handles
 
         control = control_tools.get_settings(gen_data) or {}
-        if control.get("type") not in (
-            "detect",
-            "segment",
-            "depth-map",
-            "restore-seedvr2",
-            "latent-compose",
-            *depth_utilities.KINDS,
-        ) and not handles(control.get("type")):
+        if not (
+            is_native_utility(control.get("type"))
+            or control.get("type") == "latent-compose"
+            or handles(control.get("type"))
+        ):
             control = control_tools.get_settings(image_control_data(gen_data)) or {}
         group = control.get("type") if control.get("type") in ("rembg", "upscale") else "image"
         if group == "rembg" and gen_data.get("rembg_native_model"):
@@ -546,6 +543,11 @@ def is_sha256_hash(input_string):
 @image_stage
 def _process(gen_data):
     # Preparation replaces gen_data with new dicts; the outcome goes to the caller's.
+    from ruinedfooocus.features.image_processing.utility_kinds import (
+        is_native_utility,
+        skips_generation,
+    )
+
     request = gen_data
     from ruinedfooocus.features.image_processing import still_image_utilities as depth_utilities
 
@@ -583,14 +585,8 @@ def _process(gen_data):
     composition_utility = image_composition.handles(
         control_tools.get_settings(gen_data).get("type")
     )
-    native_utility = composition_utility or control_tools.get_settings(gen_data).get(
-        "type", ""
-    ).lower() in (
-        "detect",
-        "segment",
-        "depth-map",
-        "restore-seedvr2",
-        *depth_utilities.KINDS,
+    native_utility = composition_utility or is_native_utility(
+        control_tools.get_settings(gen_data).get("type", "")
     )
     if composition_utility:
         gen_data = image_composition.worker_data(gen_data)
@@ -607,9 +603,9 @@ def _process(gen_data):
         imported = None
     else:
         gen_data, imported = metadata_intent(gen_data)
-    sampling = not native_utility and control_tools.get_settings(gen_data).get(
-        "type", ""
-    ).lower() not in ("rembg", "upscale", "detect", "segment", "depth-map", "restore-seedvr2")
+    sampling = not native_utility and not skips_generation(
+        control_tools.get_settings(gen_data).get("type", "")
+    )
     if sampling and gen_data.get("_sampling_captured") is False:
         raise ValueError("This utility request needs a new generation submission before sampling.")
     captured_loras = (
@@ -1724,6 +1720,11 @@ def resume_chat_image_tool(data):
 
 def capture_image_data(data):
     """Freeze an effective sampling recipe before any queue/preparation wait."""
+    from ruinedfooocus.features.image_processing.utility_kinds import (
+        is_native_utility,
+        skips_generation,
+    )
+
     from ruinedfooocus.features.image_processing import latent_composition
     from ruinedfooocus.features.image_processing.image_composition import handles
     from ruinedfooocus.features.image_processing.native_image_formats import format_settings
@@ -1821,10 +1822,7 @@ def capture_image_data(data):
         _image_capture_paths=paths,
         _image_capture_models=models,
     )
-    from ruinedfooocus.features.image_processing import still_image_utilities as depth_utilities
-
-    native_tools = ("detect", "segment", "depth-map", "restore-seedvr2", *depth_utilities.KINDS)
-    if control_tools.get_settings(data).get("type", "").lower() not in native_tools:
+    if not is_native_utility(control_tools.get_settings(data).get("type", "")):
         from ruinedfooocus.features.generation.request_metadata import metadata_intent
 
         data, _ = metadata_intent(data)
@@ -1884,8 +1882,8 @@ def capture_image_data(data):
 
     from ruinedfooocus.features.generation.size_plan import capture_size_plan
 
-    native_utility = controls.get("type", "").lower() in native_tools
-    sampling = not native_utility and controls.get("type", "").lower() not in ("rembg", "upscale")
+    native_utility = is_native_utility(controls.get("type", ""))
+    sampling = not skips_generation(controls.get("type", ""))
     family = None
     if sampling and result.get("base_model_name"):
         family = models.get_model_base(

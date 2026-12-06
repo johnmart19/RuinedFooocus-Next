@@ -34,6 +34,11 @@ def _select_image_pipeline(gen_data):
 
 
 def update(gen_data):
+    from ruinedfooocus.features.image_processing.utility_kinds import (
+        NATIVE_VISION_KINDS,
+        normalized,
+    )
+
     from ruinedfooocus.features.image_processing import image_composition
     from ruinedfooocus.features.image_processing import still_image_utilities as depth_utilities
     from ruinedfooocus.features.models.image_scope import (
@@ -55,7 +60,7 @@ def update(gen_data):
     cn_settings = controlnet.get_settings(gen_data)
     cn_type = cn_settings["type"] if "type" in cn_settings else ""
     composition_utility = image_composition.handles(cn_type)
-    native_utility = cn_type.lower() in ("detect", "segment", "depth-map", "restore-seedvr2")
+    native_utility = normalized(cn_type) in NATIVE_VISION_KINDS
     depth_utility = depth_utilities.is_utility(cn_type)
     if depth_utility and "native_vision" in getattr(state.get("pipeline"), "pipeline_type", ()):
         from ruinedfooocus.features.image_processing.native_vision import clear_model

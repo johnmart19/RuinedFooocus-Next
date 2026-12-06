@@ -222,13 +222,9 @@ def capture_size_plan(data, resolutions, *, family=None, controls=None):
     input_only = result.get("automatic_upscale_target") == "Input image only"
     if input_only and result.get("resolution_auto") is True:
         return result
-    from ruinedfooocus.features.image_processing.still_image_utilities import (
-        KINDS as DEPTH_UTILITIES,
-    )
+    from ruinedfooocus.features.image_processing.utility_kinds import is_native_utility
 
-    if kind in ("rembg", "detect", "segment", "depth-map", "restore-seedvr2", *DEPTH_UTILITIES) or (
-        kind == "upscale" and not input_only
-    ):
+    if is_native_utility(kind) or kind == "rembg" or (kind == "upscale" and not input_only):
         return result
     if not input_only and (
         result.get("inpaint_toggle")

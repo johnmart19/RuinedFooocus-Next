@@ -1,0 +1,36 @@
+{
+  "id": "utility-kind-owner",
+  "subject": "Decide which image tools skip the generation checkpoint in one place",
+  "requires": [
+    "docs-deferred-findings",
+    "review-api-generation",
+    "api-pending-checkpoint-request",
+    "chat-vision-reviewer",
+    "no-unfinished-markers",
+    "owned-live-image-previews",
+    "lazy-pipeline-startup",
+    "realesrgan-integrity",
+    "generation-early-refusals",
+    "transparent-background-output",
+    "lint-pyflakes-bugbear",
+    "pipeline-selection",
+    "generation-size-plan",
+    "lazy-router-ui-regressions"
+  ],
+  "tests": [
+    "test_utility_kinds.py",
+    "test_depth_utilities.py",
+    "test_image_preparation.py",
+    "test_native_seedvr2.py",
+    "test_native_utility_admission.py",
+    "test_size_plan.py",
+    "test_worker_routing.py",
+    "test_api_image_edits.py",
+    "test_guided_worker_capture.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

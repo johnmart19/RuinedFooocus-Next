@@ -1,7 +1,15 @@
 # Shared still-image utility admission and dispatch
 
 - **ID:** RF-ISSUE-001.
-- **Status / decision:** Deferred, non-blocking; confirmed by the integration
+- **Resolution (06.12.2026):** Closed. `features/image_processing/utility_kinds.py`
+  now owns the two repeated decisions: `is_native_utility` (native vision kinds
+  and still-image utilities) and `skips_generation` (those plus rembg/upscale).
+  API admission (`_image_operation`), asset capture, worker dispatch and
+  sampling, pipeline selection and the size plan call it instead of repeating
+  kind lists; utility-specific validation and captured data are unchanged.
+  `test_utility_kinds.py` covers the owner, and the 24 utility, preparation,
+  worker and API suites (205 CPU tests) pass unchanged.
+- **Status / decision:** Closed by the resolution above. Originally deferred as non-blocking by the integration
   steward on 2026-11-11. No failing runtime behavior is recorded for this refactor.
 - **Owner:** Generation/integration maintainers.
 - **Source:** Grouped still-image utility source
