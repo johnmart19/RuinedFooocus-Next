@@ -15,6 +15,10 @@ from ruinedfooocus.core.paths import resource_path
 DOCUMENT_SUFFIXES = (".pdf", ".docx")
 MAX_DOCUMENT_BYTES = 256 * 1024
 _MEMORY_LIMIT = 512 * 1024 * 1024
+# One budget for waiting to be admitted, starting the child and parsing. Start-up is
+# slow while a generation keeps the machine busy; page, size and memory limits bound
+# the work itself.
+_TIME_LIMIT = 20
 _ERRORS = {
     "parser-unavailable": "The declared PDF parser is unavailable. Restart online without --skip-dependency-install to prepare application dependencies.",
     "encrypted-pdf": "Encrypted PDFs are unsupported. Attach an unencrypted text PDF.",
@@ -54,7 +58,7 @@ def extract_document(raw, suffix, check_cancelled=None):
         raise ValueError(_ERRORS["input-limit"])
     from ruinedfooocus.app.preparation_admission import preparation_admission
 
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + _TIME_LIMIT
 
     def prepare():
         contract = json.loads(resource_path("document_parsers.json").read_text(encoding="utf-8"))
@@ -68,9 +72,7 @@ def extract_document(raw, suffix, check_cancelled=None):
                     contract["pdf"]["version"],
                 ],
                 input_data=raw,
-                # Start-up of the child counts too, and it is slow while a generation
-                # keeps the machine busy. Page, size and memory limits bound the work.
-                timeout=20,
+                timeout=_TIME_LIMIT,
                 deadline=deadline,
                 max_output=2 * MAX_DOCUMENT_BYTES + 8192,
                 check_cancelled=check_cancelled,

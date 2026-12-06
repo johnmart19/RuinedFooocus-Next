@@ -145,7 +145,8 @@ class VisionReviewerTests(unittest.TestCase):
 
     def test_document_extraction_allows_for_a_busy_machine(self):
         extraction = source("ruinedfooocus/features/chat/document_extraction.py")
-        self.assertIn("timeout=20,", extraction)
+        self.assertIn("_TIME_LIMIT = 20", extraction)
+        self.assertIn("deadline = time.monotonic() + _TIME_LIMIT", extraction)
         self.assertIn("memory_limit=_MEMORY_LIMIT", extraction)
 
 
