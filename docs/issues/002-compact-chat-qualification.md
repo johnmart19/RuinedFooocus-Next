@@ -1,6 +1,16 @@
 # Historical compact Chat qualification failures
 
 - **ID:** RF-ISSUE-002.
+- **Resolution (06.12.2026):** Closed for the shipped default. On native
+  llama.cpp b12948 (Vulkan) with the pinned Atomic artifact (SHA-256 `b22df656…`),
+  the rendered prompt keeps the system message, and a system prompt naming Mira
+  produced "I'm Mira…" on three seeds, so the earlier persona observation no
+  longer reproduces. The same run showed the real defect: with the template's
+  default open think block and the zero native reasoning budget, replies could
+  contain a stray `</think>` and repeat themselves. Chat now sends
+  `enable_thinking=false` for LFM3 on every route (an explicit request value still
+  wins); replies are then clean, and tool calls and streaming work. The older
+  fixed-rubric failures below stay historical for their own models.
 - **Status / decision:** Historical failures retained. The 2026-11-09 deferral,
   recorded by `700cc2a935987fe0a595d75ef26171b9d667f32f`, was superseded by the user's
   2026-11-11 [AtomicChat/native default selection](../integrations/atomic-lfm3-default.md).

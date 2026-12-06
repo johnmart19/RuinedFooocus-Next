@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Ladda en verifierad modell för att konfigurera resonemang.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "En anpassad mall eller serverargument för resonemang styr denna laddning. Ta bort dem och ladda om för att använda dessa kontroller.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "Resonemangskontroller är inte fastställda för denna initierade körmiljöversion.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "LFM3:s resonemangskontroller är inte tillgängliga medan samspelet mellan dess mall och inbyggda resonemangsbudget är olöst.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 svarar med mallens tänkande avstängt och en inbyggd resonemangsbudget på noll, så det finns ingen resonemangsväxel.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "Den initierade mallens resonemangskontroller kunde inte granskas.",
   "chat.auto_keeps_template_default_thinking_flag": "Auto behåller mallens standard; Av/På skickar dess tänkflagga. Ingen graderad ansträngning är fastställd.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Denna modell har en inställning för resonemangsansträngning. Låg är inte Av; ingen avstängningsknapp är fastställd.",

@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Завантажте перевірену модель для налаштування міркування.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "Цим завантаженням керують власний шаблон або серверні аргументи міркування. Видаліть їх і перезавантажте модель, щоб використовувати ці елементи керування.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "Елементи керування міркуванням не визначено для цієї ініціалізованої збірки середовища виконання.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "Елементи керування міркуванням LFM3 недоступні, доки взаємодію його шаблону й нативного бюджету міркування не з'ясовано.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 відповідає з вимкненим міркуванням шаблону та нульовим нативним бюджетом міркувань, тому перемикача міркувань немає.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "Не вдалося перевірити елементи керування міркуванням ініціалізованого шаблону.",
   "chat.auto_keeps_template_default_thinking_flag": "«Авто» зберігає типове значення шаблону; «Вимк.»/«Увімк.» надсилає його прапорець мислення. Градуйований рівень зусиль не визначено.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Ця модель надає рівень зусиль міркування. «Низький» не означає «Вимк.»; перемикач вимкнення не визначено.",

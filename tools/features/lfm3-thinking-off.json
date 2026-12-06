@@ -1,0 +1,26 @@
+{
+  "id": "lfm3-thinking-off",
+  "subject": "Answer LFM3 Chat turns with template thinking off",
+  "requires": [
+    "chat-model-resolution",
+    "docs-deferred-findings",
+    "chat-model-profiles",
+    "ui-test-contract-refresh",
+    "source-updates-opt-in",
+    "editor-mask-switch-history",
+    "api-runtime",
+    "image-composition"
+  ],
+  "tests": [
+    "test_model_profiles.py",
+    "test_atomic_lfm3_default.py",
+    "test_chat_reasoning.py",
+    "test_localization.py",
+    "test_llama_rewrite.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

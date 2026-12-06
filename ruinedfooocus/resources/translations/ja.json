@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "推論を設定するには検証済みモデルを読み込んでください。",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "この読み込みはカスタムテンプレートまたはサーバーの推論引数で制御されています。これらを削除して再読み込みすると、この設定を使用できます。",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "この初期化済みランタイムビルドの推論設定は確立されていません。",
-  "chat.lfm3_reasoning_controls_are_unavailable": "LFM3のテンプレートとネイティブ推論予算の相互作用が未解決のため、推論設定は使用できません。",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 はテンプレートの思考をオフにし、ネイティブの推論バジェットを 0 にして応答するため、推論の切り替えはありません。",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "初期化済みテンプレートの推論設定を確認できませんでした。",
   "chat.auto_keeps_template_default_thinking_flag": "自動はテンプレートの既定値を維持し、オフ／オンは思考フラグを送信します。段階的な推論量は確立されていません。",
   "chat.model_exposes_reasoning_effort_no_off_switch": "このモデルは推論量を設定できます。「低」はオフではなく、無効化スイッチは確立されていません。",

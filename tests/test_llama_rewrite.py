@@ -55,7 +55,9 @@ class RewriteReasoningTests(unittest.TestCase):
         qwen = profile_for(
             registry.artifact("existing:llm/Qwen3.5-9B-ultra-uncensored-heretic-v2-Q4_K_M.gguf")
         )
-        self.assertEqual(reasoning_kwargs(lfm, "Low"), {"enable_thinking": True})
+        # LFM3 always answers with its template thinking off; effort cannot turn it on.
+        for effort in ("Low", "Medium", "High"):
+            self.assertEqual(reasoning_kwargs(lfm, effort), {"enable_thinking": False})
         for effort in ("Low", "Medium", "High"):
             self.assertEqual(reasoning_kwargs(gpt, effort), {"reasoning_effort": effort.lower()})
             self.assertEqual(reasoning_kwargs(qwen, effort), {"enable_thinking": effort != "Low"})

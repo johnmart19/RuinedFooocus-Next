@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Chargez un modèle vérifié pour configurer le raisonnement.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "Un modèle de conversation personnalisé ou des arguments de raisonnement du serveur contrôlent ce chargement. Retirez-les et rechargez pour utiliser ces réglages.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "Les réglages de raisonnement ne sont pas établis pour cette version initialisée du moteur.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "Les réglages de raisonnement LFM3 sont indisponibles tant que l’interaction entre son modèle de conversation et le budget natif de raisonnement reste non résolue.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 répond avec la réflexion de son modèle désactivée et un budget de raisonnement natif nul ; il n’a donc pas d’interrupteur de raisonnement.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "Les réglages de raisonnement du modèle de conversation initialisé n’ont pas pu être inspectés.",
   "chat.auto_keeps_template_default_thinking_flag": "Auto conserve la valeur par défaut du modèle de conversation ; Désactivé/Activé transmet son indicateur de réflexion. Aucun niveau d’effort gradué n’est établi.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Ce modèle expose un effort de raisonnement. Faible ne signifie pas Désactivé ; aucune commande d’arrêt n’est établie.",

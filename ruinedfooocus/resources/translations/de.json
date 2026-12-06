@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Laden Sie ein verifiziertes Modell, um das Schlussfolgern zu konfigurieren.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "Eine benutzerdefinierte Vorlage oder Serverargumente zum Schlussfolgern steuern diesen Ladevorgang. Entfernen Sie diese und laden Sie neu, um diese Steuerelemente zu nutzen.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "Für diesen initialisierten Laufzeit-Build sind keine Steuerelemente zum Schlussfolgern bestätigt.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "Die LFM3-Steuerung zum Schlussfolgern ist nicht verfügbar, solange das Zusammenspiel zwischen Vorlage und nativem Denkbudget ungeklärt ist.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 antwortet mit ausgeschaltetem Denken in seiner Vorlage und einem nativen Reasoning-Budget von null, daher gibt es keinen Reasoning-Schalter.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "Die Steuerelemente zum Schlussfolgern der initialisierten Vorlage konnten nicht geprüft werden.",
   "chat.auto_keeps_template_default_thinking_flag": "Auto behält den Vorlagenstandard bei; Aus/Ein sendet das Denk-Flag. Abgestufter Aufwand ist nicht bestätigt.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Dieses Modell bietet einen Denkaufwand. Niedrig bedeutet nicht Aus; ein Ausschalter ist nicht bestätigt.",

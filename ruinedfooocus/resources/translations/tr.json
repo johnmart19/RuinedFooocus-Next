@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Akıl yürütmeyi yapılandırmak için doğrulanmış bir model yükleyin.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "Bu yüklemeyi özel şablon veya sunucu akıl yürütme argümanları kontrol ediyor. Bu kontrolleri kullanmak için bunları kaldırıp yeniden yükleyin.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "Başlatılmış bu çalışma zamanı derlemesi için akıl yürütme kontrolleri belirlenmemiş.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "Şablonuyla yerel akıl yürütme bütçesinin etkileşimi çözülmediği sürece LFM3 akıl yürütme kontrolleri kullanılamaz.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3, şablonunun düşünmesi kapalı ve yerel akıl yürütme bütçesi sıfır olarak yanıt verir; bu yüzden akıl yürütme anahtarı yoktur.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "Başlatılan şablonun akıl yürütme kontrolleri incelenemedi.",
   "chat.auto_keeps_template_default_thinking_flag": "Otomatik, şablon varsayılanını korur; Kapalı/Açık, düşünme bayrağını gönderir. Kademeli çaba düzeyi belirlenmemiş.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Bu model akıl yürütme çabasını sunar. Düşük, Kapalı anlamına gelmez; kapatma anahtarı belirlenmemiş.",

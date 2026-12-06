@@ -158,6 +158,7 @@ class AtomicLfm3DefaultTests(unittest.TestCase):
         sent = client.handle_chat_completions.call_args.args[0]
         self.assertEqual(sent["messages"], original["messages"])
         self.assertEqual(sent["temperature"], 0)
+        self.assertEqual(sent["chat_template_kwargs"], {"enable_thinking": False})
         self.assertNotIn("tools", sent)
         self.assertEqual(request, original)
 

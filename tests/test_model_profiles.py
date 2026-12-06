@@ -117,14 +117,14 @@ class ChatProfileTests(unittest.TestCase):
                 ]
             )
 
-    def test_lfm3_controls_remain_gated_until_budget_contract_is_resolved(self):
+    def test_lfm3_keeps_thinking_off_without_a_reasoning_switch(self):
         capability = initialized_reasoning(
             self.artifact("LFM3-1.7B-Q4_K_M.gguf"), {}, "{{ enable_thinking }}", initialized=True
         )
         self.assertIsNone(capability["control"])
-        self.assertIn("unresolved", capability["reason"])
-        with self.assertRaisesRegex(ValueError, "unresolved"):
-            controlled_reasoning_kwargs(capability, {"mode": "Off"})
+        self.assertIn("thinking off", capability["reason"])
+        with self.assertRaisesRegex(ValueError, "no reasoning switch"):
+            controlled_reasoning_kwargs(capability, {"mode": "On"})
 
     def test_template_metadata_cache_uses_file_identity_and_bounds_template_size(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -187,8 +187,9 @@ class ChatProfileTests(unittest.TestCase):
                 self.assertEqual(request["top_k"], 50)
                 self.assertEqual(request["repeat_penalty"], 1.1)
                 self.assertNotIn("_rf_task", request)
-                if "_rf_task" in route:
-                    self.assertEqual(request["chat_template_kwargs"], {"enable_thinking": True})
+                # With the zero native budget an open think block can end mid-answer
+                # and repeat it, so every LFM3 route sends thinking off.
+                self.assertEqual(request["chat_template_kwargs"], {"enable_thinking": False})
         self.assertEqual(native_load_defaults(artifact), ["--reasoning-budget", "0"])
         self.assertEqual(native_load_defaults(None), [])
 

@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "추론을 설정하려면 검증된 모델을 불러오세요.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "이 로드는 사용자 템플릿이나 서버 추론 인수가 제어합니다. 제거하고 다시 불러오면 이 컨트롤을 사용할 수 있습니다.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "초기화된 이 런타임 빌드에는 확립된 추론 컨트롤이 없습니다.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "LFM3 템플릿과 네이티브 추론 예산의 상호작용이 미해결이므로 추론 컨트롤을 사용할 수 없습니다.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3는 템플릿의 사고를 끄고 네이티브 추론 예산을 0으로 두고 응답하므로 추론 스위치가 없습니다.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "초기화된 템플릿의 추론 컨트롤을 확인하지 못했습니다.",
   "chat.auto_keeps_template_default_thinking_flag": "자동은 템플릿 기본값을 유지하며 끄기/켜기는 사고 플래그를 보냅니다. 단계별 추론 수준은 확립되지 않았습니다.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "이 모델은 추론 수준을 설정할 수 있습니다. 낮음은 끄기가 아니며, 확립된 끄기 스위치는 없습니다.",

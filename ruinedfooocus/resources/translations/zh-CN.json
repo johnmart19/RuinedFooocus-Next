@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "加载已验证的模型以配置推理。",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "此次加载由自定义模板或服务器推理参数控制。请移除这些设置并重新加载，以使用这些控件。",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "尚未确认此已初始化运行时版本的推理控件。",
-  "chat.lfm3_reasoning_controls_are_unavailable": "LFM3 模板与原生推理预算的交互尚未解决，因此其推理控件暂不可用。",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 在关闭模板思考并将原生推理预算设为 0 的情况下回答，因此没有推理开关。",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "无法检查已初始化模板的推理控件。",
   "chat.auto_keeps_template_default_thinking_flag": "自动保留模板默认值；关闭/开启会发送相应的思考标志。尚未确认分级推理强度。",
   "chat.model_exposes_reasoning_effort_no_off_switch": "此模型提供推理强度设置。“低”不等于“关闭”；尚未确认关闭开关。",

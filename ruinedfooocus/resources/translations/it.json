@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Carica un modello verificato per configurare il ragionamento.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "Questo caricamento è controllato da un template personalizzato o dagli argomenti di ragionamento del server. Rimuovili e ricarica per usare questi controlli.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "I controlli di ragionamento non sono definiti per questa build del runtime inizializzato.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "I controlli di ragionamento LFM3 non sono disponibili finché non è risolta l'interazione tra il modello e il budget di ragionamento nativo.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 risponde con il ragionamento del modello disattivato e un budget di ragionamento nativo pari a zero, quindi non ha un interruttore di ragionamento.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "Impossibile ispezionare i controlli di ragionamento del template inizializzato.",
   "chat.auto_keeps_template_default_thinking_flag": "Auto mantiene il valore predefinito del template; Off/On invia il flag di pensiero. Non sono definiti livelli di impegno.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Questo modello espone l'impegno di ragionamento. Basso non equivale a disattivato; non è definito un interruttore di disattivazione.",

@@ -199,7 +199,7 @@ def profile_for(artifact):
 
 
 def native_load_defaults(artifact):
-    # The working LFM3 template needs thinking enabled plus a bounded native
+    # LFM3 runs with its template thinking off (see is_lfm3) and a zero native
     # reasoning budget. Explicit server arguments follow and override this.
     return (
         ["--reasoning-budget", "0"]
@@ -222,12 +222,14 @@ def reasoning_kwargs(profile, effort):
             raise ValueError(f"This model supports reasoning effort: {', '.join(allowed)}.")
         return {"reasoning_effort": effort.lower()}
     if "enable_thinking" in control:
-        return {
-            "enable_thinking": True
-            if profile.get("identity", {}).get("gguf_architecture") == "lfm3"
-            else effort.lower() != "low"
-        }
+        return {"enable_thinking": False if is_lfm3(profile) else effort.lower() != "low"}
     return {}
+
+
+def is_lfm3(profile):
+    """LFM3 templates open a think block by default. With the zero native budget the
+    model can close it mid-answer and repeat itself, so Chat keeps thinking off."""
+    return profile.get("identity", {}).get("gguf_architecture") == "lfm3"
 
 
 def validate_reasoning_request(values):
@@ -311,10 +313,10 @@ def initialized_reasoning(
             "reason": "Reasoning controls are not established for this initialized runtime build.",
         }
     profile = profile_for(artifact)
-    if profile.get("identity", {}).get("gguf_architecture") == "lfm3":
+    if is_lfm3(profile):
         return {
             **result,
-            "reason": "LFM3 reasoning controls are unavailable while its template and native reasoning budget interaction is unresolved.",
+            "reason": "LFM3 answers with its template thinking off and a zero native reasoning budget, so it has no reasoning switch.",
         }
     from jinja2 import TemplateError
 
@@ -677,6 +679,8 @@ class ProfiledChatClient:
                 # Unknown/unsupported saved preferences cannot break model startup.
                 kwargs = {}
                 status = "Saved reasoning preference is inactive: " + str(error)
+        if is_lfm3(self.profile):
+            kwargs.setdefault("enable_thinking", False)
         override = data.get("chat_template_kwargs", {})
         if override is not None:
             if not isinstance(override, Mapping):

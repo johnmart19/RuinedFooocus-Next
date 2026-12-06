@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Carga un modelo verificado para configurar el razonamiento.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "La plantilla personalizada o los argumentos de razonamiento del servidor controlan esta carga. Elimínalos y vuelve a cargar para usar estos controles.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "No se han establecido controles de razonamiento para esta compilación inicializada del motor.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "Los controles de razonamiento de LFM3 no están disponibles mientras no se resuelva la interacción entre su plantilla y el presupuesto nativo de razonamiento.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 responde con el razonamiento de su plantilla desactivado y un presupuesto de razonamiento nativo de cero, así que no tiene interruptor de razonamiento.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "No se pudieron inspeccionar los controles de razonamiento de la plantilla inicializada.",
   "chat.auto_keeps_template_default_thinking_flag": "Automático conserva el valor predeterminado de la plantilla; Desactivado/Activado envía su indicador de pensamiento. No se ha establecido un esfuerzo graduado.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Este modelo expone el esfuerzo de razonamiento. Bajo no equivale a Desactivado; no se ha establecido un interruptor para desactivarlo.",

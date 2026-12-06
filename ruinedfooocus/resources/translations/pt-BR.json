@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Carregue um modelo verificado para configurar o raciocínio.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "O template personalizado ou os argumentos de raciocínio do servidor controlam este carregamento. Remova-os e recarregue para usar estes controles.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "Os controles de raciocínio não foram estabelecidos para esta compilação inicializada do runtime.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "Os controles de raciocínio do LFM3 estão indisponíveis enquanto a interação entre seu template e o orçamento nativo de raciocínio não for resolvida.",
+  "chat.lfm3_answers_with_thinking_off": "O LFM3 responde com o raciocínio do modelo desativado e um orçamento de raciocínio nativo zero, por isso não tem chave de raciocínio.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "Não foi possível inspecionar os controles de raciocínio do template inicializado.",
   "chat.auto_keeps_template_default_thinking_flag": "Automático mantém o padrão do template; Desativado/Ativado envia seu sinalizador de pensamento. Não há esforço graduado estabelecido.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Este modelo expõe o esforço de raciocínio. Baixo não equivale a Desativado; não há um controle de desativação estabelecido.",

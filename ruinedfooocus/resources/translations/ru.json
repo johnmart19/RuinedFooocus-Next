@@ -469,7 +469,7 @@
   "chat.load_a_verified_model_to_configure_reasoning": "Загрузите проверенную модель для настройки рассуждения.",
   "chat.custom_template_or_server_reasoning_arguments_control_this_load": "Этой загрузкой управляет пользовательский шаблон или аргументы рассуждения сервера. Удалите их и перезагрузите модель, чтобы использовать эти настройки.",
   "chat.reasoning_controls_are_not_established_for_this_initialized_runtime_build": "Для этой инициализированной сборки среды выполнения поддержка управления рассуждениями не установлена.",
-  "chat.lfm3_reasoning_controls_are_unavailable": "Настройки рассуждения LFM3 недоступны, пока не определено взаимодействие его шаблона со штатным бюджетом рассуждения.",
+  "chat.lfm3_answers_with_thinking_off": "LFM3 отвечает с выключенным размышлением шаблона и нулевым нативным бюджетом рассуждений, поэтому переключателя рассуждений нет.",
   "chat.initialized_template_reasoning_controls_could_not_be_inspected": "Не удалось проверить настройки рассуждения инициализированного шаблона.",
   "chat.auto_keeps_template_default_thinking_flag": "Auto сохраняет значение шаблона по умолчанию; Off/On передаёт его флаг размышления. Поддержка уровней усилий не установлена.",
   "chat.model_exposes_reasoning_effort_no_off_switch": "Эта модель предоставляет уровни усилий рассуждения. Low не означает Off; поддержка отключения не установлена.",

@@ -46,8 +46,8 @@ other weights and the supplied `D:/LFM3-1.7B-Q4_K_M.gguf` remain intact.
 Use the artifact's own 12,129-byte `tokenizer.chat_template`, SHA-256
 `f45005c50cd2a97329722bf3a2dee9f16c04cdf825a589b280fb7e99e6827818`.
 It exactly matches the pinned [LiquidAI template](https://huggingface.co/LiquidAI/LFM3-1.7B/blob/1da06bec6a819da10b54c67e5c90972b46d81871/chat_template.jinja).
-The template defaults thinking on and requires mapping objects for historical
-tool arguments; it rejects JSON-encoded argument strings. Its presence is not a
+The template defaults thinking on; Chat sends `enable_thinking=false` for LFM3
+(see below). It requires mapping objects for historical tool arguments; it rejects JSON-encoded argument strings. Its presence is not a
 tool-quality pass. No template, prompt, geometry, LoRA tag or user request is
 silently rewritten by this default change.
 
@@ -56,7 +56,10 @@ fields. Runtime defaults apply unless existing user, native CLI or request
 overrides supply values. LiquidAI's base temperature 0.1/top-k 50/repetition 1.1
 is not presented as an Atomic recommendation. The existing LFM3 native
 `--reasoning-budget 0` load contract applies; explicit CLI values still win.
-The unresolved LFM3 reasoning controls remain unavailable.
+With that budget, the template's default open think block let replies end it
+mid-answer (a stray `</think>`, often followed by a repeat), so Chat sends
+`enable_thinking=false` on every LFM3 route and offers no reasoning switch. An
+explicit `chat_template_kwargs` value in a request still wins.
 
 Native llama.cpp b12110 contains LFM3 support. The app's CPU-only official
 `llama-b12110-bin-win-cpu-x64.zip` can be acquired through the existing hash-verified
@@ -78,8 +81,10 @@ venv/Scripts/python.exe tools/check_cpu.py test_atomic_lfm3_default.py test_chat
 Real CPU response checks use a private CPU/offline/install-skip profile and the
 app's `Server` plus `ProfiledChatClient`, with the exact verified CPU executable.
 Two such responses completed on 2026-11-11. The short greeting returned visible
-text. The system-name sample asked for Mira but returned LFM's identity, so that
-bounded persona observation failed. The stored request and a separate render of
+text. The system-name sample asked for Mira but returned LFM's identity. On
+06.12.2026, native b12948 on Vulkan rendered the system message intact and
+answered as Mira on three seeds; with thinking off, replies were single clean
+answers, and a tool call and a streamed reply also completed. The stored request and a separate render of
 the exact template retain Mira in the system role; no Python/template fixed-name
 override was identified. HTTP wire and native rendered prompt were not separately
 captured. The owned process ended through Windows termination with exit code 1,
