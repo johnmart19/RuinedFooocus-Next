@@ -10,7 +10,8 @@ made on your own GPU by a pinned [ComfyUI](https://github.com/comfyanonymous/Com
 backend, and Chat runs GGUF models on [llama.cpp](https://github.com/ggml-org/llama.cpp).
 Everything runs on your machine, and your prompts stay there.
 
-This is the `development` line of a fork of
+The current stable release is **26.12.06** on the `main` branch; see the
+[update log](update_log.md). RuinedFooocus-Next is a fork of
 [runew0lf/RuinedFooocus](https://github.com/runew0lf/RuinedFooocus), which builds on
 [Fooocus](https://github.com/lllyasviel/Fooocus).
 
