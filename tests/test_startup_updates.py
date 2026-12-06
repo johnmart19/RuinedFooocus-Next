@@ -149,6 +149,21 @@ class StartupUpdateTests(unittest.TestCase):
         network.assert_called_once_with("fetch", self.path.resolve(), "origin")
         restart.assert_not_called()
 
+    def test_development_checkout_follows_the_renamed_main_branch(self):
+        # A clone made before the rename keeps a local development branch and a
+        # stale origin/development ref; updates must come from origin/main.
+        self.repo.branches.local.create("development", self.repo[self.first])
+        self.repo.checkout("refs/heads/development")
+        self.repo.references.create("refs/remotes/origin/development", self.first, force=True)
+        self.save_opt_in()
+        target = self.commit("published on main")
+        output, _, restart, _ = self.execute()
+        self.assertIn("The development branch is now main", output)
+        self.assertEqual(self.repo.head.name, "refs/heads/development")
+        self.assertEqual(self.repo.head.target, target)
+        self.assertEqual((self.path / "source.txt").read_text(), "published on main")
+        restart.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

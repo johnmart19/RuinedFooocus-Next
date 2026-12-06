@@ -66,6 +66,12 @@ elif source_updates_enabled():
         print(f"Checking application updates (up to {FETCH_TIMEOUT} seconds)...", flush=True)
         bounded_git_operation("fetch", repo_path, remote_name)
 
+        # The published development branch was renamed to main. Fetch keeps the stale
+        # remote ref, so a checkout still on development follows main once it exists.
+        renamed = {"development": "main"}.get(branch_name)
+        if renamed and f"refs/remotes/{remote_name}/{renamed}" in repo.references:
+            print(f"The {branch_name} branch is now {renamed}; updating from {renamed}.")
+            branch_name = renamed
         remote_reference = f"refs/remotes/{remote_name}/{branch_name}"
         remote_commit = repo.revparse_single(remote_reference)
 
