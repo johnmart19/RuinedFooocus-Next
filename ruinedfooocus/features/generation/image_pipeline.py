@@ -1096,6 +1096,8 @@ class pipeline:
             self.xl_base_patched.unet.model, gen_data.get("inpaint_toggle")
         )
         instruct_model = is_instruct_pix2pix(self.xl_base_patched.unet.model)
+        # The negative prompt without the source latent: the image-free CFG branch.
+        instruct_negative = None
         from ruinedfooocus.features.image_editing.sd4x_conditioning import (
             is_sd4x,
             require_sd4x_source,
@@ -1915,6 +1917,7 @@ class pipeline:
                 instruct_conditioning,
             )
 
+            instruct_negative = negative_conditioning
             conditioned, negative_conditioning, edit_latent = instruct_conditioning(
                 switched_prompt if switched_prompt else positive_conditioning,
                 negative_conditioning,
@@ -2395,6 +2398,38 @@ class pipeline:
                         disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED,
                         seed=seed,
                     )
+            elif instruct_negative is not None:
+                from ruinedfooocus.features.generation.image_sampling import (
+                    sample_instruct_pix2pix,
+                )
+                from ruinedfooocus.features.image_editing.native_conditioning import (
+                    INSTRUCT_IMAGE_GUIDANCE,
+                )
+
+                gen_data["native_instruct_guidance"] = {
+                    "guider": "DualCFGGuider",
+                    "text_guidance": cfg,
+                    "image_guidance": INSTRUCT_IMAGE_GUIDANCE,
+                }
+                samples = sample_instruct_pix2pix(
+                    model=sampling_model,
+                    noise=noise,
+                    steps=gen_data["steps"],
+                    cfg=cfg,
+                    image_guidance=INSTRUCT_IMAGE_GUIDANCE,
+                    sampler_name=sampler_name,
+                    scheduler=scheduler,
+                    positive=positive_cond,
+                    source=negative_conditioning,
+                    negative=instruct_negative,
+                    latent_image=latent_image,
+                    denoise=denoise,
+                    noise_options=noise_options,
+                    noise_mask=noise_mask,
+                    callback=callback_function,
+                    disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED,
+                    seed=seed,
+                )
             elif architecture == "Omnigen2":
                 from ruinedfooocus.features.generation.image_sampling import sample_omnigen2
 

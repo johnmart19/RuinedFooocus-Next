@@ -222,7 +222,7 @@ class InstructPix2PixTests(unittest.TestCase):
             for n in ast.walk(ast.Module(body=body, type_ignores=[]))
             if isinstance(n, ast.Assign)
             and isinstance(n.value, ast.Call)
-            and ast.unparse(n.value.func) == "comfy.sample.sample"
+            and ast.unparse(n.value.func) == "sample_instruct_pix2pix"
         )
         source = Image.new("RGB", (117, 101), (90, 120, 210))
         for scheduled in (False, True):
@@ -281,10 +281,9 @@ class InstructPix2PixTests(unittest.TestCase):
                 )
             sampler = Mock(return_value="sampled")
             scope.update(
-                comfy=SimpleNamespace(
-                    sample=SimpleNamespace(sample=sampler),
-                    utils=SimpleNamespace(PROGRESS_BAR_ENABLED=True),
-                ),
+                sample_instruct_pix2pix=sampler,
+                INSTRUCT_IMAGE_GUIDANCE=1.5,
+                comfy=SimpleNamespace(utils=SimpleNamespace(PROGRESS_BAR_ENABLED=True)),
                 positive_cond=scope["switched_prompt"]
                 if scheduled
                 else scope["positive_conditioning"],
@@ -295,16 +294,19 @@ class InstructPix2PixTests(unittest.TestCase):
                 sampler_name="euler",
                 scheduler="simple",
                 noise_mask=None,
-                fixed_sigmas=None,
+                noise_options=None,
+                denoise=None,
                 callback_function=None,
                 seed=7,
             )
             exec(compile(ast.Module(body=[sample], type_ignores=[]), PIPELINE, "exec"), scope)
             call = sampler.call_args.kwargs
             self.assertTrue((call["latent_image"] == 0).all())
-            self.assertEqual(call["cfg"], 7.0)
+            self.assertEqual((call["cfg"], call["image_guidance"]), (7.0, 1.5))
             self.assertIsNone(call["denoise"])
-            self.assertIn("concat_latent_image", call["negative"][0][1])
+            # Image guidance compares the source branch with the image-free negative.
+            self.assertIn("concat_latent_image", call["source"][0][1])
+            self.assertEqual(call["negative"], [["negative", {}]])
             self.assertTrue(all("concat_latent_image" in entry[1] for entry in call["positive"]))
             self.assertEqual(len(call["positive"]), 2 if scheduled else 1)
             self.assertEqual(request["_image_requested_size"], (192, 128))

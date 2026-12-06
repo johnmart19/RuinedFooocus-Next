@@ -1132,6 +1132,7 @@ def _process(gen_data):
                 "native_krea_style",
                 "native_reference_conditioning",
                 "native_inpaint_conditioning",
+                "native_instruct_guidance",
                 "native_sampling",
                 "qwen_layer_count",
                 "native_layered_conditioning",

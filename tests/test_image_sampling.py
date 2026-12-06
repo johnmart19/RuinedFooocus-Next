@@ -296,6 +296,7 @@ class NativeSamplingTests(unittest.TestCase):
                 noise_mask="mask",
                 callback_function="callback",
                 fixed_sigmas=None,
+                instruct_negative=None,
                 seed=42,
                 comfy=SimpleNamespace(
                     sample=SimpleNamespace(sample=normal),

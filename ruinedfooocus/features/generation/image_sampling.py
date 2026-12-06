@@ -126,3 +126,66 @@ def sample_omnigen2(
     return samples.to(
         device=model_management.intermediate_device(), dtype=model_management.intermediate_dtype()
     )
+
+
+def sample_instruct_pix2pix(
+    *,
+    model,
+    noise,
+    steps,
+    cfg,
+    image_guidance,
+    sampler_name,
+    scheduler,
+    positive,
+    source,
+    negative,
+    latent_image,
+    denoise,
+    noise_options=None,
+    noise_mask=None,
+    callback=None,
+    disable_pbar=False,
+    seed=None,
+):
+    """InstructPix2Pix text and source-image guidance, as in the publishers' pipelines.
+
+    positive holds the instruction and source latent, source the negative prompt with
+    the source latent, negative the negative prompt alone. DualCFGGuider's regular
+    style returns negative + image_guidance * (source - negative)
+    + cfg * (positive - source).
+    """
+    from comfy import model_management
+    from comfy_extras.nodes_custom_sampler import BasicScheduler, DualCFGGuider, KSamplerSelect
+
+    if sampler_name == "lcm":
+        from comfy_extras.nodes_advanced_samplers import SamplerLCM
+
+        sampler = SamplerLCM.execute(**(noise_options or {}))[0]
+    else:
+        sampler = KSamplerSelect.execute(sampler_name=sampler_name)[0]
+    sigmas = BasicScheduler.execute(
+        model=model, scheduler=scheduler, steps=steps, denoise=1.0 if denoise is None else denoise
+    )[0]
+    guider = DualCFGGuider.execute(
+        model=model,
+        cond1=positive,
+        cond2=source,
+        negative=negative,
+        cfg_conds=cfg,
+        cfg_cond2_negative=image_guidance,
+        style="regular",
+    )[0]
+    samples = guider.sample(
+        noise,
+        latent_image,
+        sampler,
+        sigmas,
+        denoise_mask=noise_mask,
+        callback=callback,
+        disable_pbar=disable_pbar,
+        seed=seed,
+    )
+    return samples.to(
+        device=model_management.intermediate_device(), dtype=model_management.intermediate_dtype()
+    )

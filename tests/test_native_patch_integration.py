@@ -347,6 +347,7 @@ class NativePatchIntegrationTests(unittest.TestCase):
             denoise=1,
             noise_options=None,
             fixed_sigmas=None,
+            instruct_negative=None,
             noise_mask=None,
             callback_function=None,
             seed=1,

@@ -1,6 +1,10 @@
 """Operation-specific native image conditioning; no acquisition or model loading."""
 
 INSTRUCT_FAMILIES = ("SD15_instructpix2pix", "SDXL_instructpix2pix")
+# Source-image guidance of the publishers' diffusers pipelines. Comfy's two-branch
+# conditioning puts the source in both branches, which is image guidance 1.0; the
+# SDXL checkpoint then drops the source almost entirely.
+INSTRUCT_IMAGE_GUIDANCE = 1.5
 
 
 def unclip_conditioning(conditioning, model, vision, pixels):

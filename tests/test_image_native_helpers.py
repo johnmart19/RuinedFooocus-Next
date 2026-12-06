@@ -151,8 +151,9 @@ class NativeImageHelperTests(unittest.TestCase):
             sampling_model=object(),
             noise=object(),
             fixed_sigmas=None,
-            # No refiner hand-off or native sampling plan in this ordinary request.
+            # No refiner hand-off, native sampling plan or instruct source in this request.
             native_plan=None,
+            instruct_negative=None,
             positive_prompt="",
             negative_prompt="",
             path_manager=SimpleNamespace(),
