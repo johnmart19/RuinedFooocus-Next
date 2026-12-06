@@ -849,11 +849,9 @@ def _process(gen_data):
                 ]
             )
 
-    # TODO: this should be an "inital ok gen_data" at the beginning of the function
-    if "input_image" not in gen_data:
-        gen_data["input_image"] = None
-    if "main_view" not in gen_data:
-        gen_data["main_view"] = None
+    # Requests built without an image source omit these optional fields.
+    gen_data.setdefault("input_image", None)
+    gen_data.setdefault("main_view", None)
 
     stop_batch = False
     from ruinedfooocus.features.generation.image_output_batches import (

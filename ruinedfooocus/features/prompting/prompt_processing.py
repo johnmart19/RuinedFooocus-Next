@@ -51,7 +51,7 @@ def process_wildcards(wildcard_text, directory=None, *, _stack=()):
     files = wildcard_files(directory)
 
     for placeholder in placeholders:
-        # Skip onebuttonprompt wildcards for now; handled below
+        # One Button Prompt wildcards are expanded separately below.
         if placeholder.startswith("onebutton"):
             continue
 

@@ -1,0 +1,26 @@
+{
+  "id": "no-unfinished-markers",
+  "subject": "Replace leftover TODO notes and unfinished wording with finished behaviour",
+  "requires": [
+    "owned-live-image-previews",
+    "lazy-pipeline-startup",
+    "hires-metadata-size",
+    "static-analysis-fixes",
+    "lint-pyflakes-bugbear",
+    "automation-hashbang-pipeline",
+    "model-acquisition",
+    "prompt-processing",
+    "ui-model-acquisition"
+  ],
+  "tests": [
+    "test_hashbang_pipeline.py",
+    "test_model_acquisition.py",
+    "test_worker_multitasking.py",
+    "test_prompt_processing.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

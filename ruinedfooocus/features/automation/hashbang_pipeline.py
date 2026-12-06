@@ -52,7 +52,15 @@ class pipeline:
                 print(data)
 
             case "help":
-                print("TODO...")
+                print(
+                    "#! commands (put the command on the first line of the prompt):\n"
+                    "  #!echo            print the following lines\n"
+                    "  #!add performance save a performance preset; next lines: name: <name>, then its JSON settings\n"
+                    "  #!clean cache     delete the RuinedFooocus Gradio cache folder\n"
+                    "  #!branch          switch the source checkout to the branch named on the next line\n"
+                    "  #!hf_login        sign in to Hugging Face for gated downloads\n"
+                    "  #!help            show this list"
+                )
 
             case "add performance":
                 if len(lines) < 2:
