@@ -140,23 +140,9 @@ class SettingsSearchRankingTests(unittest.TestCase):
         self.assertIn("record.section_terms", script)
 
 
-class DownloadSelectionPlacementTests(unittest.TestCase):
-    def test_the_selection_and_its_actions_are_built_before_the_card_grid(self):
-        source = (
-            Path(__file__).resolve().parents[1] / "ruinedfooocus/features/models/ui_acquisition.py"
-        ).read_text(encoding="utf-8")
-        cards = source.index('elem_id="acquisition-cards"')
-        self.assertLess(source.index('elem_id="model-selection-status"'), cards)
-        self.assertLess(source.index('t("Download selected files")'), cards)
-        self.assertLess(source.index('t("Use installed checkpoint in Create")'), cards)
-
-
 class LeaveImageToolTests(unittest.TestCase):
     def test_a_press_on_the_highlighted_generate_action_registers_as_a_choice(self):
-        workspace = (
-            Path(__file__).resolve().parents[1] / "ruinedfooocus/features/gallery/ui_workspace.py"
-        ).read_text(encoding="utf-8")
-        self.assertIn('elem_id="editor-image-action"', workspace)
+        # The chips carry this id (test_editor_workspace_events).
         hook = html.scripts[html.scripts.index("#editor-image-action label") :]
         hook = hook[: hook.index("{capture: true}")]
         self.assertIn("input.value === 'generate'", hook)

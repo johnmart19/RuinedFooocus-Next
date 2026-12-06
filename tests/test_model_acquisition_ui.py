@@ -69,6 +69,25 @@ class AcquisitionUiTests(unittest.TestCase):
                 if getattr(fn.fn, "__name__", "") in ("poll", "cancel_download"):
                     self.assertNotIn(ui.selection, fn.outputs)
 
+    def test_the_selection_and_its_actions_come_before_the_card_grid(self):
+        # A long card grid would push them below the fold.
+        with patch(
+            "ruinedfooocus.features.models.acquisition.load_registry", return_value=self.registry
+        ):
+            with gr.Blocks(analytics_enabled=False) as app:
+                create_ui(self.manager, SimpleNamespace(), offline=lambda: True)
+
+        def built(match):
+            return next(i for i, block in app.blocks.items() if match(block))
+
+        cards = built(lambda block: block.elem_id == "acquisition-cards")
+        for match in (
+            lambda block: block.elem_id == "model-selection-status",
+            lambda block: "download_selected_files" in str(getattr(block, "value", "")),
+            lambda block: "use_installed_checkpoint_in_create" in str(getattr(block, "value", "")),
+        ):
+            self.assertLess(built(match), cards)
+
     def test_activation_progress_uses_existing_catalogue_status_and_keeps_data_outputs(self):
         with patch(
             "ruinedfooocus.features.models.acquisition.load_registry", return_value=self.registry

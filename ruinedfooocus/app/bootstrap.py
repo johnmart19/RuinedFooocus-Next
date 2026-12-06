@@ -84,6 +84,17 @@ def installed_xpu_version(reinstall=False):
     return installed if keep else None
 
 
+def require_comfy_checkout():
+    """The ComfyUI requirements file, or a named first-run failure instead of a traceback."""
+    base_file = Path(repo_dir("ComfyUI")) / "requirements.txt"
+    if not base_file.is_file():
+        raise SystemExit(
+            f"ComfyUI could not be downloaded to {repo_dir('ComfyUI')}. "
+            "Check the internet connection or proxy, then start RuinedFooocus again."
+        )
+    return base_file
+
+
 def prepare_environment(skip_install=False):
     print(f"Python {sys.version}")
     print(f"RuinedFooocus version: {version.version}")
@@ -216,12 +227,7 @@ def prepare_environment(skip_install=False):
 
         core_revision = next(repo["hash"] for repo in git_repos if repo["name"] == "ComfyUI")
         clone_git_repos(offline=False)
-        base_file = Path(repo_dir("ComfyUI")) / "requirements.txt"
-        if not base_file.is_file():
-            raise SystemExit(
-                f"ComfyUI could not be downloaded to {repo_dir('ComfyUI')}. "
-                "Check the internet connection or proxy, then start RuinedFooocus again."
-            )
+        base_file = require_comfy_checkout()
         if preserve:
             require_core_torch_compatibility(installed_torch["versions"]["torch"])
         needs_packages = (

@@ -178,6 +178,46 @@ class LlamaServerTests(unittest.TestCase):
             start.assert_not_called()
             session.close.assert_called_once()
 
+    def test_explicit_server_arguments_follow_the_model_defaults(self):
+        # llama.cpp keeps the last value of a repeated switch, so the user's wins.
+        with tempfile.TemporaryDirectory() as folder:
+            model = Path(folder) / "model.gguf"
+            model.write_bytes(b"fixture only; no model weights")
+            process = Mock()
+            process.poll.return_value = None
+            session = Mock()
+            session.headers = {}
+            session.get.return_value.ok = True
+            with (
+                patch.dict(os.environ, RF_DATA_DIR=folder),
+                patch.object(llama_server.requests, "Session", return_value=session),
+                patch.object(llama_server.socket, "socket") as socket,
+                patch.object(llama_server, "server_path", return_value=Path("llama-server")),
+                patch.object(llama_server, "runtime_environment", return_value={}),
+                patch.object(llama_server, "projector_path", return_value=None),
+                patch.object(llama_server, "start_process", return_value=(process, None)) as start,
+            ):
+                socket.return_value.__enter__.return_value.getsockname.return_value = (
+                    "127.0.0.1",
+                    61235,
+                )
+                server = llama_server.Server(
+                    model,
+                    {"llama_server_args": "--batch-size 64"},
+                    gpu=False,
+                    model_defaults=("--batch-size", "32"),
+                )
+                try:
+                    command = start.call_args.args[0]
+                    sizes = [
+                        command[i + 1]
+                        for i, option in enumerate(command)
+                        if option == "--batch-size"
+                    ]
+                    self.assertEqual(sizes[-2:], ["32", "64"])
+                finally:
+                    server.close()
+
     def test_server_logs_follow_writable_data_from_a_different_working_directory(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()

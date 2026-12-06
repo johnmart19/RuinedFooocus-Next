@@ -522,14 +522,14 @@ class PathPickerTests(unittest.TestCase):
             )
         )
 
-    def callback(self, manager, paths, keys):
+    def callback(self, manager, paths, keys, models=None):
         scope = {
             "state": {"setting_name": keys},
             "settings": manager,
             "path_manager": paths,
             "validate_settings": validate_settings,
             "gr": SimpleNamespace(Error=ValueError, Info=Mock()),
-            "models": SimpleNamespace(offline=False),
+            "models": models or SimpleNamespace(offline=False),
             "performance_settings": SimpleNamespace(
                 model_recommendations=SimpleNamespace(offline=False)
             ),
@@ -594,6 +594,33 @@ class PathPickerTests(unittest.TestCase):
         self.assertEqual(
             db.execute("SELECT fullpath FROM images").fetchone()[0], str(archive / "archive.png")
         )
+
+    def test_saved_model_folders_apply_to_the_image_model_lists_at_once(self):
+        manager, paths = self.manager()
+        first = self.folder("checkpoints elsewhere")
+        models = SimpleNamespace(offline=False, set_folders=Mock(), update_all_models=Mock())
+        callback = self.callback(manager, paths, ["path_checkpoints"], models)
+        launch = SimpleNamespace(args=SimpleNamespace(settings="picker", offline=True))
+        started = []
+
+        class Thread:
+            def __init__(self, target, **_):
+                self.target = target
+
+            def start(self):
+                started.append(self.target)
+                self.target()
+
+        with (
+            patch.dict(sys.modules, {"ruinedfooocus.app.arguments": launch}),
+            patch("threading.Thread", Thread),
+        ):
+            callback(str(first))
+        models.set_folders.assert_called_once_with(paths)
+        self.assertEqual(paths.get_model_folders("checkpoints")[0], first)
+        self.assertEqual(paths.model_paths["modelfile_path"][0], first)
+        self.assertEqual(started, [models.update_all_models])
+        models.update_all_models.assert_called_once()
 
     def test_profile_write_failure_keeps_memory_disk_and_draft_recoverable(self):
         manager, paths = self.manager()

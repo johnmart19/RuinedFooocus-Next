@@ -53,6 +53,9 @@ class SamplingReplayCaptureTests(unittest.TestCase):
         self.assertEqual(result["loras"], self.recorded["loras"])
         self.assertEqual(result["prompt"], "recorded prompt")
         self.assertEqual((result["width"], result["height"]), (1001, 503))
+        # The old plan described the earlier file; this run captures its own.
+        for key in ("size_plan", "generation_width", "generation_height"):
+            self.assertNotIn(key, result)
         self.assertEqual(result["aspect_ratios_selection"], "Custom...")
         self.assertEqual(result["performance_selection"], "Own settings")
         self.assertEqual(result["sampling_shift"], 3.1)

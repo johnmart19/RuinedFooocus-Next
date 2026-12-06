@@ -644,6 +644,8 @@ class ChatImageServiceTests(unittest.TestCase):
             action, gen_data={"_job": self.item}, pipeline=self.pipeline, prepared=prepared
         )
         self.assertEqual(result["images"], [str(output)])
+        # A failed run reaches the tool result with its own message, not a generic one.
+        self.assertIs(self.compute.call_args.args[0]["_raise_errors"], True)
         self.assertIn("_editor_original", self.item.state)
         self.assertEqual(list((self.folder / "sessions").glob("*.json")), [])
         operation = lambda job, task_id: None

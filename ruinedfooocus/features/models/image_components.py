@@ -262,8 +262,8 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
             # verified hash, which Inspect records.
             raise ValueError(
                 "Inspect this checkpoint first: select it, open the Models tab beside the "
-                "image, then Checkpoint tools and Inspect. A .ckpt or .pt file is identified "
-                "by its verified hash."
+                "image, then Checkpoint tools and Inspect. A pickle checkpoint (.ckpt, .pt, "
+                ".pth, .bin) is identified by its verified hash."
             )
         raise ValueError("Component inspection supports safetensors and image GGUF checkpoints")
     names = list(tensors or {})

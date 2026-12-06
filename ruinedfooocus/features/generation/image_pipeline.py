@@ -1505,7 +1505,8 @@ class pipeline:
                     megapixels=megapixels,
                     resolution_steps=1,
                 )[0]
-            input_images = 1  # "Counter" for the single input-image we have. (for now)
+            # Each stage below that consumes the source image takes it from this count.
+            input_images = 1
             if cascade_latents is not None:
                 input_images -= 1
         elif architecture == "HiDreamO1" and (gen_data["width"] % 32 or gen_data["height"] % 32):

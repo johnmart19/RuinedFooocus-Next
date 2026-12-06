@@ -125,6 +125,10 @@ class QwenEnhancementTests(unittest.TestCase):
                     side_effect=lambda: events.append("owned"),
                 ),
                 patch.object(pe, "system_prompt_request", return_value=request),
+                patch(
+                    "ruinedfooocus.backends.comfy.native_step.end_native_step",
+                    side_effect=lambda: events.append("end step"),
+                ),
                 patch.object(
                     pe, "generate_answer", side_effect=RuntimeError("native failure")
                 ) as generate,
@@ -141,7 +145,8 @@ class QwenEnhancementTests(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(RuntimeError, "native failure"):
                     pe.rewrite_prompt("A bird")
-                self.assertEqual(events, ["prepare", "owned", "unload", "empty"])
+                # ComfyUI's per-node cleanup runs before the models are unloaded.
+                self.assertEqual(events, ["prepare", "owned", "end step", "unload", "empty"])
                 self.assertEqual(generate.call_args.args[:3], (weights, "system", "A bird"))
                 system.write_bytes(b"tamper")
                 with self.assertRaisesRegex(OSError, "SHA256"):

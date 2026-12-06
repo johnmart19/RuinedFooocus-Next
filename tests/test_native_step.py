@@ -78,10 +78,76 @@ class NativeStepTests(unittest.TestCase):
         self.assertEqual(order, ["end_native_step", "gc", "cleanup_models", "soft_empty_cache"])
 
     def test_every_worker_job_ends_with_the_cleanup(self):
-        source = (ROOT / "ruinedfooocus/app/async_worker.py").read_text(encoding="utf-8")
-        worker_source = source[source.index("def worker():") :]
-        block = worker_source[worker_source.index("cleanup_interrupt(item)") :][:400]
-        self.assertIn("end_native_step()", block)
+        from concurrent.futures import CancelledError
+        from contextlib import nullcontext
+        import threading
+        from unittest.mock import Mock
+
+        from ui_test_helpers import function_from
+
+        class Stop(BaseException):
+            pass
+
+        order = []
+
+        def job(task_id, task):
+            item = NS(
+                task_id=task_id,
+                check=lambda: None,
+                external=None,
+                terminal=True,
+                state={},
+                cancelled=threading.Event(),
+            )
+            return item, task
+
+        succeeding = NS(
+            operation=NS(compute_required=False),
+            run=lambda task_id: order.append(("ran", task_id)),
+        )
+        queue = [
+            job(1, {"task_type": "external_api", "task_id": 1, "_api_job": succeeding}),
+            job(2, {"task_type": "not a task", "task_id": 2}),
+        ]
+
+        def take():
+            if not queue:
+                raise Stop
+            return queue.pop(0)
+
+        scope = dict(
+            shared=NS(state={}),
+            registry=NS(take=take, finish=Mock(), publish=Mock()),
+            job_scope=lambda item: nullcontext(),
+            validate_editor_data=lambda task: None,
+            model_management=NS(InterruptProcessingException=InterruptedError),
+            CancelledError=CancelledError,
+            discard_editor_result=Mock(),
+            add_result=lambda task_id, kind, value: order.append((kind, task_id)),
+            describe_error=str,
+            traceback=NS(print_exc=lambda: None),
+            cleanup_interrupt=lambda item: order.append(("cleanup", item.task_id)),
+            api_jobs={},
+        )
+        worker = function_from("ruinedfooocus/app/async_worker.py", "worker", scope)
+        with (
+            patch.object(native_step, "end_native_step", lambda: order.append(("end step",))),
+            self.assertRaises(Stop),
+        ):
+            worker()
+        # A job that succeeded and one that failed both end with the per-node cleanup.
+        self.assertEqual(
+            order,
+            [
+                ("ran", 1),
+                ("cleanup", 1),
+                ("end step",),
+                ("error", 2),
+                ("results", 2),
+                ("cleanup", 2),
+                ("end step",),
+            ],
+        )
 
     def test_release_native_runs_cleanup_before_unloading_models(self):
         from ruinedfooocus.app import resource_lifecycle
@@ -159,14 +225,6 @@ class NativeStepTests(unittest.TestCase):
             "native_model_patch_cache",
         ):
             self.assertIsNone(getattr(owner, attr))
-
-    def test_qwen_prompt_enhancement_runs_cleanup_before_unloading(self):
-        source = (ROOT / "ruinedfooocus/features/prompting/qwen_image21_enhancement.py").read_text(
-            encoding="utf-8"
-        )
-        block = source[source.index("            finally:") :]
-        self.assertIn("end_native_step()", block)
-        self.assertLess(block.index("end_native_step()"), block.index("unload_all_models()"))
 
 
 if __name__ == "__main__":

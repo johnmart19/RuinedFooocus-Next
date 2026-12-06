@@ -14,8 +14,6 @@ from ruinedfooocus.core.model_cache import (
     relative_name,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
-
 
 class CacheKeyTests(unittest.TestCase):
     def test_root_level_names_are_unchanged_and_subfolders_are_kept(self):
@@ -89,30 +87,38 @@ class SameNameTests(unittest.TestCase):
 
 
 class CallerTests(unittest.TestCase):
-    def test_every_cache_lookup_uses_the_model_folder_name(self):
-        for path in (
-            "ruinedfooocus/features/models/model_handler.py",
-            "ruinedfooocus/features/models/ui_checkpoint_tools.py",
-            "ruinedfooocus/features/models/ui_model_components.py",
-            "ruinedfooocus/core/util.py",
-        ):
-            text = (ROOT / path).read_text(encoding="utf-8")
-            self.assertNotIn("/ path.name", text, path)
-            self.assertNotIn("/ Path(model).name", text, path)
-            self.assertNotIn("/ Path(lora).name", text, path)
-        cards = (ROOT / "ruinedfooocus/features/models/resource_cards.py").read_text("utf-8")
-        preview = cards[cards.index("def resource_preview(") :]
-        preview = preview[: preview.index("def resource_card(")]
-        # A flat preview may belong to a same-named model; it is not a candidate.
-        self.assertNotIn("directory / path.name", preview)
+    def test_a_resource_card_uses_only_its_own_preview(self):
+        import sys
+        from unittest.mock import patch
+
+        from PIL import Image
+
+        from ruinedfooocus.core.model_cache import relative_name
+        from ruinedfooocus.features.models.resource_cards import resource_preview
+
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            loras, cache = folder / "loras", folder / "cache"
+            model = loras / "sdxl" / "style.safetensors"
+            model.parent.mkdir(parents=True)
+            model.write_bytes(b"x")
+            cache.mkdir()
+            # A same-named model's flat preview.
+            Image.new("RGB", (8, 8), "red").save(cache / "style.jpeg")
+            models = SimpleNamespace(model_name=lambda kind, path: relative_name(path, [loras]))
+            with patch.dict(
+                sys.modules, {"ruinedfooocus.app.state": SimpleNamespace(models=models)}
+            ):
+                self.assertNotIsInstance(resource_preview(model, "LoRA", cache), str)
+                (cache / "sdxl").mkdir()
+                Image.new("RGB", (8, 8), "blue").save(cache / "sdxl" / "style.jpeg")
+                self.assertEqual(
+                    Path(resource_preview(model, "LoRA", cache)), cache / "sdxl" / "style.jpeg"
+                )
 
 
 class ScanTests(unittest.TestCase):
-    def test_the_local_scan_moves_records_offline_too(self):
-        handler = (ROOT / "ruinedfooocus/features/models/model_handler.py").read_text("utf-8")
-        scan = handler[handler.index("    def update_all_models(self):") :]
-        scan = scan[: scan.index("    def start_metadata_updates(self):")]
-        self.assertIn("self._adopt_subfolder_caches(model_type, names)", scan)
+    # The scan's offline record move runs in test_local_model_refresh.py.
 
     def test_the_models_page_shows_a_subfolder_models_own_preview(self):
         from PIL import Image

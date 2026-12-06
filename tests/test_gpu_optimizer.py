@@ -124,6 +124,24 @@ class GpuOptimizerTests(unittest.TestCase):
         with self.assertRaisesRegex(FileExistsError, "Already exists"):
             gpu_optimizer.create_int8_copy(self.source, self.cache)
 
+    def test_records_left_by_a_deleted_copy_do_not_block_a_new_one(self):
+        self.cache.mkdir()
+        stale_record = self.cache / "model.int8.json"
+        stale_record.write_text('{"baseModel": "old copy"}', encoding="utf-8")
+        preview = self.root / "model.png"
+        preview.write_bytes(b"new preview")
+        stale_preview = self.cache / "model.int8.png"
+        stale_preview.write_bytes(b"old preview")
+        result = gpu_optimizer.create_int8_copy(
+            self.source, self.cache, {"baseModel": "Anima"}, preview=preview
+        )
+        self.assertTrue(result["path"].is_file())
+        self.assertNotIn("old copy", stale_record.read_text(encoding="utf-8"))
+        self.assertEqual(stale_preview.read_bytes(), b"new preview")
+        # The model file itself is never replaced.
+        with self.assertRaises(FileExistsError):
+            gpu_optimizer.create_int8_copy(self.source, self.cache)
+
     def test_quantized_unet_and_plain_checkpoints_are_refused_before_writing(self):
         copy = gpu_optimizer.create_int8_copy(self.source, self.cache)["path"]
         with self.assertRaisesRegex(ValueError, "already quantized"):

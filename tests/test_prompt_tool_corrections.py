@@ -61,9 +61,21 @@ class PromptSyntaxTests(unittest.TestCase):
         self.assertEqual(varied, "a lynx, [dog|bird], [cat:dog:0.5], {red|blue} CAR")
         # A generator that drops the placeholder does not drop the syntax.
         self.assertEqual(keep_prompt_syntax("x [a|b] y", lambda _: "new words"), "new words, [a|b]")
-        self.assertIn(
-            "keep_prompt_syntax(", source("ruinedfooocus/features/prompting/ui_evolve.py")
-        )
+        # The Evolve panel's One Button mode goes through it.
+        from unittest.mock import patch
+
+        from ruinedfooocus.features.prompting.ui_evolve import prompt_variants
+
+        words = iter(f"new words {index}" for index in range(100))
+        with patch(
+            "ruinedfooocus.features.prompting.one_button.build_dynamic_prompt.createpromptvariant",
+            side_effect=lambda text, *args, **kwargs: next(words),
+        ):
+            variants = prompt_variants("a cat, [dog|bird], {red|blue} car", "One Button", 50, 3)
+        self.assertEqual(variants[0], "a cat, [dog|bird], {red|blue} car")
+        for variant in variants[1:]:
+            self.assertIn("[dog|bird]", variant)
+            self.assertIn("{red|blue}", variant)
 
     def test_appending_to_an_empty_draft_adds_no_empty_prompt(self):
         self.assertEqual(apply_preview("", "", "a cat", append=True), ("a cat", ("", "a cat")))
@@ -134,33 +146,126 @@ class PromptPanelTests(unittest.TestCase):
                     start = index
 
     def test_describing_in_the_panel_keeps_the_users_prompt(self):
-        panel = source("ruinedfooocus/features/prompting/ui_caption.py")
-        handler = panel[panel.index("def describe_current(") :]
-        handler = handler[: handler.index("image_contexts = ")]
-        self.assertIn("return (gr.skip(), gr.skip(), gr.skip(), *extra_outputs)", handler)
+        from unittest.mock import patch
+
+        import gradio as gr
+
+        from ruinedfooocus.features.prompting import ui_caption
+
+        with gr.Blocks(analytics_enabled=False) as app:
+            prompt = gr.Textbox(value="my prompt")
+            preview = gr.Image(type="filepath")
+            ui_caption.add_describe_controls(prompt, preview, allow_upload=True)
+        fenced = next(
+            fn.fn
+            for fn in app.fns.values()
+            if getattr(fn.fn, "__name__", None) == "describe_current"
+        )
+        describe = dict(zip(fenced.__code__.co_freevars, fenced.__closure__, strict=True))[
+            "callback"
+        ].cell_contents
+        result = ("a red fox", ("my prompt", "a red fox"), "undo")
+        with patch.object(ui_caption, "describe_image", return_value=result):
+            outputs = describe(
+                "my prompt", "image.png", None, "auto", "tags", "", None, "standard", True
+            )
+        # Prompt, history and Undo stay as they were; the panel shows the description.
+        for update in outputs[:3]:
+            self.assertNotIn("value", update)
+        self.assertEqual(outputs[3], "a red fox")
 
     def test_the_tool_source_status_receives_the_request(self):
-        editing = source("ruinedfooocus/features/image_editing/ui.py")
-        self.assertIn(
-            "def tool_source_changed(sel, kind, img, request: gr.Request = None):", editing
+        import inspect
+
+        import gradio as gr
+
+        from ui_test_helpers import function_from
+
+        locales = []
+
+        def resolve_locale(request=None):
+            locales.append(request)
+            return "uk"
+
+        scope = dict(
+            gr=gr,
+            resolve_locale=resolve_locale,
+            source_status_text=lambda sel, img, kind, locale: (sel, kind, locale),
         )
+        changed = function_from(
+            "ruinedfooocus/features/image_editing/ui.py", "tool_source_changed", scope
+        )
+        # Gradio passes the request only to a parameter annotated as one.
+        self.assertIs(inspect.signature(changed).parameters["request"].annotation, gr.Request)
+        request = object()
+        self.assertEqual(changed("Canny", "canny", None, request=request), ("Canny", "canny", "uk"))
+        self.assertEqual(locales, [request])
 
     def test_one_button_subtype_lists_follow_the_chosen_subject(self):
+        import ast
+
+        import gradio as gr
+
         from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import (
             translate_main_subject,
         )
+        from ui_test_helpers import function_from
 
         self.assertEqual(translate_main_subject("--- object - all")[0], "object")
         self.assertEqual(translate_main_subject("concept - event")[0], "concept")
-        panel = source("ruinedfooocus/features/prompting/ui_random.py")
+        path = "ruinedfooocus/features/prompting/ui_random.py"
+        for kind, subject in (
+            ("object", "--- object - all"),
+            ("humanoid", "--- human - all"),
+            ("concept", "concept - event"),
+        ):
+            with self.subTest(kind=kind):
+                target = "chosensubjectsubtype" + kind
+                scope = dict(
+                    gr=gr, translate_main_subject=translate_main_subject, **{target: target}
+                )
+                handler = function_from(path, "subjectsvalueforsubtype" + kind, scope)
+                self.assertTrue(handler(subject)[target]["visible"])
+                self.assertFalse(handler("all")[target]["visible"])
+        # Each handler drives its own list.
+        tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+        wiring = {
+            next(k.value.id for k in call.keywords if k.arg == "fn"): [
+                element.id
+                for element in next(k.value for k in call.keywords if k.arg == "outputs").elts
+            ]
+            for call in ast.walk(tree)
+            if isinstance(call, ast.Call)
+            and getattr(call.func, "attr", None) == "change"
+            and any(
+                k.arg == "fn"
+                and isinstance(k.value, ast.Name)
+                and k.value.id.startswith("subjectsvalueforsubtype")
+                for k in call.keywords
+            )
+        }
         for kind in ("object", "humanoid", "concept"):
-            self.assertIn(f'enable = translate_main_subject(subject)[0] == "{kind}"', panel)
+            self.assertEqual(
+                wiring["subjectsvalueforsubtype" + kind], ["chosensubjectsubtype" + kind]
+            )
 
     def test_a_failed_gallery_run_can_show_its_reason(self):
-        editing = source("ruinedfooocus/features/gallery/ui_editing.py")
-        failure = editing.index("yield {self.notice: str(error)}")
-        outputs = editing[failure : editing.index('show_progress="minimal"', failure)]
-        self.assertIn("self.notice,", outputs)
+        import ast
+
+        tree = ast.parse(
+            (ROOT / "ruinedfooocus/features/gallery/ui_editing.py").read_text(encoding="utf-8")
+        )
+        run = next(
+            call
+            for call in ast.walk(tree)
+            if isinstance(call, ast.Call)
+            and ast.unparse(call.func) == "self.run.click"
+            and call.args
+            and ast.unparse(call.args[0]) == "run"
+        )
+        outputs = next(keyword.value for keyword in run.keywords if keyword.arg == "outputs")
+        # Gradio refuses a yield to a component the event does not list.
+        self.assertIn("self.notice", [ast.unparse(item) for item in ast.walk(outputs)])
 
 
 if __name__ == "__main__":

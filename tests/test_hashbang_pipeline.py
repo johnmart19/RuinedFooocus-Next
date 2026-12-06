@@ -102,6 +102,45 @@ class HashbangTests(unittest.TestCase):
             ),
         )
 
+    def test_a_branch_missing_from_origin_is_named_and_nothing_is_checked_out(self):
+        shared = SimpleNamespace()
+        repo = Mock()
+        pygit2 = SimpleNamespace(Repository=Mock(return_value=repo), GIT_BRANCH_REMOTE=2)
+        stubs = {
+            "ruinedfooocus.app.state": shared,
+            "ruinedfooocus.app.async_worker": Mock(),
+            "comfy.samplers": SimpleNamespace(KSampler=SimpleNamespace()),
+            "pygit2": pygit2,
+        }
+        with (
+            patch.dict(sys.modules, stubs),
+            patch.object(ruinedfooocus.app, "state", shared, create=True),
+        ):
+            sys.modules.pop("ruinedfooocus.features.automation.hashbang_pipeline", None)
+            module = importlib.import_module("ruinedfooocus.features.automation.hashbang_pipeline")
+            for remote in (None, SimpleNamespace(target="abc")):
+                with self.subTest(remote=remote is not None):
+                    repo.reset_mock()
+                    repo.lookup_branch.side_effect = lambda name, *kind, remote=remote: (
+                        remote if kind else None
+                    )
+                    with (
+                        patch.object(module.Image, "open", return_value=Mock()),
+                        patch("builtins.print") as printed,
+                        patch("traceback.print_exc"),
+                    ):
+                        module.pipeline().process(dict(task_id=1, prompt="#!branch\nfeature"))
+                    if remote is None:
+                        self.assertIn(
+                            "Branch feature was not found on origin.", str(printed.mock_calls)
+                        )
+                        repo.create_branch.assert_not_called()
+                        repo.checkout_head.assert_not_called()
+                    else:
+                        repo.create_branch.assert_called_once()
+                        repo.checkout_head.assert_called_once()
+        sys.modules.pop("ruinedfooocus.features.automation.hashbang_pipeline", None)
+
 
 if __name__ == "__main__":
     unittest.main()

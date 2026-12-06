@@ -126,6 +126,22 @@ class PublishTests(unittest.TestCase):
                 checkpoint_tools.create_fp16_copy(source, Path(directory) / "cache")
             self.assertEqual(source.read_bytes(), original)
 
+    def test_fp16_records_left_by_a_deleted_copy_do_not_block_a_new_one(self):
+        import numpy as np
+        from safetensors.numpy import save_file
+
+        with tempfile.TemporaryDirectory(dir=ROOT / "tmp") as directory:
+            source = Path(directory) / "tiny.safetensors"
+            save_file({"weight": np.linspace(-1, 1, 4096, dtype=np.float32)}, source)
+            cache = Path(directory) / "cache"
+            cache.mkdir()
+            stale = cache / "tiny.fp16.json"
+            stale.write_text('{"baseModel": "old copy"}', encoding="utf-8")
+            with mock.patch.object(checkpoint_tools, "os", self.no_link_posix()):
+                result = checkpoint_tools.create_fp16_copy(source, cache)
+            self.assertTrue(Path(result["path"]).is_file())
+            self.assertNotIn("old copy", stale.read_text(encoding="utf-8"))
+
     def no_link_posix(self):
         platform = mock.Mock(wraps=os)
         platform.name = "posix"

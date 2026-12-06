@@ -159,6 +159,14 @@ class DeviceSelectionTests(unittest.TestCase):
             configure_device_environment(
                 device_args(default_device=None, reserve_vram=0, vram_headroom=4.0, async_offload=0)
             )
+            for name in ("reserve_vram", "vram_headroom", "async_offload"):
+                for value in (-1, float("nan"), float("inf")):
+                    with self.subTest(name=name, value=value):
+                        flag = "--" + name.replace("_", "-")
+                        with self.assertRaisesRegex(ValueError, flag + " must be finite"):
+                            configure_device_environment(
+                                device_args(default_device=None, **{name: value})
+                            )
 
     def test_backend_startup_defaults_and_user_overrides(self):
         for existing in (

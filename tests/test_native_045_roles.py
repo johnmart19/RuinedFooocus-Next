@@ -164,9 +164,15 @@ class Native045RoleTests(unittest.TestCase):
         native.assert_not_called()
 
     def test_malformed_family_metadata_does_not_promote_an_unknown_header(self):
-        for family in ({}, [], False):
+        planned = next(iter(admission.PLANNED_IMAGE_WORKFLOWS))
+        # The family name itself is refused without a prepared plan ...
+        message = admission.PLANNED_IMAGE_WORKFLOWS[planned]
+        with self.assertRaisesRegex(ValueError, __import__("re").escape(message)):
+            admission.require_available_image_workflow(family=planned)
+        # ... while metadata of the wrong type names no planned family.
+        for family in ({}, [], False, {planned: True}):
             with self.subTest(family=family):
-                admission.require_available_image_workflow(family=family)
+                self.assertIsNone(admission.require_available_image_workflow(family=family))
 
     def test_unknown_and_malformed_encoder_headers_remain_unknown(self):
         for value in ({}, {"unrelated.weight": (2, 2)}, {"bad": (True,)}, {"bad": (-1,)}):

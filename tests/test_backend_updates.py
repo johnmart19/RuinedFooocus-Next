@@ -72,6 +72,18 @@ class BackendUpdateTests(unittest.TestCase):
         self.assertEqual(self.clone.head.target, self.first)
         self.assertEqual((self.root / "clone/backend.py").read_text(), "first")
 
+    def test_a_pin_origin_does_not_have_is_named_and_keeps_the_backend(self):
+        missing = "0123456789abcdef0123456789abcdef01234567"
+        with (
+            patch("ruinedfooocus.packaging.git_transport.bounded_git_operation"),
+            patch("builtins.print") as printed,
+        ):
+            self.assertFalse(git_clone("unused", self.root / "clone", "Fixture", hash=missing))
+        self.assertIn(
+            f"Pinned revision {missing} is not available from origin.", str(printed.mock_calls)
+        )
+        self.assertEqual(self.clone.head.target, self.first)
+
     def test_interrupted_clone_does_not_publish_a_partial_checkout(self):
         destination = self.root / "new checkout"
 

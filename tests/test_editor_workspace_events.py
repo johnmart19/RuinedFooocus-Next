@@ -498,7 +498,8 @@ process.stdout.write(JSON.stringify({output,memory}));
                     self.fallback_ready = True
                 elif mode == "owned-copy-result":
                     output = self.root / f"owned-copy-{item.task_id}.png"
-                    request["input_image"].save(output)
+                    source = request["input_image"] or Image.new("RGB", (73, 121), "gray")
+                    source.save(output)
                     self.worker_scope["stage_editor_result"](request, [str(output)])
                     with self.jobs.condition:
                         self.worker_scope["publish_editor_result"](item)
@@ -1736,6 +1737,8 @@ process.stdout.write(JSON.stringify({output,memory}));
         async def journey():
             await self.select_background(session)
             self.run_request.assert_not_called()
+            # A chosen background leads straight to composing it.
+            self.assertEqual(self.value(session, self.workspace.action), "compose")
             selected = self.value(session, self.workspace.context)
             self.assertEqual(selected["session_id"], original["session_id"])
             self.assertEqual(selected["additional_image_ids"], [original["source_id"]])
@@ -2244,6 +2247,125 @@ process.stdout.write(JSON.stringify({output,memory}));
         self.assertEqual(self.store.snapshot(context["session_id"], owner=session.owner).steps, ())
         self.assertEqual(original.read_bytes(), original_bytes)
         self.run_request.assert_not_called()
+
+    def run_action(self, session, action, **values):
+        function = self.event(self.remote["run"])
+
+        async def journey():
+            with patch(
+                "ruinedfooocus.features.image_editing.ui_guidance.family_for_checkpoint",
+                return_value="SDXL",
+            ):
+                result, _ = await self.api(
+                    session,
+                    function,
+                    {self.values: self.request_values(session, action) | values},
+                )
+                await self.finish(session, function, result)
+
+        asyncio.run(journey())
+
+    def test_a_finished_step_leads_to_the_next_one(self):
+        from gradio.processing_utils import move_files_to_cache
+
+        self.worker_mode = "owned-copy-result"
+        mask = self.root / "next-step-mask.png"
+        Image.new("L", (73, 121), 255).save(mask)
+        upload = self.event(self.workspace.mask, "upload")
+        note = "To change another area, choose Inpaint selected area again."
+        self.enterContext(
+            patch(
+                "ruinedfooocus.core.cache_contract.configured_cache_root",
+                return_value=self.root / "next-step-cache",
+            )
+        )
+        for action, following in (
+            ("remove-background", "select-background"),
+            ("generate-background", "compose"),
+            ("inpaint", "prompt-edit"),
+            ("prompt-edit", "prompt-edit"),
+        ):
+            with self.subTest(action=action):
+                session = self.session(f"next-{action}")
+                self.open_library(session)
+                if action == "inpaint":
+                    value = move_files_to_cache(
+                        self.workspace.mask.postprocess(str(mask)),
+                        self.workspace.mask,
+                        postprocess=True,
+                    )
+                    self.call(session, upload, {self.workspace.mask: self.plain(value)})
+                # The action control still shows the choice the run started from.
+                session.values[self.workspace.action._id] = action
+                self.run_action(session, action)
+                notice = str(self.value(session, self.workspace.notice))
+                self.assertIn("Current image revision", notice)
+                self.assertEqual(self.value(session, self.workspace.action), following)
+                self.assertEqual(note in notice, action == "inpaint")
+
+    def test_a_model_that_cannot_inpaint_says_so_instead_of_offering_the_brush(self):
+        session = self.session("cannot-inpaint")
+        self.open_library(session)
+        callback = self.event(self.workspace.action, "change", "action_context")
+        for inpaints in (False, True):
+            with (
+                self.subTest(inpaints=inpaints),
+                # can_inpaint itself reads the checkpoint (test_editor_task_controls).
+                patch.object(
+                    EditorWorkspace,
+                    "can_inpaint",
+                    staticmethod(lambda checkpoint, inpaints=inpaints: inpaints),
+                ),
+            ):
+                updates = self.call(session, callback, {self.workspace.action: "inpaint"})
+                help_text = str(updates[self.workspace.task_help])
+                # Translation records until shown; the key names the text.
+                self.assertEqual("this_image_model_cannot_inpaint" in help_text, not inpaints)
+
+    def test_a_detector_that_found_nothing_says_so(self):
+        import dataclasses
+
+        session = self.session("empty-detector")
+        self.open_library(session)
+        context = self.value(session, self.workspace.context)
+        snapshot = self.store.snapshot(context["session_id"], owner=session.owner)
+        for utility, reported in (
+            ({"face_count": 0}, True),
+            ({"mask_empty": True}, True),
+            ({"face_count": 2}, False),
+        ):
+            with self.subTest(utility=utility):
+                step = {
+                    "result_id": snapshot.head_id,
+                    "execution": {"image_utility_source": utility},
+                }
+                found = dataclasses.replace(snapshot, steps_json=json.dumps([step]))
+                notice = str(
+                    self.workspace.snapshot_updates(found, request=session.request)[
+                        self.workspace.notice
+                    ]
+                )
+                self.assertEqual("No face was detected." in notice, reported)
+
+    def test_power_ups_tools_are_offered_once_and_background_steps_stay_on_edit(self):
+        # The browser's hook finds the chips by this id (test_ui_audit_fixes).
+        self.assertEqual(self.workspace.task.elem_id, "editor-image-action")
+        # Power-ups owns these tools; the Edit panel reaches them as "Power-up tool".
+        self.assertEqual(
+            [value for _, value in self.workspace.task.choices],
+            ["prompt-edit", "inpaint", "background", "upscale", "generate"],
+        )
+        session = self.session("background-stays")
+        self.open_library(session)
+        action = self.event(self.workspace.action, "change", "adjustment_action")
+        for choice, tab in (
+            ("remove-background", "editor-tools"),
+            ("generate-background", "editor-tools"),
+            ("depth-map", "image-tools"),
+        ):
+            with self.subTest(choice=choice):
+                updates = self.call(session, action, {self.workspace.action: choice})
+                self.assertEqual(updates[self.tool_tabs]["selected"], tab)
 
 
 if __name__ == "__main__":

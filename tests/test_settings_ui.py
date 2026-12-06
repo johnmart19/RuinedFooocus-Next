@@ -380,7 +380,7 @@ class SettingsProgressTests(unittest.TestCase):
                 optional_image_runtime.activation,
                 "status",
                 return_value={"available": True, "prepared": False},
-            ),
+            ) as optional_status,
             patch.object(
                 ui_hardware.inventory,
                 "installed_runtimes",
@@ -431,6 +431,8 @@ class SettingsProgressTests(unittest.TestCase):
                 xllama_choice="Vulkan",
             )
 
+        # The optional engine row asks for its own Vulkan build; status has no default.
+        self.assertEqual({call.args for call in optional_status.call_args_list}, {("vulkan",)})
         self.assertNotIn("__i18n__", json.dumps(compact))
         self.assertGreater(compact["hiddenUnsupportedCount"], 0)
         compact_rows = {row["id"]: row for group in compact["groups"] for row in group["rows"]}

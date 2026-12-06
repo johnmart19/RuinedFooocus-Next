@@ -115,21 +115,6 @@ class TransparentOutputTests(unittest.TestCase):
         self.assertEqual(result.shape, (4, 4, 4))
         self.assertIsInstance(owner._transparent_output_onnx, Remover)
 
-    def test_the_worker_cuts_out_sampled_images_and_the_model_is_prepared(self):
-        worker = (ROOT / "ruinedfooocus/app/async_worker.py").read_text(encoding="utf-8")
-        generated = worker[worker.index("imgs = pipeline.process(") :]
-        generated = generated[: generated.index("except model_management")]
-        before = worker[: worker.index("imgs = pipeline.process(")]
-        self.assertIn("cuts_out = sampling and transparent_output.applies(gen_data)", before)
-        self.assertIn("transparent_output.model_prompt(p_txt) if cuts_out else p_txt", before)
-        self.assertIn("if cuts_out and", generated)
-        # Layered outputs are a batch type of their own and already carry alpha.
-        self.assertIn("isinstance(imgs, (list, tuple))", generated)
-        capture = (ROOT / "ruinedfooocus/features/generation/image_preparation.py").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn("transparent_output.requested(result)", capture)
-
 
 if __name__ == "__main__":
     unittest.main()

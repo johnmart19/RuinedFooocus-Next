@@ -4,17 +4,33 @@ import os
 from pathlib import Path
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-ROOT = Path(__file__).resolve().parents[1]
+from PIL import Image
 
-
-def source(path):
-    return (ROOT / path).read_text(encoding="utf-8")
+import test_api_chat_corrections as api_fixture
+from test_api_live_contracts import job
 
 
 class ApiTests(unittest.TestCase):
+    def client(self, images, *, mounted=False):
+        """The real API app; mounted under /v1 when result URLs must resolve."""
+        harness = api_fixture.ApiErrorTests(methodName="run")
+        client, backend = harness.client(images)
+        self.addCleanup(harness.doCleanups)
+        if not mounted:
+            return client, backend
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+
+        app = FastAPI()
+        app.mount("/v1", client.app)
+        mounted_client = TestClient(app)
+        self.addCleanup(mounted_client.close)
+        return mounted_client, backend
+
     def test_form_lists_of_strings_are_read_as_json(self):
         from ruinedfooocus.integrations.openai_api import ImageRequest, _takes_text
 
@@ -35,12 +51,14 @@ class ApiTests(unittest.TestCase):
                 (CancelledError(), "conflict"),
                 (RuntimeError("device lost"), "error"),
             ):
-                job = api_runtime.Job(lambda job, task_id: None)
-                job.reject(error)
-                self.assertEqual(job.events.get_nowait()[0], kind)
-        api = source("ruinedfooocus/integrations/openai_api.py")
-        self.assertIn('if kind == "busy":\n                    raise HTTPException(429', api)
-        self.assertIn('if kind == "conflict":\n                    raise HTTPException(409', api)
+                pending = api_runtime.Job(lambda job, task_id: None)
+                pending.reject(error)
+                self.assertEqual(pending.events.get_nowait()[0], kind)
+        for kind, status in (("busy", 429), ("conflict", 409), ("error", 500)):
+            with self.subTest(kind=kind):
+                client, _ = self.client(Mock(return_value=job((kind, "the reason"))))
+                response = client.post("/images/generations", json={"prompt": "a cat"})
+                self.assertEqual(response.status_code, status)
 
     def test_an_editor_request_that_never_queues_is_withdrawn(self):
         from ruinedfooocus.app import api_runtime
@@ -52,7 +70,6 @@ class ApiTests(unittest.TestCase):
         operation.owner = ("api", "x")
         withdrawn = []
         import sys
-        from types import SimpleNamespace
 
         with (
             patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": SimpleNamespace()}),
@@ -66,38 +83,48 @@ class ApiTests(unittest.TestCase):
             api_runtime.submit(operation)
         self.assertEqual(withdrawn, [({"ticket": 1}, ("api", "x"))])
 
-    def test_image_tool_runs_keep_the_chat_model_and_report_their_error(self):
-        runtime = source("ruinedfooocus/app/api_runtime.py")
-        self.assertIn('run.owner, run.resource_group = owner, "chat"', runtime)
-        self.assertIn("_raise_errors=True", runtime)
-        worker = source("ruinedfooocus/app/async_worker.py")
-        self.assertIn('if "_api_job" in gen_data or gen_data.get("_raise_errors"):', worker)
-        # UI LoRAs follow the UI checkpoint only.
-        self.assertIn(
-            'loras = defaults.get("loras", []) if same_recipe_checkpoint else []', runtime
-        )
+    def test_result_urls_are_read_into_every_image_field(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = Path(folder) / "result.png"
+            Image.new("RGB", (4, 4), (10, 20, 30)).save(result)
+            images = Mock(return_value=job(("result", [str(result)])))
+            client, backend = self.client(images, mounted=True)
+            first = client.post("/v1/images/generations", json={"prompt": "a cat"})
+            self.assertEqual(first.status_code, 200, first.text)
+            url = "http://testserver" + first.json()["data"][0]["url"].split("testserver", 1)[1]
+            images.return_value = job(("result", []))
+            response = client.post(
+                "/v1/images/generations",
+                json={
+                    "prompt": "again",
+                    "input_image": url,
+                    "reference_adapter": "style",
+                    "reference_adapter_image": url,
+                    "reference_images": [url],
+                },
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            import base64
 
-    def test_uploaded_urls_are_read_off_the_loop_for_every_image_field(self):
-        api = source("ruinedfooocus/integrations/openai_api.py")
-        helper = api[api.index("    def inline_inputs(payload):") :]
-        helper = helper[: helper.index("    async def http_error")]
-        self.assertIn('payload["reference_adapter_image"] = inline_image(', helper)
-        self.assertIn("await asyncio.to_thread(inline_inputs, payload)", api)
-        self.assertIn("with assets_lock:", api)
-        self.assertEqual(api.count("token = publish_asset(path)"), 3)
+            payload = backend.images.call_args.args[0]
+            expected = base64.b64encode(result.read_bytes()).decode()
+            for key in ("input_image", "reference_adapter_image"):
+                self.assertEqual(payload[key], expected, key)
+            self.assertEqual(payload["reference_images"], [expected])
 
     def test_only_ownership_errors_are_reported_as_another_session(self):
-        api = source("ruinedfooocus/integrations/openai_api.py")
-        submit = api[api.index("    def submit(operation, *args, **kwargs):") :]
-        submit = submit[: submit.index("except CancelledError")]
-        self.assertLess(submit.index("if error.errno is not None:"), submit.index("403"))
+        for error, status in (
+            (PermissionError(13, "Access is denied", "model.safetensors"), 500),
+            (PermissionError("owned by another session"), 403),
+        ):
+            with self.subTest(status=status):
+                client, _ = self.client(Mock(side_effect=error))
+                response = client.post("/images/generations", json={"prompt": "a cat"})
+                self.assertEqual(response.status_code, status)
 
 
 class WorkerTests(unittest.TestCase):
     def test_a_stop_between_forever_images_keeps_the_images_made(self):
-        from types import SimpleNamespace
-        from unittest.mock import Mock
-
         from ruinedfooocus.app import resource_lifecycle as life
         from ui_test_helpers import function_from
 
@@ -139,24 +166,7 @@ class WorkerTests(unittest.TestCase):
 
 
 class GenerationTests(unittest.TestCase):
-    def test_hires_output_saves_the_first_pass_size_for_replay(self):
-        pipeline = source("ruinedfooocus/features/generation/image_pipeline.py")
-        self.assertIn('gen_data["_hires_base_size"] = pass_one', pipeline)
-        worker = source("ruinedfooocus/app/async_worker.py")
-        self.assertIn('gen_data.pop("_hires_base_size", None)', worker)
-        self.assertIn('prompt["generation_width"], prompt["generation_height"] = gen_data[', worker)
-        block = worker[
-            worker.index('if gen_data.get("_hires_base_size") and "size_plan" not in prompt:') :
-        ]
-        self.assertIn('prompt["width"], prompt["height"] = _pixel_size(x)', block[:500])
-        from ruinedfooocus.features.generation.size_plan import replay_size
-
-        saved = {"width": 2880, "height": 1616, "generation_width": 1920, "generation_height": 1080}
-        self.assertEqual(replay_size(saved), (1920, 1080))
-
     def test_a_layer_source_is_planned_from_the_requested_size_both_times(self):
-        from PIL import Image
-
         from ruinedfooocus.features.image_editing.image_geometry import (
             prepare_reference,
             reference_plan,
@@ -167,43 +177,46 @@ class GenerationTests(unittest.TestCase):
         frame = reference_plan((1400, 2600), (1328, 1328), "preserve", multiple=16)
         _, again = prepare_reference(source_image, (1328, 1328), "preserve", preserve_alpha=True)
         self.assertEqual(again, frame)
-        layered = source("ruinedfooocus/features/generation/layered.py")
-        self.assertIn("source, (width, height), resize_mode, preserve_alpha=True", layered)
-        pipeline = source("ruinedfooocus/features/generation/image_pipeline.py")
-        self.assertIn("*layered_target,", pipeline)
-
-    def test_metadata_replay_does_not_carry_the_old_size_plan(self):
-        metadata = source("ruinedfooocus/features/generation/request_metadata.py")
-        replay = metadata[metadata.index("    result.update(render_values(meta))") :][:400]
-        self.assertIn('for key in ("size_plan", "generation_width", "generation_height"):', replay)
 
 
 class ChatTests(unittest.TestCase):
-    def test_a_turn_without_a_reply_leaves_no_lone_user_message(self):
-        ui = source("ruinedfooocus/features/chat/ui.py")
-        self.assertIn("def withdrawn_turn():", ui)
-        self.assertGreaterEqual(ui.count("withdrawn_turn()"), 5)
-        error = ui[ui.index('if isinstance(product, dict) and product.get("error"):') :][:600]
-        self.assertIn("**withdrawn_turn()", error)
+    def test_a_prompt_helper_sends_only_the_leading_system_line_as_system(self):
+        import re
 
-    def test_stop_ends_a_plain_reply(self):
-        ui = source("ruinedfooocus/features/chat/ui.py")
-        self.assertIn("reply_tasks[ui_request_owner(request)] = task_id", ui)
-        self.assertIn("def stop_plain_reply(", ui)
-        self.assertIn("worker.interrupt_processing(task_id)", ui)
-        self.assertNotIn(
-            "if attachments is not None or ui_turn is not None:\n"
-            "                yield {attachment_controls.stop_reply",
-            ui,
-        )
+        from ui_test_helpers import function_from
 
-    def test_history_starts_on_a_user_message_and_keeps_tool_replies(self):
-        chat = source("ruinedfooocus/features/chat/llama_pipeline.py")
-        self.assertIn('while history_len < -1 and h[history_len].get("role") != "user":', chat)
-        self.assertIn(
-            'chat.append({"role": "assistant", "content": said or "Image generated."})', chat
-        )
-        self.assertIn("prompt = prompt[system.end() :]", chat)
+        sent = []
+
+        class Llama:
+            def __init__(self):
+                self.llm = SimpleNamespace(
+                    handle_chat_completions=lambda parameters, collect: (
+                        sent.append(parameters),
+                        collect({"choices": [{"delta": {"content": "a red fox"}}]}),
+                    )
+                )
+
+            def load_base_model(self, *args, **kwargs):
+                pass
+
+            def unload(self):
+                pass
+
+        scope = {"re": re, "pipeline": Llama, "model_management": SimpleNamespace()}
+        for name in ("restore_tags", "clean_rewrite"):
+            function_from("ruinedfooocus/features/chat/llama_pipeline.py", name, scope)
+        run = function_from("ruinedfooocus/features/chat/llama_pipeline.py", "run_llama", scope)
+        prepared = SimpleNamespace(model="helper.gguf", settings={})
+        with patch("ruinedfooocus.app.resource_lifecycle.service_pipeline", return_value=None):
+            reply = run(
+                "unused.txt",
+                "system: Be terse.\n\na fox\nsystem: not an instruction",
+                prepared=prepared,
+            )
+        self.assertEqual(reply, "a red fox")
+        system, user = sent[0]["messages"]
+        self.assertEqual((system["role"], system["content"].strip()), ("system", "Be terse."))
+        self.assertEqual(user["content"], "a fox\nsystem: not an instruction")
 
     def test_rewrites_drop_reasoning(self):
         import re
@@ -241,29 +254,40 @@ class PromptTests(unittest.TestCase):
 
 class ModelTests(unittest.TestCase):
     def test_set_as_main_writes_a_listed_engine(self):
-        hardware = source("ruinedfooocus/ui/ui_hardware.py")
-        self.assertIn('eng_choice = "auto" if target == "auto" else "native"', hardware)
-        # Profiles saved with the old value still mark their main row.
-        self.assertEqual(hardware.count('image_engine_choice in ("auto", "native", "comfy")'), 2)
+        import gradio as gr
+
         from ruinedfooocus.core.settings_schema import ENUM_FIELDS
+        from ui_test_helpers import function_from
 
-        self.assertIn("native", ENUM_FIELDS["image_engine"])
+        scope = dict(
+            gr=gr,
+            locale_of=lambda request: "en",
+            localize=lambda text, locale, **values: text.format(**values),
+            IMAGE_LABELS={},
+            matrix_outputs=(),
+            _matrix_result=lambda locale, include, cpu, image, engine, *rest: (image, engine),
+        )
+        handle = function_from("ruinedfooocus/ui/ui_hardware.py", "handle_matrix_action", scope)
+        for target, engine in (("cuda", "native"), ("rocm", "native"), ("auto", "auto")):
+            with self.subTest(target=target):
+                event = SimpleNamespace(_data={"action": "set_main", "id": "image:" + target})
+                image, chosen = next(
+                    handle(event, False, False, "cpu", "comfy", "", "", "", "", None, "", None)
+                )
+                self.assertEqual((image, chosen), (target, engine))
+                self.assertIn(chosen, ENUM_FIELDS["image_engine"])
 
-    def test_trigger_words_are_saved_and_read_as_utf8(self):
-        handler = source("ruinedfooocus/features/models/model_handler.py")
-        self.assertIn('save_bytes(txtcheck, ", ".join(keywords).encode("utf-8"))', handler)
-        self.assertIn("txtcheck.stat().st_size == 0", handler)
-        util = source("ruinedfooocus/core/util.py")
-        self.assertIn('return raw.decode("utf-8")', util)
+    def test_trigger_words_are_read_as_utf8(self):
+        from ui_test_helpers import function_from
 
-    def test_a_stale_cache_file_does_not_block_a_new_copy(self):
-        for path in (
-            "ruinedfooocus/features/models/gpu_optimizer.py",
-            "ruinedfooocus/features/models/checkpoint_tools.py",
-        ):
-            text = source(path)
-            self.assertNotIn('raise FileExistsError(f"Already exists: {target.name}")', text)
-            self.assertIn("stale.unlink()", text)
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            (cache / "loras").mkdir()
+            (cache / "loras" / "style.txt").write_bytes("лисиця, 狐狸".encode("utf-8"))
+            scope = dict(path_manager=SimpleNamespace(model_paths={"cache_path": cache}))
+            load = function_from("ruinedfooocus/core/util.py", "load_keywords", scope)
+            self.assertEqual(load("style.safetensors"), "лисиця, 狐狸")
+            self.assertEqual(load("missing.safetensors"), " ")
 
     @unittest.skipUnless(os.name == "nt", "Windows junctions")
     def test_a_models_folder_junction_is_used_as_the_folder(self):
@@ -291,16 +315,7 @@ class ModelTests(unittest.TestCase):
             finally:
                 os.rmdir(data / "models")
 
-    def test_saved_model_folders_apply_to_the_image_model_lists(self):
-        settings = source("ruinedfooocus/ui/ui_settings.py")
-        publish = settings[settings.index("        def publish_paths():") :][:1200]
-        self.assertIn("path_manager.model_paths = refresh()", publish)
-        self.assertIn("models.set_folders(path_manager)", publish)
-        self.assertIn("target=models.update_all_models", publish)
-
     def test_same_name_is_not_assumed_to_be_the_same_model(self):
-        from types import SimpleNamespace
-
         from ruinedfooocus.features.models import popular_models
 
         with tempfile.TemporaryDirectory() as folder:
@@ -321,10 +336,23 @@ class ModelTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "different file named"),
             ):
                 popular_models.start_download(entry, manager)
-        self.assertIn(
-            'expected_size = None if entry.get("source") == "Civitai"',
-            source("ruinedfooocus/features/models/popular_models.py"),
-        )
+            # Civitai rounds listed sizes, so its SHA-256 checks the file instead.
+            existing.unlink()
+            for source, expected in (("Civitai", None), ("Hugging Face", 5_000_000)):
+                with self.subTest(source=source):
+                    service = Mock()
+                    with (
+                        patch.object(popular_models, "offline", return_value=False),
+                        patch.object(
+                            popular_models, "resolve_file", side_effect=lambda value: value
+                        ),
+                    ):
+                        popular_models.start_download(
+                            dict(entry, source=source), manager, service=service
+                        )
+                    request = service.submit.call_args.args[0]
+                    self.assertEqual(request.expected_size, expected)
+                    self.assertEqual(request.sha256, "0" * 64)
 
     def test_a_linux_cuda_wheel_without_a_local_tag_is_cuda(self):
         from ruinedfooocus.packaging import hardware_inventory
@@ -344,11 +372,49 @@ class ModelTests(unittest.TestCase):
         ):
             self.assertEqual(hardware_inventory.installed_torch_kind("2.5.1"), "other")
 
-    def test_inbox_and_first_run_failures_are_narrow_and_named(self):
-        inbox = source("ruinedfooocus/features/models/model_inbox.py")
-        self.assertIn("Model Inbox skipped catalogue entry", inbox)
-        bootstrap = source("ruinedfooocus/app/bootstrap.py")
-        self.assertIn("ComfyUI could not be downloaded to", bootstrap)
+    def test_one_broken_catalogue_entry_does_not_disable_the_inbox(self):
+        from ruinedfooocus.features.models import model_inbox
+        from ruinedfooocus.features.models.model_registry import RegistryError
+
+        downloads = {
+            "checkpoints/broken.safetensors": dict(
+                filename="broken.safetensors", path="path_checkpoints", size=10, sha256="a" * 64
+            ),
+            "loras/fine.safetensors": dict(
+                filename="fine.safetensors", path="path_loras", size=20, sha256="b" * 64
+            ),
+        }
+
+        def annotations(key, download):
+            if "broken" in key:
+                raise RegistryError("no longer matches its record")
+            return None
+
+        registry = SimpleNamespace(annotations_for=annotations)
+        with tempfile.TemporaryDirectory() as folder:
+            manager = SimpleNamespace(
+                model_paths={"cache_path": Path(folder)}, DOWNLOADABLE_FILES=downloads
+            )
+            with (
+                patch.object(model_inbox, "load_registry", return_value=registry),
+                patch("builtins.print") as printed,
+            ):
+                sorter = model_inbox.InboxSorter(manager, offline=True)
+        self.assertEqual(sorter.catalogue_by_size, {20: {"b" * 64: {("loras", ".safetensors")}}})
+        self.assertIn("Model Inbox skipped catalogue entry", str(printed.call_args))
+
+    def test_a_missing_comfyui_download_is_named(self):
+        from ui_test_helpers import function_from
+
+        with tempfile.TemporaryDirectory() as folder:
+            scope = dict(Path=Path, repo_dir=lambda name: folder)
+            require = function_from(
+                "ruinedfooocus/app/bootstrap.py", "require_comfy_checkout", scope
+            )
+            with self.assertRaisesRegex(SystemExit, "ComfyUI could not be downloaded to"):
+                require()
+            (Path(folder) / "requirements.txt").write_text("torch", encoding="utf-8")
+            self.assertEqual(require(), Path(folder) / "requirements.txt")
 
 
 class PerformanceTests(unittest.TestCase):

@@ -11,8 +11,6 @@ from PIL import Image
 
 from ruinedfooocus.ui import gradio_image_cache
 
-ROOT = Path(__file__).resolve().parents[1]
-
 
 class GradioImageCacheTests(unittest.TestCase):
     def test_rewriting_the_same_image_never_exposes_a_partial_file(self):
@@ -58,9 +56,31 @@ class GradioImageCacheTests(unittest.TestCase):
             self.assertEqual([item.name for item in Path(folder).iterdir()], ["image.png"])
 
     def test_the_application_installs_it_before_serving(self):
-        app = (ROOT / "ruinedfooocus/ui/app.py").read_text(encoding="utf-8")
-        launch = app[app.index("def launch_app(") :]
-        self.assertLess(launch.index("gradio_image_cache.install()"), launch.index(".queue("))
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        from ui_test_helpers import function_from
+
+        class Serving(Exception):
+            pass
+
+        order = []
+        root = Mock()
+        root.queue.side_effect = lambda **_: (order.append("queue"), throw())
+
+        def throw():
+            raise Serving
+
+        launch = function_from(
+            "ruinedfooocus/ui/app.py", "launch_app", dict(shared=SimpleNamespace(gradio_root=root))
+        )
+        with (
+            patch.object(gradio_image_cache, "install", lambda: order.append("install")),
+            patch("ruinedfooocus.integrations.web_access.validate_web_access"),
+            self.assertRaises(Serving),
+        ):
+            launch(SimpleNamespace(nobrowser=True))
+        self.assertEqual(order, ["install", "queue"])
 
 
 if __name__ == "__main__":

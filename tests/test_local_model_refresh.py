@@ -205,6 +205,28 @@ class LocalModelRefreshTests(unittest.TestCase):
         )
         self.assertEqual(result["refresh_signal"], 8)
 
+    def test_the_local_scan_gives_a_subfolder_model_its_old_flat_record_offline(self):
+        import json
+
+        from ruinedfooocus.features.models.model_identity import file_signature
+
+        model = self.manager.model_paths["modelfile_path"] / "sdxl" / "style.safetensors"
+        model.parent.mkdir()
+        model.write_bytes(b"not loaded")
+        with patch.object(threading, "Thread") as thread:
+            models = self.Models()
+            models.offline = True
+            flat = models.cache_paths["checkpoints"] / "style.json"
+            flat.parent.mkdir(parents=True, exist_ok=True)
+            flat.write_text(
+                json.dumps({"_rf_file_signature": file_signature(model), "trainedWords": ["tok"]}),
+                encoding="utf-8",
+            )
+            models.update_all_models()
+            thread.assert_not_called()
+        own = models.cache_paths["checkpoints"] / "sdxl" / "style.json"
+        self.assertEqual(json.loads(own.read_text("utf-8"))["trainedWords"], ["tok"])
+
 
 if __name__ == "__main__":
     unittest.main()

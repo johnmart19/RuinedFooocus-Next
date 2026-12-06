@@ -125,10 +125,7 @@ class CompactCandidateTests(unittest.TestCase):
             self.artifact(), {"llama_server_args": "--chat-template-kwargs {}"}
         )
         self.assertEqual(kwargs_only.template_sha256, COMPACT_TEMPLATE_SHA256)
-        # NativeServer places model_defaults before explicit CLI, so explicit
-        # batch/context/template switches retain their existing precedence.
-        source = (ROOT / "ruinedfooocus/backends/llama/llama_server.py").read_text()
-        self.assertLess(source.index("*model_defaults"), source.index("*extra,"))
+        # Explicit switches follow the defaults on the command line (test_llama_server).
 
     def test_profile_sampling_is_shared_and_request_values_win(self):
         client = ProfiledChatClient(Mock(), self.artifact(), {})

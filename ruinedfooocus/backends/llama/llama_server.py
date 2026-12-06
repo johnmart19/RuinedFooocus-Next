@@ -172,6 +172,20 @@ def resolve_runtime(gpu, backend, *, check_cancelled=None, progress_callback=Non
     raise RuntimeError("No verified cached Chat runtime is usable: " + "; ".join(failures))
 
 
+LOG_RETENTION_SECONDS = 7 * 24 * 3600
+
+
+def prune_server_logs(current, now=None):
+    """Each load picks a new port, so its log gets a new name. Keep a week of them."""
+    expired = (time.time() if now is None else now) - LOG_RETENTION_SECONDS
+    for old in Path(current).parent.glob("server-*.log"):
+        try:
+            if old != Path(current) and old.stat().st_mtime < expired:
+                old.unlink()
+        except OSError:
+            pass  # Still open by a running server, or already gone.
+
+
 class Server:
     def __init__(
         self,
@@ -404,14 +418,7 @@ class Server:
             self.runtime_label += "; CPU weights"
         log_path = data_path("cache", "llama.cpp", f"server-{port}.log")
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        # Each load picks a new port, so its log gets a new name. Keep a week of them.
-        expired = time.time() - 7 * 24 * 3600
-        for old in log_path.parent.glob("server-*.log"):
-            try:
-                if old != log_path and old.stat().st_mtime < expired:
-                    old.unlink()
-            except OSError:
-                pass  # Still open by a running server, or already gone.
+        prune_server_logs(log_path)
         try:
             # This input-layer rule is reviewed for these exact native sources.
             # Custom binaries/tensor overrides cannot inherit that attribution.

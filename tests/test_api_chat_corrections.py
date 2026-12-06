@@ -1,17 +1,21 @@
 """API errors, uploads and Chat replies behave as the caller expects."""
 
 from pathlib import Path
+from types import SimpleNamespace
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
 
+def png_url():
+    import base64
+    from io import BytesIO
 
-def source(path):
-    return (ROOT / path).read_text(encoding="utf-8")
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8)).save(buffer, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
 class ApiErrorTests(unittest.TestCase):
@@ -36,14 +40,33 @@ class ApiErrorTests(unittest.TestCase):
         job = self.job()
         job.reject(RuntimeError("device lost"))
         self.assertEqual(job.events.get_nowait()[0], "error")
-        worker = source("ruinedfooocus/app/async_worker.py")
-        self.assertNotIn("api_job.fail(describe_error(error))", worker)
-        self.assertNotIn('task["_api_job"].fail(describe_error(error))', worker)
-        api = source("ruinedfooocus/integrations/openai_api.py")
-        submit = api[api.index("    def submit(operation, *args, **kwargs):") :]
-        self.assertIn(
-            "except FileNotFoundError as error:\n", submit[: submit.index("async def events")]
+
+    def client(self, images):
+        from fastapi.testclient import TestClient
+        from ruinedfooocus.integrations.openai_api import create_apps
+
+        backend = SimpleNamespace(
+            models=Mock(return_value={"image/example": {"kind": "image"}}),
+            capabilities=Mock(return_value={}),
+            resolve_model=Mock(return_value=("image/example", {"kind": "image"})),
+            images=images,
         )
+        api, _tools = create_apps(backend)
+        client = TestClient(api)
+        self.addCleanup(client.close)
+        return client, backend
+
+    def test_preparation_errors_reach_the_caller_with_their_own_status(self):
+        for error, status in (
+            (FileNotFoundError("The listed model file is gone."), 404),
+            (ValueError("Unknown sampler."), 400),
+            (RuntimeError("The queue is full."), 429),
+        ):
+            with self.subTest(error=type(error).__name__):
+                client, _ = self.client(Mock(side_effect=error))
+                response = client.post("/images/generations", json={"prompt": "a cat"})
+                self.assertEqual(response.status_code, status)
+                self.assertIn(str(error), response.text)
 
     def test_an_uploaded_transparent_image_is_shown_on_white(self):
         import base64
@@ -67,8 +90,20 @@ class ApiErrorTests(unittest.TestCase):
             self.assertTrue(_takes_text(fields[name]), name)
         for name in ("steps", "seed", "transform_width", "hypernetwork_strength"):
             self.assertFalse(_takes_text(fields[name]), name)
-        api = source("ruinedfooocus/integrations/openai_api.py")
-        self.assertIn("field is not None and not _takes_text(field)", api)
+        from test_api_live_contracts import job
+
+        client, backend = self.client(Mock(return_value=job(("result", []))))
+        response = client.post(
+            "/images/edits",
+            files={"image": ("image.png", b"synthetic")},
+            data={"prompt": "42", "face_max_count": "3", "seed": "7", "size": "512x512"},
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = backend.images.call_args.args[0]
+        # A strict number accepts no text: the form value must be read as JSON. Text
+        # fields keep their text, even when it looks numeric.
+        self.assertEqual((payload["face_max_count"], payload["seed"]), (3, 7))
+        self.assertEqual((payload["prompt"], payload["size"]), ("42", "512x512"))
 
     def test_a_checkpoint_not_yet_installed_accepts_a_plain_request(self):
         from ruinedfooocus.app.api_runtime import _requested_values
@@ -81,32 +116,74 @@ class ApiErrorTests(unittest.TestCase):
             ImageRequest.model_validate(payload)
         self.assertEqual(_requested_values(payload, ImageRequest), sent)
         ImageRequest.model_validate(_requested_values(payload, ImageRequest))
-        runtime = source("ruinedfooocus/app/api_runtime.py")
-        preflight = runtime[runtime.index("def _preflight_pending_image(") :]
-        self.assertIn(
-            "ImageRequest.model_validate(_requested_values(payload, ImageRequest))",
-            preflight[: preflight.index("payload = _editor_payload(")],
-        )
+        # A pending checkpoint's preflight sees the full payload and must not reject it.
+        from types import SimpleNamespace as NS
 
-    def test_detect_and_segment_keep_the_editor_owner(self):
-        runtime = source("ruinedfooocus/app/api_runtime.py")
-        self.assertNotIn("return _native_vision_operation(payload, control)\n", runtime)
-        self.assertEqual(
-            runtime.count("_native_vision_operation(payload, control, owner=owner)"), 2
+        from ruinedfooocus.app.api_runtime import _preflight_pending_image
+
+        full = ImageRequest.model_validate(dict(sent, input_image=png_url())).model_dump(
+            exclude_none=True
         )
+        _preflight_pending_image(full, {"family": "SDXL"}, NS(behavioral_variant=None))
+
+    def test_native_vision_and_still_image_utilities_keep_the_editor_owner(self):
+        from types import SimpleNamespace as NS
+
+        from ruinedfooocus.app import api_runtime
+
+        owner = ("api", "owner-1")
+        runtime = (NS(default_settings={}), Mock(), Mock(), Mock(), NS(offline=True))
+        with (
+            patch.object(api_runtime, "_native_vision_operation", return_value="vision") as vision,
+            patch(
+                "ruinedfooocus.features.generation.image_preparation."
+                "capture_pending_image_selection",
+                return_value=None,
+            ),
+        ):
+            # Native vision kinds and still-image utilities dispatch from different places.
+            for kind in ("detect", "segment", "image-blur"):
+                with self.subTest(kind=kind):
+                    result = api_runtime._image_operation(
+                        {"prompt": "", "input_image": png_url(), "controlnet": {"type": kind}},
+                        {"name": "x.safetensors", "family": "SDXL"},
+                        {},
+                        owner=owner,
+                        runtime=runtime,
+                    )
+                    self.assertEqual(result, "vision")
+                    self.assertEqual(vision.call_args.kwargs, {"owner": owner})
 
 
 class ChatTests(unittest.TestCase):
-    def test_stop_ends_a_reply_on_any_turn_and_old_logs_are_pruned(self):
-        chat = source("ruinedfooocus/features/chat/llama_pipeline.py")
-        callback = chat[chat.index("            def callback(chunk):") :]
-        self.assertLess(
-            callback.index("worker.check_interrupt(gen_data)"),
-            callback.index("if attachments is not None:"),
+    def test_old_server_logs_are_pruned_but_recent_and_current_ones_stay(self):
+        import os
+        import tempfile
+
+        from ruinedfooocus.backends.llama.llama_server import (
+            LOG_RETENTION_SECONDS,
+            prune_server_logs,
         )
-        self.assertIn("or annotation is None", chat)
-        server = source("ruinedfooocus/backends/llama/llama_server.py")
-        self.assertIn('log_path.parent.glob("server-*.log")', server)
+
+        now = 2_000_000_000
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            files = {
+                name: folder / name
+                for name in ("server-1.log", "server-2.log", "server-3.log", "other.log")
+            }
+            for path in files.values():
+                path.write_text("log", encoding="utf-8")
+            old = now - LOG_RETENTION_SECONDS - 60
+            for name in ("server-1.log", "server-3.log", "other.log"):
+                os.utime(files[name], (old, old))
+            os.utime(files["server-2.log"], (now - 3600, now - 3600))
+            # server-3 is old but is the log of the server starting now.
+            prune_server_logs(files["server-3.log"], now=now)
+            self.assertEqual(
+                sorted(path.name for path in folder.iterdir()),
+                ["other.log", "server-2.log", "server-3.log"],
+            )
 
 
 class VisionReviewerTests(unittest.TestCase):
@@ -133,40 +210,28 @@ class VisionReviewerTests(unittest.TestCase):
         attach_reviewer_observation(parts, "seen")
         self.assertEqual(parts[0]["content"][1], {"type": "text", "text": "look"})
 
-    def test_a_model_without_vision_asks_the_chosen_vision_model(self):
-        chat = source("ruinedfooocus/features/chat/llama_pipeline.py")
-        turn = chat[chat.index("        if reference is not None and self.vision_projector:\n") :]
-        turn = turn[: turn.index('print("Thinking...")')]
-        self.assertIn('vision_enabled and gen_data.get("_review_preparation")', turn)
-        self.assertIn("observation = self.inspect_image(", turn)
-        self.assertIn('system_prompt if gen_data.get("vision_include_system") else ""', turn)
-        self.assertIn('gen_data["vision_model"],', turn)
-        self.assertIn("attach_reviewer_observation(chat, observation)", turn)
+    def test_document_extraction_has_one_twenty_second_budget(self):
+        import time
 
-    def test_document_extraction_allows_for_a_busy_machine(self):
-        extraction = source("ruinedfooocus/features/chat/document_extraction.py")
-        self.assertIn("_TIME_LIMIT = 20", extraction)
-        self.assertIn("deadline = time.monotonic() + _TIME_LIMIT", extraction)
-        self.assertIn("memory_limit=_MEMORY_LIMIT", extraction)
+        from ruinedfooocus.features.chat import document_extraction
 
+        calls = []
 
-class ChatPanelTests(unittest.TestCase):
-    def test_a_downloaded_model_is_shown_selected_under_installed(self):
-        panel = source("ruinedfooocus/features/chat/ui.py")
-        chain = panel[panel.index("        download_candidate.click(") :]
-        chain = chain[: chain.index("def cancel_model_download")]
-        # Before the list refresh, or the refresh empties the Download selection.
-        self.assertLess(chain.index("installed_view,"), chain.index("refresh_model_browser,"))
-        self.assertIn("outputs=[llama_source, llama_selection, llama_selected_quant],", chain)
-        helper = panel[panel.index("        def installed_view(source, model, value):") :]
-        helper = helper[: helper.index("download_candidate.click(")]
-        self.assertIn('return "Local models", name, choice', helper)
-        self.assertIn("return source, model, value", helper)
+        def run(command, **limits):
+            calls.append((time.monotonic(), limits))
+            return '{"text": "hello", "pages": [[1, 1, 1]]}', b""
 
-    def test_include_system_prompt_follows_the_image_source_too(self):
-        panel = source("ruinedfooocus/features/chat/ui.py")
-        switch = panel[: panel.index("outputs=vision_include_system,")]
-        self.assertIn("triggers=[enable_vision.change, image_source.change],", switch[-600:])
+        with patch.object(document_extraction, "run_bounded", side_effect=run):
+            self.assertEqual(
+                document_extraction.extract_document(b"%PDF-1.7 small", ".pdf"),
+                ("hello", ((1, 1, 1),)),
+            )
+        started, limits = calls[0]
+        # Admission, child start-up and parsing share it: the deadline must not be
+        # shorter than the timeout, or a busy machine still times out early.
+        self.assertEqual(limits["timeout"], 20)
+        self.assertGreater(limits["deadline"] - started, 19)
+        self.assertEqual(limits["memory_limit"], 512 * 1024 * 1024)
 
 
 if __name__ == "__main__":

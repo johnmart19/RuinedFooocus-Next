@@ -160,6 +160,44 @@ class CascadeTopologyDefaultsTests(unittest.TestCase):
             captured = capture_image_assets(data | explicit, Manager(self.root), {}, models=models)
             self.assertEqual({key: captured[key] for key in explicit}, explicit)
 
+    def test_a_request_naming_only_stage_c_uses_the_single_installed_stage_b(self):
+        checkpoints = self.root / "checkpoints"
+        checkpoints.mkdir()
+        c = write_header(checkpoints / "c.safetensors", cascade_shapes())
+        b = write_header(checkpoints / "b.safetensors", cascade_shapes("b"))
+        files = {c.name: c, b.name: b}
+        stage_b = [b.name]
+        models = NS(
+            get_names=lambda kind: [c.name, *stage_b],
+            get_file=lambda category, name: files.get(name),
+            get_models_by_path=lambda *a, **k: {"baseModel": "Stable_Cascade_C"},
+            get_model_base=lambda data: data["baseModel"],
+            detect_checkpoint_base=lambda path: (
+                "Stable_Cascade_C" if path == c else "Stable_Cascade_B"
+            ),
+        )
+        data = dict(base_model_name=c.name, prompt="test", loras=[], image_component_overrides={})
+        with patch(
+            "ruinedfooocus.features.models.component_profiles.component_inventory",
+            return_value={"rows": []},
+        ):
+            captured = capture_image_assets(data, Manager(self.root), {}, models=models)
+            self.assertEqual(captured["cascade_stage_b"], b.name)
+            # Stage B's own defaults follow the checkpoint chosen for it.
+            self.assertEqual({key: captured[key] for key in STAGE_B_RECIPE}, STAGE_B_RECIPE)
+            second = write_header(checkpoints / "b2.safetensors", cascade_shapes("b"))
+            files[second.name] = second
+            for installed, reason in (
+                ([], "None is installed."),
+                ([b.name, second.name], "More than one"),
+            ):
+                with self.subTest(installed=installed):
+                    stage_b[:] = installed
+                    with self.assertRaisesRegex(
+                        ValueError, "Select a Stable Cascade Stage B checkpoint.*" + reason
+                    ):
+                        capture_image_assets(data, Manager(self.root), {}, models=models)
+
     def test_actual_api_and_ui_default_callers_receive_full_c_sampling(self):
         import sys
         import ruinedfooocus.app.api_runtime as api_runtime

@@ -1,9 +1,7 @@
 """The Edit panel's task controls choose the backend action without duplicates."""
 
-from pathlib import Path
+from types import SimpleNamespace
 import unittest
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 class TaskMappingTests(unittest.TestCase):
@@ -50,57 +48,64 @@ class TaskMappingTests(unittest.TestCase):
         self.assertIn("choose_a_tool_in_power_ups", str(guide("generate", "None")))
 
 
-class PanelTests(unittest.TestCase):
-    def test_duplicates_of_power_ups_are_gone_and_steps_advance(self):
-        source = (ROOT / "ruinedfooocus/features/gallery/ui_workspace.py").read_text("utf-8")
-        panel = source[source.index("self.task = gr.Radio(") :]
-        panel = panel[: panel.index("self.task_help")]
-        for duplicate in ("Depth map", "Restore still image", "Adjust image", "Face landmarks"):
-            self.assertNotIn(duplicate, panel)
-        self.assertNotIn("self.quick_tool", source)
-        self.assertIn('"remove-background": "select-background"', source)
-        self.assertIn('"select-background": "compose"', source)
-        self.assertIn('"generate-background": "compose"', source)
-        app = (ROOT / "ruinedfooocus/ui/app.py").read_text("utf-8")
-        self.assertIn(
-            "editor_workspace.action,\n                *editor_workspace.reference_outputs_from",
-            app,
+class NavigationTests(unittest.TestCase):
+    def test_background_steps_keep_their_guide_on_the_edit_tab(self):
+        import gradio as gr
+
+        from ruinedfooocus.features.gallery.ui_workspace import EditorWorkspace
+        from ui_test_helpers import function_from
+
+        workspace = SimpleNamespace(
+            QUICK_TOOLS=EditorWorkspace.QUICK_TOOLS,
+            action_label=EditorWorkspace.action_label,
+            panel="panel",
+            destination="destination",
         )
+        navigate = function_from(
+            "ruinedfooocus/ui/app.py",
+            "navigate",
+            dict(
+                gr=gr,
+                t=str,
+                workspace=workspace,
+                top_tabs="top",
+                image_stage="stage",
+                image_tools_tab="image-tools-tab",
+                editor_tools_tab="editor-tools-tab",
+                create_tabs="tabs",
+                run_button="run",
+            ),
+        )
+        for action in ("remove-background", "select-background", "generate-background", "compose"):
+            with self.subTest(action=action):
+                self.assertEqual(
+                    navigate("editor", action=action)["tabs"]["selected"], "editor-tools"
+                )
+        for action in ("depth-map", "restore-seedvr2", "adjust-image"):
+            with self.subTest(action=action):
+                self.assertEqual(
+                    navigate("editor", action=action)["tabs"]["selected"], "image-tools"
+                )
+        tool = next(iter(EditorWorkspace.QUICK_TOOLS))
+        self.assertEqual(
+            navigate("editor", action="generate", tool=tool)["tabs"]["selected"], "image-tools"
+        )
+        self.assertEqual(navigate("create", action="generate")["tabs"]["selected"], "generation")
 
 
-class LiveFindingTests(unittest.TestCase):
-    """Problems found by running each action in the browser."""
-
-    def setUp(self):
-        self.source = (ROOT / "ruinedfooocus/features/gallery/ui_workspace.py").read_text("utf-8")
-
+class InpaintSupportTests(unittest.TestCase):
     def test_a_model_that_cannot_inpaint_says_so(self):
+        # The Edit panel shows the refusal (test_editor_workspace_events).
         from unittest.mock import patch
 
         from ruinedfooocus.features.gallery.ui_workspace import EditorWorkspace
 
-        with patch(
-            "ruinedfooocus.features.image_editing.ui.checkpoint_features",
-            return_value={"inpaint": False},
-        ):
-            self.assertFalse(EditorWorkspace.can_inpaint("anima.safetensors"))
-        self.assertIn("This image model cannot inpaint.", self.source)
-
-    def test_inpaint_returns_to_prompt_editing_with_a_note(self):
-        self.assertIn('"inpaint": "prompt-edit",', self.source)
-        self.assertIn("To change another area, choose Inpaint selected area", self.source)
-
-    def test_a_detector_that_found_nothing_is_reported(self):
-        self.assertIn('utility.get("face_count") == 0 or utility.get("mask_empty")', self.source)
-
-    def test_background_steps_stay_on_the_edit_tab(self):
-        utility = self.source[self.source.index("            utility = {") :][:200]
-        self.assertNotIn("remove-background", utility)
-        app = (ROOT / "ruinedfooocus/ui/app.py").read_text("utf-8")
-        navigate = app[app.index("            utility = quick_tool or action in (") :][:200]
-        self.assertNotIn("remove-background", navigate)
-        selected = self.source[self.source.index("_editor_selected_background") :]
-        self.assertIn('| {self.action: "compose"}', selected)
+        for features, expected in (({"inpaint": False}, False), ({"inpaint": True}, True)):
+            with patch(
+                "ruinedfooocus.features.image_editing.ui.checkpoint_features",
+                return_value=features,
+            ):
+                self.assertIs(EditorWorkspace.can_inpaint("anima.safetensors"), expected)
 
 
 if __name__ == "__main__":

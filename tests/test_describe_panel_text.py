@@ -5,19 +5,23 @@ import unittest
 
 class DescribePanelTextTests(unittest.TestCase):
     def test_no_markdown_text_joins_two_translated_values(self):
-        from pathlib import Path
+        import gradio as gr
 
-        source = (
-            Path(__file__)
-            .resolve()
-            .parents[1]
-            .joinpath("ruinedfooocus/features/prompting/ui_caption.py")
-            .read_text(encoding="utf-8")
-        )
+        from ruinedfooocus.features.prompting import ui_caption
+
+        with gr.Blocks(analytics_enabled=False) as app:
+            prompt = gr.Textbox(value="prompt")
+            preview = gr.Image(type="filepath")
+            ui_caption.add_describe_controls(prompt, preview, allow_upload=True)
+        texts = [
+            str(block.value)
+            for block in app.blocks.values()
+            if isinstance(block, gr.Markdown) and block.value
+        ]
+        self.assertTrue(texts)
         # The browser translates a value holding one marker and shows a second raw.
-        for statement in source.split("gr.Markdown(")[1:]:
-            call = statement.split("\n            )\n")[0].split("\n\n")[0]
-            self.assertLessEqual(call.count("str(translate_ui("), 1, call)
+        for text in texts:
+            self.assertLessEqual(text.count("__i18n__"), 1, text)
 
 
 if __name__ == "__main__":

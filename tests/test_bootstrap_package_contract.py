@@ -42,11 +42,12 @@ class BootstrapPackageContractTests(unittest.TestCase):
         # in isolation, replacing external work and stopping at the plan boundary.
         root = Path(__file__).resolve().parents[1]
         tree = ast.parse((root / "ruinedfooocus/app/bootstrap.py").read_text(encoding="utf-8"))
-        function = next(
+        functions = [
             node
             for node in tree.body
-            if isinstance(node, ast.FunctionDef) and node.name == "prepare_environment"
-        )
+            if isinstance(node, ast.FunctionDef)
+            and node.name in ("prepare_environment", "require_comfy_checkout")
+        ]
         namespace = dict(
             os=os,
             sys=sys,
@@ -75,7 +76,7 @@ class BootstrapPackageContractTests(unittest.TestCase):
             run=Mock(side_effect=AssertionError("No commands")),
         )
         exec(
-            compile(ast.Module(body=[function], type_ignores=[]), "bootstrap-contract", "exec"),
+            compile(ast.Module(body=functions, type_ignores=[]), "bootstrap-contract", "exec"),
             namespace,
         )
         original = plans.bootstrap_plan

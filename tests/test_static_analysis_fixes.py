@@ -1,6 +1,5 @@
 """Defects found by Pyright and wider Ruff rules stay fixed."""
 
-import asyncio
 import base64
 import inspect
 from pathlib import Path
@@ -15,58 +14,110 @@ def source(path):
 
 
 class HardwareTests(unittest.TestCase):
-    def test_the_vulkan_row_asks_for_the_vulkan_engine(self):
+    def test_the_vulkan_status_needs_its_backend(self):
         from ruinedfooocus.backends.sdcpp import activation
 
+        # The hardware page passes "vulkan" (checked in test_settings_ui); a call
+        # without it fails instead of describing some other build.
         backend = inspect.signature(activation.status).parameters["backend"]
         self.assertIs(backend.default, inspect.Parameter.empty)
-        hardware = source("ruinedfooocus/ui/ui_hardware.py")
-        self.assertIn('optional.activation.status("vulkan")', hardware)
-        self.assertNotIn("optional.activation.status()", hardware)
 
     def test_a_setting_that_cannot_be_saved_is_reported(self):
-        hardware = source("ruinedfooocus/ui/ui_hardware.py")
-        save = hardware[hardware.index("    def save_auto_update(enabled):") :]
-        save = save[: save.index("auto_update_toggle.change(")]
-        self.assertIn("gr.Warning(", save)
-        self.assertNotIn("pass", save)
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+
+        from ui_test_helpers import function_from
+
+        gr = SimpleNamespace(Warning=Mock())
+        save = function_from("ruinedfooocus/ui/ui_hardware.py", "save_auto_update", {"gr": gr})
+        stored = SimpleNamespace(
+            default_settings={}, save_settings=Mock(side_effect=OSError("disk full"))
+        )
+        import ruinedfooocus.app as app_package
+
+        def live(settings):
+            module = SimpleNamespace(settings=settings)
+            return (
+                patch.dict(sys.modules, {"ruinedfooocus.app.state": module}),
+                patch.object(app_package, "state", module, create=True),
+            )
+
+        first, second = live(stored)
+        with first, second:
+            save(True)
+        self.assertTrue(stored.default_settings["llama_auto_update"])
+        self.assertIn("disk full", gr.Warning.call_args.args[0])
+        stored.save_settings = Mock()
+        gr.Warning.reset_mock()
+        first, second = live(stored)
+        with first, second:
+            save(False)
+        stored.save_settings.assert_called_once()
+        gr.Warning.assert_not_called()
 
 
 class ApiTests(unittest.TestCase):
-    def test_base64_results_are_read_off_the_event_loop(self):
-        from ruinedfooocus.integrations.openai_api import _encoded_file
+    def test_base64_results_are_returned_exactly(self):
+        from unittest.mock import Mock
+
+        import test_api_chat_corrections as api_fixture
+        from test_api_live_contracts import job
 
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "result.png"
             path.write_bytes(b"\x89PNG data")
-            encoded = asyncio.run(asyncio.to_thread(_encoded_file, path))
-        self.assertEqual(base64.b64decode(encoded), b"\x89PNG data")
-        api = source("ruinedfooocus/integrations/openai_api.py")
-        generate = api[api.index("    async def generate(body, request") :]
-        generate = generate[: generate.index("\n    @", 1)]
-        self.assertNotIn(".read_bytes()", generate)
-        self.assertEqual(generate.count("await asyncio.to_thread(_encoded_file, path)"), 2)
+            harness = api_fixture.ApiErrorTests(methodName="run")
+            client, _ = harness.client(Mock(return_value=job(("result", [str(path)]))))
+            self.addCleanup(harness.doCleanups)
+            response = client.post(
+                "/images/generations", json={"prompt": "a cat", "response_format": "b64_json"}
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(base64.b64decode(response.json()["data"][0]["b64_json"]), b"\x89PNG data")
 
 
 class ReportedFailureTests(unittest.TestCase):
-    def test_failures_that_were_hidden_are_reported(self):
-        worker = source("ruinedfooocus/app/async_worker.py")
-        self.assertIn('raise RuntimeError("No generation pipeline was selected.")', worker)
-        self.assertNotIn('print("ERROR: No pipeline")', worker)
-        library = worker[worker.index('shared.shared_cache["browser"].add_image(') :]
-        self.assertIn("except Exception as error:", library[:400])
-        self.assertIn("to the Library", library[:600])
-        sync = source("ruinedfooocus/core/download_sync.py")
-        record = sync[sync.index("record_prepared_native_source(installed") :]
-        self.assertIn("Could not record the verified source", record[:400])
+    def test_a_recording_failure_keeps_the_download_and_says_why(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
 
-    def test_missing_revisions_and_branches_are_named(self):
-        launch = source("ruinedfooocus/packaging/launch_util.py")
-        self.assertIn("is not available from origin.", launch)
-        hashbang = source("ruinedfooocus/features/automation/hashbang_pipeline.py")
-        self.assertIn("if remote_branch is None:", hashbang)
-        editing = source("ruinedfooocus/features/gallery/editing_workflow.py")
-        self.assertIn("ValueError, AttributeError) as error:", editing)
+        from ruinedfooocus.core.download_sync import notify_artifact_published
+
+        with tempfile.TemporaryDirectory() as folder:
+            installed = Path(folder) / "model.safetensors"
+            installed.write_bytes(b"weights")
+            state = SimpleNamespace(
+                path_manager=SimpleNamespace(model_paths={"cache_path": Path(folder) / "cache"}),
+                models=None,
+            )
+            with (
+                patch.dict(sys.modules, {"ruinedfooocus.app.state": state}),
+                patch(
+                    "ruinedfooocus.features.models.model_identity.record_prepared_native_source",
+                    side_effect=OSError("cache is read-only"),
+                ),
+                patch("builtins.print") as printed,
+            ):
+                notify_artifact_published(installed, object(), {"size": 7})
+            self.assertTrue(installed.is_file())
+        self.assertIn(
+            "Could not record the verified source of model.safetensors", str(printed.mock_calls)
+        )
+
+    def test_a_broken_color_profile_is_named(self):
+        from PIL import Image
+
+        from ruinedfooocus.features.gallery.editing_workflow import working_image
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "profiled.png"
+            Image.new("RGBA", (4, 4), (200, 10, 10, 255)).save(path, icc_profile=b"not a profile")
+            with self.assertRaisesRegex(
+                ValueError, "embedded color profile could not be converted"
+            ):
+                working_image(path)
 
 
 class LiveSettingsTests(unittest.TestCase):
@@ -100,7 +151,6 @@ class SecondPassTests(unittest.TestCase):
         size = function_from("ruinedfooocus/app/async_worker.py", "_pixel_size", {"Image": Image})
         self.assertEqual(size(Image.new("RGB", (7, 5))), (7, 5))
         self.assertEqual(size(np.zeros((5, 7, 3), dtype=np.uint8)), (7, 5))
-        self.assertNotIn("x.shape", source("ruinedfooocus/app/async_worker.py"))
 
     def test_a_saved_lora_without_a_caption_is_named(self):
         from ruinedfooocus.features.generation.defaults import generation_defaults
@@ -125,11 +175,6 @@ class SecondPassTests(unittest.TestCase):
         self.assertTrue(_not_closed_by_peer(record(lost, ValueError("x"))))
         self.assertTrue(_not_closed_by_peer(record("other", ConnectionResetError(10054, "x"))))
         self.assertIn(_not_closed_by_peer, logging.getLogger("asyncio").filters)
-
-    def test_each_random_prompt_subtype_has_its_own_handler(self):
-        random_ui = source("ruinedfooocus/features/prompting/ui_random.py")
-        self.assertEqual(random_ui.count("def subjectsvalueforsubtypeobject("), 1)
-        self.assertEqual(random_ui.count("fn=subjectsvalueforsubtypehumanoid,"), 1)
 
 
 if __name__ == "__main__":
