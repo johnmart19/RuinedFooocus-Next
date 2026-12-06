@@ -1,0 +1,19 @@
+{
+  "id": "stable-version-dmy",
+  "subject": "Name the stable release 06.12.2026 in day.month.year form",
+  "requires": [
+    "stable-26-12-06",
+    "readme-overview-artwork",
+    "source-updates-opt-in",
+    "hardening-followups",
+    "update-log"
+  ],
+  "tests": [
+    "test_formatting.py",
+    "test_tool_contracts.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348"
+}

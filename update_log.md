@@ -1,4 +1,4 @@
-### 26.12.06
+### 06.12.2026
 
 - This is the first stable release, published on the `main` branch, which replaces `development`. A checkout still on `development` with automatic updates turned on keeps updating from `main`; to switch by hand, run `git fetch` then `git switch main`.
 - Every catalogued upscaler now has a verified size and SHA-256, so a damaged or swapped download is refused before it loads. Uploads older than a day are cleared when an account's upload space is full, the last-image API returns a clear error for unreadable images, Chat URL contexts must be http(s) and UTF-8, and malformed request sizes are rejected.
