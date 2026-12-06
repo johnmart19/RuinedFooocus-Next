@@ -62,8 +62,10 @@ from comfy.sample import fix_empty_latent_channels
 from comfy_extras.nodes_post_processing import ImageScaleToTotalPixels
 from comfy_extras.nodes_canny import Canny
 from comfy.sd import CLIP, VAE
+from ruinedfooocus.backends.comfy.missing_weights import install_missing_linear_weights
 from ruinedfooocus.backends.comfy.sequence_prefill import install_qwen35_prefill
 
+install_missing_linear_weights()
 install_qwen35_prefill()
 
 from ruinedfooocus.features.generation.pipeline_utils import (
