@@ -93,17 +93,34 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(first.status_code, 200, first.text)
             url = "http://testserver" + first.json()["data"][0]["url"].split("testserver", 1)[1]
             images.return_value = job(("result", []))
-            response = client.post(
-                "/v1/images/generations",
-                json={
-                    "prompt": "again",
-                    "input_image": url,
-                    "reference_adapter": "style",
-                    "reference_adapter_image": url,
-                    "reference_images": [url],
-                },
-            )
+            reads = []
+            read_bytes = Path.read_bytes
+
+            def recorded(path):
+                if path.name == result.name:
+                    import asyncio
+
+                    try:
+                        asyncio.get_running_loop()
+                        reads.append("on the event loop")
+                    except RuntimeError:
+                        reads.append("off the loop")
+                return read_bytes(path)
+
+            with patch.object(Path, "read_bytes", recorded):
+                response = client.post(
+                    "/v1/images/generations",
+                    json={
+                        "prompt": "again",
+                        "input_image": url,
+                        "reference_adapter": "style",
+                        "reference_adapter_image": url,
+                        "reference_images": [url],
+                    },
+                )
             self.assertEqual(response.status_code, 200, response.text)
+            # Reading files on the event loop would stall every other request.
+            self.assertEqual(reads, ["off the loop"] * 3)
             import base64
 
             payload = backend.images.call_args.args[0]

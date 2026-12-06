@@ -155,6 +155,73 @@ class ApiErrorTests(unittest.TestCase):
                     self.assertEqual(vision.call_args.kwargs, {"owner": owner})
 
 
+class ApiLoraTests(unittest.TestCase):
+    def built_request(self, payload, ui_checkpoint):
+        """Run the API request builder up to its guided-edit capture and return the request."""
+        import sys
+
+        from ruinedfooocus.app import api_runtime
+        from ruinedfooocus.features.image_editing import api_guided_edits
+
+        class Built(Exception):
+            pass
+
+        seen = {}
+
+        def capture(data, payload, **_):
+            seen["data"] = data
+            raise Built
+
+        performance = Mock()
+        performance.choices_for_model.return_value = ["Speed"]
+        performance.selection_for_model.return_value = "Speed"
+        performance.get_perf_options.return_value = dict(
+            custom_steps=4, cfg=3.0, sampler_name="euler", scheduler="normal", clip_skip=1
+        )
+        runtime = ({"performance": "Speed"}, performance, Mock(), Mock(), SimpleNamespace())
+        samplers = SimpleNamespace(
+            KSampler=SimpleNamespace(SAMPLERS=["euler"], SCHEDULERS=["normal"])
+        )
+        ui = {"base_model_name": ui_checkpoint, "loras": [{"name": "style.safetensors"}]}
+        with (
+            patch.dict(
+                sys.modules,
+                {"comfy": SimpleNamespace(samplers=samplers), "comfy.samplers": samplers},
+            ),
+            patch.object(api_guided_edits, "capture", capture),
+            patch(
+                "ruinedfooocus.features.generation.image_preparation."
+                "capture_pending_image_selection",
+                return_value=None,
+            ),
+            patch.object(
+                api_runtime,
+                "resolve_image_loras",
+                side_effect=lambda requested, models=None: [{"name": "resolved"}],
+            ),
+            self.assertRaises(Built),
+        ):
+            api_runtime._image_operation(
+                {"prompt": "a fox", "size": "1024x1024"} | payload,
+                {"name": "x.safetensors", "family": "SDXL"},
+                ui,
+                owner=("api", "owner"),
+                runtime=runtime,
+            )
+        return seen["data"]
+
+    def test_ui_loras_follow_only_the_ui_checkpoint(self):
+        # Another checkpoint may not accept the LoRAs chosen for the UI's.
+        same = self.built_request({}, "x.safetensors")
+        self.assertEqual(same["loras"], [{"name": "style.safetensors"}])
+        self.assertEqual(self.built_request({}, "other.safetensors")["loras"], [])
+        # LoRAs named in the request replace them either way.
+        for ui_checkpoint in ("x.safetensors", "other.safetensors"):
+            with self.subTest(ui_checkpoint=ui_checkpoint):
+                request = self.built_request({"loras": ["mine"]}, ui_checkpoint)
+                self.assertEqual(request["loras"], [{"name": "resolved"}])
+
+
 class ChatTests(unittest.TestCase):
     def test_old_server_logs_are_pruned_but_recent_and_current_ones_stay(self):
         import os

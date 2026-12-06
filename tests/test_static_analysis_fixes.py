@@ -59,7 +59,7 @@ class HardwareTests(unittest.TestCase):
 
 class ApiTests(unittest.TestCase):
     def test_base64_results_are_returned_exactly(self):
-        from unittest.mock import Mock
+        from unittest.mock import Mock, patch
 
         import test_api_chat_corrections as api_fixture
         from test_api_live_contracts import job
@@ -70,9 +70,27 @@ class ApiTests(unittest.TestCase):
             harness = api_fixture.ApiErrorTests(methodName="run")
             client, _ = harness.client(Mock(return_value=job(("result", [str(path)]))))
             self.addCleanup(harness.doCleanups)
-            response = client.post(
-                "/images/generations", json={"prompt": "a cat", "response_format": "b64_json"}
-            )
+            reads = []
+            read_bytes = Path.read_bytes
+
+            def recorded(file):
+                if file.name == path.name:
+                    import asyncio
+
+                    try:
+                        asyncio.get_running_loop()
+                        reads.append("on the event loop")
+                    except RuntimeError:
+                        reads.append("off the loop")
+                return read_bytes(file)
+
+            with patch.object(Path, "read_bytes", recorded):
+                response = client.post(
+                    "/images/generations",
+                    json={"prompt": "a cat", "response_format": "b64_json"},
+                )
+            # Encoding a large result on the event loop would stall other requests.
+            self.assertEqual(reads, ["off the loop"])
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(base64.b64decode(response.json()["data"][0]["b64_json"]), b"\x89PNG data")
 

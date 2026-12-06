@@ -1,6 +1,7 @@
 """Exercise local model discovery without publisher or application bootstrap."""
 
 import ast
+import os
 from pathlib import Path
 import runpy
 import sys
@@ -226,6 +227,35 @@ class LocalModelRefreshTests(unittest.TestCase):
             thread.assert_not_called()
         own = models.cache_paths["checkpoints"] / "sdxl" / "style.json"
         self.assertEqual(json.loads(own.read_text("utf-8"))["trainedWords"], ["tok"])
+
+    def test_lora_trigger_words_are_saved_as_utf8_and_an_empty_file_is_rewritten(self):
+        from ui_test_helpers import function_from
+
+        folder = self.manager.model_paths["lorafile_path"]
+        (folder / "style.safetensors").write_bytes(b"not loaded")
+        with patch.object(threading, "Thread"):
+            models = self.Models()
+        models.offline = True
+        models.get_models_by_path = Mock(
+            return_value={"trainedWords": ["кот", "猫"], "baseModel": "SDXL"}
+        )
+        models.copy_embedded_preview = Mock(return_value=False)
+        words = models.cache_paths["loras"] / "style.txt"
+        load_keywords = function_from(
+            "ruinedfooocus/core/util.py", "load_keywords", {"path_manager": self.manager, "os": os}
+        )
+        # Not Latin: the locale codec would fail and leave an empty file.
+        models._update_models("loras", [folder])
+        self.assertEqual(words.read_bytes(), "кот, 猫".encode("utf-8"))
+        self.assertEqual(load_keywords("style.safetensors"), "кот, 猫")
+        # An empty file is what a failed write left, so it is written again ...
+        words.write_bytes(b"")
+        models._update_models("loras", [folder])
+        self.assertEqual(words.read_bytes(), "кот, 猫".encode("utf-8"))
+        # ... while words already saved are kept.
+        words.write_bytes(b"edited")
+        models._update_models("loras", [folder])
+        self.assertEqual(words.read_bytes(), b"edited")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,25 @@
+{
+  "id": "remaining-behaviour-tests",
+  "subject": "Cover API LoRA inheritance, trigger-word saving and off-loop reads",
+  "requires": [
+    "behavioural-tests",
+    "document-extraction-time-budget",
+    "api-pending-checkpoint-request",
+    "app-bootstrap",
+    "hires-metadata-size",
+    "review-round-three-tests",
+    "second-pass-fixes",
+    "ui-live-settings"
+  ],
+  "tests": [
+    "test_api_chat_corrections.py",
+    "test_local_model_refresh.py",
+    "test_review_round_three.py",
+    "test_static_analysis_fixes.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}
