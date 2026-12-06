@@ -20,10 +20,15 @@ class ChatResourcesTests(unittest.TestCase):
             display([{"role": "assistant", "content": content}], False),
             [{"role": "assistant", "content": content}],
         )
-        source = (
-            Path(__file__).resolve().parents[1] / "ruinedfooocus/features/chat/ui.py"
-        ).read_text(encoding="utf-8")
-        self.assertIn("sanitize_html=True", source)
+        # The built conversation view sanitises what the model writes.
+        import gradio as gr
+        from test_chat_image_ui_events import ChatImageUiEventsTests
+
+        fixture = ChatImageUiEventsTests(methodName="run")
+        app = fixture.make_ui()[0]
+        chats = [block for block in app.blocks.values() if isinstance(block, gr.Chatbot)]
+        self.assertTrue(chats)
+        self.assertTrue(all(chat.sanitize_html for chat in chats))
 
     def test_runner_controls_routes_and_assets_are_retired(self):
         root = Path(__file__).resolve().parents[1]

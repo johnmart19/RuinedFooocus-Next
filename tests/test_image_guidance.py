@@ -1,6 +1,5 @@
 """Request guidance validation/patch isolation without loading model weights."""
 
-import ast
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -430,33 +429,8 @@ class ImageGuidanceTests(unittest.TestCase):
             self.assertEqual(main["cfg_norm_strength"], 0.5)
             self.assertEqual(main["moss_image_edit_format"], "Disabled")
 
-    def test_production_sampler_uses_request_clone_and_metadata_uses_effective_recipe(self):
-        pipeline = (ROOT / "ruinedfooocus/features/generation/image_pipeline.py").read_text(
-            encoding="utf-8"
-        )
-        worker = (ROOT / "ruinedfooocus/app/async_worker.py").read_text(encoding="utf-8")
-        tree = ast.parse(pipeline)
-        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "pipeline")
-        process = next(
-            n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "process"
-        )
-        calls = [
-            n
-            for n in ast.walk(process)
-            if isinstance(n, ast.Call) and ast.unparse(n.func) == "comfy.sample.sample"
-        ]
-        self.assertEqual(len(calls), 1)
-        self.assertEqual(
-            ast.unparse(next(k.value for k in calls[0].keywords if k.arg == "model")),
-            "sampling_model",
-        )
-        self.assertNotIn('"SkipLayerGuidanceDiTSimple":', pipeline)
-        updates = [
-            ast.unparse(node)
-            for node in ast.walk(ast.parse(worker))
-            if isinstance(node, ast.Call) and ast.unparse(node.func) == "prompt.update"
-        ]
-        self.assertIn("prompt.update(gen_data['image_guidance'])", updates)
+    # The sampler's request clone: test_native_auxiliary_callers.py. The saved
+    # recipe: test_worker_batch_behaviour.py.
 
     def test_advanced_comfy_cfg_guidance_pag_and_differential_diffusion(self):
         from ruinedfooocus.features.image_editing.image_guidance import CFG_GUIDANCE_MODES

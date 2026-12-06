@@ -243,19 +243,36 @@ class LoadErrorTests(unittest.TestCase):
         owner.load_error = None
         with self.assertRaisesRegex(RuntimeError, "not loaded"):
             scope["guard"](owner, {})
-        # Every load failure path records a reason for the user.
-        load = next(
-            n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "load_base_model"
-        )
-        text = ast.get_source_segment(source, load)
-        for reason in (
-            "Checkpoint not found",
-            "text encoder file(s) that are not installed",
-            "needs the VAE file",
-            "not recognized",
-            "not supported as an image model",
-        ):
-            self.assertIn(reason, text)
+
+    def test_every_failed_load_records_its_reason(self):
+        from test_model_cache import ModelCacheTests
+
+        fixture = ModelCacheTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        checkpoint = fixture.file("checkpoint.safetensors")
+        load, owner, diffusion, _, files = fixture.base_loader(checkpoint, bare=True)
+
+        def reason():
+            owner.load_error = None
+            load()
+            self.assertIsNone(owner.xl_base)
+            return owner.load_error
+
+        files.get_model_path.return_value = None
+        self.assertIn("Checkpoint not found: checkpoint.safetensors", reason())
+        files.get_model_path.return_value = checkpoint
+        # A missing component is named, so the user knows what to install.
+        self.assertIn("encoder.safetensors", reason())
+        fixture.file("encoder.safetensors")
+        self.assertIn("vae.safetensors", reason())
+        fixture.file("vae.safetensors")
+        owner.known_models = {"Flux"}
+        self.assertIn("is a SDXL model, which is not supported as an image model", reason())
+        # The pinned native loader raises for a file it cannot classify.
+        diffusion.side_effect = RuntimeError("ERROR: Could not detect model type of: x")
+        self.assertIn("Could not load checkpoint.safetensors", reason())
+        self.assertIn("Could not detect model type", owner.load_error)
 
 
 if __name__ == "__main__":

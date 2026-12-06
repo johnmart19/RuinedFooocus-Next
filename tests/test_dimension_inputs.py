@@ -70,5 +70,8 @@ class DimensionInputTests(unittest.TestCase):
             timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        source = (ROOT / "ruinedfooocus/ui/html.py").read_text(encoding="utf-8")
-        self.assertIn('asset_path("dimension_inputs.js")', source)
+        # The page ships the handlers the browser test just ran.
+        from ruinedfooocus.core.paths import asset_path
+        from ruinedfooocus.ui import html
+
+        self.assertIn(asset_path("dimension_inputs.js").read_text(encoding="utf-8"), html.scripts)

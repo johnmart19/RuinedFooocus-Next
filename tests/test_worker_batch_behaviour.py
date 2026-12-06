@@ -235,6 +235,30 @@ class WorkerBatchBehaviourTests(unittest.TestCase):
             str(printed.mock_calls),
         )
 
+    def test_the_applied_guidance_recipe_is_saved_for_replay(self):
+        import json
+
+        from PIL import Image
+
+        output = self.saving()
+        guidance = {"cfg_norm_strength": 0.5, "sampling_shift": 3.0}
+
+        def process(*, gen_data, callback):
+            # The pipeline records the recipe it actually applied.
+            gen_data["image_guidance"] = dict(guidance)
+            gen_data["reference_image_count"] = 2
+            return [Image.new("RGB", (64, 64))]
+
+        self.pipeline(process)
+        self.scope["process"](self.request(image_number=1))
+        (saved,) = output.glob("*.png")
+        with Image.open(saved) as image:
+            metadata = json.loads(image.info["parameters"])
+        # Flat fields import back into the controls; the group names the recipe.
+        self.assertEqual({key: metadata[key] for key in guidance}, guidance)
+        self.assertEqual(metadata["image_guidance"], guidance)
+        self.assertEqual(metadata["reference_image_count"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -89,6 +89,7 @@ class NativeStepTests(unittest.TestCase):
             pass
 
         order = []
+        memory = Mock(InterruptProcessingException=InterruptedError)
 
         def job(task_id, task):
             item = NS(
@@ -120,7 +121,7 @@ class NativeStepTests(unittest.TestCase):
             registry=NS(take=take, finish=Mock(), publish=Mock()),
             job_scope=lambda item: nullcontext(),
             validate_editor_data=lambda task: None,
-            model_management=NS(InterruptProcessingException=InterruptedError),
+            model_management=memory,
             CancelledError=CancelledError,
             discard_editor_result=Mock(),
             add_result=lambda task_id, kind, value: order.append((kind, task_id)),
@@ -130,11 +131,19 @@ class NativeStepTests(unittest.TestCase):
             api_jobs={},
         )
         worker = function_from("ruinedfooocus/app/async_worker.py", "worker", scope)
+        import torch
+
+        probe = AssertionError("the worker must not probe CUDA devices")
         with (
             patch.object(native_step, "end_native_step", lambda: order.append(("end step",))),
+            patch.object(torch.cuda, "is_available", side_effect=probe),
+            patch.object(torch.cuda, "device_count", side_effect=probe),
             self.assertRaises(Stop),
         ):
             worker()
+        # Models stay loaded between jobs; only the owner of a change evicts them.
+        memory.soft_empty_cache.assert_not_called()
+        memory.unload_all_models.assert_not_called()
         # A job that succeeded and one that failed both end with the per-node cleanup.
         self.assertEqual(
             order,

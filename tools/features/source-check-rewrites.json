@@ -1,0 +1,29 @@
+{
+  "id": "source-check-rewrites",
+  "subject": "Run the last text-only checks against the real code",
+  "requires": [
+    "chat-ui",
+    "app-composition",
+    "lint-pyflakes-bugbear",
+    "openai-compatible-api",
+    "behavioural-tests",
+    "image-pipeline",
+    "prompt-qwen-image21-rewrite",
+    "generation-worker",
+    "remaining-behaviour-tests"
+  ],
+  "tests": [
+    "test_chat_resources.py",
+    "test_dimension_inputs.py",
+    "test_image_guidance.py",
+    "test_model_files.py",
+    "test_native_step.py",
+    "test_worker_batch_behaviour.py",
+    "test_worker_cleanup.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}
