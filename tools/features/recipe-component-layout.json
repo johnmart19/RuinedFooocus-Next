@@ -1,0 +1,23 @@
+{
+  "id": "recipe-component-layout",
+  "subject": "Let a native recipe choose its VAE where the family default is wrong",
+  "requires": [
+    "utility-kind-owner",
+    "realesrgan-integrity",
+    "generation-early-refusals",
+    "pickle-checkpoint-inspect-message",
+    "lint-pyflakes-bugbear",
+    "image-components",
+    "native-component-layout"
+  ],
+  "tests": [
+    "test_recipe_component_layout.py",
+    "test_layered_generation.py",
+    "test_image_preparation.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

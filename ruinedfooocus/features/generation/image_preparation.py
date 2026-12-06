@@ -1397,13 +1397,14 @@ def capture_image_assets(
             family = models.get_model_base(metadata)
             from ruinedfooocus.features.models.native_component_layout import (
                 KEY as LAYOUT_KEY,
+                LAYOUT_FAMILIES,
                 current_layout,
             )
 
             checkpoint = models.get_file("checkpoints", name)
             layout = (
                 current_layout(checkpoint, manager)
-                if checkpoint is not None and family == "QwenImage"
+                if checkpoint is not None and family in LAYOUT_FAMILIES
                 else None
             )
             if layout is not None:

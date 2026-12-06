@@ -287,11 +287,14 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
         IMAGE_COMPONENTS[architecture]["clip_names"],
         IMAGE_COMPONENTS[architecture]["vae_name"],
     )
-    from ruinedfooocus.features.models.native_component_layout import current_layout
+    from ruinedfooocus.features.models.native_component_layout import (
+        LAYOUT_FAMILIES,
+        current_layout,
+    )
 
     layout = (
         current_layout(checkpoint, paths, family=architecture)
-        if architecture == "QwenImage"
+        if architecture in LAYOUT_FAMILIES
         else None
     )
     if layout is not None:

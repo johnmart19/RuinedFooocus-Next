@@ -1,4 +1,9 @@
-"""Source-bound Layered component roles shared by inventory and runtime loading."""
+"""Source-bound component roles shared by inventory and runtime loading.
+
+A native recipe owns its encoder/VAE roles only where they differ from the
+family defaults: Qwen Layered decodes RGBA through its own VAE, and PixArt Sigma
+was trained on the SDXL VAE while PixArt Alpha uses the SD 1.x VAE.
+"""
 
 from dataclasses import dataclass
 
@@ -7,6 +12,8 @@ from ruinedfooocus.features.models.native_recipes import current_native_recipe
 from ruinedfooocus.features.models.resource_defaults import RESOURCE_DEFAULTS
 
 KEY = "_native_component_layout"
+# Families with a variant whose recipe overrides the default component roles.
+LAYOUT_FAMILIES = ("QwenImage", "PixArt")
 
 
 @dataclass(frozen=True)
@@ -38,17 +45,20 @@ class NativeComponentLayout:
 
 def current_layout(path, manager, *, family=None):
     recipe = current_native_recipe(path, manager)
-    if recipe.get("id") != "native-qwenimage-layered":
-        return None
     contract = recipe.get("applicability", {}).get("component_contract", {})
     if recipe.get("media") != "image" or not contract:
         return None
     actual_family = recipe.get("family")
-    if family is not None and family != actual_family:
+    if family is not None and family != actual_family or actual_family not in LAYOUT_FAMILIES:
         return None
     if contract.get("native_family") != actual_family:
         raise ValueError("The native component contract names a different model family.")
     clips, vae = contract.get("text_encoder_roles"), contract.get("vae_role")
+    from ruinedfooocus.features.models.image_components import IMAGE_COMPONENTS
+
+    defaults = IMAGE_COMPONENTS[actual_family]
+    if clips == defaults["clip_names"] and vae == defaults["vae_name"]:
+        return None
     if not isinstance(clips, list) or any(
         not isinstance(role, str) or not role.startswith("clip_") or role not in RESOURCE_DEFAULTS
         for role in clips
