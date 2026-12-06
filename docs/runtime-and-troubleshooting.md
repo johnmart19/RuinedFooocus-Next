@@ -234,11 +234,18 @@ or an empty `freezetorch` file to stop the launcher from changing PyTorch (for e
 yourself). Deleting the `venv` folder gives a completely fresh install. The launchers replace the
 old portable setup helpers and Conda environment file; reinstall/freeze marker files are created locally.
 
-A source ZIP uses the same launchers and still requires Python and Git; it does not bundle a runtime or models.
+The Windows portable ZIP (`tools/build_windows_portable.py`) is the source ZIP plus python.org's
+official Python 3.12.10 in a `python` folder, checked against nuget.org's published SHA-512. The
+launcher prefers that Python over a `venv`, so neither Python nor Git needs to be installed. The
+first start installs the PyTorch build for the detected GPU into it (about 7 GB with AMD ROCm); the
+folder keeps working after it is moved. A source ZIP without that folder still requires Python. Neither
+bundles models.
 Set `RF_DATA_DIR` to keep settings, model paths, outputs and runtime caches in a separate writable folder.
 Reinstall/freeze markers can go there too; existing markers in the application folder remain supported.
 Git updates run only in a source checkout and skip local edits; upgrade a source ZIP by replacing application
-files while keeping user data. Bundled Windows/Linux CUDA/ROCm portable releases are a future build target.
+files while keeping user data, including the `python` folder of a portable build. GPU packages are not
+bundled because they depend on the device (and exceed GitHub's 2 GiB release-file limit); a Linux
+portable build does not exist yet.
 
 Use `--skip-dependency-install` to launch with packages you manage yourself. Source updates remain enabled;
 use `--offline` to also disable startup updates and downloads. Explicit reinstall/repair requests remain

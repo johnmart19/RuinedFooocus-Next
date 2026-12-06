@@ -53,7 +53,15 @@ The current stable release is **06.12.2026** on the `main` branch; see the
 
 ## Quick start
 
-You need [Git](https://git-scm.com/) and Python **3.11–3.14** (3.13 is a good
+**Windows, nothing else to install:** download
+`RuinedFooocus-<version>-windows-portable.zip` from the
+[latest release](https://github.com/johnmart19/RuinedFooocus-Next/releases/latest),
+extract it and start `RuinedFooocus.bat`. It carries its own Python; the first
+start installs the image runtime for your NVIDIA, AMD or Intel GPU (or CPU) into
+that folder, which downloads several GB. A current GPU driver is still required.
+
+**From source** (Windows, Linux and WSL), you need [Git](https://git-scm.com/) and
+Python **3.11–3.14** (3.13 is a good
 choice for a new install; Python 3.10 still works but is deprecated).
 
 ```sh

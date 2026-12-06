@@ -7,7 +7,13 @@ import tempfile
 import unittest
 import zipfile
 
-from ruinedfooocus.packaging.distribution import build_source_archive, source_checkout
+from ruinedfooocus.packaging.distribution import (
+    build_source_archive,
+    build_windows_portable,
+    source_checkout,
+)
+
+RUNTIME_SOURCE = dict(version="3.12.10", url="https://example.invalid/python.nupkg", sha512="x")
 
 
 class DistributionTests(unittest.TestCase):
@@ -170,6 +176,80 @@ class DistributionTests(unittest.TestCase):
         build_source_archive(self.repo, first)
         build_source_archive(self.repo, second)
         self.assertEqual(first.read_bytes(), second.read_bytes())
+
+    def runtime(self, *, pip=True, torch=False):
+        runtime = self.root / "runtime"
+        (runtime / "Lib/site-packages").mkdir(parents=True)
+        (runtime / "python.exe").write_bytes(b"MZ python")
+        (runtime / "Lib/os.py").write_text("# stdlib", encoding="utf-8")
+        (runtime / "Lib/__pycache__").mkdir()
+        (runtime / "Lib/__pycache__/os.cpython-312.pyc").write_bytes(b"cache")
+        if pip:
+            (runtime / "Lib/site-packages/pip").mkdir()
+            (runtime / "Lib/site-packages/pip/__init__.py").write_text("", encoding="utf-8")
+        if torch:
+            (runtime / "Lib/site-packages/torch").mkdir()
+        return runtime
+
+    def test_windows_portable_bundles_source_runtime_and_guide_without_user_data(self):
+        output = self.root / "portable.zip"
+        result = build_windows_portable(self.repo, output, self.runtime(), RUNTIME_SOURCE)
+        with zipfile.ZipFile(output) as archive:
+            names = archive.namelist()
+            self.assertTrue(all(name.startswith("RuinedFooocus/") for name in names))
+            self.assertEqual(archive.read("RuinedFooocus/launch.py"), b'print("source")\n')
+            self.assertEqual(archive.read("RuinedFooocus/python/python.exe"), b"MZ python")
+            self.assertIn("RuinedFooocus/python/Lib/site-packages/pip/__init__.py", names)
+            self.assertFalse(any("__pycache__" in name for name in names))
+            self.assertIn(
+                "Start RuinedFooocus.bat", archive.read("RuinedFooocus/PORTABLE.txt").decode()
+            )
+            self.assertFalse(
+                any(
+                    name.startswith(("RuinedFooocus/settings/", "RuinedFooocus/outputs/"))
+                    or name.lower().endswith(".safetensors")
+                    for name in names
+                )
+            )
+            self.assertEqual(json.loads(archive.read("RuinedFooocus/distribution.json")), result)
+        self.assertEqual(result["kind"], "windows-portable")
+        self.assertTrue(result["runtime_bundled"])
+        self.assertFalse(result["models_bundled"])
+        self.assertEqual(result["python"]["folder"], "python")
+        self.assertEqual(result["python"]["version"], "3.12.10")
+
+    def test_windows_portable_refuses_incomplete_or_device_specific_runtimes(self):
+        for options in (dict(pip=False), dict(torch=True)):
+            with self.subTest(**options):
+                runtime = self.runtime(**options)
+                output = self.root / "portable.zip"
+                with self.assertRaises(ValueError):
+                    build_windows_portable(self.repo, output, runtime, RUNTIME_SOURCE)
+                self.assertFalse(output.exists())
+                import shutil
+
+                shutil.rmtree(runtime)
+        output = self.root / "existing.zip"
+        output.write_bytes(b"keep")
+        with self.assertRaises(FileExistsError):
+            build_windows_portable(self.repo, output, self.runtime(), RUNTIME_SOURCE)
+        self.assertEqual(output.read_bytes(), b"keep")
+
+    def test_portable_tool_verifies_the_package_and_keeps_extraction_inside_the_runtime(self):
+        import runpy
+
+        tool = runpy.run_path(
+            str(Path(__file__).resolve().parents[1] / "tools/build_windows_portable.py")
+        )
+        package = self.root / "python.nupkg"
+        package.write_bytes(b"not the published package")
+        with self.assertRaisesRegex(ValueError, "SHA-512"):
+            tool["verified_package"](package)
+        with zipfile.ZipFile(package, "w") as archive:
+            archive.writestr("tools/../../outside.txt", "escape")
+        with self.assertRaisesRegex(ValueError, "outside its runtime"):
+            tool["extract_runtime"](package, self.root / "extracted-runtime")
+        self.assertFalse((self.root / "outside.txt").exists())
 
     def test_source_detection_accepts_worktrees_and_extracted_archive_has_no_git(self):
         self.assertTrue(source_checkout(self.repo))

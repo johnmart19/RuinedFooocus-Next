@@ -1,0 +1,33 @@
+{
+  "id": "windows-portable-build",
+  "subject": "Add a Windows portable build that needs no Python or Git",
+  "requires": [
+    "chat-image-admission",
+    "gitignore-user-data",
+    "platform-launchers",
+    "dependency-refresh-comfy047",
+    "docs-architecture-map",
+    "readme-overview-artwork",
+    "docs-runtime-troubleshooting",
+    "stable-version-dmy",
+    "stable-26-12-06",
+    "lint-pyflakes-bugbear",
+    "source-distribution",
+    "verified-image-recipes",
+    "tool-index",
+    "dependency-wheel-check",
+    "analysis-tools",
+    "amd-fsr-build-tools-2026",
+    "feature-replay-cache"
+  ],
+  "tests": [
+    "test_distribution.py",
+    "test_launchers.py",
+    "test_tool_contracts.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

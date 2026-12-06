@@ -1,6 +1,7 @@
 ### 06.12.2026
 
 - This is the first stable release, published on the `main` branch, which replaces `development`. A checkout still on `development` with automatic updates turned on keeps updating from `main`; to switch by hand, run `git fetch` then `git switch main`.
+- Add a Windows portable download: extract it and start `RuinedFooocus.bat`, with no Python or Git to install. It carries python.org's Python 3.12.10, and the first start installs the image runtime for your GPU into its own folder. The folder can be moved afterwards.
 - Every catalogued image model now runs with its own Model Defaults. Each was downloaded at its pinned checksum and generated on the GPU, and the recipe records where its settings come from: WD 1.5, both WD 1.5 UnCLIP variants, InstructPix2Pix SD 1.5 and SDXL, PixArt Alpha and Sigma, HunyuanDiT 1.0 and 1.1, HunyuanImage 2.1 and its refiner, Zeta-Chroma, Flux Kontext, Flux Fill and PiD.
 - Fix PixArt Sigma images coming out burnt and noisy: it now decodes with the SDXL VAE it was trained on (Alpha keeps the SD 1.5 VAE).
 - Fix WD 1.5 and both UnCLIP checkpoints failing with a shape error when Dynamic VRAM is on. These files leave out a text-encoder layer they never use, and ComfyUI created the missing weight in the wrong orientation.

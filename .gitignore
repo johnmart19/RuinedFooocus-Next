@@ -15,6 +15,7 @@ __pycache__
 # Locally built native runtimes, such as the AMD FSR helper and AMD's signed DLLs.
 /runtime/
 /venv
+/python/
 /tmp
 /ui-config.json
 /outputs

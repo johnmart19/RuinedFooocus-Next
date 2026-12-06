@@ -130,3 +130,82 @@ def build_source_archive(root, output, ref="HEAD"):
         output.unlink(missing_ok=True)
         raise
     return manifest
+
+
+PORTABLE_FOLDER = "RuinedFooocus"
+PORTABLE_PYTHON = "python"
+PORTABLE_README = """RuinedFooocus portable for Windows
+==================================
+
+Start RuinedFooocus.bat. No Python or Git installation is needed: this folder
+contains its own Python in the python folder.
+
+The first start downloads and installs the image runtime for your graphics card
+(NVIDIA CUDA, AMD ROCm, Intel XPU or CPU) into that Python, which takes a while
+and several GB of disk space. Later starts reuse it. Graphics drivers stay a
+system prerequisite: install a current NVIDIA or AMD driver first.
+
+Models are not included. Download them in Models, or place your own files in the
+models folders. Settings, outputs and models stay in this folder; set the
+RF_DATA_DIR environment variable to keep them elsewhere. To upgrade, replace the
+application files and keep settings, outputs and models.
+"""
+
+
+def build_windows_portable(root, output, runtime, runtime_source, ref="HEAD"):
+    """Pack the exact-revision source with an extracted, verified CPython runtime.
+
+    The GPU package stack is not bundled: it depends on the user's device, and the
+    launcher installs the matching runtime into the bundled Python on first start.
+    """
+    import tempfile
+
+    root, output, runtime = Path(root).resolve(), Path(output).resolve(), Path(runtime)
+    if not (runtime / "python.exe").is_file() or not (runtime / "Lib/site-packages/pip").is_dir():
+        raise ValueError("The portable runtime needs python.exe and its bundled pip.")
+    if any(runtime.joinpath("Lib/site-packages").glob("torch*")):
+        raise ValueError("The portable runtime must not carry a device-specific package stack.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    destination = output.open("x+b")
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "source.zip"
+            manifest = build_source_archive(root, source, ref)
+            manifest.update(
+                kind="windows-portable",
+                runtime_bundled=True,
+                python=dict(runtime_source, folder=PORTABLE_PYTHON),
+                gpu_runtime="installed into the bundled Python on first start",
+            )
+            with (
+                destination,
+                zipfile.ZipFile(source) as archive,
+                zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as portable,
+            ):
+                stamp = archive.infolist()[0].date_time
+
+                def add(name, data):
+                    entry = zipfile.ZipInfo(f"{PORTABLE_FOLDER}/{name}", date_time=stamp)
+                    entry.compress_type = zipfile.ZIP_DEFLATED
+                    entry.external_attr = 0o644 << 16
+                    portable.writestr(entry, data)
+
+                for entry in archive.infolist():
+                    if entry.is_dir() or entry.filename == "distribution.json":
+                        continue
+                    add(entry.filename, archive.read(entry))
+                for path in sorted(runtime.rglob("*")):
+                    if path.is_file() and "__pycache__" not in path.parts:
+                        add(
+                            f"{PORTABLE_PYTHON}/{path.relative_to(runtime).as_posix()}",
+                            path.read_bytes(),
+                        )
+                add("PORTABLE.txt", PORTABLE_README.replace("\n", "\r\n"))
+                add("distribution.json", json.dumps(manifest, indent=2) + "\n")
+                names = portable.namelist()
+                if len(names) != len(set(names)):
+                    raise ValueError("Portable archive contains duplicate paths")
+    except BaseException:
+        output.unlink(missing_ok=True)
+        raise
+    return manifest

@@ -6,6 +6,8 @@ cd /d "%~dp0"
 rem Respect explicitly selected and activated environments.
 if defined PYTHON goto explicit_python
 if defined VIRTUAL_ENV if exist "%VIRTUAL_ENV%\Scripts\python.exe" goto active_python
+rem The portable build ships its own Python; packages install into it on first start.
+if exist "python\python.exe" goto portable_python
 if exist "venv\Scripts\python.exe" goto local_python
 
 python -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>&1
@@ -33,6 +35,12 @@ goto run
 
 :active_python
 set "RF_PYTHON=%VIRTUAL_ENV%\Scripts\python.exe"
+goto run
+
+:portable_python
+set "RF_PYTHON=%~dp0python\python.exe"
+rem The bundled Python's Scripts folder is intentionally not on PATH.
+set PIP_NO_WARN_SCRIPT_LOCATION=1
 goto run
 
 :local_python

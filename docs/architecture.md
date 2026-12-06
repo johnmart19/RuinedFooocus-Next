@@ -395,11 +395,20 @@ service prerequisites; panel registrations precede shell composition, and
 source archives and legacy retirement have separate commits.
 See [legacy source retirement](legacy-migration.md) for replacement owners.
 
-Portable releases must build separately for Windows/Linux and CUDA/ROCm. Bundle
-an appropriate Python/runtime rather than copying a development venv. Drivers
-remain system prerequisites. Preserve writable data on upgrade, keep model
-downloads explicit, and bypass Git update behavior for archive builds. A source
-or CPU smoke check does not certify a portable GPU distribution.
+The Windows portable build bundles python.org's official CPython (verified
+against its published SHA-512) instead of a development venv, and installs the
+device-specific PyTorch stack into it on first start, because that stack differs
+per GPU vendor and exceeds GitHub's 2 GiB release-file limit. Drivers remain system
+prerequisites. Preserve writable data on upgrade, keep model downloads explicit,
+and bypass Git update behavior for archive builds. A source or CPU smoke check
+does not certify a portable GPU distribution: the 06.12.2026 build was started
+from a clean folder on an RX 7900 XTX, installed ROCm, generated an image and kept
+working after the folder was moved. NVIDIA and Intel first starts are not yet
+checked on real hardware, and there is no Linux portable build.
+
+```sh
+python tools/build_windows_portable.py --output dist/RuinedFooocus-windows-portable.zip
+```
 
 Build a source ZIP from a committed revision with:
 
