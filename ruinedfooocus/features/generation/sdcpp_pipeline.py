@@ -187,32 +187,6 @@ def needs_preparation(data):
     )
 
 
-def retarget_image_request(data):
-    """Bind a Chat tool's final reference without rereading engine/device policy."""
-    snapshot = data.get(SNAPSHOT_KEY)
-    if not isinstance(snapshot, ImageSnapshot):
-        return dict(data)
-    if data.get("base_model_name") != snapshot.name:
-        raise ValueError("A prepared image request cannot change its checkpoint")
-    captured = deepcopy({key: value for key, value in data.items() if not key.startswith("_")})
-    # Resolution was resolved at submission, before Chat selected its reference.
-    for key in ("width", "height"):
-        if key in snapshot.data:
-            captured.setdefault(key, snapshot.data[key])
-    snapshot = replace(
-        snapshot, data=MappingProxyType(captured), controls=MappingProxyType(_controls(data))
-    )
-    result = dict(data)
-    result[SNAPSHOT_KEY] = snapshot
-    prepared = data.get(PREPARED_KEY)
-    if isinstance(prepared, PreparedImage):
-        geometry, signature = _input_geometry(snapshot)
-        result[PREPARED_KEY] = replace(
-            prepared, snapshot=snapshot, input_geometry=geometry, input_signature=signature
-        )
-    return result
-
-
 def _pil_geometry(image):
     mode = image.mode
     if mode == "RGBA" and image.getchannel("A").getextrema() == (255, 255):

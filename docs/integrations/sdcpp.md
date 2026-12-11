@@ -292,10 +292,10 @@ compute_lease_factory)`. The factory receives `(request, runtime_candidate)`
 `async_worker.image_stage` supplies step 3 from the actual owning job and shared
 compute admission. UI/API preparation runs before compute, API policy capture is
 synchronous at submission, and final PNG metadata includes the selected engine.
-Chat tools may rebind their final reference/controls with `retarget_image_request`
-while retaining captured checkpoint, engine and device policy. This performs no
-runtime acquisition or device probe. Direct callers without trusted ownership
-still receive the pending-admission error before starting a native process.
+Chat image tools bind their selected image before capture, so the captured
+checkpoint, engine and device policy already include the final reference. Direct
+callers without trusted ownership still receive the pending-admission error before
+starting a native process.
 Application wiring and CPU tests do not create an operator/model acceptance receipt.
 
 ### CPU checks and actual acceptance

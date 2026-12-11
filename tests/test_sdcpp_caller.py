@@ -149,22 +149,6 @@ class SdcppCallerTests(unittest.TestCase):
         self.assertEqual(selected.pipeline_type, ["sdxl"])
         self.assertIn("standard SDXL", prepared["image_engine_route"])
 
-    def test_chat_retargets_reference_without_rereading_captured_engine_or_device(self):
-        self.accepted("img2img")
-        prepared = self.prepare()
-        original = prepared[caller.SNAPSHOT_KEY]
-        selected = Image.new("RGB", (512, 768), "blue")
-        self.values.update(image_engine="native", sdcpp_vulkan_device="Vulkan9")
-        data = dict(prepared, input_image=selected, controlnet={"type": "img2img", "denoise": 0.4})
-        with patch.object(activation, "status", side_effect=AssertionError("no activation work")):
-            retargeted = caller.retarget_image_request(data)
-        snapshot = retargeted[caller.SNAPSHOT_KEY]
-        self.assertEqual((snapshot.engine, snapshot.device), (original.engine, original.device))
-        self.assertEqual(snapshot.controls, {"type": "img2img", "denoise": 0.4})
-        self.assertEqual(retargeted[caller.PREPARED_KEY].input_geometry, (512, 768, "RGB", 1))
-        selected.putpixel((0, 0), (255, 0, 0))
-        self.assertEqual(snapshot.data["input_image"].getpixel((0, 0)), (0, 0, 255))
-
     def test_signature_mismatch_does_not_reuse_cached_hash(self):
         self.metadata["_rf_file_signature"][-2] -= 1
         captured = self.capture(values={"image_engine": "sdcpp-vulkan"})
