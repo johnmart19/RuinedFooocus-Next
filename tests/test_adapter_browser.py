@@ -13,7 +13,6 @@ from ruinedfooocus.core.translation_manager import localize
 from ruinedfooocus.features.models import ui_adapters
 from ruinedfooocus.features.models.embedding_browser import (
     embedding_spans,
-    remove_embedding,
 )
 
 
@@ -398,13 +397,12 @@ class AdapterBrowserTests(unittest.TestCase):
                 gr.EventData(None, {"key": "stale", "action": "activate"}),
             )
 
-    def test_precise_removal_preserves_ambiguous_syntax_and_other_references(self):
+    def test_precise_matching_ignores_ambiguous_syntax_and_other_references(self):
         entry = next(card["embedding"] for card in self.records if card["kind"] == "Embedding")
         prompt = '"embedding:detail" embedding:detail-extra embedding:detail,more EMBEDDING:detail'
         self.assertFalse(embedding_spans(prompt, entry))
-        self.assertEqual(remove_embedding(prompt, entry), prompt)
         prompt = "(embedding:detail.pt:0.7) embedding:detail, next (other:1.4)"
-        self.assertEqual(remove_embedding(prompt, entry), " , next (other:1.4)")
+        self.assertEqual(len(embedding_spans(prompt, entry)), 2)
 
     def test_mixed_embeddings_keep_independent_targets_and_session_ownership(self):
         (self.embeddings / "lazyneg.pt").write_bytes(b"negative fixture")

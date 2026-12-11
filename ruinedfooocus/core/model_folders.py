@@ -97,11 +97,6 @@ def canonical_model_root(folder, root, resolve):
     return aliases[0] if root in aliases else root
 
 
-def model_folder_lines(value):
-    """Display legacy single roots and ordered root lists without changing meaning."""
-    return "\n".join(value if isinstance(value, list) else [value])
-
-
 def model_folders(paths, folder, resolve):
     """Preserve configured priority; pair standard local aliases without any I/O.
 

@@ -208,7 +208,11 @@ class SavedNativeWorkflowTests(unittest.TestCase):
         )[0]
         raw = Path(artifact.path).read_bytes()
         replay = self.ordinary(native_latent_input=raw)
-        companion = native.capture_latent_companion(raw, replay, self.manager, self.models)
+        source = dict(
+            replay, native_latent_input=raw, native_positive_input=None, native_negative_input=None
+        )
+        captured = native.capture_request(source, self.manager, self.models)
+        companion = next(item for item in captured[native.KEY].inputs if item.role == "latent")
         primary = replay[native.KEY].inputs[0]
         native.assert_composable(primary, companion)
         self.assertEqual(

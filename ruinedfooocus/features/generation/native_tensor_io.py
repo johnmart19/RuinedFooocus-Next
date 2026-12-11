@@ -823,15 +823,6 @@ def load_latent_item(owner, data, item):
     return latent_input(owner, dict(data, **{KEY: replace(plan, inputs=(item,), context="")}))
 
 
-def capture_latent_companion(raw, data, manager, models):
-    """Composition receives bytes and a captured request, never an arbitrary path."""
-    source = dict(
-        data, native_latent_input=raw, native_positive_input=None, native_negative_input=None
-    )
-    captured = capture_request(source, manager, models)
-    return next(item for item in captured[KEY].inputs if item.role == "latent")
-
-
 def assert_composable(primary, secondary):
     """Native composition keeps four axes; pixel offsets use the declared codec."""
     from .native_tensor_context import canonical

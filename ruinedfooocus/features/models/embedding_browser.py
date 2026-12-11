@@ -256,26 +256,6 @@ def insert_embedding(prompt, entry, trigger_map=None):
     return embedding_trigger(entry, trigger_map) + (" " if prompt else "") + prompt
 
 
-def remove_embedding(prompt, entry, trigger_map=None):
-    """Remove only this embedding's exact tokens; retain surrounding prompt text.
-
-    A complete single-token attention wrapper is removed with its reference.
-    Whitespace, commas, other references and later user edits are untouched.
-    """
-    spans = []
-    for start, end in embedding_spans(prompt, entry, trigger_map):
-        if start and prompt[start - 1] == "(":
-            weight = re.match(_WEIGHT, prompt[end:])
-            if weight:
-                start, end = start - 1, end + weight.end()
-            elif prompt[end : end + 1] == ")":
-                start, end = start - 1, end + 1
-        spans.append((start, end))
-    for start, end in reversed(spans):
-        prompt = prompt[:start] + prompt[end:]
-    return prompt
-
-
 @lru_cache(maxsize=4)
 def cached_trigger_map(roots, file_signatures, cache_directory):
     entries, _ = scan_embeddings(list(roots))

@@ -356,21 +356,7 @@ class CombinedHookSourceTests(unittest.TestCase):
                 2,
             )
 
-    def test_active_scheduled_clip_predicate_ignores_off_model_only_and_checks_extra_sources(self):
-        self.assertFalse(
-            lora_hooks.scheduled_clip_requested(
-                dict(lora_hook_mode="off", lora_hook_schedule_clip=True, lora_hook_clip_strength=1)
-            )
-        )
-        self.assertFalse(
-            lora_hooks.scheduled_clip_requested(
-                dict(
-                    lora_hook_mode="keyframes",
-                    lora_hook_schedule_clip=True,
-                    lora_hook_clip_strength=0,
-                )
-            )
-        )
+    def test_scheduled_clip_capture_keeps_extra_sources(self):
         values = dict(
             lora_hook_mode="keyframes",
             lora_hook_schedule_clip=True,
@@ -379,7 +365,6 @@ class CombinedHookSourceTests(unittest.TestCase):
                 [dict(type="lora", name="schedule.safetensors", clip_strength=-1)]
             ),
         )
-        self.assertTrue(lora_hooks.scheduled_clip_requested(values))
         captured = self.capture(
             gligen_model="layout.pt",
             **{key: value for key, value in values.items() if key != "lora_hook_mode"},

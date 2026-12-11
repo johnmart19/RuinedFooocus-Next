@@ -1,0 +1,26 @@
+{
+  "id": "dead-helper-cleanup",
+  "subject": "Remove six helpers nothing in the app calls",
+  "requires": [
+    "startup-path-checks",
+    "gallery-open-selection-refresh",
+    "lint-pyflakes-bugbear",
+    "lora-hook-schedules",
+    "embedding-browser",
+    "image-composition",
+    "native-tensor-io"
+  ],
+  "tests": [
+    "test_native_lora_hook_sources.py",
+    "test_adapter_browser.py",
+    "test_native_tensor_context.py",
+    "test_model_folders.py",
+    "test_gallery_index.py",
+    "test_latent_composition.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

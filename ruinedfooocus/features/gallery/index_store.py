@@ -317,10 +317,6 @@ def _signature(path):
     return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
-def _walk_error(error):
-    raise error
-
-
 def _library_files(folder, cancelled):
     """Yield (path, relative, identity, signature) for each media file under folder.
 

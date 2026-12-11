@@ -15,7 +15,6 @@ from ruinedfooocus.backends.comfy.model_paths import (
     register_image_model_paths,
 )
 from ruinedfooocus.core.path import PathManager
-from ruinedfooocus.core.model_folders import model_folder_lines
 from ruinedfooocus.core.settings_validation import validate_settings
 from ruinedfooocus.features.models.image_components import inventory
 
@@ -92,7 +91,9 @@ class ModelFolderTests(unittest.TestCase):
         for original in ("../models/clip/", [str(self.root / "first"), str(self.root / "second")]):
             with self.subTest(original=original):
                 self.paths.paths["path_clip"] = original
-                values = validate_settings({"path_clip": model_folder_lines(original)})
+                values = validate_settings(
+                    {"path_clip": "\n".join(original if isinstance(original, list) else [original])}
+                )
                 settings, paths = prospective_profile(
                     {"prompt": "keep"}, self.paths.paths, values, set(PathManager.DEFAULT_PATHS)
                 )

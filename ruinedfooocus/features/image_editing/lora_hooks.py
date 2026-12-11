@@ -156,16 +156,6 @@ def replay_values(data):
     return settings(data)[0]
 
 
-def scheduled_clip_requested(data):
-    if data.get("lora_hook_mode", "off") == "off" or not data.get("lora_hook_schedule_clip", False):
-        return False
-    values, _ = settings(data)
-    return any(
-        source.settings()["lora_hook_clip_strength"] != 0
-        for source in source_recipes.specs(values, settings)
-    )
-
-
 def capabilities(family):
     from ruinedfooocus.features.models.image_components import ALIASES, IMAGE_COMPONENTS
 

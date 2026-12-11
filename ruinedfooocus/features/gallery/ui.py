@@ -825,9 +825,6 @@ def create_image_gallery():
                 metadata_output: "",
             }
 
-        def load_page(page, search, request: gr.Request = None):
-            return render_page(page, search, request=request)
-
         def previous(page, term, request: gr.Request = None):
             return render_page(page - 1, term, request=request)
 

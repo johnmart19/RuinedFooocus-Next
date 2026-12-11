@@ -111,7 +111,7 @@ patches. IP-Adapter objects and dual-model sampler state require separate explic
 reconstruction contracts.
 
 Latent composition has three narrow helper contracts in `native_tensor_io`:
-`capture_latent_companion(raw,data,manager,models)`,
+`capture_composition_inputs(primary_raw,secondary_raw,manager,data=...)`,
 `load_latent_item(owner,data,item)` and `assert_composable(primary,secondary)`.
 The gate admits locally receipted native-still rank-four layouts at codec scale
 eight or sixteen, with exact model/codec/text/static-LoRA context, shape and
