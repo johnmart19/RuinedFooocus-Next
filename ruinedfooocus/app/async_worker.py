@@ -652,11 +652,11 @@ def _process(gen_data):
         gen_data["image_engine_route"] = route_data["image_engine_route"]
     if pipeline is None:
         raise RuntimeError("No generation pipeline was selected.")
-    try:
-        # See if pipeline wants to pre-parse gen_data
-        gen_data = pipeline.parse_gen_data(gen_data)
-    except:
-        pass
+    # Only pipelines that need it define parse_gen_data; its own errors must
+    # reach the job instead of running with unparsed data.
+    parse_gen_data = getattr(pipeline, "parse_gen_data", None)
+    if parse_gen_data is not None:
+        gen_data = parse_gen_data(gen_data)
 
     image_number = gen_data["image_number"]
 
@@ -1505,12 +1505,9 @@ def worker():
             raise RuntimeError("No chat pipeline is available.")
 
         try:
-            # See if pipeline wants to pre-parse gen_data
-            gen_data = pipeline.parse_gen_data(gen_data)
-        except:
-            pass
-
-        try:
+            parse_gen_data = getattr(pipeline, "parse_gen_data", None)
+            if parse_gen_data is not None:
+                gen_data = parse_gen_data(gen_data)
             results = pipeline.process(gen_data)
         except Exception as error:
             traceback.print_exc()

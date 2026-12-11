@@ -76,6 +76,22 @@ class WorkerBatchBehaviourTests(unittest.TestCase):
                 self.assertEqual(seen[0], (32, 32, True) if planned else (64, 64, False))
                 self.assertEqual(seen[1], seen[0])
 
+    def test_a_failing_parse_stops_the_job_before_sampling(self):
+        owner = self.pipeline(lambda **kw: [])
+        owner.parse_gen_data = Mock(side_effect=ValueError("bad utility request"))
+        try:
+            self.scope["process"](self.request(image_number=1))
+        except ValueError as error:
+            self.assertIn("bad utility request", str(error))
+        owner.parse_gen_data.assert_called_once()
+        owner.process.assert_not_called()
+
+    def test_a_pipeline_without_parse_gen_data_still_samples(self):
+        owner = self.pipeline(lambda **kw: [])
+        del owner.parse_gen_data
+        self.scope["process"](self.request(image_number=1))
+        owner.process.assert_called_once()
+
     def test_generate_forever_stops_after_a_failure(self):
         calls = []
 
