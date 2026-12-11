@@ -290,6 +290,10 @@ def publish_editor_result(item):
         path, execution = original
         snapshot = default_store().start(path, provenance=execution, owner=item.owner)
     value = dict(status="completed", snapshot=snapshot.to_dict())
+    ticket = (item.state.get("_editor_request") or {}).get("_editor_operation")
+    if pending is not None and getattr(ticket, "operation_id", None):
+        # A guided workflow advances only on the exact operation the worker bound.
+        value["operation_id"] = ticket.operation_id
     item.state["editor_result"] = value
     item.state.pop("_editor_publication", None)
     item.state.pop("_editor_original", None)

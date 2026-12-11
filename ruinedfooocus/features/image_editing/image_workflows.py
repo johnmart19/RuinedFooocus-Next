@@ -176,6 +176,28 @@ class WorkflowStep:
         return json.loads(self.parameters_json)
 
 
+def sequence_actions(name, background_mode="select"):
+    """The concrete actions of a preset, in order, for display and checks."""
+    if name not in SEQUENCES or background_mode not in ("select", "generate"):
+        raise ValueError("Choose background replacement or portrait enhancement.")
+    return tuple(
+        background_mode + "-background" if action == "background" else action
+        for action in SEQUENCES[name]
+    )
+
+
+def cursor_actions(cursor):
+    values = cursor.preset
+    return sequence_actions(values["name"], values.get("background_mode", "select"))
+
+
+def completed_step(step, operation_id):
+    """The captured step under the final operation identity the worker bound and published."""
+    if not isinstance(step, WorkflowStep) or not isinstance(operation_id, str) or not operation_id:
+        raise ValueError("The completed image workflow step has no operation identity.")
+    return replace(step, ticket=replace(step.ticket, operation_id=operation_id))
+
+
 def begin_workflow(store, session_id, preset, *, owner, overrides=None):
     snapshot = store.snapshot(session_id, owner=owner)
     values = preset_values(preset, overrides)

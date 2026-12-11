@@ -136,12 +136,32 @@ foreground as its additional image. Every completed operation has its own P3
 source/target/parameters/effective plan and result ID. Inherited generation
 provenance remains separate from operation execution.
 
+`sequence_actions` and `cursor_actions` list a preset's concrete actions for display.
 `advance_workflow` requires the exact operation ID in a newly completed P3
 snapshot. Failed, canceled, replaced and stale tickets cannot advance it.
 `skip_background_removal` only skips a current already-transparent source; it
 keeps the revision and creates no fictitious completed operation. An opaque
 source cannot use this shortcut. Undo/redo or another completed edit changes the
 revision, invalidating an old cursor and mask capture. Owners remain isolated.
+
+## Editor guided workflow
+
+The Editor's **Guided workflow** image action holds one cursor per browser session
+(`EditorWorkspace.workflow`). Start calls `begin_workflow` on the open image;
+Run passes the cursor to `capture_step` only while that action is selected, and
+only for its `next_action` at the cursor's revision. A stale cursor (undo, redo
+or another edit) is refused with a request to end and restart, never repaired.
+Select background completes in the UI and advances at once. Worker steps advance
+after the worker publishes the result: `publish_editor_result` adds the bound
+`operation_id` to the terminal, and the UI calls `advance_workflow` with
+`completed_step(step, operation_id)`, because binding the final plan replaces the
+draft ticket's operation ID. Skip uses `skip_background_removal` and is offered
+only when the current frame has alpha. The panel's progress and buttons are
+returned by each handler rather than relying on a State change event.
+
+```sh
+python tools/check_cpu.py test_editor_guided_workflow.py test_editor_workspace_events.py test_image_workflow_handoffs.py
+```
 
 ## Native source and focused checks
 

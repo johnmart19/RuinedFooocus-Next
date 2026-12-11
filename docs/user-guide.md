@@ -50,6 +50,14 @@ you on Edit; actions whose options live in Power-ups (Depth map, Restore, Remove
 the **Power-ups** action itself) open that tab. The **Power-ups** action runs the tool selected there on the
 image. The Editor does not start a new image from a prompt alone: without a tool it asks you to choose one or
 to use Create. The other tabs hold the model, size, sampling and style settings an edit uses.
+**Guided workflow** walks through a fixed sequence one step at a time. **New background, then refine and
+upscale** cuts the subject out, takes a background from an image file or a prompt, places the subject on it,
+refines the result with a prompt and upscales it; **Refine and upscale** does the last two steps. Open an
+image, choose the workflow and **Start workflow**; the panel lists the steps and marks the current one, and the
+Run button always performs it with the usual Edit options. A finished step advances the workflow; a failed or
+stopped step does not. **Skip** appears when the image already has transparency and keeps it as the subject.
+Every step is an ordinary history step: Undo steps back through them, but an Undo, Redo or other edit ends
+the workflow's place, so Run asks you to end it and start again. **End workflow** keeps the image as it is.
 **Main → More options** groups saved PNG settings, native output and sampling, layout/attention,
 Layered and saved-tensor controls; model-specific sections appear when applicable. The changelog is in Details.
 When the working area is narrow or text is enlarged, the image controls follow the image and prompt

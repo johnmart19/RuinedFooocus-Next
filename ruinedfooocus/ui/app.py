@@ -1482,6 +1482,8 @@ with shared.gradio_root as block:
             add_ctrl("_editor_context", editor_workspace.context)
             add_ctrl("_editor_source_input", editor_workspace.source_input)
             add_ctrl("_editor_action", editor_workspace.action)
+            add_ctrl("_editor_task", editor_workspace.task)
+            add_ctrl("_editor_workflow", editor_workspace.workflow)
             add_ctrl("_editor_denoise", editor_workspace.denoise)
             add_ctrl("_editor_output_explicit", editor_workspace.output_explicit)
             add_ctrl("_editor_upscale_target", editor_workspace.upscale_target)
@@ -3679,6 +3681,7 @@ with shared.gradio_root as block:
                 editor_workspace.background,
                 editor_workspace.latest_generated,
                 editor_workspace.action,
+                editor_workspace.workflow,
                 *editor_workspace.reference_outputs_from(shared.get_ctrl),
             ],
         )

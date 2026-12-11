@@ -155,6 +155,16 @@
       "acceptance": "Actual Gradio event, source preservation and stale/foreign/wrong-frame CPU cases verified; browser delivery and model generation remain separate acceptance."
     },
     {
+      "id": "editor-workspace-guided-workflow",
+      "sources": ["ruinedfooocus/features/gallery/ui_workspace.py"],
+      "callbacks": "start_workflow$|skip_step$|end_workflow$",
+      "work": "Start, skip the cut-out step of, or end a guided Editor workflow: a finite preset sequence whose steps the user runs one at a time through the ordinary Editor Run action.",
+      "resource_owner": "Per-browser workflow cursor state bound to an EditorSessionStore session/revision and owner; image_workflows owns the sequence, step capture and advancement",
+      "persistence": "Start and End change only the cursor state. Skip records no history step: it accepts an already transparent current image as the subject. Each completed step is an ordinary owned history step whose ticket records the workflow id, preset and position.",
+      "cancellation": "Start and Skip refuse while an image job runs. Undo, redo or another edit changes the revision, so Run refuses the stale cursor; a failed or stopped step does not advance it.",
+      "acceptance": "Installed-Gradio CPU journeys run every step of the background workflow through the real worker publication, Skip, End and stale-cursor refusal with fixture outputs; real-model results and rendered browser delivery remain separate."
+    },
+    {
       "id": "editor-guided-result-actions",
       "sources": ["ruinedfooocus/features/gallery/ui_guided_results.py"],
       "callbacks": "project$|use_map$",

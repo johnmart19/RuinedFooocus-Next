@@ -139,6 +139,7 @@ class EditorWorkspace:
                     (t("Inpaint selected area"), "inpaint"),
                     (t("Replace background"), "background"),
                     (t("Upscale selected image"), "upscale"),
+                    (t("Guided workflow"), "workflow"),
                     # Runs the tool chosen in Power-ups on the selected image.
                     (t("Power-up tool"), "generate"),
                 ],
@@ -166,6 +167,37 @@ class EditorWorkspace:
                 value="select-background",
                 visible=False,
             )
+            # The active cursor; None when no guided workflow is running.
+            self.workflow = gr.State(None)
+            with gr.Group(visible=False, elem_id="editor-workflow") as self.workflow_panel:
+                self.workflow_preset = gr.Radio(
+                    label=t("Workflow"),
+                    elem_id="editor-workflow-preset",
+                    elem_classes=["rf-chips"],
+                    choices=[
+                        (t("New background, then refine and upscale"), "background-replacement"),
+                        (t("Refine and upscale"), "portrait-enhancement"),
+                    ],
+                    value="background-replacement",
+                )
+                self.workflow_background = gr.Radio(
+                    label=t("New background from"),
+                    elem_id="editor-workflow-background",
+                    choices=[(t("An image file"), "select"), (t("A prompt"), "generate")],
+                    value="select",
+                )
+                self.workflow_progress = gr.Markdown(
+                    self.workflow_view(None, "background-replacement", "select")[0],
+                    elem_id="editor-workflow-progress",
+                )
+                with gr.Row(elem_classes=["rf-actions", "rf-actions-compact"]):
+                    self.workflow_start = gr.Button(
+                        t("Start workflow"), size="sm", variant="primary"
+                    )
+                    self.workflow_skip = gr.Button(
+                        t("Skip: the subject is already cut out"), size="sm", visible=False
+                    )
+                    self.workflow_end = gr.Button(t("End workflow"), size="sm", visible=False)
             self.task_help = gr.Markdown(
                 self.task_guidance("prompt-edit"), elem_id="editor-task-help"
             )
@@ -235,6 +267,142 @@ class EditorWorkspace:
                 else ("select-background")
             )
         return step if step in ("remove-background", "compose") else "remove-background"
+
+    @staticmethod
+    def workflow_title(action, locale=None):
+        """Short name of a guided workflow step; literal text keeps it translatable."""
+        return {
+            "remove-background": lambda: localize("Cut out the subject", locale),
+            "select-background": lambda: localize("Choose a background image", locale),
+            "generate-background": lambda: localize("Generate a background", locale),
+            "compose": lambda: localize("Place the subject", locale),
+            "prompt-edit": lambda: localize("Refine with a prompt", locale),
+            "upscale": lambda: localize("Upscale", locale),
+        }[action]()
+
+    @staticmethod
+    def workflow_help(action, locale=None):
+        return {
+            "remove-background": lambda: localize(
+                "Cuts the subject out onto a transparent background. The cut-out model is "
+                "chosen in Power-ups under RemBG. If the subject is already cut out, skip this "
+                "step.",
+                locale,
+            ),
+            "select-background": lambda: localize(
+                "Choose the background picture under Action inputs, then run. The cut-out "
+                "subject is kept for the next step.",
+                locale,
+            ),
+            "generate-background": lambda: localize(
+                "Describe the background in the prompt, then run. The cut-out subject is kept "
+                "for the next step.",
+                locale,
+            ),
+            "compose": lambda: localize(
+                "Places the cut-out subject on the new background.", locale
+            ),
+            "prompt-edit": lambda: localize(
+                "Describe the change in the prompt. Edit strength sets how much may change.",
+                locale,
+            ),
+            "upscale": lambda: localize(
+                "Enlarges the result with the upscaler chosen under Size and upscale.", locale
+            ),
+        }[action]()
+
+    @staticmethod
+    def active_workflow(cursor):
+        return cursor if cursor is not None and cursor.next_action is not None else None
+
+    @classmethod
+    def workflow_actions(cls, cursor, preset, background):
+        from ruinedfooocus.features.image_editing import image_workflows as workflows
+
+        if cursor is not None:
+            return workflows.cursor_actions(cursor)
+        try:
+            return workflows.sequence_actions(preset, background or "select")
+        except ValueError:
+            return workflows.sequence_actions("background-replacement")
+
+    @classmethod
+    def workflow_view(cls, cursor, preset, background, locale=None):
+        """Progress text and which workflow buttons apply."""
+        cursor = cls.active_workflow(cursor)
+        actions = cls.workflow_actions(cursor, preset, background)
+        position = cursor.position if cursor is not None else None
+        steps = []
+        for index, action in enumerate(actions):
+            title = cls.workflow_title(action, locale)
+            if position is None or index > position:
+                steps.append(f"{index + 1}. {title}")
+            elif index < position:
+                steps.append(f"{index + 1}. ✓ {title}")
+            else:
+                steps.append(f"{index + 1}. **{title}** ◀")
+        if position is None:
+            heading = localize(
+                "Open an image, then start. Each step runs when you click Run.", locale
+            )
+        else:
+            heading = localize(
+                "Step {step} of {total}: {title}",
+                locale,
+                step=position + 1,
+                total=len(actions),
+                title=cls.workflow_title(actions[position], locale),
+            )
+        return (
+            heading + "\n\n" + "\n".join(steps),
+            cursor is not None and cursor.next_action == "remove-background",
+            cursor is None,
+            cursor is not None,
+        )
+
+    def current_has_alpha(self, context, request=None):
+        """Whether the current image could already be a cut-out; unknown lets the engine decide."""
+        if not context:
+            return False
+        try:
+            snapshot = self.selected_store().snapshot(
+                context["session_id"], owner=ui_request_owner(request)
+            )
+        except (KeyError, ValueError, OSError, PermissionError):
+            return True
+        return snapshot.current.frame.alpha != "none"
+
+    def workflow_controls(self, cursor, preset, background, context=None, request=None):
+        """Every workflow panel update, so no view depends on a State change event."""
+        locale = resolve_locale(request=request)
+        progress, can_skip, can_start, can_end = self.workflow_view(
+            cursor, preset, background, locale
+        )
+        active = self.active_workflow(cursor)
+        return {
+            self.workflow_progress: progress,
+            self.workflow_preset: gr.update(interactive=active is None),
+            self.workflow_background: gr.update(
+                visible=(active.preset["name"] if active else preset) == "background-replacement",
+                interactive=active is None,
+            ),
+            self.workflow_start: gr.update(visible=can_start),
+            self.workflow_skip: gr.update(
+                visible=can_skip and self.current_has_alpha(context, request)
+            ),
+            self.workflow_end: gr.update(visible=can_end),
+        }
+
+    @property
+    def workflow_outputs(self):
+        return [
+            self.workflow_progress,
+            self.workflow_preset,
+            self.workflow_background,
+            self.workflow_start,
+            self.workflow_skip,
+            self.workflow_end,
+        ]
 
     @classmethod
     def task_for_action(cls, action):
@@ -313,6 +481,35 @@ class EditorWorkspace:
 
     def selected_store(self):
         return self.store or editor_session.default_store()
+
+    def workflow_advanced(self, step, operation_id, snapshot):
+        """Advance a guided workflow after its step was published, or explain why not."""
+        from ruinedfooocus.features.image_editing.image_workflows import (
+            advance_workflow,
+            completed_step,
+        )
+
+        locale = request_locale()
+        try:
+            cursor = advance_workflow(step.cursor, completed_step(step, operation_id), snapshot)
+        except ValueError as error:
+            return {
+                self.workflow: None,
+                self.notice: localize(
+                    "The guided workflow stopped: {reason} Your result was kept.",
+                    locale,
+                    reason=str(error),
+                ),
+            }
+        if cursor.next_action is None:
+            return {
+                self.workflow: None,
+                self.action: "prompt-edit",
+                self.notice: localize(
+                    "Guided workflow finished. Undo steps back through each step.", locale
+                ),
+            }
+        return {self.workflow: cursor, self.action: cursor.next_action}
 
     def paint_source(self, context, *, request=None):
         """Recover the owned working image if the browser preview is being replaced."""
@@ -1222,10 +1419,26 @@ class EditorWorkspace:
             checkpoint=None,
             context=None,
             painting=False,
+            current_task=None,
+            cursor=None,
+            preset="background-replacement",
+            background="select",
             request: gr.Request = None,
         ):
+            locale = resolve_locale(request=request)
             task, step, source = self.task_for_action(action)
-            guidance = self.task_guidance(action, tool, resolve_locale(request=request))
+            guidance = self.task_guidance(action, tool, locale)
+            active = self.active_workflow(cursor)
+            # The guided workflow keeps its chip while the action is its own step;
+            # undo, history or another task's action leaves the workflow view.
+            guided = current_task == "workflow" and (
+                action == active.next_action
+                if active is not None
+                else action in self.workflow_actions(None, preset, background)
+            )
+            if guided:
+                task, step, source = "workflow", None, None
+                guidance = self.workflow_help(action, locale)
             if action == "inpaint" and checkpoint and not self.can_inpaint(checkpoint):
                 # The model decides; offering the brush would do nothing.
                 guidance = t(
@@ -1242,7 +1455,7 @@ class EditorWorkspace:
                 "upscale",
                 "compose",
             )
-            return {
+            return self.workflow_controls(cursor, preset, background, context, request) | {
                 run_controls["run"]: gr.update(
                     value=(
                         t(tool)
@@ -1273,6 +1486,7 @@ class EditorWorkspace:
                     visible=step == "background", **({"value": source} if source else {})
                 ),
                 self.task_help: guidance,
+                self.workflow_panel: gr.update(visible=guided),
                 # These actions never read the prompt, so its processing switch is noise.
                 self.prompt_processing: gr.update(
                     visible=action
@@ -1295,6 +1509,7 @@ class EditorWorkspace:
                 self.mask_choice.change,
                 self.context.change,
                 run_controls["inpaint_toggle"].change,
+                self.workflow.change,
                 *([controls["cn_selection"].change] if "cn_selection" in controls else []),
                 *([controls["base_model_name"].change] if "base_model_name" in controls else []),
             ],
@@ -1307,6 +1522,10 @@ class EditorWorkspace:
                 controls.get("base_model_name") or gr.State(None),
                 self.context,
                 run_controls["inpaint_toggle"],
+                self.task,
+                self.workflow,
+                self.workflow_preset,
+                self.workflow_background,
             ],
             outputs=[
                 run_controls["run"],
@@ -1325,6 +1544,8 @@ class EditorWorkspace:
                 self.background_step,
                 self.background_source,
                 self.task_help,
+                self.workflow_panel,
+                *self.workflow_outputs,
             ],
             queue=False,
             show_progress="hidden",
@@ -1369,15 +1590,30 @@ class EditorWorkspace:
             source_origin,
             checkpoint,
             handoff,
+            cursor=None,
+            preset="background-replacement",
+            background="select",
             request: gr.Request = None,
         ):
-            action = self.resolve_action(task, step, source)
-            updates = {
+            if task == "workflow":
+                active = self.active_workflow(cursor)
+                action = (
+                    active.next_action
+                    if active is not None
+                    else self.workflow_actions(None, preset, background)[0]
+                )
+            else:
+                action = self.resolve_action(task, step, source)
+            locale = resolve_locale(request=request)
+            updates = self.workflow_controls(cursor, preset, background, context, request) | {
                 self.action: action,
                 toggle: False,
                 canvas: gr.update(visible="hidden"),
                 preview: gr.update(visible=True),
+                self.workflow_panel: gr.update(visible=task == "workflow"),
             }
+            if task == "workflow":
+                updates[self.task_help] = self.workflow_help(action, locale)
             if action != "generate":
                 updates.update(guide.detach(self, handoff, context, request))
             if action == "generate" and create_tabs is not None:
@@ -1408,6 +1644,8 @@ class EditorWorkspace:
                 self.task.input,
                 self.background_step.input,
                 self.background_source.input,
+                self.workflow_preset.input,
+                self.workflow_background.input,
             ],
             fn=choose_task,
             inputs=[
@@ -1420,12 +1658,18 @@ class EditorWorkspace:
                 self.source_input,
                 checkpoint_control or gr.State(None),
                 guide.handoff,
+                self.workflow,
+                self.workflow_preset,
+                self.workflow_background,
             ],
             outputs=[
                 self.action,
                 toggle,
                 canvas,
                 preview,
+                self.workflow_panel,
+                *self.workflow_outputs,
+                self.task_help,
                 *([tool_selection] if tool_selection is not None else []),
                 *detach_outputs,
                 *([create_tabs] if create_tabs is not None else []),
@@ -1434,6 +1678,103 @@ class EditorWorkspace:
             queue=False,
             show_progress="hidden",
             show_progress_on=[],
+            api_visibility="private",
+        )
+
+        def start_workflow(context, preset, background, task_id, request: gr.Request = None):
+            from ruinedfooocus.features.image_editing.image_workflows import begin_workflow
+
+            locale = resolve_locale(request=request)
+            if task_id is not None:
+                raise gr.Error(localize("Wait for the running image job, or stop it.", locale))
+            if not context:
+                raise gr.Error(
+                    localize(
+                        "Open an image first: Open current image, Latest generated or Choose "
+                        "from Gallery.",
+                        locale,
+                    )
+                )
+            try:
+                cursor = begin_workflow(
+                    self.selected_store(),
+                    context["session_id"],
+                    preset,
+                    owner=ui_request_owner(request),
+                    overrides={"background_mode": background}
+                    if preset == "background-replacement"
+                    else None,
+                )
+            except (ValueError, KeyError, PermissionError) as error:
+                raise gr.Error(str(error)) from None
+            if cursor.revision != context["revision"]:
+                raise gr.Error(localize("The image changed. Open the current image again.", locale))
+            return self.workflow_controls(cursor, preset, background, context, request) | {
+                self.workflow: cursor,
+                self.action: cursor.next_action,
+                self.notice: localize(
+                    "Guided workflow started. Run each step; Undo steps back through them.", locale
+                ),
+            }
+
+        def skip_step(cursor, context, preset, background, task_id, request: gr.Request = None):
+            from ruinedfooocus.features.image_editing.image_workflows import (
+                skip_background_removal,
+            )
+
+            if task_id is not None or self.active_workflow(cursor) is None:
+                return {self.workflow: gr.skip()}
+            try:
+                cursor = skip_background_removal(
+                    self.selected_store(), cursor, owner=ui_request_owner(request)
+                )
+            except ValueError:
+                raise gr.Error(
+                    localize(
+                        "This image is not cut out yet. Run the cut-out step instead.",
+                        resolve_locale(request=request),
+                    )
+                ) from None
+            except (KeyError, PermissionError) as error:
+                raise gr.Error(str(error)) from None
+            return self.workflow_controls(cursor, preset, background, context, request) | {
+                self.workflow: cursor,
+                self.action: cursor.next_action,
+            }
+
+        def end_workflow(context, preset, background, request: gr.Request = None):
+            return self.workflow_controls(None, preset, background, context, request) | {
+                self.workflow: None,
+                self.notice: localize(
+                    "Guided workflow ended. Your image and its history are kept.",
+                    resolve_locale(request=request),
+                ),
+            }
+
+        panel_inputs = [self.context, self.workflow_preset, self.workflow_background]
+        panel_outputs = [self.workflow, self.action, self.notice, *self.workflow_outputs]
+        self.workflow_start.click(
+            start_workflow,
+            inputs=[*panel_inputs, run_controls["task"]],
+            outputs=panel_outputs,
+            queue=False,
+            show_progress="hidden",
+            api_visibility="private",
+        )
+        self.workflow_skip.click(
+            skip_step,
+            inputs=[self.workflow, *panel_inputs, run_controls["task"]],
+            outputs=panel_outputs,
+            queue=False,
+            show_progress="hidden",
+            api_visibility="private",
+        )
+        self.workflow_end.click(
+            end_workflow,
+            inputs=panel_inputs,
+            outputs=panel_outputs,
+            queue=False,
+            show_progress="hidden",
             api_visibility="private",
         )
 
@@ -2170,9 +2511,14 @@ class EditorWorkspace:
                 )
                 retained = (values.get("_editor_context") or {}).get("additional_image_ids")
                 # The background is in place; placing the subject comes next.
-                yield self.snapshot_updates(
+                updates = self.snapshot_updates(
                     snapshot, additional=retained or [selection.ticket.source.artifact_id]
                 ) | {self.action: "compose"}
+                if selection.cursor is not None:
+                    updates |= self.workflow_advanced(
+                        selection, selection.ticket.operation_id, snapshot
+                    )
+                yield updates
                 return
             with self._request_stream(data) as stream:
                 for updates in stream:
@@ -2292,6 +2638,13 @@ class EditorWorkspace:
                             }.get(data.get("_editor_action"))
                             if following is not None:
                                 result[self.action] = following
+                            step = data.get("_image_workflow_step")
+                            if terminal and step is not None and step.cursor is not None:
+                                result.update(
+                                    self.workflow_advanced(
+                                        step, terminal.get("operation_id"), snapshot
+                                    )
+                                )
                             if data.get("_editor_action") == "inpaint":
                                 result[self.notice] = (
                                     str(result.get(self.notice, ""))
@@ -2486,6 +2839,18 @@ class EditorWorkspace:
         source = store.artifact(
             context["session_id"], context["source_id"], revision=context["revision"], owner=owner
         )
+        cursor = None
+        if values.get("_editor_task") == "workflow":
+            cursor = self.active_workflow(values.get("_editor_workflow"))
+            if cursor is None:
+                raise ValueError("Start the guided workflow first, or choose another image action.")
+            if (cursor.session_id, cursor.revision) != (context["session_id"], context["revision"]):
+                raise ValueError(
+                    "The image changed outside the guided workflow (undo, redo or another edit). "
+                    "End the workflow and start it again."
+                )
+            if action != cursor.next_action:
+                raise ValueError("Run the guided workflow's current step, or end the workflow.")
         if action in ("depth-map", "restore-seedvr2", "adjust-image"):
             from ruinedfooocus.features.gallery.actions import source_record
             from ruinedfooocus.features.gallery.editing_workflow import build_library_request
@@ -2680,10 +3045,13 @@ class EditorWorkspace:
             owner=owner,
             mask=mask,
             family=family,
+            cursor=cursor,
         )
         if action == "select-background":
             return {"_editor_selected_background": step, editor_session.KEY: step.ticket}
         data = dict(values) | workflows.worker_request(step, store, owner=owner)
+        # The cursor travels inside the captured step; the UI copy stays in the UI.
+        data.pop("_editor_workflow", None)
         data.update(
             preset_selection=None,
             _metadata_prompt=True,

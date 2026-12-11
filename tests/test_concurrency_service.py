@@ -211,6 +211,7 @@ class ConcurrencyServiceTests(unittest.TestCase):
                             "notice",
                             "source_input",
                             "version",
+                            "workflow",
                         )
                     },
                     "reference_outputs_from": staticmethod(lambda *args: []),

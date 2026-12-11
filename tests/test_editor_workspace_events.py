@@ -2353,7 +2353,7 @@ process.stdout.write(JSON.stringify({output,memory}));
         # Power-ups owns these tools; the Edit panel reaches them as "Power-up tool".
         self.assertEqual(
             [value for _, value in self.workspace.task.choices],
-            ["prompt-edit", "inpaint", "background", "upscale", "generate"],
+            ["prompt-edit", "inpaint", "background", "upscale", "workflow", "generate"],
         )
         session = self.session("background-stays")
         self.open_library(session)
