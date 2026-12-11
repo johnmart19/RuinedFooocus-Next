@@ -3123,7 +3123,7 @@ with shared.gradio_root as block:
             try:
                 with open("update_log.md", "r", encoding="utf-8") as update_log:
                     changelog_text = update_log.read()
-            except:
+            except OSError:
                 changelog_text = ""
             with create_controls_tabs, details_tab:
                 with gr.Accordion(t("Changelog"), open=False, elem_id="changelog-panel"):

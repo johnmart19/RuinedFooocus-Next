@@ -756,7 +756,7 @@ def _process(gen_data):
 
     try:
         seed = int(gen_data["seed"])
-    except:
+    except (KeyError, TypeError, ValueError, OverflowError):
         seed = -1
     max_seed = 2**32
     if not isinstance(seed, int) or seed == -1:

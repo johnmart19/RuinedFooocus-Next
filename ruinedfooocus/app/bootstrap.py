@@ -524,17 +524,17 @@ finalize_compute(args)
 if not skip_install and REINSTALL_ALL:
     try:
         REINSTALL_ALL_PATH.unlink(missing_ok=True)
-    except:
-        print("ERROR: Failed to remove 'reinstall'. Pleae remove manually.")
+    except OSError:
+        print("ERROR: Failed to remove 'reinstall'. Please remove it manually.")
 if not skip_install and REINSTALL_TORCH:
     try:
         REINSTALL_TORCH_PATH.unlink(missing_ok=True)
-    except:
-        print("ERROR: Failed to remove 'reinstalltorch'. Pleae remove manually.")
+    except OSError:
+        print("ERROR: Failed to remove 'reinstalltorch'. Please remove it manually.")
 
 try:
     clone_git_repos(offline)
-except:
+except Exception:
     print("WARNING: Failed checking git-repos. Trying to start without update.")
 
 # Initialize native memory services before UI model discovery imports backend modules.

@@ -325,7 +325,7 @@ class Models:
                 file = Path(folder) / name
                 if file.is_file():
                     return file
-        except:
+        except (KeyError, TypeError, OSError):
             pass
         return None
 

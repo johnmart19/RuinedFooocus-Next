@@ -69,7 +69,7 @@ def _get_model_hashes(cache_path, not_found=None):
         try:
             with open(filename) as f:
                 data = json.load(f)
-        except:
+        except (OSError, ValueError):
             print(f"ERROR: model {cache_path} is missing json-file")
             data = {}
         if "files" not in data:
@@ -119,8 +119,7 @@ def _get_model_thumbnail(cache_path, not_found=None):
         if Path(filename).is_file() and valid_preview(filename) and not is_warning(filename):
             shared_cache[cache_path] = str(filename)
             return str(filename)
-    else:
-        return not_found
+    return not_found
 
 
 def get_checkpoint_thumbnail(model):

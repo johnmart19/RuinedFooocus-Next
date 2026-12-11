@@ -37,7 +37,6 @@ def get_last_image() -> str:
     """
     Internal use for the secret pi slideshow
     """
-    global state
     if "last_image" in state:
         candidate = Path(state["last_image"])
         if candidate.is_file():

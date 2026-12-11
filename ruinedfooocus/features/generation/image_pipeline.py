@@ -2306,7 +2306,7 @@ class pipeline:
             if previewer:
                 try:
                     y = previewer.preview(x0, step, total_steps)
-                except:
+                except Exception:
                     y = None
             if callback is not None:
                 callback(step, x0, x, total_steps, y)
@@ -2521,7 +2521,7 @@ class pipeline:
                     if previewer:
                         try:
                             y = previewer.preview(x0, step, total_steps)
-                        except:
+                        except Exception:
                             y = None
                     if callback is not None:
                         callback(step, x0, x, total_steps, y)

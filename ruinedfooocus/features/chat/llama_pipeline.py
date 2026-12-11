@@ -1166,7 +1166,7 @@ class pipeline:
                 )
                 try:
                     delta = chunk["choices"][0]["delta"]
-                except:
+                except (KeyError, IndexError, TypeError):
                     print(f"ERROR: No delta? {chunk}")
                     return
 
