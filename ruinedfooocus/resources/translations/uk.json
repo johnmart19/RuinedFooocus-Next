@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "Розміщує вирізаний об’єкт на новому тлі.",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Опишіть зміну в промпті. Сила редагування визначає, наскільки сильно можна змінювати.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Збільшує результат моделлю масштабування, вибраною в розділі «Розмір і масштабування».",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Це зображення ще не вирізано. Виконайте крок вирізання."
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Це зображення ще не вирізано. Виконайте крок вирізання.",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Рекомендації AMD для цього APU ({gfx}):** AMD описує налаштування пам’яті Linux для APU Ryzen у своєму [посібнику з оптимізації системи RDNA 3.5]({url}). RuinedFooocus ці налаштування не змінює."
 }

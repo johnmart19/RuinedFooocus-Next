@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "Umieszcza wycięty obiekt na nowym tle.",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Opisz zmianę w prompcie. Siła edycji określa, jak wiele może się zmienić.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Powiększa wynik modelem powiększania wybranym w sekcji Rozmiar i powiększanie.",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Ten obraz nie jest jeszcze wycięty. Uruchom krok wycinania."
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Ten obraz nie jest jeszcze wycięty. Uruchom krok wycinania.",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Wskazówki AMD dla tego APU ({gfx}):** AMD opisuje ustawienia pamięci w Linuksie dla APU Ryzen w [przewodniku optymalizacji systemu RDNA 3.5]({url}). RuinedFooocus nie zmienia tych ustawień."
 }

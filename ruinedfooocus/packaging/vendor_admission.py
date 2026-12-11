@@ -52,6 +52,8 @@ def linux_amd_adapters(sysfs=Path("/sys")):
                     location="native",
                     gfx=architecture,
                     architecture=architecture,
+                    # KFD lists an APU's GPU as a node that also has CPU cores.
+                    integrated=int(fields.get("cpu_cores_count", "0")) > 0,
                     driver_identity=platform.release() + ":" + module,
                     rocm10_1_driver_supported=None,
                 )

@@ -122,7 +122,31 @@ def hardware_text(locale=None):
                 locale,
             )
         )
+    lines += amd_guide_lines(locale)
     return "\n\n".join(lines)
+
+
+def amd_guide_lines(locale=None):
+    """Point native Linux Ryzen APU users at AMD's memory guide; nothing is changed."""
+    if platform.system() != "Linux" or inventory.is_wsl():
+        return []
+    from types import SimpleNamespace
+
+    from ruinedfooocus.packaging.runtime_support import applicable_amd_guides
+    from ruinedfooocus.packaging.vendor_admission import linux_amd_adapters
+
+    target = SimpleNamespace(system="Linux", environment="native")
+    return [
+        localize(
+            "**AMD guidance for this APU ({gfx}):** AMD describes Linux memory settings for "
+            "Ryzen APUs in its [RDNA 3.5 system optimization guide]({url}). RuinedFooocus does "
+            "not change these settings.",
+            locale,
+            gfx=adapter["architecture"],
+            url=url,
+        )
+        for _guide, url, adapter in applicable_amd_guides(target, linux_amd_adapters())
+    ]
 
 
 def support_table(locale=None, refresh=False):

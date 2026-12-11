@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "将抠出的主体放到新背景上。",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "在提示词中描述修改内容。编辑强度决定可改变的程度。",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "使用“尺寸与放大”中所选的放大模型放大结果。",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "此图像尚未抠图。请改为运行抠图步骤。"
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "此图像尚未抠图。请改为运行抠图步骤。",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**适用于此 APU 的 AMD 指南（{gfx}）：** AMD 在其 [RDNA 3.5 系统优化指南]({url}) 中介绍了 Ryzen APU 的 Linux 内存设置。RuinedFooocus 不会更改这些设置。"
 }

@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "將去背後的主體放到新背景上。",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "在提示詞中描述要變更的內容。編輯強度決定可變更的程度。",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "使用「尺寸與放大」中所選的放大模型放大結果。",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "此影像尚未去背。請改為執行去背步驟。"
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "此影像尚未去背。請改為執行去背步驟。",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**適用於此 APU 的 AMD 指南（{gfx}）：** AMD 在其 [RDNA 3.5 系統最佳化指南]({url}) 中說明了 Ryzen APU 的 Linux 記憶體設定。RuinedFooocus 不會變更這些設定。"
 }

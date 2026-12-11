@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "切り抜いた被写体を新しい背景に配置します。",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "変更内容をプロンプトで説明します。編集強度で変更の大きさを決めます。",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "「サイズとアップスケール」で選んだアップスケーラーで結果を拡大します。",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "この画像はまだ切り抜かれていません。切り抜きステップを実行してください。"
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "この画像はまだ切り抜かれていません。切り抜きステップを実行してください。",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**この APU 向けの AMD ガイド ({gfx}):** AMD は Ryzen APU 向けの Linux メモリ設定を [RDNA 3.5 システム最適化ガイド]({url}) で説明しています。RuinedFooocus はこれらの設定を変更しません。"
 }

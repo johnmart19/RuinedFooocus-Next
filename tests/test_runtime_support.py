@@ -470,6 +470,49 @@ class CapabilityPolicy(unittest.TestCase):
             )
         )
 
+    def test_kfd_apu_node_is_integrated_and_hardware_shows_only_its_guide(self):
+        from ruinedfooocus.packaging import vendor_admission
+        from ruinedfooocus.ui import ui_hardware
+
+        def fake_sysfs(root, target, cores, render, pci):
+            node = root / f"class/kfd/kfd/topology/nodes/{render}"
+            node.mkdir(parents=True)
+            (node / "properties").write_text(
+                f"cpu_cores_count {cores}\ngfx_target_version {target}\ndrm_render_minor {render}\n"
+            )
+            device = root / f"class/drm/renderD{render}/device"
+            device.mkdir(parents=True)
+            (device / "vendor").write_text("0x1002")
+            (device / "uevent").write_text(f"PCI_SLOT_NAME={pci}\n")
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fake_sysfs(root, 110501, 16, 128, "0000:c3:00.0")  # Ryzen AI Max APU, gfx1151
+            fake_sysfs(root, 110000, 0, 129, "0000:03:00.0")  # RX 7900 XTX, gfx1100
+            adapters = {
+                item["architecture"]: item for item in vendor_admission.linux_amd_adapters(root)
+            }
+        self.assertTrue(adapters["gfx1151"]["integrated"])
+        self.assertFalse(adapters["gfx1100"]["integrated"])
+
+        listed = list(adapters.values())
+        for system, wsl, shown in (
+            ("Linux", False, True),
+            ("Linux", True, False),
+            ("Windows", False, False),
+        ):
+            with (
+                self.subTest(system=system, wsl=wsl),
+                patch.object(ui_hardware.platform, "system", return_value=system),
+                patch.object(ui_hardware.inventory, "is_wsl", return_value=wsl),
+                patch.object(vendor_admission, "linux_amd_adapters", return_value=listed),
+            ):
+                lines = ui_hardware.amd_guide_lines()
+            self.assertEqual(len(lines), int(shown))
+            if shown:
+                self.assertIn("gfx1151", lines[0])
+                self.assertIn(runtime_support.AMD_GUIDES["rdna35-apu-memory"], lines[0])
+
     def test_mixed_vendor_legacy_selector_tries_compatible_groups(self):
         amd, intel = SimpleNamespace(vendor_id="1002"), SimpleNamespace(vendor_id="8086")
 

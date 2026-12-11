@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "Places the cut-out subject on the new background.",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Describe the change in the prompt. Edit strength sets how much may change.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Enlarges the result with the upscaler chosen under Size and upscale.",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "This image is not cut out yet. Run the cut-out step instead."
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "This image is not cut out yet. Run the cut-out step instead.",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**AMD guidance for this APU ({gfx}):** AMD describes Linux memory settings for Ryzen APUs in its [RDNA 3.5 system optimization guide]({url}). RuinedFooocus does not change these settings."
 }

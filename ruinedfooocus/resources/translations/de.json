@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "Setzt das freigestellte Motiv auf den neuen Hintergrund.",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Beschreiben Sie die Änderung im Prompt. Die Bearbeitungsstärke legt fest, wie viel sich ändern darf.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Vergrößert das Ergebnis mit dem Upscaler aus Größe und Hochskalierung.",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Dieses Bild ist noch nicht freigestellt. Führen Sie stattdessen den Freistellungsschritt aus."
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Dieses Bild ist noch nicht freigestellt. Führen Sie stattdessen den Freistellungsschritt aus.",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**AMD-Hinweise für diese APU ({gfx}):** AMD beschreibt Linux-Speichereinstellungen für Ryzen-APUs im [RDNA-3.5-Leitfaden zur Systemoptimierung]({url}). RuinedFooocus ändert diese Einstellungen nicht."
 }

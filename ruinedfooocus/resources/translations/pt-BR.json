@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "Posiciona o objeto recortado sobre o novo fundo.",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Descreva a mudança no prompt. A intensidade da edição define quanto pode mudar.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Amplia o resultado com o ampliador escolhido em Tamanho e ampliação.",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Esta imagem ainda não está recortada. Execute a etapa de recorte."
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Esta imagem ainda não está recortada. Execute a etapa de recorte.",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Orientação da AMD para esta APU ({gfx}):** a AMD descreve as configurações de memória do Linux para APUs Ryzen no [guia de otimização do sistema RDNA 3.5]({url}). O RuinedFooocus não altera essas configurações."
 }

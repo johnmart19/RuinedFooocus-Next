@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "Posiziona il soggetto scontornato sul nuovo sfondo.",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Descrivi la modifica nel prompt. L’intensità di modifica stabilisce quanto può cambiare.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Ingrandisce il risultato con l’upscaler scelto in Dimensioni e upscale.",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Questa immagine non è ancora scontornata. Esegui invece il passaggio di scontorno."
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Questa immagine non è ancora scontornata. Esegui invece il passaggio di scontorno.",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Indicazioni AMD per questa APU ({gfx}):** AMD descrive le impostazioni di memoria Linux per le APU Ryzen nella sua [guida all’ottimizzazione del sistema RDNA 3.5]({url}). RuinedFooocus non modifica queste impostazioni."
 }

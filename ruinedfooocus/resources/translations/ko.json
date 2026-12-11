@@ -2350,5 +2350,6 @@
   "gallery.places_the_cut_out_subject_on_the_new_background": "잘라낸 피사체를 새 배경에 배치합니다.",
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "프롬프트에 변경 내용을 설명하세요. 편집 강도로 바뀔 수 있는 정도를 정합니다.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "크기 및 업스케일에서 고른 업스케일러로 결과를 확대합니다.",
-  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "이 이미지는 아직 잘라내지 않았습니다. 대신 잘라내기 단계를 실행하세요."
+  "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "이 이미지는 아직 잘라내지 않았습니다. 대신 잘라내기 단계를 실행하세요.",
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**이 APU에 대한 AMD 안내 ({gfx}):** AMD는 [RDNA 3.5 시스템 최적화 가이드]({url})에서 Ryzen APU의 Linux 메모리 설정을 설명합니다. RuinedFooocus는 이 설정을 변경하지 않습니다."
 }

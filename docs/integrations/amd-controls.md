@@ -22,6 +22,11 @@ describes Radeon PRO V620 Linux SR-IOV virtualization. It does not establish
 RX 7900 XTX passthrough, partitioning or Windows/WSL optimizations. Apply neither
 guide's system changes indiscriminately across AMD devices.
 
+Settings → Hardware & backends links the RDNA 3.5 guide only on native Linux when
+the KFD topology reports a gfx1150–gfx1152 node with CPU cores (an APU). It does
+not change any system setting. SR-IOV virtualization has no passive source here,
+so the V620 rule is not shown.
+
 ## Floating point and atomics
 
 Separate four contracts: **weight storage**, **kernel input/arithmetic**,
