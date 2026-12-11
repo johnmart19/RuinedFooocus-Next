@@ -50,6 +50,46 @@ class ComputePreferencesTests(unittest.TestCase):
                     self.assertEqual(preferences.force_cpu_for_auxiliary(args), bool(argv))
                     self.assertEqual(args._compute_status["backend"]["action"], "none")
 
+    def test_startup_records_cpu_origin_so_automatic_fallback_stays_image_only(self):
+        from ruinedfooocus.backends.comfy.image_compute import finalize_compute
+        from ruinedfooocus.features.generation.sdcpp_pipeline import cpu_requested
+        from ruinedfooocus.packaging import backend_preferences as preferences
+
+        parser = self.parser()
+        cases = (
+            # argv, environment, saved profile, CPU forced on optional engines
+            ([], {}, {}, False),
+            (["--cpu"], {}, {}, True),
+            ([], {"TORCH_PLATFORM": "cpu"}, {}, True),
+            ([], {}, {"cpu_everywhere": True}, True),
+        )
+        for argv, environment, values, forced in cases:
+            with (
+                self.subTest(argv=argv, environment=environment, values=values),
+                tempfile.TemporaryDirectory() as folder,
+                patch.dict("os.environ", environment, clear=True),
+                patch(
+                    "ruinedfooocus.backends.comfy.image_compute.data_path",
+                    side_effect=lambda *parts: Path(folder).joinpath(*parts),
+                ),
+            ):
+                root = Path(folder) / "settings"
+                root.mkdir()
+                (root / "settings.json").write_text(json.dumps(values))
+                args = parser.parse_args(argv)
+                load_compute(args, parser, argv)
+                # Startup found no usable PyTorch GPU and fell back to CPU.
+                finalize_compute(args, cpu=True)
+                backend = args._compute_status["backend"]
+                self.assertEqual(backend["cpu_origin"] == "automatic", not forced)
+                if not forced:
+                    self.assertEqual(backend["cpu_scope"], "image")
+                self.assertEqual(cpu_requested({}, args), forced)
+                self.assertEqual(
+                    preferences.force_cpu_for_auxiliary(args),
+                    bool(argv) or bool(values.get("cpu_everywhere")),
+                )
+
     def test_advanced_preferences_preserve_cli_groups_and_cpu_dtype_policy(self):
         parser = self.parser()
         values = dict(

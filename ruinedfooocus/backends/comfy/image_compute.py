@@ -290,10 +290,18 @@ def load_compute(args, parser, argv):
     apply_compute(args, values, options)
     from ruinedfooocus.packaging.backend_preferences import (
         cpu_everywhere,
+        cpu_selection_scope,
         saved_cpu_requested,
         saved_image_backend,
     )
 
+    # Where an explicit CPU choice came from; finalize_compute marks a later
+    # automatic fallback, which must not become an explicit CPU preference.
+    scope = cpu_selection_scope(
+        cli_cpu="--cpu" in options,
+        environment={"TORCH_PLATFORM": args._user_torch_platform or ""},
+        values=values,
+    )
     args._compute_status = {
         "requested": {
             key: value
@@ -305,6 +313,7 @@ def load_compute(args, parser, argv):
             "saved_image_backend": saved_image_backend(values),
             "cpu_everywhere": cpu_everywhere(values),
             "cpu_applied": bool(saved_cpu_requested(values) and args.cpu and not before.get("cpu")),
+            **scope,
         },
         "profile_applied": {
             key: value
@@ -340,6 +349,11 @@ def finalize_compute(args, *, cpu=None):
     status = getattr(args, "_compute_status", None)
     if status is not None:
         from ruinedfooocus.backends.comfy.comfy_args import COMFY_DESTINATIONS
+
+        backend = status.setdefault("backend", {})
+        if cpu and backend.get("cpu_origin") == "automatic":
+            # No usable PyTorch GPU: CPU for the native image runtime only.
+            backend["cpu_scope"] = "image"
 
         status["cpu_suppressed"] = suppressed
         status["effective"] = {
