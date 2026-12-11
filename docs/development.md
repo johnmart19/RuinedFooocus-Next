@@ -165,6 +165,9 @@ On Linux/WSL, use `venv/bin/python` and `tools/format/.venv/bin/python` for the
 corresponding interpreters. Ruff's install pin must satisfy the `pyproject.toml`
 required version (a floor); regenerate the npm lockfile after changing Prettier's exact
 pin. Vendored sources, model data and user files are excluded from formatting.
+The `Ruff` GitHub workflow runs `ruff check` and `ruff format --check` with that
+same pin on pushes to `main` and pull requests that change Python files; it runs
+no CPU tests, so run the focused `check_cpu.py` tests locally before pushing.
 
 Hidden navigation/view callbacks use `show_progress_on=[]`; native Gradio then
 tracks no output progress IDs, including metadata projections reached by startup
