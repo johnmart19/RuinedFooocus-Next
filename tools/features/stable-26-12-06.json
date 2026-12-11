@@ -9,10 +9,7 @@
     "update-log",
     "updater-follows-main"
   ],
-  "tests": [
-    "test_formatting.py",
-    "test_tool_contracts.py"
-  ],
+  "tests": ["test_formatting.py", "test_tool_contracts.py"],
   "native_comfy": true,
   "native_gguf": true,
   "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",

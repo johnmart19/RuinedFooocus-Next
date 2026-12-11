@@ -7,9 +7,7 @@
     "lint-pyflakes-bugbear",
     "python-entrypoints"
   ],
-  "tests": [
-    "test_startup_updates.py"
-  ],
+  "tests": ["test_startup_updates.py"],
   "native_comfy": true,
   "native_gguf": true,
   "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",

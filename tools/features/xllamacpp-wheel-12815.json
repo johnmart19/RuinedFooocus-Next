@@ -9,10 +9,7 @@
     "settings-options-consumed",
     "llama-runtime-policy"
   ],
-  "tests": [
-    "test_xllamacpp_integration_update.py",
-    "test_installer_gpu.py"
-  ],
+  "tests": ["test_xllamacpp_integration_update.py", "test_installer_gpu.py"],
   "native_comfy": false,
   "native_gguf": false
 }

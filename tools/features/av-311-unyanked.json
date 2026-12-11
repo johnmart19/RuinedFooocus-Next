@@ -1,14 +1,8 @@
 {
   "id": "av-311-unyanked",
   "subject": "Replace the yanked PyAV pin for Python 3.11",
-  "requires": [
-    "dependency-refresh-comfy047",
-    "application-requirement-pins"
-  ],
-  "tests": [
-    "test_package_plan.py",
-    "test_bootstrap_package_contract.py"
-  ],
+  "requires": ["dependency-refresh-comfy047", "application-requirement-pins"],
+  "tests": ["test_package_plan.py", "test_bootstrap_package_contract.py"],
   "native_comfy": true,
   "native_gguf": true,
   "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",

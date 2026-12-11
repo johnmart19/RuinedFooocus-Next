@@ -1,15 +1,8 @@
 {
   "id": "sdcpp-refresh-1173",
   "subject": "Refresh the optional stable-diffusion.cpp runtime",
-  "requires": [
-    "sdcpp-image-pipeline",
-    "lint-pyflakes-bugbear"
-  ],
-  "tests": [
-    "test_sdcpp.py",
-    "test_sdcpp_installer.py",
-    "test_sdcpp_caller.py"
-  ],
+  "requires": ["sdcpp-image-pipeline", "lint-pyflakes-bugbear"],
+  "tests": ["test_sdcpp.py", "test_sdcpp_installer.py", "test_sdcpp_caller.py"],
   "native_comfy": false,
   "native_gguf": false
 }

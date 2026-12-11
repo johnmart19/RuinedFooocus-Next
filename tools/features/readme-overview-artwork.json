@@ -7,10 +7,7 @@
     "source-updates-opt-in",
     "project-readme"
   ],
-  "tests": [
-    "test_formatting.py",
-    "test_tool_contracts.py"
-  ],
+  "tests": ["test_formatting.py", "test_tool_contracts.py"],
   "native_comfy": true,
   "native_gguf": true,
   "native_comfy_revision": "cab5f4e13b83c58482cd514afb22ca925e117638",

@@ -1,11 +1,7 @@
 {
   "id": "comfy-missing-linear-weights",
   "subject": "Give never-loaded Linear weights their PyTorch shape under Dynamic VRAM",
-  "requires": [
-    "preserve-unmasked-inpaint",
-    "hires-progress",
-    "review-api-generation"
-  ],
+  "requires": ["preserve-unmasked-inpaint", "hires-progress", "review-api-generation"],
   "tests": [
     "test_comfy_missing_weights.py",
     "test_sequence_prefill.py",

@@ -1,12 +1,8 @@
 {
   "id": "toolchain-refresh-20261203",
   "subject": "Refresh the Ruff and Prettier tools",
-  "requires": [
-    "analysis-tools"
-  ],
-  "tests": [
-    "test_formatting.py"
-  ],
+  "requires": ["analysis-tools"],
+  "tests": ["test_formatting.py"],
   "native_comfy": false,
   "native_gguf": false
 }
