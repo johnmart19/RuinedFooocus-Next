@@ -6,5 +6,10 @@
   ],
   "tests": [
     "test_control_model_selection.py"
-  ]
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
+  "native_trees": true
 }
