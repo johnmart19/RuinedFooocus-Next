@@ -20,7 +20,9 @@ from pathlib import Path
 
 FRONTEND_ONLY = frozenset({"MarkdownNote", "Note", "Reroute", "PrimitiveNode"})
 PREVIEW_ONLY = frozenset({"PreviewAny", "ImageCompare"})
-IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage"})
+IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage", "SaveImageAdvanced"})
+# Output nodes RF runs as a plain SaveImage: RF writes its own files and metadata.
+PLAIN_SAVE = frozenset({"SaveImageAdvanced"})
 CONTROL_VALUES = frozenset({"fixed", "randomize", "increment", "decrement"})
 SCALAR_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"})
 BYPASSED = (2, 4)
@@ -209,7 +211,14 @@ class Converter:
                 self._walk_outputs(self._enter(scope, node), outputs)
             elif node["type"] in IMAGE_OUTPUTS:
                 self._emit(scope, node)
-                outputs.append(scope.node_id(node))
+                key = scope.node_id(node)
+                if node["type"] in PLAIN_SAVE:
+                    images = self.prompt[key]["inputs"].get("images")
+                    self.prompt[key] = {
+                        "class_type": "SaveImage",
+                        "inputs": {"images": images, "filename_prefix": "ComfyUI"},
+                    }
+                outputs.append(key)
 
     # --- user-facing controls --------------------------------------------------------
     def _schema(self, node_type, widget):

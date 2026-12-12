@@ -144,6 +144,20 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(bound["5:1"]["inputs"]["name"], "b.safetensors")
         self.assertEqual(workflow.prompt["5:2"]["inputs"]["seed"], 7)
 
+    def test_advanced_save_nodes_run_as_a_plain_save_image(self):
+        doc = document()
+        save = next(node for node in doc["nodes"] if node["type"] == "SaveImage")
+        save.update(type="SaveImageAdvanced", widgets_values=["RF", {"format": "png"}])
+        classes = {**CLASSES, "SaveImageAdvanced": CLASSES["SaveImage"]}
+        workflow = wt.convert(doc, classes)
+        self.assertEqual(
+            workflow.prompt["6"],
+            {
+                "class_type": "SaveImage",
+                "inputs": {"images": ["5:2", 0], "filename_prefix": "ComfyUI"},
+            },
+        )
+
     def test_unknown_nodes_and_missing_outputs_are_reported(self):
         with self.assertRaisesRegex(wt.TemplateError, "not available"):
             wt.convert(document(), {k: v for k, v in CLASSES.items() if k != "Sampler"})

@@ -137,10 +137,13 @@ request.
 ## Coverage
 
 All installed image templates are converted and validated in
-`tests/test_workflow_templates.py`. With template data `0.1.157`, 96 of the 107 image
-templates validate except for model files or input images that are not installed. The
-rest need the image-editor state as an input or use a dynamic-group input; templates
-whose only output is a mask, video or text are not image templates.
+`tests/test_workflow_templates.py`. With template data `0.1.157`, 96 of the 104
+converted image templates validate except for model files or input images that are
+not installed. The other 8 take the image editor's state (`Painter`, `editor_state`) or
+a dynamic-group input; RF replaces the `Painter` of an inpaint template with its own
+mask, so Anima's inpaint template runs. `SaveImageAdvanced` outputs run as a plain
+`SaveImage`, since RF writes its own files and metadata. Templates whose only output
+is a mask, video or text are not image templates.
 
 Measured on an RX 7900 XTX: the official Anima template with `anima-base-v1.0` at
 1024×1024, 30 steps, takes 27 s cold and 19 s warm.
