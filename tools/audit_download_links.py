@@ -280,19 +280,6 @@ def inventory(root=ROOT):
 
     annotate_registry(root, downloads, download_rows, source, add)
 
-    assets = root / "tools/validation_assets.json"
-    if assets.exists():
-        owner = source(assets)
-        for index, entry in enumerate(json.loads(assets.read_text(encoding="utf-8-sig"))["assets"]):
-            url = f"https://huggingface.co/{entry['repo']}/resolve/{entry['revision']}/{quote(entry['file'], safe='/')}"
-            add(
-                owner,
-                f"assets[{index}]",
-                url,
-                expected_sha256=entry.get("sha256"),
-                expected_bytes=entry.get("bytes"),
-            )
-
     # All first-party Python; explicitly prune vendor and resource/prompt data.
     paths, code_requirement_paths = [], []
     for directory, subdirectories, filenames in os.walk(root / "ruinedfooocus"):
@@ -830,12 +817,11 @@ def main(argv=None):
             "registry": "public load_registry/entries/annotations_for/profile interfaces; source references are reference_only; qualification and benchmark history excluded",
             "code": "all first-party ruinedfooocus/**/*.py and root *.py URL literals/templates, explicit package specs and supported acquisition calls",
             "requirements": "root/first-party requirements*.txt and pip/modules.txt; no transitive dependency expansion",
-            "fixtures": "tools/validation_assets.json",
             "excluded": [
                 "vendor and repositories",
                 "weights, venvs, caches, user profiles, inputs, outputs",
                 "prompt datasets and qualification/benchmark history",
-                "developer tools other than validation_assets",
+                "developer tools",
             ],
             "complete_artifact_resolution": False,
             "limit_counts": "--limit bounds unique source URLs; optional metadata adds at most one request group per selected provider/repository; retries and HEAD fallback are separately bounded",

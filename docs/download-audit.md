@@ -43,8 +43,7 @@ with credentials. Network exceptions contain only the exception class.
 
 Coverage includes every category in `resources/model_catalogue/*.json`, including
 checkpoints, text/vision/projector encoders, VAEs, ControlNets, LoRAs, face assets,
-upscalers, geometry and LLMs. `tools/validation_assets.json` contributes exact
-pinned validation artifacts. The model catalogue is authoritative for selectable
+upscalers, geometry and LLMs. The model catalogue is authoritative for selectable
 downloads; model metadata annotations and research citations do not replace it.
 
 When schema-2 resources are present, the audit validates their exact catalogue

@@ -68,7 +68,7 @@ class ToolContractTests(unittest.TestCase):
         self.assertFalse(
             current - documented, f"Missing tool contracts: {sorted(current - documented)}"
         )
-        for name in ("feature_commits.json", "validation_assets.json", "format/package-lock.json"):
+        for name in ("feature_commits.json", "format/package-lock.json"):
             self.assertIn(f"]({name})", text)
 
     def test_python_help_and_helper_imports_have_no_writes_network_processes_or_runtime(self):

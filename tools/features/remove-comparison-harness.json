@@ -1,0 +1,27 @@
+{
+  "id": "remove-comparison-harness",
+  "subject": "Remove the unused app-versus-native comparison harness",
+  "requires": [
+    "action-contract-audit",
+    "affected-test-selection",
+    "amd-fsr-build-tools-2026",
+    "analysis-tools",
+    "comfy-comparison-adapters",
+    "comfy-comparison-harness",
+    "dependabot-python-tracks",
+    "dependency-wheel-check",
+    "download-link-audit",
+    "feature-replay-cache",
+    "feature-replay-validator",
+    "feature-validation-summary",
+    "lint-pyflakes-bugbear",
+    "prompt-tokenizer-audit",
+    "qwen-state-control-comparison",
+    "tool-index",
+    "validation-asset-downloader",
+    "windows-portable-build"
+  ],
+  "tests": ["test_tool_contracts.py", "test_download_link_audit.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}
