@@ -1148,6 +1148,7 @@
   "settings.native_cuda_graphs": "Grafos CUDA nativos",
   "settings.text_encoder_after_encoding": "Codificador de texto tras codificar",
   "settings.text_encoder_after_encoding_info": "Auto mueve los codificadores de texto de 8 GB o más a la RAM antes del muestreo, para que las imágenes grandes dejen la GPU al modelo de difusión; se vuelven a cargar en la siguiente imagen. Se aplica desde la siguiente imagen.",
+  "settings.attention_not_installed_here": "No instalado aquí: {names}.",
   "settings.auto_follows_the_backend_disabled_opts_out_no_effect_on_unsupported_devices": "Auto sigue al backend; Desactivado los omite. Sin efecto en dispositivos no compatibles.",
   "settings.embedding_folders": "Carpetas de embeddings",
   "shell.reuse_model_loras_sampling_and_size_from_a_saved_ruinedfooocus_png_while_writing_new_prompts_these_settings_stay_active_until_cleared_choose_which_groups_to_reuse_in_settings_generation_defaults_saved_settings_png": "Reutiliza modelo/LoRAs, muestreo y tamaño de un PNG guardado de RuinedFooocus mientras escribes nuevos prompts. Estos ajustes permanecen activos hasta que se borren. Elige qué grupos reutilizar en **Ajustes → Valores predeterminados de generación → Ajustes guardados (PNG)**.",

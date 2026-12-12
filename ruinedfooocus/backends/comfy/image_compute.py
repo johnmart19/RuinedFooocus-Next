@@ -83,6 +83,22 @@ ADVANCED_CONTROLS = (
     ),
 )
 MEMORY_FIELDS = COMPUTE_MEMORY_FIELDS
+# Attention choices that need an optional package; PyTorch, Split and Quad are built in.
+ATTENTION_PACKAGES = {"Flash": "flash_attn", "Sage": "sageattention", "CK": "comfy_kitchen"}
+
+
+def missing_attention_backends():
+    """Attention choices whose package is not installed; a package lookup only, no GPU work."""
+    from importlib.util import find_spec
+
+    missing = []
+    for choice, package in ATTENTION_PACKAGES.items():
+        try:
+            if find_spec(package) is None:
+                missing.append(choice)
+        except (ImportError, ValueError):
+            missing.append(choice)
+    return missing
 
 
 def validate_compute(values):

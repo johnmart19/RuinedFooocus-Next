@@ -482,12 +482,22 @@ def create_settings(*, models_in_settings=True):
                                 "Saved preferences apply after restart. Auto keeps native ComfyUI decisions; command-line options take priority. Precision changes can affect quality. Unsupported accelerators are not enabled by Auto."
                             )
                         )
+                        from ruinedfooocus.backends.comfy.image_compute import (
+                            missing_attention_backends,
+                        )
+
+                        missing_attention = missing_attention_backends()
                         for key, label, info in ADVANCED_CONTROLS:
+                            info = t(info)
+                            if key == "image_attention" and missing_attention:
+                                info += " " + t("Not installed here: {names}.").format(
+                                    names=", ".join(missing_attention)
+                                )
                             control = gr.Dropdown(
                                 label=t(label),
                                 choices=list(CHOICES[key]),
                                 value=settings.default_settings.get(key, "Auto"),
-                                info=t(info),
+                                info=info,
                             )
                             add_setting(key, control)
                     for key, label, info in (

@@ -57,5 +57,20 @@ class TextEncoderResidencyTests(unittest.TestCase):
                     self.assertEqual(residency.setting(), expected)
 
 
+class AttentionAvailabilityTests(unittest.TestCase):
+    def test_missing_optional_attention_packages_are_reported_without_gpu_work(self):
+        from ruinedfooocus.backends.comfy import image_compute
+
+        present = {"comfy_kitchen"}
+        with patch(
+            "importlib.util.find_spec",
+            side_effect=lambda name: object() if name in present else None,
+        ):
+            self.assertEqual(image_compute.missing_attention_backends(), ["Flash", "Sage"])
+        self.assertTrue(
+            set(image_compute.ATTENTION_PACKAGES) <= set(COMPUTE_CHOICES["image_attention"])
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
