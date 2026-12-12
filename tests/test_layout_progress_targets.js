@@ -4,24 +4,6 @@ const path = require("node:path");
 const vm = require("node:vm");
 const assets = process.argv[2];
 const contract = {
-  "6.31.0": {
-    tracker: "statustracker-DQF-KcRT.js",
-    core: "core-Bdx9080F.js",
-    blocks: "Blocks-D1GWYZdr.js",
-    editor: "Index-CsUOoOcz.js",
-    editorBase: "Fe",
-    dataStart: "async function j(){if(!S(te))try{return await k()}",
-    dataEnd: "function ee(e){",
-  },
-  "6.32.0": {
-    tracker: "statustracker-s2_3vshN.js",
-    core: "core-BXD5setz.js",
-    blocks: "Blocks-WDOEXx6W.js",
-    editor: "Index-CQwd_G3b.js",
-    editorBase: "Pe",
-    dataStart: "async function j(){if(!S(te))try{return await A()}",
-    dataEnd: "function M(e){",
-  },
   "6.33.0": {
     tracker: "statustracker-BcTGJ0pX.js",
     core: "core-CxhDJ6TN.js",

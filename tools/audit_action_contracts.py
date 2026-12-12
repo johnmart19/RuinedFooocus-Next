@@ -47,6 +47,16 @@ EVENT_OPTIONS = frozenset(
 )
 
 
+def pinned_gradio(root):
+    """The Gradio version pinned in pip/modules.txt, or None when it is not pinned."""
+    path = Path(root) / "pip/modules.txt"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    match = re.search(r"^gradio(?:\[[^\]]*\])?==([^\s#]+)", text, re.M)
+    return match.group(1) if match else None
+
+
 def expression(value):
     return ast.unparse(value) if value is not None else None
 
@@ -298,7 +308,7 @@ def inventory(root=ROOT, *, groups=None):
     }
     return {
         "schema_version": 3,
-        "gradio_version": "6.31.0",
+        "gradio_version": pinned_gradio(root),
         "scope": "Non-vendored Python Gradio event/API registrations, localized-output helpers and decorated or FastAPI add_api_route HTTP/MCP routes. Ordinary same-named methods are excluded. Counts are source sites, never runtime actions.",
         "contract_sha256": hashlib.sha256(contract_path.read_bytes()).hexdigest(),
         "groups": groups,

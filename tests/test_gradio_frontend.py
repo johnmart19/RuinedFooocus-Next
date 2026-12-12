@@ -31,13 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = files("gradio").joinpath("templates/frontend/assets")
 CONTRACT = frontend.CONTRACTS[gr.__version__]
 TRACKER = {
-    "6.31.0": "statustracker-DQF-KcRT.js",
-    "6.32.0": "statustracker-s2_3vshN.js",
     "6.33.0": "statustracker-BcTGJ0pX.js",
 }[gr.__version__]
 SYNTAX = {
-    "6.31.0": {"event": "s", "stream": "n", "status": "c"},
-    "6.32.0": {"event": "o", "stream": "e", "status": "s"},
     "6.33.0": {"event": "o", "stream": "e", "status": "s"},
 }[gr.__version__]
 
@@ -72,15 +68,17 @@ class GradioFrontendTests(unittest.TestCase):
             frontend._patch_blocks(source, CONTRACT)
         self.assertTrue(source.endswith(b"\n"))
 
-    def test_exact_branch_and_corrected_hash_are_required_for_each_release(self):
+    def test_exact_branch_and_both_hashes_are_required(self):
         original = ASSETS.joinpath(CONTRACT.asset).read_bytes()
         with self.assertRaisesRegex(ValueError, "does not match exactly once"):
             frontend._patch_blocks(original, replace(CONTRACT, before=b"missing branch"))
         with self.assertRaisesRegex(ValueError, "corrected Blocks asset hash differs"):
             frontend._patch_blocks(original, replace(CONTRACT, after=b"changed branch"))
-        other = next(value for value in frontend.CONTRACTS.values() if value != CONTRACT)
         with self.assertRaisesRegex(ValueError, "native Blocks asset hash differs"):
-            frontend._patch_blocks(original, other)
+            frontend._patch_blocks(original, replace(CONTRACT, original_sha256="0" * 64))
+
+    def test_only_the_pinned_release_has_a_contract(self):
+        self.assertEqual(list(frontend.CONTRACTS), [frontend.GRADIO_VERSION])
 
     def test_native_png_encoding_keeps_integer_clipping_and_original_pixels(self):
         original = Image.new("I", (6, 1))

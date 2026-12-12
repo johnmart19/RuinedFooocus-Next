@@ -1,0 +1,21 @@
+{
+  "id": "gradio-633-frontend-only",
+  "subject": "Keep only the pinned Gradio 6.33.0 frontend contract",
+  "requires": [
+    "action-contract-audit",
+    "app-composition",
+    "dependency-check-cache",
+    "dependency-refresh-comfy047",
+    "lint-pyflakes-bugbear",
+    "test-suite-warnings",
+    "ui-gradio-frontend-compat"
+  ],
+  "tests": [
+    "test_gradio_frontend.py",
+    "test_dependency_cache.py",
+    "test_layout_progress_targets.py",
+    "test_action_contract_audit.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

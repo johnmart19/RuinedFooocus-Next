@@ -21,7 +21,7 @@ class DependencyCacheTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         for name, value in {
             "requirements_versions.txt": "packaging==26.3\n",
-            "pip/modules.txt": "gradio==6.31.0\n",
+            "pip/modules.txt": "gradio==6.33.0\n",
             "ruinedfooocus/app/bootstrap.py": "# bootstrap\n",
             "entry_with_update.py": "# updater\n",
         }.items():

@@ -13,17 +13,17 @@ change sets that state only when `connection_type === "stream"`. Output
 completion, actual input streams, validation/error branches, callback data,
 queues and concurrency remain native.
 
-The adapter has exact release contracts for these native assets:
+The adapter has an exact contract for the pinned release's native asset:
 
 | Gradio | Blocks asset         | Original SHA-256                                                   | Corrected SHA-256                                                  |
 | ------ | -------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | 6.33.0 | `Blocks-MVtqv0lS.js` | `b37d3c019c863fa413b272b695b7cdfab14a10b203f0876df92b675635e9da1b` | `f00f8f6857a54d572c7d6cb13d870d283647c40a1493d8f2063e3f456c4dd534` |
-| 6.32.0 | `Blocks-WDOEXx6W.js` | `4b0f4aebda6d990941d1bea997feaa3fbc23f3068334494ff20cf1f6fd37a2cc` | `8f421d2ad9dbd2df54782338601265da5c2d6ea6f6b53e95dac6bebf2d70d0e8` |
-| 6.31.0 | `Blocks-D1GWYZdr.js` | `c870d6727be0b3c596cb996e4a7cae42a333ff65bfd17e122c0a560231bc89d1` | `e00fa530ea3f35046f04669a8c9404dea2a9420a633e2216e723be5b1c27c41c` |
 
-Each contract requires exactly one matching completion expression and verifies
-the complete corrected hash. The older contracts cover existing 6.31 and 6.32 environments during upgrade.
-Each version verifies its own asset.
+The contract requires exactly one matching completion expression and verifies the
+complete corrected hash. When upgrading Gradio, add the new release's contract (asset
+name, both hashes, the exact expression) to `ruinedfooocus/ui/gradio_frontend.py`,
+`tests/test_gradio_frontend.py` and `tests/test_layout_progress_targets.js`, and remove
+the old one; if the new release fixes the defect, remove the adapter instead.
 An unsupported version, missing asset or changed bytes produces one warning per
 process and retains the native asset. Review or remove the adapter when changing
 Gradio. GET retains native gzip/Brotli negotiation and its encoded content length.
@@ -49,11 +49,11 @@ Blocks and tracker assets from that wheel. Native tracker and ImageEditor fixtur
 release's actual code, retaining positive controls for layout snapshots and
 image export. An unknown fixture version fails rather than skipping assertions.
 
-Upstream references checked on 2026-11-13:
-[Gradio 6.32.0 dependency completion](https://github.com/gradio-app/gradio/blob/gradio%406.32.0/js/core/src/dependency.ts#L551)
+Upstream references:
+[Gradio dependency completion](https://github.com/gradio-app/gradio/blob/gradio%406.33.0/js/core/src/dependency.ts)
 and [native stream-state change](https://github.com/gradio-app/gradio/commit/0f889f075fe42409dbdeac510362e8307565e099).
-[Gradio 6.32.0 release notes](https://github.com/gradio-app/gradio/releases/tag/gradio%406.32.0)
-also document Pillow 13 support. Its wheel permits `pillow>=8,<14`; the pinned
+Gradio 6.33.0 supports Pillow 13 (its
+[release notes](https://github.com/gradio-app/gradio/releases/tag/gradio%406.33.0)); its wheel permits `pillow>=8,<14`; the pinned
 ComfyUI requirements permit `Pillow>=10.1.0`. RF selects Pillow 13.0.0 on Python
 3.11+ and Pillow 12.3.0 on Python 3.10, which Pillow 13 no longer supports.
 Gradio explicitly converts mode `I` PNG output to `I;16`, retaining the earlier

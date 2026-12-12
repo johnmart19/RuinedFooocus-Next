@@ -19,20 +19,6 @@ class FrontendContract:
 
 GRADIO_VERSION = "6.33.0"
 CONTRACTS = {
-    "6.31.0": FrontendContract(
-        "Blocks-D1GWYZdr.js",
-        "c870d6727be0b3c596cb996e4a7cae42a333ff65bfd17e122c0a560231bc89d1",
-        "e00fa530ea3f35046f04669a8c9404dea2a9420a633e2216e723be5b1c27c41c",
-        b"if(s.stage===`complete`){n=`closed`,a.forEach",
-        b"if(s.stage===`complete`){r.connection_type===`stream`&&(n=`closed`),a.forEach",
-    ),
-    "6.32.0": FrontendContract(
-        "Blocks-WDOEXx6W.js",
-        "4b0f4aebda6d990941d1bea997feaa3fbc23f3068334494ff20cf1f6fd37a2cc",
-        "8f421d2ad9dbd2df54782338601265da5c2d6ea6f6b53e95dac6bebf2d70d0e8",
-        b"if(o.stage===`complete`){e=`closed`,a.forEach",
-        b"if(o.stage===`complete`){r.connection_type===`stream`&&(e=`closed`),a.forEach",
-    ),
     "6.33.0": FrontendContract(
         "Blocks-MVtqv0lS.js",
         "b37d3c019c863fa413b272b695b7cdfab14a10b203f0876df92b675635e9da1b",
