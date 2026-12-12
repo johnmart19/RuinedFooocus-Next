@@ -23,9 +23,16 @@ Model files resolve through ComfyUI's folder lists, which RF fills with its mode
 **Settings → Hardware & backends → Optional image engine** is Automatic or ComfyUI
 templates:
 
-1. The template is the one whose default model file is the selected file, else the
-   one the model's recipe cites, else the most used Text to Image template of the
-   model's family in ComfyUI's template index.
+1. The template is chosen by ComfyUI's own model class, never by RF family names:
+   the template that ships the selected file, else the most used Text to Image
+   template whose model file has the same ComfyUI class (`SDXL`, `Anima`,
+   `Ideogram46`, ...), else, for a single-file checkpoint whose class has no template
+   (SD 1.5, SD 2.0, ...), ComfyUI's plain checkpoint graph (`image_sdxl_simple`).
+   The selected file's class comes from ComfyUI's detector on its tensor header.
+   Each template's class comes from `resources/comfy_template_classes.json`
+   (`backends/comfy/template_classes.py`): the header of the file in the template's
+   main model loader, read from Hugging Face with two range requests and classified
+   by the same detector.
 2. RF fills the template's controls: positive and negative prompt (found by tracing
    which input each encoder feeds), seed, size, steps, CFG, sampler, scheduler and the
    model file. A checkpoint file replaces the template's separate model, text-encoder
@@ -90,5 +97,9 @@ checkpoint loaders, missing-file downloads and the native fallbacks;
 ## Upgrading
 
 A new ComfyUI or template release needs no change when the test above still passes.
+When the installed template data has a different version than the class map, the app
+rebuilds the map once in the background on the first lookup (online; it is written to
+`cache/native-snapshots/`), and templates are used from then on. To refresh the
+bundled copy for a new pin, run `python tools/update_template_classes.py`.
 If its share of valid templates drops, the failing template names are listed: extend
 the converter for the new construct rather than adding per-template code.

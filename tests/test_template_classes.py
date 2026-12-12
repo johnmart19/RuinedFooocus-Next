@@ -1,0 +1,115 @@
+"""ComfyUI's class of each official template's model file."""
+
+import json
+from pathlib import Path
+import struct
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from ruinedfooocus.backends.comfy import template_classes as tc
+
+
+def template(name, url, loader="UNETLoader"):
+    return {"nodes": [{"type": loader, "properties": {"models": [{"name": name, "url": url}]}}]}
+
+
+class TemplateClassTests(unittest.TestCase):
+    def test_main_model_file_comes_from_the_loader_node_models_list(self):
+        document = {
+            "nodes": [
+                {
+                    "type": "VAELoader",
+                    "properties": {"models": [{"name": "vae.safetensors", "url": "u"}]},
+                }
+            ],
+            "definitions": {
+                "subgraphs": [template("m.safetensors", "https://h/m.safetensors?x=1")]
+            },
+        }
+        self.assertEqual(
+            tc.model_file(document),
+            {"name": "m.safetensors", "url": "https://h/m.safetensors", "loader": "UNETLoader"},
+        )
+        self.assertIsNone(tc.model_file(template("m.gguf", "u")))
+
+    def test_generate_classifies_each_file_once_and_skips_failures(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            base = dict(mediaType="image", openSource=True)
+            index = [
+                {
+                    "templates": [
+                        dict(base, name="a"),
+                        dict(base, name="b"),
+                        dict(base, name="gated"),
+                        dict(base, name="api", openSource=False),
+                        dict(name="video", mediaType="video", openSource=True),
+                    ]
+                }
+            ]
+            (root / "index.json").write_text(json.dumps(index), encoding="utf-8")
+            for name, url in (("a", "u1"), ("b", "u1"), ("gated", "u2"), ("api", "u3")):
+                (root / f"{name}.json").write_text(
+                    json.dumps(template(f"{name}.safetensors", url)), encoding="utf-8"
+                )
+            fetched = []
+
+            def fetch(url):
+                fetched.append(url)
+                if url == "u2":
+                    raise PermissionError("gated")
+                return {"header": url}
+
+            rows = tc.generate(root, fetch=fetch, classify=lambda h: "Anima", log=lambda *_: None)
+        self.assertEqual(sorted(rows), ["a", "b"])
+        self.assertEqual(rows["a"], {"class": "Anima", "file": "a.safetensors"})
+        self.assertEqual(fetched, ["u1", "u2"])
+
+    def test_remote_header_reads_only_the_header_bytes(self):
+        header = {"w": {"dtype": "F16", "shape": [2, 2], "data_offsets": [0, 8]}}
+        body = json.dumps(header).encode()
+        requested = []
+
+        class Session:
+            def get(self, url, headers, timeout):
+                requested.append(headers["Range"])
+                content = struct.pack("<Q", len(body)) if headers["Range"] == "bytes=0-7" else body
+                return SimpleNamespace(content=content, raise_for_status=lambda: None)
+
+        with patch("huggingface_hub.utils.build_hf_headers", return_value={}):
+            self.assertEqual(tc.remote_header("u", session=Session()), header)
+        self.assertEqual(requested, ["bytes=0-7", f"bytes=8-{7 + len(body)}"])
+
+    def test_a_template_update_rebuilds_the_map_once_in_the_background(self):
+        started = []
+
+        class Thread:
+            def __init__(self, target, name, daemon):
+                started.append(name)
+
+            def start(self):
+                pass
+
+        tc._refresh["started"] = False
+        try:
+            with patch.object(tc, "load", return_value={}):
+                self.assertFalse(tc.ensure_current(offline=True, start=Thread))
+                self.assertTrue(tc.ensure_current(offline=False, start=Thread))
+                self.assertFalse(tc.ensure_current(offline=False, start=Thread))
+            with patch.object(tc, "load", return_value={"t": {"class": "SDXL"}}):
+                self.assertFalse(tc.ensure_current(offline=False, start=Thread))
+        finally:
+            tc._refresh["started"] = False
+        self.assertEqual(started, ["template-classes"])
+
+    def test_bundled_map_covers_the_installed_template_data(self):
+        document = json.loads(tc.bundled_path().read_text(encoding="utf-8"))
+        self.assertGreater(len(document["templates"]), 100)
+        self.assertEqual(document["templates"]["image_anima_base_v1"]["class"], "Anima")
+        self.assertEqual(document["templates"]["image_sdxl_simple"]["class"], "SDXL")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,10 +1,12 @@
 """Create's image generation through official ComfyUI templates.
 
-A model whose RF recipe was taken from an official template (``provenance.source_url``)
-runs that template as ComfyUI ships it: RF only fills in the prompt, negative prompt,
-seed, size, sampling values and model files, adds LoRAs as standard LoRA nodes, and
-hands the graph to ComfyUI's executor. Requests the template path does not cover yet
-(image tools, inpainting, hires fix) keep the native pipeline.
+The template is chosen by ComfyUI's own model class of the selected file (read from
+its tensor header) and the class of each template's model file
+(`backends/comfy/template_classes.py`), so new ComfyUI models need no RF names. The
+template runs as ComfyUI ships it: RF fills in prompts, seed, size, sampling values
+and model files, adds LoRAs as standard LoRA nodes, and hands the graph to ComfyUI's
+executor. Requests the template path does not cover yet (image tools, inpainting,
+hires fix) keep the native pipeline.
 """
 
 from functools import lru_cache
@@ -22,50 +24,10 @@ MODEL_LOADERS = {
     "CheckpointLoaderSimple": "checkpoints",
 }
 TEXT_WIDGETS = ("text", "prompt", "negative_prompt")
-# RF family -> the model name ComfyUI's template index uses, where the two differ.
-# Fine-tunes of a base model (Illustrious, Pony, NoobAI) run the base model's template.
-COMFY_MODEL_NAMES = {
-    "Illustrious XL": "SDXL",
-    "Pony XL": "SDXL",
-    "NoobAI XL": "SDXL",
-    "FLUX 3 Klein": "FLUX 3 Image",
-    "Flux3": "FLUX 3 Image",
-    "FLUX.1 dev": "FLUX.1",
-    "FLUX.1 schnell": "FLUX.1",
-    "Flux.1 D": "FLUX.1",
-    "Flux2Klein4B": "FLUX.2 Klein",
-    "Flux2Klein9B": "FLUX.2 Klein",
-    "Ming Image Design": "Ming Image",
-    "BerniniImage": "Bernini-R",
-    # Older single-file checkpoints run ComfyUI's basic checkpoint graph (the SDXL
-    # simple template: checkpoint -> text encode -> KSampler -> VAE decode).
-    **dict.fromkeys(
-        (
-            "SD 1.5",
-            "SD15",
-            "BaseModel",
-            "SD 2.0",
-            "SD20",
-            "SSD1B",
-            "KOALA_700M",
-            "KOALA_1B",
-            "Segmind_Vega",
-        ),
-        "SDXL",
-    ),
-}
-# Families on the basic checkpoint graph keep their own canvas sizes.
-BASIC_CHECKPOINT_FAMILIES = frozenset(
-    family for family, name in COMFY_MODEL_NAMES.items() if name == "SDXL"
-) - {"Illustrious XL", "Pony XL", "NoobAI XL"}
-# Families whose ComfyUI model name covers several architectures or variants.
-COMFY_TEMPLATES = {
-    "HiDream I1 Full": "hidream_i1_full",
-    "HiDream O1": "image_hidream_o1",
-    "FLUX.1 schnell": "flux_schnell_full_text_to_image",
-    "Flux2Klein4B": "image_flux2_klein_text_to_image",
-    "Flux2Klein9B": "image_flux2_text_to_image_9b",
-}
+# ComfyUI class whose official template is the plain checkpoint graph (checkpoint ->
+# text encode -> KSampler -> VAE decode). A single-file checkpoint whose own class has
+# no official template (SD 1.5, SD 2.0, SSD-1B, ...) runs this graph.
+BASIC_GRAPH_CLASS = "SDXL"
 
 
 @lru_cache(maxsize=1)
@@ -80,28 +42,6 @@ def template_index():
             if entry.get("mediaType") == "image" and entry.get("openSource") is not False:
                 entries[entry["name"]] = dict(entry, category=category.get("title"))
     return entries
-
-
-@lru_cache(maxsize=1)
-def _family_templates():
-    """{native family: template id} from RF recipes that cite an official template."""
-    from ruinedfooocus.core.paths import resource_path
-
-    result = {}
-    for path in sorted(Path(resource_path("defaults", "image")).glob("*.json")):
-        try:
-            recipe = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        source = str((recipe.get("provenance") or {}).get("source_url") or "")
-        family = recipe.get("family")
-        if "/templates/" not in source or not family:
-            continue
-        template = Path(source).stem
-        default = (recipe.get("applicability") or {}).get("default_for_native_configuration")
-        if text_to_image(template) and (default or family not in result):
-            result[family] = template
-    return result
 
 
 @lru_cache(maxsize=None)
@@ -119,10 +59,6 @@ def text_to_image(template_id):
     for subgraph in document.get("definitions", {}).get("subgraphs", []):
         nodes.extend(subgraph.get("nodes", []))
     return not any(node.get("type") in ("LoadImage", "LoadImageMask") for node in nodes)
-
-
-def _key(text):
-    return "".join(character for character in str(text).casefold() if character.isalnum())
 
 
 @lru_cache(maxsize=1)
@@ -147,39 +83,113 @@ def _defaults():
     return result
 
 
-def template_for(family, model_path=None):
-    """The official template for a model: its own file, its recipe, or its family."""
-    if model_path:
-        match = _defaults().get(Path(model_path).name)
-        if match:
-            return match
-    match = _family_templates().get(family)
-    if match:
-        return match
-    match = COMFY_TEMPLATES.get(family)
-    if match and text_to_image(match):
-        return match
-    key = _key(COMFY_MODEL_NAMES.get(family, family))
-    candidates = [
-        template_id
-        for template_id, entry in template_index().items()
-        if text_to_image(template_id)
-        and any(_key(name) == key for name in entry.get("models") or [])
-    ]
-    return (
-        min(
-            candidates,
-            key=lambda template_id: (
-                -int(template_index()[template_id].get("usage") or 0),
-                template_id,
-            ),
-        )
-        if candidates
-        else None
+def _resolve(model):
+    """A selected model as a local path: a path, or a checkpoint name RF knows."""
+    if not model:
+        return None
+    path = Path(str(model))
+    if path.is_file():
+        return path
+    try:
+        import ruinedfooocus.app.state as shared
+
+        found = shared.models.get_file("checkpoints", str(model))
+    except Exception:  # No model list yet (tests, early startup): nothing to resolve.
+        return None
+    return Path(found) if found else None
+
+
+@lru_cache(maxsize=256)
+def _class_of(path, mtime_ns, size):
+    from ruinedfooocus.features.models.model_architecture import inspect_tensor_model
+
+    if path.lower().endswith(".gguf"):
+        from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
+
+        header, _ = read_gguf_header(path)
+    else:
+        from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+        header = cached_safetensors_header(path)
+    return (inspect_tensor_model(header, include_config=True) or {}).get("native_class")
+
+
+def native_class(model):
+    """ComfyUI's supported-model class of a local file, from its header only."""
+    path = _resolve(model)
+    if path is None:
+        return None
+    try:
+        stat = path.stat()
+        return _class_of(str(path), stat.st_mtime_ns, stat.st_size)
+    except Exception:  # Unreadable header or ComfyUI not initialised: no class.
+        return None
+
+
+def _by_usage(candidates):
+    return min(
+        candidates,
+        key=lambda template_id: (
+            -int(template_index().get(template_id, {}).get("usage") or 0),
+            template_id,
+        ),
     )
 
 
-def template_size(family, model_name=None):
+@lru_cache(maxsize=1)
+def basic_template():
+    """The official plain checkpoint graph, from the class map."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    candidates = [
+        template_id
+        for template_id in template_classes.templates_for(BASIC_GRAPH_CLASS)
+        if text_to_image(template_id) and _loader(template_id) == "CheckpointLoaderSimple"
+    ]
+    return _by_usage(candidates) if candidates else None
+
+
+@lru_cache(maxsize=None)
+def _loader(template_id):
+    from ruinedfooocus.backends.comfy.template_classes import model_file
+
+    try:
+        document = json.loads((wt.templates_root() / f"{template_id}.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return (model_file(document) or {}).get("loader")
+
+
+def template_for(model):
+    """The official template for a model file, chosen by ComfyUI's class of it.
+
+    The template that ships this exact file comes first, then the most used Text to
+    Image template of the same ComfyUI class, then, for a single-file checkpoint, the
+    plain checkpoint graph.
+    """
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    if path is None:
+        return None
+    match = _defaults().get(path.name)
+    if match:
+        return match
+    model_class = native_class(path)
+    if model_class:
+        candidates = [
+            template_id
+            for template_id in template_classes.templates_for(model_class)
+            if text_to_image(template_id)
+        ]
+        if candidates:
+            return _by_usage(candidates)
+    if model_class and _relative(path, "checkpoints") is not None:
+        return basic_template()
+    return None
+
+
+def template_size(model_name):
     """(template id, (width, height), size step) of the model's Text to Image template.
 
     None when the model has no such template.
@@ -187,11 +197,12 @@ def template_size(family, model_name=None):
     The template's default canvas is ComfyUI's own size for that model; resolution
     choices put it first and derive the other orientations from its pixel budget.
     """
-    if family in BASIC_CHECKPOINT_FAMILIES:
-        return None
     try:
-        template = template_for(family, model_name)
+        template = template_for(model_name)
         if template is None:
+            return None
+        if template == basic_template() and native_class(model_name) != BASIC_GRAPH_CLASS:
+            # The plain graph's canvas belongs to its own class; keep the model's sizes.
             return None
         flow = workflow(template)
     except Exception:  # No template data or ComfyUI not initialised: use RF's own sizes.
@@ -488,7 +499,7 @@ def _candidate(data, values=None):
     plan = get_effective_image_plan(data)
     model_path = _model_path(data, plan)
     family = getattr(plan, "family", None)
-    template = template_for(family, model_path) if model_path else None
+    template = template_for(model_path) if model_path else None
     if template is None:
         return f"no official ComfyUI template for {family or 'this model'}"
     return template, model_path, _components(plan)

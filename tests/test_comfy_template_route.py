@@ -174,47 +174,63 @@ class RouteTests(unittest.TestCase):
 
 
 class MappingTests(unittest.TestCase):
-    def test_family_names_match_comfyui_model_names(self):
-        index = {
-            "image_anima_base_v1": {"tags": ["Text to Image"], "models": ["Anima"], "usage": 400},
-            "image_anima_preview": {"tags": ["Text to Image"], "models": ["Anima"], "usage": 10},
-            "image_flux2": {"tags": ["Text to Image"], "models": ["Flux.2"], "usage": 5},
-            "image_anima_edit": {"tags": ["Image Edit"], "models": ["Anima"], "usage": 999},
-        }
-        with (
-            patch.object(ct, "template_index", return_value=index),
-            patch.object(ct, "_defaults", return_value={"mine.safetensors": "image_flux2"}),
-            patch.object(ct, "_family_templates", return_value={}),
-            patch.object(
-                ct, "text_to_image", side_effect=lambda t: "Text to Image" in index[t]["tags"]
-            ),
-        ):
-            self.assertEqual(ct.template_for("Anima"), "image_anima_base_v1")
-            self.assertEqual(ct.template_for("Flux2"), "image_flux2")
-            self.assertEqual(ct.template_for("Anima", "/x/mine.safetensors"), "image_flux2")
-            self.assertIsNone(ct.template_for("Unknown"))
+    def test_templates_are_chosen_by_comfyui_class_of_the_file(self):
+        from ruinedfooocus.backends.comfy import template_classes
 
-    def test_rf_family_names_and_fine_tunes_reach_comfyui_templates(self):
         index = {
-            "image_sdxl_simple": {"tags": ["Text to Image"], "models": ["SDXL"], "usage": 7},
-            "flux_dev_full": {"tags": ["Text to Image"], "models": ["FLUX.1"], "usage": 9},
-            "flux_schnell_full_text_to_image": {
-                "tags": ["Text to Image"],
-                "models": ["FLUX.1"],
-                "usage": 1,
-            },
+            "anima_base": {"usage": 400},
+            "anima_preview": {"usage": 10},
+            "anima_edit": {"usage": 999},
+            "sdxl_simple": {"usage": 7},
+            "flux_t2i": {"usage": 5},
         }
-        with (
-            patch.object(ct, "template_index", return_value=index),
-            patch.object(ct, "_defaults", return_value={}),
-            patch.object(ct, "_family_templates", return_value={}),
-            patch.object(ct, "text_to_image", side_effect=lambda t: t in index),
-        ):
-            for fine_tune in ("Illustrious XL", "Pony XL", "NoobAI XL"):
-                self.assertEqual(ct.template_for(fine_tune), "image_sdxl_simple")
-            self.assertEqual(ct.template_for("FLUX.1 dev"), "flux_dev_full")
-            # A shared model name picks the variant's own template where one is named.
-            self.assertEqual(ct.template_for("FLUX.1 schnell"), "flux_schnell_full_text_to_image")
+        classes = {
+            "anima_base": "Anima",
+            "anima_preview": "Anima",
+            "anima_edit": "Anima",
+            "sdxl_simple": "SDXL",
+            "flux_t2i": "Flux",
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            files = {}
+            for name in ("tune.safetensors", "shipped.safetensors", "old.safetensors", "x.bin"):
+                files[name] = Path(folder) / name
+                files[name].write_bytes(b"x")
+            native = {
+                "tune.safetensors": "Anima",
+                "shipped.safetensors": "Flux",
+                "old.safetensors": "SD15",
+                "x.bin": None,
+            }
+            with (
+                patch.object(ct, "template_index", return_value=index),
+                patch.object(ct, "_defaults", return_value={"shipped.safetensors": "flux_t2i"}),
+                patch.object(ct, "text_to_image", side_effect=lambda t: t != "anima_edit"),
+                patch.object(ct, "native_class", side_effect=lambda path: native[Path(path).name]),
+                patch.object(ct, "_loader", side_effect=lambda t: "CheckpointLoaderSimple"),
+                patch.object(
+                    template_classes,
+                    "templates_for",
+                    side_effect=lambda cls: sorted(t for t, c in classes.items() if c == cls),
+                ),
+                patch.object(
+                    ct,
+                    "_relative",
+                    side_effect=lambda path, folder: "x" if folder == "checkpoints" else None,
+                ),
+            ):
+                ct.basic_template.cache_clear()
+                try:
+                    # Any fine-tune runs its ComfyUI class's most used text-to-image template.
+                    self.assertEqual(ct.template_for(files["tune.safetensors"]), "anima_base")
+                    # The template that ships the exact file wins.
+                    self.assertEqual(ct.template_for(files["shipped.safetensors"]), "flux_t2i")
+                    # A checkpoint whose class has no template runs the plain checkpoint graph.
+                    self.assertEqual(ct.template_for(files["old.safetensors"]), "sdxl_simple")
+                    self.assertIsNone(ct.template_for(files["x.bin"]))
+                    self.assertIsNone(ct.template_for(None))
+                finally:
+                    ct.basic_template.cache_clear()
 
     def test_templates_that_load_an_input_image_are_not_text_to_image(self):
         index = {

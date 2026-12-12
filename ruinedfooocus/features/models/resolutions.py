@@ -272,7 +272,7 @@ class ResolutionSettings:
         sizes, source, recipe = self._local_recommendation(family, checkpoint, performance)
         from ruinedfooocus.features.generation.comfy_templates import template_size
 
-        found = template_size(family, checkpoint)
+        found = template_size(checkpoint)
         if found is None:
             return sizes, source, recipe
         # The template's canvas leads, the other orientations come from ComfyUI's
