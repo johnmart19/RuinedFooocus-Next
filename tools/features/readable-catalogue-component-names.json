@@ -1,0 +1,33 @@
+{
+  "id": "readable-catalogue-component-names",
+  "subject": "Give catalogue components and helpers readable names",
+  "requires": [
+    "chat-runtimes-b12977-b13007",
+    "ideogram-46",
+    "ideogram-46-magic-prompt",
+    "image-to-prompt-anime-vision",
+    "joycaption-architecture",
+    "metadata-adapter-artifacts",
+    "metadata-image-artifacts",
+    "metadata-text-encoder-artifacts",
+    "metadata-utility-artifacts",
+    "metadata-vae-artifacts",
+    "model-card-names-and-template-previews",
+    "model-metadata-index",
+    "readable-catalogue-image-names",
+    "realesrgan-integrity",
+    "registry-evidence-links",
+    "registry-evidence-revisions",
+    "verified-image-recipes"
+  ],
+  "tests": [
+    "test_model_card_names_previews.py",
+    "test_model_registry_resources.py",
+    "test_model_registry.py",
+    "test_bernini_image_resources.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c"
+}

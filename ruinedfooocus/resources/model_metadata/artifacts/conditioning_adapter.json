@@ -57,7 +57,7 @@
       "catalogue_key": "loras/krea2_style_reference.safetensors",
       "state": "existing",
       "profile_id": "generation:reviewed_krea2_turbo",
-      "label": "Krea2 style reference LoRA",
+      "label": "Krea 2 Style Reference LoRA",
       "role": "conditioning_adapter",
       "chat_weight": false,
       "uses_chat_runtime": false,

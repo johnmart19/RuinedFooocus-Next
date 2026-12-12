@@ -155,7 +155,7 @@
       "catalogue_key": "vae/minimax_h3_image_vae_fp16.safetensors",
       "state": "existing",
       "profile_id": "generation:minimax_h3_image",
-      "label": "MiniMax H3 Image image VAE",
+      "label": "MiniMax H3 Image VAE",
       "role": "image_codec",
       "chat_weight": false,
       "uses_chat_runtime": false,

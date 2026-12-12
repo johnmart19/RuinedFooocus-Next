@@ -6,7 +6,7 @@
       "catalogue_key": "diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors",
       "state": "existing",
       "profile_id": "generation:reviewed_modern_ideogram4_unconditional_companion",
-      "label": "Ideogram4 unconditional-companion",
+      "label": "Ideogram 4 Unconditional Companion",
       "role": "image_diffusion_companion",
       "chat_weight": false,
       "uses_chat_runtime": false,

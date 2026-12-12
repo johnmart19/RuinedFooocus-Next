@@ -131,7 +131,7 @@
       "catalogue_key": "loras/FireRed-Image-Edit-1.0-Lightning-8steps-v1.0.safetensors",
       "state": "existing",
       "profile_id": "comfyui_template:firered_image_edit_1_0_lightning_8steps_v1_0_safetensors",
-      "label": "FireRed Image Edit 1.0 Lightning 8steps v1.0",
+      "label": "FireRed Image Edit 1.0 Lightning (8 steps)",
       "role": "acceleration_lora",
       "chat_weight": false,
       "uses_chat_runtime": false,

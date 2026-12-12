@@ -110,7 +110,7 @@
       "catalogue_key": "geometry_estimation/lotus-depth-d-v1-1.safetensors",
       "state": "existing",
       "profile_id": "generation:reviewed_extended_lotusd_depth_v1.1",
-      "label": "LotusD depth-v1.1",
+      "label": "Lotus-D Depth v1.1",
       "role": "depth_estimation",
       "chat_weight": false,
       "uses_chat_runtime": false,

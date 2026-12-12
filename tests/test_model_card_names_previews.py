@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CODE_NAMES = re.compile(
     r"Flux2Klein|HiDreamO1|QwenImage|ZImage|MOSSImage|SDXLRefiner|HunyuanDiT1|"
     r"HunyuanImage21|CosmosPredict2|PixelDiTT2I|ChromaRadiance|ErnieImage|LongCatImage|"
-    r"NewBieImage|Kandinsky5Image|JoyImage|MageFlow|Ideogram4 |Flux\.1 [SD] |Fibo2"
+    r"NewBieImage|Kandinsky5Image|JoyImage|MageFlow|Ideogram4 |Flux\.1 [SD] |Fibo2|"
+    r"Krea2|LotusD|RT_DETR|\b\d+b-int8"
 )
 
 
@@ -99,6 +100,17 @@ class CatalogueLabelTests(unittest.TestCase):
         self.assertEqual(
             labels["diffusion_models/flux-2-klein-4b-fp8.safetensors"], "FLUX.2 Klein 4B"
         )
+
+    def test_no_catalogue_entry_is_named_by_its_file(self):
+        from ruinedfooocus.features.models.model_registry import load_registry
+
+        for entry in load_registry().entries():
+            label = entry.get("label") or ""
+            with self.subTest(key=entry["catalogue_key"]):
+                self.assertTrue(label.strip())
+                self.assertNotRegex(label, r"(?i)\.(safetensors|gguf|ckpt|pt|pth|bin|onnx)$")
+                self.assertNotIn("_", label)
+                self.assertIsNone(CODE_NAMES.search(label), label)
 
     def test_reviewed_label_revisions_keep_the_original_baseline_provable(self):
         import json

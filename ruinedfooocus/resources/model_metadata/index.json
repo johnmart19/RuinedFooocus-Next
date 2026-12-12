@@ -6308,10 +6308,10 @@
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
     },
     "artifacts/conditioning_adapter.json": {
-      "sha256": "dc92cfc23813cc624dd01657d134392dd7f09bc9fc2d0c988c4fea6996a6a9b3"
+      "sha256": "b131399a4ed52995a1b4cb622bd54b874ef68150e75184f062833e94ddab68d2"
     },
     "artifacts/control_conditioning.json": {
-      "sha256": "a6a193b0d0a1a3bc2eb5f8c6e56fb7e516ebe8b7b131bd4dd93eca5c5fcefc95"
+      "sha256": "eedace0d1cb3e20e4f3e044c82efc32c89982ff3e77f9234a8c62e6ce134b25a"
     },
     "artifacts/prompt_enhancer.json": {
       "sha256": "69ef11fc758ca7f1b6ce0d371a9ae5eb499d1d6e5a30fe19fc9f2cb08408e200"
@@ -6320,10 +6320,10 @@
       "sha256": "73aa75a2ec209bfa6b66d504a6509ccbcf0de9f6c44957d6545b40688567e4c4"
     },
     "artifacts/text_conditioning_encoder.json": {
-      "sha256": "d40a2ed1f16633d4ae9f62d653daba79cedc5752a11814924816779c29b0ad06"
+      "sha256": "6d6666621fa1ba530e25b6f90a6e7783cf3a79c8568d9445a0381fe9920e7fd4"
     },
     "artifacts/image_codec.json": {
-      "sha256": "dd25c6d3b2105c11b0bff32b76f2969c5a6893d90a6bcb8344baa11b49af16e9"
+      "sha256": "bd5c760789081c7d9b39cb1168e4cf5f2c04d7202c692455a4fe3935a70c8148"
     },
     "artifacts/text_conditioning_encoder_candidate.json": {
       "sha256": "21576e9ddcba94684aa8490ef2cb62e249576df7dbe1810fe42351693b43230d"
@@ -6341,22 +6341,22 @@
       "sha256": "7dc64f24df65968aa0c73881ba80f28db9ab96c0b51e247a73f306bd61b1ff2c"
     },
     "artifacts/depth_estimation.json": {
-      "sha256": "a0138ace3b5f319c4022652eb572988ebe1a297e0af0be7ae0b56d5bd70c6306"
+      "sha256": "ed363c409d3ffd29a623c8ecb49b10d58fd99a1d13e3c84568ddbe5f0c647f29"
     },
     "artifacts/vision_projector.json": {
       "sha256": "f0cc66eaa7d7060ada1b386cf1f5a379a94381c9cd2dc4b37051f02aa6eed7e0"
     },
     "artifacts/latent_autoencoder.json": {
-      "sha256": "70ea68bbb0e26989c41e68c9144f3d9655a090c300a02fba6ef36e7b5ccb5c13"
+      "sha256": "20202e951ed5139efeb9ffb0d6be97a64463efd07724682256ade6e0d5f2c096"
     },
     "artifacts/image_text_encoder.json": {
-      "sha256": "753b9952e972e19e92e95cb0bc7f70152d2fc1cba4398949fa44f56af28be42e"
+      "sha256": "6eb616380fc30d727547e86cd87a58cc26e58dbafea86742eac43b3637c60cda"
     },
     "artifacts/image_diffusion_companion.json": {
-      "sha256": "6850fbb49d6fc9e455d95a877821d39c3c95d7855a7bdba6dcb778878df07796"
+      "sha256": "718f928191748fe0201f755f4241044e6198f6aed9e01fbac129535f6570db64"
     },
     "artifacts/image_utility_model.json": {
-      "sha256": "51d60f24a4e3a2cea9b304dbb4023006c01ddd4e8dd4679572712a6a9bef7066"
+      "sha256": "ea4edc00ecf7e03b10932f295e32ed4191561581e4acd4be38a66a1f27c925f6"
     },
     "artifacts/bernini_image.json": {
       "sha256": "bedded6d9592104279d47d2f48d57071b7a9e9c82cb814136d11bcaa69815274"
@@ -6368,7 +6368,7 @@
       "sha256": "74d5cd69407447c449495fa8e1ec6b69fbb08edc6cc80686b06feadd3556730c"
     },
     "artifacts/comfyui_templates_synced.json": {
-      "sha256": "61445b48938767e9c6bd8c21b0cc4be2915c76127a482655400d1a8b41d8f1a0"
+      "sha256": "5fc8eb61e66765f24e26e89e60e55284f7c452095dc97bf1a091366b39f122f7"
     },
     "qualification/language_qwen3_1_7b.json": {
       "sha256": "6f1e1d43db724030e46828e09345f5fca90f1901678d413aab479c9605c7ecd3"
@@ -6628,7 +6628,7 @@
       ]
     }
   ],
-  "source_document_sha256": "1d76000047b73214f8f3c01e88f26bc7b61f8ea940a83908ff86ce1818e51941",
+  "source_document_sha256": "6b93145346dea48404d38a89d0dbc52603c10562ab0e0a3726cad5bd3ac2d17d",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -7451,7 +7451,24 @@
       "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors": "Stable Diffusion XL 1.0 base — 0.9-VAE named checkpoint",
       "existing:checkpoints/stable_cascade_stage_b.safetensors": "stable_cascade_stage_b.safetensors",
       "existing:checkpoints/stable_cascade_stage_c.safetensors": "stable_cascade_stage_c.safetensors",
-      "existing:checkpoints/x4-upscaler-ema.ckpt": "Native SD4x full checkpoint"
+      "existing:checkpoints/x4-upscaler-ema.ckpt": "Native SD4x full checkpoint",
+      "existing:clip/byt5_small_glyphxl_fp16.safetensors": "byt5_small_glyphxl_fp16.safetensors",
+      "existing:clip/gemma-3-4b-it-Q5_K_M.gguf": "Gemma 3 4B for NewBieImage",
+      "existing:clip/gemma_3_4b_it_bf16.safetensors": "Gemma 3 4B for NewBieImage",
+      "existing:clip/gpt_oss_20b_nvfp4.safetensors": "gpt_oss_20b_nvfp4.safetensors",
+      "existing:clip/jina_clip_v2_bf16.safetensors": "Jina CLIP v2 text-only tower for NewBieImage",
+      "existing:clip/ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors": "ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors",
+      "existing:clip/qwen3vl_8b_int8_convrot.safetensors": "qwen3vl_8b_int8_convrot.safetensors",
+      "existing:clip/qwen3vl_8b_joyimage_edit_int8_convrot.safetensors": "JoyImage native Qwen3-VL 8B INT8 ConvRot encoder",
+      "existing:clip/qwen_2.5_vl_fp16.safetensors": "OmniGen2 native Qwen2.5-VL 3B FP16 encoder",
+      "existing:cn_canny": "Control-LoRA Canny rank128",
+      "existing:cn_depth": "Control-LoRA Depth rank128",
+      "existing:cn_recolour": "Control-LoRA Recolor rank128",
+      "existing:cn_sketch": "Control-LoRA Sketch rank128",
+      "existing:vae/hunyuan_image_2.1_vae_fp16.safetensors": "hunyuan_image_2.1_vae_fp16.safetensors",
+      "existing:vae/hunyuan_image_refiner_vae_fp16.safetensors": "hunyuan_image_refiner_vae_fp16.safetensors",
+      "existing:vae/ming_image_vae_bf16.safetensors": "ming_image_vae_bf16.safetensors",
+      "existing:vae/qwen_image_2.1_vae_bf16.safetensors": "qwen_image_2.1_vae_bf16.safetensors"
     }
   },
   "download_identities_sha256": "2d8475f17d4ffc8486095f89b004e1b42c834a96d253088b08d42927b5d8897f"
