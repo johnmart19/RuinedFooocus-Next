@@ -101,6 +101,54 @@ class SourceGraphTests(unittest.TestCase):
         self.assertEqual(ct._aligned((1000, 770), (0, 0, 100, 0)), ((992, 768), (0, 0, 112, 0)))
 
 
+HIRES = {
+    "hires_upscaler": "Latent",
+    "hires_scale": 1.5,
+    "hires_steps": 10,
+    "hires_denoise": 0.5,
+    "hires_upscale_method": "bislerp",
+    "hires_seed": None,
+}
+
+
+class HiresGraphTests(unittest.TestCase):
+    def test_latent_hires_refines_an_upscaled_copy_of_the_final_sampler(self):
+        prompt = copy.deepcopy(GRAPH)
+        ct._use_hires(prompt, HIRES, seed=5)
+        self.assertEqual(prompt["3"]["inputs"]["samples"], ["rf:hires-sample", 0])
+        second = prompt["rf:hires-sample"]
+        self.assertEqual(second["inputs"]["latent_image"], ["rf:hires-scale", 0])
+        self.assertEqual(
+            (second["inputs"]["seed"], second["inputs"]["steps"], second["inputs"]["denoise"]),
+            (6, 10, 0.5),
+        )
+        self.assertEqual(prompt["rf:hires-scale"]["inputs"]["samples"], ["2", 0])
+
+    def test_model_upscaler_decodes_upscales_and_reencodes(self):
+        prompt = copy.deepcopy(GRAPH)
+        with patch(
+            "ruinedfooocus.features.generation.hires_fix.resolve_hires_upscaler",
+            return_value=("RealESRGAN_x2plus.pth", 2),
+        ):
+            ct._use_hires(prompt, {**HIRES, "hires_upscaler": "2x"}, seed=5)
+        self.assertEqual(prompt["rf:hires-loader"]["inputs"]["model_name"], "RealESRGAN_x2plus.pth")
+        self.assertEqual(prompt["rf:hires-scale"]["class_type"], "VAEEncode")
+        self.assertEqual(prompt["rf:hires-decode"]["inputs"]["samples"], ["2", 0])
+
+    def test_custom_samplers_get_split_sigmas_and_new_noise(self):
+        prompt = {
+            "2": {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {"latent_image": ["1", 0], "sigmas": ["5", 0], "noise": ["6", 0]},
+            },
+            "3": {"class_type": "VAEDecode", "inputs": {"samples": ["2", 0], "vae": ["8", 0]}},
+        }
+        ct._use_hires(prompt, HIRES, seed=5)
+        second = prompt["rf:hires-sample"]["inputs"]
+        self.assertEqual(second["sigmas"], ["rf:hires-sigmas", 1])
+        self.assertEqual(prompt["rf:hires-noise"]["inputs"]["noise_seed"], 6)
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:

@@ -428,6 +428,115 @@ def _use_source(prompt, source):
     prompt.update(nodes)
 
 
+SAMPLERS = ("KSampler", "SamplerCustom", "SamplerCustomAdvanced")
+
+
+def _use_hires(prompt, guidance, seed):
+    """Add a second, upscaled sampling pass after the template's final sampler.
+
+    The ComfyUI two-pass graph: the first result is upscaled (in latent space,
+    or decoded, run through an upscale model and re-encoded), then a copy of the
+    final sampler refines it with the Hires steps, denoise and seed.
+    """
+    from ruinedfooocus.features.generation import hires_fix
+
+    decodes = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    if len(decodes) != 1:
+        raise ValueError("the template does not decode exactly one result")
+    decode = prompt[decodes[0]]["inputs"]
+    final = decode["samples"]
+    sampler = prompt.get(str(final[0]))
+    if sampler is None or sampler["class_type"] not in SAMPLERS:
+        raise ValueError("the template's result does not come straight from a sampler")
+    upscaler, _ = hires_fix.resolve_hires_upscaler(guidance.get("hires_upscaler"))
+    scale = float(guidance["hires_scale"])
+    steps = int(guidance["hires_steps"])
+    denoise = float(guidance["hires_denoise"])
+    second_seed = hires_fix.resolve_hires_seed(seed, guidance.get("hires_seed"))
+    nodes = {}
+    if upscaler is None:
+        nodes["rf:hires-scale"] = {
+            "class_type": "LatentUpscaleBy",
+            "inputs": {
+                "samples": final,
+                "upscale_method": guidance["hires_upscale_method"],
+                "scale_by": scale,
+            },
+        }
+    else:
+        from ruinedfooocus.features.generation import automatic_upscale
+
+        if automatic_upscale.fsr_version_for(upscaler) is not None:
+            raise ValueError("AMD FSR hires upscaling runs on the native pipeline")
+        nodes.update(
+            {
+                "rf:hires-decode": {"class_type": "VAEDecode", "inputs": {**decode}},
+                "rf:hires-loader": {
+                    "class_type": "UpscaleModelLoader",
+                    "inputs": {"model_name": upscaler},
+                },
+                "rf:hires-model": {
+                    "class_type": "ImageUpscaleWithModel",
+                    "inputs": {
+                        "upscale_model": ["rf:hires-loader", 0],
+                        "image": ["rf:hires-decode", 0],
+                    },
+                },
+                "rf:hires-fit": {
+                    "class_type": "ImageScaleBy",
+                    "inputs": {
+                        "image": ["rf:hires-decode", 0],
+                        "upscale_method": "lanczos",
+                        "scale_by": scale,
+                    },
+                },
+                "rf:hires-size": {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "image": ["rf:hires-model", 0],
+                        "upscale_method": "lanczos",
+                        "width": ["rf:hires-fit-size", 0],
+                        "height": ["rf:hires-fit-size", 1],
+                        "crop": "disabled",
+                    },
+                },
+                "rf:hires-fit-size": {
+                    "class_type": "GetImageSize",
+                    "inputs": {"image": ["rf:hires-fit", 0]},
+                },
+                "rf:hires-scale": {
+                    "class_type": "VAEEncode",
+                    "inputs": {"pixels": ["rf:hires-size", 0], "vae": decode["vae"]},
+                },
+            }
+        )
+    second = json.loads(json.dumps(sampler))
+    second["inputs"]["latent_image"] = ["rf:hires-scale", 0]
+    if sampler["class_type"] == "KSampler":
+        second["inputs"].update(seed=second_seed, steps=steps, denoise=denoise)
+    else:
+        sigmas = second["inputs"].get("sigmas")
+        if not isinstance(sigmas, list):
+            raise ValueError("the template's sampler has no schedule to refine with")
+        nodes["rf:hires-sigmas"] = {
+            "class_type": "SplitSigmasDenoise",
+            "inputs": {"sigmas": sigmas, "denoise": denoise},
+        }
+        second["inputs"]["sigmas"] = ["rf:hires-sigmas", 1]
+        noise = second["inputs"].get("noise")
+        if isinstance(noise, list):
+            nodes["rf:hires-noise"] = {
+                "class_type": "RandomNoise",
+                "inputs": {"noise_seed": second_seed},
+            }
+            second["inputs"]["noise"] = ["rf:hires-noise", 0]
+        else:
+            second["inputs"]["noise_seed"] = second_seed
+    nodes["rf:hires-sample"] = second
+    decode["samples"] = ["rf:hires-sample", 0]
+    prompt.update(nodes)
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -866,6 +975,11 @@ def compose(template_id, model_path, data, loras=(), components=None):
     source = data.get(SOURCE_KEY)
     if source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
+    if data.get("hires_enabled", _settings().get("hires_enabled")):
+        from ruinedfooocus.features.image_editing.image_guidance import resolve_guidance
+
+        guidance = resolve_guidance(data, _settings(), None)
+        _use_hires(prompt, guidance, int(data.get("seed") or 0))
     prompt = wt.prune(prompt, flow.outputs)
     if loras:
         add_loras(prompt, model.node, loras)
@@ -879,8 +993,6 @@ def eligible(data):
     kind = str(controlnet.get_settings(data).get("type") or "").strip()
     if kind and kind != "img2img" and not edit_request(data) and not data.get("inpaint_toggle"):
         return "an image tool is selected"
-    if (data.get("image_guidance") or {}).get("hires_enabled"):
-        return "hires fix is on"
     return None
 
 

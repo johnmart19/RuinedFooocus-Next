@@ -74,6 +74,17 @@ trained for inpainting ignore the surrounding image when they repaint a masked a
 Sources are resized to a multiple of 16 pixels and Create's size becomes the source
 size (plus the outpaint margins).
 
+### Hires fix
+
+With Hires fix on, `_use_hires` adds ComfyUI's two-pass graph after the template's
+final sampler: the result is upscaled with `LatentUpscaleBy` (Latent) or decoded,
+run through the chosen upscale model and re-encoded with the template's VAE, then a
+copy of the final sampler refines it with the Hires steps, denoise and seed (for
+custom samplers, `SplitSigmasDenoise` on the template's schedule and a new
+`RandomNoise`). The settings come from the request with the saved defaults. AMD FSR
+upscalers and templates whose result does not come straight from one sampler stay on
+the native pipeline.
+
 ### Controls that follow the template
 
 When Create runs a model's template (`comfy_templates.template_roles`), Create shows
@@ -119,8 +130,9 @@ Create runs only templates ComfyUI tags Text to Image that load no input image.
 
 Requests the template route cannot express stay on the native pipeline, and the
 console prints the reason once (`Create engine: native pipeline (...)`): an image tool
-other than Edit or Img2Img, inpainting for a model without an inpaint template, hires
-fix, a model without a template, or a template that rejects the request.
+other than Edit or Img2Img, inpainting for a model without an inpaint template, AMD
+FSR hires upscaling, a model without a template, or a template that rejects the
+request.
 
 ## Coverage
 
@@ -152,8 +164,8 @@ process that converts and validates every installed image template; about 15 s).
 `test_comfy_template_route.py` covers template choice, control binding, LoRAs,
 checkpoint loaders, missing-file downloads and the native fallbacks;
 `test_native_resolution_presets.py` covers the template-first size order;
-`test_template_sources.py` covers the inpaint, outpaint and image-to-image graphs and
-the staged source files.
+`test_template_sources.py` covers the inpaint, outpaint, image-to-image and Hires fix
+graphs and the staged source files.
 
 ## Upgrading
 
