@@ -1,8 +1,5 @@
-"""Tests for core/model_catalogue.py, manifests consolidation, and ComfyUI template sync."""
+"""Tests for core/model_catalogue.py and manifests consolidation."""
 
-import json
-from pathlib import Path
-import tempfile
 import unittest
 
 from ruinedfooocus.core import model_catalogue
@@ -40,60 +37,6 @@ class ModelCatalogueSyncTests(unittest.TestCase):
         data = model_catalogue.load_manifest("rag_embedding_models.json")
         self.assertEqual(data.get("schema_version"), 1)
         self.assertTrue(data.get("models"))
-
-    def test_discover_comfyui_template_models_filters_non_image_and_existing(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "image_demo.json").write_text(
-                json.dumps(
-                    {
-                        "nodes": [
-                            {
-                                "properties": {
-                                    "models": [
-                                        {
-                                            "name": "new_upscaler.safetensors",
-                                            "url": "https://huggingface.co/org/repo/resolve/main/new_upscaler.safetensors",
-                                            "directory": "upscale_models",
-                                        },
-                                        {
-                                            "name": "already_there.safetensors",
-                                            "url": "https://huggingface.co/org/repo/resolve/main/already_there.safetensors",
-                                            "directory": "loras",
-                                        },
-                                    ]
-                                }
-                            }
-                        ]
-                    }
-                ),
-                encoding="utf-8",
-            )
-            (root / "video_wan_demo.json").write_text(
-                json.dumps(
-                    {
-                        "models": [
-                            {
-                                "name": "wan2_video.safetensors",
-                                "url": "https://huggingface.co/org/repo/resolve/main/wan2_video.safetensors",
-                                "directory": "diffusion_models",
-                            }
-                        ]
-                    }
-                ),
-                encoding="utf-8",
-            )
-            existing = {
-                "loras/already_there.safetensors": {
-                    "url": "https://huggingface.co/org/repo/resolve/main/already_there.safetensors",
-                    "path": "path_loras",
-                    "filename": "already_there.safetensors",
-                }
-            }
-            found = model_catalogue.discover_comfyui_template_models(existing, templates_root=root)
-            self.assertEqual(len(found), 1)
-            self.assertEqual(found[0]["catalogue_key"], "upscalers/new_upscaler.safetensors")
-            self.assertEqual(found[0]["path"], "path_upscalers")
 
     def test_validate_catalogue_rejects_unsafe_filenames_and_bad_digests(self):
         issues = model_catalogue.validate_catalogue(

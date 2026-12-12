@@ -1,0 +1,21 @@
+{
+  "id": "remove-template-sync-tool",
+  "subject": "Remove the ComfyUI template sync tool replaced by the live template list",
+  "requires": [
+    "affected-test-selection",
+    "amd-fsr-build-tools-2026",
+    "analysis-tools",
+    "comfy-template-downloads",
+    "comfyui-catalogue-sync",
+    "dependency-wheel-check",
+    "feature-replay-cache",
+    "image-composition",
+    "lint-pyflakes-bugbear",
+    "model-catalogue-loader",
+    "remove-comparison-harness",
+    "tool-index",
+    "windows-portable-build"
+  ],
+  "tests": ["test_model_catalogue_sync.py", "test_tool_contracts.py"],
+  "native_comfy": false
+}
