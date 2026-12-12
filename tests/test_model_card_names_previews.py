@@ -68,7 +68,7 @@ class TemplatePreviewTests(unittest.TestCase):
         )
         # The thumbnail lookup answers a missing preview with the default picture.
         self.assertIn('Path(preview).parent.name == "default-previews"', browser)
-        self.assertIn("template = template_preview(family, cache_root)", browser)
+        self.assertIn("template = template_preview(family, cache_root, name)", browser)
         self.assertIn('preview_payload(row["name"], row.get("family"))', browser)
         catalogue = ROOT.joinpath(
             "ruinedfooocus", "features", "models", "ui_acquisition.py"
@@ -132,3 +132,87 @@ class CatalogueLabelTests(unittest.TestCase):
         for invalid in ({"unknown:artifact": "x"}, {identity: ""}):
             with self.assertRaisesRegex(ValueError, "label revision"):
                 restore_artifact_labels(artifacts, dict(baseline, artifact_label_revisions=invalid))
+
+
+class PublisherPreviewFetchTests(unittest.TestCase):
+    """Why previews were missing online, and what is now fetched instead."""
+
+    SHA = "a" * 40
+
+    def test_renamed_repository_is_accepted_only_with_its_pinned_commit(self):
+        from ruinedfooocus.features.models import model_sources
+
+        renamed = {"id": "Comfy-Org/Flux-1-Schnell", "sha": self.SHA, "siblings": []}
+        with patch.object(model_sources.hf_metadata, "metadata", return_value=renamed):
+            self.assertIs(
+                model_sources.huggingface_manifest("Comfy-Org/flux1-schnell", self.SHA), renamed
+            )
+            self.assertIsNone(model_sources.huggingface_manifest("Comfy-Org/flux1-schnell"))
+            self.assertIsNone(
+                model_sources.huggingface_manifest("Comfy-Org/flux1-schnell", "b" * 40)
+            )
+
+    def test_oversized_jpeg_artwork_is_decoded_at_reduced_scale(self):
+        import io
+
+        from PIL import Image
+
+        from ruinedfooocus.features.models import model_previews
+
+        buffer = io.BytesIO()
+        Image.new("RGB", (4200, 4200), "red").save(buffer, format="JPEG")
+        with tempfile.TemporaryDirectory() as folder:
+            out = model_previews.write_preview(buffer.getvalue(), Path(folder) / "p.jpeg")
+            with Image.open(out) as image:
+                self.assertLessEqual(max(image.size), 512)
+            # Far beyond the limit, or not a JPEG, it is still refused.
+            png = io.BytesIO()
+            Image.new("RGB", (4200, 4200)).save(png, format="PNG")
+            with self.assertRaisesRegex(ValueError, "size limit"):
+                model_previews.write_preview(png.getvalue(), Path(folder) / "q.jpeg")
+
+    def test_gated_artwork_counts_as_none_instead_of_a_retry(self):
+        import requests
+
+        identity = {
+            "repository": "org/model",
+            "revision": self.SHA,
+            "sha256": "c" * 64,
+            "source": "https://huggingface.co/org/model",
+        }
+        manifest = {
+            "id": "org/model",
+            "sha": self.SHA,
+            "siblings": [{"rfilename": "m.safetensors", "lfs": {"sha256": "c" * 64}}],
+        }
+        refused = requests.HTTPError(response=type("R", (), {"status_code": 401})())
+        failing = requests.HTTPError(response=type("R", (), {"status_code": 500})())
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(
+                catalogue_previews.model_sources, "huggingface_manifest", return_value=manifest
+            ),
+            patch.object(
+                catalogue_previews.model_sources,
+                "extract_hf_artwork_urls",
+                return_value=["https://huggingface.co/gated/repo/resolve/x/a.png"],
+            ),
+        ):
+            target = Path(folder) / "p.jpeg"
+            with patch.object(catalogue_previews, "_read", side_effect=refused):
+                self.assertIsNone(catalogue_previews.fetch_registered_preview(identity, target))
+            with (
+                patch.object(catalogue_previews, "_read", side_effect=failing),
+                self.assertRaises(requests.HTTPError),
+            ):
+                catalogue_previews.fetch_registered_preview(identity, target)
+
+    def test_official_template_that_loads_the_exact_file_supplies_a_preview(self):
+        with tempfile.TemporaryDirectory() as folder:
+            found = catalogue_previews.template_preview(
+                None, folder, "diffusion_models/qwen_image_fp8_e4m3fn.safetensors"
+            )
+            self.assertEqual(Path(found).name, "template-image_qwen_image.jpeg")
+            self.assertIsNone(
+                catalogue_previews.template_preview(None, folder, "unknown.safetensors")
+            )

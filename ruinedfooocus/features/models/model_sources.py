@@ -207,10 +207,14 @@ def huggingface_manifest(repository, revision="", *, offline=False):
     info = hf_metadata.metadata(url, params={"blobs": "true"}, offline=offline)
     if (
         not isinstance(info, dict)
-        or (info.get("id") and str(info["id"]).casefold() != repository.casefold())
         or not re.fullmatch(r"[a-fA-F0-9]{40}", str(info.get("sha", "")))
         or (revision and info["sha"].lower() != revision.lower())
     ):
+        return None
+    renamed = info.get("id") and str(info["id"]).casefold() != repository.casefold()
+    # A renamed repository (Comfy-Org/flux1-schnell is now Comfy-Org/Flux-1-Schnell)
+    # still serves the old name. Only a pinned commit proves it is the same history.
+    if renamed and not revision:
         return None
     return info
 

@@ -240,7 +240,7 @@ def card_data(rows, selected, manager, page=1, locale=None, previews=None):
             or (previews.cached(row) if previews else None)
             # Only image models: a template sample does not depict a component file.
             or (
-                template_preview(row_family(row), cache)
+                template_preview(row_family(row), cache, Path(row["destination"]).name)
                 if row["category_label"] == "Image models"
                 else None
             )

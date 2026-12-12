@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import functools
 import hashlib
 from pathlib import Path
 import re
@@ -143,9 +144,11 @@ def fetch_registered_preview(identity, destination, *, offline=False):
         for row in siblings
     ):
         return None
+    # Artwork addresses use the repository's current name after a rename.
+    current = metadata.get("id") if isinstance(metadata.get("id"), str) else repository
     images = model_sources.extract_hf_artwork_urls(
         metadata,
-        repository,
+        current,
         revision,
         offline=is_offline(),
         rank=_preview_rank,
@@ -173,11 +176,19 @@ def fetch_registered_preview(identity, destination, *, offline=False):
             )
             return published
         except (OSError, ValueError, Image.DecompressionBombError) as error:
-            last_error = error
+            if not _access_refused(error):
+                last_error = error
             continue
+    # Artwork only in a gated repository (401/403) is not available, not a transient
+    # failure: answering "none" keeps it from being requested again every few minutes.
     if last_error is not None:
         raise last_error
     return None
+
+
+def _access_refused(error):
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    return status in (401, 403)
 
 
 class CataloguePreviews:
@@ -305,27 +316,53 @@ def _template_thumbnail(stem):
     return None
 
 
-def template_preview(family, cache_dir):
+@functools.lru_cache(maxsize=1)
+def _templates_by_model_file():
+    """Map model file names to the official still-image templates that load them."""
+    import importlib.util
+
+    spec = importlib.util.find_spec("comfyui_workflow_templates_json")
+    if spec is None or not spec.origin:
+        return {}
+    found = {}
+    folder = Path(spec.origin).resolve().parent / "templates"
+    for path in sorted(folder.glob("image_*.json")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for name in set(
+            re.findall(r'"name"\s*:\s*"([^"/\\]+\.(?:safetensors|gguf|ckpt|pth))"', text)
+        ):
+            found.setdefault(name, path.stem)
+    return found
+
+
+def template_preview(family, cache_dir, filename=None):
     """Preview from the official template a family's recipe was taken from.
 
     For models whose publisher page offers none to an anonymous read (a gated
     repository such as Ideogram 4.6). Local, offline, and only the template the
     recipe itself cites; the copy lives in the served card-preview cache.
     """
-    if not family or not cache_dir:
+    if not (family or filename) or not cache_dir:
         return None
     from ruinedfooocus.features.models.resource_defaults import load_family_recipe
 
     try:
-        recipe = load_family_recipe(str(family))
+        recipe = load_family_recipe(str(family)) if family else None
     except (OSError, ValueError, KeyError, TypeError):
-        return None
+        recipe = None
     provenance = (recipe or {}).get("provenance") or {}
     match = _TEMPLATE_SOURCE.match(str(provenance.get("source_url") or ""))
-    thumbnail = _template_thumbnail(match.group(1)) if match else None
+    stem = match.group(1) if match else None
+    if stem is None and filename:
+        # Otherwise the official template that loads this exact file.
+        stem = _templates_by_model_file().get(Path(str(filename)).name)
+    thumbnail = _template_thumbnail(stem) if stem else None
     if thumbnail is None:
         return None
-    destination = Path(cache_dir) / "card-previews" / f"template-{match.group(1)}.jpeg"
+    destination = Path(cache_dir) / "card-previews" / f"template-{stem}.jpeg"
     with _template_lock:
         if not valid_preview(destination):
             try:

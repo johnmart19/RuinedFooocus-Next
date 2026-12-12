@@ -166,6 +166,9 @@ def write_preview(data, cache_path, caption=""):
             if valid_preview(cache_path.with_suffix(".jpeg")):
                 raise ValueError("Publisher artwork must be a static image")
             source.seek(0)
+        if source.format == "JPEG" and MAX_PIXELS < source.width * source.height <= 16 * MAX_PIXELS:
+            # JPEG decodes at 1/2 to 1/8 scale directly, without the full-size memory.
+            source.draft("RGB", (2048, 2048))
         if source.width * source.height > MAX_PIXELS:
             raise ValueError("Publisher artwork dimensions exceed size limit")
         image = ImageOps.exif_transpose(source).convert("RGB")

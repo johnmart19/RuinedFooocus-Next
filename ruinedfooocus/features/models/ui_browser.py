@@ -129,8 +129,8 @@ def create_ui(base_model, models, model_refresh=None, catalogue_button=None):
         preview = local_checkpoint_preview(name, models) or get_checkpoint_thumbnail(name)
         # The thumbnail lookup answers a missing preview with the default picture.
         if not preview or is_warning(preview) or Path(preview).parent.name == "default-previews":
-            # A gated publisher page gives no artwork; use the recipe's official template.
-            template = template_preview(family, cache_root)
+            # No publisher artwork: use the official template for this model or file.
+            template = template_preview(family, cache_root, name)
             if template:
                 preview = template
             elif not preview or is_warning(preview):
