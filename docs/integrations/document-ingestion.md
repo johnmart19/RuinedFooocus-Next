@@ -2,11 +2,11 @@
 
 ## PDF dependency contract
 
-The text-only PDF adapter uses pypdf 7.1.0, declared in `pip/modules.txt` and
+The text-only PDF adapter uses pypdf 7.3.1, declared in `pip/modules.txt` and
 `resources/document_parsers.json`. The official
-[PyPI version metadata](https://pypi.org/pypi/pypdf/7.1.0/json) declares Python >=3.10, BSD-3-Clause and one platform-independent
-pure-Python wheel, 418,698 bytes, SHA-256
-`47cca6b24bdcf4c4d65b5f7b8b972535c61710a061261e737688777cfd9a7bfb`.
+[PyPI version metadata](https://pypi.org/pypi/pypdf/7.3.1/json) declares Python >=3.10, BSD-3-Clause and one platform-independent
+pure-Python wheel, 437,077 bytes, SHA-256
+`2068a8b29c28e498eb1c1fe531c53ef8f9be323252cb42fb9b3d1d3190ea91c3`.
 Python 3.10 additionally uses the already-declared typing-extensions dependency.
 No crypto, image, OCR, Brotli or font extras are requested.
 
@@ -21,8 +21,8 @@ warns that text extraction parses entire content streams and can consume excessi
 memory. The adapter must therefore combine input/page/decompression/output limits
 with a cancellable isolated process; file size alone is insufficient.
 Context7 ID `/py-pdf/pypdf/6.21.4` provided the narrow API lookup; the actual
-7.1.0 [reader](https://github.com/py-pdf/pypdf/blob/7.1.0/pypdf/_reader.py) and
-[configuration](https://github.com/py-pdf/pypdf/blob/7.1.0/pypdf/_configuration.py)
+7.3.1 [reader](https://github.com/py-pdf/pypdf/blob/7.3.1/pypdf/_reader.py) and
+[configuration](https://github.com/py-pdf/pypdf/blob/7.3.1/pypdf/_configuration.py)
 sources establish the shipped version's public configuration API.
 
 ## Capture, extraction and lifecycle
@@ -67,7 +67,7 @@ a document, and citations then refer to extracted text lines only.
 
 ## CPU evidence and remaining real-model cases
 
-`test_document_attachments.py` uses actual pypdf 7.1.0 and OOXML through the real
+`test_document_attachments.py` uses actual pypdf 7.3.1 and OOXML through the real
 isolated child. It covers Cyrillic/Latin Unicode, exact numeric strings, PDF page
 references, archive/decompression limits, DTD/entity denial including UTF-16,
 encrypted/empty/scanned/corrupt input, ignored relationships/embeds, atomic batches,
@@ -79,9 +79,9 @@ Those mocks certify transport and privacy, not grounding semantics or a GPU.
 python tools/check_cpu.py test_document_parser_dependency.py test_document_attachments.py test_chat_attachments.py test_rag_manifest.py test_chat_api_attachments.py
 ```
 
-The 7.1.0 update passed these bounded extraction cases against its digest-verified
-private wheel extraction before application-environment installation. Parser
-version eligibility remains exact; an environment still on 7.0.1 does not
-advertise PDF support until its normal dependency update completes.
+Parser version eligibility is exact: an environment whose installed pypdf differs from
+the recorded version does not advertise PDF support until its normal dependency update
+completes. When updating pypdf, refresh `resources/document_parsers.json` (version,
+wheel, size, SHA-256) with the pin and run the tests above.
 Model-based answer quality, supported embedded/direct-vision paths and GPU
 embeddings remain in [the acceptance inventory](remaining-acceptance.md).

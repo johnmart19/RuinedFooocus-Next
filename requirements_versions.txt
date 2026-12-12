@@ -5,8 +5,8 @@
 --require-hashes
 --only-binary=:all:
 
-pip==26.3 \
-    --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13
+pip==26.3.1 \
+    --hash=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb
 
 wheel==0.48.0 \
     --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab
@@ -151,8 +151,8 @@ pygit2==1.21.0; python_version >= "3.11" \
 setuptools==84.2.1 \
     --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
 
-torchruntime==2.28.0 \
-    --hash=sha256:7f1da73dc190952413f75bd090a3a1ce4351345aaf7fc4aa80e7b8edd4ef8127
+torchruntime==2.29.0 \
+    --hash=sha256:9f6bdfeb29e85ca2a601ee84435aedd498cf128e62741a267d3cab08823c1165
 
 cffi==2.1.1 \
     --hash=sha256:046bfc24911b37851ee1b51aab8bffe713d89c68c6a057b09484ce9fd5f69b4e \

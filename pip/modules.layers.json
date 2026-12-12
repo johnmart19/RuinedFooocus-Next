@@ -16,8 +16,6 @@
     "pydantic",
     "transformers",
     "tokenizers",
-    "comfy-kitchen",
-    "comfy-aimdo",
     "requests",
     "safetensors",
     "filelock"

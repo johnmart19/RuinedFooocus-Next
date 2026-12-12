@@ -26,9 +26,6 @@ updates:
     # Keep ranges' lower bounds; raise an upper bound or exact pin only when needed.
     versioning-strategy: increase-if-necessary
     ignore:
-      # Exact pins in the pinned ComfyUI requirements; they follow ComfyUI updates.
-      - dependency-name: comfy-kitchen
-      - dependency-name: comfy-aimdo
       # Gradio's MCP extra caps Pydantic at 2.12.5. Revisit with each Gradio update.
       - dependency-name: pydantic
         versions: [">2.12.5"]
@@ -74,9 +71,6 @@ updates:
       - dependency-name: txtai
       - dependency-name: websockets
     ignore:
-      # Exact pins in the pinned ComfyUI requirements; they follow ComfyUI updates.
-      - dependency-name: comfy-kitchen
-      - dependency-name: comfy-aimdo
       # Gradio's MCP extra caps Pydantic at 2.12.5. Revisit with each Gradio update.
       - dependency-name: pydantic
         versions: [">2.12.5"]

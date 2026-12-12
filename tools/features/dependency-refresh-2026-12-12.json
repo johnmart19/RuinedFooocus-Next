@@ -1,0 +1,32 @@
+{
+  "id": "dependency-refresh-2026-12-12",
+  "subject": "Refresh Python dependencies and drop pins ComfyUI owns",
+  "requires": [
+    "analysis-tools",
+    "app-bootstrap",
+    "application-requirement-pins",
+    "av-311-unyanked",
+    "bootstrap-requirement-pins",
+    "chat-document-extraction",
+    "code-formatter",
+    "comfy-048-gguf-81f3654",
+    "dependabot-python-tracks",
+    "dependabot-range-floors",
+    "dependency-refresh-comfy047",
+    "dependency-wheel-check",
+    "docs-integrations-current-state",
+    "document-parser-manifest",
+    "early-bootstrap-wheel-lock",
+    "fastapi-0-168",
+    "hash-locked-package-plan",
+    "toolchain-refresh-20261203"
+  ],
+  "tests": [
+    "test_dependabot_config.py",
+    "test_early_bootstrap_lock.py",
+    "test_package_plan.py",
+    "test_document_parser_dependency.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}

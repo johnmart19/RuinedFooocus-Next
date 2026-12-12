@@ -76,10 +76,9 @@ Pillow 12.3. Gradio's MCP extra still caps Pydantic at 2.12.5, so newer Pydantic
 manifest move together to pypdf 7.1, with its existing bounded extraction API and
 without selecting PDF image, OCR or cryptography extras.
 
-The December 3 refresh moved Gradio to 6.33, Transformers to 5.25.1 on
-Python 3.11+, txtai to 9.15 on Python 3.11+, and pypdf to 7.2. The Gradio MCP
-extra still caps Pydantic at 2.12.5. ComfyUI 0.48.2 requires comfy-kitchen
-0.2.43 and comfy-aimdo 0.6.2. The OpenCV and rembg ranges
+Gradio is 6.33, Transformers up to 5.27.1 on Python 3.11+, txtai 9.15 on Python
+3.11+ and pypdf 7.3.1. The Gradio MCP extra caps Pydantic at 2.12.5. comfy-kitchen
+and comfy-aimdo come from ComfyUI's own requirements. The OpenCV and rembg ranges
 allow newer releases on NumPy 2.x while retaining their existing NumPy 1.x
 resolution. Python 3.10 keeps its compatible package branches.
 
