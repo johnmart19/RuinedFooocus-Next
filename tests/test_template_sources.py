@@ -149,6 +149,39 @@ class HiresGraphTests(unittest.TestCase):
         self.assertEqual(prompt["rf:hires-noise"]["inputs"]["noise_seed"], 6)
 
 
+CONTROL = {
+    "kind": "canny",
+    "image": "c.png",
+    "model": "cn.safetensors",
+    "strength": 0.8,
+    "start": 0.0,
+    "stop": 0.8,
+    "low": 0.2,
+    "high": 0.6,
+}
+
+
+class ControlGraphTests(unittest.TestCase):
+    def test_controlnet_wraps_the_sampler_conditioning(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["2"]["inputs"].update(positive=["7", 0], negative=["8", 0])
+        ct._use_control(prompt, CONTROL)
+        self.assertEqual(prompt["2"]["inputs"]["positive"], ["rf:control:0", 0])
+        self.assertEqual(prompt["2"]["inputs"]["negative"], ["rf:control:0", 1])
+        apply = prompt["rf:control:0"]["inputs"]
+        self.assertEqual((apply["positive"], apply["image"]), (["7", 0], ["rf:canny", 0]))
+        self.assertEqual(apply["vae"], ["9", 2])
+        self.assertEqual(prompt["rf:control-net"]["inputs"]["control_net_name"], "cn.safetensors")
+
+    def test_sketches_are_used_as_drawn_and_guiders_without_negative_are_refused(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["2"]["inputs"].update(positive=["7", 0], negative=["8", 0])
+        ct._use_control(prompt, {**CONTROL, "kind": "sketch"})
+        self.assertEqual(prompt["rf:control:0"]["inputs"]["image"], ["rf:control-image", 0])
+        with self.assertRaisesRegex(ValueError, "positive and negative"):
+            ct._use_control(copy.deepcopy(GRAPH), CONTROL)
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:
@@ -157,6 +190,8 @@ class SourceRoutingTests(unittest.TestCase):
             settings.return_value = {"type": "img2img"}
             self.assertIsNone(ct.eligible({}))
             settings.return_value = {"type": "canny"}
+            self.assertIsNone(ct.eligible({"input_image": object()}))
+            settings.return_value = {"type": "depth"}
             self.assertEqual(ct.eligible({}), "an image tool is selected")
 
     def test_staging_writes_source_and_mask_then_removes_them(self):

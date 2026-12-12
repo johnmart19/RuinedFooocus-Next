@@ -537,6 +537,80 @@ def _use_hires(prompt, guidance, seed):
     prompt.update(nodes)
 
 
+CONTROL_KEY = "_comfy_control"
+CONTROL_KINDS = ("canny", "sketch", "recolour", "control")
+CONDITIONED = ("KSampler", "KSamplerAdvanced", "SamplerCustom", "CFGGuider", "DualCFGGuider")
+
+
+def control_request(data):
+    """The ControlNet settings a template can apply, or None."""
+    from ruinedfooocus.features.image_editing import controlnet, guide_handoffs
+
+    settings = controlnet.get_settings(data)
+    if (
+        settings.get("type") in CONTROL_KINDS
+        and data.get("input_image") is not None
+        and not data.get("inpaint_toggle")
+        and guide_handoffs.KEY not in data
+    ):
+        return settings
+    return None
+
+
+def _use_control(prompt, control):
+    """Apply a ControlNet to the template's positive and negative conditioning."""
+    targets = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in CONDITIONED
+        and isinstance(node["inputs"].get("positive"), list)
+        and isinstance(node["inputs"].get("negative"), list)
+    ]
+    if not targets:
+        raise ValueError("the template has no positive and negative conditioning to control")
+    decode = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    nodes = {
+        "rf:control-image": {"class_type": "LoadImage", "inputs": {"image": control["image"]}},
+        "rf:control-net": {
+            "class_type": "ControlNetLoader",
+            "inputs": {"control_net_name": control["model"]},
+        },
+    }
+    image = ["rf:control-image", 0]
+    if control["kind"] == "canny":
+        nodes["rf:canny"] = {
+            "class_type": "Canny",
+            "inputs": {
+                "image": image,
+                "low_threshold": control["low"],
+                "high_threshold": control["high"],
+            },
+        }
+        image = ["rf:canny", 0]
+    applied = {}
+    for node in targets:
+        pair = (tuple(node["inputs"]["positive"]), tuple(node["inputs"]["negative"]))
+        key = applied.get(pair)
+        if key is None:
+            key = applied[pair] = f"rf:control:{len(applied)}"
+            nodes[key] = {
+                "class_type": "ControlNetApplyAdvanced",
+                "inputs": {
+                    "positive": node["inputs"]["positive"],
+                    "negative": node["inputs"]["negative"],
+                    "control_net": ["rf:control-net", 0],
+                    "image": image,
+                    "strength": control["strength"],
+                    "start_percent": control["start"],
+                    "end_percent": control["stop"],
+                    **({"vae": prompt[decode[0]]["inputs"]["vae"]} if decode else {}),
+                },
+            }
+        node["inputs"]["positive"] = [key, 0]
+        node["inputs"]["negative"] = [key, 1]
+    prompt.update(nodes)
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -972,6 +1046,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
                     node["inputs"][widget] = file
     if checkpoint is not None:
         _use_checkpoint(prompt, model.node, checkpoint, components)
+    if data.get(CONTROL_KEY) is not None:
+        _use_control(prompt, data[CONTROL_KEY])
     source = data.get(SOURCE_KEY)
     if source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
@@ -991,7 +1067,13 @@ def eligible(data):
     from ruinedfooocus.features.image_editing import controlnet
 
     kind = str(controlnet.get_settings(data).get("type") or "").strip()
-    if kind and kind != "img2img" and not edit_request(data) and not data.get("inpaint_toggle"):
+    if (
+        kind
+        and kind != "img2img"
+        and not edit_request(data)
+        and not data.get("inpaint_toggle")
+        and control_request(data) is None
+    ):
         return "an image tool is selected"
     return None
 
@@ -1142,13 +1224,41 @@ def select(data, values):
     return pipeline(template, components)
 
 
+def _staged_control(data, control, stage):
+    from ruinedfooocus.features.image_editing import controlnet
+    from ruinedfooocus.features.image_editing.canny_utils import sanitize_canny_thresholds
+
+    kind = control["type"]
+    with controlnet.model_asset(kind, data) as filename:
+        model = _relative(str(filename), "controlnet") if filename else None
+    if model is None:
+        raise ValueError(f"ControlNet weights are unavailable: {kind}")
+    low, high = sanitize_canny_thresholds(
+        float(control.get("edge_low", 0.0)), float(control.get("edge_high", 1.0))
+    )
+    start, stop = float(control["start"]), float(control["stop"])
+    if not 0 <= start < stop <= 1:
+        raise ValueError("ControlNet requires 0 <= Start < Stop <= 1.")
+    return {
+        "kind": kind,
+        "image": stage(data["input_image"].convert("RGB")),
+        "model": model,
+        "strength": float(control["strength"]),
+        "start": start,
+        "stop": stop,
+        "low": low,
+        "high": high,
+    }
+
+
 @contextmanager
 def staged_sources(data):
     """Write an edit's images into ComfyUI's input folder for its LoadImage nodes."""
     import uuid
 
     source = None if edit_request(data) else image_request(data)
-    if not edit_request(data) and source is None:
+    control = control_request(data)
+    if not edit_request(data) and source is None and control is None:
         yield data
         return
     import folder_paths
@@ -1165,6 +1275,9 @@ def staged_sources(data):
         return name
 
     try:
+        if control is not None:
+            yield {**data, CONTROL_KEY: _staged_control(data, control, stage)}
+            return
         if source is None:
             yield {**data, EDIT_KEY: [stage(image) for image in edit_sources(data)]}
             return

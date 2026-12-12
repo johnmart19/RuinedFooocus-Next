@@ -74,6 +74,17 @@ trained for inpainting ignore the surrounding image when they repaint a masked a
 Sources are resized to a multiple of 16 pixels and Create's size becomes the source
 size (plus the outpaint margins).
 
+### ControlNet
+
+Image tools → Canny, Sketch, Recolour and Control (a chosen control model) run on the
+model's text-to-image template: `_use_control` loads the staged guide image (through
+ComfyUI's `Canny` node for Canny), loads the ControlNet with `ControlNetLoader` and
+puts `ControlNetApplyAdvanced` between the template's positive and negative
+conditioning and its sampler or guider, with the tool's strength, start and stop.
+The weights come from RF's ControlNet downloads. Templates with a single-conditioning
+guider (`BasicGuider`, for example Ideogram 4.6) and Depth, which needs RF's depth
+preprocessing, stay on the native pipeline.
+
 ### Hires fix
 
 With Hires fix on, `_use_hires` adds ComfyUI's two-pass graph after the template's
@@ -130,7 +141,7 @@ Create runs only templates ComfyUI tags Text to Image that load no input image.
 
 Requests the template route cannot express stay on the native pipeline, and the
 console prints the reason once (`Create engine: native pipeline (...)`): an image tool
-other than Edit or Img2Img, inpainting for a model without an inpaint template, AMD
+other than Edit, Img2Img, Canny, Sketch, Recolour or Control, inpainting for a model without an inpaint template, AMD
 FSR hires upscaling, a model without a template, or a template that rejects the
 request.
 
@@ -167,8 +178,8 @@ process that converts and validates every installed image template; about 15 s).
 `test_comfy_template_route.py` covers template choice, control binding, LoRAs,
 checkpoint loaders, missing-file downloads and the native fallbacks;
 `test_native_resolution_presets.py` covers the template-first size order;
-`test_template_sources.py` covers the inpaint, outpaint, image-to-image and Hires fix
-graphs and the staged source files.
+`test_template_sources.py` covers the inpaint, outpaint, image-to-image, ControlNet
+and Hires fix graphs and the staged source files.
 
 ## Upgrading
 
