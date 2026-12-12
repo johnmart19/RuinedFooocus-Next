@@ -31,17 +31,13 @@ plan and free space for the exact installation root first. On failure, preserve
 the source and reconcile the reported collision/incomplete payload explicitly.
 After migration, existing loaders still check their original runtime/version and
 provider receipts; moving bytes grants no new device or model qualification.
-When acquisition is disabled and the current llama.cpp package directory is
-absent, CPU/Vulkan discovery can reuse a verified `b12803`, `b12366`, `b12327` or `b12110`
-package for the same platform, architecture and backend. It requires the saved
-acquisition receipt, canonical official archive identity and unchanged payload
-hashes; source-pinned archive digests are also checked where available. This does
-not authorize arbitrary older builds. Existing current-pin directories, explicit
-updated selections and custom `LLAMA_SERVER` paths retain precedence. A corrupt
-current installation fails rather than being hidden by an older installation.
-Hardware inventory shares this bounded discovery but checks receipt metadata
-only; activation verifies payload hashes and retains the existing device checks.
-Inventory presence therefore grants no integrity or GPU qualification.
+Only the pinned llama.cpp package is used. When acquisition is disabled and its
+directory is absent, the runtime is reported missing; a cached build of another
+version is never reused. Explicit updated selections and custom `LLAMA_SERVER`
+paths retain precedence, and a corrupt current installation fails rather than
+falling back. Hardware inventory checks receipt metadata only; activation
+verifies payload hashes and retains the existing device checks, so inventory
+presence grants no integrity or GPU qualification.
 Owned SDK active-directory pointers are rebased to the copied sibling; arbitrary
 external paths and original receipts remain unchanged.
 

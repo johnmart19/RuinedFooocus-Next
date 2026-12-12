@@ -49,7 +49,7 @@ class ChatFeatureEntrypointTests(unittest.TestCase):
                             initialized=True,
                             template="{{ tools }} tool_calls {% if enable_thinking %}x{% endif %}",
                             resources=(file_signature(model),),
-                            initialized_runtime=RuntimeIdentity("llama.cpp", "b12366"),
+                            initialized_runtime=RuntimeIdentity("llama.cpp", "b12977"),
                         )
                         messages = [{"role": "user", "content": "Literal café 0007"}]
                         client.handle_chat_completions(

@@ -139,8 +139,8 @@ One PC used driver 582.78, Windows 11 / Python 3.12.10 and Ubuntu 26.04.1
 WSL2 / Python 3.14.4, with separate environments and PyTorch 2.14.1+cu126.
 Both normal launchers selected CUDA automatically without CPU, legacy, backend,
 offline or dependency-skip forcing. Native ComfyUI was
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`; llama.cpp was b12110
-(Windows CUDA 12.4, WSL CUDA 12.8). Installation/operator evidence is separate
+`fca60fe70e5b84c5c6b058263653d15cb3401e44`; llama.cpp was an earlier
+managed build (Windows CUDA 12.4, WSL CUDA 12.8). Installation/operator evidence is separate
 from these actual model executions.
 
 | Case                                          | Windows                                      | Ubuntu WSL2                      |

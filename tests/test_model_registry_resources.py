@@ -172,7 +172,7 @@ class RegistryResourceTests(unittest.TestCase):
         )
         self.assertEqual(
             report["source_document_sha256"],
-            "78fe28c0da9ac3592e74f6259db1c217e06de9e419836ef56798b6ddf9bd3e28",
+            "26f9f9882ee5c5a28a088515cd0a8fff32cbaffe0716be11730148913bcb33d9",
         )
         self.assertEqual(
             report["download_identities_sha256"],

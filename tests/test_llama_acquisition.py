@@ -43,7 +43,7 @@ class AcquisitionTests(unittest.TestCase):
         self.enterContext(patch.object(installer.platform, "system", return_value="Windows"))
         self.enterContext(patch.object(installer, "skip_dependency_install", return_value=False))
         self.get = self.enterContext(patch.object(installer.requests, "get"))
-        self.package = "llama-b12400-bin-win-cpu-x64.zip"
+        self.package = "llama-b13999-bin-win-cpu-x64.zip"
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, "w") as bundle:
             bundle.writestr("llama-server.exe", b"inert executable; never started")
@@ -51,7 +51,7 @@ class AcquisitionTests(unittest.TestCase):
 
     def release(self):
         return {
-            "tag_name": "b12400",
+            "tag_name": "b13999",
             "draft": False,
             "assets": [
                 {
@@ -59,7 +59,7 @@ class AcquisitionTests(unittest.TestCase):
                     "state": "uploaded",
                     "size": len(self.body),
                     "digest": "sha256:" + hashlib.sha256(self.body).hexdigest(),
-                    "browser_download_url": f"{llama_update._DOWNLOAD}/b12400/{self.package}",
+                    "browser_download_url": f"{llama_update._DOWNLOAD}/b13999/{self.package}",
                 }
             ],
         }
@@ -69,7 +69,7 @@ class AcquisitionTests(unittest.TestCase):
 
     def install(self, **kwargs):
         return installer._install_server(
-            self.root / "new", self.package, version="b12400", backend="CPU", **kwargs
+            self.root / "new", self.package, version="b13999", backend="CPU", **kwargs
         )
 
     def test_reviewed_manifest_covers_every_advertised_prebuilt_and_cuda_companion(self):
@@ -79,7 +79,7 @@ class AcquisitionTests(unittest.TestCase):
             ).read_text()
         )
         assets = {item["name"]: item for item in manifest["assets"]}
-        self.assertEqual(manifest["target_commitish"], "18264f8ee545896fbca793f5ddeb48b4e53d5d4b")
+        self.assertEqual(manifest["target_commitish"], "1579b02545274244eb159d204218d8dfab37baf0")
         for system in ("Windows", "Linux"):
             for machine in ("x86_64", "aarch64"):
                 with patch(
@@ -103,8 +103,8 @@ class AcquisitionTests(unittest.TestCase):
                         self.assertLessEqual(assets[name]["size"], llama_update._MAX_ARCHIVE)
                         self.assertRegex(assets[name]["digest"], r"^sha256:[0-9a-f]{64}$")
         self.assertEqual(
-            installer.package_name("Windows", "AMD64", True, backend="CUDA 13.4", version="b12110"),
-            "llama-b12110-bin-win-cuda-13.4-x64.zip",
+            installer.package_name("Windows", "AMD64", True, backend="CUDA 13.4", version="b13999"),
+            "llama-b13999-bin-win-cuda-13.5-x64.zip",
         )
 
     def test_progress_exact_transfer_and_verified_cache_reuse(self):
@@ -119,7 +119,7 @@ class AcquisitionTests(unittest.TestCase):
         final_transfer = next(event for event in events if event.get("received") == len(self.body))
         self.assertEqual(final_transfer["total"], len(self.body))
         self.assertEqual(
-            final_transfer["runtime"], {"tag": "b12400", "backend": "CPU", "package": self.package}
+            final_transfer["runtime"], {"tag": "b13999", "backend": "CPU", "package": self.package}
         )
         self.get.reset_mock(side_effect=True)
         self.assertEqual(self.install(acquire=False), executable)

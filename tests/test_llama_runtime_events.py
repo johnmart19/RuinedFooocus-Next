@@ -179,7 +179,7 @@ class RuntimeEventsTests(unittest.TestCase):
             executable.write_bytes(b"inert")
             first = runtime_identity(executable, "Vulkan")
             manifest = {
-                "version": "b12327",
+                "version": "b12977",
                 "package": "fixture",
                 "files": {executable.name: first["sha256"]},
             }

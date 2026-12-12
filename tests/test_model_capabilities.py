@@ -14,43 +14,47 @@ from unittest.mock import patch
 from ruinedfooocus.core.paths import resource_path
 from ruinedfooocus.features.models import model_capabilities as capabilities
 from ruinedfooocus.features.models.model_registry import load_registry, RegistryError
+from ruinedfooocus.backends.llama.llama_installer import VERSION as CURRENT_NATIVE
+from ruinedfooocus.packaging.gpu_installer import XLLAMACPP_LLAMA_TAG as CURRENT_WRAPPER
 
 
 class ModelCapabilityTests(unittest.TestCase):
-    def test_additive_native_source_review_preserves_old_artifact_and_task_limits(self):
-        registry = load_registry()
-        old = capabilities.RuntimeIdentity("llama.cpp", "b12110")
-        for build in ("b12327", "b12366"):
-            reviewed = capabilities.RuntimeIdentity("llama.cpp", build)
-            unknown = capabilities.RuntimeIdentity("llama.cpp", "b12367")
-            for row in registry.entries(include_proposed=True):
-                if not row.get("chat_weight"):
-                    continue
-                for task in ("text", "image"):
-                    with self.subTest(build=build, artifact=row["id"], task=task):
-                        before = capabilities.task_eligibility(row, old, task)
-                        after = capabilities.task_eligibility(row, reviewed, task)
-                        self.assertEqual(after.status, before.status)
-                        if before.status == "source_supported":
-                            self.assertIn(build, after.reason)
-                            self.assertIn("unverified", after.reason)
-                            self.assertEqual(
-                                capabilities.task_eligibility(row, unknown, task).status, "unknown"
-                            )
-                self.assertEqual(
-                    row["runtime"]["native_llama_cpp"]["tested_source_build"], "b12110"
-                )
+    def test_metadata_support_matches_the_current_source_audits(self):
+        from ruinedfooocus.backends.llama.llama_installer import VERSION
+        from ruinedfooocus.packaging.gpu_installer import XLLAMACPP_LLAMA_TAG
 
-    def test_source_review_never_applies_to_custom_build_or_new_architecture(self):
+        audits = json.loads(
+            resource_path("model_metadata", "native_source_audits.json").read_text("utf-8")
+        )["audits"]
+        self.assertEqual(set(audits), {VERSION, XLLAMACPP_LLAMA_TAG})
+        for row in load_registry().entries(include_proposed=True):
+            if not row.get("chat_weight"):
+                continue
+            for backend, field, build in (
+                ("native_llama_cpp", "tested_source_build", VERSION),
+                ("xllamacpp", "bundled_build", XLLAMACPP_LLAMA_TAG),
+            ):
+                support = row["runtime"][backend]
+                reviewed = audits[build]["architectures"].get(row["architecture"], {})
+                with self.subTest(artifact=row["id"], backend=backend):
+                    self.assertEqual(support.get(field), build)
+                    for task, key in (("text", "chat"), ("image", "image")):
+                        if support.get(key) == "source_supported":
+                            self.assertEqual(reviewed.get(task), "source_supported")
+
+    def test_support_is_tied_to_the_exact_managed_build(self):
+        from ruinedfooocus.backends.llama.llama_installer import VERSION
+
         row = dict(load_registry().artifact("existing:llm/LFM3-1.7B-Q4_K_M.gguf"))
-        row["architecture"] = "future-unreviewed"
-        reviewed = capabilities.RuntimeIdentity("llama.cpp", "b12327")
-        self.assertEqual(capabilities.task_eligibility(row, reviewed).status, "unknown")
-        row["architecture"] = "lfm3"
+        current = capabilities.RuntimeIdentity("llama.cpp", VERSION)
+        self.assertEqual(capabilities.task_eligibility(row, current).status, "source_supported")
+        self.assertIn("unverified", capabilities.task_eligibility(row, current).reason)
+        other = capabilities.RuntimeIdentity("llama.cpp", "b1")
+        self.assertEqual(capabilities.task_eligibility(row, other).status, "unknown")
         row["runtime"] = {
-            "native_llama_cpp": {"tested_source_build": "b9999", "chat": "source_supported"}
+            "native_llama_cpp": {"tested_source_build": "b1", "chat": "source_supported"}
         }
-        self.assertEqual(capabilities.task_eligibility(row, reviewed).status, "unknown")
+        self.assertEqual(capabilities.task_eligibility(row, current).status, "unknown")
 
     def test_wrong_automatic_projector_is_rejected_before_replacing_working_model(self):
         from unittest.mock import Mock
@@ -111,7 +115,7 @@ class ModelCapabilityTests(unittest.TestCase):
                 patch.object(
                     capabilities,
                     "configured_runtime",
-                    return_value=capabilities.RuntimeIdentity("llama.cpp", "b12110"),
+                    return_value=capabilities.RuntimeIdentity("llama.cpp", CURRENT_NATIVE),
                 ),
                 patch.object(capabilities, "local_architecture", return_value="llama"),
                 patch.object(
@@ -185,7 +189,12 @@ class ModelCapabilityTests(unittest.TestCase):
             patch.object(
                 capabilities,
                 "configured_runtime",
-                return_value=capabilities.RuntimeIdentity("xllamacpp", "b11870"),
+                return_value=capabilities.RuntimeIdentity("xllamacpp", CURRENT_WRAPPER),
+            ),
+            patch.object(
+                capabilities,
+                "task_eligibility",
+                return_value=capabilities.Eligibility("unsupported", "LFM3 is unsupported here."),
             ),
         ):
             with self.assertRaisesRegex(ValueError, "LFM3"):
@@ -200,19 +209,23 @@ class ModelCapabilityTests(unittest.TestCase):
     def test_native_and_wrapper_support_are_source_and_task_specific(self):
         registry = load_registry()
         lfm = registry.artifact("existing:llm/LFM3-1.7B-Q4_K_M.gguf")
-        native = capabilities.RuntimeIdentity("llama.cpp", "b12110")
-        wrapper = capabilities.RuntimeIdentity("xllamacpp", "b11870")
+        native = capabilities.RuntimeIdentity("llama.cpp", CURRENT_NATIVE)
+        wrapper = capabilities.RuntimeIdentity("xllamacpp", CURRENT_WRAPPER)
         self.assertEqual(capabilities.task_eligibility(lfm, native).status, "source_supported")
-        self.assertFalse(capabilities.task_eligibility(lfm, wrapper).allowed)
-        affected = next(
+        self.assertEqual(capabilities.task_eligibility(lfm, wrapper).status, "source_supported")
+        text_only = next(
             row
             for row in registry.entries(include_proposed=True)
-            if row["runtime"].get("xllamacpp", {}).get("image")
-            == "blocked_by_default_known_correctness_issue"
+            if row["chat_weight"] and not row["companions"]["image"]
         )
-        self.assertTrue(capabilities.task_eligibility(affected, wrapper, "text").allowed)
-        self.assertFalse(capabilities.task_eligibility(affected, wrapper, "image").allowed)
-        projector = registry.artifact(affected["companions"]["image"][0])
+        self.assertTrue(capabilities.task_eligibility(text_only, wrapper, "text").allowed)
+        self.assertFalse(capabilities.task_eligibility(text_only, wrapper, "image").allowed)
+        with_projector = next(
+            row
+            for row in registry.entries(include_proposed=True)
+            if row["chat_weight"] and row["companions"]["image"]
+        )
+        projector = registry.artifact(with_projector["companions"]["image"][0])
         self.assertFalse(capabilities.task_eligibility(projector, native).allowed)
 
     def test_unknown_custom_builds_are_not_falsely_certified_or_substituted(self):
@@ -231,14 +244,14 @@ class ModelCapabilityTests(unittest.TestCase):
             self.assertIsNone(capabilities.catalogue_artifact("custom.gguf", {}))
             self.assertEqual(
                 capabilities.architecture_eligibility(
-                    "llama", capabilities.RuntimeIdentity("llama.cpp", "b12110")
+                    "llama", capabilities.RuntimeIdentity("llama.cpp", CURRENT_NATIVE)
                 ).status,
                 "unknown",
             )
             self.assertIn(
                 "missing sidecar",
                 capabilities.selection_eligibility(
-                    "custom.gguf", {}, capabilities.RuntimeIdentity("llama.cpp", "b12110")
+                    "custom.gguf", {}, capabilities.RuntimeIdentity("llama.cpp", CURRENT_NATIVE)
                 ).reason,
             )
 
@@ -256,7 +269,7 @@ class ModelCapabilityTests(unittest.TestCase):
             self.assertEqual(architecture, "lfm3")
             self.assertFalse(
                 capabilities.architecture_eligibility(
-                    architecture, capabilities.RuntimeIdentity("xllamacpp", "b11870")
+                    "mmproj", capabilities.RuntimeIdentity("xllamacpp", CURRENT_WRAPPER)
                 ).allowed
             )
 
@@ -305,19 +318,13 @@ class ModelCapabilityTests(unittest.TestCase):
         self.assertFalse(available)
         self.assertEqual([item[1] for item in choices[:2]], [item[1] for item in catalogue[model]])
 
-    def test_inkling_2_mini_requires_audited_b12600_or_newer_runtime(self):
+    def test_inkling_2_mini_is_supported_by_the_current_runtime(self):
         row = load_registry().artifact("existing:llm/Inkling-2-Mini-Q4_K_M.gguf")
-        for build in ("b12110", "b12327", "b12366"):
-            runtime = capabilities.RuntimeIdentity("llama.cpp", build)
-            self.assertEqual(capabilities.task_eligibility(row, runtime, "text").status, "unknown")
-            self.assertEqual(capabilities.task_eligibility(row, runtime, "image").status, "unknown")
-        b12627 = capabilities.RuntimeIdentity("llama.cpp", "b12627")
-        self.assertEqual(
-            capabilities.task_eligibility(row, b12627, "text").status, "source_supported"
-        )
-        self.assertEqual(
-            capabilities.task_eligibility(row, b12627, "image").status, "source_supported"
-        )
+        runtime = capabilities.RuntimeIdentity("llama.cpp", CURRENT_NATIVE)
+        for task in ("text", "image"):
+            self.assertEqual(
+                capabilities.task_eligibility(row, runtime, task).status, "source_supported"
+            )
 
 
 if __name__ == "__main__":

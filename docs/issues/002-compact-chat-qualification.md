@@ -2,7 +2,7 @@
 
 - **ID:** RF-ISSUE-002.
 - **Resolution (06.12.2026):** Closed for the shipped default. On native
-  llama.cpp b12948 (Vulkan) with the pinned Atomic artifact (SHA-256 `b22df656…`),
+  the previous managed llama.cpp build (Vulkan) with the pinned Atomic artifact (SHA-256 `b22df656…`),
   the rendered prompt keeps the system message, and a system prompt naming Mira
   produced "I'm Mira…" on three seeds, so the earlier persona observation no
   longer reproduces. The same run showed the real defect: with the template's

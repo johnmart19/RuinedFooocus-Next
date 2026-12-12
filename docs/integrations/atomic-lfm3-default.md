@@ -61,12 +61,11 @@ mid-answer (a stray `</think>`, often followed by a repeat), so Chat sends
 `enable_thinking=false` on every LFM3 route and offers no reasoning switch. An
 explicit `chat_template_kwargs` value in a request still wins.
 
-Native llama.cpp b12110 contains LFM3 support. The app's CPU-only official
-`llama-b12110-bin-win-cpu-x64.zip` can be acquired through the existing hash-verified
-installer for isolated CPU acceptance. Production Auto selection stays separate.
-Installed xllamacpp 2026.10.11870/b11870 remains optional and cannot load LFM3;
-its unsupported-architecture message is retained. No wheel or GPU runtime was
-replaced to make the model selectable.
+Native llama.cpp b12977 and xllamacpp 2026.12.13007 (llama.cpp b13007) both
+contain LFM3 support. The app's official CPU-only llama.cpp archive can be
+acquired through the hash-verified installer for isolated CPU acceptance.
+Production Auto selection stays separate. No wheel or GPU runtime was replaced
+to make the model selectable.
 
 ## Verification boundary
 
@@ -82,7 +81,7 @@ Real CPU response checks use a private CPU/offline/install-skip profile and the
 app's `Server` plus `ProfiledChatClient`, with the exact verified CPU executable.
 Two such responses completed on 2026-11-11. The short greeting returned visible
 text. The system-name sample asked for Mira but returned LFM's identity. On
-06.12.2026, native b12948 on Vulkan rendered the system message intact and
+06.12.2026, the previous managed llama.cpp build on Vulkan rendered the system message intact and
 answered as Mira on three seeds; with thinking off, replies were single clean
 answers, and a tool call and a streamed reply also completed. The stored request and a separate render of
 the exact template retain Mira in the system role; no Python/template fixed-name

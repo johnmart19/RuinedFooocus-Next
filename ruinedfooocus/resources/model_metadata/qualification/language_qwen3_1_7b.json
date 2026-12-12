@@ -21,8 +21,6 @@
     ],
     "runtime_execution": {
       "outcome": "passed_bounded_vulkan_run_both_engines",
-      "native_build": "b12110",
-      "embedded_build": "b11870",
       "offloaded_layers": "29/29",
       "context_tokens": 2048,
       "slots": 1,

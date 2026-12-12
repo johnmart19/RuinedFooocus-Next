@@ -19,6 +19,7 @@ from ruinedfooocus.backends.llama.llama_installer import (
     runtime_environment,
     canonical_backend,
     CUDA_BACKEND,
+    VERSION,
 )
 from ruinedfooocus.core.child_process import start_process
 from ruinedfooocus.core.device_fallback import warn_cpu_fallback
@@ -263,10 +264,6 @@ class Server:
         predict = settings.get("llm_n_predict", -1)
         existing_flags = {token.partition("=")[0] for token in (*model_defaults, *extra)}
         perf_options = []
-        tag = str(identity.get("tag") or "")
-        legacy_mmap_build = tag in ("b12110", "b12327", "b12366") or (
-            tag.startswith("b") and tag[1:].isdigit() and int(tag[1:]) < 12700
-        )
         kv_type = str(settings.get("llm_kv_cache_type", "Auto") or "Auto")
         flash_attn = str(settings.get("llm_flash_attn", "Auto") or "Auto")
         if kv_type in (
@@ -353,22 +350,16 @@ class Server:
             and "LLAMA_ARG_LOAD_MODE" not in environment
             and not existing_flags.intersection({"--mmap", "--no-mmap", "--load-mode", "-lm"})
         ):
-            if legacy_mmap_build and mmap_mode in ("Enabled", "Disabled"):
-                perf_options.append("--mmap" if mmap_mode == "Enabled" else "--no-mmap")
-            else:
-                load_mode = (
-                    "mmap"
-                    if mmap_mode == "Enabled"
-                    else "none"
-                    if mmap_mode == "Disabled"
-                    else mmap_mode
-                )
-                perf_options += ["--load-mode", load_mode]
+            load_mode = (
+                "mmap"
+                if mmap_mode == "Enabled"
+                else "none"
+                if mmap_mode == "Disabled"
+                else mmap_mode
+            )
+            perf_options += ["--load-mode", load_mode]
         log_options = []
-        if identity.get("manifest_verified") and (
-            tag in ("b12110", "b12327", "b12366", "b12803")
-            or (tag.startswith("b") and tag[1:].isdigit() and int(tag[1:]) >= 12110)
-        ):
+        if identity.get("manifest_verified"):
             flags = existing_flags
             if "LLAMA_ARG_LOG_JSONL" not in environment:
                 log_options.append("--log-jsonl")
@@ -426,7 +417,9 @@ class Server:
                 header
                 if (
                     identity.get("manifest_verified")
-                    and identity.get("tag") in ("b12110", "b12327", "b12366", "b12803")
+                    # The pinned sources keep the input layer on the CPU; review
+                    # llama_model::load_tensors again on every pin update.
+                    and identity.get("tag") == VERSION
                     and header is not None
                     and header.get("architecture") in ("gpt-oss", "lfm3")
                     and not requested.get("tensor_overrides")

@@ -67,33 +67,23 @@ defines these limits and separates CPU fixtures from real provider execution.
 
 ## Reviewed managed prebuilt pin and acquisition
 
-The managed binary pin is [b12948](https://github.com/ggml-org/llama.cpp/releases/tag/b12948),
-commit `18264f8ee545896fbca793f5ddeb48b4e53d5d4b`. Its published archive metadata
-lives in `backends/llama/releases/b12948.json`. Windows CPU and Vulkan binaries
-expose the existing load-mode, JSONL and MoE cache CLI options.
+The managed binary pin is [b12977](https://github.com/ggml-org/llama.cpp/releases/tag/b12977)
+(llama.cpp v1.1.1), commit `1579b02545274244eb159d204218d8dfab37baf0`, published
+as an upstream prerelease. `backends/llama/releases/b12977.json` freezes all 38
+official archive names, byte counts and SHA-256 digests; it is the only release
+manifest. A cached build other than the pin is never reused: an online start
+downloads the pin, and an offline start reports the runtime as missing.
 
-The previous source review covered **b12366**, source commit
-`31953bcf74ba489a8bbb0c936c5fcf24fcf9485c`. This is an upstream prerelease,
-published 2026-11-13. The versioned
-`backends/llama/releases/b12366.json` freezes all 38 official archive names, byte
-counts, and SHA-256 digests reviewed on that date. The old b12327 manifest remains
-available for verified older cache identities. The release source contains
-`--moe-cache-cpu-share`; an individual executable still needs capability
-discovery, and host experts plus an initialized cache remain independent
-prerequisites. Source support and archive integrity do not establish device
-execution, artifact quality, or performance.
+The Windows Vulkan archive's `llama-server.exe` and `llama-common.dll` hashes are
+registered in `moe_cache.py`; the DLL carries `--moe-cache-cpu-share` and
+`LLAMA_ARG_MOE_CACHE_CPU_SHARE`. On 2026-12-12 the app's own installer acquired
+and verified this archive, and a real Chat reply from LFM3 1.7B ran on an AMD
+Radeon RX 7900 XTX through Vulkan0 with all 25 layers offloaded. That is one
+smoke test; it does not qualify other models, backends or quality.
 
-The official Windows CPU-only archive passed bounded `--version` and `--help`
-checks without loading a model or enumerating devices. It reports
-`1.0.0-dev (build 12366)` and retains RF's server, projector and MoE-cache CLI
-options. The source review preserves exact architecture/task gates separately;
-neither help output nor passive Vulkan payload verification qualifies GPU or
-real-model execution for this build.
-
-Saved CUDA 13.0, 13.2, and 13.4 choices migrate to CUDA 13.5 for this pin. Driver
-and architecture admission uses the effective 13.5 requirement before acquisition.
-Version-specific package lookup retains the old 13.4 asset names for older
-builds. Windows CUDA 12.4 and Linux CUDA 12.8 remain separate choices for eligible
+Saved CUDA 13.0, 13.2, and 13.4 choices migrate to CUDA 13.5. Driver and
+architecture admission uses the effective 13.5 requirement before acquisition.
+Windows CUDA 12.4 and Linux CUDA 12.8 remain separate choices for eligible
 legacy GPUs; CUDA 13 excludes pre-Turing devices. CUDA runtime companions are
 verified independently and staged with their matching package. Vulkan remains
 an independent backend. SYCL retains its existing driver/oneAPI requirements;
@@ -137,11 +127,11 @@ Run `python tools/check_cpu.py test_installer_llama.py test_llama_update.py
 test_llama_acquisition.py test_wsl_llama_bridge.py test_llama_runtime_probe.py`
 with the checkout interpreter.
 These use inert archives and mocked native work. They cover versioned package
-families, legacy aliases, integrity, offline reuse, cancellation, retry, and
+families, saved-label aliases, integrity, cancellation, retry, and
 selection retention; they do not download or qualify a real runtime.
 
-Primary sources, checked 2026-11-13:
-[b12366 release](https://github.com/ggml-org/llama.cpp/releases/tag/b12366),
-[release asset metadata](https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12366),
-[CPU-share parser](https://github.com/ggml-org/llama.cpp/blob/31953bcf74ba489a8bbb0c936c5fcf24fcf9485c/common/arg.cpp),
-[CUDA architecture selection](https://github.com/ggml-org/llama.cpp/blob/31953bcf74ba489a8bbb0c936c5fcf24fcf9485c/ggml/src/ggml-cuda/CMakeLists.txt).
+Primary sources, checked 2026-12-12:
+[b12977 release](https://github.com/ggml-org/llama.cpp/releases/tag/b12977),
+[v1.1.1 release notes](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1),
+[CPU-share parser](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/arg.cpp),
+[CUDA architecture selection](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/ggml-cuda/CMakeLists.txt).

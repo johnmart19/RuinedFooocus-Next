@@ -3,43 +3,10 @@
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 import os
-import json
 from pathlib import Path
 from functools import lru_cache
 
 from ruinedfooocus.features.models.model_registry import load_registry, RegistryError
-
-
-@lru_cache(maxsize=1)
-def _native_source_audits():
-    """Additive exact-source reviews; never widen an unknown version range."""
-    from ruinedfooocus.core.paths import resource_path
-
-    try:
-        with resource_path("model_metadata", "native_source_audits.json").open("rb") as stream:
-            raw = stream.read(128 * 1024 + 1)
-        document = json.loads(raw) if len(raw) <= 128 * 1024 else {}
-        return document.get("audits", {}) if document.get("schema_version") == 1 else {}
-    except (OSError, ValueError, AttributeError):
-        return {}
-
-
-def _audited_native_build(artifact, runtime, task, source_build):
-    if runtime.name not in ("llama.cpp", "xllamacpp") or runtime.build is None:
-        return False
-    audit = _native_source_audits().get(runtime.build, {})
-    base_builds = audit.get("base_builds")
-    base_ok = (
-        source_build in base_builds
-        if isinstance(base_builds, list)
-        else audit.get("base_build") == source_build
-    )
-    return (
-        base_ok
-        and audit.get("scope") == "source_only"
-        and audit.get("architectures", {}).get(artifact.get("architecture"), {}).get(task)
-        == "source_supported"
-    )
 
 
 @dataclass(frozen=True)
@@ -102,35 +69,13 @@ def task_eligibility(artifact, runtime, task="text"):
     backend = {"llama.cpp": "native_llama_cpp", "xllamacpp": "xllamacpp"}.get(runtime.name)
     support = artifact.get("runtime", {}).get(backend, {})
     source_build = support.get("tested_source_build", support.get("bundled_build"))
-    audited = _audited_native_build(artifact, runtime, task, source_build)
-    minimum_build = support.get("minimum_build")
-    meets_minimum = bool(
-        isinstance(minimum_build, str)
-        and minimum_build.startswith("b")
-        and minimum_build[1:].isdigit()
-        and isinstance(runtime.build, str)
-        and runtime.build.startswith("b")
-        and runtime.build[1:].isdigit()
-        and int(runtime.build[1:]) >= int(minimum_build[1:])
-        and (audited or runtime.origin == "initialized executable manifest")
-    )
-    if runtime.build is None or (
-        runtime.build != source_build and not audited and not meets_minimum
-    ):
+    # Metadata records support at the exact managed builds the source audit covers.
+    if runtime.build is None or runtime.build != source_build:
         return Eligibility(
             "unknown",
             f"{runtime.name}: this build is not covered by the source audit ({runtime.origin}).",
         )
     state = support.get("chat" if task == "text" else "image", "unknown")
-    if (
-        audited
-        and runtime.name == "xllamacpp"
-        and support.get("status") in ("unsupported_older_build", "unsupported_architecture")
-    ):
-        return Eligibility(
-            "source_supported",
-            f"Source support at {runtime.build}; device execution and quality remain unverified.",
-        )
     if (
         state.startswith(("unsupported", "blocked_"))
         or support.get("status") == "unsupported_architecture"
@@ -138,11 +83,6 @@ def task_eligibility(artifact, runtime, task="text"):
         return Eligibility(
             "unsupported",
             support.get("reason", f"{task} input is unsupported by this runtime build."),
-        )
-    if meets_minimum or (audited and runtime.name == "xllamacpp"):
-        return Eligibility(
-            "source_supported",
-            f"Source support at {runtime.build}; device execution and quality remain unverified.",
         )
     if state == "source_supported":
         return Eligibility(

@@ -31,19 +31,18 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "not_available_in_selected_artifact",
           "tools": "template present; app behavior requires exact-artifact acceptance",
           "source_evidence_ref": "language:atomic_lfm3_1_7b_uncensored.runtime_status.native_llama_cpp"
         },
         "xllamacpp": {
-          "status": "unsupported_architecture",
-          "package": "2026.10.11870",
-          "bundled_build": "b11870",
-          "chat": "unsupported",
-          "image": "not_available_in_selected_artifact",
-          "reason": "Installed xllamacpp b11870 has no LFM3 architecture. Select native llama.cpp for this model."
+          "status": "source_supported_not_device_benchmarked",
+          "package": "2026.12.13007",
+          "bundled_build": "b13007",
+          "chat": "source_supported",
+          "image": "not_available_in_selected_artifact"
         }
       },
       "companions": {

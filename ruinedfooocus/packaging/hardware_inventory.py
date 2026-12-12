@@ -405,9 +405,7 @@ def llama_cached_servers(system=None, machine=None):
         if backend in ("Auto",) or backend.startswith("CUDA (local"):
             continue
         try:
-            _, _, directory = installer.runtime_package(
-                system, machine, backend != "CPU", backend, allow_compatible=True
-            )
+            _, _, directory = installer.runtime_package(system, machine, backend != "CPU", backend)
         except RuntimeError:
             continue
         if directory.is_dir():

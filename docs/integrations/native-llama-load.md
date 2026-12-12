@@ -56,7 +56,7 @@ initialized placement. Actual layer/model/KV/compute buffer fields are separate;
 all layers alone never prove full GPU residency. Host expert tensor evidence can
 disprove it. Missing, malformed, truncated or insufficient evidence stays unknown.
 
-For the reviewed b12110/b12327/b12366 LFM3 and GPT-OSS input-layer rule, bounded GGUF
+For the reviewed managed-pin LFM3 and GPT-OSS input-layer rule, bounded GGUF
 descriptors can explain the mandatory host input tensor. Full offload requires
 all offloadable layers plus device model buffers and either zero host model bytes
 or host bytes matching that input tensor within native log rounding/alignment.
@@ -69,11 +69,11 @@ and full offload does not promise zero host RAM. The snapshot names explicit
 allocation versus native automatic fit; neither load duration nor backend labels
 prove placement, throughput or stability.
 
-Primary native contracts, checked 2026-11-12, are
-[b12110 measured fitting](https://github.com/ggml-org/llama.cpp/blob/b12110/common/fit.cpp),
-[b12110 JSONL schema](https://github.com/ggml-org/llama.cpp/blob/b12110/common/log.cpp),
-and [b12327 input/buffer placement](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/src/llama-model.cpp).
-The [exact native tensor override log](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/src/llama-model-loader.cpp#L1246)
+Primary native contracts at the b12977 pin, checked 2026-12-12, are
+[measured fitting](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/fit.cpp),
+[JSONL schema](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/log.cpp),
+and [input/buffer placement](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/src/llama-model.cpp).
+The [native tensor override log](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/src/llama-model-loader.cpp)
 provides positive host-expert evidence when debug logging is explicitly enabled.
 The [exact source audit](native-llama-source-audit.md),
 [SDK acquisition contract](native-llama-sdk.md) and

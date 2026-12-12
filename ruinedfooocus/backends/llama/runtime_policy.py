@@ -73,7 +73,7 @@ def configure_xllamacpp_offload(params, settings, *, cpu=False):
 def configure_xllamacpp_params(
     params, settings, *, engine=None, cpu=False, projector=None, native_defaults=()
 ):
-    """Map RuinedFooocus settings cleanly onto xllamacpp 2026.11.12815 CommonParams.
+    """Map RuinedFooocus settings cleanly onto xllamacpp 2026.12.13007 CommonParams.
 
     Handles flash attention, KV cache quantization, batch sizing, memory-mapping
     load_mode (replacing removed use_mmap), MoE cache CPU share, multimodal

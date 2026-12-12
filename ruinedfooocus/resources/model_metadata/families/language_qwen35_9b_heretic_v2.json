@@ -187,8 +187,7 @@
       "lineage": ["Qwen/Qwen3.5-9B", "llmfan46 Heretic/ARA abliteration"],
       "runtime_status": {
         "xllamacpp": {
-          "runtime": "2026.10.11870",
-          "llama_cpp_baseline": "b11870",
+          "runtime": "2026.12.13007",
           "architecture_source_supported": true,
           "projector_source_supported": true,
           "status": "source_supported_not_full_artifact_tested",
@@ -197,8 +196,6 @@
           "exact_gpu_artifact_tested": false,
           "exact_cpu_artifact_tested": false,
           "quality_tested": false,
-          "minimum_verified_baseline": "b11870",
-          "baseline_is_introduction_version": false,
           "source_urls": [
             "https://github.com/ggml-org/llama.cpp/blob/74bca3950054eed1795f525cb9cf06bfe796492d/src/llama-arch.cpp",
             "https://github.com/ggml-org/llama.cpp/blob/74bca3950054eed1795f525cb9cf06bfe796492d/src/models/qwen35.cpp",
@@ -209,8 +206,7 @@
           "caveat": "Older Qwen3-Coder reasoning delimiter handling; source-supported architecture does not clear the broken catalogue URL."
         },
         "native_llama_cpp": {
-          "runtime": "b12110",
-          "llama_cpp_commit": "cd959bae99ff4bed22bef2604f45241c09bbb8c8",
+          "runtime": "b12977",
           "architecture_source_supported": true,
           "projector_source_supported": true,
           "status": "source_supported_not_full_artifact_tested",
@@ -219,24 +215,10 @@
           "exact_gpu_artifact_tested": false,
           "exact_cpu_artifact_tested": false,
           "quality_tested": false,
-          "minimum_verified_baseline": "b12110",
-          "baseline_is_introduction_version": false,
           "source_urls": [
             "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/src/llama-arch.cpp",
             "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/src/models/qwen35.cpp",
             "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/common/chat.cpp"
-          ],
-          "later_fixes": [
-            {
-              "tag": "b11951",
-              "commit": "a71c00f0bb2d60a4a52837d80baa534b651ebd91",
-              "source_url": "https://github.com/ggml-org/llama.cpp/pull/30557"
-            },
-            {
-              "tag": "b12019",
-              "commit": "1052f7e1d62611d328ccc65d38c77cd194ee59fc",
-              "source_url": "https://github.com/ggml-org/llama.cpp/pull/31380"
-            }
           ]
         }
       },

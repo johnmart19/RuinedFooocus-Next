@@ -104,7 +104,7 @@
           "publisher_supported_soft_tokens": [70, 140, 280, 560, 1120],
           "suggested_caption_soft_tokens": 560,
           "suggested_ocr_soft_tokens": 1120,
-          "note": "Proposed image-token budgets, not measured quality guarantees. Gemma 4 E2B and E4B are explicitly causal in both native llama.cpp b12110 and xllamacpp b11870: mtmd_decode_use_non_causal returns false for projector embedding widths 1536/2560. Therefore the noncausal cap of image_max_tokens to n_ubatch does not apply to these two models, and 560/1120 image tokens do not require microbatch 1024/2048. The existing n_ubatch=512 can remain a starting point; larger microbatches are optional performance/memory choices. The app 1024px thumbnail step may already discard small OCR text.",
+          "note": "Proposed image-token budgets, not measured quality guarantees. Gemma 4 E2B and E4B are explicitly causal in both managed runtimes (native llama.cpp and xllamacpp): mtmd_decode_use_non_causal returns false for projector embedding widths 1536/2560. Therefore the noncausal cap of image_max_tokens to n_ubatch does not apply to these two models, and 560/1120 image tokens do not require microbatch 1024/2048. The existing n_ubatch=512 can remain a starting point; larger microbatches are optional performance/memory choices. The app 1024px thumbnail step may already discard small OCR text.",
           "noncausal_image_ubatch_cap_applies": false,
           "suggested_starting_n_ubatch": 512,
           "runtime_sources": [

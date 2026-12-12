@@ -38,13 +38,15 @@
       "runtime_status": {
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
-          "minimum_build": "b12600",
-          "tested_source_build": "b12627",
-          "note": "Requires llama.cpp b12600+ with inkling2_loop architecture support."
+          "tested_source_build": "b12977",
+          "note": "Uses the inkling2_loop architecture, covered by the current source audit.",
+          "image": "unknown"
         },
         "xllamacpp": {
           "status": "unsupported_older_build",
-          "note": "Requires native llama.cpp b12600+ for inkling2_loop architecture."
+          "note": "Uses the inkling2_loop architecture, covered by the current source audit.",
+          "bundled_build": "b13007",
+          "image": "unknown"
         }
       },
       "source_urls": [

@@ -37,15 +37,10 @@ not establish that every small model is incapable.
 
 ### xllamacpp release recheck
 
-On 2026-11-09, the latest official Windows Vulkan release is still
-[2026.10.11870](https://github.com/xorbitsai/xllamacpp/releases/tag/v2026.10.11870-vulkan-windows-2022).
-All 12 hashed members of its wheel match this checkout's installed package.
-Reinstalling the same release would not add LFM3 support: its embedded
-llama.cpp `b11870` at `74bca3950054eed1795f525cb9cf06bfe796492d`
-[registers LFM2 and LFM2MoE, but not LFM3](https://github.com/ggml-org/llama.cpp/blob/74bca3950054eed1795f525cb9cf06bfe796492d/src/llama-arch.cpp#L135).
-The downloaded LFM3 GGUF explicitly requires the `lfm3` architecture; renaming
-it cannot supply the missing loader. Standalone `b12110` includes a
-[dedicated LFM3 implementation](https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/src/models/lfm3.cpp).
+On 2026-11-09 the xllamacpp release of that time embedded a llama.cpp without
+the `lfm3` architecture, so it could not load LFM3; renaming the GGUF cannot
+supply a missing loader. The current xllamacpp 2026.12.13007 (llama.cpp b13007)
+and native b12977 both include LFM3 support.
 That source support is separate from model-quality and device acceptance.
 
 The recheck used official release/submodule metadata, the wheel's RECORD and
@@ -160,8 +155,7 @@ the four actual vision/feedback requests are recorded separately.
 
 ## What was actually exercised
 
-Native llama.cpp **b12110 Vulkan** and installed xllamacpp **2026.10.11870
-Vulkan**, with its embedded b11870 lineage, ran sequentially. No runtime packages
+Native llama.cpp **Vulkan** and installed xllamacpp **Vulkan** (earlier managed builds) ran sequentially. No runtime packages
 were replaced. Tests used the real RF `Server`/`ProfiledChatClient`, image-tool
 schema/guidance, prompt-addition instruction/schema/result processing and
 `attach_image_feedback`. Model and relevant source hashes are in each report.
@@ -247,7 +241,7 @@ the Chat weight list; reclassifying it requires a complete task/companion audit.
 ## Final fixed-rubric qualification and pending default decision
 
 The final fixed LFM2.5 fixture ran once on 2026-11-09 at `1546996`: 28 calls
-completed across native b12110 and xllamacpp b11870 with full 17/17 Vulkan
+completed across the native and embedded runtimes of that time with full 17/17 Vulkan
 offload, one slot and context 2048. Both engines failed the unchanged semantic
 rubric: unsolicited image calls during explicit no-image conversation, arithmetic
 `13` instead of `7`, persona constraints and external-review uncertainty. The
@@ -271,8 +265,7 @@ uses temperature 0.7, top-p 0.8, top-k 20 and min-p 0. The run declared repeat
 penalty 1.05 and presence penalty 0 separately as application sampling values.
 Existing saved sampling and explicit request values remain authoritative.
 
-The single Qwen3 run at `46c9995` completed all 28 calls on native b12110 then
-xllamacpp b11870, sequentially, with 29/29 Vulkan layers, one slot and context 2048. Its result was **14 passes and 14 failures** under the unchanged rubric.
+The single Qwen3 run at `46c9995` completed all 28 calls on the native then embedded runtime of that time, sequentially, with 29/29 Vulkan layers, one slot and context 2048. Its result was **14 passes and 14 failures** under the unchanged rubric.
 Both engines calculated 7 correctly but added explanation despite the required
 exact-number output. Megumin exceeded sentence/action limits; Zug omitted the
 required self-reference. Reviewer replies changed `OPEN 24/1` to `OPEN 241`,

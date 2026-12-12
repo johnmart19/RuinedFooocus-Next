@@ -200,8 +200,8 @@ The status separates the form, saved profile and initialized Chat runtime.
 Save to keep changes, then reload Chat; **Refresh MoE status** reads existing
 runtime state without loading a model or probing a device. Explicit native
 arguments or environment values take precedence over the RF preference.
-The pinned b12110 runtime lacks this option, so the requested preference remains
-visible and inactive. xllamacpp also keeps it inactive. See the
+The managed llama.cpp runtime supports this option. xllamacpp keeps the
+preference saved but inactive. See the
 [MoE cache contract](integrations/llama-moe-cache.md) for supported conditions.
 
 ## Reasoning preferences

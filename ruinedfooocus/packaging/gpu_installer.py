@@ -108,14 +108,14 @@ def torch_install_commands(torchruntime, torch_platform, os_platform, nightly=Fa
     return commands
 
 
-XLLAMACPP_VERSION = "2026.11.12815"
-XLLAMACPP_LLAMA_TAG = "b12815"
+XLLAMACPP_VERSION = "2026.12.13007"
+XLLAMACPP_LLAMA_TAG = "b13007"
 
 
 def xllamacpp_index(torch_platform, os_platform, version=None, choice="Auto", *, machine=None):
     """Platform-aware LLM wheel policy, independent of the image Torch backend.
 
-    Published xllamacpp 2026.11.12815 wheel matrix:
+    Published xllamacpp 2026.12.13007 wheel matrix:
     - PyPI (CPU / macOS Metal): Win x64, Linux x64/ARM64, macOS x64/ARM64.
     - Vulkan: Win x64/ARM64, Linux x64, macOS x64.
     - CUDA 12.8 / 13.2: Win x64, Linux x64/ARM64.

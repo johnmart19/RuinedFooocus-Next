@@ -1,4 +1,4 @@
-"""Focused unit tests for the llama.cpp b12948 integration and control wiring."""
+"""Focused unit tests for the llama.cpp b12977 integration and control wiring."""
 
 import json
 import os
@@ -13,19 +13,17 @@ from ruinedfooocus.features.chat import model_profiles, ui_reasoning_settings, u
 
 
 class LlamaCppReleasePinTests(unittest.TestCase):
-    def test_version_and_compatible_cached_versions(self):
-        self.assertEqual(llama_installer.VERSION, "b12948")
-        self.assertEqual(
-            llama_installer.COMPATIBLE_CACHED_VERSIONS,
-            ("b12803", "b12366", "b12327", "b12110"),
-        )
-        self.assertEqual(llama_installer.cuda_backend("b12948"), "CUDA 13.5")
+    def test_version_and_single_pinned_manifest(self):
+        self.assertEqual(llama_installer.VERSION, "b12977")
+        manifests = sorted(Path(llama_installer.__file__).with_name("releases").glob("*.json"))
+        self.assertEqual([path.stem for path in manifests], ["b12977"])
+        self.assertEqual(llama_installer.CUDA_BACKEND, "CUDA 13.5")
 
     def test_pinned_release_manifest_covers_all_official_packages(self):
-        manifest_path = Path(llama_installer.__file__).with_name("releases") / "b12948.json"
+        manifest_path = Path(llama_installer.__file__).with_name("releases") / "b12977.json"
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self.assertEqual(manifest["tag_name"], "b12948")
+        self.assertEqual(manifest["tag_name"], "b12977")
         self.assertIs(manifest["draft"], False)
         self.assertGreaterEqual(len(manifest["assets"]), 30)
 
@@ -53,7 +51,7 @@ class LlamaCppReleasePinTests(unittest.TestCase):
         ]
         for system, machine, backend in targets:
             pkg = llama_installer.package_name(system, machine, backend != "CPU", backend=backend)
-            archives = llama_installer._pinned_archives(pkg, "b12948")
+            archives = llama_installer._pinned_archives(pkg, "b12977")
             self.assertIsNotNone(
                 archives, f"Missing pinned archive for {system}/{machine}/{backend}: {pkg}"
             )
@@ -61,10 +59,10 @@ class LlamaCppReleasePinTests(unittest.TestCase):
             self.assertEqual(len(archives), expected_count)
             for item in archives:
                 self.assertEqual(len(item["sha256"]), 64)
-                self.assertTrue(item["url"].endswith("/b12948/" + item["name"]))
+                self.assertTrue(item["url"].endswith("/b12977/" + item["name"]))
 
-    def test_moe_cache_modular_parser_includes_b12948_and_n_cpu_moe_setting(self):
-        key = ("b12948", "llama-b12948-bin-win-vulkan-x64.zip")
+    def test_moe_cache_modular_parser_includes_b12977_and_n_cpu_moe_setting(self):
+        key = ("b12977", "llama-b12977-bin-win-vulkan-x64.zip")
         self.assertIn(key, moe_cache._MODULAR_PARSERS)
         archive_hash, launcher_hash, parser_hash = moe_cache._MODULAR_PARSERS[key]
         self.assertEqual(len(archive_hash), 64)
@@ -89,7 +87,7 @@ class LlamaCppReleasePinTests(unittest.TestCase):
 
 
 class LlamaServerFlagsTests(unittest.TestCase):
-    def _launch_command(self, settings, *, tag="b12948", gpu=True, env=None):
+    def _launch_command(self, settings, *, tag="b12977", gpu=True, env=None):
         captured = {}
 
         def fake_start(command, **kwargs):
@@ -155,19 +153,18 @@ class LlamaServerFlagsTests(unittest.TestCase):
                 srv.close()
         return captured["cmd"]
 
-    def test_b12948_uses_load_mode_instead_of_removed_mmap_flags(self):
-        cmd_off = self._launch_command({"llm_mmap": "Disabled"}, tag="b12948")
+    def test_b12977_uses_load_mode_instead_of_removed_mmap_flags(self):
+        cmd_off = self._launch_command({"llm_mmap": "Disabled"}, tag="b12977")
         self.assertNotIn("--no-mmap", cmd_off)
         self.assertNotIn("--mmap", cmd_off)
         self.assertEqual(cmd_off[cmd_off.index("--load-mode") + 1], "none")
 
-        cmd_on = self._launch_command({"llm_mmap": "Enabled"}, tag="b12948")
+        cmd_on = self._launch_command({"llm_mmap": "Enabled"}, tag="b12977")
         self.assertNotIn("--mmap", cmd_on)
         self.assertEqual(cmd_on[cmd_on.index("--load-mode") + 1], "mmap")
-
-        cmd_legacy = self._launch_command({"llm_mmap": "Disabled"}, tag="b12366")
-        self.assertIn("--no-mmap", cmd_legacy)
-        self.assertNotIn("--load-mode", cmd_legacy)
+        cmd_off = self._launch_command({"llm_mmap": "Disabled"}, tag="b12977")
+        self.assertNotIn("--no-mmap", cmd_off)
+        self.assertEqual(cmd_off[cmd_off.index("--load-mode") + 1], "none")
 
     def test_new_llama_server_controls_and_override_precedence(self):
         cmd = self._launch_command(
@@ -182,7 +179,7 @@ class LlamaServerFlagsTests(unittest.TestCase):
                 "llm_reasoning_budget": 1024,
                 "llm_reasoning_effort": "high",
             },
-            tag="b12948",
+            tag="b12977",
         )
         self.assertEqual(cmd[cmd.index("--cache-type-k") + 1], "f8_e4m3")
         self.assertEqual(cmd[cmd.index("--cache-type-v") + 1], "f8_e4m3")
@@ -204,7 +201,7 @@ class LlamaServerFlagsTests(unittest.TestCase):
                 "llm_cache_reuse": 256,
                 "llama_server_args": "--no-jinja --load-mode dio --fit off --cache-reuse 512",
             },
-            tag="b12948",
+            tag="b12977",
         )
         self.assertNotIn("--jinja", cmd_override)
         self.assertIn("--no-jinja", cmd_override)

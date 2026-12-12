@@ -166,8 +166,7 @@
       },
       "runtime_status": {
         "xllamacpp": {
-          "runtime": "2026.10.11870",
-          "llama_cpp_baseline": "b11870",
+          "runtime": "2026.12.13007",
           "architecture_source_supported": true,
           "projector_source_supported": null,
           "status": "source_supported_not_full_artifact_tested",
@@ -176,18 +175,15 @@
           "exact_gpu_artifact_tested": false,
           "exact_cpu_artifact_tested": false,
           "quality_tested": false,
-          "minimum_verified_baseline": "b11870",
-          "baseline_is_introduction_version": false,
           "source_urls": [
             "https://github.com/ggml-org/llama.cpp/blob/74bca3950054eed1795f525cb9cf06bfe796492d/src/llama-arch.cpp",
             "https://github.com/ggml-org/llama.cpp/blob/74bca3950054eed1795f525cb9cf06bfe796492d/src/models/openai-moe.cpp",
             "https://github.com/ggml-org/llama.cpp/blob/74bca3950054eed1795f525cb9cf06bfe796492d/common/chat.cpp"
           ],
-          "caveat": "Older final-channel constrained-output handling. Native b12110 includes b12068 correction."
+          "caveat": "Final-channel constrained output is handled by both managed runtimes."
         },
         "native_llama_cpp": {
-          "runtime": "b12110",
-          "llama_cpp_commit": "cd959bae99ff4bed22bef2604f45241c09bbb8c8",
+          "runtime": "b12977",
           "architecture_source_supported": true,
           "projector_source_supported": null,
           "status": "source_supported_not_full_artifact_tested",
@@ -196,19 +192,10 @@
           "exact_gpu_artifact_tested": false,
           "exact_cpu_artifact_tested": false,
           "quality_tested": false,
-          "minimum_verified_baseline": "b12110",
-          "baseline_is_introduction_version": false,
           "source_urls": [
             "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/src/llama-arch.cpp",
             "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/src/models/openai-moe.cpp",
             "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/common/chat.cpp"
-          ],
-          "later_fixes": [
-            {
-              "tag": "b12068",
-              "commit": "4402e65401f11587e1ed2e549b2c0c0285d871ee",
-              "source_url": "https://github.com/ggml-org/llama.cpp/pull/31556"
-            }
           ]
         }
       },

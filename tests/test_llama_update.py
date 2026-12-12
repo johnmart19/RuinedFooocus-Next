@@ -75,7 +75,7 @@ class LlamaUpdateTests(unittest.TestCase):
             self.release("b19463", browser_download_url="https://example.test/unknown.zip"),
             self.release("b19460"),
             self.release("b19462"),
-            self.release("b12109"),
+            self.release("b1"),
         ]
         self.get.return_value = nullcontext(Response(json.dumps(releases).encode()))
         selected, candidate = llama_update.check_update("CPU")

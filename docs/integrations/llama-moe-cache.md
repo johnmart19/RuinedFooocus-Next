@@ -33,21 +33,15 @@ computed on the CPU. Initialized full-GPU placement marks the preference dormant
 
 ## Runtime support and migration
 
-The legacy **b12110** source contains `--moe-cache-mib` but lacks
-`--moe-cache-cpu-share`. Its requested default therefore remains **inactive**.
-The reviewed **b12327** source contains the option; the installer owns its separate
-pin/platform migration. Source support is not binary or hardware qualification.
-The b12948 Windows Vulkan archive retains this option. RF verifies the exact
-launcher and parser DLL against the publisher archive before exposing the setting.
-The separately reviewed b12366 source also retains this option. Its official Windows
-Vulkan package has an independently verified archive, launcher and parser-DLL
-identity registered alongside b12327; passive inspection found both option
-literals in that exact DLL. No DLL was loaded or GPU probed for that check.
+The managed b12977 source contains `--moe-cache-cpu-share`. Source support is not
+binary or hardware qualification. RF verifies the exact b12977 Windows Vulkan
+launcher and parser DLL against the publisher archive before exposing the setting;
+passive inspection found both option literals in that DLL.
 The native server checks its actual executable for both parser-option and
 environment-option literals, with a file-signature cache and a bounded passive
 read. No help/version subprocess, device discovery or model load is used for
 this capability check. Missing or unestablished parser support stays inactive;
-the [official b12327 Windows Vulkan archive](https://github.com/ggml-org/llama.cpp/releases/download/b12327/llama-b12327-bin-win-vulkan-x64.zip) uses a small launcher and places the
+the [official b12977 Windows Vulkan archive](https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-vulkan-x64.zip) uses a small launcher and places the
 parser in `llama-common.dll`. This exact archive has a separate passive fallback:
 the same-directory `rf-runtime.json` must match its registered publisher archive
 identity and the exact registered launcher/DLL SHA-256 values, and both actual
@@ -98,15 +92,12 @@ refresh and saving a profile update status without replacing current form drafts
 
 ## Official source evidence
 
-Checked 2026-11-11 against official upstream source:
+Checked 2026-12-12 against official upstream source:
 
-The exact b12327 parser/source review was refreshed 2026-11-12 at
-[`81f21f4b`](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/common/arg.cpp).
-
+- [b12977 parser](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/arg.cpp)
+  contains the CPU-share option.
 - [Option implementation e95426f1](https://github.com/ggml-org/llama.cpp/commit/e95426f16982054c379ca7bdc8186996dd22f0fe)
   introduced the numeric parser option on 2026-11-07.
-- [Pinned b12110 parser](https://github.com/ggml-org/llama.cpp/blob/b12110/common/arg.cpp)
-  lacks the CPU-share option.
 - [Current parser at 2cbe0ec4](https://github.com/ggml-org/llama.cpp/blob/2cbe0ec429b849a88664e0f62388fc92a5abd699/common/arg.cpp)
   accepts values from 0 to 1; native default is 0.
 - [MoE cache guide at 2cbe0ec4](https://github.com/ggml-org/llama.cpp/blob/2cbe0ec429b849a88664e0f62388fc92a5abd699/docs/moe-cache.md)

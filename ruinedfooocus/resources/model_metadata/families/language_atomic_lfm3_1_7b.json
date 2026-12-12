@@ -50,7 +50,7 @@
       },
       "runtime_status": {
         "native_llama_cpp": {
-          "runtime": "b12110",
+          "runtime": "b12977",
           "architecture_source_supported": true,
           "status": "source_supported; exact artifact device and behavior qualification separate",
           "source_urls": [
@@ -59,8 +59,7 @@
           ]
         },
         "xllamacpp": {
-          "runtime": "2026.10.11870",
-          "llama_cpp_baseline": "b11870",
+          "runtime": "2026.12.13007",
           "architecture_source_supported": false,
           "status": "unsupported_architecture_absent"
         }

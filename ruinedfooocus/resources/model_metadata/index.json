@@ -7,23 +7,14 @@
     "handoff_zip_sha256": "4b774e3c3325449709c5dc4721472cf12788ff5a7c13796682c8bb206b16dea6",
     "runtime_versions": {
       "xllamacpp": {
-        "latest_pypi": "2026.11.12361",
-        "release_commit": "c49728a8f0a6cbc8131e31cb992662c16ab006de",
-        "llama_tag": "b12361",
-        "pypi_url": "https://pypi.org/project/xllamacpp/2026.11.12361/",
-        "tree_url": "https://github.com/xorbitsai/xllamacpp/tree/c49728a8f0a6cbc8131e31cb992662c16ab006de/thirdparty"
+        "version": "2026.12.13007",
+        "llama_tag": "b13007",
+        "pypi_url": "https://pypi.org/project/xllamacpp/2026.12.13007/"
       },
-      "native_current": {
-        "tag": "b12110",
-        "commit": "cd959bae99ff4bed22bef2604f45241c09bbb8c8",
-        "stable": "v0.9.0",
-        "published": "2026-11-04"
-      },
-      "native_latest": {
-        "tag": "b12192",
-        "commit": "9f0e5098a5d5d8adb8dd5c59036ae2a38ab07db9",
-        "published": "2026-11-07T21:28:25Z",
-        "url": "https://github.com/ggml-org/llama.cpp/releases/tag/b12192"
+      "native": {
+        "tag": "b12977",
+        "commit": "1579b02545274244eb159d204218d8dfab37baf0",
+        "release": "v1.1.1"
       }
     },
     "hardware_policy": {
@@ -5624,7 +5615,7 @@
       "sha256": "24761d8da8fdfdeb070f2e74d26165e40e78a445cf4844eaa137df18f466fe7b"
     },
     "families/language_atomic_lfm3_1_7b.json": {
-      "sha256": "a1c8257028b87fb142f13a893afc1b77f8a99ce7fe3f675bde2f2aaa6c5cbaff"
+      "sha256": "b6e316ad385d08f812d38d2f6b64e13c0f8b583647a7be916a8fc985efbdf817"
     },
     "families/generation_sdxl_base_1_0_0_9vae.json": {
       "sha256": "ba6ab49d3937b24139e5a78a983fe033a7ad20b061337d812d09aad4bbf15495"
@@ -5753,40 +5744,40 @@
       "sha256": "90b9c388e56cee3db6f846d620b3fc06a8e1a079e919af84aed981b36d00cbb8"
     },
     "families/language_lfm3_1_7b.json": {
-      "sha256": "fa3179c7c3898d68847c17984a5f6d0b067e41cfa451b574dd7bbb9c78a30bb7"
+      "sha256": "3768cc01d1ed97db9221919638ea469316c2c8125bd5ee7dbcfa12838673cafa"
     },
     "families/language_qwen35_9b_heretic_v2.json": {
-      "sha256": "9d844fc5575e52884b049107405bb005c41cb29a86f9e784333724cda40566c6"
+      "sha256": "e9f6cd75596a4ba7417977678def16fe507c624b4ffa4ab0a44d74e010c30a74"
     },
     "families/language_gpt_oss_20b.json": {
-      "sha256": "1b139a50d55a823457db4566ed8984bbcb0454120cc1d8c6696dc4b7df9459d3"
+      "sha256": "3f0cf842ec9809f28c2f3167d4f64deefd14186dff5bdd97993ec59e40135d6c"
     },
     "families/language_deepseek_r1_distill_llama_8b.json": {
-      "sha256": "3c87c350083b95cac8121cdb186f10b222b93117083148d20615fabe5749203c"
+      "sha256": "6162337640c315cb768baccb76c23a4fe9b6ea04c561c88f9edf8f54795d2e19"
     },
     "families/language_rogue_creative_7b.json": {
-      "sha256": "77406861a097c6e0eaf2ebc7c51a9d0f366e275c46d9aede9b80359e33d5e69e"
+      "sha256": "96c4c569e2f29f381a00abbcc31933fb7472fb808c0913b21771546897dddc1b"
     },
     "families/language_chuanli_llama32_3b_uncensored.json": {
-      "sha256": "85277329b6533e91f0e2036caa8710ce709a5f9eaaa221c3978656ec1098199a"
+      "sha256": "c066a936db3bac5e27ab73e3cdd8f85f268ebf3d3625cca2c0392451958f303d"
     },
     "families/language_openthinker_7b_v1.json": {
-      "sha256": "72e0e7936b4a561ff4eba0e0689d6d5010607e7906ace5f23d92b771a7ccd1e0"
+      "sha256": "f79a42a01a6ad4d930d009abf0739f807ccb7ec2ac3e8cecca8a43a9390118af"
     },
     "families/language_pokee_research_7b.json": {
-      "sha256": "72f82aea7faa81884c756629c7b12faa32a01bcb85472f4cd9c8124beeef9bd5"
+      "sha256": "3632bf9de44f1d176f0fefab8a66a705f7b774dfc94b412ebc230235ab970d5c"
     },
     "families/language_qwen25_7b_abliterated_v2.json": {
-      "sha256": "9387ea1a74e6e7666cb0e1c6bac521e5e08c694a2dbef300e9858372303c8df5"
+      "sha256": "3a68c31b864ace210de8253a85f97be1fc7fa1cc46b4eb015bc9bd031c60c1f5"
     },
     "families/language_smolvlm_256m.json": {
-      "sha256": "c16ecf2389269ac4e6263557da1dc010f6abf3bd90086e31117a7bae908410b8"
+      "sha256": "077b95dafd889f5565c6523d519ba2d3d1c8ef6390bd28b6feb05b273e06ee0e"
     },
     "families/language_qwen25_vl_3b.json": {
-      "sha256": "a61de133419fcc7dedfbe0055042bd595ce178c03b9fffc8469e53791144af2f"
+      "sha256": "c9334ec0540d8c0fe9db5082b66c05f07f2b35753ded190f1c9ceb3cad0e5578"
     },
     "families/language_gemma3_4b_it.json": {
-      "sha256": "d5bd3590e975318093e62e6fc2d62fe6e085845a38337bb9c09942dea3d8c388"
+      "sha256": "1146d0c19991155b6ef2cd2201174681b0cc7ff8dedc633b8d38132ffc01f699"
     },
     "families/proposed_bolt.json": {
       "sha256": "6c051b4fe07224f55fec90bae1a257964ec32f23ad1b0773f8488eb015c4dc63"
@@ -5819,10 +5810,10 @@
       "sha256": "a690f480fb94248029e00b67c76344d04abc0bbc22083e6fea8886bf3104c89c"
     },
     "families/proposed_lfm3_vl_2b.json": {
-      "sha256": "796d90996f943724c6f9a6e41833824af6512c6dd844a23a6b27cbd4b33939e6"
+      "sha256": "17c3665085f576a8e2c2f7b7f56d7104e938986eed86a52c1d5ef240f8ca0191"
     },
     "families/proposed_minicpm_v_4_7_1b.json": {
-      "sha256": "12562e4f1d41f9e684f38bcdf05af3e2ace72129e3f841663dcdfb5c0fa25fa0"
+      "sha256": "24e1a8d4d579e2942e55b626422548ecb05218ce414ecd8876f8b4281438eaec"
     },
     "families/proposed_qwen3_5_0_8b.json": {
       "sha256": "b58cb2e1767ffe98425d641720823a5ad346de1353966fad6482e551e5a0bdce"
@@ -5837,25 +5828,25 @@
       "sha256": "acb77820a91368b1bc6aefdf7c643a5702a99d326e458932767e0329b75d5c40"
     },
     "families/proposed_minicpm_v_4_7_35b_a3b.json": {
-      "sha256": "6000264395f2e48bd739b0c18dc068c680fd1f35939bc55bc34cb54e009c7946"
+      "sha256": "c102511fed9f1bb56fee987e5738526dd727d4ab7bfe6bb8048ce4a589d3d462"
     },
     "families/proposed_granite_vision_4_1_4b.json": {
       "sha256": "0fadcfea8eac5284e3e48888a5f2c8b0ce54c7047efe0a8803005ea4c36c8df3"
     },
     "families/proposed_gemma_4_12b_it_qat.json": {
-      "sha256": "ec442ff84675bb03fe9a321a03e3abfdc4b32b1028054ff1c028c41eb750d74f"
+      "sha256": "b020bad1271e39e4aa1ab6f5e51168ace1a0315a355f4f287ec7b365f5d7fca7"
     },
     "families/proposed_gemma_4_26b_a4b_it_qat.json": {
-      "sha256": "a5b41f6e2e9488370abaa1a93a549d41d842e88856eee81a9cf9f6ded1eee537"
+      "sha256": "23a8086df2ca56ed557222ab071de15654416af10cb32847e8eb1cb30c28d2c7"
     },
     "families/proposed_gemma_4_31b_it_qat.json": {
-      "sha256": "481953b44f61440a70bb5017b6c8501e513e72c2c9a0c23ed551caf6eaa142fd"
+      "sha256": "f11ea7a40ab9df0d88e8d259f950857baeba3fe3723006ba090d65870c322650"
     },
     "families/proposed_gemma_4_e4b_it_qat.json": {
-      "sha256": "ed65879b74099d783b48d42dac1a213305edd1e74dfe1a756701c4db71172712"
+      "sha256": "efc4799098b4f9a3db08c7a1dc6951866ee029ce194f4ba1a3d728d6de25b9e4"
     },
     "families/proposed_gemma_4_e2b_it_qat.json": {
-      "sha256": "48697c462f769a8ffecb09e68ec09a24ba56a01705f214a0b874006dd8dcbd53"
+      "sha256": "278ba76aa27455418db1e41ef7e4e8c35474d1b97e79f4c5473ecc0382390be8"
     },
     "families/auxiliary_2x_futsuu_anime_pth.json": {
       "sha256": "70d4d4e3a40b5abb262e1a79a7fd8586516407def7de1fcfc99d047a480abc97"
@@ -6275,7 +6266,7 @@
       "sha256": "ac81d8e461e4718943f3a78f4d857b45b80c5d599920c7b37cfcd6a268e802bd"
     },
     "families/language_inkling_2_mini.json": {
-      "sha256": "7e538fd26dfc7c511fa830d6455c4a568043a99c19c9ec59b500b1a4b5e8bcf5"
+      "sha256": "f4bb67b421290abf5e9edaf7ca8ff77254e6c0d4b2994ba9789da4d7c0d92237"
     },
     "families/popular_llm_vision.json": {
       "sha256": "7cc56d9cca538472f01eaa6b3f41f5768ddd95af35e515cb216d5a74cddd7a1d"
@@ -6290,7 +6281,7 @@
       "sha256": "e9c87c57a8adc068b741deff11562608db4413f716e5258ebe47f052de456df0"
     },
     "artifacts/language_atomic_lfm3.json": {
-      "sha256": "4de69fc6d8f7af6ff132ad0eed3a4d4ad9c5d3aa8de0bf79512cff75aba40b95"
+      "sha256": "179c5c023b9d0c79d71d22ad499516b380606bc60837bd4d0371ce04fd7ac59a"
     },
     "artifacts/image_diffusion_checkpoint.json": {
       "sha256": "0f4f4564185fe092605a039b6b6d9533f502803995410ccdaee8933e9eb02bad"
@@ -6308,7 +6299,7 @@
       "sha256": "69ef11fc758ca7f1b6ce0d371a9ae5eb499d1d6e5a30fe19fc9f2cb08408e200"
     },
     "artifacts/language_model.json": {
-      "sha256": "bf873ee8e9c0a2ae2286db7fb0560bd55a186b2ffb4d4a7375669ce74319e123"
+      "sha256": "73aa75a2ec209bfa6b66d504a6509ccbcf0de9f6c44957d6545b40688567e4c4"
     },
     "artifacts/text_conditioning_encoder.json": {
       "sha256": "d40a2ed1f16633d4ae9f62d653daba79cedc5752a11814924816779c29b0ad06"
@@ -6356,19 +6347,19 @@
       "sha256": "b16e466695f05deb488449465b9b64fc16abe78b5a8f6698ac8c1e05aa986a11"
     },
     "artifacts/popular_llm_vision.json": {
-      "sha256": "cac33c567a5acfc80240bbeb6b4741a7ceeaf29531ec46d83ae340022695334f"
+      "sha256": "74d5cd69407447c449495fa8e1ec6b69fbb08edc6cc80686b06feadd3556730c"
     },
     "artifacts/comfyui_templates_synced.json": {
       "sha256": "d6c54893e28e02e20a5a1b85cd220eb6259f25a95b425ac7d3b8d80609600e64"
     },
     "qualification/language_qwen3_1_7b.json": {
-      "sha256": "4b1a8a677a78f1f7ffce10ddd2d6ddd202903d65a53e3b2fe9d63045d63f2f5f"
+      "sha256": "6f1e1d43db724030e46828e09345f5fca90f1901678d413aab479c9605c7ecd3"
     },
     "qualification/utility_wevisone_vl_2b_int8_convrot.json": {
       "sha256": "1e7c03b7da8a13b0d019899eed7395bea51556f4521df82600aac9552c9eaa8b"
     },
     "qualification/language_lfm25_1_2b.json": {
-      "sha256": "3de9b529398fedaa1ea3cf6389355bba548f1628e5d8d3b803a842b6c4b82899"
+      "sha256": "8d16f5db47ef87cc515d59b0d1b04307454bd511eac7a94d664b02053719b8da"
     },
     "qualification/language_lfm3_1_7b.json": {
       "sha256": "d079d0685cdc67b5097aeb2dbff91ffed93fef8bba73c75a354513202e680939"
@@ -6613,7 +6604,7 @@
       ]
     }
   ],
-  "source_document_sha256": "93dd62a573ddc22ad696cabc5a8e2dbeff150427a48d9c05968ae682960bbc56",
+  "source_document_sha256": "1a878e6ffe3d0d8aa4dd44b6fbb6e67e342dbcbefbacff254a521352780bd595",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -7261,26 +7252,14 @@
       "handoff_zip_sha256": "4b774e3c3325449709c5dc4721472cf12788ff5a7c13796682c8bb206b16dea6",
       "runtime_versions": {
         "xllamacpp": {
-          "latest_pypi": "2026.10.11870",
-          "release_commit": "869f7b0e4365ccfa2aab5be33be4ed0f48779519",
-          "llama_commit": "74bca3950054eed1795f525cb9cf06bfe796492d",
-          "llama_tag": "b11870",
-          "main_commit": "056b9edcc9b1186aa8d8b72bb01bd7956e75e6b5",
-          "main_vendors_same_commit": true,
-          "pypi_url": "https://pypi.org/project/xllamacpp/2026.10.11870/",
-          "tree_url": "https://github.com/xorbitsai/xllamacpp/tree/869f7b0e4365ccfa2aab5be33be4ed0f48779519/thirdparty"
+          "version": "2026.12.13007",
+          "llama_tag": "b13007",
+          "pypi_url": "https://pypi.org/project/xllamacpp/2026.12.13007/"
         },
-        "native_current": {
-          "tag": "b12110",
-          "commit": "cd959bae99ff4bed22bef2604f45241c09bbb8c8",
-          "stable": "v0.9.0",
-          "published": "2026-11-04"
-        },
-        "native_latest": {
-          "tag": "b12192",
-          "commit": "9f0e5098a5d5d8adb8dd5c59036ae2a38ab07db9",
-          "published": "2026-11-07T21:28:25Z",
-          "url": "https://github.com/ggml-org/llama.cpp/releases/tag/b12192"
+        "native": {
+          "tag": "b12977",
+          "commit": "1579b02545274244eb159d204218d8dfab37baf0",
+          "release": "v1.1.1"
         }
       },
       "hardware_policy": {
@@ -7308,7 +7287,7 @@
     "download_identities_sha256": "39b1460f216f0e29a361d34c31f3168756e50f3fae82824f1b471c2a5796cdd4",
     "scope_retirement": {
       "source_revision": "6b1edc68e804c60abd9256f734456daddeebade8",
-      "reason": "Image and optional local Chat scope; exact retired identities are migration keys, not available resources.",
+      "reason": "Image and optional local Chat scope; exact retired identities are migration keys, not available resources. Runtime support re-reviewed on 2026-12-12 against the managed llama.cpp b12977 and xllamacpp b13007 source audits; superseded build annotations were removed.",
       "profiles": [
         "generation:minimax_h3_fl2va",
         "generation:minimax_recovered_8b_bundle",
@@ -7386,7 +7365,7 @@
         "4ca085505eebb5f5f3e1ee82e69faf19e88fa25171b8f5646ec9d35a5d5b3a24"
       ],
       "alias_digests": ["038a1c407f6347d0b0072dcfadba0b33cedc02e75b16e4fc94312dfb6fdaed05"],
-      "source_document_sha256": "78fe28c0da9ac3592e74f6259db1c217e06de9e419836ef56798b6ddf9bd3e28",
+      "source_document_sha256": "26f9f9882ee5c5a28a088515cd0a8fff32cbaffe0716be11730148913bcb33d9",
       "download_identities_sha256": "c2d454cd743cf7f338506a70d4d4230fdcde0b3324ebd73c4c571730d5f77455"
     },
     "artifact_evidence_revisions": {

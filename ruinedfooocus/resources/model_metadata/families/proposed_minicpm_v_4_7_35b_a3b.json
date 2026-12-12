@@ -99,11 +99,11 @@
           "downsample_mode": "16x",
           "publisher_default_max_slice_nums": 9,
           "publisher_recommended_image_max_slice_nums": 36,
-          "note": "Keep 16x for a compact profile. Optional 4x mode produces four times the visual tokens despite its smaller projector file. Do not adopt 36 high-resolution slices by default on 2\u20134GB devices. Runtime-specific slice control must actually be wired before exposing it."
+          "note": "Keep 16x for a compact profile. Optional 4x mode produces four times the visual tokens despite its smaller projector file. Do not adopt 36 high-resolution slices by default on 2–4GB devices. Runtime-specific slice control must actually be wired before exposing it."
         },
         "integration_notes": [
           "The official GGUF repository name ends in lowercase -gguf. Pair each language variant with its own matching projector; 1B and 35B projectors are different files/hashes.",
-          "Runtime source audit found MiniCPM-V4.7 support at b11551, already before the released xllamacpp b11870 snapshot. This establishes source support, not successful local inference with every quant/projector.",
+          "Both managed runtimes include MiniCPM-V4.7 source support. This establishes source support, not successful local inference with every quant/projector.",
           "Root nonthinking and thinking/ weight files are alternative templates, not two required downloads. DSpark drafts are also optional and out of scope for baseline support.",
           "The base card documents function schemas through the OpenAI-compatible tools API, and the upstream template serializes tools. Wrapper parsing still requires a live round-trip test.",
           "In Transformers, downsample_mode must be passed to both apply_chat_template and generate. GGUF projector selection and runtime controls are different; do not copy a Transformers keyword into an inert config field.",

@@ -44,12 +44,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         }
@@ -98,12 +98,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         }
@@ -152,12 +152,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         }
@@ -206,12 +206,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         }
@@ -260,12 +260,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         }
@@ -347,12 +347,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "source_supported"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported"
         }
@@ -434,12 +434,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "source_supported"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported"
         }
@@ -521,12 +521,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "source_supported"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported"
         }
@@ -608,12 +608,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "source_supported"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported"
         }
@@ -695,12 +695,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "source_supported"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported"
         }
@@ -782,12 +782,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "source_supported"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported"
         }
@@ -836,12 +836,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         }
@@ -890,12 +890,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         }
@@ -944,12 +944,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "unsupported_no_projector"
         }
@@ -1031,12 +1031,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "source_supported"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported"
         }
@@ -1118,12 +1118,12 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "tested_source_build": "b12110",
+          "tested_source_build": "b12977",
           "chat": "source_supported",
           "image": "source_supported"
         },
         "xllamacpp": {
-          "bundled_build": "b12361",
+          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported"
         }

@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import ruinedfooocus.app as app_modules
+from ruinedfooocus.backends.llama import llama_installer
 from ruinedfooocus.backends.llama.runtime_events import RuntimeLoad
 from ruinedfooocus.features.chat.model_preparation import (
     initialized_runtime_status,
@@ -334,9 +335,7 @@ class ChatRuntimeLoadTests(unittest.TestCase):
         )
         template = "{{ tools }} tool_calls {% if enable_thinking %}think{% endif %}"
         for build, supported in (
-            ("b12110", True),
-            ("b12327", True),
-            ("b12366", True),
+            (llama_installer.VERSION, True),
             ("b99999", False),
             (None, False),
         ):

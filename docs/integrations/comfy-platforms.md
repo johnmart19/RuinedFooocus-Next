@@ -216,7 +216,7 @@ source/revision/license/notices, distinct from simply consuming a package index.
 
 At RF `820d8dc`, the private owner UI loaded the exact Qwen3-1.7B Q8 artifact
 (`061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a`)
-through managed native llama.cpp `b12110` on Vulkan0, AMD Radeon RX 7900 XTX.
+through an earlier managed native llama.cpp build on Vulkan0, AMD Radeon RX 7900 XTX.
 While the separately selected LFM2.5 Q8 candidate downloaded through the real
 preparation service, active Qwen replied in the UI at observed 6% progress.
 Production **Cancel download** showed cancellation and retained active B. The

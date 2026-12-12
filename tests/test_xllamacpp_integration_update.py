@@ -1,4 +1,4 @@
-"""Focused tests for xllamacpp 2026.11.12815 packaging matrix and CommonParams mapping."""
+"""Focused tests for xllamacpp 2026.12.13007 packaging matrix and CommonParams mapping."""
 
 import ast
 from enum import IntEnum
@@ -118,9 +118,9 @@ class XllamacppPackagingMatrixTests(unittest.TestCase):
         configure_xllamacpp_params(params, {}, engine=_fake_engine(), cpu=True)
         self.assertNotEqual(params.api_keys, first)
 
-    def test_pinned_release_matches_latest_2026_11_12815(self):
-        self.assertEqual(gpu_installer.XLLAMACPP_VERSION, "2026.11.12815")
-        self.assertEqual(gpu_installer.XLLAMACPP_LLAMA_TAG, "b12815")
+    def test_pinned_release_matches_latest_2026_12_13007(self):
+        self.assertEqual(gpu_installer.XLLAMACPP_VERSION, "2026.12.13007")
+        self.assertEqual(gpu_installer.XLLAMACPP_LLAMA_TAG, "b13007")
         self.assertEqual(
             hardware_inventory.XLLAMACPP_INDEXES,
             {

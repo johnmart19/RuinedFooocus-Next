@@ -1,69 +1,65 @@
 # Exact native llama source reviews
 
-`model_capabilities.py` retains each artifact's original b12110 source record.
-The additive `resources/model_metadata/native_source_audits.json` records the
-separate b12327 review at `81f21f4b27fc8252f11404a006744045aac5ea6e`, checked
-2026-11-12. This exact build can inherit only the reviewed architecture/task
-contracts from the original b12110 record. Unknown builds and architectures stay
-unknown; artifact restrictions, matching projector identities and unavailable
-image tasks stay authoritative. Neither version ordering nor a familiar filename
-grants source support.
+Every Chat artifact records its runtime support at the exact managed builds:
+native llama.cpp `b12977` (`tested_source_build`) and the llama.cpp `b13007`
+embedded in xllamacpp 2026.12.13007 (`bundled_build`).
+`model_capabilities.py` grants source support only when the running build is
+exactly that build; any other or custom build stays unknown. Artifact restrictions,
+matching projector identities and unavailable image tasks stay authoritative.
+Neither version ordering nor a familiar filename grants source support.
 
-The additive b12366 review at `31953bcf74ba489a8bbb0c936c5fcf24fcf9485c`,
-checked 2026-11-13, preserves the same artifact-specific task restrictions.
-Its 39-commit delta from b12327 was reviewed separately. Twenty inspected files
-are byte-identical, including LFM3, GPT-OSS, Qwen3/Qwen2-VL/Qwen3.5-MoE,
-the chat/template entry point, mtmd public API and native fit/log/model-loader
-sources. Eight inspected files changed. Qwen3.5 adds fused tensor paths with
-the original separate-tensor fallbacks; mtmd tightens projector tensor/merge
-validation and corrects MiniCPM dimensions. Server media restrictions retain RF's
-inline image data URLs, while tool/CORS changes do not enable RF server tools.
-The sidecar records exact file hashes for both comparisons, preserving b12110
-as the original artifact source contract rather than rewriting its evidence.
+`resources/model_metadata/native_source_audits.json` holds the review for each
+of the two builds: the source commit, the checked date, SHA-256 identities of
+every inspected source file and the reviewed architecture/task table.
+`test_model_capabilities.py` requires every source-supported text or image task
+in the metadata to appear in that table for its build, so the metadata cannot
+claim more than the review covered.
 
-The reviewed [b12366 delta](https://github.com/ggml-org/llama.cpp/compare/81f21f4b27fc8252f11404a006744045aac5ea6e...31953bcf74ba489a8bbb0c936c5fcf24fcf9485c)
-also preserves the inspected mandatory LFM3/GPT-OSS input placement and JSON log
-fields. Managed b12366 children can therefore use the same bounded log parser
-and input-buffer attribution. Unknown/custom children still cannot inherit it.
-This is source/transport support, without new model, device or quality evidence.
+The review checks the native architecture factory and each family's hparams,
+GGUF tensor loader and graph entry points, plus the multimodal and server APIs.
+Reviewed text families: bailingmoe3, gemma3, gemma4, gpt-oss, granite,
+inkling2_loop, lfm2, lfm3, llama, mistral3, phi3, qwen2, qwen2vl, qwen25vl, qwen3,
+qwen35, qwen35moe, qwen3moe and qwen3vl. Image-capable artifacts use the reviewed
+mtmd routes for their family; this does not add image support to text-only artifacts.
 
-The review checks the native architecture factory and each retained family's
-hparams, GGUF tensor loader and graph entry points, plus the existing multimodal
-and server APIs. The reviewed text families are bailingmoe3, gemma3, gemma4,
-gpt-oss, granite, lfm2, lfm3, llama, mistral3, qwen2, qwen2vl, qwen3, qwen35 and
-qwen35moe. Existing image-capable artifacts also retain their reviewed mtmd routes
-for gemma3, gemma4, granite, lfm3, llama, mistral3, qwen2vl, qwen35 and qwen35moe.
-This does not add image support to text-only artifacts.
+The 2026-12-12 review of b12977 (`1579b02545274244eb159d204218d8dfab37baf0`)
+found model factories, the architecture table and the model loader unchanged
+from the previous review; the server now also treats `reasoning_effort: "off"`
+as disabling reasoning. It also confirmed that `llama_model::load_tensors` still
+keeps the input layer on the CPU, so the managed build may keep using the
+LFM3/GPT-OSS input-buffer attribution in `runtime_events.py`. The b13007 review
+(`8f50b1db9a53059029f35bb6ae0084c01cee7b0b`) adds the reworked chat media-marker
+handling, server signal handling on a helper thread and a non-inplace GELU in the
+LLaVA projector. Template kwargs, tool calls and inline image data URLs remain
+supported.
 
-The sidecar preserves candidate and base SHA-256 identities for every inspected
-source file. All files in the original b12327 inspection changed from b12110;
-that review does not claim unchanged implementation or demonstrated artifact
-compatibility. Binary compatibility, device execution, model behavior, quality,
-speed and stability require separate qualification. Existing b12110 runtime
-qualification remains attached to its original source/artifacts.
+Source review does not establish binary compatibility, device execution, model
+behavior, quality, speed or stability; those need separate qualification.
 
-The December 3 refresh reviewed the exact sources for managed b12948 and
-xllamacpp's embedded b12815. The b12815 model, projector and chat sources in
-the audit match b12803. The b12948 review checked the revised graph helpers and
-the retained model factory, projector and chat-template routes. Existing
-artifact and task restrictions still apply. Neither review grants GPU
-placement or model-output qualification.
+## Updating a pin
 
-Primary source owners at the exact reviewed revision:
+1. Write the new release manifest under `backends/llama/releases/` and delete
+   the previous one; set `VERSION` (or `XLLAMACPP_VERSION`/`XLLAMACPP_LLAMA_TAG`).
+2. Hash every source listed in the current audit at the new commit, review each
+   changed file, and replace that build's audit entry. Keep only the audits of
+   the current pins.
+3. Move every artifact's `tested_source_build` or `bundled_build` to the new
+   build, refresh the shard digests in `model_metadata/index.json`, and record
+   the re-review in the migration baseline (see `tools/split_model_registry.py`).
+4. Recheck `llama_model::load_tensors` for the input-layer placement.
 
-- [Architecture factory and input placement](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/src/llama-model.cpp).
-- [Native model implementations](https://github.com/ggml-org/llama.cpp/tree/81f21f4b27fc8252f11404a006744045aac5ea6e/src/models),
-  including [LFM3](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/src/models/lfm3.cpp)
-  and [GPT-OSS/OpenAI MoE](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/src/models/openai-moe.cpp).
-- [mtmd model/projector loading](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/tools/mtmd/mtmd-model.cpp)
-  and [mtmd public API](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/tools/mtmd/mtmd.h).
-- [Server chat endpoint](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/tools/server/server.cpp)
-  and [tool/reasoning request handling](https://github.com/ggml-org/llama.cpp/blob/81f21f4b27fc8252f11404a006744045aac5ea6e/tools/server/server-common.cpp).
+Primary sources at the reviewed revisions:
+
+- [Architecture factory and input placement](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/src/llama-model.cpp).
+- [Native model implementations](https://github.com/ggml-org/llama.cpp/tree/1579b02545274244eb159d204218d8dfab37baf0/src/models).
+- [mtmd public API](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/tools/mtmd/mtmd.h).
+- [Server chat endpoint](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/tools/server/server.cpp)
+  and [chat media handling at b13007](https://github.com/ggml-org/llama.cpp/blob/8f50b1db9a53059029f35bb6ae0084c01cee7b0b/tools/server/server-common.cpp).
 
 ```sh
 python tools/check_cpu.py test_model_capabilities.py test_model_registry.py
 ```
 
-These passive checks cover exact build/architecture/task gating and preservation
-of old records. They execute no native binary or model. Native acquisition and
-rollback remain described in [the SDK contract](native-llama-sdk.md).
+These passive checks cover exact build/architecture/task gating. They execute no
+native binary or model. Native acquisition remains described in
+[the SDK contract](native-llama-sdk.md).

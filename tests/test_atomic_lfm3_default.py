@@ -123,11 +123,15 @@ class AtomicLfm3DefaultTests(unittest.TestCase):
         self.assertEqual(self.artifact["profile_id"], "language:atomic_lfm3_1_7b_uncensored")
         self.assertEqual(self.artifact["architecture"], "lfm3")
         self.assertEqual(self.artifact["artifact"]["sha256"], SHA256)
-        native = task_eligibility(self.artifact, RuntimeIdentity("llama.cpp", "b12110"))
+        from ruinedfooocus.backends.llama.llama_installer import VERSION
+        from ruinedfooocus.packaging.gpu_installer import XLLAMACPP_LLAMA_TAG
+
+        native = task_eligibility(self.artifact, RuntimeIdentity("llama.cpp", VERSION))
         self.assertEqual(native.status, "source_supported")
-        embedded = task_eligibility(self.artifact, RuntimeIdentity("xllamacpp", "b11870"))
-        self.assertEqual(embedded.status, "unsupported")
-        self.assertIn("LFM3", embedded.reason)
+        embedded = task_eligibility(
+            self.artifact, RuntimeIdentity("xllamacpp", XLLAMACPP_LLAMA_TAG)
+        )
+        self.assertEqual(embedded.status, "source_supported")
         profile = load_registry().profile(self.artifact["profile_id"])
         self.assertFalse(profile["capabilities"]["tools"]["quantized_app_quality_verified"])
         self.assertEqual(profile["identity"]["artifact_revision"], REVISION)

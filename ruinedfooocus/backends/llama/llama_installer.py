@@ -18,25 +18,14 @@ import requests
 from ruinedfooocus.packaging.startup_options import skip_dependency_install
 from ruinedfooocus.backends.llama.runtime_policy import preferred_backend
 
-VERSION = "b12948"
-# These native CLI contracts are also supported by llama_server. Reuse is
-# limited to CPU/Vulkan, whose environment needs no version-specific SDK.
-COMPATIBLE_CACHED_VERSIONS = ("b12803", "b12366", "b12327", "b12110")
+VERSION = "b12977"
 CUDA_BACKEND = "CUDA 13.5"
 RELEASES = "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/"
 
 
-def cuda_backend(version=VERSION):
-    build = re.fullmatch(r"b([0-9]+)", version)
-    return "CUDA 13.5" if build and int(build[1]) >= 12327 else "CUDA 13.4"
-
-
-def canonical_backend(backend, *, version=VERSION):
-    return (
-        cuda_backend(version)
-        if backend in ("CUDA 13.0", "CUDA 13.2", "CUDA 13.4", "CUDA 13.5")
-        else backend
-    )
+def canonical_backend(backend):
+    """Map saved labels of earlier CUDA 13 packages to the current one."""
+    return CUDA_BACKEND if backend in ("CUDA 13.0", "CUDA 13.2", "CUDA 13.4") else backend
 
 
 def _check(check_cancelled):
@@ -124,26 +113,26 @@ def backend_choices(system=None, machine=None, *, version=VERSION):
     x64 = machine in ("amd64", "x86_64")
     if system == "Windows" and (x64 or machine in ("arm64", "aarch64")):
         choices += (
-            ["Vulkan", "ROCm", "SYCL", "CUDA 12.4", cuda_backend(version)]
+            ["Vulkan", "ROCm", "SYCL", "CUDA 12.4", CUDA_BACKEND]
             if x64
-            else ["Vulkan", cuda_backend(version)]
+            else ["Vulkan", CUDA_BACKEND]
         )
     elif system == "Linux":
         choices += ["Vulkan"]
         if x64:
             # SYCL is the official Intel GPU build (oneAPI runtime bundled).
-            choices += ["ROCm", "SYCL", "CUDA 12.8", cuda_backend(version)]
+            choices += ["ROCm", "SYCL", "CUDA 12.8", CUDA_BACKEND]
             from ruinedfooocus.backends.llama.llama_build import LABEL, built_server
 
             if built_server():
                 choices.append(LABEL)
         elif machine in ("arm64", "aarch64"):
-            choices += [cuda_backend(version)]
+            choices += [CUDA_BACKEND]
     return choices
 
 
 def package_name(system, machine, gpu, rocm=False, backend="Auto", *, version=VERSION):
-    backend = canonical_backend(backend, version=version)
+    backend = canonical_backend(backend)
     if backend not in backend_choices(system, machine, version=version):
         raise RuntimeError(
             f"No official {backend} build for {system}/{machine}; use LLAMA_SERVER for a custom build."
@@ -162,7 +151,7 @@ def package_name(system, machine, gpu, rocm=False, backend="Auto", *, version=VE
             "ROCm": "rocm-10.0",
             "SYCL": "sycl",
             "CUDA 12.4": "cuda-12.4",
-            cuda_backend(version): "cuda-" + cuda_backend(version).split()[1],
+            CUDA_BACKEND: "cuda-" + CUDA_BACKEND.split()[1],
             "Vulkan": "vulkan",
         }.get(backend) or ("vulkan" if gpu else "cpu")
         return f"llama-{version}-bin-win-{backend}-{arch}.zip"
@@ -482,46 +471,10 @@ def package_directory(package, *, version=VERSION):
     )
 
 
-def _compatible_receipt(directory, package, version):
-    """Check saved acquisition identity only; loading still hashes the payload."""
-    try:
-        saved = json.loads((directory / "rf-runtime.json").read_text(encoding="utf-8"))
-        archives = saved.get("archives")
-        if (
-            saved.get("version") != version
-            or saved.get("package") != package
-            or not isinstance(saved.get("files"), dict)
-            or not saved["files"]
-            or not isinstance(archives, list)
-            or len(archives) != 1
-            or not isinstance(archives[0], dict)
-        ):
-            return False
-        archive = archives[0]
-        pinned = _pinned_archives(package, version)
-        return (
-            archive.get("name") == package
-            and archive.get("url")
-            == f"https://github.com/ggml-org/llama.cpp/releases/download/{version}/{package}"
-            and isinstance(archive.get("sha256"), str)
-            and re.fullmatch(r"[0-9a-f]{64}", archive["sha256"]) is not None
-            and (pinned is None or archives == pinned)
-        )
-    except (OSError, ValueError, AttributeError):
-        return False
-
-
-def runtime_package(system, machine, gpu, backend, *, allow_compatible=False):
-    """Select a bounded installed package without downloads or native probes."""
+def runtime_package(system, machine, gpu, backend):
+    """Select the pinned package without downloads or native probes."""
     package = package_name(system, machine, gpu, False, backend)
-    directory = package_directory(package)
-    if allow_compatible and not os.path.lexists(directory) and backend in ("CPU", "Vulkan"):
-        for version in COMPATIBLE_CACHED_VERSIONS:
-            old_package = package_name(system, machine, gpu, False, backend, version=version)
-            old_directory = package_directory(old_package, version=version)
-            if old_directory.is_dir() and _compatible_receipt(old_directory, old_package, version):
-                return version, old_package, old_directory
-    return VERSION, package, directory
+    return VERSION, package, package_directory(package)
 
 
 def server_path(
@@ -552,7 +505,6 @@ def server_path(
         platform.machine(),
         gpu,
         backend,
-        allow_compatible=not acquire or skip_dependency_install(),
     )
     from ruinedfooocus.packaging.install_lock import installation_lock
 

@@ -171,8 +171,7 @@
       },
       "runtime_status": {
         "xllamacpp": {
-          "runtime": "2026.10.11870",
-          "llama_cpp_baseline": "b11870",
+          "runtime": "2026.12.13007",
           "architecture_source_supported": false,
           "projector_source_supported": null,
           "status": "unsupported_architecture_absent",
@@ -181,15 +180,12 @@
           "exact_gpu_artifact_tested": false,
           "exact_cpu_artifact_tested": false,
           "quality_tested": false,
-          "minimum_verified_baseline": null,
-          "baseline_is_introduction_version": false,
           "source_urls": [
             "https://github.com/ggml-org/llama.cpp/blob/74bca3950054eed1795f525cb9cf06bfe796492d/src/llama-arch.cpp"
           ]
         },
         "native_llama_cpp": {
-          "runtime": "b12110",
-          "llama_cpp_commit": "cd959bae99ff4bed22bef2604f45241c09bbb8c8",
+          "runtime": "b12977",
           "architecture_source_supported": true,
           "projector_source_supported": null,
           "status": "source_supported_not_full_artifact_tested",
@@ -198,23 +194,10 @@
           "exact_gpu_artifact_tested": false,
           "exact_cpu_artifact_tested": false,
           "quality_tested": false,
-          "minimum_verified_baseline": "b12110",
-          "baseline_is_introduction_version": false,
           "source_urls": [
             "https://github.com/ggml-org/llama.cpp/pull/31252",
             "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/src/models/lfm3.cpp",
             "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF"
-          ],
-          "first_architecture_code_tag": "b11938",
-          "first_architecture_code_commit": "19cce6919992fdffd92e0ac152caaf1e2b8f254e",
-          "publisher_recommended_minimum": "b11960",
-          "recommended_minimum_source": "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF",
-          "later_fixes_in_b12110": [
-            {
-              "tag": "b12004",
-              "commit": "3c809f44383bcebc318b8cddd8c6d11aaa861e9b",
-              "purpose": "forced reasoning end/schema handling"
-            }
           ]
         }
       },

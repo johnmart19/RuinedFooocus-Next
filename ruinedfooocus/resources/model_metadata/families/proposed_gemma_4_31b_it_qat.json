@@ -104,7 +104,7 @@
           "publisher_supported_soft_tokens": [70, 140, 280, 560, 1120],
           "suggested_caption_soft_tokens": 560,
           "suggested_ocr_soft_tokens": 1120,
-          "note": "Proposed budgets, not measured quality guarantees. Both native llama.cpp b12110 and xllamacpp b11870 cap these noncausal Gemma image budgets to n_ubatch; default 512 is below 560/1120. Size n_batch and n_ubatch consistently, with n_batch >= n_ubatch, and account for added buffers. Gemma E2B/E4B are causal exceptions and do not share this requirement. The app 1024px thumbnail step may already discard small OCR text.",
+          "note": "Proposed budgets, not measured quality guarantees. Both managed runtimes (native llama.cpp and xllamacpp) cap these noncausal Gemma image budgets to n_ubatch; default 512 is below 560/1120. Size n_batch and n_ubatch consistently, with n_batch >= n_ubatch, and account for added buffers. Gemma E2B/E4B are causal exceptions and do not share this requirement. The app 1024px thumbnail step may already discard small OCR text.",
           "suggested_caption_n_ubatch": 1024,
           "suggested_ocr_n_ubatch": 2048,
           "noncausal_image_ubatch_cap_applies": true

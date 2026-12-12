@@ -22,7 +22,7 @@ class NativeRuntimeStorageTests(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch.dict(os.environ, RF_DATA_DIR=str(self.root), LLAMA_SERVER=""))
 
-    def bundle(self, *, package="package", version="b12366"):
+    def bundle(self, *, package="package", version="b13999"):
         from ruinedfooocus.backends.llama import llama_installer as installer
 
         folder = self.root / "cache/llama.cpp" / version / package
@@ -94,7 +94,7 @@ class NativeRuntimeStorageTests(unittest.TestCase):
         folder, binary, receipt = self.bundle()
         selection = self.root / "cache/llama.cpp/selected/Windows-amd64-CPU.json"
         selection.parent.mkdir()
-        selection.write_text(json.dumps({"tag": "b12366", "sha256": "a" * 64}))
+        selection.write_text(json.dumps({"tag": "b13999", "sha256": "a" * 64}))
         provenance = self.root / "cache/llama.cpp/xllamacpp-backend.json"
         provenance.write_text('{"index":"fixture-index"}')
         before = {
@@ -108,16 +108,16 @@ class NativeRuntimeStorageTests(unittest.TestCase):
         )
         # Only the private fixture's disposable cache is removed here.
         shutil.rmtree(self.root / "cache")
-        target = installer.package_directory("package", version="b12366")
+        target = installer.package_directory("package", version="b13999")
         with (
             patch.object(installer.requests, "get", side_effect=AssertionError("network")),
             patch.dict(os.environ, RF_OFFLINE="1"),
         ):
-            server = installer._install_server(target, "package", acquire=False, version="b12366")
+            server = installer._install_server(target, "package", acquire=False, version="b13999")
         self.assertEqual(server.read_bytes(), b"inert executable; never run")
         self.assertEqual(json.loads((target / "rf-runtime.json").read_text()), receipt)
         with patch.object(llama_update, "_family", return_value=("Windows", "amd64", "CPU")):
-            self.assertEqual(llama_update._read_selected("CPU"), ("b12366", "a" * 64))
+            self.assertEqual(llama_update._read_selected("CPU"), ("b13999", "a" * 64))
         self.assertEqual(
             (self.root / "repositories/llama.cpp/xllamacpp-backend.json").read_text(),
             '{"index":"fixture-index"}',

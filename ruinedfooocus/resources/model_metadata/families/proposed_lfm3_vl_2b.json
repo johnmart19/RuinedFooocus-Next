@@ -103,14 +103,14 @@
           "images_per_request": 1
         },
         "integration_notes": [
-          "Official llama.cpp support requires b11960+ / v0.8.0+, and LM Studio llama.cpp engine 2.65.1+. The runtime agent must verify the bundled binary and wrapper image path.",
-          "Runtime source audit found first LFM3-VL support at b11938, newer than released xllamacpp snapshot b11870. Native b12110 supports it and includes a later reasoning-budget/schema fix at b12004. Mark the embedded backend unavailable until it is upgraded; do not advertise support merely because text-only LFM3 loads.",
+          "Both managed runtimes include LFM3-VL source support; verify the image path with the exact artifact and projector.",
+          "The current source audits cover LFM3 text and image input in both managed runtimes. Do not advertise image support merely because text-only LFM3 loads.",
           "Q4_0 here is a separate quantization-aware-distillation checkpoint, not a generic post-training Q4_0. It was trained to recover Q4_0 accuracy. Q4_K_M is a fallback candidate, not an automatic upgrade.",
           "Use the native template and processor. Do not manually paste image sentinel tokens into plain text.",
           "Native tool calls use the Qwen3-Coder-style XML representation. The template expects function arguments as mappings; decode OpenAI argument JSON strings before formatting history when required by the wrapper.",
           "Preserve the current tool turn and resend tool definitions. Do not strip reasoning needed by an in-progress tool turn merely to hide it from UI.",
-          "Video is 2fps with 4\u2013768 frames by default; current llama.cpp video-fps does not override that. Video support is not necessary for this image-focused addition.",
-          "NVFP4 is a separate NVIDIA-optimized checkpoint and needs b12088+; older builds may load it yet produce incorrect output. Keep it out of the generic CPU/AMD default."
+          "Video is 2fps with 4–768 frames by default; current llama.cpp video-fps does not override that. Video support is not necessary for this image-focused addition.",
+          "NVFP4 is a separate NVIDIA-optimized checkpoint. Keep it out of the generic CPU/AMD default."
         ],
         "vendor_comparison": {
           "harness": "Liquid 62-benchmark unweighted average, vLLM 0.27.1",

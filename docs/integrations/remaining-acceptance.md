@@ -28,11 +28,9 @@ canary or output dimension cannot pass another evidence level.
 
 Native image pins at that reconciliation were ComfyUI
 `fca60fe70e5b84c5c6b058263653d15cb3401e44` and ComfyUI-GGUF
-`da5f435cd9a9e54ad27eed417ed72b1f2543ef41`. Native Chat's app pin was b12110;
-the already tested updater candidate is b12262. The recorded installed embedded
-runtime is xllamacpp `2026.10.11870`, llama.cpp b11870 lineage
-`74bca3950054eed1795f525cb9cf06bfe796492d`. Recheck installed identity before a
-new run; do not reinstall or assume the current wheel changed with the app.
+`da5f435cd9a9e54ad27eed417ed72b1f2543ef41`. Native Chat and the embedded xllamacpp
+runtime were on earlier managed builds; the current pins are native b12977 and
+xllamacpp 2026.12.13007. Recheck installed identity before a new run.
 
 The configured default profile selects native llama.cpp. The embedded loader
 imports xllamacpp in the application interpreter, and its installer targets that
@@ -41,19 +39,9 @@ interpreter's `sys.prefix`. The initial read-only audit found no xllamacpp in
 bootstrap helper is an installer, not an alternate embedded runtime, and also
 had no xllamacpp distribution. `W09-xllamacpp-owner.json` retains that audit.
 
-The coordinator then explicitly authorized bounded runtime preparation. The
-[official Vulkan index](https://xorbitsai.github.io/xllamacpp/whl/vulkan/xllamacpp/)
-and [release asset metadata](https://api.github.com/repos/xorbitsai/xllamacpp/releases/tags/v2026.10.11870-vulkan-windows-2022)
-agree on `xllamacpp-2026.10.11870-cp310-abi3-win_amd64.whl`, 22,217,611 bytes,
-SHA-256 `ccca35c90805c9b540d87256a2aa490885e1f8c470cbd6bdfe5aa064c3a4c152`.
-Its ABI3 tag matches the current CPython 3.12 interpreter. [Package metadata](https://pypi.org/pypi/xllamacpp/2026.10.11870/json)
-requires Python >=3.10 and declares no mandatory runtime dependencies. The wheel's
-actual METADATA/WHEEL and all 12 hashed payloads were verified before installation.
-Only that wheel was installed into the acceptance interpreter with
-`--no-index --no-deps`; before/after distribution metadata and RECORD snapshots
-show only xllamacpp changed. Version `2026.10.11870` and all 15 hashed installed
-RECORD payloads were verified. The retained wheel, reversible action and receipt
-are in `runtime-wheels/xllamacpp-vulkan-2026.10.11870/` under the handoff root.
+The coordinator then explicitly authorized bounded runtime preparation: the
+official Vulkan xllamacpp wheel of that time was verified (wheel metadata and
+every hashed payload) and installed alone with `--no-index --no-deps`.
 
 No native runtime import, device probe or model load was performed. The existing
 installer still owns recording verified backend provenance before offline
@@ -77,12 +65,12 @@ confirmed implementation defect. The linked guides retain unaffected evidence.
 | C03 | Direct visual Chat; W09, `chat/llama_vision.py`, native/embedded clients                 | Native SmolVLM 256M Q8/projector WSL result in [WSL acceptance](wsl-model-acceptance.md)                                                                                                                                            | Pending embedded equivalent with exact projector and same original; distinguish native visual input from external reviewer/caption context.                                                                                   |
 | C04 | GPU embeddings; W09, `chat/rag_preparation.py`                                           | MiniLM `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`, eight files/91,567,511 bytes; recorded WSL GPU indexing                                                                                                                          | Pending Windows Auto device/index/query evidence; explicit CPU must retain observed CPU and no accelerator probe.                                                                                                             |
 | C05 | Context and session/profile isolation; W09, preparation/retrieval/settings               | CPU excerpt budget, ownership, saved/request/initialized snapshots in [Chat preparation](../chat-preparation.md)                                                                                                                    | Pending actual small-window answer, two browser owners, profile switch and model switch; no document leakage or silent setting adoption.                                                                                      |
-| C06 | Visible text / reasoning Off; W09, native/embedded reasoning adapter                     | Historical eight-token transport returned empty visible text; b12262 CPU LFM3 replies retained bare reasoning tags                                                                                                                  | Pending matching supported template with Off and useful output budget; visible answer and truthful reasoning state, no hidden output rewriting.                                                                               |
+| C06 | Visible text / reasoning Off; W09, native/embedded reasoning adapter                     | Historical eight-token transport returned empty visible text; updater-candidate CPU LFM3 replies retained bare reasoning tags                                                                                                       | Pending matching supported template with Off and useful output budget; visible answer and truthful reasoning state, no hidden output rewriting.                                                                               |
 | C07 | Default selection; W09 policy                                                            | LFM2.5: 12/28 pass at `1546996`; Qwen3: 14/28 pass at `46c9995`, both engines; [fixed rubric](local-llm-qualification.md). User selected the pinned [AtomicChat derivative/native processor](atomic-lfm3-default.md) on 2026-11-11. | **User-selected default, quality unqualified.** Prior failed fixtures remain failed; xllamacpp still lacks LFM3. The selection supersedes deferral and does not close semantic, device or lifecycle acceptance. No new sweep. |
 | C08 | API JSON/SSE and copied payloads; W09, Chat API; W08 tool examples                       | Real native CPU grounding documented at archived `ad6d015`; source IDs carried in JSON/first SSE chunk                                                                                                                              | Pending copied examples against final private app; exact Unicode/quotes/newlines, auth/cancel, `[DONE]`, unchanged nonattachment response shape.                                                                              |
 | C09 | Bounded private activity; W09, API Job/owner UI                                          | Missing implementation at baseline; `private-api-activity` now projects actual Job states into a bounded memory-only [activity view](api-activity.md)                                                                               | Source/CPU privacy and lifecycle verified. Pending rendered final UI/API journey; summaries retain no request, document, filename, key, owner identity, native error or serialized body.                                      |
 | R01 | Installed runtime refresh; W09, `llama_runtime_info.py`, Local Chat UI                   | Baseline lacked whole-operation bounds/cancel. `bounded-runtime-inspection` now has 45 s/64 KiB whole-refresh, 15 s/16 KiB query, eight-build bounds and CPU-only metadata; [contract](amd-runtime.md#existing-settings-diagnostic) | Source/CPU contracts verified with fake queries and real inert child ownership. Pending actual device-query responsiveness/cancel in final coordinated hardware phase; no runtime/model acquired or replaced.                 |
-| R02 | Native Vulkan updater; W09, `llama_update.py`                                            | b12262 Windows CPU install/version/reply/rollback passed in private cache; [SDK guide](native-llama-sdk.md)                                                                                                                         | Pending installed Vulkan candidate/device/reply/rollback on approved hardware, preserving active runtime and app pin; no package swap in CPU preparation.                                                                     |
+| R02 | Native Vulkan updater; W09, `llama_update.py`                                            | Windows CPU updater candidate install/version/reply/rollback passed in private cache; [SDK guide](native-llama-sdk.md)                                                                                                              | Pending installed Vulkan candidate/device/reply/rollback on approved hardware, preserving active runtime and app pin; no package swap in CPU preparation.                                                                     |
 | R03 | Live Hub/Xet interrupted resume; W09, `core/hub_download.py`                             | Matched loopback ordinary HTTP transferred 2 instead of 12 MiB; Xet retains Hub SDK transport                                                                                                                                       | Pending one bounded real interrupted/restarted transfer of an already required pinned artifact; verify network byte delta, staging, final size/digest and subscriber isolation. Local range proof does not qualify Xet.       |
 | R04 | Chat → image → Chat lifecycle; W09/W05, `app/resource_lifecycle.py`                      | One active Vulkan Chat remained responsive while another model downloaded/cancelled at `21c5762`                                                                                                                                    | Pending sequential fixed assets, captured RAM/VRAM, unload/reuse and exact fallback reason; no simultaneous shared GPU compute claim.                                                                                         |
 | R05 | Constrained memory/platforms; W09                                                        | [WSL](wsl-model-acceptance.md) and [Pascal](../runtime-and-troubleshooting.md) cover exact recorded deployments                                                                                                                     | Physical 3/6 GB acceptance blocked when matching hardware unavailable. Do not replace with an allocation estimate or transfer AMD evidence to CUDA/Intel/NPU.                                                                 |
@@ -174,7 +162,7 @@ embedded transport fixtures; their failed quality qualification remains unchange
 3. C03 uses already cached SmolVLM 256M/projector if its full closure is present;
    one original and one fixed visual question, native then embedded. Record direct
    image payload and projector identity separately from answer quality.
-4. C06 uses the existing b12262 binary and compatible registered template, Off,
+4. C06 uses the existing updater-candidate binary and compatible registered template, Off,
    fixed prompt and sufficient explicit output cap. Record serialized request,
    returned visible/reasoning fields and initialized capability. No default change.
 5. R02/R03 each get one predeclared bounded real case. Capture rollback identity

@@ -16,6 +16,7 @@ from ruinedfooocus.features.chat.model_profiles import (
     embedded_reasoning_template,
 )
 from ruinedfooocus.features.models.model_registry import load_registry
+from ruinedfooocus.backends.llama.llama_installer import VERSION
 
 
 class ChatProfileTests(unittest.TestCase):
@@ -319,7 +320,7 @@ class ChatProfileTests(unittest.TestCase):
             "{% if reasoning_effort %}{{ reasoning_effort }}{% endif %}"
             "{% for m in messages %}{% generation %}{{ m.tool_calls }}{% endgeneration %}{% endfor %}"
         )
-        runtime = RuntimeIdentity("llama.cpp", "b12627", origin="initialized executable manifest")
+        runtime = RuntimeIdentity("llama.cpp", VERSION, origin="initialized executable manifest")
         adapter = ProfiledChatClient(
             Mock(),
             artifact,

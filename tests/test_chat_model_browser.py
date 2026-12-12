@@ -310,7 +310,7 @@ assert.deepEqual(events, []);
         cls.downloads = {}
         for path in resource_path("model_catalogue").glob("*.json"):
             cls.downloads.update(json.loads(path.read_text(encoding="utf-8")))
-        cls.native = RuntimeIdentity("llama.cpp", "b12110")
+        cls.native = RuntimeIdentity("llama.cpp", "b12977")
         cls.catalogue = {
             "LFM3": [("Q4_K_M", "LFM3-1.7B-Q4_K_M.gguf")],
             "SmolVLM": [("Q8_0", "SmolVLM-256M-Instruct-Q8_0.gguf")],

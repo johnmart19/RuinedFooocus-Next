@@ -145,7 +145,7 @@ class ComponentChoices(unittest.TestCase):
             patch("ruinedfooocus.packaging.cuda_selection.wheel_available", return_value=False),
             self.assertRaisesRegex(RuntimeError, "cu132"),
         ):
-            gpu_installer.xllamacpp_index("cu130", "Linux", "2026.10.11870", choice="CUDA 13.2")
+            gpu_installer.xllamacpp_index("cu130", "Linux", "2026.12.13007", choice="CUDA 13.2")
 
     def test_installed_xllamacpp_backend_comes_from_the_install_record(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -153,12 +153,12 @@ class ComponentChoices(unittest.TestCase):
             marker.parent.mkdir(parents=True)
             marker.write_text(json.dumps({"index": "https://x/whl/vulkan"}), encoding="utf-8")
             with (
-                patch("importlib.metadata.version", return_value="2026.10.11870"),
+                patch("importlib.metadata.version", return_value="2026.12.13007"),
                 patch.dict(os.environ, RF_DATA_DIR=folder),
             ):
                 self.assertEqual(
                     inventory.xllamacpp_installed(),
-                    {"version": "2026.10.11870", "backend": "Vulkan"},
+                    {"version": "2026.12.13007", "backend": "Vulkan"},
                 )
             self.assertFalse((Path(folder) / "cache").exists())
 
