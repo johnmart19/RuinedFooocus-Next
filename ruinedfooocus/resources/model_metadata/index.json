@@ -6302,7 +6302,7 @@
       "sha256": "179c5c023b9d0c79d71d22ad499516b380606bc60837bd4d0371ce04fd7ac59a"
     },
     "artifacts/image_diffusion_checkpoint.json": {
-      "sha256": "19a3b610a458c6652413908de0f82ecc417bbf2df19b8f0c60b8f666c0949ec9"
+      "sha256": "46d7e6f4985c66cdc912cf67017e4b9d39b9fb2a8cf93a1f950a92dbf7a047f0"
     },
     "artifacts/acceleration_lora.json": {
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
@@ -6359,7 +6359,7 @@
       "sha256": "51d60f24a4e3a2cea9b304dbb4023006c01ddd4e8dd4679572712a6a9bef7066"
     },
     "artifacts/bernini_image.json": {
-      "sha256": "03f216b8e14d24371f8e0f6148df67fa6b5061255a6aa5f0dd529a3e94db5f43"
+      "sha256": "bedded6d9592104279d47d2f48d57071b7a9e9c82cb814136d11bcaa69815274"
     },
     "artifacts/control_sdxl_union.json": {
       "sha256": "b16e466695f05deb488449465b9b64fc16abe78b5a8f6698ac8c1e05aa986a11"
@@ -6368,7 +6368,7 @@
       "sha256": "74d5cd69407447c449495fa8e1ec6b69fbb08edc6cc80686b06feadd3556730c"
     },
     "artifacts/comfyui_templates_synced.json": {
-      "sha256": "d6c54893e28e02e20a5a1b85cd220eb6259f25a95b425ac7d3b8d80609600e64"
+      "sha256": "61445b48938767e9c6bd8c21b0cc4be2915c76127a482655400d1a8b41d8f1a0"
     },
     "qualification/language_qwen3_1_7b.json": {
       "sha256": "6f1e1d43db724030e46828e09345f5fca90f1901678d413aab479c9605c7ecd3"
@@ -6628,7 +6628,7 @@
       ]
     }
   ],
-  "source_document_sha256": "e80402e3a7109a27ccbeaca8e5749c5d2d872e045685520b393a775140b39a92",
+  "source_document_sha256": "1d76000047b73214f8f3c01e88f26bc7b61f8ea940a83908ff86ce1818e51941",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -7441,7 +7441,18 @@
         "from": "https://github.com/johnmart19/RuinedFooocus-ROCm/blob/85285a4a0076391d7c6b1dec8d2355c01ccaec10/ruinedfooocus/features/models/resource_defaults.py",
         "to": "https://github.com/johnmart19/RuinedFooocus-Next/blob/a110ade38642196f42e1e50a14f53850e97f4aca/ruinedfooocus/features/models/resource_defaults.py"
       }
-    ]
+    ],
+    "artifact_label_revisions": {
+      "existing:checkpoints/SDXL 1.0/top5_v10.safetensors": "Top5 v1.0 SDXL checkpoint",
+      "existing:checkpoints/hunyuan_dit_1.2.safetensors": "HunyuanDiT1.2 native bundled checkpoint",
+      "existing:checkpoints/lens_bf16.safetensors": "lens_bf16.safetensors",
+      "existing:checkpoints/ming_image_0.1_design_int8_convrot.safetensors": "ming_image_0.1_design_int8_convrot.safetensors",
+      "existing:checkpoints/qwen_image_2.1_int8_convrot.safetensors": "qwen_image_2.1_int8_convrot.safetensors",
+      "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors": "Stable Diffusion XL 1.0 base — 0.9-VAE named checkpoint",
+      "existing:checkpoints/stable_cascade_stage_b.safetensors": "stable_cascade_stage_b.safetensors",
+      "existing:checkpoints/stable_cascade_stage_c.safetensors": "stable_cascade_stage_c.safetensors",
+      "existing:checkpoints/x4-upscaler-ema.ckpt": "Native SD4x full checkpoint"
+    }
   },
   "download_identities_sha256": "2d8475f17d4ffc8486095f89b004e1b42c834a96d253088b08d42927b5d8897f"
 }

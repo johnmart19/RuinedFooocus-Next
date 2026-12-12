@@ -56,6 +56,28 @@ def restore_artifact_evidence(artifacts, baseline):
     return restored
 
 
+def restore_artifact_labels(artifacts, baseline):
+    """Put back the original display labels of artifacts whose names were later reviewed.
+
+    A label is presentation: a reviewed rename keeps every other annotation and the
+    download identity, which the baseline still proves unchanged.
+    """
+    revisions = baseline.get("artifact_label_revisions", {})
+    if (
+        not isinstance(revisions, dict)
+        or not set(revisions) <= set(baseline["artifact_ids"])
+        or not all(isinstance(label, str) and label for label in revisions.values())
+    ):
+        raise ValueError("Invalid migration artifact label revision.")
+    restored = dict(artifacts)
+    for identity, original in revisions.items():
+        current = artifacts.get(identity)
+        if current is None:
+            raise ValueError("Invalid migration artifact label revision.")
+        restored[identity] = {**current, "label": original}
+    return restored
+
+
 def evidence_relocations(baseline):
     """Reviewed moves of an evidence URL, mapped from the new URL back to the original."""
     rows = baseline.get("evidence_relocations", [])
@@ -88,8 +110,11 @@ def baseline_projection(document, baseline):
     restored = evidence_relocations(baseline)
     if restored:
         document = restore_evidence(document, restored)
-    artifacts = restore_artifact_evidence(
-        {entry["id"]: entry for entry in document["artifacts"]}, baseline
+    artifacts = restore_artifact_labels(
+        restore_artifact_evidence(
+            {entry["id"]: entry for entry in document["artifacts"]}, baseline
+        ),
+        baseline,
     )
     retirement = baseline.get("scope_retirement", {})
 

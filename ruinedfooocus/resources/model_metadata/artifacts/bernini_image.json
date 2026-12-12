@@ -6,7 +6,7 @@
       "catalogue_key": "diffusion_models/wan2.2_bernini_r_high_noise_fp8_scaled.safetensors",
       "state": "existing",
       "profile_id": "generation:bernini_image",
-      "label": "Bernini-R image high",
+      "label": "Bernini-R Image (high noise)",
       "role": "image_diffusion_checkpoint",
       "chat_weight": false,
       "uses_chat_runtime": false,

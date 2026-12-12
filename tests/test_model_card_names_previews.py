@@ -1,6 +1,7 @@
 """Model cards show readable names and, for gated publishers, the official template preview."""
 
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -9,6 +10,11 @@ from ruinedfooocus.features.models import catalogue_previews
 from ruinedfooocus.features.models.selection import model_label
 
 ROOT = Path(__file__).resolve().parents[1]
+CODE_NAMES = re.compile(
+    r"Flux2Klein|HiDreamO1|QwenImage|ZImage|MOSSImage|SDXLRefiner|HunyuanDiT1|"
+    r"HunyuanImage21|CosmosPredict2|PixelDiTT2I|ChromaRadiance|ErnieImage|LongCatImage|"
+    r"NewBieImage|Kandinsky5Image|JoyImage|MageFlow|Ideogram4 |Flux\.1 [SD] |Fibo2"
+)
 
 
 class CardNameTests(unittest.TestCase):
@@ -28,7 +34,7 @@ class CardNameTests(unittest.TestCase):
                 "artifact": "existing:diffusion_models/anima-base-v1.0.safetensors"
             },
         }
-        self.assertEqual(model_label("anima-base-v1.0.safetensors", anima), "Anima base")
+        self.assertEqual(model_label("anima-base-v1.0.safetensors", anima), "Anima Base")
         # Publisher titles still win; unverified files keep the repository fallback.
         civitai = {"model": {"name": "Nova Anime AL"}, "name": "v8.0", **anima}
         self.assertEqual(model_label("nova.safetensors", civitai), "Nova Anime AL v8.0")
@@ -71,3 +77,46 @@ class TemplatePreviewTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CatalogueLabelTests(unittest.TestCase):
+    def test_image_models_have_readable_catalogue_names(self):
+
+        from ruinedfooocus.features.models.model_registry import load_registry
+
+        labels = {
+            entry["catalogue_key"]: entry.get("label") or ""
+            for entry in load_registry().entries()
+            if entry["role"] == "image_diffusion_checkpoint"
+        }
+        self.assertGreaterEqual(len(labels), 80)
+        for key, label in labels.items():
+            with self.subTest(key=key):
+                # No file names, snake_case or the internal family codes they replaced.
+                self.assertNotRegex(label, r"\.(safetensors|gguf|ckpt|pt|pth|bin)$")
+                self.assertNotIn("_", label)
+                self.assertIsNone(CODE_NAMES.search(label), label)
+        self.assertEqual(
+            labels["diffusion_models/flux-2-klein-4b-fp8.safetensors"], "FLUX.2 Klein 4B"
+        )
+
+    def test_reviewed_label_revisions_keep_the_original_baseline_provable(self):
+        import json
+
+        from tools.split_model_registry import restore_artifact_labels, verify
+
+        destination = ROOT / "ruinedfooocus" / "resources" / "model_metadata"
+        report = verify(destination)
+        self.assertIn("migration_baseline", report)
+        baseline = json.loads((destination / "index.json").read_text(encoding="utf-8"))[
+            "migration_baseline"
+        ]
+        revisions = baseline["artifact_label_revisions"]
+        self.assertTrue(revisions)
+        artifacts = {name: {"label": "new"} for name in revisions}
+        restored = restore_artifact_labels(artifacts, baseline)
+        self.assertEqual({name: row["label"] for name, row in restored.items()}, revisions)
+        identity = next(iter(revisions))
+        for invalid in ({"unknown:artifact": "x"}, {identity: ""}):
+            with self.assertRaisesRegex(ValueError, "label revision"):
+                restore_artifact_labels(artifacts, dict(baseline, artifact_label_revisions=invalid))
