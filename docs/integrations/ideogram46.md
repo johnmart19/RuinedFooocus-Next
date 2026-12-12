@@ -69,7 +69,15 @@ prompt on, the node reads the references and writes an edit instruction instead 
 a scene caption. After decoding, the native `Ideogram46Snapback` restores pixels whose
 blurred colour moved by less than 15 levels (blur 8, feather 60, shade matching), so
 unedited areas keep the source pixels; `ideogram_snapback` in the metadata records
-whether it applied. Edit strength does not apply to native editing. Ideogram 4 and
+whether it applied. Edit strength does not apply to native editing.
+
+The Snapback settings sit in Create's and the Editor's **Native sampling** panel and are
+shown only for Ideogram 4.6: **Snapback** (on by default), **Snapback change threshold**
+(0–255, default 15), **Snapback blur** (0–64, default 8), **Snapback feather** (0–512,
+default 60) and **Snapback shade matching** (default on). The API accepts the same
+values as `ideogram_snapback_enabled`, `ideogram_snapback_threshold`,
+`ideogram_snapback_blur`, `ideogram_snapback_feather` and
+`ideogram_snapback_shade_match`; omitted values use the official defaults. Ideogram 4 and
 other models keep their own edit or image-to-image behaviour.
 
 On 2026-12-12 the API changed the sky of a 1024² Kyoto poster to a starry night with

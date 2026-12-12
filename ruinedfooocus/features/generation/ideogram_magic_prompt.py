@@ -15,6 +15,38 @@ FAMILY = "Ideogram46"
 SNAPBACK = "ideogram_snapback"
 # The official 4.6 edit template's Snapback settings.
 SNAPBACK_DEFAULTS = {"change_threshold": 15.0, "blur": 8.0, "feather": 60.0, "shade_match": True}
+SNAPBACK_ENABLED = "ideogram_snapback_enabled"
+# Request key, native input, bounds (the node's own limits).
+SNAPBACK_FIELDS = (
+    ("ideogram_snapback_threshold", "change_threshold", 0.0, 255.0),
+    ("ideogram_snapback_blur", "blur", 0.0, 64.0),
+    ("ideogram_snapback_feather", "feather", 0.0, 512.0),
+)
+SNAPBACK_SHADE = "ideogram_snapback_shade_match"
+
+
+def snapback_settings(data):
+    """The request's Snapback choice; omitted values use the official defaults."""
+    data = data or {}
+    enabled = data.get(SNAPBACK_ENABLED)
+    if enabled is not None and not isinstance(enabled, bool):
+        raise ValueError("Snapback must be on or off.")
+    settings = dict(SNAPBACK_DEFAULTS)
+    for key, native, low, high in SNAPBACK_FIELDS:
+        value = data.get(key)
+        if value is None:
+            continue
+        if type(value) not in (int, float) or not low <= value <= high:
+            raise ValueError(
+                f"Snapback {native.replace('_', ' ')} must be from {low:g} to {high:g}."
+            )
+        settings[native] = float(value)
+    shade = data.get(SNAPBACK_SHADE)
+    if shade is not None:
+        if not isinstance(shade, bool):
+            raise ValueError("Snapback shade matching must be on or off.")
+        settings["shade_match"] = shade
+    return enabled is not False, settings
 
 
 def requested(data):
@@ -103,16 +135,21 @@ def apply(owner, data, prompt, seed, manager, check_cancelled, *, references=())
 
 
 def snapback(image, reference, data):
-    """Restore pixels the edit did not change, with the official 4.6 edit defaults.
+    """Restore pixels the edit did not change (official defaults unless the request sets them).
 
     The native node returns the edit unchanged when its size does not match the
     reference (other than the reference's own 32-pixel grid).
     """
+    enabled, settings = snapback_settings(data)
+    if not enabled:
+        data[SNAPBACK] = dict(settings, applied=False, enabled=False)
+        return image
     from comfy_extras.nodes_ideogram4 import Ideogram46Snapback
 
-    result = Ideogram46Snapback.execute(image, reference, **SNAPBACK_DEFAULTS)[0]
+    result = Ideogram46Snapback.execute(image, reference, **settings)[0]
     data[SNAPBACK] = dict(
-        SNAPBACK_DEFAULTS,
+        settings,
+        enabled=True,
         applied=tuple(result.shape) == tuple(image.shape) and result is not image,
         reference_size=[int(reference.shape[2]), int(reference.shape[1])],
     )

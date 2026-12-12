@@ -1967,6 +1967,9 @@ class pipeline:
             else:
                 positive_conditioning = conditioned
         if ordered_references is not None and ordered_recipe in ATTACH_RECIPES:
+            if ordered_recipe == "ideogram46-edit":
+                # Read after decoding; request-local, never written to metadata.
+                gen_data["_ideogram_snapback_reference"] = ordered_references.images[0]
             conditioned, negative_conditioning, edit_latent = ordered_references.attach(
                 switched_prompt if switched_prompt else positive_conditioning, negative_conditioning
             )
@@ -2647,10 +2650,11 @@ class pipeline:
             ).astype(np.uint8)
         if qwen_references is not None:
             decoded_latent = qwen_references.finish(decoded_latent)
-        if ordered_references is not None and ordered_recipe == "ideogram46-edit":
+        snapback_reference = gen_data.pop("_ideogram_snapback_reference", None)
+        if snapback_reference is not None:
             from ruinedfooocus.features.generation.ideogram_magic_prompt import snapback
 
-            decoded_latent = snapback(decoded_latent, ordered_references.images[0], gen_data)
+            decoded_latent = snapback(decoded_latent, snapback_reference, gen_data)
         if native_control_recipes.has_source(gen_data):
             decoded_latent = native_control_recipes.finish(
                 decoded_latent, gen_data, reference_frame

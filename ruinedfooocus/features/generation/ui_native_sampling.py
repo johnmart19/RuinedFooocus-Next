@@ -49,6 +49,48 @@ def create_ui(base_model, model_refresh=None):
             and initial.family == "Ideogram46",
             visible=initial is not None and initial.family == "Ideogram46",
         )
+        from ruinedfooocus.features.generation import ideogram_magic_prompt as ideogram
+
+        is_46 = initial is not None and initial.family == "Ideogram46"
+        with gr.Group(visible=is_46) as snapback_group:
+            snapback_controls = [
+                gr.Checkbox(
+                    label=t("Snapback"),
+                    info=t(
+                        "When editing with Ideogram 4.6, keep the original pixels wherever the edit changed little."
+                    ),
+                    value=defaults.get(ideogram.SNAPBACK_ENABLED, True) is not False,
+                )
+            ]
+            for key, label, info, (_, native, low, high) in zip(
+                (field[0] for field in ideogram.SNAPBACK_FIELDS),
+                (t("Snapback change threshold"), t("Snapback blur"), t("Snapback feather")),
+                (
+                    t(
+                        "Pixels whose blurred colour moved less than this (0-255) keep the original."
+                    ),
+                    t("Blur applied to the difference before the threshold."),
+                    t("Width in pixels of the blend between kept and edited areas."),
+                ),
+                ideogram.SNAPBACK_FIELDS,
+                strict=True,
+            ):
+                snapback_controls.append(
+                    gr.Number(
+                        label=label,
+                        info=info,
+                        value=defaults.get(key, ideogram.SNAPBACK_DEFAULTS[native]),
+                        minimum=low,
+                        maximum=high,
+                    )
+                )
+            snapback_controls.append(
+                gr.Checkbox(
+                    label=t("Snapback shade matching"),
+                    info=t("Match the edited area's shading to its surroundings."),
+                    value=defaults.get(ideogram.SNAPBACK_SHADE, True) is not False,
+                )
+            )
         gr.Markdown(t("Leave schedule parameters empty to use the model's defaults."))
         controls = []
         for key, label, minimum, maximum in (
@@ -68,6 +110,16 @@ def create_ui(base_model, model_refresh=None):
             controls.append(control)
     shared.add_ctrl("native_negative_model", negative)
     shared.add_ctrl("ideogram_magic_prompt", magic)
+    for key, control in zip(
+        (
+            ideogram.SNAPBACK_ENABLED,
+            *(field[0] for field in ideogram.SNAPBACK_FIELDS),
+            ideogram.SNAPBACK_SHADE,
+        ),
+        snapback_controls,
+        strict=True,
+    ):
+        shared.add_ctrl(key, control)
     previous = gr.State(base_model.value)
 
     def context(name, previous_name, negative_name, *values):
@@ -103,6 +155,18 @@ def create_ui(base_model, model_refresh=None):
         fn=context,
         inputs=[base_model, previous, negative, *controls, magic],
         outputs=[panel, negative, *controls, previous, magic],
+        trigger_mode="always_last",
+        show_progress="hidden",
+        show_progress_on=[],
+        api_visibility="undocumented",
+    )
+    # Separate from the panel's context event so its inputs and outputs keep their order.
+    gr.on(
+        triggers=[base_model.change]
+        + ([model_refresh.change] if model_refresh is not None else []),
+        fn=lambda name: gr.update(visible=getattr(plan(name), "family", None) == "Ideogram46"),
+        inputs=[base_model],
+        outputs=[snapback_group],
         trigger_mode="always_last",
         show_progress="hidden",
         show_progress_on=[],

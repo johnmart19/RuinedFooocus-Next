@@ -12,6 +12,7 @@ import torch
 from PIL import Image
 
 from ruinedfooocus.features.image_editing.ordered_native_references import (
+    ATTACH_RECIPES,
     OrderedNativeReferences,
     recipe_for,
 )
@@ -146,7 +147,8 @@ class BooguNativeEditTests(unittest.TestCase):
             n
             for n in nodes
             if isinstance(n, ast.If)
-            and "ordered_references is not None and ordered_recipe !=" in ast.unparse(n.test)
+            and "ordered_references is not None and ordered_recipe not in ATTACH_RECIPES"
+            in ast.unparse(n.test)
         )
         vae = vae_fixture()
         scope = dict(
@@ -154,6 +156,7 @@ class BooguNativeEditTests(unittest.TestCase):
             ordered_source=None,
             ordered_references=None,
             OrderedNativeReferences=OrderedNativeReferences,
+            ATTACH_RECIPES=ATTACH_RECIPES,
             self=NS(xl_base_patched=NS(vae=vae, clip=clip_fixture())),
             input_image=torch.full((1, 32, 48, 3), 0.3),
             additional_references=[Image.new("RGB", (16, 40), "blue")],

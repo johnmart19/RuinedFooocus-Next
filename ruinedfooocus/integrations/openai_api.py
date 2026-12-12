@@ -926,6 +926,15 @@ class ImageRequest(_GenerationRequest):
         default=None,
         description="Ideogram 4.6 only: rewrite the prompt with the native magic prompt (Qwen3-VL 8B with the gated magic prompt LoRA) before encoding.",
     )
+    ideogram_snapback_enabled: bool | None = Field(
+        default=None, description="Ideogram 4.6 edits: restore unchanged pixels (default on)."
+    )
+    ideogram_snapback_threshold: float | None = Field(
+        default=None, ge=0, le=255, allow_inf_nan=False
+    )
+    ideogram_snapback_blur: float | None = Field(default=None, ge=0, le=64, allow_inf_nan=False)
+    ideogram_snapback_feather: float | None = Field(default=None, ge=0, le=512, allow_inf_nan=False)
+    ideogram_snapback_shade_match: bool | None = None
     native_schedule_alpha: float | None = Field(default=None, ge=0.01, le=50)
     native_schedule_beta: float | None = Field(default=None, ge=0.01, le=50)
     native_schedule_mu: float | None = Field(default=None, ge=-10, le=10)

@@ -363,5 +363,71 @@ class EditRecipeTests(unittest.TestCase):
         self.assertFalse(data[magic.SNAPBACK]["applied"])
 
 
+class SnapbackSettingsTests(unittest.TestCase):
+    def test_settings_validate_and_default_to_the_official_values(self):
+        self.assertEqual(magic.snapback_settings({}), (True, magic.SNAPBACK_DEFAULTS))
+        enabled, settings = magic.snapback_settings(
+            {
+                "ideogram_snapback_threshold": 30,
+                "ideogram_snapback_blur": 0,
+                "ideogram_snapback_feather": 120.5,
+                "ideogram_snapback_shade_match": False,
+            }
+        )
+        self.assertTrue(enabled)
+        self.assertEqual(
+            settings,
+            {"change_threshold": 30.0, "blur": 0.0, "feather": 120.5, "shade_match": False},
+        )
+        self.assertFalse(magic.snapback_settings({"ideogram_snapback_enabled": False})[0])
+        for bad in (
+            {"ideogram_snapback_threshold": 256},
+            {"ideogram_snapback_blur": -1},
+            {"ideogram_snapback_feather": "60"},
+            {"ideogram_snapback_enabled": "yes"},
+            {"ideogram_snapback_shade_match": 1},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                magic.snapback_settings(bad)
+
+    def test_custom_values_reach_the_node_and_off_skips_it(self):
+        import torch
+
+        image, reference = torch.rand(1, 16, 16, 3), torch.rand(1, 16, 16, 3)
+        node = Mock(return_value=(torch.rand(1, 16, 16, 3),))
+        modules = {
+            "comfy_extras.nodes_ideogram4": SimpleNamespace(
+                Ideogram46Snapback=SimpleNamespace(execute=node)
+            )
+        }
+        data = {"ideogram_snapback_threshold": 40, "ideogram_snapback_shade_match": False}
+        with patch.dict(sys.modules, modules):
+            magic.snapback(image, reference, data)
+            node.assert_called_once_with(
+                image, reference, change_threshold=40.0, blur=8.0, feather=60.0, shade_match=False
+            )
+            off = {"ideogram_snapback_enabled": False}
+            self.assertIs(magic.snapback(image, reference, off), image)
+        self.assertEqual(node.call_count, 1)
+        self.assertFalse(off[magic.SNAPBACK]["applied"])
+        self.assertFalse(off[magic.SNAPBACK]["enabled"])
+
+    def test_api_accepts_the_settings_within_the_node_limits(self):
+        from pydantic import ValidationError
+        from ruinedfooocus.integrations.openai_api import ImageRequest
+
+        fields = ImageRequest.model_fields
+        for key in (
+            "ideogram_snapback_enabled",
+            "ideogram_snapback_threshold",
+            "ideogram_snapback_blur",
+            "ideogram_snapback_feather",
+            "ideogram_snapback_shade_match",
+        ):
+            self.assertIn(key, fields)
+        with self.assertRaises(ValidationError):
+            ImageRequest(prompt="x", ideogram_snapback_threshold=300)
+
+
 if __name__ == "__main__":
     unittest.main()
