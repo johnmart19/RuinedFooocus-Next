@@ -452,7 +452,10 @@ class CfgOnlyControlsTests(unittest.TestCase):
 
         self.assertFalse(capabilities("Ideogram46")["cfg_patches"])
         self.assertTrue(capabilities("Ideogram46")["cfg_norm"])  # LCM, VAE decoding stay
-        for family in ("Ideogram4", "SDXL", "Flux2"):
+        # Follows the recipe's guider: Flux 2 also samples through BasicGuider at CFG 1,
+        # while Flux 2 Klein, Ideogram 4 (two-model CFG) and classic models use CFG.
+        self.assertFalse(capabilities("Flux2")["cfg_patches"])
+        for family in ("Ideogram4", "SDXL", "Flux2Klein4B", "Anima", "QwenImage"):
             self.assertTrue(capabilities(family)["cfg_patches"], family)
         request = {
             "cfg_norm_strength": 1.0,

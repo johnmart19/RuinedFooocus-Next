@@ -1,5 +1,6 @@
 """GPU-free image guidance schema and request-scoped native model patches."""
 
+import functools
 import math
 import re
 from ruinedfooocus.features.generation.hires_fix import (
@@ -88,11 +89,25 @@ SHIFT_FAMILIES = {
 }
 
 
-# Families that sample through BasicGuider at CFG 1 with no negative pass: CFG
-# normalization, the CFG guidance modes and PAG leave their images unchanged
-# (measured pixel-identical for Ideogram 4.6; PAG only doubled the time).
-NO_CFG_FAMILIES = frozenset({"Ideogram46"})
+# CFG normalization, the CFG guidance modes and PAG act on the CFG pass. Recipes
+# that sample through BasicGuider at CFG 1 (Ideogram 4.6, Flux 2) have none, so
+# these leave their images unchanged (measured pixel-identical for Ideogram 4.6;
+# PAG only doubled the time).
 CFG_PATCH_KEYS = ("cfg_norm_strength", "cfg_norm_pre_cfg", "cfg_guidance_mode", "pag_scale")
+
+
+@functools.lru_cache(maxsize=256)
+def samples_without_cfg(family):
+    """True when the family's native recipe samples through BasicGuider."""
+    from ruinedfooocus.features.generation.native_sampling import plan_from_recipe
+    from ruinedfooocus.features.models.resource_defaults import load_family_recipe
+
+    try:
+        recipe = load_family_recipe(family)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    selected = plan_from_recipe(recipe) if recipe else None
+    return selected is not None and selected.guider == "BasicGuider"
 
 
 def capabilities(family):
@@ -109,7 +124,7 @@ def capabilities(family):
             "multiple_refs": True,
         }
     return {
-        "cfg_patches": family not in NO_CFG_FAMILIES,
+        "cfg_patches": not samples_without_cfg(family),
         "qwen_image21": family == "QwenImage21",
         "moss_edit": family == "MOSSImage",
         "moss_slg": family == "MOSSImage",
@@ -292,7 +307,7 @@ def resolve_guidance(request, defaults, family, checkpoint=None):
     }
     if family != "QwenImage21":
         values["qwen_image21_schedule"] = "auto"
-    if family in NO_CFG_FAMILIES:
+    if samples_without_cfg(family):
         values.update({key: FIELD_SCHEMA[key]["default"] for key in CFG_PATCH_KEYS})
         values["cfg_norm_auto"] = False
     if family != "MOSSImage":

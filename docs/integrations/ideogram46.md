@@ -29,8 +29,9 @@ template (`comfyui_workflow_templates_json==0.1.157`, SHA-256 `d19e86a6…dc120`
 Ideogram 4.6 samples through BasicGuider at CFG 1 with no negative pass, so CFG
 normalization, the CFG guidance modes (CFG-Zero*, TCFG, Mahiro, APG, FreSca,
 RescaleCFG) and PAG cannot change its images: on 2026-12-12 each gave a pixel-identical
-result to the plain run, and PAG doubled the time. Image guidance hides them for
-Ideogram 4.6 and the request drops them; LCM noise, differential diffusion and VAE
+result to the plain run, and PAG doubled the time. Image guidance hides them, and the
+request drops them, for every recipe that samples through BasicGuider (Ideogram 4.6,
+Flux 2); LCM noise, differential diffusion and VAE
 decoding stay available.
 
 ### Prompts written for SDXL anime models
