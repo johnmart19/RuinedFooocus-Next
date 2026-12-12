@@ -4,6 +4,7 @@ from ruinedfooocus.core.translation_manager import translate_ui
 
 import gradio as gr
 from ruinedfooocus.features.image_editing.image_guidance import (
+    CFG_PATCH_KEYS,
     FIELD_SCHEMA,
     capabilities,
     read_preset_metadata,
@@ -350,11 +351,12 @@ def create_ui(
                 "Use the selected model recipe. Enter a strength for a custom value; unchecked and blank disables normalization."
             ),
         )
+        cfg_patches = capabilities(family)["cfg_patches"]
         norm = gr.Textbox(
             label=translate_ui("CFG normalization strength"),
             placeholder=translate_ui("Off"),
             value="",
-            visible=initial[3],
+            visible=initial[3] and cfg_patches,
             info=translate_ui(
                 "Custom native CFG normalization. Entering a value turns off model normalization; unchecked and blank disables it."
             ),
@@ -376,7 +378,7 @@ def create_ui(
         )
         norm_pre = gr.Checkbox(
             label=translate_ui("Normalize before CFG"),
-            visible=initial[3],
+            visible=initial[3] and cfg_patches,
             value=defaults.get("cfg_norm_pre_cfg", False),
             info=translate_ui("Used when normalization strength is set. May amplify guidance."),
         )
@@ -393,6 +395,7 @@ def create_ui(
                 label=translate_ui("CFG guidance mode"),
                 choices=list(FIELD_SCHEMA["cfg_guidance_mode"]["choices"]),
                 value=defaults.get("cfg_guidance_mode", "Off"),
+                visible=cfg_patches,
                 info=translate_ui(
                     "Optional native ComfyUI CFG patch (CFG-Zero*, TCFG, Mahiro, APG, FreSca, RescaleCFG) with zero extra steps."
                 ),
@@ -401,6 +404,7 @@ def create_ui(
                 label=translate_ui("PAG scale"),
                 placeholder=translate_ui("Off"),
                 value="" if defaults.get("pag_scale") is None else str(defaults["pag_scale"]),
+                visible=cfg_patches,
                 info=translate_ui(
                     "Perturbed Attention Guidance strength (e.g. 3.0). Leave blank to disable."
                 ),
@@ -576,6 +580,7 @@ def create_ui(
     def model_changed(name, current_format, current_slg=False, current_schedule="auto"):
         family = family_for_checkpoint(name)
         edit, use_slg, use_shift, use_norm = control_visibility(family)
+        use_cfg = use_norm and capabilities(family)["cfg_patches"]
         smoothing = defaults.get("hidream_o1_seam_smoothing")
         active = resolve_guidance({"hidream_o1_seam_smoothing": smoothing}, {}, "HiDreamO1", name)[
             "hidream_o1_seam_smoothing"
@@ -585,12 +590,12 @@ def create_ui(
             gr.update(visible=edit),
             gr.update(visible=use_slg),
             gr.update(visible=use_shift, value=""),
-            gr.update(visible=use_norm, value=""),
+            gr.update(visible=use_cfg, value=""),
             gr.update(visible=references_visible(family, current_format), value=[]),
             gr.update(visible=use_norm),
             gr.update(visible=use_norm),
             gr.update(visible=use_slg and current_slg),
-            gr.update(visible=use_norm, value=False),
+            gr.update(visible=use_cfg, value=False),
             gr.update(visible=capabilities(family)["hidream_o1"]),
             gr.update(visible=active),
             gr.update(value=""),
@@ -637,6 +642,19 @@ def create_ui(
             ],
             api_visibility="undocumented",
             show_progress="hidden",
+        )
+        # A separate event, so the model-change event above keeps its outputs.
+        gr.on(
+            triggers=[base_model.change]
+            + ([model_refresh.change] if model_refresh is not None else []),
+            fn=lambda name: (
+                [gr.update(visible=capabilities(family_for_checkpoint(name))["cfg_patches"])] * 2
+            ),
+            inputs=base_model,
+            outputs=[cfg_guidance_mode, pag_scale],
+            api_visibility="undocumented",
+            show_progress="hidden",
+            queue=False,
         )
         if tool_inputs:
             gr.on(
@@ -715,6 +733,8 @@ def create_ui(
                     if key == "hires_upscaler"
                     else family in ("SDXL", "SD15", "SD20", "SDXLRefiner")
                     if key == "freeu_v2"
+                    else available["cfg_norm"] and available["cfg_patches"]
+                    if key in CFG_PATCH_KEYS
                     else available["cfg_norm"]
                     if key
                     in (

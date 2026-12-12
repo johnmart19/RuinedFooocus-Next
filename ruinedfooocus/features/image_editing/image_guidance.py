@@ -88,6 +88,13 @@ SHIFT_FAMILIES = {
 }
 
 
+# Families that sample through BasicGuider at CFG 1 with no negative pass: CFG
+# normalization, the CFG guidance modes and PAG leave their images unchanged
+# (measured pixel-identical for Ideogram 4.6; PAG only doubled the time).
+NO_CFG_FAMILIES = frozenset({"Ideogram46"})
+CFG_PATCH_KEYS = ("cfg_norm_strength", "cfg_norm_pre_cfg", "cfg_guidance_mode", "pag_scale")
+
+
 def capabilities(family):
     family = ALIASES.get(family, family)
     if family == "BerniniImage":
@@ -98,9 +105,11 @@ def capabilities(family):
             "hidream_o1": False,
             "sampling_shift": False,
             "cfg_norm": False,
+            "cfg_patches": False,
             "multiple_refs": True,
         }
     return {
+        "cfg_patches": family not in NO_CFG_FAMILIES,
         "qwen_image21": family == "QwenImage21",
         "moss_edit": family == "MOSSImage",
         "moss_slg": family == "MOSSImage",
@@ -283,6 +292,9 @@ def resolve_guidance(request, defaults, family, checkpoint=None):
     }
     if family != "QwenImage21":
         values["qwen_image21_schedule"] = "auto"
+    if family in NO_CFG_FAMILIES:
+        values.update({key: FIELD_SCHEMA[key]["default"] for key in CFG_PATCH_KEYS})
+        values["cfg_norm_auto"] = False
     if family != "MOSSImage":
         values.update(
             {

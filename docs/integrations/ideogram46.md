@@ -26,6 +26,13 @@ template (`comfyui_workflow_templates_json==0.1.157`, SHA-256 `d19e86a6…dc120`
   family is 4096 px per side and 3840×2160 pixels in total (other families keep
   2048 px and 4 MP).
 
+Ideogram 4.6 samples through BasicGuider at CFG 1 with no negative pass, so CFG
+normalization, the CFG guidance modes (CFG-Zero*, TCFG, Mahiro, APG, FreSca,
+RescaleCFG) and PAG cannot change its images: on 2026-12-12 each gave a pixel-identical
+result to the plain run, and PAG doubled the time. Image guidance hides them for
+Ideogram 4.6 and the request drops them; LCM noise, differential diffusion and VAE
+decoding stay available.
+
 ## Magic prompt
 
 **Magic prompt** (Create → Native sampling, shown only for Ideogram 4.6; API

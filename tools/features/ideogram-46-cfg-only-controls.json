@@ -1,0 +1,23 @@
+{
+  "id": "ideogram-46-cfg-only-controls",
+  "subject": "Hide CFG-only guidance controls for Ideogram 4.6",
+  "requires": [
+    "advanced-guidance-ui",
+    "advanced-image-guidance",
+    "ideogram-46",
+    "ideogram-46-4k-canvas",
+    "ideogram-46-edit",
+    "ideogram-46-magic-prompt",
+    "ideogram-46-magic-prompt-vram",
+    "ideogram-46-snapback-settings",
+    "lint-pyflakes-bugbear",
+    "magic-prompt-caption-reuse",
+    "text-encoder-offload",
+    "verified-image-recipes"
+  ],
+  "tests": ["test_ideogram46.py", "test_image_guidance.py", "test_image_guidance_options.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c"
+}

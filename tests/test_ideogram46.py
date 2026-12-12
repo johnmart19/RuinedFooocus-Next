@@ -437,3 +437,57 @@ class SnapbackSettingsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CfgOnlyControlsTests(unittest.TestCase):
+    """Ideogram 4.6 samples at CFG 1 without a negative pass, so CFG patches do nothing."""
+
+    def test_cfg_patches_are_unavailable_and_dropped_for_ideogram_4_6_only(self):
+        from ruinedfooocus.features.image_editing.image_guidance import (
+            CFG_PATCH_KEYS,
+            capabilities,
+            resolve_guidance,
+        )
+
+        self.assertFalse(capabilities("Ideogram46")["cfg_patches"])
+        self.assertTrue(capabilities("Ideogram46")["cfg_norm"])  # LCM, VAE decoding stay
+        for family in ("Ideogram4", "SDXL", "Flux2"):
+            self.assertTrue(capabilities(family)["cfg_patches"], family)
+        request = {
+            "cfg_norm_strength": 1.0,
+            "cfg_norm_pre_cfg": True,
+            "cfg_guidance_mode": "APG",
+            "pag_scale": 3.0,
+            "vae_tiled": True,
+        }
+        dropped = resolve_guidance(request, {}, "Ideogram46")
+        self.assertEqual(
+            {key: dropped[key] for key in CFG_PATCH_KEYS},
+            {
+                "cfg_norm_strength": None,
+                "cfg_norm_pre_cfg": False,
+                "cfg_guidance_mode": "Off",
+                "pag_scale": None,
+            },
+        )
+        self.assertTrue(dropped["vae_tiled"])
+        kept = resolve_guidance(request, {}, "SDXL")
+        self.assertEqual(kept["cfg_guidance_mode"], "APG")
+        self.assertEqual(kept["pag_scale"], 3.0)
+
+    def test_guidance_ui_hides_cfg_controls_for_ideogram_4_6(self):
+        from pathlib import Path
+
+        source = (
+            Path(__file__)
+            .resolve()
+            .parents[1]
+            .joinpath("ruinedfooocus", "features", "image_editing", "ui_guidance.py")
+            .read_text(encoding="utf-8")
+        )
+        # Initial visibility, the model-change event, its separate CFG-mode/PAG event
+        # and the preset branch all follow the cfg_patches capability.
+        self.assertIn("visible=initial[3] and cfg_patches", source)
+        self.assertIn('use_cfg = use_norm and capabilities(family)["cfg_patches"]', source)
+        self.assertIn("outputs=[cfg_guidance_mode, pag_scale]", source)
+        self.assertIn('available["cfg_norm"] and available["cfg_patches"]', source)
