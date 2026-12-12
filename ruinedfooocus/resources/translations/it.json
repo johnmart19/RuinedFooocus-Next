@@ -1960,7 +1960,6 @@
   "models.published_date": "Pubblicato: {date}",
   "models.the_file_is_chosen_when_you_download_a_4_5_bit_gguf_that_fits": "Il file viene scelto al download: un GGUF a 4–5 bit adatto.",
   "models.already_in_your_models_folder": "Già nella cartella dei modelli.",
-  "models.what_people_download_now_limited_to_models_this_app_can_run_lists_come_from_the_public_civitai_and_hugging_face_listings_and_refresh_by_themselves": "Ciò che le persone scaricano ora, limitato ai modelli che questa app può eseguire. Gli elenchi provengono dai cataloghi pubblici di Civitai e Hugging Face e si aggiornano da soli.",
   "models.download_cancelled": "Download annullato.",
   "models.file_file": "File: {file}",
   "models.refresh_now": "Aggiorna ora",
@@ -2384,5 +2383,12 @@
   "settings.rejected_revision_reason": "rifiutata {revision}: {reason}",
   "settings.last_check_result": "Ultimo controllo: {result}.",
   "settings.saved_it_applies_at_the_next_online_start": "Salvato. Si applica al prossimo avvio online.",
-  "settings.comfyui_templates": "Modelli ComfyUI"
+  "settings.comfyui_templates": "Modelli ComfyUI",
+  "models.used_count_times_in_comfyui_date": "Usato {count} volte in ComfyUI · {date}",
+  "models.files_count_size_in_total": "File: {count}, {size} in totale",
+  "models.model_families_families": "Famiglie di modelli: {families}",
+  "models.all_files_are_in_your_models_folders": "Tutti i file sono nelle tue cartelle dei modelli.",
+  "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "Ciò che si scarica ora, limitato ai modelli che questa app può eseguire, e i template ufficiali di ComfyUI con i file necessari. Gli elenchi di Civitai e Hugging Face provengono dai loro elenchi pubblici; i template di ComfyUI dai dati dei template installati.",
+  "models.count_templates_from_comfyui_s_installed_data": "{count} template dai dati installati di ComfyUI",
+  "models.file_number_of_count": "File {number} di {count}"
 }

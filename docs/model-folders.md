@@ -454,12 +454,14 @@ search, so a change that adds a lookup per card fails it.
 ## Popular now
 
 **Models → Popular now** lists what is downloaded most at the moment, so the
-choice does not depend on the reviewed catalogue being edited. It reads two
-public listings without an account:
+choice does not depend on the reviewed catalogue being edited. It has three
+sources:
 
 - **Civitai** for image models and LoRAs, sorted by most downloaded, highest
   rated or newest, for the last week, the last month or all time.
 - **Hugging Face** for GGUF chat models, sorted by trending, downloads or likes.
+- **ComfyUI** for the official image and image-tool templates, sorted by use in
+  ComfyUI, date or name.
 
 Only entries the application can run are kept: the base model named by the
 listing must be a supported family (the same table the model loader uses), the
@@ -482,3 +484,23 @@ repository the file is chosen at that moment: one GGUF in a common 4–8 bit
 quantization (Q4_K_M first) of at most 24 GB, never a split or projector file.
 Some Civitai files are given only to signed-in accounts; the application does
 not sign in, says so, and links the model page.
+
+### ComfyUI templates
+
+The **ComfyUI** source reads the template data installed with ComfyUI
+(`comfyui-workflow-templates`), so it works offline and needs no cache:
+`features/models/comfy_template_catalogue.py` takes title, description, model
+families, use count, date, total size and thumbnail from the template index, and
+the files from each loader node's `models` property (name, Hugging Face URL,
+ComfyUI folder). A template is listed when it is open source and every file is a
+Hugging Face file in a folder RF has; the folders map as `text_encoders` → text
+encoders, `upscale_models` → upscalers, and so on.
+
+Selecting a template lists its files, their folders and which are installed.
+**Download** fetches only the missing files, one after another. Right before each
+file, its current commit, size and SHA256 are read from Hugging Face (with the
+`hf auth login` token for gated repositories) and the download is pinned and
+verified against them. A file Hugging Face gives no SHA256 for is refused.
+
+A new ComfyUI template release appears here on the next start with no change in
+RF. Test with `python tools/check_cpu.py test_comfy_template_catalogue.py`.

@@ -1960,7 +1960,6 @@
   "models.published_date": "게시일: {date}",
   "models.the_file_is_chosen_when_you_download_a_4_5_bit_gguf_that_fits": "파일은 다운로드할 때 선택됩니다: 맞는 4~5비트 GGUF.",
   "models.already_in_your_models_folder": "이미 모델 폴더에 있습니다.",
-  "models.what_people_download_now_limited_to_models_this_app_can_run_lists_come_from_the_public_civitai_and_hugging_face_listings_and_refresh_by_themselves": "지금 사람들이 내려받는 모델 중 이 앱에서 실행할 수 있는 것만 표시합니다. 목록은 Civitai와 Hugging Face의 공개 목록에서 가져오며 자동으로 갱신됩니다.",
   "models.download_cancelled": "다운로드가 취소되었습니다.",
   "models.file_file": "파일: {file}",
   "models.refresh_now": "지금 새로 고침",
@@ -2384,5 +2383,12 @@
   "settings.rejected_revision_reason": "거부됨 {revision}: {reason}",
   "settings.last_check_result": "마지막 확인: {result}.",
   "settings.saved_it_applies_at_the_next_online_start": "저장했습니다. 다음 온라인 시작 시 적용됩니다.",
-  "settings.comfyui_templates": "ComfyUI 템플릿"
+  "settings.comfyui_templates": "ComfyUI 템플릿",
+  "models.used_count_times_in_comfyui_date": "ComfyUI에서 {count}회 사용 · {date}",
+  "models.files_count_size_in_total": "파일: {count}개, 총 {size}",
+  "models.model_families_families": "모델 계열: {families}",
+  "models.all_files_are_in_your_models_folders": "모든 파일이 모델 폴더에 있습니다.",
+  "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "지금 많이 받는 모델(이 앱에서 실행 가능한 모델로 제한)과 필요한 파일이 포함된 공식 ComfyUI 템플릿입니다. Civitai와 Hugging Face 목록은 공개 목록에서, ComfyUI 템플릿은 설치된 템플릿 데이터에서 가져옵니다.",
+  "models.count_templates_from_comfyui_s_installed_data": "ComfyUI 설치 데이터의 템플릿 {count}개",
+  "models.file_number_of_count": "파일 {number}/{count}"
 }

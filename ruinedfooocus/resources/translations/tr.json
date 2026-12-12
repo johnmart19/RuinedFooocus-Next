@@ -1960,7 +1960,6 @@
   "models.published_date": "Yayınlandı: {date}",
   "models.the_file_is_chosen_when_you_download_a_4_5_bit_gguf_that_fits": "Dosya indirirken seçilir: sığan 4–5 bitlik bir GGUF.",
   "models.already_in_your_models_folder": "Zaten modeller klasörünüzde.",
-  "models.what_people_download_now_limited_to_models_this_app_can_run_lists_come_from_the_public_civitai_and_hugging_face_listings_and_refresh_by_themselves": "İnsanların şu anda indirdikleri, bu uygulamanın çalıştırabildiği modellerle sınırlı. Listeler Civitai ve Hugging Face'in herkese açık listelerinden gelir ve kendiliğinden yenilenir.",
   "models.download_cancelled": "İndirme iptal edildi.",
   "models.file_file": "Dosya: {file}",
   "models.refresh_now": "Şimdi yenile",
@@ -2384,5 +2383,12 @@
   "settings.rejected_revision_reason": "reddedildi {revision}: {reason}",
   "settings.last_check_result": "Son denetim: {result}.",
   "settings.saved_it_applies_at_the_next_online_start": "Kaydedildi. Bir sonraki çevrimiçi başlatmada uygulanır.",
-  "settings.comfyui_templates": "ComfyUI şablonları"
+  "settings.comfyui_templates": "ComfyUI şablonları",
+  "models.used_count_times_in_comfyui_date": "ComfyUI'de {count} kez kullanıldı · {date}",
+  "models.files_count_size_in_total": "Dosyalar: {count}, toplam {size}",
+  "models.model_families_families": "Model aileleri: {families}",
+  "models.all_files_are_in_your_models_folders": "Tüm dosyalar model klasörlerinizde.",
+  "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "Şu anda indirilenler (bu uygulamanın çalıştırabildiği modellerle sınırlı) ve ihtiyaç duydukları dosyalarla birlikte resmi ComfyUI şablonları. Civitai ve Hugging Face listeleri herkese açık listelerinden, ComfyUI şablonları yüklü şablon verilerinden gelir.",
+  "models.count_templates_from_comfyui_s_installed_data": "ComfyUI yüklü verilerinden {count} şablon",
+  "models.file_number_of_count": "Dosya {number}/{count}"
 }

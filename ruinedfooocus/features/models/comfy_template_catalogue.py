@@ -1,0 +1,233 @@
+"""Downloadable image templates, read from ComfyUI's installed template data.
+
+The list comes from the official template index installed with ComfyUI
+(`comfyui-workflow-templates`): title, description, model families, usage, date,
+total size and thumbnail. The files a template needs come from the `models`
+property of its loader nodes (name, Hugging Face URL, ComfyUI folder). Nothing is
+cached: a file's commit, size and SHA256 are read from Hugging Face right before it
+is downloaded, and the download is verified against them.
+"""
+
+from __future__ import annotations
+
+import functools
+import importlib.util
+import json
+from pathlib import Path
+import re
+
+SOURCE = "ComfyUI"
+CATEGORIES = {"Image templates": "Image", "Image tool templates": "Image Tools"}
+SORTS = ("Most used", "Newest", "Name")
+
+# ComfyUI model folder -> RF folder setting (without the `path_` prefix).
+FOLDERS = {
+    "checkpoints": "checkpoints",
+    "diffusion_models": "diffusion_models",
+    "unet": "diffusion_models",
+    "text_encoders": "clip",
+    "clip": "clip",
+    "clip_vision": "clip_vision",
+    "vae": "vae",
+    "loras": "loras",
+    "controlnet": "controlnet",
+    "model_patches": "model_patches",
+    "upscale_models": "upscalers",
+    "latent_upscale_models": "latent_upscalers",
+    "embeddings": "embeddings",
+    "style_models": "style_models",
+}
+_HF_FILE = re.compile(
+    r"^https://huggingface\.co/([A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*)/resolve/([^/?#]+)/([^?#]+)$"
+)
+
+
+def templates_root() -> Path | None:
+    spec = importlib.util.find_spec("comfyui_workflow_templates_json")
+    if spec is None or not spec.origin:
+        return None
+    root = Path(spec.origin).resolve().parent / "templates"
+    return root if (root / "index.json").is_file() else None
+
+
+def thumbnail(name: str) -> Path | None:
+    """The installed official thumbnail of one template."""
+    from ruinedfooocus.features.models.catalogue_previews import _template_thumbnail
+
+    return _template_thumbnail(name)
+
+
+def _model_files(document) -> list[dict]:
+    found: dict[str, dict] = {}
+
+    def walk(value):
+        if isinstance(value, dict):
+            models = value.get("models")
+            if isinstance(models, list):
+                for item in models:
+                    if not isinstance(item, dict):
+                        continue
+                    name, url = item.get("name"), item.get("url")
+                    directory = item.get("directory")
+                    if (
+                        isinstance(name, str)
+                        and isinstance(url, str)
+                        and isinstance(directory, str)
+                    ):
+                        found.setdefault(
+                            name, dict(name=name, url=url.split("?", 1)[0], directory=directory)
+                        )
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+
+    walk(document)
+    return [found[name] for name in sorted(found, key=str.casefold)]
+
+
+def required_files(name: str, root: Path | None = None) -> list[dict] | None:
+    """The files a template loads, or None when one cannot be downloaded here."""
+    root = root or templates_root()
+    if root is None:
+        return None
+    try:
+        document = json.loads((root / f"{name}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    files = _model_files(document)
+    for item in files:
+        match = _HF_FILE.match(item["url"])
+        folder = FOLDERS.get(item["directory"])
+        if match is None or folder is None or Path(item["name"]).name != item["name"]:
+            return None
+        item.update(repository=match.group(1), revision=match.group(2), path=match.group(3))
+        item["folder"] = folder
+    return files
+
+
+@functools.lru_cache(maxsize=4)
+def _entries(root: str, stamp: float) -> tuple:
+    root_path = Path(root)
+    index = json.loads((root_path / "index.json").read_text(encoding="utf-8"))
+    entries = []
+    for category, title in CATEGORIES.items():
+        for group in index:
+            if group.get("title") != title:
+                continue
+            for template in group.get("templates") or []:
+                name = template.get("name")
+                if not isinstance(name, str) or not template.get("openSource"):
+                    continue
+                files = required_files(name, root_path)
+                if not files:
+                    continue
+                families = [str(model) for model in template.get("models") or []]
+                entries.append(
+                    dict(
+                        key=f"comfyui:{name}",
+                        source=SOURCE,
+                        category=category,
+                        template=name,
+                        name=str(template.get("title") or name)[:120],
+                        description=str(template.get("description") or ""),
+                        version=", ".join(families),
+                        base=families[0] if families else "Other",
+                        family=families[0] if families else "Other",
+                        tags=[str(tag) for tag in template.get("tags") or []],
+                        published=str(template.get("date") or "")[:10],
+                        downloads=int(template.get("usage") or 0),
+                        likes=0,
+                        files=files,
+                        bytes=template.get("size")
+                        if isinstance(template.get("size"), int)
+                        else None,
+                        page=str(
+                            template.get("tutorialUrl")
+                            or f"https://github.com/Comfy-Org/workflow_templates/blob/main/templates/{name}.json"
+                        ),
+                        mature=False,
+                    )
+                )
+    return tuple(entries)
+
+
+def entries(category: str = "Image templates", sort: str = "Most used") -> list[dict]:
+    """The downloadable templates of one category, read from the installed index."""
+    root = templates_root()
+    if root is None or category not in CATEGORIES:
+        return []
+    rows = [
+        dict(entry)
+        for entry in _entries(str(root), (root / "index.json").stat().st_mtime)
+        if entry["category"] == category
+    ]
+    if sort == "Newest":
+        rows.sort(key=lambda entry: entry["published"], reverse=True)
+    elif sort == "Name":
+        rows.sort(key=lambda entry: entry["name"].casefold())
+    else:
+        rows.sort(key=lambda entry: entry["downloads"], reverse=True)
+    return rows
+
+
+def installed_file(item: dict, manager) -> Path | None:
+    for root in manager.get_model_folders(item["folder"]):
+        candidate = Path(root) / item["name"]
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def missing_files(entry: dict, manager) -> list[dict]:
+    return [item for item in entry.get("files") or [] if installed_file(item, manager) is None]
+
+
+def is_installed(entry: dict, manager) -> bool:
+    return bool(entry.get("files")) and not missing_files(entry, manager)
+
+
+def resolve(item: dict, *, metadata=None) -> dict:
+    """Pin one file to its current Hugging Face commit, size and SHA256."""
+    from huggingface_hub import get_hf_file_metadata, hf_hub_url
+
+    read = metadata or (lambda url: get_hf_file_metadata(url, timeout=20))
+    info = read(hf_hub_url(item["repository"], item["path"], revision=item["revision"]))
+    digest = str(getattr(info, "etag", "") or "").strip('"').lower()
+    commit = str(getattr(info, "commit_hash", "") or "")
+    size = getattr(info, "size", None)
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"Hugging Face states no SHA256 for {item['name']}.")
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or not isinstance(size, int) or size <= 0:
+        raise ValueError(f"Hugging Face did not describe {item['name']}.")
+    return dict(
+        item,
+        sha256=digest,
+        bytes=size,
+        url=f"https://huggingface.co/{item['repository']}/resolve/{commit}/{item['path']}",
+    )
+
+
+def start_download(item: dict, manager, *, progress=None, service=None, metadata=None):
+    """Queue one missing file; returns its destination and the subscription."""
+    from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
+
+    existing = installed_file(item, manager)
+    if existing is not None:
+        return existing, None
+    pinned = resolve(item, metadata=metadata)
+    folder = Path(manager.get_model_download_folder(item["folder"]))
+    destination = folder / item["name"]
+    folder.mkdir(parents=True, exist_ok=True)
+    service = preparation_service if service is None else service
+    return destination, service.submit(
+        PreparationRequest(
+            pinned["url"],
+            destination,
+            expected_size=pinned["bytes"],
+            sha256=pinned["sha256"],
+            model_root=folder,
+        ),
+        progress=progress,
+    )

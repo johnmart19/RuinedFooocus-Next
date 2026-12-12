@@ -1,4 +1,4 @@
-"""Live lists of popular models from Civitai and Hugging Face, limited to what runs here.
+"""Live lists of popular models from Civitai, Hugging Face and ComfyUI's templates.
 
 The bundled catalogue is reviewed by hand and ages. This module asks the two public
 listings what people download now: Civitai for image checkpoints and LoRAs,
@@ -8,7 +8,9 @@ account and no data about this installation beyond the query itself.
 An entry is kept only when the application supports its base model and the
 publisher states a SHA256 for the file, so a download can be verified. Lists are
 cached in the data cache and refreshed when older than `MAX_AGE_SECONDS`; a
-failed refresh keeps showing the last good list.
+failed refresh keeps showing the last good list. The ComfyUI source is read from
+the template data installed with ComfyUI (`comfy_template_catalogue`) and needs no
+request or cache.
 """
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -30,10 +32,11 @@ MAX_THUMBNAIL_BYTES = 4 * 1024 * 1024
 MAX_CHAT_BYTES = 24 * 1024**3
 CHAT_QUANTIZATIONS = ("Q4_K_M", "Q5_K_M", "Q4_K_S", "Q6_K", "Q8_0", "Q4_0")
 
-SOURCES = ("Civitai", "Hugging Face")
+SOURCES = ("Civitai", "Hugging Face", "ComfyUI")
 CATEGORIES = {
     "Civitai": ("Image models", "LoRAs"),
     "Hugging Face": ("Chat models",),
+    "ComfyUI": ("Image templates", "Image tool templates"),
 }
 SORTS = {
     "Civitai": {
@@ -46,6 +49,7 @@ SORTS = {
         "Most downloaded": "downloads",
         "Most liked": "likes",
     },
+    "ComfyUI": {"Most used": "Most used", "Newest": "Newest", "Name": "Name"},
 }
 PERIODS = {"This week": "Week", "This month": "Month", "All time": "AllTime"}
 _CIVITAI_TYPES = {"Image models": "Checkpoint", "LoRAs": "LORA"}
@@ -298,7 +302,9 @@ def _cache_file(cache_dir, source, category, sort, period, include_mature):
 def thumbnail_path(entry, cache_dir):
     """Where an entry's cached thumbnail is kept; the file may not exist yet."""
     url = entry.get("image")
-    if isinstance(url, str) and url:
+    if entry.get("source") == "ComfyUI" and entry.get("template"):
+        key = f"comfy-template:{entry['template']}"
+    elif isinstance(url, str) and url:
         key = url
     elif (
         entry.get("source") == "Hugging Face"
@@ -343,12 +349,24 @@ def fetch_artwork_batches(entries, cache_dir, fetch_image=None, *, batch_size=6,
         for entry in entries
         if (target := thumbnail_path(entry, cache_dir)) is not None and not target.is_file()
     ]
-    if not missing or offline():
+    if offline():
+        # Template thumbnails are installed files; publisher artwork needs a connection.
+        missing = [item for item in missing if item[0].get("source") == "ComfyUI"]
+    if not missing:
         return
 
     def one(item):
         entry, target = item
         try:
+            if entry.get("source") == "ComfyUI":
+                from ruinedfooocus.features.models import comfy_template_catalogue
+
+                local = comfy_template_catalogue.thumbnail(entry["template"])
+                if local is None:
+                    return None
+                target.parent.mkdir(parents=True, exist_ok=True)
+                write_preview(local.read_bytes(), target)
+                return entry, target
             urls = _resolve_popular_artwork_urls(entry)
             for url in urls:
                 try:
@@ -445,6 +463,8 @@ def peek(source, category, sort, period="This month", *, cache_dir, include_matu
     `stale` says it is older than `MAX_AGE_SECONDS` and due for a refresh.
     """
     _check_selection(source, category, sort, period)
+    if source == "ComfyUI":
+        return _templates(category, sort)
     saved = _saved(_cache_file(cache_dir, source, category, sort, period, include_mature))
     if saved is None:
         return None
@@ -475,6 +495,8 @@ def load(
     is fetched separately by `fetch_artwork`, so a list never waits for pictures.
     """
     _check_selection(source, category, sort, period)
+    if source == "ComfyUI":
+        return _templates(category, sort)
     now = time.time() if now is None else now
     path = _cache_file(cache_dir, source, category, sort, period, include_mature)
     saved = _saved(path)
@@ -520,6 +542,15 @@ def load(
             stale=bool(saved),
             error=f"The {source} list could not be refreshed: {str(error)[:160]}",
         )
+
+
+def _templates(category, sort):
+    """ComfyUI's installed templates: read from disk each time, never cached or stale."""
+    from ruinedfooocus.features.models import comfy_template_catalogue
+
+    rows = comfy_template_catalogue.entries(category, sort)
+    error = "" if rows else "ComfyUI's template data is not installed."
+    return dict(entries=rows, fetched="installed templates", stale=False, error=error)
 
 
 def listed_size(entry):

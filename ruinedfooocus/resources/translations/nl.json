@@ -1960,7 +1960,6 @@
   "models.published_date": "Gepubliceerd: {date}",
   "models.the_file_is_chosen_when_you_download_a_4_5_bit_gguf_that_fits": "Het bestand wordt bij het downloaden gekozen: een passende GGUF van 4–5 bit.",
   "models.already_in_your_models_folder": "Staat al in je modellenmap.",
-  "models.what_people_download_now_limited_to_models_this_app_can_run_lists_come_from_the_public_civitai_and_hugging_face_listings_and_refresh_by_themselves": "Wat mensen nu downloaden, beperkt tot modellen die deze app kan draaien. De lijsten komen uit de openbare overzichten van Civitai en Hugging Face en verversen zichzelf.",
   "models.download_cancelled": "Download geannuleerd.",
   "models.file_file": "Bestand: {file}",
   "models.refresh_now": "Nu verversen",
@@ -2384,5 +2383,12 @@
   "settings.rejected_revision_reason": "geweigerd {revision}: {reason}",
   "settings.last_check_result": "Laatste controle: {result}.",
   "settings.saved_it_applies_at_the_next_online_start": "Opgeslagen. Geldt vanaf de volgende online start.",
-  "settings.comfyui_templates": "ComfyUI-sjablonen"
+  "settings.comfyui_templates": "ComfyUI-sjablonen",
+  "models.used_count_times_in_comfyui_date": "{count} keer gebruikt in ComfyUI · {date}",
+  "models.files_count_size_in_total": "Bestanden: {count}, {size} in totaal",
+  "models.model_families_families": "Modelfamilies: {families}",
+  "models.all_files_are_in_your_models_folders": "Alle bestanden staan in je modelmappen.",
+  "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "Wat nu wordt gedownload, beperkt tot modellen die deze app kan draaien, en de officiële ComfyUI-sjablonen met de bestanden die ze nodig hebben. De lijsten van Civitai en Hugging Face komen uit hun openbare overzichten; ComfyUI-sjablonen komen uit de geïnstalleerde sjabloongegevens.",
+  "models.count_templates_from_comfyui_s_installed_data": "{count} sjablonen uit de geïnstalleerde ComfyUI-gegevens",
+  "models.file_number_of_count": "Bestand {number} van {count}"
 }

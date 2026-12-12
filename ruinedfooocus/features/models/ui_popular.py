@@ -1,4 +1,4 @@
-"""Models page tab: what is popular now on Civitai and Hugging Face, ready to download."""
+"""Models page tab: popular Civitai and Hugging Face models and ComfyUI's templates."""
 
 from concurrent.futures import CancelledError
 from pathlib import Path
@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import gradio as gr
 
 from ruinedfooocus.core.translation_manager import localize, resolve_locale, translate_ui as t
+from ruinedfooocus.features.models import comfy_template_catalogue as templates
 from ruinedfooocus.features.models import popular_models as feed
 from ruinedfooocus.features.models.resource_cards import default_preview
 from ruinedfooocus.features.models.ui_model_components import offline
@@ -30,6 +31,11 @@ def size_text(value):
 
 
 def is_installed(entry, manager):
+    if entry.get("source") == templates.SOURCE:
+        try:
+            return templates.is_installed(entry, manager)
+        except (OSError, ValueError):
+            return False
     if not entry.get("file"):
         return False
     try:
@@ -73,7 +79,11 @@ def card_data(entries, selected, manager, family=ALL, locale=None):
                     filter(
                         None,
                         (
-                            localize("Installed", locale) if is_installed(entry, folders) else "",
+                            localize("Installed", locale)
+                            if is_installed(
+                                entry, manager if entry["source"] == templates.SOURCE else folders
+                            )
+                            else "",
                             "↓ " + short_count(entry["downloads"]),
                             entry.get("published", ""),
                         ),
@@ -99,6 +109,8 @@ def details_text(entry, manager, locale=None):
     """What is known about the selected entry, as the publisher's listing states it."""
     if entry is None:
         return localize("Select a model to see its details.", locale)
+    if entry.get("source") == templates.SOURCE:
+        return template_details(entry, manager, locale)
     facts = [
         f"**{entry['name']}**"
         + (
@@ -133,6 +145,58 @@ def details_text(entry, manager, locale=None):
     return "  \n".join(facts)
 
 
+def template_details(entry, manager, locale=None):
+    """A ComfyUI template: what it does and the files it needs."""
+    facts = [f"**{entry['name']}**", entry.get("description", "")]
+    if entry.get("version"):
+        facts.append(localize("Model families: {families}", locale, families=entry["version"]))
+    facts.append(
+        localize(
+            "Used {count} times in ComfyUI · {date}",
+            locale,
+            count=short_count(entry["downloads"]),
+            date=entry.get("published") or "—",
+        )
+    )
+    files = entry.get("files") or []
+    facts.append(
+        localize(
+            "Files: {count}, {size} in total",
+            locale,
+            count=len(files),
+            size=size_text(entry.get("bytes")) or "?",
+        )
+    )
+    for item in files:
+        try:
+            present = templates.installed_file(item, manager) is not None
+        except (OSError, ValueError):
+            present = False
+        facts.append(f"- `{item['name']}` → {item['folder']}" + (" ✓" if present else ""))
+    if is_installed(entry, manager):
+        facts.append(localize("All files are in your models folders.", locale))
+    facts.append(f"[{entry['page']}]({entry['page']})")
+    return "  \n".join(fact for fact in facts if fact)
+
+
+def download_steps(entry, manager):
+    """One `(name, start)` per file to fetch; `start(progress)` returns (path, subscription)."""
+    if entry.get("source") == templates.SOURCE:
+        return [
+            (
+                item["name"],
+                lambda progress, item=item: templates.start_download(
+                    item, manager, progress=progress
+                ),
+            )
+            for item in templates.missing_files(entry, manager)
+        ]
+    entry = feed.resolve_file(entry)
+    return [
+        (entry["file"], lambda progress: feed.start_download(entry, manager, progress=progress))
+    ]
+
+
 def create_ui(manager, models):
     """Build the tab body. Returns the handles the caller needs to refresh it on open."""
     source_default = feed.SOURCES[0]
@@ -140,8 +204,9 @@ def create_ui(manager, models):
     with gr.Column(elem_id="popular-models", min_width=0):
         gr.Markdown(
             t(
-                "What people download now, limited to models this app can run. "
-                "Lists come from the public Civitai and Hugging Face listings and refresh by themselves."
+                "What people download now, limited to models this app can run, and the official "
+                "ComfyUI templates with the files they need. Civitai and Hugging Face lists come "
+                "from their public listings; ComfyUI templates come from the installed template data."
             )
         )
         with gr.Group(elem_classes=["rf-section"]):
@@ -215,10 +280,14 @@ def create_ui(manager, models):
         return (
             gr.update(choices=categories, value=categories[0]),
             gr.update(choices=sorts, value=sorts[0]),
-            *[gr.update(visible=chosen == "Civitai")] * 3,
+            *[gr.update(visible=chosen == "Civitai")] * 2,
+            # Image models and templates are narrowed by family; chat repositories are not.
+            gr.update(visible=chosen in ("Civitai", templates.SOURCE)),
         )
 
-    def note_text(result, shown, locale):
+    def note_text(result, shown, locale, chosen=None):
+        if chosen == templates.SOURCE and not result["error"]:
+            return localize("{count} templates from ComfyUI's installed data", locale, count=shown)
         if result["error"]:
             text = localize(result["error"], locale)
             if result["stale"] and result["fetched"]:
@@ -255,7 +324,7 @@ def create_ui(manager, models):
                 value,
                 "",
                 gr.update(choices=[ALL, *bases], value=shown_base),
-                waiting or note_text(result, len(value["cards"]), locale),
+                waiting or note_text(result, len(value["cards"]), locale, chosen),
                 details_text(None, manager, locale),
                 gr.update(interactive=False),
             )
@@ -381,35 +450,45 @@ def create_ui(manager, models):
         yield localize("Starting…", locale), *busy, gr.skip(), gr.skip(), gr.skip()
         subscription = None
         try:
-            entry = feed.resolve_file(entry)
-            destination, subscription = feed.start_download(
-                entry,
-                manager,
-                progress=lambda received, total, speed: state.update(
-                    received=received, total=total, speed=speed
-                ),
-            )
-            while subscription is not None:
-                try:
-                    subscription.result(timeout=0.5)
-                    break
-                except TimeoutError:
-                    received, total = state.get("received", 0), state.get("total", 0)
-                    total = total or entry.get("bytes") or 0
-                    yield (
-                        localize(
+            steps = download_steps(entry, manager)
+            if entry.get("source") != templates.SOURCE:
+                entry = feed.resolve_file(entry)
+            destination = None
+            for number, (name, start) in enumerate(steps, 1):
+                state.clear()
+                destination, subscription = start(
+                    lambda received, total, speed: state.update(
+                        received=received, total=total, speed=speed
+                    )
+                )
+                while subscription is not None:
+                    try:
+                        subscription.result(timeout=0.5)
+                        break
+                    except TimeoutError:
+                        received, total = state.get("received", 0), state.get("total", 0)
+                        total = total or entry.get("bytes") or 0
+                        text = localize(
                             "Downloading {file}: {done} of {total} ({speed}/s)",
                             locale,
-                            file=entry["file"],
+                            file=name,
                             done=size_text(received) or "0 MB",
                             total=size_text(total) or "?",
                             speed=size_text(state.get("speed", 0)) or "0 MB",
-                        ),
-                        *busy,
-                        gr.skip(),
-                        gr.skip(),
-                        gr.skip(),
-                    )
+                        )
+                        if len(steps) > 1:
+                            text = (
+                                localize(
+                                    "File {number} of {count}",
+                                    locale,
+                                    number=number,
+                                    count=len(steps),
+                                )
+                                + " · "
+                                + text
+                            )
+                        yield text, *busy, gr.skip(), gr.skip(), gr.skip()
+                subscription = None
             subscription = None
         except CancelledError:
             yield (
@@ -435,14 +514,16 @@ def create_ui(manager, models):
             if subscription is not None:
                 subscription.cancel()
         models.update_all_models()
-        if destination.suffix.lower() == ".gguf":
+        if destination is not None and destination.suffix.lower() == ".gguf":
             from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
             invalidate_model_catalogue()
         # A Hugging Face entry learns its file here, so the card can say Installed.
         rows = [entry if row["key"] == entry["key"] else row for row in rows]
         yield (
-            localize("Saved and verified: {path}", locale, path=str(destination)),
+            localize("Saved and verified: {path}", locale, path=str(destination))
+            if entry.get("source") != templates.SOURCE
+            else localize("All files are in your models folders.", locale),
             gr.update(interactive=False),
             idle,
             rows,

@@ -1960,7 +1960,6 @@
   "models.published_date": "发布日期：{date}",
   "models.the_file_is_chosen_when_you_download_a_4_5_bit_gguf_that_fits": "文件在下载时选择：合适的 4–5 位 GGUF。",
   "models.already_in_your_models_folder": "已在你的模型文件夹中。",
-  "models.what_people_download_now_limited_to_models_this_app_can_run_lists_come_from_the_public_civitai_and_hugging_face_listings_and_refresh_by_themselves": "当前大家下载的模型，仅限本应用可运行的。列表来自 Civitai 和 Hugging Face 的公开榜单，并会自动刷新。",
   "models.download_cancelled": "下载已取消。",
   "models.file_file": "文件：{file}",
   "models.refresh_now": "立即刷新",
@@ -2384,5 +2383,12 @@
   "settings.rejected_revision_reason": "已拒绝 {revision}：{reason}",
   "settings.last_check_result": "上次检查：{result}。",
   "settings.saved_it_applies_at_the_next_online_start": "已保存。将在下次联网启动时生效。",
-  "settings.comfyui_templates": "ComfyUI 模板"
+  "settings.comfyui_templates": "ComfyUI 模板",
+  "models.used_count_times_in_comfyui_date": "在 ComfyUI 中使用 {count} 次 · {date}",
+  "models.files_count_size_in_total": "文件：{count} 个，共 {size}",
+  "models.model_families_families": "模型系列：{families}",
+  "models.all_files_are_in_your_models_folders": "所有文件都已在模型文件夹中。",
+  "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "当前热门下载（仅限本应用可运行的模型），以及附带所需文件的 ComfyUI 官方模板。Civitai 和 Hugging Face 列表来自其公开列表；ComfyUI 模板来自已安装的模板数据。",
+  "models.count_templates_from_comfyui_s_installed_data": "来自 ComfyUI 已安装数据的 {count} 个模板",
+  "models.file_number_of_count": "文件 {number}/{count}"
 }
