@@ -2350,5 +2350,14 @@
   "models.count_templates_from_comfyui_s_installed_data": "來自 ComfyUI 已安裝資料的 {count} 個範本",
   "models.file_number_of_count": "檔案 {number}/{count}",
   "generation.model_options": "模型選項",
-  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "執行此模型的官方 ComfyUI 範本的選項。在 Create 執行該範本時生效。"
+  "generation.text_to_image_mode": "文生圖",
+  "generation.outpaint_mode": "擴圖",
+  "generation.controlnet_mode": "ControlNet",
+  "generation.style_reference_mode": "風格參考",
+  "generation.layers_mode": "圖層",
+  "generation.relight_mode": "重新打光",
+  "generation.style_transfer_mode": "風格遷移",
+  "generation.character_replacement_mode": "角色替換",
+  "generation.layout_mode": "佈局",
+  "generation.comfyui_templates_for_this_model": "此模型的 ComfyUI 範本：{modes}。"
 }

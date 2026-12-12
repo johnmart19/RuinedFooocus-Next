@@ -2350,5 +2350,14 @@
   "models.count_templates_from_comfyui_s_installed_data": "ComfyUI yüklü verilerinden {count} şablon",
   "models.file_number_of_count": "Dosya {number}/{count}",
   "generation.model_options": "Model seçenekleri",
-  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "Bu modeli çalıştıran resmi ComfyUI şablonunun seçenekleri. Create şablonu çalıştırdığında uygulanır."
+  "generation.text_to_image_mode": "Metinden görsele",
+  "generation.outpaint_mode": "Genişlet",
+  "generation.controlnet_mode": "ControlNet",
+  "generation.style_reference_mode": "Stil referansı",
+  "generation.layers_mode": "Katmanlar",
+  "generation.relight_mode": "Yeniden aydınlatma",
+  "generation.style_transfer_mode": "Stil aktarımı",
+  "generation.character_replacement_mode": "Karakter değiştirme",
+  "generation.layout_mode": "Yerleşim",
+  "generation.comfyui_templates_for_this_model": "Bu model için ComfyUI şablonları: {modes}."
 }

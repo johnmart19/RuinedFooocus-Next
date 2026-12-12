@@ -611,6 +611,54 @@ def _use_control(prompt, control):
     prompt.update(nodes)
 
 
+# ComfyUI template tags that name what a model can do; the rest describe style or size.
+MODE_TAGS = (
+    "Text to Image",
+    "Image Edit",
+    "Inpainting",
+    "Outpainting",
+    "ControlNet",
+    "Depth",
+    "Style Reference",
+    "Image Upscale",
+    "Remove Background",
+    "Layer Decompose",
+    "Relight",
+    "Style Transfer",
+    "Character Replacement",
+    "Layout",
+)
+MAX_TEMPLATE_IMAGES = 16
+
+
+def modes(model):
+    """The modes ComfyUI's templates offer for the model's class, in MODE_TAGS order."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return []
+    tags = {
+        tag
+        for template_id in template_classes.templates_for(model_class)
+        for tag in template_index().get(template_id, {}).get("tags") or ()
+    }
+    return [tag for tag in MODE_TAGS if tag in tags]
+
+
+def mode_templates(model):
+    """[(mode, template id)] for the modes RF runs through a template for this model."""
+    if not model:
+        return []
+    found = [
+        ("Text to Image", template_for(model)),
+        ("Image Edit", edit_template_for(model, MAX_TEMPLATE_IMAGES)),
+        ("Inpainting", inpaint_template_for(model)),
+    ]
+    return [(mode, template) for mode, template in found if template]
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -831,6 +879,7 @@ def template_roles(model):
 
 OPTIONS_KEY = "comfy_template_options"
 OPTION_KINDS = ("BOOLEAN", "INT", "FLOAT", "STRING", "COMBO")
+MODEL_FILE_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft")
 
 
 def options(template_id):
@@ -851,7 +900,9 @@ def options(template_id):
         if control.name in mapped or control.kind not in OPTION_KINDS:
             continue
         if control.kind == "COMBO" and (
-            control.widget.endswith("_name") or not control.options.get("choices")
+            control.widget.endswith("_name")
+            or not control.options.get("choices")
+            or str(control.default).lower().endswith(MODEL_FILE_SUFFIXES)
         ):
             continue
         result.append(
@@ -1026,6 +1077,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if "positive" not in found:
         raise ValueError("the template has no prompt input")
     chosen = data.get(OPTIONS_KEY) or {}
+    if any(isinstance(value, dict) for value in chosen.values()):
+        # Choices are kept per template, so each mode applies its own.
+        chosen = chosen.get(template_id) or {}
     for option in options(template_id) if chosen else ():
         if option["name"] in chosen:
             values[option["name"]] = option_value(option, chosen[option["name"]])

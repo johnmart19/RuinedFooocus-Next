@@ -1,27 +1,76 @@
-"""Create's "Model options": the selected model's own ComfyUI template inputs.
+"""Create's "Model options": what ComfyUI's templates offer for the selected model.
 
-The panel is built from the official template ComfyUI runs for the selected file
-(`comfy_templates.options`): every input the template author promoted, labelled and
-typed by the template and ComfyUI's node schema (turbo mode, magic prompt, prompt
-enhancement, LoRA strength, ...). A new model's options appear without RF code.
-Choices travel with the request as ``comfy_template_options``.
+The panel lists the modes ComfyUI's official templates provide for the model's
+class (text to image, edit, inpaint, ControlNet, upscale, ...) and, for each mode RF
+runs through a template, that template's own inputs (`comfy_templates.options`):
+every input the template author promoted, labelled and typed by the template and
+ComfyUI's node schema (turbo mode, magic prompt, prompt refinement, LoRA strength,
+...). A new model's modes and options appear without RF code. Choices travel with
+the request as ``comfy_template_options``, kept per template so each mode applies
+its own.
 """
 
 import gradio as gr
 
+from ruinedfooocus.core.translation_manager import localize, request_locale
 from ruinedfooocus.core.translation_manager import translate_ui as t
 from ruinedfooocus.features.generation import comfy_templates
 
 KEY = comfy_templates.OPTIONS_KEY
 
 
-def template_options(name):
-    """(template id, options) for a checkpoint name; (None, []) without a template."""
+def mode_label(mode, locale):
+    """A ComfyUI mode tag as shown in the browser's language."""
+    labels = {
+        "Text to Image": localize("Text to image", locale),
+        "Image Edit": localize("Edit", locale),
+        "Inpainting": localize("Inpaint", locale),
+        "Outpainting": localize("Outpaint", locale),
+        "ControlNet": localize("ControlNet", locale),
+        "Depth": localize("Depth", locale),
+        "Style Reference": localize("Style reference", locale),
+        "Image Upscale": localize("Upscale", locale),
+        "Remove Background": localize("Remove background", locale),
+        "Layer Decompose": localize("Layers", locale),
+        "Relight": localize("Relight", locale),
+        "Style Transfer": localize("Style transfer", locale),
+        "Character Replacement": localize("Character replacement", locale),
+        "Layout": localize("Layout", locale),
+    }
+    return labels.get(mode, mode)
+
+
+def _safe(function, *args, default):
     try:
-        template = comfy_templates.template_for(name) if name else None
-    except Exception:  # Unknown file or ComfyUI not ready: no panel.
-        template = None
-    return template, comfy_templates.options(template) if template else []
+        return function(*args)
+    except Exception:  # Unknown file or ComfyUI not ready: nothing to show.
+        return default
+
+
+def template_options(name):
+    """[(mode, template id, options)] for the template-run modes of a checkpoint name."""
+    found = _safe(comfy_templates.mode_templates, name, default=[]) if name else []
+    return [
+        (mode, template, options)
+        for mode, template in found
+        if (options := _safe(comfy_templates.options, template, default=[]))
+    ]
+
+
+def model_modes(name):
+    """The modes ComfyUI's templates offer for the model's class."""
+    return _safe(comfy_templates.modes, name, default=[]) if name else []
+
+
+def summary(name, locale):
+    found = model_modes(name)
+    if not found:
+        return ""
+    return localize(
+        "ComfyUI templates for this model: {modes}.",
+        locale,
+        modes=", ".join(mode_label(mode, locale) for mode in found),
+    )
 
 
 def component(option, value):
@@ -44,45 +93,51 @@ def component(option, value):
     return gr.Textbox(value=value, lines=3 if option.get("multiline") else 1, **common)
 
 
+def _store(current, template, key, new):
+    current = dict(current or {})
+    current[template] = {**(current.get(template) or {}), key: new}
+    return current
+
+
 def create_ui(model, model_refresh=None):
     from ruinedfooocus.app import state as shared
 
     chosen = gr.State({})
     shared.add_ctrl(KEY, chosen)
-    template, initial = template_options(model.value)
+    visible = bool(model_modes(model.value))
     with gr.Accordion(
         t("Model options"),
-        open=bool(initial),
-        visible=bool(initial),
+        open=visible,
+        visible=visible,
         elem_id="generation-template-options",
     ) as panel:
-        gr.Markdown(
-            t(
-                "Options of the official ComfyUI template that runs this model. "
-                "They apply when Create runs the template."
-            )
-        )
-
         # Re-rendered on page load and model change; a new model starts from its
-        # template's defaults (``changed`` clears the previous choices).
+        # templates' defaults (``changed`` clears the previous choices).
         @gr.render(inputs=[model])
         def render(name):
-            _, options = template_options(name)
-            for option in options:
-                control = component(option, option["default"])
-                control.change(
-                    lambda new, current, key=option["name"]: {**(current or {}), key: new},
-                    inputs=[control, chosen],
-                    outputs=chosen,
-                    queue=False,
-                    show_progress="hidden",
-                    api_visibility="undocumented",
-                )
+            locale = request_locale()
+            gr.Markdown(summary(name, locale))
+            groups = template_options(name)
+            for mode, template, options in groups:
+                if len(groups) > 1:
+                    gr.Markdown(f"**{mode_label(mode, locale)}**")
+                for option in options:
+                    control = component(option, option["default"])
+                    control.change(
+                        lambda new, current, template=template, key=option["name"]: _store(
+                            current, template, key, new
+                        ),
+                        inputs=[control, chosen],
+                        outputs=chosen,
+                        queue=False,
+                        show_progress="hidden",
+                        api_visibility="undocumented",
+                    )
 
     def changed(name):
-        _, options = template_options(name)
-        # A new model starts from its template's own defaults.
-        return gr.update(visible=bool(options), open=bool(options)), {}
+        shown = bool(model_modes(name))
+        # A new model starts from its templates' own defaults.
+        return gr.update(visible=shown, open=shown), {}
 
     gr.on(
         triggers=[model.change] + ([model_refresh.change] if model_refresh is not None else []),

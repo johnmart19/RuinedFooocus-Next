@@ -18,6 +18,7 @@ PROMPT = {
     "5": {"class_type": "TextGenerate", "inputs": {"max_length": 512}},
     "6": {"class_type": "KSampler", "inputs": {"sampler_name": "euler"}},
     "7": {"class_type": "Mode", "inputs": {"mode": "fast"}},
+    "8": {"class_type": "ModelPatchLoader", "inputs": {"name": "patch.safetensors"}},
 }
 CONTROLS = [
     Control("text", "1", "text", "x", label="prompt", kind="STRING"),
@@ -34,6 +35,14 @@ CONTROLS = [
         options={"min": 1, "max": 4096, "tooltip": "Token budget"},
     ),
     Control("mode", "7", "mode", "fast", kind="COMBO", options={"choices": ["fast", "full"]}),
+    Control(
+        "name",
+        "8",
+        "name",
+        "patch.safetensors",
+        kind="COMBO",
+        options={"choices": ["patch.safetensors"]},
+    ),
 ]
 
 
@@ -70,10 +79,34 @@ class TemplateOptionTests(unittest.TestCase):
         self.assertEqual((number.minimum, number.maximum, number.precision), (1, 4096, 0))
         self.assertIsInstance(combo, gr.Dropdown)
 
-    def test_template_options_follow_the_selected_file(self):
-        with patch.object(ct, "template_for", side_effect=lambda name: "t" if name else None):
-            self.assertEqual(ui.template_options("model.safetensors")[0], "t")
-            self.assertEqual(ui.template_options(None), (None, []))
+    def test_each_template_run_mode_lists_its_own_options(self):
+        modes = [("Text to Image", "t"), ("Image Edit", "e")]
+        with (
+            patch.object(ct, "mode_templates", return_value=modes),
+            patch.object(
+                ct, "options", side_effect=lambda template: ["o"] if template == "t" else []
+            ),
+        ):
+            self.assertEqual(
+                ui.template_options("model.safetensors"), [("Text to Image", "t", ["o"])]
+            )
+        self.assertEqual(ui.template_options(None), [])
+
+    def test_modes_come_from_the_class_templates_tags(self):
+        index = {"a": {"tags": ["Image", "Image Edit"]}, "b": {"tags": ["Text to Image"]}}
+        with (
+            patch.object(ct, "_resolve", return_value="m"),
+            patch.object(ct, "native_class", return_value="X"),
+            patch.object(ct, "template_index", return_value=index),
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.templates_for",
+                return_value=["a", "b"],
+            ),
+        ):
+            self.assertEqual(ct.modes("m"), ["Text to Image", "Image Edit"])
+
+    def test_choices_are_kept_and_applied_per_template(self):
+        self.assertEqual(ui._store({"t": {"a": 1}}, "e", "b", 2), {"t": {"a": 1}, "e": {"b": 2}})
 
 
 class UnpromotedRoleTests(unittest.TestCase):

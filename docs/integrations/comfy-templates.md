@@ -109,18 +109,30 @@ loader, text encoder); a linked size such as a `ResolutionSelector` is replaced 
 RF's value. A template with two such nodes (Anima's turbo switch) keeps its own steps
 and CFG. With the native engine selected, RF's own rules apply.
 
-### Model options from the template
+### Model modes and options from the templates
 
-Create's **Model options** panel shows the inputs the selected model's template
-exposes, beyond the ones RF fills in itself (prompts, seed, size, sampling values,
-model files): for example Ideogram 4.6's magic prompt, Anima's turbo mode or Krea 2's
-prompt enhancement and LoRA strength. `comfy_templates.options()` reads them from the
-template's promoted subgraph inputs and top-level primitive nodes, with the author's
-label and ComfyUI's input schema (kind, range, choices) from the node's
-`INPUT_TYPES`. `ui_template_options.py` renders them with `gr.render` when the model
-changes; choices go to the worker as `comfy_template_options`, are coerced to the
-schema (`option_value`) and bound into the graph. The image metadata records them. A
-new template's options appear with no RF change.
+Create's **Model options** panel (right after Sampling) is built from ComfyUI's
+template data for the selected file's ComfyUI class:
+
+- **Modes.** `comfy_templates.modes()` lists what the class's official templates do,
+  from their tags (`MODE_TAGS`): text to image, edit, inpaint, outpaint, ControlNet,
+  depth, style reference, upscale, background removal, layers, relight and so on.
+- **Options per mode.** For each mode RF runs through a template (text to image,
+  edit, inpaint: `mode_templates()`), the panel shows that template's own inputs
+  beyond the ones RF fills in itself (prompts, seed, size, sampling values, model
+  files): for example Ideogram 4.6's magic prompt in both generate and edit, Anima's
+  turbo mode and LLLite control strength, Qwen Image 2.1's prompt refinement, Krea 2's
+  prompt enhancement and LoRA strength. `comfy_templates.options()` reads them from
+  the template's promoted subgraph inputs and top-level primitive nodes, with the
+  author's label and ComfyUI's input schema (kind, range, choices) from the node's
+  `INPUT_TYPES`; choices whose default is a model file are left to RF's downloads.
+
+`ui_template_options.py` renders the panel with `gr.render` when the model changes.
+Choices go to the worker as `comfy_template_options`, kept per template id so each
+mode applies its own, are coerced to the schema (`option_value`) and bound into the
+graph of the template that runs. The image metadata records them. A new template's
+modes and options appear with no RF change; when ComfyUI or its template data
+updates, the class map is rebuilt (see Upgrading).
 
 ### Sizes and missing files from the template
 

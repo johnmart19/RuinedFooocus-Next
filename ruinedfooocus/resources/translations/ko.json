@@ -2350,5 +2350,14 @@
   "models.count_templates_from_comfyui_s_installed_data": "ComfyUI 설치 데이터의 템플릿 {count}개",
   "models.file_number_of_count": "파일 {number}/{count}",
   "generation.model_options": "모델 옵션",
-  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "이 모델을 실행하는 공식 ComfyUI 템플릿의 옵션입니다. Create가 템플릿을 실행할 때 적용됩니다."
+  "generation.text_to_image_mode": "텍스트로 이미지",
+  "generation.outpaint_mode": "아웃페인트",
+  "generation.controlnet_mode": "ControlNet",
+  "generation.style_reference_mode": "스타일 참조",
+  "generation.layers_mode": "레이어",
+  "generation.relight_mode": "재조명",
+  "generation.style_transfer_mode": "스타일 전환",
+  "generation.character_replacement_mode": "캐릭터 교체",
+  "generation.layout_mode": "레이아웃",
+  "generation.comfyui_templates_for_this_model": "이 모델의 ComfyUI 템플릿: {modes}."
 }

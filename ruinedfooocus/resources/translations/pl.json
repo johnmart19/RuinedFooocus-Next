@@ -2350,5 +2350,14 @@
   "models.count_templates_from_comfyui_s_installed_data": "{count} szablonów z zainstalowanych danych ComfyUI",
   "models.file_number_of_count": "Plik {number} z {count}",
   "generation.model_options": "Opcje modelu",
-  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "Opcje oficjalnego szablonu ComfyUI, który uruchamia ten model. Obowiązują, gdy Create uruchamia szablon."
+  "generation.text_to_image_mode": "Tekst na obraz",
+  "generation.outpaint_mode": "Rozszerz",
+  "generation.controlnet_mode": "ControlNet",
+  "generation.style_reference_mode": "Odniesienie stylu",
+  "generation.layers_mode": "Warstwy",
+  "generation.relight_mode": "Zmiana oświetlenia",
+  "generation.style_transfer_mode": "Transfer stylu",
+  "generation.character_replacement_mode": "Zamiana postaci",
+  "generation.layout_mode": "Układ",
+  "generation.comfyui_templates_for_this_model": "Szablony ComfyUI dla tego modelu: {modes}."
 }

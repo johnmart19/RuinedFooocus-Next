@@ -2350,5 +2350,14 @@
   "models.count_templates_from_comfyui_s_installed_data": "{count} mallar från ComfyUI:s installerade data",
   "models.file_number_of_count": "Fil {number} av {count}",
   "generation.model_options": "Modellalternativ",
-  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "Alternativ för den officiella ComfyUI-mallen som kör den här modellen. De gäller när Create kör mallen."
+  "generation.text_to_image_mode": "Text till bild",
+  "generation.outpaint_mode": "Utöka",
+  "generation.controlnet_mode": "ControlNet",
+  "generation.style_reference_mode": "Stilreferens",
+  "generation.layers_mode": "Lager",
+  "generation.relight_mode": "Ny belysning",
+  "generation.style_transfer_mode": "Stilöverföring",
+  "generation.character_replacement_mode": "Byt karaktär",
+  "generation.layout_mode": "Layout",
+  "generation.comfyui_templates_for_this_model": "ComfyUI-mallar för den här modellen: {modes}."
 }

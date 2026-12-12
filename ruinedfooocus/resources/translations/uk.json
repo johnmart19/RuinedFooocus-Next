@@ -2350,5 +2350,14 @@
   "models.count_templates_from_comfyui_s_installed_data": "{count} шаблонів зі встановлених даних ComfyUI",
   "models.file_number_of_count": "Файл {number} з {count}",
   "generation.model_options": "Параметри моделі",
-  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "Параметри офіційного шаблону ComfyUI, який запускає цю модель. Діють, коли Create запускає шаблон."
+  "generation.text_to_image_mode": "Текст у зображення",
+  "generation.outpaint_mode": "Розширення",
+  "generation.controlnet_mode": "ControlNet",
+  "generation.style_reference_mode": "Зразок стилю",
+  "generation.layers_mode": "Шари",
+  "generation.relight_mode": "Переосвітлення",
+  "generation.style_transfer_mode": "Перенесення стилю",
+  "generation.character_replacement_mode": "Заміна персонажа",
+  "generation.layout_mode": "Компонування",
+  "generation.comfyui_templates_for_this_model": "Шаблони ComfyUI для цієї моделі: {modes}."
 }

@@ -123,26 +123,25 @@ def regroup_generation_options(generation_tab, image_number, save_defaults_btn):
         anchor, holder = holder, holder.parent
     sections = {getattr(child, "elem_id", None): child for child in holder.children}
     sampling, size = sections.get("generation-sampling"), sections.get("generation-size")
-    # Model-specific options (Ideogram 4.6's magic prompt and Snapback) stay in view
-    # right after Sampling instead of folding into More options; the panel shows only
-    # for the models it applies to.
-    native = next(
-        (
-            child
-            for child in (*holder.children, *generation_tab.children)
-            if getattr(child, "elem_id", None) == "generation-native-sampling"
-        ),
-        None,
-    )
+    # Model-specific panels (the model's ComfyUI template modes and options, and
+    # the native sampling extras) stay in view right after Sampling instead of
+    # folding into More options; each shows only for the models it applies to.
+    in_view = ("generation-template-options", "generation-native-sampling")
+    model_panels = [
+        child
+        for name in in_view
+        for child in (*holder.children, *generation_tab.children)
+        if getattr(child, "elem_id", None) == name
+    ]
     if sampling is not None and size is not None:
         # Size comes before the model-specific sampling settings.
         later = [
             child
             for child in holder.children[holder.children.index(size) + 1 :]
-            if child is not native
+            if child not in model_panels
         ]
         with holder:
-            for section in (sampling, *([native] if native is not None else []), *later):
+            for section in (sampling, *model_panels, *later):
                 section.unrender().render()
     rare_sections = [
         child
@@ -150,8 +149,7 @@ def regroup_generation_options(generation_tab, image_number, save_defaults_btn):
             holder.children[holder.children.index(anchor) + 1 :]
             + ([] if holder is generation_tab else list(generation_tab.children))
         )
-        if isinstance(child, gr.Accordion)
-        and child.elem_id not in ("generation-seed", "generation-native-sampling")
+        if isinstance(child, gr.Accordion) and child.elem_id not in ("generation-seed", *in_view)
     ]
     with holder:
         more_section = gr.Accordion(t("More options"), open=False, elem_id="generation-more")
