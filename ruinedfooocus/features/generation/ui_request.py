@@ -22,6 +22,32 @@ NATIVE_SAMPLING_REPLAY = (
 
 def build_ui_request(values, *, models, settings, preset_mode=7, family_for=None):
     """Resolve UI-only input and PNG preset intent without enqueueing any work."""
+    data = _build_ui_request(
+        values, models=models, settings=settings, preset_mode=preset_mode, family_for=family_for
+    )
+    return _fixed_cfg(data)
+
+
+def _fixed_cfg(data):
+    """Recipes without CFG hide the CFG row, so send their only valid value.
+
+    A CFG left from another model under Own settings would otherwise be refused.
+    """
+    name = data.get("base_model_name")
+    if not name or "cfg" not in data:
+        return data
+    try:
+        from ruinedfooocus.app import state as shared
+        from ruinedfooocus.ui.sampling_table import without_cfg
+
+        if without_cfg(shared.performance_settings, name):
+            data["cfg"] = 1.0
+    except (AttributeError, ImportError):
+        pass
+    return data
+
+
+def _build_ui_request(values, *, models, settings, preset_mode=7, family_for=None):
     from ruinedfooocus.features.image_editing import controlnet
     from ruinedfooocus.features.image_processing.still_image_utilities import is_utility
     from ruinedfooocus.features.image_processing.image_composition import handles

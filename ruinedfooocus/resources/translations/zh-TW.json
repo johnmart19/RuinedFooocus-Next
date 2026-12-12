@@ -393,7 +393,7 @@
   "generation.unconditional_checkpoint": "無條件檢查點",
   "generation.ideogram_magic_prompt": "魔法提示詞",
   "generation.ideogram_magic_prompt_info": "Ideogram 4.6 會先把你的提示詞改寫成詳細描述。關閉後將直接使用你輸入的文字。",
-  "generation.model_does_not_use_negative_prompt": "此模型不使用反向提示詞。請改為在提示詞中描述你想要的內容。",
+  "generation.ideogram46_options": "Ideogram 4.6 選項",
   "generation.ideogram_snapback": "Snapback 回貼",
   "generation.ideogram_snapback_info": "用 Ideogram 4.6 編輯時，在改動很小的地方保留原始像素。",
   "generation.ideogram_snapback_threshold": "Snapback 變化閾值",

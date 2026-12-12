@@ -124,6 +124,18 @@ def _row_source(key, is_custom, details, model_options, family_default, safe_url
     )
 
 
+def without_cfg(performance_settings, checkpoint):
+    """True when the checkpoint's native recipe samples without CFG (BasicGuider)."""
+    from ruinedfooocus.features.generation.native_sampling import plan_from_recipe
+
+    try:
+        details = performance_settings.model_recommendations.family_details(checkpoint)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+    selected = plan_from_recipe(details) if details else None
+    return selected is not None and selected.guider == "BasicGuider"
+
+
 def build_sampling_table_payload(
     performance_settings,
     selection,
@@ -190,6 +202,10 @@ def build_sampling_table_payload(
         ),
     )
 
+    if without_cfg(performance_settings, checkpoint):
+        # BasicGuider recipes (Ideogram 4.6) sample at CFG 1 with an encoder that picks
+        # its own layers: CFG and Clip skip would be settings that change nothing.
+        specs = tuple(spec for spec in specs if spec["key"] not in ("cfg", "clip_skip"))
     rows = []
     for spec in specs:
         key = spec["key"]

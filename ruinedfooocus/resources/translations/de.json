@@ -393,7 +393,7 @@
   "generation.unconditional_checkpoint": "Unkonditionierter Checkpoint",
   "generation.ideogram_magic_prompt": "Magic Prompt",
   "generation.ideogram_magic_prompt_info": "Ideogram 4.6 schreibt deinen Prompt zuerst in seine ausführliche Beschreibung um. Ausschalten, um deinen genauen Wortlaut zu verwenden.",
-  "generation.model_does_not_use_negative_prompt": "Dieses Modell verwendet keinen negativen Prompt. Beschreibe stattdessen im Prompt, was du möchtest.",
+  "generation.ideogram46_options": "Ideogram-4.6-Optionen",
   "generation.ideogram_snapback": "Snapback",
   "generation.ideogram_snapback_info": "Beim Bearbeiten mit Ideogram 4.6 die Originalpixel überall dort behalten, wo sich wenig geändert hat.",
   "generation.ideogram_snapback_threshold": "Snapback-Änderungsschwelle",

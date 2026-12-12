@@ -393,7 +393,7 @@
   "generation.unconditional_checkpoint": "Koşulsuz kontrol noktası",
   "generation.ideogram_magic_prompt": "Sihirli istem",
   "generation.ideogram_magic_prompt_info": "Ideogram 4.6 önce isteminizi ayrıntılı bir açıklamaya dönüştürür. Tam olarak yazdığınız sözcükleri kullanmak için kapatın.",
-  "generation.model_does_not_use_negative_prompt": "Bu model negatif istem kullanmaz. Bunun yerine istediğinizi istemde tarif edin.",
+  "generation.ideogram46_options": "Ideogram 4.6 seçenekleri",
   "generation.ideogram_snapback": "Snapback",
   "generation.ideogram_snapback_info": "Ideogram 4.6 ile düzenlerken, düzenlemenin az değiştirdiği yerlerde özgün pikselleri korur.",
   "generation.ideogram_snapback_threshold": "Snapback değişim eşiği",

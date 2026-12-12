@@ -6,7 +6,20 @@ from ruinedfooocus.core.translation_manager import translate_ui as t
 from ruinedfooocus.features.generation.native_tensor_context import SAVED_FAMILIES
 
 
-def create_ui():
+def refiner_handoff_available(checkpoint):
+    """The noisy refiner handoff exists only for staged SDXL base/refiner requests."""
+    if not checkpoint:
+        return True
+    try:
+        from ruinedfooocus.features.image_editing.ui import checkpoint_features
+
+        return bool(checkpoint_features(checkpoint)["sdxl"])
+    except Exception:
+        # Unknown models keep the option; the request's own check decides.
+        return True
+
+
+def create_ui(base_model=None, model_refresh=None):
     from ruinedfooocus.app import state as shared
 
     with gr.Accordion(t("Advanced latent and conditioning files"), open=False):
@@ -17,6 +30,7 @@ def create_ui():
         export_handoff = gr.Checkbox(
             label=t("Export noisy SDXL refiner handoff"),
             value=False,
+            visible=refiner_handoff_available(getattr(base_model, "value", None)),
             info=t(
                 "Requires a staged SDXL base/refiner request. Resume this file with its original prompts, sources, seed and full schedule."
             ),
@@ -78,4 +92,16 @@ def create_ui():
         }
     for name, control in controls.items():
         shared.add_ctrl(name, control)
+    if base_model is not None:
+        gr.on(
+            triggers=[base_model.change]
+            + ([model_refresh.change] if model_refresh is not None else []),
+            fn=lambda name: gr.update(visible=refiner_handoff_available(name)),
+            inputs=[base_model],
+            outputs=[export_handoff],
+            trigger_mode="always_last",
+            queue=False,
+            show_progress="hidden",
+            api_visibility="undocumented",
+        )
     return controls

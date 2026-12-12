@@ -123,11 +123,26 @@ def regroup_generation_options(generation_tab, image_number, save_defaults_btn):
         anchor, holder = holder, holder.parent
     sections = {getattr(child, "elem_id", None): child for child in holder.children}
     sampling, size = sections.get("generation-sampling"), sections.get("generation-size")
+    # Model-specific options (Ideogram 4.6's magic prompt and Snapback) stay in view
+    # right after Sampling instead of folding into More options; the panel shows only
+    # for the models it applies to.
+    native = next(
+        (
+            child
+            for child in (*holder.children, *generation_tab.children)
+            if getattr(child, "elem_id", None) == "generation-native-sampling"
+        ),
+        None,
+    )
     if sampling is not None and size is not None:
         # Size comes before the model-specific sampling settings.
-        later = holder.children[holder.children.index(size) + 1 :]
+        later = [
+            child
+            for child in holder.children[holder.children.index(size) + 1 :]
+            if child is not native
+        ]
         with holder:
-            for section in (sampling, *later):
+            for section in (sampling, *([native] if native is not None else []), *later):
                 section.unrender().render()
     rare_sections = [
         child
@@ -135,7 +150,8 @@ def regroup_generation_options(generation_tab, image_number, save_defaults_btn):
             holder.children[holder.children.index(anchor) + 1 :]
             + ([] if holder is generation_tab else list(generation_tab.children))
         )
-        if isinstance(child, gr.Accordion) and child.elem_id != "generation-seed"
+        if isinstance(child, gr.Accordion)
+        and child.elem_id not in ("generation-seed", "generation-native-sampling")
     ]
     with holder:
         more_section = gr.Accordion(t("More options"), open=False, elem_id="generation-more")
@@ -2831,7 +2847,7 @@ with shared.gradio_root as block:
             )
 
             with create_controls_tabs, generation_tab:
-                create_tensor_io_ui()
+                create_tensor_io_ui(effective_image_checkpoint, model_metadata_refresh)
             regroup_generation_options(generation_tab, image_number, save_defaults_btn)
             upscale_input = upscale_upload
 

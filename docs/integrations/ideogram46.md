@@ -37,8 +37,9 @@ decoding stay available.
 
 Ideogram 4.6 reads prompts with the Qwen3-VL language model and has no negative pass:
 
-- **Negative prompt:** not used, including a style's negative part. The Negative prompt
-  box says so while a BasicGuider model is selected; describe what you want instead.
+- **Negative prompt:** not used, including a style's negative part. While a model
+  without a negative pass is selected, Create and the Editor hide the negative prompt
+  and its auto option and title the section **Seed**.
 - **Weights:** the 4.6 tokenizer does not parse `(text:1.5)` or `\(` escapes, so RF
   unwraps them to plain text before the magic prompt and encoding
   (`ideogram_prompt_weights_removed` in the metadata). Plain parentheses stay, as 4.6
@@ -64,6 +65,16 @@ ratio and names the arm. The vertical image then extended the right arm (313.9 s
 the horizontal one, with the prompt's "dutch angle" removed, came out level with the
 right arm extended (310.4 s); both 21.3 GB peak, 0.5 GB shared. For a wide frame, drop
 camera tilts written for a portrait.
+
+### Controls shown for Ideogram 4.6
+
+With Ideogram 4.6 selected, **Ideogram 4.6 options** (magic prompt, Snapback and the
+schedule parameters) open directly after Sampling in Create and the Editor rather than
+inside More options. The Sampling table lists steps, sampler and scheduler only: CFG
+must be 1 for this recipe and its encoder chooses its own layers, so the CFG and Clip
+skip rows are left out and the request sends CFG 1. The SDXL refiner handoff export is
+shown only for SDXL models. Choosing another model, such as Anima or SDXL, hides the
+Ideogram options and restores the negative prompt, CFG and Clip skip.
 
 ## Magic prompt
 

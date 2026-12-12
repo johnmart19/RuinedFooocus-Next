@@ -393,7 +393,7 @@
   "generation.unconditional_checkpoint": "Ongeconditioneerd checkpoint",
   "generation.ideogram_magic_prompt": "Magic prompt",
   "generation.ideogram_magic_prompt_info": "Ideogram 4.6 herschrijft je prompt eerst naar zijn uitgebreide beschrijving. Zet uit om je exacte woorden te gebruiken.",
-  "generation.model_does_not_use_negative_prompt": "Dit model gebruikt geen negatieve prompt. Beschrijf in plaats daarvan in de prompt wat je wilt.",
+  "generation.ideogram46_options": "Ideogram 4.6-opties",
   "generation.ideogram_snapback": "Snapback",
   "generation.ideogram_snapback_info": "Bij bewerken met Ideogram 4.6 de oorspronkelijke pixels behouden waar de bewerking weinig veranderde.",
   "generation.ideogram_snapback_threshold": "Snapback-wijzigingsdrempel",

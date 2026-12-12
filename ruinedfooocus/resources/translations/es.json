@@ -393,7 +393,7 @@
   "generation.unconditional_checkpoint": "Checkpoint incondicional",
   "generation.ideogram_magic_prompt": "Magic prompt",
   "generation.ideogram_magic_prompt_info": "Ideogram 4.6 reescribe primero tu prompt como su descripción detallada. Desactívalo para usar tus palabras exactas.",
-  "generation.model_does_not_use_negative_prompt": "Este modelo no usa un prompt negativo. Describe en el prompt lo que quieres.",
+  "generation.ideogram46_options": "Opciones de Ideogram 4.6",
   "generation.ideogram_snapback": "Snapback",
   "generation.ideogram_snapback_info": "Al editar con Ideogram 4.6, conserva los píxeles originales donde la edición cambió poco.",
   "generation.ideogram_snapback_threshold": "Umbral de cambio de Snapback",

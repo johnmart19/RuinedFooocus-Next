@@ -9,6 +9,15 @@ from ruinedfooocus.features.generation.native_sampling import (
 )
 
 
+def is_ideogram46(selected):
+    return selected is not None and selected.family == "Ideogram46"
+
+
+def panel_label(selected):
+    # Ideogram 4.6's own options get a plain name and open where they are shown.
+    return t("Ideogram 4.6 options") if is_ideogram46(selected) else t("Native sampling")
+
+
 def create_ui(base_model, model_refresh=None):
     from ruinedfooocus.app import state as shared
 
@@ -32,7 +41,12 @@ def create_ui(base_model, model_refresh=None):
     saved_negative = defaults.get("native_negative_model")
     if saved_negative not in {value for _, value in available}:
         saved_negative = None
-    with gr.Accordion(t("Native sampling"), open=False, visible=initial is not None) as panel:
+    with gr.Accordion(
+        panel_label(initial),
+        open=is_ideogram46(initial),
+        visible=initial is not None,
+        elem_id="generation-native-sampling",
+    ) as panel:
         negative = gr.Dropdown(
             label=t("Unconditional checkpoint"),
             choices=available,
@@ -130,7 +144,11 @@ def create_ui(base_model, model_refresh=None):
         if negative_name not in {value for _, value in available}:
             negative_name = None
         return [
-            gr.update(visible=selected is not None),
+            gr.update(
+                visible=selected is not None,
+                label=panel_label(selected),
+                open=is_ideogram46(selected),
+            ),
             gr.update(
                 visible=selected is not None and selected.guider == "DualModelGuider",
                 choices=available,
@@ -160,30 +178,46 @@ def create_ui(base_model, model_refresh=None):
         show_progress_on=[],
         api_visibility="undocumented",
     )
-    # Ideogram 4.6 samples with BasicGuider and no negative pass, so a pasted
-    # negative prompt (and a style's negative part) is silently unused; say so there.
+    # Recipes that sample with BasicGuider (Ideogram 4.6 and others) have no negative
+    # pass: a negative prompt or a style's negative part would be silently unused, so
+    # hide the box and its auto option and title the section by what remains.
     names = shared.state.get("ctrls_name", []) if hasattr(shared, "state") else []
-    negative_prompt = (
-        shared.state["ctrls_obj"][names.index("negative")] if "negative" in names else None
-    )
 
-    def negative_note(name):
+    def control(key):
+        return shared.state["ctrls_obj"][names.index(key)] if key in names else None
+
+    negative_prompt, auto_negative = control("negative"), control("auto_negative")
+    section = getattr(negative_prompt, "parent", None)
+    while section is not None and not isinstance(section, gr.Accordion):
+        section = getattr(section, "parent", None)
+
+    def uses_negative(name):
         selected = plan(name)
-        if selected is not None and selected.guider == "BasicGuider":
-            return t(
-                "This model does not use a negative prompt. Describe what you want in the prompt instead."
-            )
-        return ""
+        return selected is None or selected.guider != "BasicGuider"
 
-    if negative_prompt is not None:
-        negative_prompt.info = negative_note(base_model.value) or None
+    negative_outputs = [item for item in (negative_prompt, auto_negative) if item is not None]
+    if negative_outputs:
+        shown = uses_negative(base_model.value)
+        for item in negative_outputs:
+            item.visible = shown
+        if section is not None:
+            section.label = t("Negative prompt and seed") if shown else t("Seed")
+
+        def negative_visibility(name):
+            shown = uses_negative(name)
+            updates = [gr.update(visible=shown) for _ in negative_outputs]
+            if section is not None:
+                updates.append(
+                    gr.update(label=t("Negative prompt and seed") if shown else t("Seed"))
+                )
+            return updates
+
         gr.on(
             triggers=[base_model.change]
             + ([model_refresh.change] if model_refresh is not None else []),
-            # An empty string clears the note; None would mean no change.
-            fn=lambda name: gr.update(info=negative_note(name)),
+            fn=negative_visibility,
             inputs=[base_model],
-            outputs=[negative_prompt],
+            outputs=negative_outputs + ([section] if section is not None else []),
             trigger_mode="always_last",
             queue=False,
             show_progress="hidden",

@@ -2,6 +2,7 @@
 
 from contextlib import nullcontext
 import json
+from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
@@ -493,30 +494,101 @@ class CfgOnlyControlsTests(unittest.TestCase):
         self.assertIn('available["cfg_norm"] and available["cfg_patches"]', source)
 
 
-class NegativePromptNoteTests(unittest.TestCase):
-    def test_negative_prompt_says_it_is_unused_for_basic_guider_models(self):
-        import json as _json
-        from pathlib import Path
+class ModelScopedControlsTests(unittest.TestCase):
+    """Only working controls show for Ideogram 4.6; its own options sit in view."""
 
-        root = Path(__file__).resolve().parents[1]
-        # Ideogram 4.6 samples through BasicGuider: no negative pass.
-        self.assertEqual(native_sampling.plan_from_recipe(recipe()).guider, "BasicGuider")
-        source = root.joinpath(
-            "ruinedfooocus", "features", "generation", "ui_native_sampling.py"
-        ).read_text(encoding="utf-8")
-        self.assertIn('selected.guider == "BasicGuider"', source)
-        self.assertIn("outputs=[negative_prompt]", source)
-        self.assertIn("gr.update(info=negative_note(name))", source)
-        text = (
-            "This model does not use a negative prompt. "
-            "Describe what you want in the prompt instead."
+    def shared(self, registered):
+        details = lambda name: recipe() if "ideogram" in str(name) else {}  # noqa: E731
+        state = {"ctrls_name": [], "ctrls_obj": []}
+
+        def add_ctrl(name, control):
+            state["ctrls_name"].append(name)
+            state["ctrls_obj"].append(control)
+            registered[name] = control
+
+        return SimpleNamespace(
+            state=state,
+            add_ctrl=add_ctrl,
+            settings=SimpleNamespace(default_settings={}),
+            models=None,
+            performance_settings=SimpleNamespace(
+                model_recommendations=SimpleNamespace(family_details=details)
+            ),
         )
-        keys = _json.loads(
-            root.joinpath(
-                "ruinedfooocus", "resources", "translations", "legacy-keys.json"
-            ).read_text(encoding="utf-8")
+
+    def build(self, model):
+        import gradio as gr
+
+        import ruinedfooocus.app
+        from ruinedfooocus.core.translation_manager import translate_ui as t
+        from ruinedfooocus.features.generation import ui_native_sampling
+
+        registered = {}
+        shared = self.shared(registered)
+        with (
+            patch.dict(sys.modules, {"ruinedfooocus.app.state": shared}),
+            patch.object(ruinedfooocus.app, "state", shared, create=True),
+            gr.Blocks() as demo,
+        ):
+            with gr.Accordion(t("Negative prompt and seed")) as section:
+                shared.add_ctrl("auto_negative", gr.Checkbox())
+                shared.add_ctrl("negative", gr.Textbox())
+            base = gr.Textbox(value=model)
+            panel = ui_native_sampling.create_ui(base)
+        return demo, panel, section, registered, t
+
+    def test_ideogram_4_6_hides_the_negative_prompt_and_opens_its_own_options(self):
+        _, panel, section, controls, t = self.build("ideogram_4.6.safetensors")
+        self.assertFalse(controls["negative"].visible)
+        self.assertFalse(controls["auto_negative"].visible)
+        self.assertEqual(str(section.label), str(t("Seed")))
+        self.assertTrue(panel.visible and panel.open)
+        self.assertEqual(str(panel.label), str(t("Ideogram 4.6 options")))
+        self.assertEqual(panel.elem_id, "generation-native-sampling")
+
+    def test_other_models_keep_the_negative_prompt_and_hide_ideogram_options(self):
+        demo, panel, section, controls, t = self.build("anima.safetensors")
+        self.assertTrue(controls["negative"].visible)
+        self.assertTrue(controls["auto_negative"].visible)
+        self.assertEqual(str(section.label), str(t("Negative prompt and seed")))
+        self.assertFalse(panel.visible)
+        # Switching models updates both, through their own events.
+        negative_id = controls["negative"]._id
+        event = next(fn for fn in demo.fns.values() if negative_id in [o._id for o in fn.outputs])
+        hidden = event.fn("ideogram_4.6.safetensors")
+        self.assertEqual([u["visible"] for u in hidden[:2]], [False, False])
+        self.assertEqual(str(hidden[2]["label"]), str(t("Seed")))
+        shown = event.fn("anima.safetensors")
+        self.assertEqual([u["visible"] for u in shown[:2]], [True, True])
+
+    def test_sampling_table_and_request_drop_cfg_for_ideogram_4_6(self):
+        from ruinedfooocus.features.generation import ui_request
+        from ruinedfooocus.ui import sampling_table
+
+        settings = self.shared({}).performance_settings
+        self.assertTrue(sampling_table.without_cfg(settings, "ideogram_4.6.safetensors"))
+        self.assertFalse(sampling_table.without_cfg(settings, "anima.safetensors"))
+        source = Path(sampling_table.__file__).read_text(encoding="utf-8")
+        self.assertIn('spec["key"] not in ("cfg", "clip_skip")', source)
+        shared = SimpleNamespace(performance_settings=settings)
+        with patch("ruinedfooocus.app.state", shared, create=True):
+            fixed = ui_request._fixed_cfg({"base_model_name": "ideogram_4.6.safetensors", "cfg": 7})
+            kept = ui_request._fixed_cfg({"base_model_name": "anima.safetensors", "cfg": 7})
+        self.assertEqual(fixed["cfg"], 1.0)
+        self.assertEqual(kept["cfg"], 7)
+
+    def test_sdxl_refiner_handoff_export_shows_only_for_sdxl(self):
+        from ruinedfooocus.features.generation.ui_native_tensor_io import (
+            refiner_handoff_available,
         )
-        self.assertEqual(keys[text], "generation.model_does_not_use_negative_prompt")
+
+        for features, expected in (({"sdxl": True}, True), ({"sdxl": False}, False)):
+            with patch(
+                "ruinedfooocus.features.image_editing.ui.checkpoint_features",
+                return_value=features,
+            ):
+                self.assertIs(refiner_handoff_available("model.safetensors"), expected)
+        self.assertTrue(refiner_handoff_available(None))
 
 
 class PlainPromptTests(unittest.TestCase):

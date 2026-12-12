@@ -134,7 +134,10 @@ save_defaults_btn = gr.Button("Save current defaults", elem_id="save-generation-
         return gr.Checkbox(value=False, render=False)
 
     for name in panel_names:
-        scope[name] = lambda *args, name=name: gr.Accordion(name)
+        scope[name] = lambda *args, name=name: gr.Accordion(
+            name,
+            elem_id="generation-native-sampling" if name == "create_native_sampling_ui" else None,
+        )
     scope["ui_onebutton"] = SimpleNamespace(ui_onebutton=prompt_panel)
     scope["ui_controlnet"] = SimpleNamespace(add_controlnet_tab=image_panel)
     with gr.Blocks(analytics_enabled=False) as create:
@@ -159,6 +162,16 @@ save_defaults_btn = gr.Button("Save current defaults", elem_id="save-generation-
 
 
 class ToolNavigationTests(unittest.TestCase):
+    @staticmethod
+    def children_of(node, identity):
+        if node.get("id") == identity:
+            return node.get("children", [])
+        for child in node.get("children", []):
+            found = ToolNavigationTests.children_of(child, identity)
+            if found is not None:
+                return found
+        return None
+
     def test_actual_create_layout_groups_native_panels_under_more_options(self):
         create, scope, _, _, _ = create_fixture()
         tabs = scope["create_tabs"]
@@ -191,7 +204,19 @@ class ToolNavigationTests(unittest.TestCase):
         )
         self.assertFalse(more.open)
         self.assertEqual(parents[more._id], generation._id)
-        self.assertTrue(all(parents[panel._id] == more._id for panel in panels))
+        # Model-specific options (Ideogram 4.6) stay in view right after Sampling.
+        native = next(panel for panel in panels if panel.elem_id == "generation-native-sampling")
+        self.assertEqual(parents[native._id], generation._id)
+        siblings = [child["id"] for child in self.children_of(layout, generation._id)]
+        sampling = next(
+            component
+            for component in create.blocks.values()
+            if getattr(component, "elem_id", None) == "generation-sampling"
+        )
+        self.assertEqual(siblings.index(native._id), siblings.index(sampling._id) + 1)
+        self.assertTrue(
+            all(parents[panel._id] == more._id for panel in panels if panel is not native)
+        )
         sections = {
             component.elem_id: component
             for component in create.blocks.values()

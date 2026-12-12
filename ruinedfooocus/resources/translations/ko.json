@@ -393,7 +393,7 @@
   "generation.unconditional_checkpoint": "무조건부 체크포인트",
   "generation.ideogram_magic_prompt": "매직 프롬프트",
   "generation.ideogram_magic_prompt_info": "Ideogram 4.6이 먼저 프롬프트를 자세한 캡션으로 다시 씁니다. 입력한 문구를 그대로 쓰려면 끄세요.",
-  "generation.model_does_not_use_negative_prompt": "이 모델은 네거티브 프롬프트를 사용하지 않습니다. 대신 원하는 내용을 프롬프트에 적으세요.",
+  "generation.ideogram46_options": "Ideogram 4.6 옵션",
   "generation.ideogram_snapback": "스냅백",
   "generation.ideogram_snapback_info": "Ideogram 4.6으로 편집할 때 거의 바뀌지 않은 부분은 원래 픽셀을 유지합니다.",
   "generation.ideogram_snapback_threshold": "스냅백 변화 임계값",
