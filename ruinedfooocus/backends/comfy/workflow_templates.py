@@ -38,6 +38,11 @@ class Control:
     node: str
     widget: str
     default: object = None
+    # The label the template author gave the input, and ComfyUI's input schema for
+    # the widget it sets: kind (INT, FLOAT, BOOLEAN, STRING or COMBO), range, choices.
+    label: str = ""
+    kind: str = ""
+    options: dict = field(default_factory=dict, compare=False, hash=False)
 
 
 @dataclass
@@ -205,6 +210,28 @@ class Converter:
                 outputs.append(scope.node_id(node))
 
     # --- user-facing controls --------------------------------------------------------
+    def _schema(self, node_type, widget):
+        """(kind, options) of one widget from the node class's INPUT_TYPES."""
+        node_class = self.classes.get(node_type)
+        if node_class is None:
+            return "", {}
+        try:
+            schema = node_class.INPUT_TYPES()
+        except Exception:  # A node whose schema needs runtime state is shown without range.
+            return "", {}
+        for group in ("required", "optional"):
+            value = (schema.get(group) or {}).get(widget)
+            if value is None:
+                continue
+            kind, options = _spec(value)
+            if isinstance(kind, list):
+                return "COMBO", {"choices": list(kind)}
+            if kind == "COMBO":
+                return "COMBO", {"choices": list(options.get("options") or [])}
+            keep = ("min", "max", "step", "multiline", "tooltip")
+            return str(kind), {k: options[k] for k in keep if k in options}
+        return "", {}
+
     def _controls(self):
         """The top-level subgraph's inputs, each resolved to the widget it feeds."""
         controls, seen = [], set()
@@ -234,10 +261,46 @@ class Converter:
                     widget = (slot.get("widget") or {}).get("name") or slot.get("name")
                     if key in self.prompt and widget:
                         seen.add(name)
+                        kind, options = self._schema(target["type"], widget)
                         controls.append(
-                            Control(name, key, widget, self.prompt[key]["inputs"].get(widget))
+                            Control(
+                                name,
+                                key,
+                                widget,
+                                self.prompt[key]["inputs"].get(widget),
+                                label=entry.get("label") or entry.get("localized_name") or name,
+                                kind=kind,
+                                options=options,
+                            )
                         )
                         break
+        # Primitive nodes on the top level are the inputs a template shows directly
+        # (Ideogram 4.6's Prompt and Magic prompt switch); their title is the label.
+        for node in self.root.graph.get("nodes", []):
+            if not str(node.get("type", "")).startswith("Primitive"):
+                continue
+            if node.get("mode") in BYPASSED:
+                continue
+            key = self.root.node_id(node)
+            if key not in self.prompt or "value" not in self.prompt[key]["inputs"]:
+                continue
+            title = str(node.get("title") or node["type"])
+            name = title
+            while name in seen:
+                name = f"{title}_{key}"
+            seen.add(name)
+            kind, options = self._schema(node["type"], "value")
+            controls.append(
+                Control(
+                    name,
+                    key,
+                    "value",
+                    self.prompt[key]["inputs"]["value"],
+                    label=title,
+                    kind=kind,
+                    options=options,
+                )
+            )
         return controls
 
     def convert(self):

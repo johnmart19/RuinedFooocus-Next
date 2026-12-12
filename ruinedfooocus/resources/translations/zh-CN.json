@@ -2348,5 +2348,7 @@
   "models.all_files_are_in_your_models_folders": "所有文件都已在模型文件夹中。",
   "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "当前热门下载（仅限本应用可运行的模型），以及附带所需文件的 ComfyUI 官方模板。Civitai 和 Hugging Face 列表来自其公开列表；ComfyUI 模板来自已安装的模板数据。",
   "models.count_templates_from_comfyui_s_installed_data": "来自 ComfyUI 已安装数据的 {count} 个模板",
-  "models.file_number_of_count": "文件 {number}/{count}"
+  "models.file_number_of_count": "文件 {number}/{count}",
+  "generation.model_options": "模型选项",
+  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "运行此模型的官方 ComfyUI 模板的选项。在 Create 运行该模板时生效。"
 }

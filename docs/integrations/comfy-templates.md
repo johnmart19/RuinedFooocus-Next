@@ -41,6 +41,19 @@ templates:
 4. Progress, previews, cancel and the saved image go through the normal worker. The
    image metadata records `image_engine: comfy-template` and `comfy_template`.
 
+### Model options from the template
+
+Create's **Model options** panel shows the inputs the selected model's template
+exposes, beyond the ones RF fills in itself (prompts, seed, size, sampling values,
+model files): for example Ideogram 4.6's magic prompt, Anima's turbo mode or Krea 2's
+prompt enhancement and LoRA strength. `comfy_templates.options()` reads them from the
+template's promoted subgraph inputs and top-level primitive nodes, with the author's
+label and ComfyUI's input schema (kind, range, choices) from the node's
+`INPUT_TYPES`. `ui_template_options.py` renders them with `gr.render` when the model
+changes; choices go to the worker as `comfy_template_options`, are coerced to the
+schema (`option_value`) and bound into the graph. The image metadata records them. A
+new template's options appear with no RF change.
+
 ### Sizes and missing files from the template
 
 - **Resolutions:** the template's canvas comes first in Create's size list. It is

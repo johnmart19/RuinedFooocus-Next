@@ -2348,5 +2348,7 @@
   "models.all_files_are_in_your_models_folders": "Tüm dosyalar model klasörlerinizde.",
   "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "Şu anda indirilenler (bu uygulamanın çalıştırabildiği modellerle sınırlı) ve ihtiyaç duydukları dosyalarla birlikte resmi ComfyUI şablonları. Civitai ve Hugging Face listeleri herkese açık listelerinden, ComfyUI şablonları yüklü şablon verilerinden gelir.",
   "models.count_templates_from_comfyui_s_installed_data": "ComfyUI yüklü verilerinden {count} şablon",
-  "models.file_number_of_count": "Dosya {number}/{count}"
+  "models.file_number_of_count": "Dosya {number}/{count}",
+  "generation.model_options": "Model seçenekleri",
+  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "Bu modeli çalıştıran resmi ComfyUI şablonunun seçenekleri. Create şablonu çalıştırdığında uygulanır."
 }

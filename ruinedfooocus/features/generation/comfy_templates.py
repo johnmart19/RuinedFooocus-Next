@@ -265,7 +265,7 @@ def roles(flow):
                 if name in ("positive", "pos", "conditioning"):
                     return "positive"
                 stack.append(target)
-        return "positive"
+        return None
 
     found = {}
     for control in flow.controls:
@@ -273,7 +273,12 @@ def roles(flow):
         if widget == "negative_prompt":
             role = "negative"
         elif widget in TEXT_WIDGETS:
+            role = polarity(control.node) or "positive"
+        elif kind.startswith("PrimitiveString") and widget == "value":
+            # A string primitive is a prompt only when it reaches a text conditioning.
             role = polarity(control.node)
+            if role is None:
+                continue
         elif widget in ("seed", "noise_seed"):
             role = "seed"
         elif widget in ("width", "height", "steps", "cfg", "sampler_name", "scheduler", "denoise"):
@@ -284,6 +289,65 @@ def roles(flow):
             continue
         found.setdefault(role, control)
     return found
+
+
+OPTIONS_KEY = "comfy_template_options"
+OPTION_KINDS = ("BOOLEAN", "INT", "FLOAT", "STRING", "COMBO")
+
+
+def options(template_id):
+    """The template's own feature inputs (turbo mode, prompt enhancement, ...).
+
+    Every input the template author promoted, except the ones RF fills in itself
+    (prompts, seed, size, sampling values) and model-file choices, which RF selects
+    and downloads. Each is a dict with name, label, kind, default and ComfyUI's
+    range or choices for that widget.
+    """
+    try:
+        flow = workflow(template_id)
+    except Exception:  # No template data or ComfyUI not initialised: no options.
+        return []
+    mapped = {control.name for control in roles(flow).values()}
+    result = []
+    for control in flow.controls:
+        if control.name in mapped or control.kind not in OPTION_KINDS:
+            continue
+        if control.kind == "COMBO" and (
+            control.widget.endswith("_name") or not control.options.get("choices")
+        ):
+            continue
+        result.append(
+            dict(
+                name=control.name,
+                label=str(control.label or control.name).replace("_", " ").capitalize(),
+                kind=control.kind,
+                default=control.default,
+                **{k: v for k, v in control.options.items() if k != "tooltip"},
+                info=control.options.get("tooltip", ""),
+            )
+        )
+    return result
+
+
+def option_value(option, value):
+    """``value`` coerced and bounded to one option's ComfyUI schema, or the default."""
+    kind = option["kind"]
+    try:
+        if kind == "BOOLEAN":
+            return bool(value)
+        if kind in ("INT", "FLOAT"):
+            number = int(value) if kind == "INT" else float(value)
+            low, high = option.get("min"), option.get("max")
+            if low is not None:
+                number = max(low, number)
+            if high is not None:
+                number = min(high, number)
+            return number
+        if kind == "COMBO":
+            return value if value in option.get("choices", ()) else option["default"]
+        return str(value)
+    except (TypeError, ValueError):
+        return option["default"]
 
 
 def _relative(path, folder):
@@ -419,6 +483,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
         values[control.name] = value
     if "positive" not in found:
         raise ValueError("the template has no prompt input")
+    chosen = data.get(OPTIONS_KEY) or {}
+    for option in options(template_id) if chosen else ():
+        if option["name"] in chosen:
+            values[option["name"]] = option_value(option, chosen[option["name"]])
     prompt = json.loads(json.dumps(flow.prompt))
     by_name = {control.name: control for control in flow.controls}
     for control_name, value in values.items():

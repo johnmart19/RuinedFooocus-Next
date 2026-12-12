@@ -2348,5 +2348,7 @@
   "models.all_files_are_in_your_models_folders": "Tous les fichiers sont dans vos dossiers de modèles.",
   "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "Ce qui se télécharge en ce moment, limité aux modèles que cette application peut exécuter, et les modèles de workflow officiels de ComfyUI avec les fichiers nécessaires. Les listes Civitai et Hugging Face proviennent de leurs annuaires publics ; les modèles ComfyUI proviennent des données installées.",
   "models.count_templates_from_comfyui_s_installed_data": "{count} modèles de workflow issus des données installées de ComfyUI",
-  "models.file_number_of_count": "Fichier {number} sur {count}"
+  "models.file_number_of_count": "Fichier {number} sur {count}",
+  "generation.model_options": "Options du modèle",
+  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "Options du modèle de workflow ComfyUI officiel qui exécute ce modèle. Elles s'appliquent quand Create exécute ce workflow."
 }

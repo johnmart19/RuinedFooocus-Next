@@ -2348,5 +2348,7 @@
   "models.all_files_are_in_your_models_folders": "Alla filer finns i dina modellmappar.",
   "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "Det som laddas ned just nu, begränsat till modeller som appen kan köra, och de officiella ComfyUI-mallarna med filerna de behöver. Listorna från Civitai och Hugging Face kommer från deras offentliga listor; ComfyUI-mallar kommer från installerade malldata.",
   "models.count_templates_from_comfyui_s_installed_data": "{count} mallar från ComfyUI:s installerade data",
-  "models.file_number_of_count": "Fil {number} av {count}"
+  "models.file_number_of_count": "Fil {number} av {count}",
+  "generation.model_options": "Modellalternativ",
+  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "Alternativ för den officiella ComfyUI-mallen som kör den här modellen. De gäller när Create kör mallen."
 }

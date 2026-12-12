@@ -2348,5 +2348,7 @@
   "models.all_files_are_in_your_models_folders": "Todos os arquivos estão nas suas pastas de modelos.",
   "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "O que está sendo baixado agora, limitado a modelos que este app consegue executar, e os templates oficiais do ComfyUI com os arquivos necessários. As listas do Civitai e do Hugging Face vêm das listagens públicas; os templates do ComfyUI vêm dos dados de templates instalados.",
   "models.count_templates_from_comfyui_s_installed_data": "{count} templates dos dados instalados do ComfyUI",
-  "models.file_number_of_count": "Arquivo {number} de {count}"
+  "models.file_number_of_count": "Arquivo {number} de {count}",
+  "generation.model_options": "Opções do modelo",
+  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "Opções do template oficial do ComfyUI que executa este modelo. Valem quando o Create executa o template."
 }

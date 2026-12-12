@@ -83,6 +83,9 @@ flow so their links remain usable without covering another control.
   RF runs models through ComfyUI's official templates; families without one (Stable Cascade, SD 2.1
   unCLIP, InstructPix2Pix, AuraFlow, PixArt, Hunyuan-DiT, HunyuanImage 2.1, Cosmos Predict 2, PiD) are
   not offered. See the [update log](../update_log.md).
+- **Model options** in Create lists the selected model's own options from its official
+  ComfyUI template (for example magic prompt, turbo mode, prompt enhancement). They
+  apply when Create runs the template.
 - Create and the Editor show only the controls the selected model uses. Models that
   sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
   CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`

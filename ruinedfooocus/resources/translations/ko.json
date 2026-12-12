@@ -2348,5 +2348,7 @@
   "models.all_files_are_in_your_models_folders": "모든 파일이 모델 폴더에 있습니다.",
   "models.what_people_download_now_limited_to_models_this_app_can_run_and_the_official_comfyui_templates_with_the_files_they_need_civitai_and_hugging_face_lists_come_from_their_public_listings_comfyui_templates_come_from_the_installed_template_data": "지금 많이 받는 모델(이 앱에서 실행 가능한 모델로 제한)과 필요한 파일이 포함된 공식 ComfyUI 템플릿입니다. Civitai와 Hugging Face 목록은 공개 목록에서, ComfyUI 템플릿은 설치된 템플릿 데이터에서 가져옵니다.",
   "models.count_templates_from_comfyui_s_installed_data": "ComfyUI 설치 데이터의 템플릿 {count}개",
-  "models.file_number_of_count": "파일 {number}/{count}"
+  "models.file_number_of_count": "파일 {number}/{count}",
+  "generation.model_options": "모델 옵션",
+  "generation.options_of_the_official_comfyui_template_that_runs_this_model_they_apply_when_create_runs_the_template": "이 모델을 실행하는 공식 ComfyUI 템플릿의 옵션입니다. Create가 템플릿을 실행할 때 적용됩니다."
 }

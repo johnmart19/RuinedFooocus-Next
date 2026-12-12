@@ -192,7 +192,14 @@ class MetadataBoundaryTests(unittest.TestCase):
         # metadata replay.
         self.assertEqual(
             set(render_values(metadata)),
-            keys - {"image_engine", "image_engine_details", "comfy_template", "control_guide"},
+            keys
+            - {
+                "image_engine",
+                "image_engine_details",
+                "comfy_template",
+                "comfy_template_options",
+                "control_guide",
+            },
         )
         self.assertNotIn(
             "control_guide",

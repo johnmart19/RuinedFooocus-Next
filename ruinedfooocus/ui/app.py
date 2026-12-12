@@ -562,6 +562,7 @@ def launch_app(args):
         "reference_adapter_model",
         "reference_adapter_vision",
         "reference_adapter_strength",
+        "comfy_template_options",
     }
     from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
 
@@ -2808,6 +2809,12 @@ with shared.gradio_root as block:
 
             with create_controls_tabs, generation_tab:
                 create_native_sampling_ui(effective_image_checkpoint, model_metadata_refresh)
+            from ruinedfooocus.features.generation.ui_template_options import (
+                create_ui as create_template_options_ui,
+            )
+
+            with create_controls_tabs, generation_tab:
+                create_template_options_ui(effective_image_checkpoint, model_metadata_refresh)
             from ruinedfooocus.features.image_editing.ui_native_auxiliary import (
                 create_ui as create_auxiliary_ui,
             )
