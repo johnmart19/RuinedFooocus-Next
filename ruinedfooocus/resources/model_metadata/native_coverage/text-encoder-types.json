@@ -408,7 +408,7 @@
         "visual_quality": "pending"
       },
       "media": "image",
-      "image_component_families": ["Ideogram4"],
+      "image_component_families": ["Ideogram4", "Ideogram46"],
       "source_support": "native-CLIP-enum-registered",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",

@@ -204,6 +204,10 @@ class pipeline:
             "latent": "FLUX2",
             "clip_type": comfy.sd.CLIPType.IDEOGRAM4,
         },
+        "Ideogram46": {
+            "latent": "FLUX2",
+            "clip_type": comfy.sd.CLIPType.IDEOGRAM4,
+        },
         "JoyImage": {
             "latent": "SD3",
             "clip_type": comfy.sd.CLIPType.JOYIMAGE,

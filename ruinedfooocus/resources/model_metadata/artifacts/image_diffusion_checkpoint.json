@@ -3430,6 +3430,111 @@
       },
       "auto_recipe_supported": true
     },
+    "existing:diffusion_models/ideogram_4.6_int8_convrot.safetensors": {
+      "id": "existing:diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+      "catalogue_key": "diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+      "state": "existing",
+      "profile_id": "generation:reviewed_modern_ideogram46",
+      "label": "Ideogram 4.6",
+      "role": "image_diffusion_checkpoint",
+      "chat_weight": false,
+      "uses_chat_runtime": false,
+      "architecture": "Ideogram46",
+      "native_class": "Ideogram46",
+      "native_family": "Ideogram46",
+      "behavioral_variant": "dev",
+      "format": "safetensors",
+      "quantization": {
+        "label": "INT8 convrot (publisher filename)",
+        "source": "publisher_filename_header_unread",
+        "aggressive_low_bit": false
+      },
+      "download_identity": "792f3932135d2f727e9399b4cad2b409e57d60f37359d551a7aa8ca975fec6ef",
+      "artifact": {
+        "bytes": 9588217306,
+        "sha256": "065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af",
+        "hash_evidence": "publisher_hf_lfs_manifest",
+        "full_file_hash_recomputed": false,
+        "pinned_url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/d93b2476272e07ca999f8931ed950b7d8691c2ac/diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+        "availability": "publisher_access_gated",
+        "checked_date_utc": "2026-12-12",
+        "evidence_scope": "Hugging Face LFS manifest from the gated repository's public API; downloading requires the publisher's license acceptance and a Hugging Face login or HF_TOKEN."
+      },
+      "runtime": {
+        "comfy": {
+          "status": "native_loader_source_supported",
+          "pin": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca"
+        },
+        "native_llama_cpp": {
+          "status": "not_applicable"
+        },
+        "xllamacpp": {
+          "status": "not_applicable"
+        }
+      },
+      "companions": {
+        "text": [
+          "existing:clip/qwen3vl_8b_fp8_scaled.safetensors",
+          "existing:vae/flux2-vae.safetensors"
+        ],
+        "image": []
+      },
+      "component_contract": {
+        "roles": [
+          {
+            "role": "clip_qwen3vl_8b",
+            "filename": "qwen3vl_8b_fp8_scaled.safetensors",
+            "embedded": false,
+            "artifact_id": "existing:clip/qwen3vl_8b_fp8_scaled.safetensors"
+          },
+          {
+            "role": "vae_flux2",
+            "filename": "flux2-vae.safetensors",
+            "embedded": false,
+            "artifact_id": "existing:vae/flux2-vae.safetensors"
+          }
+        ],
+        "embedded": {
+          "clip": false,
+          "vae": false
+        },
+        "source_workflow": "image_ideogram_4_6_text_to_image.json",
+        "required_runtime_nodes": ["BasicGuider", "Ideogram4Scheduler"],
+        "workflow_controls": [
+          {
+            "node": "Ideogram4Scheduler",
+            "mode": 0,
+            "values": [12, 1024, 1024, 1.25, 2.25, 0.25]
+          },
+          {
+            "node": "BasicGuider",
+            "mode": 0,
+            "values": []
+          }
+        ],
+        "compatibility_basis": "Native family selector roles. The official workflow pairs Qwen3-VL 8B int8_convrot; the catalogue's Qwen3-VL 8B fp8_scaled encoder fills the same role."
+      },
+      "hardware": {
+        "standalone_vram_status": "unqualified_workload_and_components_dependent"
+      },
+      "evidence": {
+        "source_url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy",
+        "source_revision": "d93b2476272e07ca999f8931ed950b7d8691c2ac",
+        "native_classification": {
+          "native_class": "Ideogram46",
+          "native_config": {
+            "image_model": "ideogram4",
+            "in_channels": 128,
+            "ref_in_channels": 512
+          }
+        },
+        "default_recipe_id": "native-ideogram46",
+        "auto_recipe_supported": true,
+        "recipe_requirements": ["BasicGuider", "Ideogram4Scheduler"],
+        "behavioral_variant_source": "Exact publisher artifact named by the official Ideogram 4.6 text-to-image template; the gated header was not read."
+      },
+      "auto_recipe_supported": true
+    },
     "existing:diffusion_models/joyai_image_edit_int8_convrot.safetensors": {
       "id": "existing:diffusion_models/joyai_image_edit_int8_convrot.safetensors",
       "catalogue_key": "diffusion_models/joyai_image_edit_int8_convrot.safetensors",

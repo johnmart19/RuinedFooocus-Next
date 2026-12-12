@@ -16,6 +16,9 @@ keeps still-image codecs and optional Chat closure explicit.
 
 The [tool contracts](tools.md) document CLI/API consumers, dependencies and side effects.
 
+The [Ideogram 4.6 route](ideogram46.md) records its recipe, schedule, model gate,
+gated weights and the evidence collected without them.
+
 The [ComfyUI 0.45 adoption contract](comfy045-adoption.md) states the current core pin
 (v0.48.2) and records the 0.45 package requirements and new native families with
 their actual app dispositions.

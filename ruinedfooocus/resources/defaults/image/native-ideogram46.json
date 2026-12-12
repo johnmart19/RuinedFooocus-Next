@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "id": "native-ideogram46",
+  "family": "Ideogram46",
+  "media": "image",
+  "variant": "dev",
+  "aliases": [],
+  "sampling": {
+    "custom_steps": 12,
+    "cfg": 1,
+    "sampler_name": "euler",
+    "scheduler": "Ideogram4Scheduler",
+    "clip_skip": 1
+  },
+  "recommended_sizes": [
+    [1024, 1024],
+    [1152, 1728],
+    [1728, 1152],
+    [1440, 1440],
+    [2048, 2048],
+    [1664, 2496],
+    [2496, 1664],
+    [2880, 2880],
+    [3840, 2160],
+    [2160, 3840]
+  ],
+  "default_size": [1024, 1024],
+  "applicability": {
+    "native_class": "Ideogram46",
+    "architecture": "Ideogram46",
+    "native_config": {
+      "image_model": "ideogram4",
+      "in_channels": 128
+    },
+    "behavioral_variants": ["dev"],
+    "quantization_independent": true,
+    "identity_basis": "current_native_configuration_and_explicit_behavioral_variant",
+    "component_contract": {
+      "native_family": "Ideogram46",
+      "text_encoder_roles": ["clip_qwen3vl_8b"],
+      "vae_role": "vae_flux2",
+      "embedded_components_first": true,
+      "vae_gguf_image_supported": false
+    },
+    "auto_recipe_supported": true,
+    "runtime_requirements": ["BasicGuider", "Ideogram4Scheduler"],
+    "default_for_native_configuration": true
+  },
+  "provenance": {
+    "kind": "native_workflow",
+    "label": "Native ComfyUI Ideogram 4.6 text-to-image workflow",
+    "source_url": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_ideogram_4_6_text_to_image.json",
+    "source_revision": "comfyui_workflow_templates_json==0.1.157",
+    "resource_sha256": "d19e86a6c3c51f32f99956f6f93cef1a316a8b0eb64576076f22880dfe9dc120",
+    "fetched_at_utc": null,
+    "inspected_at_utc": "2026-12-12"
+  },
+  "source_workflow_controls": [
+    {
+      "node": "Ideogram4Scheduler",
+      "mode": 0,
+      "values": [12, 1024, 1024, 1.25, 2.25, 0.25]
+    },
+    {
+      "node": "BasicGuider",
+      "mode": 0,
+      "values": []
+    }
+  ],
+  "legacy": null
+}

@@ -79,7 +79,7 @@ flow so their links remain usable without covering another control.
   opens this same view. See [model folders and acquisition](model-folders.md).
 - SD 1.5, SDXL (including Pony, Illustrious and NoobAI), SD3, Flux, Flux 2 and Flux 3, Qwen-Image, HiDream and
   HiDream O1, Lumina 2, Z-Image, Anima, Krea 2, MOSS Image, Fibo 2, Mage Flow, Ernie Image, NewBie Image,
-  PixArt, PixelDiT, AuraFlow, Cosmos Predict 2, Boogu and Ideogram 4 (limited). See the [update log](../update_log.md).
+  PixArt, PixelDiT, AuraFlow, Cosmos Predict 2, Boogu, Ideogram 4 (limited) and Ideogram 4.6 (up to 4K; its weights need Hugging Face access). See the [update log](../update_log.md).
 - Safetensors and GGUF checkpoints, including UNet-only files. **Models → Installed → Model → Image model components** lists
   and downloads the text encoders and VAE a checkpoint needs. The compact status view separates local/published sizes and reports unique required missing bytes; embedded components add no download. Paths and URLs are under **Component locations and sources**. Unknown/custom sizes keep totals unresolved; refresh does not download.
   ComfyUI detects checkpoint configuration directly. An explicitly selected local YAML recipe can override prediction and CLIP-layer settings for ordinary native Stable Diffusion; filenames do not attach recipes automatically. Merge-recipe files are not used.

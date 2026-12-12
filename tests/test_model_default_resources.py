@@ -23,8 +23,8 @@ class FamilyResourceTests(unittest.TestCase):
         )
         index = json.loads(resource_path("defaults", "index.json").read_text(encoding="utf-8"))
         self.assertEqual(index["legacy_sha256"], metadata_digest(presets))
-        self.assertEqual(len(index["recipes"]), 93)
-        self.assertEqual(len({item["id"] for item in index["recipes"].values()}), 93)
+        self.assertEqual(len(index["recipes"]), 94)
+        self.assertEqual(len({item["id"] for item in index["recipes"].values()}), 94)
         bernini = index["recipes"]["Bernini-R image edit"]
         self.assertEqual(
             (bernini["id"], bernini["family"], bernini["path"], bernini["media"]),

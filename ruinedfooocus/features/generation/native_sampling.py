@@ -76,6 +76,14 @@ def plan_from_recipe(recipe):
     elif scheduler == "Ideogram4Scheduler" and family == "Ideogram4":
         _, _, _, mu, std = _control(recipe, scheduler)
         values.update(guider="DualModelGuider", parameters=(("mu", float(mu)), ("std", float(std))))
+    elif scheduler == "Ideogram4Scheduler" and family == "Ideogram46":
+        # Ideogram 4.6 samples one model through BasicGuider with its own schedule profile.
+        _, _, _, mu, std, alpha = _control(recipe, scheduler)
+        _control(recipe, "BasicGuider")
+        values.update(
+            guider="BasicGuider",
+            parameters=(("mu", float(mu)), ("std", float(std)), ("alpha", float(alpha))),
+        )
     else:
         raise ValueError("The native schedule does not match this recipe's model family.")
     return NativeSampling(**values)
@@ -234,6 +242,10 @@ def require_model(plan, model):
             valid = valid and depth == 24
         else:
             valid = valid and depth not in (20, 24)
+    elif plan.family in ("Ideogram4", "Ideogram46"):
+        # Both load as model_base.Ideogram4; only the native config tells them apart.
+        config = type(getattr(model.model, "model_config", None)).__name__
+        valid = family == "Ideogram4" and (config == "Ideogram46") == (plan.family == "Ideogram46")
     else:
         valid = family == plan.family
     if not valid:
@@ -398,7 +410,7 @@ def sample(
         guider = DualModelGuider.execute(model, positive, cfg, model_negative=negative_model)[0]
     elif plan.guider == "BasicGuider":
         if cfg != 1:
-            raise ValueError("This native Flux.2 recipe uses distilled guidance and sampler CFG 1.")
+            raise ValueError("This native recipe samples without CFG; set CFG to 1.")
         guider = BasicGuider.execute(model, positive)[0]
     else:
         guider = CFGGuider.execute(model, positive, negative, cfg)[0]

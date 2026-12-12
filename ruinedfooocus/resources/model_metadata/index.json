@@ -2239,6 +2239,10 @@
       "path": "families/generation_reviewed_modern_ideogram4_unconditional_companion.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
+    "generation:reviewed_modern_ideogram46": {
+      "path": "families/generation_reviewed_modern_ideogram46.json",
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+    },
     "generation:reviewed_modern_joyimage_edit": {
       "path": "families/generation_reviewed_modern_joyimage_edit.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
@@ -4860,6 +4864,13 @@
       "role": "image_diffusion_checkpoint",
       "profile_id": "generation:reviewed_modern_ideogram4_conditional"
     },
+    "existing:diffusion_models/ideogram_4.6_int8_convrot.safetensors": {
+      "path": "artifacts/image_diffusion_checkpoint.json",
+      "catalogue_key": "diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+      "state": "existing",
+      "role": "image_diffusion_checkpoint",
+      "profile_id": "generation:reviewed_modern_ideogram46"
+    },
     "existing:diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors": {
       "path": "artifacts/image_diffusion_companion.json",
       "catalogue_key": "diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors",
@@ -6284,7 +6295,7 @@
       "sha256": "179c5c023b9d0c79d71d22ad499516b380606bc60837bd4d0371ce04fd7ac59a"
     },
     "artifacts/image_diffusion_checkpoint.json": {
-      "sha256": "0f4f4564185fe092605a039b6b6d9533f502803995410ccdaee8933e9eb02bad"
+      "sha256": "19a3b610a458c6652413908de0f82ecc417bbf2df19b8f0c60b8f666c0949ec9"
     },
     "artifacts/acceleration_lora.json": {
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
@@ -6444,6 +6455,9 @@
     },
     "qualification/auxiliary_dat_4x_pth.json": {
       "sha256": "e2b441dc2b00bedd1634f8f2cb33e86a75226b8efb8be9b462a3aebfe6f8f0e0"
+    },
+    "families/generation_reviewed_modern_ideogram46.json": {
+      "sha256": "50dbdb8f74db3f2601b37cf3d38cede3918814575edabd6a7ba41600a62eceb3"
     }
   },
   "benchmark_order": [
@@ -6604,7 +6618,7 @@
       ]
     }
   ],
-  "source_document_sha256": "1a878e6ffe3d0d8aa4dd44b6fbb6e67e342dbcbefbacff254a521352780bd595",
+  "source_document_sha256": "0d959ddc0c32c2d4ba3d7697bee100db5f320113a436354b95406ef3b983b1f6",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -7419,5 +7433,5 @@
       }
     ]
   },
-  "download_identities_sha256": "b1b77431ac4935b585e8fd572102046d17556bd72a727cd0a021b53d75ea2755"
+  "download_identities_sha256": "0e99feee7c483628f61c0780e8a4869e589d706e08618395e609fe723c6f31fb"
 }

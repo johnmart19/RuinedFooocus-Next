@@ -20,8 +20,8 @@ images, `ResizeImageMaskNode` adds a `multiple` option, `Ideogram4Scheduler` add
 add an optional model state. The background-removal loader now builds BiRefNet
 from code instead of a JSON config and runs it in float32. Two native classes are
 new: `Direct3DV3` is a 3D model and stays outside the still-image scope;
-`Ideogram46` is registered but has no RF route or recipe yet, and its official
-weights are gated by the publisher. GGUF's only runtime change adds the
+`Ideogram46` has its own RF route (see
+[the Ideogram 4.6 guide](ideogram46.md)). GGUF's only runtime change adds the
 `ideogram46` architecture to its accepted list.
 
 On 2026-12-12 an RX 7900 XTX ran, through the API at this pin: Anima base and

@@ -55,6 +55,7 @@ CLIP_FAMILIES = frozenset(
         "HunyuanImage21",
         "HunyuanImage21Refiner",
         "Ideogram4",
+        "Ideogram46",
         "JoyImage",
         "Kandinsky5Image",
         "Krea2",

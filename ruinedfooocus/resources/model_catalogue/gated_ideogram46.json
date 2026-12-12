@@ -1,0 +1,9 @@
+{
+  "diffusion_models/ideogram_4.6_int8_convrot.safetensors": {
+    "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/d93b2476272e07ca999f8931ed950b7d8691c2ac/diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+    "path": "path_diffusion_models",
+    "filename": "ideogram_4.6_int8_convrot.safetensors",
+    "size": 9588217306,
+    "sha256": "065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af"
+  }
+}

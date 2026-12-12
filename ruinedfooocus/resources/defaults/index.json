@@ -744,6 +744,14 @@
       "variant": "image-edit",
       "media": "image",
       "sha256": "18751e238547fb01fbaea9214fc8c98f2468f7b2bd4a21a2ef1f1bfaad1dd4fe"
+    },
+    "Native Ideogram 4.6": {
+      "path": "image/native-ideogram46.json",
+      "id": "native-ideogram46",
+      "family": "Ideogram46",
+      "variant": "dev",
+      "media": "image",
+      "sha256": "ceae78abef29c17da91f7b1a1de085e94bb5ea1e03a7b59be14d86c8088132d0"
     }
   },
   "aliases": {
@@ -837,7 +845,8 @@
     "SAM31": "Native extended SAM31 multiplex-3.1",
     "SeedVR2": "Native extended SeedVR2 3b-int8",
     "MiniMaxH3Image": "Native MiniMax H3 Image PDD",
-    "BerniniImage": "Bernini-R image edit"
+    "BerniniImage": "Bernini-R image edit",
+    "Ideogram46": "Native Ideogram 4.6"
   },
   "variants": {
     "Stable Cascade C": {
@@ -1018,6 +1027,9 @@
     "SeedVR2": {
       "3b-int8": "Native extended SeedVR2 3b-int8",
       "7b-int8": "Native extended SeedVR2 7b-int8"
+    },
+    "Ideogram46": {
+      "dev": "Native Ideogram 4.6"
     }
   },
   "legacy_sha256": "fb1a37b8f42d2b14e8d5c556a909e9c35715c22912c905a5edd5df258a980789",
@@ -1081,6 +1093,7 @@
     "SAM31": ["Native extended SAM31 multiplex-3.1"],
     "SeedVR2": ["Native extended SeedVR2 3b-int8", "Native extended SeedVR2 7b-int8"],
     "ZImagePixelSpace": ["Native Zeta pixel-space (settings unqualified)"],
-    "MiniMaxH3Image": ["Native MiniMax H3 Image PDD"]
+    "MiniMaxH3Image": ["Native MiniMax H3 Image PDD"],
+    "Ideogram46": ["Native Ideogram 4.6"]
   }
 }

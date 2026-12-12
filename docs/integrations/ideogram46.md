@@ -1,0 +1,58 @@
+# Ideogram 4.6
+
+RF runs Ideogram 4.6 through native ComfyUI (v0.48.2's `Ideogram46` class), following
+the official
+[`image_ideogram_4_6_text_to_image.json`](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_ideogram_4_6_text_to_image.json)
+template (`comfyui_workflow_templates_json==0.1.157`, SHA-256 `d19e86a6…dc120`).
+
+## Route
+
+- **Recipe:** `resources/defaults/image/native-ideogram46.json` ("Native Ideogram 4.6").
+  It is the default for the native configuration, so any file the native detector
+  classifies as `Ideogram46` selects it.
+- **Sampling:** one model through `BasicGuider`, no CFG (sampler CFG must be 1), Euler,
+  12 steps, and `Ideogram4Scheduler` with the 4.6 profile: mu 1.25, std 2.25,
+  alpha 0.25. RF computes the schedule with the native node, so the resolution
+  term (`mu + alpha * log(pixels / 512²)`) follows the requested size.
+- **Components:** the Qwen3-VL 8B text encoder (`clip_qwen3vl_8b`, CLIP type
+  `IDEOGRAM4`) and the Flux 2 VAE, the same roles as Ideogram 4. The official
+  workflow uses the `int8_convrot` encoder; the catalogue's `fp8_scaled` Qwen3-VL 8B
+  encoder fills the same role.
+- **Model gate:** 4.6 loads as `model_base.Ideogram4`, like Ideogram 4. Only the
+  native config class (`Ideogram46`) separates them, and `require_model` checks it,
+  so an Ideogram 4 plan never samples a 4.6 model or the other way round.
+- **Sizes:** presets cover 1 MP, 2 MP and 4 MP, plus 4K (3840×2160, 2160×3840,
+  2880×2880). All are multiples of 16.
+
+The optional magic prompt (the `Ideogram46MagicPrompt` node with its Qwen3-VL LoRA)
+is not wired in. Prompts are encoded as written, which is the template's mode for
+exact copy, hex codes and JSON captions.
+
+## Weights and access
+
+The catalogue offers `ideogram_4.6_int8_convrot.safetensors` (9,588,217,306 bytes,
+SHA-256 `065b12b2…d5af`) from
+[ideogram-ai/Ideogram-4.6-dev-Comfy](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy)
+at revision `d93b2476272e07ca999f8931ed950b7d8691c2ac`. The identity comes from the
+repository's public LFS manifest. The repository is gated under Ideogram's
+non-commercial license: request access on Hugging Face, then sign in with
+`hf auth login` or set `HF_TOKEN`; the download is still checked against that size
+and hash. Without access, place the file in `models/diffusion_models`.
+
+Its entry lives in `model_catalogue/gated_ideogram46.json` rather than with the
+public modern downloads, because the gated header could not be read for the usual
+bounded header evidence.
+
+[ideogram-ai/Ideogram-4.6-dev-fp8](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-fp8)
+is the diffusers-format release (sharded transformer and text encoder). RF loads the
+ComfyUI single-file layout above; the diffusers layout is not a catalogue download.
+
+## Evidence
+
+On 2026-12-12, without the gated weights: RF's model inspection classified a
+4.6-layout checkpoint as `Ideogram46` and selected this recipe; a one-layer model at
+the real 4.6 widths (560 M parameters) loaded through ComfyUI and sampled four steps
+on CPU through RF's `sample()` with finite output; RF's sigmas matched the native
+node at 1024² and 3840×2160. No real 4.6 weights have run in RF yet.
+
+Run `python tools/check_cpu.py test_ideogram46.py`.

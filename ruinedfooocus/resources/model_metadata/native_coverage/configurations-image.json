@@ -1138,27 +1138,18 @@
       "native_contract_sha256": "72c7111cc410fdde9d19c6cc90c7fa2d3106245000e884f9064caef09f800492",
       "source_support": "registered-at-pinned-native-revision",
       "operation": "image-generation-or-edit",
-      "app_route": "native-registration-without-rf-route",
-      "ui_route": "Not offered in Create or the API",
-      "RF_source_route": "none",
-      "reason": "Native Ideogram46 is registered at the pinned revision. RF has no Ideogram 4.6 recipe or scheduler preset (12 steps, mu 1.25, std 2.25, alpha 0.25) yet, so the class is not offered.",
-      "available_artifact_ids": [],
-      "download_disposition": "publisher-access-gated",
-      "download_reason": "Ideogram46: the official ComfyUI template's ideogram_4.6_int8_convrot.safetensors is published in ideogram-ai/Ideogram-4.6-dev-Comfy, which requires accepting the publisher's license (gated: auto); no exact catalogue tuple is reviewed.",
+      "app_route": "image-source-route",
+      "ui_route": "Create > Image model; API image generations/edits",
+      "RF_source_route": "features/generation/image_pipeline.py",
+      "reason": "Native class and image component route are present; exact components, behavioral recipe and real output require separate checks.",
+      "available_artifact_ids": ["existing:diffusion_models/ideogram_4.6_int8_convrot.safetensors"],
+      "download_disposition": "registered-artifacts",
+      "download_reason": "Published immutable tuple and bounded native header classification; per-artifact component/schedule requirements and hardware qualification remain separate.",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "not-inherited-from-source-support",
       "component_roles": {
         "text": ["clip_qwen3vl_8b"],
         "vae": "vae_flux2"
-      },
-      "acquisition_blocker": {
-        "kind": "publisher-access-gated",
-        "source_url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/tree/d93b2476272e07ca999f8931ed950b7d8691c2ac",
-        "source_revision": "d93b2476272e07ca999f8931ed950b7d8691c2ac",
-        "checked_date_utc": "2026-12-12",
-        "evidence_file": "cache\\plan-execution-20261212\\publisher-payload-review\\ideogram46-model-api.json",
-        "evidence_sha256": "b5bccd073f8ff7511f8506384374ffb70ace713b38ac46cb7e4f9a32939a3ed3",
-        "runtime_implementation_complete": false
       }
     },
     {

@@ -14,7 +14,7 @@
       "media": "utility"
     },
     "configurations-image.json": {
-      "sha256": "35dac9a33e929ce534eba7e07b820d544739df54174a17a10b8bc346d54a1176",
+      "sha256": "472144c5561d4216c2ec5b6c3162db2ab826cca5acd2b604a76c6358c91ee5d1",
       "kind": "configurations",
       "rows": 57,
       "media": "image"
@@ -25,7 +25,7 @@
       "rows": 23
     },
     "text-encoder-types.json": {
-      "sha256": "6903a26a47525e7f94b3f1b4b69ddf38ed274b8b0897fe015f67d9047d2ba84f",
+      "sha256": "644278784b760fdc8a106292f8717317f7c24ea1f0868d92aa1209abec93735c",
       "kind": "clip_types",
       "rows": 28
     },
