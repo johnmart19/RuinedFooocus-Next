@@ -144,6 +144,18 @@ class ApiModelDiscoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown local image model"):
             api_runtime.resolve_model("upscaler/nested/pixel.SFT", "image")
 
+    def test_chat_accepts_the_vision_id_of_an_installed_chat_model(self):
+        catalogue = {
+            "chat/smol.gguf": {"path": "/llm/smol.gguf", "kind": "chat"},
+            "vision/smol.gguf": {"path": "smol.gguf", "kind": "vision"},
+        }
+        with patch.object(api_runtime, "models", return_value=catalogue):
+            self.assertEqual(
+                api_runtime.resolve_model("vision/smol.gguf", "chat")[0], "chat/smol.gguf"
+            )
+            with self.assertRaisesRegex(ValueError, "Unknown local chat model"):
+                api_runtime.resolve_model("vision/other.gguf", "chat")
+
     def test_http_resolves_raw_image_aliases_before_retired_namespace_admission(self):
         from ruinedfooocus.features.models.image_scope import require_image_operation
 

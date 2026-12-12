@@ -119,7 +119,9 @@ extraction as the owner WebUI. For example:
 
 Send one to four files, up to 256 KiB decoded per file and 1 MiB combined. The
 last message must be a user message containing text. It can also carry the
-usual inline `image_url` parts for a vision-capable model. Send the files with
+usual inline `image_url` parts for a vision-capable model. A vision model
+installed for chat answers to both its `chat/` ID and the `vision/` ID that
+`/v1/models` also lists for it. Send the files with
 each request that needs them. `.rag` files, remote URLs and filesystem references
 are unsupported in this field. The endpoint uses the configured API bearer key.
 

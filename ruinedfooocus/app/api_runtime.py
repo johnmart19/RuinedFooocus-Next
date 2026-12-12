@@ -546,6 +546,10 @@ def resolve_model(model, kind):
                     ),
                     model,
                 )
+    elif kind == "chat" and model.startswith("vision/") and "chat/" + model[7:] in catalogue:
+        # /v1/models lists vision-capable files under vision/ too; chat runs them
+        # by the same file once it is installed.
+        model = "chat/" + model[7:]
     elif not model.startswith(kind + "/"):
         model = kind + "/" + model
     if model not in catalogue or catalogue[model]["kind"] != kind:

@@ -1,0 +1,25 @@
+{
+  "id": "chat-accepts-vision-ids",
+  "subject": "Let chat requests use the vision ID of an installed vision model",
+  "requires": [
+    "api-pending-checkpoint-request",
+    "api-runtime",
+    "chat-model-preparation",
+    "chat-vision-reviewer",
+    "comfy-inpaint-templates",
+    "docs-guides-current-state",
+    "drop-template-less-families",
+    "generation-batch-corrections",
+    "ideogram-46-4k-canvas",
+    "ideogram-46-magic-prompt",
+    "ideogram-46-snapback-settings",
+    "magic-prompt-lora-not-listed",
+    "openai-compatible-api",
+    "review-api-generation",
+    "utility-kind-owner",
+    "verified-image-recipes"
+  ],
+  "tests": [
+    "test_api_model_discovery.py"
+  ]
+}
