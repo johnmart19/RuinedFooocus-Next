@@ -98,6 +98,7 @@
     "resource-defaults",
     "rocm-10-2-status",
     "sd4x-upscaler-conditioning",
+    "sdcpp-1226-acceptance-doc",
     "sdcpp-image-pipeline",
     "sdcpp-refresh-1173",
     "sdcpp-refresh-1226",

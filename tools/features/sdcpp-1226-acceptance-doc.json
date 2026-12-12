@@ -1,0 +1,8 @@
+{
+  "id": "sdcpp-1226-acceptance-doc",
+  "subject": "Record the stable-diffusion.cpp master-1226 GPU acceptance run",
+  "requires": ["sdcpp-refresh-1226"],
+  "tests": [],
+  "native_comfy": false,
+  "native_gguf": false
+}
