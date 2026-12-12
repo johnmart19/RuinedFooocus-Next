@@ -22,6 +22,30 @@ MODEL_LOADERS = {
     "CheckpointLoaderSimple": "checkpoints",
 }
 TEXT_WIDGETS = ("text", "prompt", "negative_prompt")
+# RF family -> the model name ComfyUI's template index uses, where the two differ.
+# Fine-tunes of a base model (Illustrious, Pony, NoobAI) run the base model's template.
+COMFY_MODEL_NAMES = {
+    "Illustrious XL": "SDXL",
+    "Pony XL": "SDXL",
+    "NoobAI XL": "SDXL",
+    "FLUX 3 Klein": "FLUX 3 Image",
+    "Flux3": "FLUX 3 Image",
+    "FLUX.1 dev": "FLUX.1",
+    "FLUX.1 schnell": "FLUX.1",
+    "Flux.1 D": "FLUX.1",
+    "Flux2Klein4B": "FLUX.2 Klein",
+    "Flux2Klein9B": "FLUX.2 Klein",
+    "Ming Image Design": "Ming Image",
+    "BerniniImage": "Bernini-R",
+}
+# Families whose ComfyUI model name covers several architectures or variants.
+COMFY_TEMPLATES = {
+    "HiDream I1 Full": "hidream_i1_full",
+    "HiDream O1": "image_hidream_o1",
+    "FLUX.1 schnell": "flux_schnell_full_text_to_image",
+    "Flux2Klein4B": "image_flux2_klein_text_to_image",
+    "Flux2Klein9B": "image_flux2_text_to_image_9b",
+}
 
 
 @lru_cache(maxsize=1)
@@ -112,7 +136,10 @@ def template_for(family, model_path=None):
     match = _family_templates().get(family)
     if match:
         return match
-    key = _key(family)
+    match = COMFY_TEMPLATES.get(family)
+    if match and text_to_image(match):
+        return match
+    key = _key(COMFY_MODEL_NAMES.get(family, family))
     candidates = [
         template_id
         for template_id, entry in template_index().items()

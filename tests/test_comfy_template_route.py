@@ -194,6 +194,28 @@ class MappingTests(unittest.TestCase):
             self.assertEqual(ct.template_for("Anima", "/x/mine.safetensors"), "image_flux2")
             self.assertIsNone(ct.template_for("Unknown"))
 
+    def test_rf_family_names_and_fine_tunes_reach_comfyui_templates(self):
+        index = {
+            "image_sdxl_simple": {"tags": ["Text to Image"], "models": ["SDXL"], "usage": 7},
+            "flux_dev_full": {"tags": ["Text to Image"], "models": ["FLUX.1"], "usage": 9},
+            "flux_schnell_full_text_to_image": {
+                "tags": ["Text to Image"],
+                "models": ["FLUX.1"],
+                "usage": 1,
+            },
+        }
+        with (
+            patch.object(ct, "template_index", return_value=index),
+            patch.object(ct, "_defaults", return_value={}),
+            patch.object(ct, "_family_templates", return_value={}),
+            patch.object(ct, "text_to_image", side_effect=lambda t: t in index),
+        ):
+            for fine_tune in ("Illustrious XL", "Pony XL", "NoobAI XL"):
+                self.assertEqual(ct.template_for(fine_tune), "image_sdxl_simple")
+            self.assertEqual(ct.template_for("FLUX.1 dev"), "flux_dev_full")
+            # A shared model name picks the variant's own template where one is named.
+            self.assertEqual(ct.template_for("FLUX.1 schnell"), "flux_schnell_full_text_to_image")
+
     def test_templates_that_load_an_input_image_are_not_text_to_image(self):
         index = {
             "plain": {"tags": ["Text to Image"]},
