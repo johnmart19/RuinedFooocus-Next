@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "画像ファイル",
   "gallery.a_prompt": "プロンプト",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "プロンプトの説明どおりに画像を変更します。編集の強さで変更できる量を決めます。",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "プロンプトの指示どおりに画像を変更します。このモデルはネイティブ編集を行うため、編集強度は適用されません。",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "選択範囲だけを変更します。画像の上で塗るか、選択マスクを使います。",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "「サイズとアップスケール」で選んだアップスケーラーで画像を拡大します。",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "ステップ 1/3: 被写体を切り抜き、透明な背景に残します。実行してから背景を選んでください。背景モデルは Power-ups の RemBG で選びます。",

@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "图像文件",
   "gallery.a_prompt": "提示词",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "按提示词的描述修改图像。编辑强度决定可以改变多少。",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "按提示词描述修改图像。此模型原生编辑，因此编辑强度不适用。",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "只修改选定区域。直接在图像上涂抹该区域，或使用选区蒙版。",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "使用“尺寸与放大”中选择的放大器放大图像。",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "第 1 步（共 3 步）：抠出主体并保留在透明背景上。运行后再选择背景。背景模型在 Power-ups 的 RemBG 中选择。",

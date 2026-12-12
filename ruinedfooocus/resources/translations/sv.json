@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "En bildfil",
   "gallery.a_prompt": "En prompt",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "Ändrar bilden som prompten beskriver. Redigeringsstyrkan avgör hur mycket som får ändras.",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "Ändrar bilden som prompten beskriver. Den här modellen redigerar nativt, så redigeringsstyrkan gäller inte.",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "Ändrar bara det markerade området. Måla över det på bilden eller använd en markeringsmask.",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "Förstorar bilden med uppskalaren som valts under Storlek och uppskalning.",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "Steg 1 av 3: klipper ut motivet och behåller det på en genomskinlig bakgrund. Kör det och välj sedan en bakgrund. Bakgrundsmodellen väljs i Power-ups under RemBG.",

@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "Een afbeeldingsbestand",
   "gallery.a_prompt": "Een prompt",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "Wijzigt de afbeelding zoals de prompt beschrijft. De bewerkingssterkte bepaalt hoeveel er mag veranderen.",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "Wijzigt de afbeelding zoals de prompt beschrijft. Dit model bewerkt natively, dus bewerkingssterkte geldt niet.",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "Wijzigt alleen het geselecteerde gebied. Schilder het op de afbeelding of gebruik een selectiemasker.",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "Vergroot de afbeelding met de upscaler die bij Grootte en upscalen is gekozen.",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "Stap 1 van 3: knipt het onderwerp uit en houdt het op een transparante achtergrond. Voer uit en kies daarna een achtergrond. Het achtergrondmodel kies je in Power-ups onder RemBG.",

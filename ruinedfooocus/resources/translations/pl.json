@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "Pliku obrazu",
   "gallery.a_prompt": "Promptu",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "Zmienia obraz zgodnie z opisem w prompcie. Siła edycji określa, jak dużo może się zmienić.",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "Zmienia obraz zgodnie z opisem w prompcie. Ten model edytuje natywnie, więc siła edycji nie ma zastosowania.",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "Zmienia tylko zaznaczony obszar. Zamaluj go na obrazie lub użyj maski zaznaczenia.",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "Powiększa obraz upscalerem wybranym w „Rozmiar i powiększanie”.",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "Krok 1 z 3: wycina obiekt i zostawia go na przezroczystym tle. Uruchom, a potem wybierz tło. Model tła wybiera się w Power-ups, w RemBG.",

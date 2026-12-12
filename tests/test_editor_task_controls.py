@@ -108,5 +108,40 @@ class InpaintSupportTests(unittest.TestCase):
                 self.assertIs(EditorWorkspace.can_inpaint("anima.safetensors"), expected)
 
 
+class NativeEditStrengthTests(unittest.TestCase):
+    def test_native_edits_hide_edit_strength_because_they_ignore_it(self):
+        # edit_control returns {"type": "edit"} with no denoise for native families.
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from ruinedfooocus.features.gallery.ui_workspace import EditorWorkspace
+        from ruinedfooocus.features.models.image_components import edit_control
+
+        self.assertEqual(edit_control("Ideogram46", denoise=0.7), {"type": "edit"})
+        for features, expected in (({"native_edit": True}, True), ({"native_edit": False}, False)):
+            with patch(
+                "ruinedfooocus.features.image_editing.ui.checkpoint_features",
+                return_value=features,
+            ):
+                self.assertIs(EditorWorkspace.edits_natively("ideogram.safetensors"), expected)
+        self.assertFalse(EditorWorkspace.edits_natively(None))
+        with patch(
+            "ruinedfooocus.features.image_editing.ui.checkpoint_features",
+            side_effect=ValueError("unknown"),
+        ):
+            self.assertFalse(EditorWorkspace.edits_natively("unknown.safetensors"))
+        source = (
+            Path(__file__)
+            .resolve()
+            .parents[1]
+            .joinpath("ruinedfooocus", "features", "gallery", "ui_workspace.py")
+            .read_text(encoding="utf-8")
+        )
+        self.assertIn(
+            'self.denoise: gr.update(visible=action == "prompt-edit" and not native_edit)',
+            source,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

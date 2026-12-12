@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "Файлу зображення",
   "gallery.a_prompt": "Промпту",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "Змінює зображення так, як описано в промпті. Сила правки визначає, наскільки воно може змінитися.",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "Змінює зображення так, як описано в промпті. Ця модель редагує нативно, тому сила редагування не застосовується.",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "Змінює лише виділену область. Зафарбуйте її просто на зображенні або скористайтеся маскою виділення.",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "Збільшує зображення апскейлером, вибраним у «Розмір і збільшення».",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "Крок 1 з 3: вирізає об’єкт і залишає його на прозорому тлі. Запустіть, потім виберіть тло. Модель тла вибирається в Power-ups, у розділі RemBG.",

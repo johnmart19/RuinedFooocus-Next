@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "圖片檔案",
   "gallery.a_prompt": "提示詞",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "依提示詞的描述修改圖片。編輯強度決定可以改變多少。",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "依提示詞描述修改圖像。此模型原生編輯，因此編輯強度不適用。",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "只修改選取區域。直接在圖片上塗抹該區域，或使用選取遮罩。",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "使用「尺寸與放大」中選擇的放大器放大圖片。",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "第 1 步（共 3 步）：去背主體並保留在透明背景上。執行後再選擇背景。背景模型在 Power-ups 的 RemBG 中選擇。",

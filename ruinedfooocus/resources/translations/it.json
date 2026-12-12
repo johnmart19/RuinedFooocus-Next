@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "Un file immagine",
   "gallery.a_prompt": "Un prompt",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "Modifica l’immagine come descritto nel prompt. L’intensità di modifica stabilisce quanto può cambiare.",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "Modifica l'immagine come descrive il prompt. Questo modello modifica in modo nativo, quindi l'intensità di modifica non si applica.",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "Modifica solo l’area selezionata. Dipingila sull’immagine o usa una maschera di selezione.",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "Ingrandisce l’immagine con l’upscaler scelto in Dimensioni e upscale.",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "Passo 1 di 3: ritaglia il soggetto e lo mantiene su sfondo trasparente. Eseguilo, poi scegli uno sfondo. Il modello di sfondo si sceglie in Power-ups, sotto RemBG.",

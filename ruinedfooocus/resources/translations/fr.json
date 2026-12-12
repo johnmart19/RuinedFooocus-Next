@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "Un fichier image",
   "gallery.a_prompt": "Un prompt",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "Modifie l’image comme le décrit le prompt. L’intensité de modification fixe l’ampleur du changement.",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "Modifie l'image comme le décrit le prompt. Ce modèle édite nativement, la force d'édition ne s'applique donc pas.",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "Ne modifie que la zone sélectionnée. Peignez-la sur l’image ou utilisez un masque de sélection.",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "Agrandit l’image avec l’agrandisseur choisi dans Taille et agrandissement.",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "Étape 1 sur 3 : détoure le sujet et le garde sur un fond transparent. Lancez-la, puis choisissez un arrière-plan. Le modèle d’arrière-plan se choisit dans Power-ups, sous RemBG.",

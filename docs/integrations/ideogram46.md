@@ -84,7 +84,7 @@ prompt on, the node reads the references and writes an edit instruction instead 
 a scene caption. After decoding, the native `Ideogram46Snapback` restores pixels whose
 blurred colour moved by less than 15 levels (blur 8, feather 60, shade matching), so
 unedited areas keep the source pixels; `ideogram_snapback` in the metadata records
-whether it applied. Edit strength does not apply to native editing.
+whether it applied. Edit strength does not apply to native editing, so the Editor hides it for any model that edits natively and says why.
 
 The Snapback settings sit in Create's and the Editor's **Native sampling** panel and are
 shown only for Ideogram 4.6: **Snapback** (on by default), **Snapback change threshold**

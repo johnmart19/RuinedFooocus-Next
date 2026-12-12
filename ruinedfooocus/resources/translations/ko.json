@@ -2129,6 +2129,7 @@
   "gallery.an_image_file": "이미지 파일",
   "gallery.a_prompt": "프롬프트",
   "gallery.changes_the_image_as_the_prompt_describes_edit_strength_sets_how_much_may_change": "프롬프트에 적힌 대로 이미지를 바꿉니다. 편집 강도로 바뀔 수 있는 정도를 정합니다.",
+  "gallery.changes_the_image_natively_edit_strength_does_not_apply": "프롬프트가 설명하는 대로 이미지를 변경합니다. 이 모델은 네이티브로 편집하므로 편집 강도가 적용되지 않습니다.",
   "gallery.changes_only_the_selected_area_paint_over_it_on_the_image_or_use_a_selection_mask": "선택한 영역만 바꿉니다. 이미지 위에 칠하거나 선택 마스크를 사용하세요.",
   "gallery.enlarges_the_image_with_the_upscaler_chosen_under_size_and_upscale": "'크기와 업스케일'에서 고른 업스케일러로 이미지를 키웁니다.",
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "3단계 중 1단계: 피사체를 잘라내 투명한 배경에 둡니다. 실행한 뒤 배경을 고르세요. 배경 모델은 Power-ups의 RemBG에서 고릅니다.",

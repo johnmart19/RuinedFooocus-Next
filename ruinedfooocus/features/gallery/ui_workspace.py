@@ -418,6 +418,19 @@ class EditorWorkspace:
         return "generate", None, None
 
     @staticmethod
+    def edits_natively(checkpoint):
+        """True when Edit with a prompt edits natively, which ignores Edit strength."""
+        if not checkpoint:
+            return False
+        try:
+            from ruinedfooocus.features.image_editing.ui import checkpoint_features
+
+            return bool(checkpoint_features(checkpoint)["native_edit"])
+        except Exception:
+            # Unknown models keep the control; the run decides.
+            return False
+
+    @staticmethod
     def can_inpaint(checkpoint):
         try:
             from ruinedfooocus.features.image_editing.ui import checkpoint_features
@@ -1446,6 +1459,13 @@ class EditorWorkspace:
                     "This image model cannot inpaint. Choose an SDXL, Flux Fill or Qwen Image "
                     "2.1 model in Main, or use Edit with a prompt."
                 )
+            # A native edit (Ideogram 4.6, Flux 2, Qwen Image Edit...) has no strength.
+            native_edit = action == "prompt-edit" and self.edits_natively(checkpoint)
+            if native_edit and not guided:
+                guidance = t(
+                    "Changes the image as the prompt describes. This model edits natively, "
+                    "so Edit strength does not apply."
+                )
             masking = action == "inpaint"
             selection_options = masking and not painting
             background = action in ("select-background", "compose")
@@ -1478,7 +1498,7 @@ class EditorWorkspace:
                 self.invert: gr.update(visible=masking),
                 self.background: gr.update(visible=background),
                 self.framing: gr.update(visible=framing),
-                self.denoise: gr.update(visible=action == "prompt-edit"),
+                self.denoise: gr.update(visible=action == "prompt-edit" and not native_edit),
                 self.task: task,
                 self.background_step: gr.update(
                     visible=task == "background", **({"value": step} if step else {})
