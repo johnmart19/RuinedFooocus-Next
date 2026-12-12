@@ -80,6 +80,12 @@ flow so their links remain usable without covering another control.
 - SD 1.5, SDXL (including Pony, Illustrious and NoobAI), SD3, Flux, Flux 2 and Flux 3, Qwen-Image, HiDream and
   HiDream O1, Lumina 2, Z-Image, Anima, Krea 2, MOSS Image, Fibo 2, Mage Flow, Ernie Image, NewBie Image,
   PixArt, PixelDiT, AuraFlow, Cosmos Predict 2, Boogu, Ideogram 4 (limited) and Ideogram 4.6 (up to 4K; its weights need Hugging Face access). See the [update log](../update_log.md).
+- Create and the Editor show only the controls the selected model uses. Models that
+  sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
+  CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`
+  sampler; VAE decoding is hidden for pixel-space models; the SDXL refiner export
+  shows only for SDXL. Ideogram 4.6 adds an **Ideogram 4.6 options** section after
+  Sampling with the magic prompt and Snapback; see [Ideogram 4.6](integrations/ideogram46.md).
 - Safetensors and GGUF checkpoints, including UNet-only files. **Models → Installed → Model → Image model components** lists
   and downloads the text encoders and VAE a checkpoint needs. The compact status view separates local/published sizes and reports unique required missing bytes; embedded components add no download. Paths and URLs are under **Component locations and sources**. Unknown/custom sizes keep totals unresolved; refresh does not download.
   ComfyUI detects checkpoint configuration directly. An explicitly selected local YAML recipe can override prediction and CLIP-layer settings for ordinary native Stable Diffusion; filenames do not attach recipes automatically. Merge-recipe files are not used.

@@ -146,7 +146,8 @@ separate profiles for separate servers.
 - The local metadata preference applies after saving, while explicit offline
   startup still wins.
 - Startup defaults, paths, image device and native compute options need a
-  restart. Saving does not mutate an initialized backend.
+  restart. Saving does not mutate an initialized backend. **Text encoder after
+  encoding** is the exception: it applies from the next image.
 - Local Chat runtime/model changes apply on the next appropriate model load;
   active conversations are not silently replaced by browsing settings.
 - Repair, package replacement and cache cleanup are explicit maintenance actions,

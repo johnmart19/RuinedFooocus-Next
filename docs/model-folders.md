@@ -3,7 +3,7 @@
 Startup and **Settings → Maintenance → Recheck folders** recreate missing default
 image and Chat model directories. **Refresh files** and actual model scans also
 recover owned categories after deletion while the app is open; refreshing clears
-a selected checkpoint that is no longer installed. Recovery creates empty folders,
+a selected checkpoint that is not installed. Recovery creates empty folders,
 not deleted weights. Existing weights are never moved or replaced.
 
 Missing custom model locations remain unavailable until their drive or folder is
@@ -188,7 +188,7 @@ immutable image-model tuples with explicit native family/variant, bundled or
 external components and applicable defaults. Published payload size and header
 classification remain separate from local installation and hardware qualification.
 The shared service retains atomic publication, resume, integrity checks and file
-leases. No models, aliases or profile roots were moved by this acquisition change.
+leases.
 
 Image tools lists installed ControlNet and T2I adapter files from the ordered
 `controlnet` roots, including the existing `t2i_adapter` alias. Safetensors headers
@@ -260,7 +260,7 @@ and five GGUF aliases, with native reader and RF root category. A registered buc
 does not imply an RF acquisition/UI consumer. GLIGEN, hypernetworks, classifiers,
 detection and advanced codec/patch roles retain named implementation or consumer
 review work; audio, video, training and arbitrary custom-node roots retain scoped
-exclusions. See [native coverage](integrations/native-model-coverage.md#updating-the-pinned-coverage-inventory).
+exclusions. See [native coverage](integrations/native-model-coverage.md#optional-pinned-source-inventory-audits).
 
 The default data root is the checkout; `RF_DATA_DIR` selects another writable root.
 Legacy relative values still resolve from the former `modules/` base, so
@@ -371,11 +371,10 @@ Quantization changes the numbers: the same seed gives a different image. To
 decide whether to keep a copy, **Benchmark pair** generates twice at
 1024 × 1024 with the original and with its copy and reports the second run of
 each in seconds and the GPU memory in use with each; both images are saved for
-a quality comparison. Measured on an RX 7900 XTX with ROCm 10.2 on 2026-11-20,
-one prompt each: the Anima copy was about 7% faster at 1024 and 1536 px; the
-JANIMA copy (5572 MB to 3081 MB) was about 6% faster at 1024 px, used 2.4 GB
-less GPU memory (11.2 GB to 8.9 GB in use) and gave almost the same picture.
-Other models and GPUs were not measured.
+a quality comparison. On an RX 7900 XTX with ROCm 10.2 (one prompt each), the
+Anima INT8 copy is about 7% faster at 1024 and 1536 px; the JANIMA copy (3081 MB
+instead of 5572 MB) is about 6% faster at 1024 px, uses 8.9 GB of GPU memory
+instead of 11.2 GB and gives almost the same picture.
 
 ## LoRAs and embeddings
 
@@ -425,34 +424,32 @@ The catalogue lists image models first, then LoRAs, embeddings, ControlNet and
 other add-ons, then upscalers and supporting components, and Chat models last.
 Inside a category the catalogue's own order is kept.
 
-A card shows the publisher's picture when the pinned repository contains an
-image file; the application reads that repository's file list and one image,
-nothing else. Checked on 2026-11-20, 18 of 90 sampled repositories contained
-one, and model cards added almost only logos, so they are not used. Every other
-entry shows the category artwork, dimmed, with a caption that names what the
-entry is: the model family for an image model when the catalogue records it,
-the factor for an upscaler whose filename states it, otherwise the category.
-Installed models keep showing their own local preview.
+A card picture comes from the first source that has one:
 
-Card pictures kept in the served cache folders (`catalogue-previews`,
+1. the installed model's own local preview;
+2. an image file in the pinned Hugging Face repository (RF reads its file list
+   and one image, nothing else), or the Civitai listing's picture;
+3. for an image model, the thumbnail of the official ComfyUI template its recipe
+   cites, or of a template that loads that exact model file; the templates ship
+   with ComfyUI, so this works offline and for gated repositories;
+4. the category artwork, dimmed, captioned with the model family, the upscale
+   factor or the category.
+
+A repository renamed by its publisher is accepted when the pinned revision
+matches. A gated repository (401/403) counts as having no artwork and is not
+asked again. Pictures above the decode limit are read at reduced size.
+
+Card pictures in the served cache folders (`catalogue-previews`,
 `default-previews`, `card-previews` and the checkpoint, LoRA and embedding
-caches) are sent to the page as addresses. Sent as files, Gradio checked and
-copied every picture on each update; measured on 2026-11-20 with 36 cards per
-page, turning a page took 8-12 s that way and 1.1-1.4 s by address, and opening
-the tab 13 s and 8.4 s. A preview stored beside a model file still goes through
-Gradio's file checks.
-The model and LoRA cards in Create's Models tab do the same; with 21
-checkpoints and 18 LoRAs and embeddings, one search update went from 1.3-2.7 s
-to 0.7-1.4 s for checkpoints and from 1.7-1.8 s to 0.5-0.6 s for LoRAs
-(single measurements on 2026-11-20).
+caches) are sent to the page as addresses, so Gradio does not check and copy
+each picture on every update. A preview stored beside a model file still goes
+through Gradio's file checks. Create's model and LoRA cards work the same way.
 
-Building a page of cards also read `model_paths` once per card. Each read
-re-checks that the cache and outputs folders exist, so they can be deleted while
-the application runs, and costs about 20 ms; a page now reads it once. Measured
-in-process on 2026-11-20: 36 Download cards 2.4 s to 0.2-0.3 s, 94 Popular now
-cards 1.8 s to 0.3-0.45 s. The hidden checkpoint gallery is no longer refilled on
-each checkpoint search, which saved about 0.5 s for 21 checkpoints. The first
-catalogue read after start still takes 2-15 s depending on the disk cache.
+A page of cards reads `model_paths` once (each read re-checks that the cache and
+outputs folders exist and costs about 20 ms). With 36 cards a page turns in
+about 1.1–1.4 s; the first catalogue read after start takes 2–15 s depending on
+the disk cache. `tests/test_checkpoint_card_work.py` pins the work done per
+search, so a change that adds a lookup per card fails it.
 
 ## Popular now
 
@@ -484,6 +481,4 @@ folder and verifies the listed SHA256 before the file appears there. For a chat
 repository the file is chosen at that moment: one GGUF in a common 4–8 bit
 quantization (Q4_K_M first) of at most 24 GB, never a split or projector file.
 Some Civitai files are given only to signed-in accounts; the application does
-not sign in, says so, and links the model page. Checked on 2026-11-20: the
-monthly list of 100 image models kept 94, 82 of them with a picture, and one of
-three small LoRAs tried downloaded without an account.
+not sign in, says so, and links the model page.

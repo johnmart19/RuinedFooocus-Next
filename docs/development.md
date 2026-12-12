@@ -37,8 +37,7 @@ python tools/affected_tests.py --base HEAD~1 --head HEAD
 It selects changed tests, tests that name a changed module (dotted path, file path or
 `from package import module`, which also covers tests that extract pipeline source),
 tests that name a changed resource or tool file, and tests that scan every source
-file when application code changed. Against the regressions the full suite caught
-for the Ideogram 4.6 work it missed none. Run the full suite only for cross-cutting
+file when application code changed. Run the full suite only for cross-cutting
 changes such as the worker, shared state or startup; a feature's own replay
 (`validate_feature_cherry_picks.py --feature <id> --tests`) runs its declared tests.
 
@@ -127,7 +126,7 @@ cannot establish prerequisite independence.
 
 Replays share `tmp/feature-picks-cache`: an ordered list of source commits that an
 earlier run already applied is reused, so a later feature replays only its new
-commits (about 30 s of cherry-picks become under a second). Contracts and tests
+commits (cached cherry-picks take under a second). Contracts and tests
 still run for every feature. A second concurrent run, or `--fresh`, uses its own
 disposable scratch checkout; check its resolved path and junctions before removing
 it. `--test-timeout SECONDS` (default 900) fails a hung CPU test run instead of

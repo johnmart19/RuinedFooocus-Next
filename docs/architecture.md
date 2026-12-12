@@ -401,10 +401,10 @@ device-specific PyTorch stack into it on first start, because that stack differs
 per GPU vendor and exceeds GitHub's 2 GiB release-file limit. Drivers remain system
 prerequisites. Preserve writable data on upgrade, keep model downloads explicit,
 and bypass Git update behavior for archive builds. A source or CPU smoke check
-does not certify a portable GPU distribution: the 06.12.2026 build was started
-from a clean folder on an RX 7900 XTX, installed ROCm, generated an image and kept
-working after the folder was moved. NVIDIA and Intel first starts are not yet
-checked on real hardware, and there is no Linux portable build.
+does not certify a portable GPU distribution. On an RX 7900 XTX a build started from a
+clean folder installs ROCm, generates an image and keeps working after the folder is
+moved. NVIDIA and Intel first starts have not been checked on real hardware, and there
+is no Linux portable build.
 
 ```sh
 python tools/build_windows_portable.py --output dist/RuinedFooocus-windows-portable.zip
