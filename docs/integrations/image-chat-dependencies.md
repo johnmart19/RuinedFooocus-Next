@@ -43,18 +43,17 @@ the existing bounded standard-library XML/ZIP parser and needs no new package.
 The November 15, 2026 requirement audit uses published PyPI release metadata and
 the exact pinned ComfyUI requirements, rather than replacing the native base.
 Python 3.11 and later select Diffusers 0.43, Transformers through 5.23, ONNX Runtime
-1.32, FastAPI 0.163.0 and filelock 4.2.10. Python 3.10 retains Diffusers 0.41,
+1.32, FastAPI 0.168.0 and filelock 4.2.10. Python 3.10 retains Diffusers 0.41,
 Transformers through 5.20.2 and ONNX Runtime 1.23.2, and selects FastAPI 0.162.5,
 python-multipart 0.0.32 and filelock 4.1. The later filelock releases require
 Python 3.11; an unconditional 4.2 pin cannot resolve a Python 3.10 environment.
 
-On November 20, 2026 the API pins for Python 3.11 and later moved to FastAPI
-0.165.0 and python-multipart 0.0.34. The interface's own dependency resolves
-FastAPI without a pin, so a current environment already had these releases; the
-older API pins then made `--api` refuse to start with `--offline` or
-`--skip-dependency-install`, and a normal `--api` start would have downgraded
-the package the interface runs on. Both releases require Python 3.11, so the
-Python 3.10 pins are unchanged.
+The API pins for Python 3.11 and later are FastAPI 0.168.0 (December 12, 2026)
+and python-multipart 0.0.34. The interface's own dependency resolves FastAPI
+without a pin, so the API pins must follow the current release: an older API pin
+makes `--api` refuse to start with `--offline` or `--skip-dependency-install`,
+and a normal `--api` start would downgrade the package the interface runs on.
+Both releases require Python 3.11, so the Python 3.10 pins are unchanged.
 
 The same day the base overlay (`pip/modules.txt`) gained the same FastAPI and
 python-multipart pins, per Python branch. Before that the interface's dependency

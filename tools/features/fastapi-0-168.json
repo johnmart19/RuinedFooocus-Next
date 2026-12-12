@@ -1,0 +1,20 @@
+{
+  "id": "fastapi-0-168",
+  "subject": "Pin the API's FastAPI to 0.168.0",
+  "requires": [
+    "api-requirement-pins",
+    "application-requirement-pins",
+    "av-311-unyanked",
+    "dependency-refresh-comfy047",
+    "dependency-wheel-check",
+    "hash-locked-package-plan"
+  ],
+  "tests": [
+    "test_dependency_requirements.py",
+    "test_api_requirement_pins.py",
+    "test_check_wheels.py",
+    "test_dependabot_config.py"
+  ],
+  "native_comfy": false,
+  "native_gguf": false
+}
