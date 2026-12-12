@@ -202,7 +202,16 @@ def build_sampling_table_payload(
         ),
     )
 
-    if without_cfg(performance_settings, checkpoint):
+    from ruinedfooocus.features.generation.comfy_templates import template_roles
+
+    taken = template_roles(checkpoint)
+    if taken is not None:
+        # The model's ComfyUI template runs: show only the values it takes. Clip skip
+        # is never a template input; its encoders pick their own layers.
+        role = {"custom_steps": "steps", "cfg": "cfg"}
+        role.update(sampler_name="sampler_name", scheduler="scheduler")
+        specs = tuple(spec for spec in specs if role.get(spec["key"]) in taken)
+    elif without_cfg(performance_settings, checkpoint):
         # BasicGuider recipes (Ideogram 4.6) sample at CFG 1 with an encoder that picks
         # its own layers: CFG and Clip skip would be settings that change nothing.
         specs = tuple(spec for spec in specs if spec["key"] not in ("cfg", "clip_skip"))

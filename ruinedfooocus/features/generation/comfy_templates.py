@@ -244,6 +244,14 @@ def workflow(template_id):
     return wt.load(wt.templates_root() / f"{template_id}.json")
 
 
+LATENT_NODES = ("EmptyLatentImage",)
+
+
+def _latent(node):
+    kind = node["class_type"]
+    return kind.startswith("Empty") and "Latent" in kind
+
+
 def roles(flow):
     """{role: control} for the controls RF fills in."""
     consumers = {}
@@ -288,7 +296,67 @@ def roles(flow):
         else:
             continue
         found.setdefault(role, control)
+    # Inputs the template does not promote are still set on its one node of the right
+    # kind (a sampler, latent, noise or loader node). A linked size or seed (a
+    # ResolutionSelector, a primitive) is replaced by RF's literal value. With two such
+    # nodes (multi-stage templates) the template keeps its own value.
+    unpromoted = {
+        "steps": (("KSampler", "KSamplerAdvanced", "BasicScheduler", "Flux2Scheduler"), "steps"),
+        "cfg": (("KSampler", "KSamplerAdvanced", "CFGGuider"), "cfg"),
+        "sampler_name": (("KSampler", "KSamplerAdvanced", "KSamplerSelect"), "sampler_name"),
+        "scheduler": (("KSampler", "KSamplerAdvanced", "BasicScheduler"), "scheduler"),
+        "seed": (("KSampler", "RandomNoise", "KSamplerAdvanced"), ("seed", "noise_seed")),
+        "width": (LATENT_NODES, "width"),
+        "height": (LATENT_NODES, "height"),
+        "model": (tuple(MODEL_LOADERS), ("unet_name", "ckpt_name")),
+    }
+    for role, (classes, widgets) in unpromoted.items():
+        if role in found:
+            continue
+        widgets = (widgets,) if isinstance(widgets, str) else widgets
+        nodes = [
+            (key, widget)
+            for key, node in flow.prompt.items()
+            if node["class_type"] in classes or (classes is LATENT_NODES and _latent(node))
+            for widget in widgets
+            if widget in node["inputs"]
+            and (
+                role in ("seed", "width", "height") or not isinstance(node["inputs"][widget], list)
+            )
+        ]
+        if len(nodes) == 1:
+            key, widget = nodes[0]
+            found[role] = wt.Control(
+                f"_rf_{role}", key, widget, flow.prompt[key]["inputs"][widget], label=role
+            )
+    if "positive" not in found or "negative" not in found:
+        texts = {"positive": [], "negative": []}
+        for key, node in flow.prompt.items():
+            value = node["inputs"].get("text")
+            if node["class_type"] == "CLIPTextEncode" and isinstance(value, str):
+                texts[polarity(key) or "positive"].append(key)
+        for role, keys in texts.items():
+            if role not in found and len(keys) == 1:
+                found[role] = wt.Control(
+                    f"_rf_{role}", keys[0], "text", flow.prompt[keys[0]]["inputs"]["text"]
+                )
     return found
+
+
+def template_roles(model):
+    """The inputs RF fills when Create runs this model's template, or None (native).
+
+    None when the image engine setting keeps the native pipeline or the model has no
+    official template. Otherwise a set such as {"positive", "negative", "seed",
+    "width", "steps", "cfg"}: Create shows only the controls the template takes.
+    """
+    if str(_settings().get(ENGINE_SETTING, "auto")) not in ("auto", "comfy"):
+        return None
+    try:
+        template = template_for(model)
+        return frozenset(roles(workflow(template))) if template else None
+    except Exception:  # No template data or ComfyUI not initialised: native controls.
+        return None
 
 
 OPTIONS_KEY = "comfy_template_options"
@@ -488,7 +556,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         if option["name"] in chosen:
             values[option["name"]] = option_value(option, chosen[option["name"]])
     prompt = json.loads(json.dumps(flow.prompt))
-    by_name = {control.name: control for control in flow.controls}
+    by_name = {control.name: control for control in (*flow.controls, *found.values())}
     for control_name, value in values.items():
         control = by_name[control_name]
         prompt[control.node]["inputs"][control.widget] = value

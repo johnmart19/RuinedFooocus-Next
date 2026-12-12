@@ -21,6 +21,7 @@ import gradio as gr
 from gradio.state_holder import SessionState
 from pydantic import ValidationError
 
+import ruinedfooocus.app  # noqa: F401  Tests patch ruinedfooocus.app.state.
 from ruinedfooocus.core.cache_contract import file_identity
 from ruinedfooocus.core.preparation import PreparationRequest
 from ruinedfooocus.features.generation import native_sampling as native

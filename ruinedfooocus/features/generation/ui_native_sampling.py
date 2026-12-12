@@ -34,7 +34,13 @@ def create_ui(base_model, model_refresh=None):
             else [(t("Automatic"), None)]
         )
 
-    initial = plan(base_model.value)
+    def runs_template(name):
+        # The model's own ComfyUI template carries these options (Model options).
+        from ruinedfooocus.features.generation.comfy_templates import template_roles
+
+        return template_roles(name) is not None
+
+    initial = None if runs_template(base_model.value) else plan(base_model.value)
     parameters = dict(initial.parameters) if initial is not None else {}
     defaults = shared.settings.default_settings
     available = choices(base_model.value, initial)
@@ -138,7 +144,7 @@ def create_ui(base_model, model_refresh=None):
 
     def context(name, previous_name, negative_name, *values):
         *values, magic_value = values
-        selected = plan(name)
+        selected = None if runs_template(name) else plan(name)
         parameters = dict(selected.parameters) if selected is not None else {}
         available = choices(name, selected)
         if negative_name not in {value for _, value in available}:
@@ -192,6 +198,11 @@ def create_ui(base_model, model_refresh=None):
         section = getattr(section, "parent", None)
 
     def uses_negative(name):
+        from ruinedfooocus.features.generation.comfy_templates import template_roles
+
+        taken = template_roles(name)
+        if taken is not None:
+            return "negative" in taken
         selected = plan(name)
         return selected is None or selected.guider != "BasicGuider"
 
@@ -227,7 +238,9 @@ def create_ui(base_model, model_refresh=None):
     gr.on(
         triggers=[base_model.change]
         + ([model_refresh.change] if model_refresh is not None else []),
-        fn=lambda name: gr.update(visible=getattr(plan(name), "family", None) == "Ideogram46"),
+        fn=lambda name: gr.update(
+            visible=not runs_template(name) and getattr(plan(name), "family", None) == "Ideogram46"
+        ),
         inputs=[base_model],
         outputs=[snapback_group],
         trigger_mode="always_last",
