@@ -9,6 +9,7 @@ executor. Requests the template path does not cover yet (image tools, inpainting
 hires fix) keep the native pipeline.
 """
 
+from contextlib import contextmanager
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -187,6 +188,72 @@ def template_for(model):
     if model_class and _relative(path, "checkpoints") is not None:
         return basic_template()
     return None
+
+
+EDIT_KEY = "_comfy_edit_images"
+
+
+@lru_cache(maxsize=None)
+def image_loaders(template_id):
+    """The template's active LoadImage nodes in graph order (source first)."""
+    try:
+        flow = workflow(template_id)
+    except Exception:  # A template the converter cannot run has no usable inputs.
+        return ()
+
+    def order(key):
+        return tuple(int(part) if part.isdigit() else 0 for part in str(key).split(":"))
+
+    return tuple(
+        sorted(
+            (key for key, node in flow.prompt.items() if node["class_type"] == "LoadImage"),
+            key=order,
+        )
+    )
+
+
+def edit_request(data):
+    """A plain native image edit Create can hand to an edit template."""
+    from ruinedfooocus.features.image_editing import controlnet, guide_handoffs
+
+    kind = str(controlnet.get_settings(data).get("type") or "").strip()
+    return (
+        kind == "edit"
+        and data.get("input_image") is not None
+        and not data.get("inpaint_toggle")
+        and guide_handoffs.KEY not in data
+    )
+
+
+def edit_sources(data):
+    """The source image, then any reference images, as PIL images."""
+    from PIL import Image
+
+    images = [data.get("input_image"), *(data.get("reference_images") or [])]
+    return [image for image in images if isinstance(image, Image.Image)]
+
+
+def edit_template_for(model, count=1):
+    """The model's official edit template, by ComfyUI class, for ``count`` images.
+
+    Among the class's templates tagged Image Edit that take between one and
+    ``count`` images, the one using the most of them, then the most used.
+    """
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return None
+    candidates = []
+    for template_id in template_classes.templates_for(model_class):
+        entry = template_index().get(template_id, {})
+        if "Image Edit" not in (entry.get("tags") or []):
+            continue
+        loaders = len(image_loaders(template_id))
+        if 1 <= loaders <= count:
+            candidates.append((-loaders, -int(entry.get("usage") or 0), template_id))
+    return min(candidates)[2] if candidates else None
 
 
 def template_size(model_name):
@@ -529,6 +596,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if name is None and checkpoint is None:
         raise ValueError(f"the model is not in ComfyUI's {folder} or checkpoints folder")
     values = {model.name: name} if name is not None else {}
+    edit_images = data.get(EDIT_KEY)
     for role, key in (
         ("positive", "positive_prompt"),
         ("negative", "negative_prompt"),
@@ -543,6 +611,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
         control = found.get(role)
         value = data.get(key)
         if control is None or value in (None, ""):
+            continue
+        if edit_images is not None and role in ("width", "height"):
+            # An edit keeps the template's source-derived size.
             continue
         if role in ("sampler_name", "scheduler") and not _valid_choice(
             flow.prompt[control.node], control.widget, value
@@ -560,6 +631,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
     for control_name, value in values.items():
         control = by_name[control_name]
         prompt[control.node]["inputs"][control.widget] = value
+    for key, image in zip(image_loaders(template_id), edit_images or (), strict=False):
+        prompt[key]["inputs"]["image"] = image
     # RF's chosen external text encoder / VAE replace the template defaults.
     for category, (embedded, path) in components.items():
         loader, widget, component_folder, _ = COMPONENT_LOADERS[category]
@@ -580,7 +653,7 @@ def eligible(data):
     """Why ``data`` needs the native pipeline, or None when a template can run it."""
     from ruinedfooocus.features.image_editing import controlnet
 
-    if str(controlnet.get_settings(data).get("type") or "").strip():
+    if str(controlnet.get_settings(data).get("type") or "").strip() and not edit_request(data):
         return "an image tool is selected"
     if data.get("inpaint_toggle"):
         return "inpainting is on"
@@ -635,7 +708,12 @@ def _candidate(data, values=None):
     plan = get_effective_image_plan(data)
     model_path = _model_path(data, plan)
     family = getattr(plan, "family", None)
-    template = template_for(model_path) if model_path else None
+    if edit_request(data):
+        template = edit_template_for(model_path, len(edit_sources(data))) if model_path else None
+        if template is None:
+            return f"no official ComfyUI edit template for {family or 'this model'}"
+    else:
+        template = template_for(model_path) if model_path else None
     if template is None:
         return f"no official ComfyUI template for {family or 'this model'}"
     return template, model_path, _components(plan)
@@ -714,7 +792,8 @@ def select(data, values):
         return None
     template, model_path, components = route
     try:
-        build(template, model_path, data, components=components)
+        with staged_sources(data) as staged:
+            build(template, model_path, staged, components=components)
     except (ValueError, wt.TemplateError, KeyError) as error:
         data["image_engine_route"] = (
             f"Native: template {template} cannot run this request ({error})"
@@ -723,6 +802,30 @@ def select(data, values):
         return None
     _route(f"ComfyUI template {template}")
     return pipeline(template, components)
+
+
+@contextmanager
+def staged_sources(data):
+    """Write an edit's images into ComfyUI's input folder for its LoadImage nodes."""
+    import uuid
+
+    if not edit_request(data):
+        yield data
+        return
+    import folder_paths
+
+    folder = Path(folder_paths.get_input_directory())
+    folder.mkdir(parents=True, exist_ok=True)
+    names = []
+    try:
+        for image in edit_sources(data):
+            name = f"rf-edit-{uuid.uuid4().hex}.png"
+            image.save(folder / name)
+            names.append(name)
+        yield {**data, EDIT_KEY: names}
+    finally:
+        for name in names:
+            (folder / name).unlink(missing_ok=True)
 
 
 class pipeline:
@@ -743,11 +846,16 @@ class pipeline:
         self.loras = [lora for lora in loras if lora.get("name") not in (None, "", "None")]
 
     def process(self, gen_data=None, callback=None):
+
+        with staged_sources(gen_data) as data:
+            prompt, outputs = build(
+                self.template_id, self.model_path, data, self.loras, self.components
+            )
+            return self._run(gen_data, callback, prompt, outputs)
+
+    def _run(self, gen_data, callback, prompt, outputs):
         from PIL import Image
 
-        prompt, outputs = build(
-            self.template_id, self.model_path, gen_data, self.loras, self.components
-        )
         steps = int(gen_data.get("steps") or 1)
         stopped = []
 

@@ -31,6 +31,18 @@ class _Server:
         if self.events is not None:
             self.events(event, data)
 
+    def send_progress_text(self, text, node_id, sid=None):
+        """Nodes report status text (GetImageSize, text generation); RF shows none."""
+
+
+def _install_server():
+    """Nodes call ``PromptServer.instance`` directly; without ComfyUI's web server RF's
+    stand-in takes that place."""
+    import server
+
+    if getattr(server.PromptServer, "instance", None) is None:
+        server.PromptServer.instance = _server
+
 
 _lock = threading.Lock()
 _executor = None
@@ -58,6 +70,8 @@ def _get_executor():
     global _executor
     if _executor is None:
         import execution
+
+        _install_server()
 
         _executor = execution.PromptExecutor(
             _server,

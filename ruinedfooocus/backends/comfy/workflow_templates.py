@@ -168,7 +168,9 @@ class Converter:
         """A bypassed node passes its first input of the same type through."""
         wanted = (node.get("outputs") or [{}])[slot].get("type") if node.get("outputs") else None
         for item in node.get("inputs", []):
-            if item.get("link") is not None and item.get("type") == wanted:
+            # An input may accept several types ("IMAGE,MASK") or any ("*").
+            accepted = str(item.get("type") or "").split(",")
+            if item.get("link") is not None and (wanted in accepted or "*" in accepted):
                 return self._source(scope, item["link"])
         return None
 

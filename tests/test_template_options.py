@@ -1,5 +1,6 @@
 """Create's Model options come from the selected model's ComfyUI template inputs."""
 
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -159,6 +160,70 @@ class UnpromotedRoleTests(unittest.TestCase):
             )
         keys = [row["key"] for row in payload["rows"]]
         self.assertEqual(keys, ["sampler_name"])
+
+
+class EditTemplateTests(unittest.TestCase):
+    def test_edit_template_uses_the_most_images_supplied_then_usage(self):
+        from ruinedfooocus.backends.comfy import template_classes
+
+        index = {
+            "one": {"tags": ["Image Edit"], "usage": 900},
+            "two": {"tags": ["Image Edit"], "usage": 10},
+            "t2i": {"tags": ["Text to Image"], "usage": 9999},
+        }
+        loaders = {"one": ("5",), "two": ("5", "6"), "t2i": ()}
+        with (
+            patch.object(ct, "template_index", return_value=index),
+            patch.object(ct, "_resolve", side_effect=lambda model: model),
+            patch.object(ct, "native_class", return_value="Ideogram46"),
+            patch.object(template_classes, "templates_for", return_value=sorted(index)),
+            patch.object(ct, "image_loaders", side_effect=lambda t: loaders[t]),
+        ):
+            self.assertEqual(ct.edit_template_for("m", 1), "one")
+            self.assertEqual(ct.edit_template_for("m", 2), "two")
+            self.assertEqual(ct.edit_template_for("m", 0), None)
+
+    def test_edits_bind_staged_images_in_order_and_keep_the_source_size(self):
+        from PIL import Image
+
+        prompt = dict(UnpromotedRoleTests.PLAIN)
+        prompt["20"] = {"class_type": "LoadImage", "inputs": {"image": "example.png"}}
+        prompt["21"] = {"class_type": "LoadImage", "inputs": {"image": "example2.png"}}
+        flow = Workflow(prompt, [], ["3"])
+        ct.image_loaders.cache_clear()
+        self.addCleanup(ct.image_loaders.cache_clear)
+        data = dict(
+            positive_prompt="make it blue",
+            width=640,
+            height=480,
+            input_image=Image.new("RGB", (8, 8)),
+            controlnet={"type": "edit"},
+        )
+        import sys
+        import tempfile
+        from types import SimpleNamespace
+
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        with (
+            patch.object(ct, "workflow", return_value=flow),
+            patch.object(ct, "_relative", return_value="m.safetensors"),
+            patch.object(ct.wt, "prune", side_effect=lambda graph, outputs: graph),
+            patch.object(ct, "edit_request", return_value=True),
+            patch.dict(
+                sys.modules,
+                {"folder_paths": SimpleNamespace(get_input_directory=lambda: directory)},
+            ),
+        ):
+            with ct.staged_sources(data) as staged:
+                names = staged[ct.EDIT_KEY]
+                self.assertEqual(len(names), 1)
+                self.assertTrue((Path(directory) / names[0]).is_file())
+                bound, _ = ct.compose("t", "m.safetensors", staged)
+            self.assertFalse((Path(directory) / names[0]).exists())
+        self.assertEqual(bound["20"]["inputs"]["image"], names[0])
+        self.assertEqual(bound["21"]["inputs"]["image"], "example2.png")
+        self.assertEqual(bound["5"]["inputs"], {"width": 1024, "height": 1024})
+        self.assertEqual(bound["6"]["inputs"]["text"], "make it blue")
 
 
 if __name__ == "__main__":

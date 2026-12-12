@@ -41,6 +41,19 @@ templates:
 4. Progress, previews, cancel and the saved image go through the normal worker. The
    image metadata records `image_engine: comfy-template` and `comfy_template`.
 
+### Edits through edit templates
+
+A native image edit (Image tools → Edit with a source image, the Editor's prompt
+edits, or `/v1/images/edits`) without a mask or guide hand-off runs the model's
+official edit template: among the templates of the file's ComfyUI class tagged Image
+Edit, the one taking the most of the supplied images (source first, then references),
+then the most used. `staged_sources` writes the images into ComfyUI's input folder for
+the template's `LoadImage` nodes in graph order and removes them afterwards. Edits keep
+the size the template derives from the source; RF's width and height are not applied.
+Masked inpainting and guided edits stay on the native pipeline. RF provides
+`PromptServer.instance` (its executor stand-in) because some nodes report progress
+text through it.
+
 ### Controls that follow the template
 
 When Create runs a model's template (`comfy_templates.template_roles`), Create shows
@@ -85,9 +98,9 @@ new template's options appear with no RF change.
 Create runs only templates ComfyUI tags Text to Image that load no input image.
 
 Requests the template route cannot express stay on the native pipeline, and the
-console prints the reason once (`Create engine: native pipeline (...)`): an image tool,
-inpainting, hires fix, a model without a template, or a template that rejects the
-request.
+console prints the reason once (`Create engine: native pipeline (...)`): an image tool
+other than Edit, inpainting, hires fix, a model without a template, or a template that
+rejects the request.
 
 ## Coverage
 
