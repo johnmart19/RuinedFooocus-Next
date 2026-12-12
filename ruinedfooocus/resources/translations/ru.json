@@ -393,6 +393,7 @@
   "generation.unconditional_checkpoint": "Безусловный чекпойнт",
   "generation.ideogram_magic_prompt": "Магический промпт",
   "generation.ideogram_magic_prompt_info": "Ideogram 4.6 сначала переписывает ваш промпт в подробное описание. Отключите, чтобы использовать ваши точные слова.",
+  "generation.model_does_not_use_negative_prompt": "Эта модель не использует негативный промпт. Вместо этого опишите в промпте, что вы хотите.",
   "generation.ideogram_snapback": "Snapback",
   "generation.ideogram_snapback_info": "При редактировании в Ideogram 4.6 сохраняет исходные пиксели там, где правка почти ничего не изменила.",
   "generation.ideogram_snapback_threshold": "Порог изменения Snapback",

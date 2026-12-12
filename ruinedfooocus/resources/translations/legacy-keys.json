@@ -2310,5 +2310,6 @@
   "Paste generation parameters that end with a settings line starting with Steps:": "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps",
   "Paste generation parameters": "gallery.paste_generation_parameters",
   "Use pasted setup": "gallery.use_pasted_setup",
-  "Paste the parameters text from Civitai, Forge or A1111: the prompt, Negative prompt and the Steps line.": "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line"
+  "Paste the parameters text from Civitai, Forge or A1111: the prompt, Negative prompt and the Steps line.": "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line",
+  "This model does not use a negative prompt. Describe what you want in the prompt instead.": "generation.model_does_not_use_negative_prompt"
 }

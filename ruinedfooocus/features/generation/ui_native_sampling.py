@@ -160,6 +160,35 @@ def create_ui(base_model, model_refresh=None):
         show_progress_on=[],
         api_visibility="undocumented",
     )
+    # Ideogram 4.6 samples with BasicGuider and no negative pass, so a pasted
+    # negative prompt (and a style's negative part) is silently unused; say so there.
+    names = shared.state.get("ctrls_name", []) if hasattr(shared, "state") else []
+    negative_prompt = (
+        shared.state["ctrls_obj"][names.index("negative")] if "negative" in names else None
+    )
+
+    def negative_note(name):
+        selected = plan(name)
+        if selected is not None and selected.guider == "BasicGuider":
+            return t(
+                "This model does not use a negative prompt. Describe what you want in the prompt instead."
+            )
+        return ""
+
+    if negative_prompt is not None:
+        negative_prompt.info = negative_note(base_model.value) or None
+        gr.on(
+            triggers=[base_model.change]
+            + ([model_refresh.change] if model_refresh is not None else []),
+            # An empty string clears the note; None would mean no change.
+            fn=lambda name: gr.update(info=negative_note(name)),
+            inputs=[base_model],
+            outputs=[negative_prompt],
+            trigger_mode="always_last",
+            queue=False,
+            show_progress="hidden",
+            api_visibility="undocumented",
+        )
     # Separate from the panel's context event so its inputs and outputs keep their order.
     gr.on(
         triggers=[base_model.change]

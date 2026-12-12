@@ -33,6 +33,25 @@ result to the plain run, and PAG doubled the time. Image guidance hides them for
 Ideogram 4.6 and the request drops them; LCM noise, differential diffusion and VAE
 decoding stay available.
 
+### Prompts written for SDXL anime models
+
+Ideogram 4.6 reads prompts with the Qwen3-VL language model and has no negative pass:
+
+- **Negative prompt:** not used, including a style's negative part. The Negative prompt
+  box says so while a BasicGuider model is selected; describe what you want instead.
+- **Weights:** `(text:1.5)` and `\(` escapes are not parsed; the encoder reads them as
+  plain text. Booru tags and quality tags are read as words.
+- **Styles:** applied as text before encoding and before the magic prompt. Name the medium
+  in tag-only prompts: the magic prompt's brief must choose photograph, illustration, 3D
+  render or graphic design, and without a hint it chose photograph.
+
+On 2026-12-12 the Nova Anime prompt and negative of a 960×1680 SDXL image, pasted
+unchanged, gave an anime image at 1152×1728 in 44 s; with the magic prompt it became
+"A photograph of a young blonde woman…". With **Style: sai-anime** both stayed anime.
+The same prompt with that style at native 3840×2160 and 2160×3840 took 230 s and 233 s
+(about 21 GB peak, 0.5 GB shared, compute 91–95%) with clean line art at full size. The
+negative's "cleavage cutout" still appeared, as the negative prompt is unused.
+
 ## Magic prompt
 
 **Magic prompt** (Create → Native sampling, shown only for Ideogram 4.6; API

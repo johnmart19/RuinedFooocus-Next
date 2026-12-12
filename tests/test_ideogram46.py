@@ -491,3 +491,29 @@ class CfgOnlyControlsTests(unittest.TestCase):
         self.assertIn('use_cfg = use_norm and capabilities(family)["cfg_patches"]', source)
         self.assertIn("outputs=[cfg_guidance_mode, pag_scale]", source)
         self.assertIn('available["cfg_norm"] and available["cfg_patches"]', source)
+
+
+class NegativePromptNoteTests(unittest.TestCase):
+    def test_negative_prompt_says_it_is_unused_for_basic_guider_models(self):
+        import json as _json
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        # Ideogram 4.6 samples through BasicGuider: no negative pass.
+        self.assertEqual(native_sampling.plan_from_recipe(recipe()).guider, "BasicGuider")
+        source = root.joinpath(
+            "ruinedfooocus", "features", "generation", "ui_native_sampling.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn('selected.guider == "BasicGuider"', source)
+        self.assertIn("outputs=[negative_prompt]", source)
+        self.assertIn("gr.update(info=negative_note(name))", source)
+        text = (
+            "This model does not use a negative prompt. "
+            "Describe what you want in the prompt instead."
+        )
+        keys = _json.loads(
+            root.joinpath(
+                "ruinedfooocus", "resources", "translations", "legacy-keys.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(keys[text], "generation.model_does_not_use_negative_prompt")

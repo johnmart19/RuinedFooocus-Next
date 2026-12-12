@@ -393,6 +393,7 @@
   "generation.unconditional_checkpoint": "無条件チェックポイント",
   "generation.ideogram_magic_prompt": "マジックプロンプト",
   "generation.ideogram_magic_prompt_info": "Ideogram 4.6 がまずプロンプトを詳細なキャプションに書き換えます。入力した言葉をそのまま使うにはオフにします。",
+  "generation.model_does_not_use_negative_prompt": "このモデルはネガティブプロンプトを使用しません。代わりに、欲しいものをプロンプトに書いてください。",
   "generation.ideogram_snapback": "スナップバック",
   "generation.ideogram_snapback_info": "Ideogram 4.6 で編集するとき、変化の小さい部分は元のピクセルを保持します。",
   "generation.ideogram_snapback_threshold": "スナップバック変化しきい値",
