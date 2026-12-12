@@ -22,7 +22,9 @@ template (`comfyui_workflow_templates_json==0.1.157`, SHA-256 `d19e86a6…dc120`
   native config class (`Ideogram46`) separates them, and `require_model` checks it,
   so an Ideogram 4 plan never samples a 4.6 model or the other way round.
 - **Sizes:** presets cover 1 MP, 2 MP and 4 MP, plus 4K (3840×2160, 2160×3840,
-  2880×2880). All are multiples of 16.
+  2880×2880). All are multiples of 16. The API's native canvas limit for this
+  family is 4096 px per side and 3840×2160 pixels in total (other families keep
+  2048 px and 4 MP).
 
 The optional magic prompt (the `Ideogram46MagicPrompt` node with its Qwen3-VL LoRA)
 is not wired in. Prompts are encoded as written, which is the template's mode for
@@ -49,10 +51,21 @@ ComfyUI single-file layout above; the diffusers layout is not a catalogue downlo
 
 ## Evidence
 
-On 2026-12-12, without the gated weights: RF's model inspection classified a
-4.6-layout checkpoint as `Ideogram46` and selected this recipe; a one-layer model at
-the real 4.6 widths (560 M parameters) loaded through ComfyUI and sampled four steps
-on CPU through RF's `sample()` with finite output; RF's sigmas matched the native
-node at 1024² and 3840×2160. No real 4.6 weights have run in RF yet.
+On 2026-12-12 an AMD Radeon RX 7900 XTX ran the catalogue's
+`ideogram_4.6_int8_convrot.safetensors` with the Qwen3-VL 8B `fp8_scaled` text
+encoder and the Flux 2 VAE, all downloaded through RF's verified downloader, via
+`/v1/images/generations`:
+
+- 1024×1024, seed 42, a fashion-poster prompt with two quoted text lines: 33.8 s
+  including model load. Both lines were rendered exactly. The image metadata
+  records `native-ideogram46`, `BasicGuider`, mu 1.25 / std 2.25 / alpha 0.25,
+  12 steps, CFG 1 and Euler.
+- 3840×2160 native, seed 7, a travel poster with a headline and a small caption:
+  512.8 s. Both texts were exact and sharp at full resolution, with no tiling seams.
+
+Before the weights were available: RF's model inspection classified a 4.6-layout
+checkpoint as `Ideogram46` and selected this recipe; a one-layer model at the real
+4.6 widths loaded and sampled on CPU through RF's `sample()`; RF's sigmas matched
+the native node at 1024² and 3840×2160.
 
 Run `python tools/check_cpu.py test_ideogram46.py`.

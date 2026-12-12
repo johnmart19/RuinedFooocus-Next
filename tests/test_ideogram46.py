@@ -107,6 +107,16 @@ class Ideogram46Tests(unittest.TestCase):
                 latent_image=None,
             )
 
+    def test_api_accepts_4k_for_4_6_only(self):
+        from ruinedfooocus.app.api_runtime import _image_size_request
+
+        for size in ((3840, 2160), (2160, 3840), (2880, 2880)):
+            with self.subTest(size=size):
+                self.assertEqual(_image_size_request(size, "Ideogram46").canvas, size)
+        for size, family in (((4096, 4096), "Ideogram46"), ((3840, 2160), "Ideogram4")):
+            with self.subTest(size=size, family=family), self.assertRaises(ValueError):
+                _image_size_request(size, family)
+
     def test_components_and_catalogue_artifact(self):
         self.assertEqual(_COMPONENT_KEYS["Ideogram46"], (("clip_qwen3vl_8b",), "vae_flux2"))
         registry = load_registry()

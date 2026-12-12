@@ -1209,15 +1209,19 @@ def _image_size_request(
     # PiD restores a source to exactly four times its size (1024 -> 4096).
     max_side = (
         4096
-        if alimama_outpaint or family in ("HiDreamO1", "HiDream O1", "QwenImage21", "PiD")
+        if alimama_outpaint
+        or family in ("HiDreamO1", "HiDream O1", "QwenImage21", "PiD", "Ideogram46")
         else 2048
     )
-    multiple = 16 if layered or family == "QwenImage21" and not source else 8
+    multiple = 16 if layered or family in ("QwenImage21", "Ideogram46") and not source else 8
     max_pixels = (
         4096 * 4096
         if alimama_outpaint or family == "PiD"
         else 2400 * 1792
         if family == "QwenImage21"
+        # Ideogram 4.6 is published for output up to 4K (3840x2160 or 2880x2880).
+        else 3840 * 2160
+        if family == "Ideogram46"
         else 2048 * 2048
     )
     plan = SizePlan.create(size, scale, alignment=multiple)
