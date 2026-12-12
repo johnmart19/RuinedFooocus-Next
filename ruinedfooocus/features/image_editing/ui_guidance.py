@@ -386,7 +386,18 @@ def create_ui(
             translate_ui("HiDream O1"), open=False, visible=capabilities(family)["hidream_o1"]
         ) as hidream_panel:
             hidream_controls, hidream_options = create_hidream_controls(defaults, base_model)
-        with gr.Accordion(translate_ui("LCM noise"), open=False, visible=initial[3]) as lcm_panel:
+        # LCM noise is read only by the LCM sampler; follow the selected sampler.
+        names = shared.state.get("ctrls_name", []) if hasattr(shared, "state") else []
+        sampler = (
+            shared.state["ctrls_obj"][names.index("sampler_name")]
+            if "sampler_name" in names
+            else None
+        )
+        with gr.Accordion(
+            translate_ui("LCM noise"),
+            open=False,
+            visible=initial[3] and getattr(sampler, "value", None) == "lcm",
+        ) as lcm_panel:
             lcm_controls = create_lcm_controls(defaults)
         with gr.Accordion(
             translate_ui("Advanced guidance"), open=False, visible=initial[3]
@@ -498,7 +509,9 @@ def create_ui(
                 show_progress="hidden",
             )
         with gr.Accordion(
-            translate_ui("VAE decoding"), open=False, visible=initial[3]
+            translate_ui("VAE decoding"),
+            open=False,
+            visible=initial[3] and capabilities(family)["vae_decoding"],
         ) as vae_panel:
             vae_tiled = gr.Checkbox(
                 label=translate_ui("Always use tiled decoding"),
@@ -581,6 +594,7 @@ def create_ui(
         family = family_for_checkpoint(name)
         edit, use_slg, use_shift, use_norm = control_visibility(family)
         use_cfg = use_norm and capabilities(family)["cfg_patches"]
+        use_vae = use_norm and capabilities(family)["vae_decoding"]
         smoothing = defaults.get("hidream_o1_seam_smoothing")
         active = resolve_guidance({"hidream_o1_seam_smoothing": smoothing}, {}, "HiDreamO1", name)[
             "hidream_o1_seam_smoothing"
@@ -593,14 +607,14 @@ def create_ui(
             gr.update(visible=use_cfg, value=""),
             gr.update(visible=references_visible(family, current_format), value=[]),
             gr.update(visible=use_norm),
-            gr.update(visible=use_norm),
+            gr.update(visible=use_vae),
             gr.update(visible=use_slg and current_slg),
             gr.update(visible=use_cfg, value=False),
             gr.update(visible=capabilities(family)["hidream_o1"]),
             gr.update(visible=active),
             gr.update(value=""),
             gr.update(value=control_value("hidream_o1_seam_smoothing", smoothing)),
-            gr.update(visible=use_norm),
+            gr.update(),  # LCM noise follows the sampler in its own event.
             *[gr.update(value="") for key in LCM_FIELDS],
             gr.update(visible=family == "Lens", value=normalization_auto_default(family, defaults)),
             gr.update(visible=use_norm),
@@ -735,6 +749,8 @@ def create_ui(
                     if key == "freeu_v2"
                     else available["cfg_norm"] and available["cfg_patches"]
                     if key in CFG_PATCH_KEYS
+                    else available["cfg_norm"] and available["vae_decoding"]
+                    if key in ("vae_tiled", "vae_tile_size", "vae_overlap")
                     else available["cfg_norm"]
                     if key
                     in (
@@ -765,7 +781,7 @@ def create_ui(
                     **({"value": []} if transition["clear_references"] else {}),
                 )
             )
-            updates.append(gr.update(visible=available["cfg_norm"]))
+            updates.append(gr.update(visible=available["cfg_norm"] and available["vae_decoding"]))
             updates.append(gr.update(visible=available["cfg_norm"]))
             updates.append(gr.update(visible=available["cfg_norm"]))
             updates.append(gr.update(visible=available["moss_slg"] and selected["moss_image_slg"]))
@@ -777,7 +793,7 @@ def create_ui(
                 checkpoint,
             )["hidream_o1_seam_smoothing"]
             updates.append(gr.update(visible=active))
-            updates.append(gr.update(visible=available["cfg_norm"]))
+            updates.append(gr.update())  # LCM noise follows the sampler in its own event.
             updates.append(transition["state"])
             return updates
 
@@ -793,6 +809,22 @@ def create_ui(
             api_visibility="undocumented",
             show_progress="hidden",
             show_progress_on=[],
+        )
+
+    if sampler is not None:
+        # Separate from the model-change events so their inputs and outputs keep their order.
+        gr.on(
+            triggers=[base_model.change, sampler.change]
+            + ([model_refresh.change] if model_refresh is not None else []),
+            fn=lambda name, chosen: gr.update(
+                visible=capabilities(family_for_checkpoint(name))["cfg_norm"] and chosen == "lcm"
+            ),
+            inputs=[main_model or base_model, sampler],
+            outputs=[lcm_panel],
+            trigger_mode="always_last",
+            queue=False,
+            show_progress="hidden",
+            api_visibility="undocumented",
         )
 
     def format_changed(name, value):

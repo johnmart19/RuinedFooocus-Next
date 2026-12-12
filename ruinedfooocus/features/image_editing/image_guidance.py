@@ -121,10 +121,13 @@ def capabilities(family):
             "sampling_shift": False,
             "cfg_norm": False,
             "cfg_patches": False,
+            "vae_decoding": True,
             "multiple_refs": True,
         }
     return {
         "cfg_patches": not samples_without_cfg(family),
+        # Pixel-space models decode through a pass-through stand-in, not a VAE.
+        "vae_decoding": (IMAGE_COMPONENTS.get(family) or {}).get("vae_name") != "pixel_space",
         "qwen_image21": family == "QwenImage21",
         "moss_edit": family == "MOSSImage",
         "moss_slg": family == "MOSSImage",

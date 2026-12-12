@@ -1,0 +1,22 @@
+{
+  "id": "guidance-follows-sampler-and-vae",
+  "subject": "Show LCM noise and VAE decoding only where they act",
+  "requires": [
+    "advanced-guidance-ui",
+    "advanced-image-guidance",
+    "cfg-only-controls-follow-guider",
+    "ideogram-46-cfg-only-controls",
+    "lint-pyflakes-bugbear",
+    "verified-image-recipes"
+  ],
+  "tests": [
+    "test_model_scoped_guidance.py",
+    "test_image_guidance.py",
+    "test_image_guidance_options.py",
+    "test_ideogram46.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c"
+}
