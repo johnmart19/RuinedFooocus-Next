@@ -47,11 +47,11 @@ class GuidedWorkflowTests(unittest.TestCase):
             },
         )
 
-    def run_step(self, session, *, background=None):
+    def run_step(self, session, *, background=None, task="workflow"):
         action = self.value(session, self.workspace.action)
         values = self.ui.request_values(session, action, background=background)
         values.update(
-            _editor_task="workflow",
+            _editor_task=task,
             _editor_workflow=self.value(session, self.workspace.workflow),
             prompt="a calm studio portrait",
             base_model_name="fixture.safetensors",
@@ -136,6 +136,43 @@ class GuidedWorkflowTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "changed outside the guided workflow"):
             self.workspace.build_request(values, request=session.request)
+
+    def test_finished_step_keeps_the_workflow_view_even_before_the_cursor_lands(self):
+        session = self.ui.session()
+        self.ui.open_library(session)
+        chosen = self.ui.call(
+            session,
+            self.ui.event(self.workspace.task, name="input", callback="choose_task"),
+            {self.workspace.task: "workflow"},
+        )
+        # The manual background task's chips do not show under the guided workflow.
+        self.assertFalse(chosen[self.workspace.background_step]["visible"])
+        self.assertFalse(chosen[self.workspace.background_source]["visible"])
+        self.assertTrue(chosen[self.workspace.workflow_panel]["visible"])
+        self.start(session)
+        first = self.value(session, self.workspace.workflow)
+        self.run_step(session)
+        self.assertEqual(self.value(session, self.workspace.action), "select-background")
+        refresh = self.ui.event(self.workspace.action, "change", "action_context")
+        for cursor in (self.value(session, self.workspace.workflow), first):
+            with self.subTest(position=cursor.position):
+                # The refresh may read the cursor from before the step finished.
+                session.state[self.workspace.workflow._id] = cursor
+                updates = self.ui.call(session, refresh)
+                self.assertEqual(updates[self.workspace.task], "workflow")
+                self.assertTrue(updates[self.workspace.workflow_panel]["visible"])
+                self.assertFalse(updates[self.workspace.background_step]["visible"])
+
+    def test_exact_current_step_under_another_chip_still_advances_the_workflow(self):
+        session = self.ui.session()
+        self.ui.open_library(session)
+        self.start(session)
+        self.run_step(session, task="background")
+        cursor = self.value(session, self.workspace.workflow)
+        self.assertEqual((cursor.position, cursor.next_action), (1, "select-background"))
+        context = self.value(session, self.workspace.context)
+        history = self.ui.store.snapshot(context["session_id"], owner=session.owner)
+        self.assertEqual(history.steps[-1]["parameters"]["workflow"]["position"], 0)
 
     def test_opaque_subject_cannot_skip_background_removal(self):
         from PIL import Image

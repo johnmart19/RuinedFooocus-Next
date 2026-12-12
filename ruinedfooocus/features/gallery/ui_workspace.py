@@ -379,12 +379,13 @@ class EditorWorkspace:
             cursor, preset, background, locale
         )
         active = self.active_workflow(cursor)
+        # The radios stay interactive while a workflow runs: a locked radio reaches
+        # callbacks as an empty value, and the running workflow follows its own
+        # captured preset, not these choices.
         return {
             self.workflow_progress: progress,
-            self.workflow_preset: gr.update(interactive=active is None),
             self.workflow_background: gr.update(
-                visible=(active.preset["name"] if active else preset) == "background-replacement",
-                interactive=active is None,
+                visible=(active.preset["name"] if active else preset) == "background-replacement"
             ),
             self.workflow_start: gr.update(visible=can_start),
             self.workflow_skip: gr.update(
@@ -397,7 +398,6 @@ class EditorWorkspace:
     def workflow_outputs(self):
         return [
             self.workflow_progress,
-            self.workflow_preset,
             self.workflow_background,
             self.workflow_start,
             self.workflow_skip,
@@ -1429,12 +1429,13 @@ class EditorWorkspace:
             task, step, source = self.task_for_action(action)
             guidance = self.task_guidance(action, tool, locale)
             active = self.active_workflow(cursor)
-            # The guided workflow keeps its chip while the action is its own step;
-            # undo, history or another task's action leaves the workflow view.
-            guided = current_task == "workflow" and (
-                action == active.next_action
-                if active is not None
-                else action in self.workflow_actions(None, preset, background)
+            # The guided workflow keeps its chip while the action is one of its steps;
+            # another task's action leaves the workflow view. A finished step changes
+            # the action and the cursor together, and this refresh can read the cursor
+            # before its update lands, so any step of the workflow counts; Run still
+            # accepts only the cursor's current step.
+            guided = current_task == "workflow" and action in self.workflow_actions(
+                active, preset, background
             )
             if guided:
                 task, step, source = "workflow", None, None
@@ -1611,6 +1612,10 @@ class EditorWorkspace:
                 canvas: gr.update(visible="hidden"),
                 preview: gr.update(visible=True),
                 self.workflow_panel: gr.update(visible=task == "workflow"),
+                self.background_step: gr.update(visible=task == "background"),
+                self.background_source: gr.update(
+                    visible=task == "background" and step == "background"
+                ),
             }
             if task == "workflow":
                 updates[self.task_help] = self.workflow_help(action, locale)
@@ -1669,6 +1674,8 @@ class EditorWorkspace:
                 preview,
                 self.workflow_panel,
                 *self.workflow_outputs,
+                self.background_step,
+                self.background_source,
                 self.task_help,
                 *([tool_selection] if tool_selection is not None else []),
                 *detach_outputs,
@@ -2840,8 +2847,18 @@ class EditorWorkspace:
             context["session_id"], context["source_id"], revision=context["revision"], owner=owner
         )
         cursor = None
-        if values.get("_editor_task") == "workflow":
-            cursor = self.active_workflow(values.get("_editor_workflow"))
+        active = self.active_workflow(values.get("_editor_workflow"))
+        if (
+            values.get("_editor_task") != "workflow"
+            and active is not None
+            and action == active.next_action
+            and (active.session_id, active.revision) == (context["session_id"], context["revision"])
+        ):
+            # Running exactly the workflow's current step on its image is that step,
+            # whichever image action chip is showing.
+            cursor = active
+        elif values.get("_editor_task") == "workflow":
+            cursor = active
             if cursor is None:
                 raise ValueError("Start the guided workflow first, or choose another image action.")
             if (cursor.session_id, cursor.revision) != (context["session_id"], context["revision"]):

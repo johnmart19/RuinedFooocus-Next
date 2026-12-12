@@ -155,7 +155,12 @@ Select background completes in the UI and advances at once. Worker steps advance
 after the worker publishes the result: `publish_editor_result` adds the bound
 `operation_id` to the terminal, and the UI calls `advance_workflow` with
 `completed_step(step, operation_id)`, because binding the final plan replaces the
-draft ticket's operation ID. Skip uses `skip_background_removal` and is offered
+draft ticket's operation ID. Running exactly the cursor's current step on its session and revision attaches
+the cursor even when another image-action chip is showing, and the panel keeps the
+workflow view for any of its steps, because a finished step's action and cursor
+updates can reach the refresh in either order. The preset radios stay interactive:
+a locked radio reaches callbacks as an empty value, and a running workflow follows
+its captured preset. Skip uses `skip_background_removal` and is offered
 only when the current frame has alpha. The panel's progress and buttons are
 returned by each handler rather than relying on a State change event.
 
