@@ -1,0 +1,25 @@
+{
+  "id": "docs-ideogram46-current",
+  "subject": "Rewrite the Ideogram 4.6 guide around use, testing and upgrades",
+  "requires": [
+    "cfg-only-controls-follow-guider",
+    "editor-native-edit-strength",
+    "ideogram-46",
+    "ideogram-46-4k-canvas",
+    "ideogram-46-cfg-only-controls",
+    "ideogram-46-edit",
+    "ideogram-46-magic-prompt",
+    "ideogram-46-magic-prompt-vram",
+    "ideogram-46-plain-prompt-weights",
+    "ideogram-46-snapback-settings",
+    "magic-prompt-caption-reuse",
+    "magic-prompt-lora-not-listed",
+    "model-scoped-generation-controls",
+    "negative-prompt-unused-note",
+    "png-preset-native-sampling",
+    "text-encoder-offload"
+  ],
+  "tests": [],
+  "native_comfy": false,
+  "native_gguf": false
+}
