@@ -1993,8 +1993,6 @@
   "image_editing.differential_diffusion_smooth_inpaint": "Differentiële diffusie (vloeiend inpainten)",
   "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions": "Gebruikt gradiëntmaskersterktes voor vloeiendere inpaint-overgangen.",
   "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates": "Kies Auto, CPU, Vulkan, ROCm of SYCL om officiële llama.cpp-updates te beheren.",
-  "settings.auto_update_llama_cpp_to_latest_release": "llama.cpp automatisch bijwerken naar de nieuwste versie",
-  "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online": "Controleert en installeert automatisch de nieuwste geverifieerde officiële llama.cpp-versie wanneer je online bent.",
   "image_editing.freeu_v2_unet_detail_boost": "FreeU V2 (UNet-detailversterking)",
   "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps": "Verbetert details en structuur op SDXL / SD 1.5 / SD 2.0 UNet-modellen zonder extra stappen.",
   "models.recommended_resolutions": "Aanbevolen resoluties",
@@ -2375,5 +2373,15 @@
   "gallery.paste_generation_parameters": "Generatieparameters plakken",
   "gallery.use_pasted_setup": "Geplakte instellingen gebruiken",
   "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Plak de parametertekst uit Civitai, Forge of A1111: de prompt, Negative prompt en de Steps-regel.",
-  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Plak generatieparameters die eindigen met een instellingenregel die begint met Steps:"
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Plak generatieparameters die eindigen met een instellingenregel die begint met Steps:",
+  "settings.native_component_updates": "Updates van native componenten",
+  "settings.tested_versions": "Geteste versies",
+  "settings.latest_stable_releases": "Nieuwste stabiele releases",
+  "settings.latest_from_github": "Nieuwste van GitHub",
+  "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically": "ComfyUI, ComfyUI-GGUF en llama.cpp. Updates worden bij de volgende online start toegepast; een versie die de controles van RF niet doorstaat, wordt automatisch teruggedraaid.",
+  "settings.native_component_status_is_unavailable_error": "Status van native componenten is niet beschikbaar: {error}",
+  "settings.name_label_revision": "{name}: {label} ({revision})",
+  "settings.rejected_revision_reason": "geweigerd {revision}: {reason}",
+  "settings.last_check_result": "Laatste controle: {result}.",
+  "settings.saved_it_applies_at_the_next_online_start": "Opgeslagen. Geldt vanaf de volgende online start."
 }

@@ -1993,8 +1993,6 @@
   "image_editing.differential_diffusion_smooth_inpaint": "Differentiell diffusion (mjuk inpainting)",
   "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions": "Använder gradientmaskstyrkor för mjukare inpainting-övergångar.",
   "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates": "Välj Auto, CPU, Vulkan, ROCm eller SYCL för att hantera officiella llama.cpp-uppdateringar.",
-  "settings.auto_update_llama_cpp_to_latest_release": "Uppdatera llama.cpp automatiskt till senaste versionen",
-  "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online": "Sök automatiskt efter och installera den senaste verifierade officiella llama.cpp-versionen när du är online.",
   "image_editing.freeu_v2_unet_detail_boost": "FreeU V2 (UNet-detaljförstärkning)",
   "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps": "Förbättrar detaljer och struktur på SDXL / SD 1.5 / SD 2.0 UNet-modeller utan extra steg.",
   "models.recommended_resolutions": "Rekommenderade upplösningar",
@@ -2375,5 +2373,15 @@
   "gallery.paste_generation_parameters": "Klistra in genereringsparametrar",
   "gallery.use_pasted_setup": "Använd inklistrade inställningar",
   "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Klistra in parametertexten från Civitai, Forge eller A1111: prompten, Negative prompt och Steps-raden.",
-  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Klistra in genereringsparametrar som slutar med en inställningsrad som börjar med Steps:"
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Klistra in genereringsparametrar som slutar med en inställningsrad som börjar med Steps:",
+  "settings.native_component_updates": "Uppdateringar av inbyggda komponenter",
+  "settings.tested_versions": "Testade versioner",
+  "settings.latest_stable_releases": "Senaste stabila versioner",
+  "settings.latest_from_github": "Senaste från GitHub",
+  "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically": "ComfyUI, ComfyUI-GGUF och llama.cpp. Uppdateringar tillämpas vid nästa start med nätverk; en version som inte klarar RF:s kontroller återställs automatiskt.",
+  "settings.native_component_status_is_unavailable_error": "Status för inbyggda komponenter är inte tillgänglig: {error}",
+  "settings.name_label_revision": "{name}: {label} ({revision})",
+  "settings.rejected_revision_reason": "avvisad {revision}: {reason}",
+  "settings.last_check_result": "Senaste kontroll: {result}.",
+  "settings.saved_it_applies_at_the_next_online_start": "Sparat. Gäller från nästa start med nätverk."
 }

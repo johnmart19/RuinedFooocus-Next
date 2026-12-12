@@ -66,6 +66,13 @@ parser.add_argument(
     help="Use installed packages without pip or native-runtime installation.",
 )
 parser.add_argument(
+    "--native-channel",
+    choices=("pinned", "stable", "latest"),
+    default=None,
+    help="Revision of ComfyUI and ComfyUI-GGUF to run: the tested pin, the newest release "
+    "(default) or the newest commit. Overrides the saved setting.",
+)
+parser.add_argument(
     "--rocm10",
     action="store_true",
     help="Install or repair ROCm 10 packages for a supported AMD GPU (Windows/Linux/WSL).",

@@ -128,8 +128,8 @@ Fast RGB when the model supports it.
 If Dynamic VRAM reports no visible devices, check GPU selection and visibility
 settings. If AIMDO rejects visible device indices, check the preceding controller
 messages. ComfyUI keeps using the selected GPU with legacy memory management.
-Dynamic VRAM was verified on a Windows RX 7900 XTX with ROCm wheels 10.1.0,
-PyTorch 2.14.0 and `comfy-aimdo` 0.6.0.
+Dynamic VRAM runs on a Windows RX 7900 XTX with the ROCm 10.2 wheels and
+ComfyUI's `comfy-aimdo`.
 AMD target selection requires device extras in the pinned Torch/vision bundle; installer eligibility is not hardware certification. Check AMD's [released OS/GPU/driver matrix](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html), especially for WSL and older Radeon hardware. Experimental build-only targets remain outside automatic selection.
 A bounded Windows RX 7900 XTX run completed 75 automatic-setting image cases. All passed runtime, prompt transport and geometry checks. Five failed semantic quality review. Selected native comparisons reproduced SDXL/Janku object-count errors and a Qwen edit-preservation failure. The bounded Pascal Windows/WSL qualification below does not qualify other NVIDIA devices, bare-metal Linux or other Windows ML devices. Automatic Windows ML selection for background removal remains disabled pending model qualification.
 

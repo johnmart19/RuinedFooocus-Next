@@ -64,10 +64,12 @@ an installed provider still needs qualification with the selected model.
 | ONNX Runtime         | CPU, CUDA (NVIDIA), MIGraphX (AMD, native Linux), OpenVINO (Intel) | **Install / verify selected ONNX runtime** |
 | Windows ML (Windows) | AMD GPU/VitisAI/MIGraphX, Intel OpenVINO, NVIDIA RTX, Qualcomm QNN | **Install / verify Windows ML provider**   |
 
-Automatic llama.cpp release checks are off by default. To enable them, switch on
-**Auto-update llama.cpp to latest release** in Hardware & backends. Existing selected
-builds and the repository-pinned build remain available without automatic checks.
-You can still check for and install an update manually.
+**Native component updates** (Hardware & backends) chooses which versions of ComfyUI,
+ComfyUI-GGUF and llama.cpp RF runs: **Tested versions**, **Latest stable releases**
+(default) or **Latest from GitHub**. Updates apply at the next online start; a version
+that fails RF's checks is rolled back automatically. `--native-channel` overrides the
+setting for one start. You can still check for and install a llama.cpp update
+manually. See [Native component updates](integrations/native-updates.md).
 
 On WSL the GPUs are read from the Windows host, because WSL itself shows only a
 virtual display adapter.

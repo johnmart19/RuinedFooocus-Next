@@ -115,33 +115,6 @@ class LocalModelRefreshTests(unittest.TestCase):
             self.assertEqual(models._update_models.call_count, 3)
             self.assertFalse(any(worker.is_alive() for worker in workers))
 
-    def test_backend_checks_are_once_per_process_with_import_paths_retained(self):
-        source = ast.parse((ROOT / "ruinedfooocus/app/bootstrap.py").read_text())
-        node = next(
-            n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == "clone_git_repos"
-        )
-        namespace = dict(
-            _checked_git_repos=set(),
-            git_repos=[
-                dict(path="fixture", hash="pin", name="Fixture", url="none", add_path="fixture")
-            ],
-            repo_dir=lambda p: p,
-            Path=Path,
-            script_path=self.root,
-            dir_repos="repositories",
-            sys=SimpleNamespace(path=[]),
-        )
-        clone = Mock()
-        with patch("ruinedfooocus.packaging.launch_util.git_clone", clone):
-            exec(
-                compile(ast.Module(body=[node], type_ignores=[]), "bootstrap_fixture", "exec"),
-                namespace,
-            )
-            namespace["clone_git_repos"]()
-            namespace["clone_git_repos"]()
-        self.assertEqual(clone.call_count, 1)
-        self.assertEqual(len(namespace["sys"].path), 1)
-
     def test_refresh_callback_preserves_filters_selection_and_prompt(self):
         tree = ast.parse((ROOT / "ruinedfooocus/ui/app.py").read_text())
         node = next(

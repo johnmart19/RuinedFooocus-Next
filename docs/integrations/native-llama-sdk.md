@@ -72,6 +72,14 @@ official archive names, byte counts and SHA-256 digests; it is the only release
 manifest. A cached build other than the pin is never reused: an online start
 downloads the pin, and an offline start reports the runtime as missing.
 
+Newer builds follow the [native update channel](native-updates.md). With **Latest
+stable releases** or **Latest from GitHub**, a Chat load (at most every 6 hours per
+backend) checks GitHub and installs a newer build after verifying its archive against
+the digest GitHub publishes for the asset; the selection is stored as a pointer beside
+the pinned build. **Use pinned llama.cpp build** removes the pointer, and **Tested
+versions** turns the checks off. Code: `backends/llama/llama_update.py`
+(`check_update(channel=...)`, `_stable_release`, `ensure_latest_build`).
+
 The Windows Vulkan archive's `llama-server.exe` and `llama-common.dll` hashes are
 registered in `moe_cache.py`; the DLL carries `--moe-cache-cpu-share` and
 `LLAMA_ARG_MOE_CACHE_CPU_SHARE`. The app's installer acquires and verifies this

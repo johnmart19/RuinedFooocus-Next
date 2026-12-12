@@ -31,22 +31,23 @@ Ordinary use belongs in the [user guides](../README.md).
 
 ## Startup, platforms and runtimes
 
-| Topic                                                    | Guide                                                      |
-| -------------------------------------------------------- | ---------------------------------------------------------- |
-| Startup progress and bounded source updates              | [Startup](startup.md)                                      |
-| Measured startup timings                                 | [Startup timings](startup-timings.md)                      |
-| Reusing ComfyUI runtime APIs and installation recipes    | [ComfyUI platforms](comfy-platforms.md)                    |
-| Pinned ComfyUI version, its packages and native families | [ComfyUI adoption](comfy045-adoption.md)                   |
-| ROCm wheels, native attention and optional AMD tools     | [AMD runtime](amd-runtime.md)                              |
-| AMD precision, atomics, visibility and CU controls       | [AMD controls](amd-controls.md)                            |
-| Linux GPU JIT prerequisites                              | [Linux GPU JIT](linux-gpu-jit.md)                          |
-| ONNX provider families, eligibility and recovery         | [ONNX providers](onnx-providers.md)                        |
-| Optional stable-diffusion.cpp backend                    | [stable-diffusion.cpp](sdcpp.md)                           |
-| Installing stable-diffusion.cpp                          | [stable-diffusion.cpp installation](sdcpp-installation.md) |
-| WSL Chat and image-utility workloads                     | [WSL model execution](wsl-model-acceptance.md)             |
-| Persistent native runtime storage                        | [Native runtime storage](native-runtime-storage.md)        |
-| Recovery after application storage is removed            | [Storage recovery](storage-recovery.md)                    |
-| Confirmed folder maintenance and reset                   | [Maintenance reset](maintenance-reset.md)                  |
+| Topic                                                              | Guide                                                      |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Startup progress and bounded source updates                        | [Startup](startup.md)                                      |
+| Measured startup timings                                           | [Startup timings](startup-timings.md)                      |
+| Reusing ComfyUI runtime APIs and installation recipes              | [ComfyUI platforms](comfy-platforms.md)                    |
+| Update channels: tested, latest stable or latest native components | [Native component updates](native-updates.md)              |
+| Pinned ComfyUI version, its packages and native families           | [ComfyUI adoption](comfy045-adoption.md)                   |
+| ROCm wheels, native attention and optional AMD tools               | [AMD runtime](amd-runtime.md)                              |
+| AMD precision, atomics, visibility and CU controls                 | [AMD controls](amd-controls.md)                            |
+| Linux GPU JIT prerequisites                                        | [Linux GPU JIT](linux-gpu-jit.md)                          |
+| ONNX provider families, eligibility and recovery                   | [ONNX providers](onnx-providers.md)                        |
+| Optional stable-diffusion.cpp backend                              | [stable-diffusion.cpp](sdcpp.md)                           |
+| Installing stable-diffusion.cpp                                    | [stable-diffusion.cpp installation](sdcpp-installation.md) |
+| WSL Chat and image-utility workloads                               | [WSL model execution](wsl-model-acceptance.md)             |
+| Persistent native runtime storage                                  | [Native runtime storage](native-runtime-storage.md)        |
+| Recovery after application storage is removed                      | [Storage recovery](storage-recovery.md)                    |
+| Confirmed folder maintenance and reset                             | [Maintenance reset](maintenance-reset.md)                  |
 
 ## Models, catalogue and downloads
 

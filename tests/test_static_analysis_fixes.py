@@ -29,8 +29,17 @@ class HardwareTests(unittest.TestCase):
 
         from ui_test_helpers import function_from
 
-        gr = SimpleNamespace(Warning=Mock())
-        save = function_from("ruinedfooocus/ui/ui_hardware.py", "save_auto_update", {"gr": gr})
+        gr = SimpleNamespace(Warning=Mock(), Request=object)
+        save = function_from(
+            "ruinedfooocus/ui/ui_hardware.py",
+            "save_channel",
+            {
+                "gr": gr,
+                "locale_of": lambda request: "en",
+                "localize": lambda text, locale, **values: text,
+                "native_sources_status": lambda locale=None: "",
+            },
+        )
         stored = SimpleNamespace(
             default_settings={}, save_settings=Mock(side_effect=OSError("disk full"))
         )
@@ -45,14 +54,14 @@ class HardwareTests(unittest.TestCase):
 
         first, second = live(stored)
         with first, second:
-            save(True)
-        self.assertTrue(stored.default_settings["llama_auto_update"])
+            save("latest", None)
+        self.assertEqual(stored.default_settings["native_update_channel"], "latest")
         self.assertIn("disk full", gr.Warning.call_args.args[0])
         stored.save_settings = Mock()
         gr.Warning.reset_mock()
         first, second = live(stored)
         with first, second:
-            save(False)
+            save("pinned", None)
         stored.save_settings.assert_called_once()
         gr.Warning.assert_not_called()
 

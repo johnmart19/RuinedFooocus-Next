@@ -68,6 +68,7 @@ class BootstrapPackageContractTests(unittest.TestCase):
             configure_torch_allocator=Mock(),
             installed_torch_constraints=Mock(return_value=None),
             clone_git_repos=Mock(),
+            active_comfy_revision=Mock(return_value="pin"),
             torch_install_commands=Mock(
                 return_value=[
                     ["torch", "torchvision", "--index-url", "https://download.pytorch.org/whl/cpu"]

@@ -1993,8 +1993,6 @@
   "image_editing.differential_diffusion_smooth_inpaint": "差分扩散（平滑局部重绘）",
   "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions": "使用渐变遮罩强度以获得更平滑的局部重绘过渡。",
   "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates": "选择 Auto、CPU、Vulkan、ROCm 或 SYCL 以管理官方 llama.cpp 更新。",
-  "settings.auto_update_llama_cpp_to_latest_release": "自动将 llama.cpp 更新到最新版本",
-  "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online": "联网时自动检查并安装经过验证的最新官方 llama.cpp 版本。",
   "image_editing.freeu_v2_unet_detail_boost": "FreeU V2（UNet 细节增强）",
   "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps": "在 SDXL / SD 1.5 / SD 2.0 UNet 模型上增强细节与结构，无需额外步数。",
   "models.recommended_resolutions": "推荐分辨率",
@@ -2375,5 +2373,15 @@
   "gallery.paste_generation_parameters": "粘贴生成参数",
   "gallery.use_pasted_setup": "使用粘贴的设置",
   "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "粘贴来自 Civitai、Forge 或 A1111 的参数文本：提示词、Negative prompt 和 Steps 行。",
-  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "请粘贴以 Steps: 开头的设置行结尾的生成参数。"
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "请粘贴以 Steps: 开头的设置行结尾的生成参数。",
+  "settings.native_component_updates": "原生组件更新",
+  "settings.tested_versions": "已测试版本",
+  "settings.latest_stable_releases": "最新稳定版",
+  "settings.latest_from_github": "GitHub 最新版",
+  "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically": "ComfyUI、ComfyUI-GGUF 和 llama.cpp。更新在下次联网启动时应用；未通过 RF 检查的版本会自动回滚。",
+  "settings.native_component_status_is_unavailable_error": "原生组件状态不可用：{error}",
+  "settings.name_label_revision": "{name}：{label}（{revision}）",
+  "settings.rejected_revision_reason": "已拒绝 {revision}：{reason}",
+  "settings.last_check_result": "上次检查：{result}。",
+  "settings.saved_it_applies_at_the_next_online_start": "已保存。将在下次联网启动时生效。"
 }

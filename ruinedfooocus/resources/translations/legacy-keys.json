@@ -1987,8 +1987,6 @@
   "Differential diffusion (smooth inpaint)": "image_editing.differential_diffusion_smooth_inpaint",
   "Uses gradient mask strengths for smoother inpaint transitions.": "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions",
   "Select Auto, CPU, Vulkan, ROCm, or SYCL to manage official llama.cpp updates.": "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates",
-  "Auto-update llama.cpp to latest release": "settings.auto_update_llama_cpp_to_latest_release",
-  "Automatically check for and install the latest verified official llama.cpp release when online.": "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online",
   "FreeU V2 (UNet detail boost)": "image_editing.freeu_v2_unet_detail_boost",
   "Enhances detail and structure on SDXL / SD 1.5 / SD 2.0 UNet models with zero extra steps.": "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps",
   "Recommended resolutions": "models.recommended_resolutions",
@@ -2311,5 +2309,15 @@
   "Paste generation parameters": "gallery.paste_generation_parameters",
   "Use pasted setup": "gallery.use_pasted_setup",
   "Paste the parameters text from Civitai, Forge or A1111: the prompt, Negative prompt and the Steps line.": "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line",
-  "Ideogram 4.6 options": "generation.ideogram46_options"
+  "Ideogram 4.6 options": "generation.ideogram46_options",
+  "{name}: {label} ({revision})": "settings.name_label_revision",
+  "Saved. It applies at the next online start.": "settings.saved_it_applies_at_the_next_online_start",
+  "Native component status is unavailable: {error}": "settings.native_component_status_is_unavailable_error",
+  "Last check: {result}.": "settings.last_check_result",
+  "Native component updates": "settings.native_component_updates",
+  "ComfyUI, ComfyUI-GGUF and llama.cpp. Updates apply at the next online start; a version that fails RF's checks is rolled back automatically.": "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically",
+  "rejected {revision}: {reason}": "settings.rejected_revision_reason",
+  "Tested versions": "settings.tested_versions",
+  "Latest stable releases": "settings.latest_stable_releases",
+  "Latest from GitHub": "settings.latest_from_github"
 }

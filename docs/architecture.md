@@ -26,8 +26,10 @@ contains adaptations to the pinned ComfyUI revision in `app/bootstrap.py`; do no
 copy native model/sampler implementations into feature folders.
 
 `features/models/native_snapshot.py` reads bundled immutable native family,
-recipe and sampler facts; `tools/update_native_snapshot.py` explicitly rebuilds
-them from accepted sources. `features/models/effective_image_plan.py` freezes
+recipe and sampler facts for the active ComfyUI/GGUF revisions;
+`tools/update_native_snapshot.py` rebuilds them, explicitly or at startup for a new
+revision (`packaging/native_sources.py`, see
+[native component updates](integrations/native-updates.md)). `features/models/effective_image_plan.py` freezes
 operation, components, recipe, size, projector and per-prompt LoRA intent once
 for API/worker callers. Native loaders and the pipeline retain execution ownership.
 
@@ -353,8 +355,8 @@ final file. Runtime loading, installer transactions and registry publication
 retain their own ownership until their integration phases.
 
 Focused fake-transport checks are `test_preparation_service.py`,
-`test_hub_download.py`, `test_resource_paths.py`, `test_model_folder_cleanup.py`
-and `test_validation_asset_download.py`, run through `tools/check_cpu.py`.
+`test_hub_download.py`, `test_resource_paths.py` and `test_model_folder_cleanup.py`,
+run through `tools/check_cpu.py`.
 They cover shared subscribers, independent targets, scoped cancellation,
 transfer/disk/hash failures, captured settings paths, leases, SDK resume staging
 and competing publication, cross-volume copy failure, per-subscriber Gradio

@@ -72,9 +72,11 @@ second handwritten sampler list or runtime registry.
 
 ## Explicit rebuild and promotion
 
-Accepted sources are ComfyUI
+The bundled snapshot describes the tested pins, ComfyUI
 `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` and ComfyUI-GGUF
-`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`, matching bootstrap. The maintainer
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`, matching bootstrap. Other revisions get a
+generated snapshot (`--native-pin`/`--gguf-pin`, see
+[native component updates](native-updates.md)). The maintainer
 tool reuses `audit_native_model_coverage.py` pinned-source, AST and registration
 readers and `native_capability_inventory.py` recipe/graph helpers. Vendor sources
 are read-only. Official annotation repository/path identities are joined to existing positive

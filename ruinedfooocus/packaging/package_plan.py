@@ -121,6 +121,25 @@ def read_layer(path, *, identity, source, revision, license):
     )
 
 
+def defer_to_core(base, layer):
+    """Drop ``layer`` requirements for packages the core layer pins exactly.
+
+    ComfyUI's requirements own packages such as comfy-kitchen; an RF pin for the
+    same package would block every ComfyUI update that moves it.
+    """
+    owned = {
+        canonicalize_name(requirement.name)
+        for requirement in map(Requirement, base.requirements)
+        if any(spec.operator in ("==", "===") for spec in requirement.specifier)
+    }
+    kept = tuple(
+        line
+        for line in layer.requirements
+        if canonicalize_name(Requirement(line).name) not in owned
+    )
+    return layer if kept == layer.requirements else replace(layer, requirements=kept)
+
+
 def plan_packages(
     target,
     decision,
@@ -563,6 +582,7 @@ def bootstrap_plan(
             license="GPL-3.0",
         )
     ]
+    overlay = [defer_to_core(base, layer) for layer in overlay]
     if api:
         overlay.append(
             read_layer(

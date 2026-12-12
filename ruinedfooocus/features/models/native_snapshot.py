@@ -26,6 +26,43 @@ _loaded = {}
 _last_good = {}
 
 
+def _initial_active():
+    pins, path = os.environ.get("RF_NATIVE_PINS", ""), os.environ.get("RF_NATIVE_SNAPSHOT")
+    if ":" in pins and path:
+        comfy, gguf = pins.split(":", 1)
+        return (comfy, gguf), Path(path)
+    return None, None
+
+
+# None means the bundled snapshot of the tested pins; startup selects another
+# revision pair (and its generated snapshot) with use_revisions().
+_active_pins, _active_path = _initial_active()
+
+
+def use_revisions(comfy, gguf, path):
+    """Make the snapshot generated for these native revisions the default one."""
+    global _active_pins, _active_path
+    with _lock:
+        if (comfy, gguf) == (ACCEPTED_COMFY_PIN, ACCEPTED_GGUF_PIN):
+            _active_pins = _active_path = None
+            os.environ.pop("RF_NATIVE_SNAPSHOT", None)
+        else:
+            _active_pins, _active_path = (comfy, gguf), Path(path)
+            os.environ["RF_NATIVE_SNAPSHOT"] = str(path)
+        os.environ["RF_NATIVE_PINS"] = f"{comfy}:{gguf}"
+        _loaded.pop(str(path), None)
+
+
+def _default_path():
+    return _active_path if _active_path is not None else DEFAULT_SNAPSHOT
+
+
+def _pins_for(path):
+    if _active_path is not None and Path(path) == _active_path:
+        return _active_pins
+    return ACCEPTED_COMFY_PIN, ACCEPTED_GGUF_PIN
+
+
 def plain_data(value):
     """Return an owned JSON value from frozen facts."""
     if isinstance(value, Mapping):
@@ -117,8 +154,13 @@ def snapshot_document(snapshot):
     }
 
 
-def parse_native_snapshot(document):
-    """Validate a complete manifest/facts envelope before exposing any row."""
+def parse_native_snapshot(document, pins=None):
+    """Validate a complete manifest/facts envelope before exposing any row.
+
+    ``pins`` is the (ComfyUI, GGUF) revision pair the snapshot must describe; the
+    default is the tested pins of the bundled snapshot.
+    """
+    comfy_pin, gguf_pin = pins or (ACCEPTED_COMFY_PIN, ACCEPTED_GGUF_PIN)
     if not isinstance(document, dict) or set(document) != {"manifest", "facts"}:
         raise ValueError("Invalid native snapshot envelope.")
     manifest, facts = document["manifest"], document["facts"]
@@ -128,8 +170,8 @@ def parse_native_snapshot(document):
     ):
         raise ValueError("Native snapshot parser/schema requires an explicit migration.")
     source = manifest["source_manifest"]
-    if source["native_pin"] != ACCEPTED_COMFY_PIN or source["gguf_pin"] != ACCEPTED_GGUF_PIN:
-        raise ValueError("Native snapshot differs from the accepted native pins.")
+    if source["native_pin"] != comfy_pin or source["gguf_pin"] != gguf_pin:
+        raise ValueError("Native snapshot differs from the active native revisions.")
     if source["template_identity"].get("recipe_assets_match_manifest") is not True:
         raise ValueError("Native recipe bytes do not match the accepted template manifest.")
     if manifest["source_manifest_sha256"] != content_digest(source):
@@ -181,7 +223,7 @@ def _read_snapshot(path):
         raw = stream.read(_MAX_SNAPSHOT_BYTES + 1)
     if len(raw) > _MAX_SNAPSHOT_BYTES:
         raise ValueError("Native snapshot exceeds its bounded size.")
-    return parse_native_snapshot(json.loads(raw))
+    return parse_native_snapshot(json.loads(raw), pins=_pins_for(path))
 
 
 def load_native_snapshot(path=None):
@@ -190,7 +232,7 @@ def load_native_snapshot(path=None):
     An explicit promotion invalidates this cache. Invalid input retains the last
     accepted in-process snapshot; a first invalid/missing load returns ``None``.
     """
-    key = str(Path(path) if path is not None else DEFAULT_SNAPSHOT)
+    key = str(Path(path) if path is not None else _default_path())
     with _lock:
         if key not in _loaded:
             try:

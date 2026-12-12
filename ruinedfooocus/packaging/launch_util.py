@@ -71,7 +71,7 @@ def git_clone(url, dir, name, hash=None):
             return False
 
         if hash and str(repo.head.target) == hash:
-            print(f"{name} already at the pinned revision.")
+            print(f"{name} already at revision {hash[:10]}.")
             return True
 
         # A pinned commit already present locally needs no publisher round trip.
@@ -81,7 +81,7 @@ def git_clone(url, dir, name, hash=None):
             bounded_git_operation("fetch", Path(dir), "origin")
             commit = repo.get(hash)
             if commit is None:
-                raise RuntimeError(f"Pinned revision {hash} is not available from origin.")
+                raise RuntimeError(f"Revision {hash} is not available from origin.")
         # SAFE also protects changes made after the status check (e.g. another chat).
         repo.checkout_tree(commit, strategy=pygit2.GIT_CHECKOUT_SAFE)
         repo.set_head(commit.id)

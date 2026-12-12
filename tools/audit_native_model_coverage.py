@@ -1782,16 +1782,18 @@ def read_official_templates(templates_root=None):
     }
 
 
-def read_checkout(root, native_root, gguf_root=None, templates_root=None):
+def read_checkout(root, native_root, gguf_root=None, templates_root=None, pins=None):
+    """``pins`` ({"native": rev, "gguf": rev}) replaces the declared tested pins."""
     bootstrap = ast.parse((root / "ruinedfooocus/app/bootstrap.py").read_bytes())
     declarations = {
         row["name"]: row for row in expression(assignments(bootstrap.body)["git_repos"])
     }
-    expected = declarations["ComfyUI"]["hash"]
+    pins = pins or {}
+    expected = pins.get("native") or declarations["ComfyUI"]["hash"]
     actual = checked_commit(native_root, "ComfyUI", expected)
     gguf_declaration = declarations[NATIVE_REPOSITORIES["gguf"]]
     gguf_root = gguf_root or root / "repositories" / gguf_declaration["path"]
-    gguf_pin = gguf_declaration["hash"]
+    gguf_pin = pins.get("gguf") or gguf_declaration["hash"]
     gguf_actual = checked_commit(gguf_root, NATIVE_REPOSITORIES["gguf"], gguf_pin)
     # Determine the audited extras from the pinned blob rather than a directory
     # scan or a potentially modified loader's file list.

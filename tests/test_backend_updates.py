@@ -80,7 +80,7 @@ class BackendUpdateTests(unittest.TestCase):
         ):
             self.assertFalse(git_clone("unused", self.root / "clone", "Fixture", hash=missing))
         self.assertIn(
-            f"Pinned revision {missing} is not available from origin.", str(printed.mock_calls)
+            f"Revision {missing} is not available from origin.", str(printed.mock_calls)
         )
         self.assertEqual(self.clone.head.target, self.first)
 

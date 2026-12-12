@@ -125,12 +125,13 @@ class StartupOptionsTests(unittest.TestCase):
                 }
             ],
             _checked_git_repos=set(),
+            args=SimpleNamespace(native_channel="stable"),
         )
         exec(compile(ast.Module(body=[function], type_ignores=[]), "bootstrap", "exec"), scope)
-        with patch("ruinedfooocus.packaging.launch_util.git_clone", return_value=False) as clone:
+        with patch("ruinedfooocus.packaging.native_sources.update_sources") as update:
             scope["clone_git_repos"](offline=False)
             scope["clone_git_repos"](offline=False)
-        clone.assert_called_once()
+        update.assert_called_once_with(scope["git_repos"], offline=False, cli_channel="stable")
         self.assertEqual(len(scope["sys"].path), 1)
 
 

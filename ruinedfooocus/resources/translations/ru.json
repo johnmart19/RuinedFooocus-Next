@@ -1993,8 +1993,6 @@
   "image_editing.differential_diffusion_smooth_inpaint": "Дифференциальная диффузия (плавный inpaint)",
   "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions": "Использует градиентную силу маски для более плавных переходов inpaint.",
   "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates": "Выберите Auto, CPU, Vulkan, ROCm или SYCL для управления официальными обновлениями llama.cpp.",
-  "settings.auto_update_llama_cpp_to_latest_release": "Автоматически обновлять llama.cpp до последней версии",
-  "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online": "Автоматически проверять и устанавливать последний проверенный официальный релиз llama.cpp при подключении к сети.",
   "image_editing.freeu_v2_unet_detail_boost": "FreeU V2 (усиление деталей UNet)",
   "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps": "Улучшает детализацию и структуру в моделях UNet SDXL / SD 1.5 / SD 2.0 без дополнительных шагов.",
   "models.recommended_resolutions": "Рекомендуемые разрешения",
@@ -2375,5 +2373,15 @@
   "gallery.paste_generation_parameters": "Вставить параметры генерации",
   "gallery.use_pasted_setup": "Использовать вставленные настройки",
   "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Вставьте текст параметров из Civitai, Forge или A1111: промпт, Negative prompt и строку Steps.",
-  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Вставьте параметры генерации, которые заканчиваются строкой настроек, начинающейся с Steps:"
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Вставьте параметры генерации, которые заканчиваются строкой настроек, начинающейся с Steps:",
+  "settings.native_component_updates": "Обновления нативных компонентов",
+  "settings.tested_versions": "Проверенные версии",
+  "settings.latest_stable_releases": "Последние стабильные выпуски",
+  "settings.latest_from_github": "Самое новое с GitHub",
+  "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically": "ComfyUI, ComfyUI-GGUF и llama.cpp. Обновления применяются при следующем запуске с сетью; версия, не прошедшая проверки RF, автоматически откатывается.",
+  "settings.native_component_status_is_unavailable_error": "Состояние нативных компонентов недоступно: {error}",
+  "settings.name_label_revision": "{name}: {label} ({revision})",
+  "settings.rejected_revision_reason": "отклонена {revision}: {reason}",
+  "settings.last_check_result": "Последняя проверка: {result}.",
+  "settings.saved_it_applies_at_the_next_online_start": "Сохранено. Применится при следующем запуске с сетью."
 }

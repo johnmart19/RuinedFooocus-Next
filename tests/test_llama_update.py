@@ -94,22 +94,6 @@ class LlamaUpdateTests(unittest.TestCase):
         self.offline.assert_not_called()
         self.get.assert_not_called()
 
-    def test_profile_auto_update_requires_a_literal_true(self):
-        import ruinedfooocus.app.state as shared
-
-        malformed = (False, None, "false", "true", 1)
-        profiles = ({}, None, [], *({"llama_auto_update": value} for value in malformed))
-        for values in profiles:
-            with (
-                self.subTest(values=values),
-                patch.object(shared, "settings", Mock(default_settings=values)),
-            ):
-                self.assertFalse(llama_update.automatic_update_enabled())
-        with patch.object(shared, "settings", Mock(default_settings={"llama_auto_update": True})):
-            self.assertTrue(llama_update.automatic_update_enabled())
-        with patch.object(shared, "settings", None):
-            self.assertFalse(llama_update.automatic_update_enabled())
-
     def test_offline_custom_and_unsupported_checks_make_no_request(self):
         self.offline.return_value = True
         with self.assertRaisesRegex(RuntimeError, "offline"):
@@ -130,7 +114,10 @@ class LlamaUpdateTests(unittest.TestCase):
             nullcontext(Response(json.dumps([rocm_release]).encode())),
             nullcontext(Response(self.archive)),
         ]
-        with patch.object(llama_installer, "preferred_backend", return_value="ROCm"):
+        with (
+            patch.object(llama_installer, "preferred_backend", return_value="ROCm"),
+            patch.object(llama_update, "update_channel", return_value="latest"),
+        ):
             tag = llama_update.ensure_latest_build("Auto", auto_update=True, max_age_seconds=3600)
             self.assertEqual(tag, "b19608")
             selected_tag, executable = llama_update.selected_build("ROCm")
@@ -333,7 +320,9 @@ class LlamaUpdateTests(unittest.TestCase):
         import ruinedfooocus.app.state as shared
 
         with (
-            patch.dict(shared.settings.default_settings, {}, clear=True),
+            patch.dict(
+                shared.settings.default_settings, {"native_update_channel": "pinned"}, clear=True
+            ),
             patch.object(llama_update, "ensure_latest_build", return_value=None) as auto_check,
             patch.object(
                 llama_update, "selected_build", return_value=("b19462", Path("updated"))
@@ -498,7 +487,13 @@ class UpdateControlsTests(unittest.TestCase):
         create = function_from(
             "ruinedfooocus/ui/ui_hardware.py",
             "create_llama_update_controls",
-            {"gr": gr, "t": str, "localize": localize, "locale_of": lambda request: "en"},
+            {
+                "gr": gr,
+                "t": str,
+                "localize": localize,
+                "locale_of": lambda request: "en",
+                "native_sources_status": lambda locale=None: "status",
+            },
         )
         candidate = llama_update.PrebuiltUpdate("CPU", "b19462", "fixture.zip", "", "", 1, True)
         with (
@@ -530,7 +525,7 @@ class UpdateControlsTests(unittest.TestCase):
             self.assertEqual(install.call_args.args[:2], ("CPU", candidate))
             message, _, _ = callbacks["check_update"].fn("Vulkan", True, None)
             self.assertIn("CPU-only mode", message)
-            check.assert_called_once_with("CPU")
+            check.assert_called_once_with("CPU", channel=llama_update.update_channel())
 
 
 if __name__ == "__main__":

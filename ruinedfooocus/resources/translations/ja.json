@@ -1993,8 +1993,6 @@
   "image_editing.differential_diffusion_smooth_inpaint": "Differential Diffusion（滑らかなインペイント）",
   "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions": "グラデーションマスク強度を使用してインペイント境界を滑らかにします。",
   "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates": "公式 llama.cpp の更新を管理するには Auto、CPU、Vulkan、ROCm、または SYCL を選択してください。",
-  "settings.auto_update_llama_cpp_to_latest_release": "llama.cpp を最新リリースへ自動更新",
-  "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online": "オンライン時に最新の検証済み公式 llama.cpp リリースを自動でチェックしてインストールします。",
   "image_editing.freeu_v2_unet_detail_boost": "FreeU V2（UNet ディテール強化）",
   "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps": "追加ステップなしで SDXL / SD 1.5 / SD 2.0 UNet モデルのディテールと構造を強化します。",
   "models.recommended_resolutions": "推奨解像度",
@@ -2375,5 +2373,15 @@
   "gallery.paste_generation_parameters": "生成パラメーターを貼り付け",
   "gallery.use_pasted_setup": "貼り付けた設定を使う",
   "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Civitai・Forge・A1111 のパラメーターテキスト（プロンプト、Negative prompt、Steps 行）を貼り付けてください。",
-  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Steps: で始まる設定行で終わる生成パラメーターを貼り付けてください。"
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Steps: で始まる設定行で終わる生成パラメーターを貼り付けてください。",
+  "settings.native_component_updates": "ネイティブコンポーネントの更新",
+  "settings.tested_versions": "テスト済みバージョン",
+  "settings.latest_stable_releases": "最新の安定版リリース",
+  "settings.latest_from_github": "GitHub の最新版",
+  "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically": "ComfyUI、ComfyUI-GGUF、llama.cpp。更新は次回のオンライン起動時に適用されます。RF のチェックに失敗したバージョンは自動的にロールバックされます。",
+  "settings.native_component_status_is_unavailable_error": "ネイティブコンポーネントの状態を取得できません: {error}",
+  "settings.name_label_revision": "{name}: {label}（{revision}）",
+  "settings.rejected_revision_reason": "却下 {revision}: {reason}",
+  "settings.last_check_result": "前回の確認: {result}。",
+  "settings.saved_it_applies_at_the_next_online_start": "保存しました。次回のオンライン起動時に適用されます。"
 }

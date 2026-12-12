@@ -1993,8 +1993,6 @@
   "image_editing.differential_diffusion_smooth_inpaint": "Differential diffusion (smooth inpaint)",
   "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions": "Uses gradient mask strengths for smoother inpaint transitions.",
   "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates": "Select Auto, CPU, Vulkan, ROCm, or SYCL to manage official llama.cpp updates.",
-  "settings.auto_update_llama_cpp_to_latest_release": "Auto-update llama.cpp to latest release",
-  "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online": "Automatically check for and install the latest verified official llama.cpp release when online.",
   "image_editing.freeu_v2_unet_detail_boost": "FreeU V2 (UNet detail boost)",
   "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps": "Enhances detail and structure on SDXL / SD 1.5 / SD 2.0 UNet models with zero extra steps.",
   "models.recommended_resolutions": "Recommended resolutions",
@@ -2375,5 +2373,15 @@
   "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Paste generation parameters that end with a settings line starting with Steps:",
   "gallery.paste_generation_parameters": "Paste generation parameters",
   "gallery.use_pasted_setup": "Use pasted setup",
-  "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Paste the parameters text from Civitai, Forge or A1111: the prompt, Negative prompt and the Steps line."
+  "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Paste the parameters text from Civitai, Forge or A1111: the prompt, Negative prompt and the Steps line.",
+  "settings.name_label_revision": "{name}: {label} ({revision})",
+  "settings.saved_it_applies_at_the_next_online_start": "Saved. It applies at the next online start.",
+  "settings.native_component_status_is_unavailable_error": "Native component status is unavailable: {error}",
+  "settings.last_check_result": "Last check: {result}.",
+  "settings.native_component_updates": "Native component updates",
+  "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically": "ComfyUI, ComfyUI-GGUF and llama.cpp. Updates apply at the next online start; a version that fails RF's checks is rolled back automatically.",
+  "settings.rejected_revision_reason": "rejected {revision}: {reason}",
+  "settings.tested_versions": "Tested versions",
+  "settings.latest_stable_releases": "Latest stable releases",
+  "settings.latest_from_github": "Latest from GitHub"
 }

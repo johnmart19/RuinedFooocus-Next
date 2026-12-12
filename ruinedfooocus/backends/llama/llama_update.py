@@ -28,8 +28,8 @@ _RELEASES = "https://api.github.com/repos/ggml-org/llama.cpp/releases"
 _DOWNLOAD = "https://github.com/ggml-org/llama.cpp/releases/download"
 _ASSET_HOSTS = {"release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 MANAGED_BACKENDS = ("CPU", "Vulkan", "ROCm", "SYCL")
-# GitHub release metadata controls both asset selection and its digest, so
-# automatic native updates require an explicit user opt-in.
+# Callers that do not pass the channel decision keep automatic installs off;
+# llama_server follows the shared native update channel instead.
 AUTO_UPDATE_DEFAULT = False
 AUTO_UPDATE_CHECK_INTERVAL_SECONDS = 6 * 3600
 # The reviewed Linux CUDA 12.8 cudart companion is 594 MB.
@@ -191,8 +191,52 @@ def _candidate(release, backend):
     return None
 
 
-def check_update(backend, *, progress_callback=None, check_cancelled=None):
-    """Discover the highest numbered compatible release in GitHub's recent releases."""
+def _get_json(url, check_cancelled, *, params=None, limit=8 * 1024**2):
+    installer._check(check_cancelled)
+    try:
+        with requests.get(
+            url, params=params, timeout=(5, 10), stream=True, allow_redirects=False
+        ) as response:
+            if response.status_code != 200:
+                raise RuntimeError(f"GitHub returned HTTP {response.status_code}.")
+            payload = bytearray()
+            for chunk in response.iter_content(64 * 1024):
+                installer._check(check_cancelled)
+                payload.extend(chunk)
+                if len(payload) > limit:
+                    raise RuntimeError("GitHub metadata exceeded the size limit.")
+    except requests.RequestException as error:
+        raise RuntimeError("Could not check the official llama.cpp releases.") from error
+    return json.loads(payload)
+
+
+def _stable_release(check_cancelled):
+    """The numbered build at the commit of llama.cpp's latest stable release.
+
+    Numbered builds (``bNNNNN``) are published as prereleases; a stable release
+    such as ``v1.1.1`` carries no binaries, so its commit selects the build.
+    """
+    latest = _get_json(f"{_RELEASES}/latest", check_cancelled)
+    commit = _get_json(
+        f"https://api.github.com/repos/ggml-org/llama.cpp/commits/{latest['tag_name']}",
+        check_cancelled,
+    ).get("sha")
+    for page in range(1, 6):
+        tags = _get_json(
+            "https://api.github.com/repos/ggml-org/llama.cpp/tags",
+            check_cancelled,
+            params={"per_page": 100, "page": page},
+        )
+        if not tags:
+            break
+        for tag in tags:
+            if tag.get("commit", {}).get("sha") == commit and _TAG.fullmatch(tag.get("name", "")):
+                return _get_json(f"{_RELEASES}/tags/{tag['name']}", check_cancelled)
+    return None
+
+
+def check_update(backend, *, channel="latest", progress_callback=None, check_cancelled=None):
+    """Discover a newer compatible build: the newest one, or the stable release's one."""
     _, _, backend = _family(backend)
     installer._check(check_cancelled)
     if skip_dependency_install():
@@ -206,22 +250,11 @@ def check_update(backend, *, progress_callback=None, check_cancelled=None):
         backend=backend,
         message="Checking official llama.cpp releases",
     )
-    installer._check(check_cancelled)
-    try:
-        with requests.get(
-            _RELEASES, params={"per_page": 20}, timeout=(5, 10), stream=True, allow_redirects=False
-        ) as response:
-            if response.status_code != 200:
-                raise RuntimeError(f"GitHub release check returned HTTP {response.status_code}.")
-            payload = bytearray()
-            for chunk in response.iter_content(64 * 1024):
-                installer._check(check_cancelled)
-                payload.extend(chunk)
-                if len(payload) > 8 * 1024**2:
-                    raise RuntimeError("GitHub release metadata exceeded the size limit.")
-    except requests.RequestException as error:
-        raise RuntimeError("Could not check the official llama.cpp releases.") from error
-    releases = json.loads(payload)
+    if channel == "stable":
+        release = _stable_release(check_cancelled)
+        releases = [release] if release else []
+    else:
+        releases = _get_json(_RELEASES, check_cancelled, params={"per_page": 20})
     if not isinstance(releases, list):
         raise RuntimeError("GitHub did not return a release list.")
     candidate = max(
@@ -516,15 +549,22 @@ def use_pinned_build(backend):
     return installer.VERSION
 
 
-def automatic_update_enabled():
-    """Read the explicit profile opt-in; absent or invalid values stay off."""
+def update_channel():
+    """The shared native update channel (pinned, stable or latest)."""
+    from ruinedfooocus.packaging import native_channels
+
     try:
         import ruinedfooocus.app.state as shared
 
-        values = getattr(getattr(shared, "settings", None), "default_settings", {})
-        return values.get("llama_auto_update", AUTO_UPDATE_DEFAULT) is True
+        values = getattr(getattr(shared, "settings", None), "default_settings", {}) or {}
     except Exception:
-        return AUTO_UPDATE_DEFAULT
+        values = {}
+    return native_channels.selected_channel(None, values)
+
+
+def automatic_update_enabled():
+    """llama.cpp follows the native update channel; ``pinned`` keeps the tested build."""
+    return update_channel() != "pinned"
 
 
 def ensure_latest_build(
@@ -563,7 +603,7 @@ def ensure_latest_build(
             pass
     callbacks = installer._callbacks(progress_callback, check_cancelled)
     try:
-        selected, candidate = check_update(backend, **callbacks)
+        selected, candidate = check_update(backend, channel=update_channel(), **callbacks)
         try:
             stamp.parent.mkdir(parents=True, exist_ok=True)
             save_json(stamp, {"checked_at": now, "tag": candidate.tag if candidate else selected})

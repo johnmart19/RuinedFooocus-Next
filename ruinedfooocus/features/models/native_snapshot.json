@@ -26,6 +26,7 @@
       "HunyuanImage21": "HunyuanImage21",
       "HunyuanImage21Refiner": "HunyuanImage21Refiner",
       "Ideogram4": "Ideogram4",
+      "Ideogram46": "Ideogram46",
       "JoyImage": "JoyImage",
       "KOALA_1B": "SDXL",
       "KOALA_700M": "SDXL",
@@ -6732,6 +6733,341 @@
             "node_id": "VAELoader",
             "node_instance": 177,
             "recipe_id": "pinned-comfy-blueprint:blueprints/Text to Image (Ideogram v4).json",
+            "role": "vae",
+            "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"
+          }
+        ],
+        "unresolved": []
+      },
+      "Ideogram46": {
+        "component_roles": [
+          {
+            "activity": "selected-loader-dependent",
+            "provenance": "existing-rf-component-overlay",
+            "role": "clip_qwen3vl_8b"
+          },
+          {
+            "activity": "selected-loader-dependent",
+            "provenance": "existing-rf-component-overlay",
+            "role": "vae_flux2"
+          }
+        ],
+        "configurations": [
+          {
+            "component_prefixes": {
+              "clip_vision_prefix": null,
+              "text_encoder_key_prefix": ["text_encoders."],
+              "vae_key_prefix": ["vae."]
+            },
+            "contract_sha256": "72c7111cc410fdde9d19c6cc90c7fa2d3106245000e884f9064caef09f800492",
+            "latent": {
+              "class": "Ideogram46",
+              "latent_channels": 128,
+              "latent_dimensions": 2,
+              "spacial_downscale_ratio": 16,
+              "temporal_downscale_ratio": 1
+            },
+            "native_class": "Ideogram46",
+            "runtime_factories": ["Ideogram4"],
+            "source": {
+              "line": 2042,
+              "path": "comfy/supported_models.py"
+            },
+            "unet_match": {
+              "image_model": "ideogram4",
+              "ref_in_channels": 512
+            }
+          }
+        ],
+        "example_recipe": null,
+        "examples": [
+          {
+            "behavioral_variant": "dev",
+            "default_size": null,
+            "family_ids": ["Ideogram46"],
+            "models": [
+              {
+                "activity": "active-required",
+                "graph": "root",
+                "hashes": {},
+                "name": "ideogram_4.6_int8_convrot.safetensors",
+                "node_id": "UNETLoader",
+                "node_instance": 1,
+                "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+                "role": "diffusion_models",
+                "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/diffusion_models/ideogram_4.6_int8_convrot.safetensors"
+              },
+              {
+                "activity": "active-required",
+                "graph": "root",
+                "hashes": {},
+                "name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+                "node_id": "LoraLoader",
+                "node_instance": 4,
+                "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+                "role": "loras",
+                "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
+              },
+              {
+                "activity": "active-required",
+                "graph": "root",
+                "hashes": {},
+                "name": "qwen3vl_8b_int8_convrot.safetensors",
+                "node_id": "CLIPLoader",
+                "node_instance": 2,
+                "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+                "role": "text_encoders",
+                "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors"
+              },
+              {
+                "activity": "active-required",
+                "graph": "root",
+                "hashes": {},
+                "name": "flux2-vae.safetensors",
+                "node_id": "VAELoader",
+                "node_instance": 3,
+                "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+                "role": "vae",
+                "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"
+              }
+            ],
+            "native_classes": ["Ideogram46"],
+            "node_ids": [
+              "BasicGuider",
+              "CLIPLoader",
+              "CLIPTextEncode",
+              "ComfySwitchNode",
+              "GetImageSize",
+              "Ideogram46MagicPrompt",
+              "Ideogram46Snapback",
+              "Ideogram4Scheduler",
+              "KSamplerSelect",
+              "LoadImage",
+              "LoraLoader",
+              "PreviewAny",
+              "PrimitiveBoolean",
+              "PrimitiveStringMultiline",
+              "RandomNoise",
+              "ReferenceMultiLatent",
+              "SamplerCustomAdvanced",
+              "SaveImage",
+              "UNETLoader",
+              "VAEDecode",
+              "VAELoader"
+            ],
+            "operation": "edit",
+            "optional_roles": [],
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+            "required_roles": ["diffusion_models", "loras", "text_encoders", "vae"],
+            "sampling": {
+              "custom_steps": 12,
+              "sampler_name": "euler"
+            },
+            "source": {
+              "bundle": "installed-official-templates",
+              "kind": "native-workflow-example",
+              "sha256": "75ed0a46b1fa150a9a928502ac36549c83afa35cff2a30d0c76a72c23ce07751"
+            },
+            "unresolved": [
+              "ComfySwitchNode:dynamic-v3-control",
+              "Ideogram46MagicPrompt:dynamic-v3-control",
+              "LoadImage:extra-widget-values",
+              "ReferenceMultiLatent:dynamic-v3-control",
+              "ReferenceMultiLatent:extra-widget-values",
+              "dynamic-native-link-types",
+              "example-canvas-unresolved",
+              "linked-widget-value-unresolved:CLIPTextEncode:text",
+              "linked-widget-value-unresolved:Ideogram4Scheduler:height",
+              "linked-widget-value-unresolved:Ideogram4Scheduler:width",
+              "muted-or-bypassed-active-node",
+              "native-link-ports-unresolved"
+            ]
+          },
+          {
+            "behavioral_variant": "dev",
+            "default_size": [1024, 1024],
+            "family_ids": ["Ideogram46"],
+            "models": [
+              {
+                "activity": "active-required",
+                "graph": "root",
+                "hashes": {},
+                "name": "ideogram_4.6_int8_convrot.safetensors",
+                "node_id": "UNETLoader",
+                "node_instance": 1,
+                "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
+                "role": "diffusion_models",
+                "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/diffusion_models/ideogram_4.6_int8_convrot.safetensors"
+              },
+              {
+                "activity": "active-required",
+                "graph": "root",
+                "hashes": {},
+                "name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+                "node_id": "LoraLoader",
+                "node_instance": 4,
+                "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
+                "role": "loras",
+                "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
+              },
+              {
+                "activity": "active-required",
+                "graph": "root",
+                "hashes": {},
+                "name": "qwen3vl_8b_int8_convrot.safetensors",
+                "node_id": "CLIPLoader",
+                "node_instance": 2,
+                "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
+                "role": "text_encoders",
+                "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors"
+              },
+              {
+                "activity": "active-required",
+                "graph": "root",
+                "hashes": {},
+                "name": "flux2-vae.safetensors",
+                "node_id": "VAELoader",
+                "node_instance": 3,
+                "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
+                "role": "vae",
+                "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"
+              }
+            ],
+            "native_classes": ["Ideogram46"],
+            "node_ids": [
+              "BasicGuider",
+              "CLIPLoader",
+              "CLIPTextEncode",
+              "ComfySwitchNode",
+              "EmptyFlux2LatentImage",
+              "Ideogram46MagicPrompt",
+              "Ideogram4Scheduler",
+              "KSamplerSelect",
+              "LoraLoader",
+              "PreviewAny",
+              "PrimitiveBoolean",
+              "PrimitiveStringMultiline",
+              "RandomNoise",
+              "ResolutionSelector",
+              "SamplerCustomAdvanced",
+              "SaveImage",
+              "UNETLoader",
+              "VAEDecode",
+              "VAELoader"
+            ],
+            "operation": "generate",
+            "optional_roles": [],
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
+            "required_roles": ["diffusion_models", "loras", "text_encoders", "vae"],
+            "sampling": {
+              "custom_steps": 12,
+              "sampler_name": "euler"
+            },
+            "source": {
+              "bundle": "installed-official-templates",
+              "kind": "native-workflow-example",
+              "sha256": "d19e86a6c3c51f32f99956f6f93cef1a316a8b0eb64576076f22880dfe9dc120"
+            },
+            "unresolved": [
+              "ComfySwitchNode:dynamic-v3-control",
+              "Ideogram46MagicPrompt:dynamic-v3-control",
+              "dynamic-native-link-types",
+              "linked-widget-value-unresolved:CLIPTextEncode:text",
+              "linked-widget-value-unresolved:EmptyFlux2LatentImage:height",
+              "linked-widget-value-unresolved:EmptyFlux2LatentImage:width",
+              "linked-widget-value-unresolved:Ideogram4Scheduler:height",
+              "linked-widget-value-unresolved:Ideogram4Scheduler:width"
+            ]
+          }
+        ],
+        "family_id": "Ideogram46",
+        "native_classes": ["Ideogram46"],
+        "template_models": [
+          {
+            "activity": "active-required",
+            "graph": "root",
+            "hashes": {},
+            "name": "ideogram_4.6_int8_convrot.safetensors",
+            "node_id": "UNETLoader",
+            "node_instance": 1,
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+            "role": "diffusion_models",
+            "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/diffusion_models/ideogram_4.6_int8_convrot.safetensors"
+          },
+          {
+            "activity": "active-required",
+            "graph": "root",
+            "hashes": {},
+            "name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+            "node_id": "LoraLoader",
+            "node_instance": 4,
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+            "role": "loras",
+            "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
+          },
+          {
+            "activity": "active-required",
+            "graph": "root",
+            "hashes": {},
+            "name": "qwen3vl_8b_int8_convrot.safetensors",
+            "node_id": "CLIPLoader",
+            "node_instance": 2,
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+            "role": "text_encoders",
+            "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors"
+          },
+          {
+            "activity": "active-required",
+            "graph": "root",
+            "hashes": {},
+            "name": "flux2-vae.safetensors",
+            "node_id": "VAELoader",
+            "node_instance": 3,
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_image_edit.json",
+            "role": "vae",
+            "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"
+          },
+          {
+            "activity": "active-required",
+            "graph": "root",
+            "hashes": {},
+            "name": "ideogram_4.6_int8_convrot.safetensors",
+            "node_id": "UNETLoader",
+            "node_instance": 1,
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
+            "role": "diffusion_models",
+            "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/diffusion_models/ideogram_4.6_int8_convrot.safetensors"
+          },
+          {
+            "activity": "active-required",
+            "graph": "root",
+            "hashes": {},
+            "name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+            "node_id": "LoraLoader",
+            "node_instance": 4,
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
+            "role": "loras",
+            "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
+          },
+          {
+            "activity": "active-required",
+            "graph": "root",
+            "hashes": {},
+            "name": "qwen3vl_8b_int8_convrot.safetensors",
+            "node_id": "CLIPLoader",
+            "node_instance": 2,
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
+            "role": "text_encoders",
+            "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors"
+          },
+          {
+            "activity": "active-required",
+            "graph": "root",
+            "hashes": {},
+            "name": "flux2-vae.safetensors",
+            "node_id": "VAELoader",
+            "node_instance": 3,
+            "recipe_id": "installed-official-templates:image_ideogram_4_6_text_to_image.json",
             "role": "vae",
             "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"
           }
@@ -23071,9 +23407,9 @@
         ]
       },
       "installed-official-templates:image_ideogram_4_6_image_edit.json": {
-        "behavioral_variant": null,
+        "behavioral_variant": "dev",
         "default_size": null,
-        "family_ids": [],
+        "family_ids": ["Ideogram46"],
         "models": [
           {
             "activity": "active-required",
@@ -23120,7 +23456,7 @@
             "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"
           }
         ],
-        "native_classes": [],
+        "native_classes": ["Ideogram46"],
         "node_ids": [
           "BasicGuider",
           "CLIPLoader",
@@ -23169,14 +23505,13 @@
           "linked-widget-value-unresolved:Ideogram4Scheduler:height",
           "linked-widget-value-unresolved:Ideogram4Scheduler:width",
           "muted-or-bypassed-active-node",
-          "native-link-ports-unresolved",
-          "primary-family-annotation-unresolved"
+          "native-link-ports-unresolved"
         ]
       },
       "installed-official-templates:image_ideogram_4_6_text_to_image.json": {
-        "behavioral_variant": null,
+        "behavioral_variant": "dev",
         "default_size": [1024, 1024],
-        "family_ids": [],
+        "family_ids": ["Ideogram46"],
         "models": [
           {
             "activity": "active-required",
@@ -23223,7 +23558,7 @@
             "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"
           }
         ],
-        "native_classes": [],
+        "native_classes": ["Ideogram46"],
         "node_ids": [
           "BasicGuider",
           "CLIPLoader",
@@ -23266,8 +23601,7 @@
           "linked-widget-value-unresolved:EmptyFlux2LatentImage:height",
           "linked-widget-value-unresolved:EmptyFlux2LatentImage:width",
           "linked-widget-value-unresolved:Ideogram4Scheduler:height",
-          "linked-widget-value-unresolved:Ideogram4Scheduler:width",
-          "primary-family-annotation-unresolved"
+          "linked-widget-value-unresolved:Ideogram4Scheduler:width"
         ]
       },
       "installed-official-templates:image_joyai_image_edit.json": {
@@ -46262,6 +46596,7 @@
         "HunyuanImage21",
         "HunyuanImage21Refiner",
         "Ideogram4",
+        "Ideogram46",
         "JoyImage",
         "Kandinsky5Image",
         "Krea2",
@@ -46319,6 +46654,7 @@
         "HunyuanImage21",
         "HunyuanImage21Refiner",
         "Ideogram4",
+        "Ideogram46",
         "JoyImage",
         "KOALA_1B",
         "KOALA_700M",
@@ -46376,8 +46712,8 @@
       ]
     },
     "schema_version": 1,
-    "snapshot_id": "832902a20971ac680828921a5c7623fcbadbacca72381337d4255b44d670f772",
-    "snapshot_sha256": "e13865e7022c8c995b831e0ad643c36586d86cb67c4d8dda9547320f29cd62ad",
+    "snapshot_id": "64bc9c60ba9da0503592bc05076d917774a0cbaa7c4d288c6746d6e100e01f23",
+    "snapshot_sha256": "dcbdb3539e54150713d46f90b228b296b578cc44b98428c8ed4acec5fd1359f9",
     "source_manifest": {
       "blueprints": {
         "blueprints/Brightness and Contrast.json": "6594ce612b1931e645740712efa34928adfa14f7cfd57930eb97be1955dcc711",
@@ -46529,39 +46865,40 @@
         "native/comfy_extras/nodes_upscale_model.py": "fafaf6351a15f981d40157c087490da702e096cad9fbaa85859e501fe7180564",
         "native/comfy_extras/nodes_wevisone.py": "a279f539b0ccbcf7189d02d17fb6686f49d80a3ae4ffc72c57a6623ef792892a",
         "native/nodes.py": "a5345d5ec0841a4431cbce8fe6148ddd39d4cc9c30ea0c79471c52a0aeb484be",
-        "ruinedfooocus/features/models/image_components.py": "bb86c043722b0407eee645d8f71ecb112756267b9c1909a67695d7225dcf6ae3",
-        "ruinedfooocus/features/models/native_snapshot.py": "58c4916d06a3c8d571c73bf4af4bd40d17784ebc127f283ad5d1cebf469c71a8",
+        "ruinedfooocus/features/models/image_components.py": "5d86f57f372db3f5ec23e6b021d9b647edf903e25110d32a0d97d9ccd505d204",
+        "ruinedfooocus/features/models/native_snapshot.py": "47cdaf3439123dc244b8e8fd43685aa0b8975548e466a7abdf162488cb5cd6eb",
         "ruinedfooocus/resources/model_metadata/artifacts/acceleration_lora.json": "e581a35b7fc7bccaf2551354a12c90f90e2757018b9549aee2fde93d5e23199e",
         "ruinedfooocus/resources/model_metadata/artifacts/background_removal.json": "35f03b1f0c2d861fd50fc4ba00502d5a5032c75b204755d50881e646c7e8b5e5",
-        "ruinedfooocus/resources/model_metadata/artifacts/bernini_image.json": "76f4b951cf862bf27c2ab6380da286c50b75494869b9b522102e1bfee9490fe3",
-        "ruinedfooocus/resources/model_metadata/artifacts/comfyui_templates_synced.json": "47489ac360865254e998cd134c739b5689bec1324d4c120519c4b99850eb7243",
-        "ruinedfooocus/resources/model_metadata/artifacts/conditioning_adapter.json": "09d724dd2ae4f901f6a6275f00499646d810c550fca5cb84d316b794ea87312a",
-        "ruinedfooocus/resources/model_metadata/artifacts/control_conditioning.json": "a3cef9c626d3f0d28e400759aab3cfacf492585564261cb89f6202f721fcdcf2",
+        "ruinedfooocus/resources/model_metadata/artifacts/bernini_image.json": "a915058260291736d958e4faa1c65bd051999e34ab6f5178dfe8590509b00312",
+        "ruinedfooocus/resources/model_metadata/artifacts/comfyui_templates_synced.json": "81a2ce32cdcb381269c8decc16604d088ec03a16477b0d6c51b83ec372dfd4a4",
+        "ruinedfooocus/resources/model_metadata/artifacts/conditioning_adapter.json": "17ecd354e86c7ef3b8acc0a7984b94ea548b9b5b5d13d4c5535705aefb788c28",
+        "ruinedfooocus/resources/model_metadata/artifacts/control_conditioning.json": "c2c8f44a0aba71b054bbc4d2d4bf70383f063de4c2569d9c9d37bc30ce054754",
         "ruinedfooocus/resources/model_metadata/artifacts/control_sdxl_union.json": "e6b410e08f8ad58a190c182564a28a22d8c36d02b2943f48cc86df9cfa5d1f9c",
-        "ruinedfooocus/resources/model_metadata/artifacts/depth_estimation.json": "d6bafc25134de83fb71cd6f73b66d38c7201daaa50d3297ac98e0d4c9d296996",
+        "ruinedfooocus/resources/model_metadata/artifacts/depth_estimation.json": "da343274429eec7682e870f89b113f634c5ceb75fddd4ecc0ec5225a4a175dff",
         "ruinedfooocus/resources/model_metadata/artifacts/face_restoration.json": "18b7f744f07687dbc100f5aa6995bf3ecd344fa45d78dd5de6438894af85ef1b",
-        "ruinedfooocus/resources/model_metadata/artifacts/image_codec.json": "1b6831bb6923be56fd7858d497ee4788e4094ba99b79a0f2cbf88e3e58155d8d",
-        "ruinedfooocus/resources/model_metadata/artifacts/image_diffusion_checkpoint.json": "e75fd1705f768cec211021357624e7b02d5a715e669f746a9f1746e61715d0d8",
-        "ruinedfooocus/resources/model_metadata/artifacts/image_diffusion_companion.json": "f5da96c422b8def568da2ae2ab5285f95659f1e7626f8d6a0691d47ef75dcd66",
-        "ruinedfooocus/resources/model_metadata/artifacts/image_text_encoder.json": "8981206f8d2523a276eb0da3fb9afacd0190cc3aa39fb7afaf68d8c1df1da0ad",
+        "ruinedfooocus/resources/model_metadata/artifacts/ideogram46_magic_prompt.json": "58c86086bd58d220e622dd122d0a1980a86ee91179b1ae2ecc9f870c8fd72f36",
+        "ruinedfooocus/resources/model_metadata/artifacts/image_codec.json": "a8374e62159512b8bd5eb1ec18a32cb85bc2023b41068186b66f995cb458e098",
+        "ruinedfooocus/resources/model_metadata/artifacts/image_diffusion_checkpoint.json": "336d656b13eba09e3bb07a4742430f48290e7b3d34d6337cbc789cebd82824f9",
+        "ruinedfooocus/resources/model_metadata/artifacts/image_diffusion_companion.json": "eedead8f36717c6d64eb0ed2253c3cfe2d0b1d5fc4c35e342663588f57e8cd77",
+        "ruinedfooocus/resources/model_metadata/artifacts/image_text_encoder.json": "2297c2355917f3231ce2b8dc667c2681cdcb9b9c9d305c1e928262eccc9a95ab",
         "ruinedfooocus/resources/model_metadata/artifacts/image_utility_encoder.json": "a07baf45769d63598677f53493ef8176319abc1644b20d9dff456963474e2fd5",
-        "ruinedfooocus/resources/model_metadata/artifacts/image_utility_model.json": "4e6f4e30f702a33ba4fa81c50747a1d35b5b6f00bd9bfb37d4d9a68b27aa80ac",
+        "ruinedfooocus/resources/model_metadata/artifacts/image_utility_model.json": "c3c884158f695f9dcb0c2a6ac47fe53270d4e76ad4a10ff4cc2200f082b5f711",
         "ruinedfooocus/resources/model_metadata/artifacts/language_atomic_lfm3.json": "bd3ef4b2df223e9e176cf096cd1e8e6d291ebb715bd0b244ca1e720d3358af2e",
         "ruinedfooocus/resources/model_metadata/artifacts/language_model.json": "bf58233b53ce6b3f6b728028b731846b13454b0bea3fc2ea1a15d94bba3608fd",
-        "ruinedfooocus/resources/model_metadata/artifacts/latent_autoencoder.json": "a560bf24845a0b7b6127994d52be916778384894ae0bca28f01766d32748377e",
+        "ruinedfooocus/resources/model_metadata/artifacts/latent_autoencoder.json": "76e0b4b25b4ee2dbaaeb2a203e24b73e5130215d3cf3239b89f2827df35b0e10",
         "ruinedfooocus/resources/model_metadata/artifacts/mediapipe_face.json": "f6fd84b6cff0f7f8a64b08294e5033ba4d40e6cd1786d76c17a5f197eedae471",
         "ruinedfooocus/resources/model_metadata/artifacts/pixel_upscaler.json": "175c260d736a730bd2b6938b4d70f8232d28eea489708e957feb6fce50d003d5",
         "ruinedfooocus/resources/model_metadata/artifacts/popular_llm_vision.json": "541a5f01320e46ce684313de22d323bdd67c27db62caeb15efa6f75ae8e191db",
         "ruinedfooocus/resources/model_metadata/artifacts/prompt_enhancer.json": "3260202c86da63dcb66bfafe6afd0b7f52b06a469f53b02c3cc2297fea94be96",
         "ruinedfooocus/resources/model_metadata/artifacts/text_and_image_conditioning_encoder.json": "0fa2f2e291f5d81a0b395448f274b94736603299748ae1ad61dd0a5512502290",
-        "ruinedfooocus/resources/model_metadata/artifacts/text_conditioning_encoder.json": "b324a2a2bf8f42952df4b976fce3eeb0ff8aef2c0407c312da4bf5d207ef4676",
+        "ruinedfooocus/resources/model_metadata/artifacts/text_conditioning_encoder.json": "c603dc1e20796ee9b6176376a4dd1f8a569e5c1ecfec4ded043456ed52e4b745",
         "ruinedfooocus/resources/model_metadata/artifacts/text_conditioning_encoder_candidate.json": "f80eeb45f2a6bb7ba25860ff5b9d8537c1d89798c06226c0687aff51735b7066",
         "ruinedfooocus/resources/model_metadata/artifacts/vision_projector.json": "c03ab8567a03d43a4c3433428341b081ae344cf2d045eaa35813f26bc985b709",
-        "ruinedfooocus/resources/model_metadata/index.json": "675781bfd80a48a4c7f82bea7967008f222ae3d1fadbffb75c28ab1f4b05d9dd",
-        "ruinedfooocus/resources/model_metadata/native_coverage/configurations-image.json": "dc16960e4dd0e9a11807a1d6d17a957001e37a13b0ef3dc75988b8161157d3a6",
-        "ruinedfooocus/resources/model_metadata/native_coverage/configurations-utility.json": "033ef2f826db0565f28e76b81ca638fd94df9ca047bcbae80ac067ef0ddfc004",
+        "ruinedfooocus/resources/model_metadata/index.json": "396639c8fee47ac731a00f30511340dbad6704e2cec8b24e3d2162efec55a9dd",
+        "ruinedfooocus/resources/model_metadata/native_coverage/configurations-image.json": "0fee497d79a8c05ab8c1f3a86feb144ea81403feb31e7e1734df3a79621cb6d6",
+        "ruinedfooocus/resources/model_metadata/native_coverage/configurations-utility.json": "687f5d5ff5176ba1828c954c5e86f88119871e461aed406ee3593eb3c1a3acee",
         "tools/native_capability_inventory.py": "53a524c65a24a0698f811ad2f828e595287b7e62bf015c96c99de39178316be1",
-        "tools/update_native_snapshot.py": "8c65a571f6111a364206147353b65c4775d1f0fb7f2d75ed9e6ee4386e0acb8a"
+        "tools/update_native_snapshot.py": "548ac9d61a89363a129b440cd64e862915f62e95d3acd8756221fcae3a6092e0"
       },
       "template_identity": {
         "all_json_assets_match_manifest": false,
@@ -46738,6 +47075,6 @@
         "recipe_assets_match_manifest": true
       }
     },
-    "source_manifest_sha256": "ed711efbfdf6b1fec475789a46931b83eb852735c5474dc95d3a3287af124ac2"
+    "source_manifest_sha256": "cf4031f77eeda78e54fd4774cf271ab2b000b5f7fb6bab747f31619c077143cb"
   }
 }

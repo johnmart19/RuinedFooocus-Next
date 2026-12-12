@@ -1211,8 +1211,14 @@ def derive_snapshot_facts(
     return {"families": families, "aliases": aliases, "schemas": schemas, "recipes": recipes}
 
 
-def build_candidate(root, native_root, gguf_root, templates_root=None):
-    report = read_checkout(root, native_root, gguf_root, templates_root)
+def build_candidate(
+    root, native_root, gguf_root, templates_root=None, native_pin=None, gguf_pin=None
+):
+    native_pin = native_pin or ACCEPTED_COMFY_PIN
+    gguf_pin = gguf_pin or ACCEPTED_GGUF_PIN
+    report = read_checkout(
+        root, native_root, gguf_root, templates_root, pins={"native": native_pin, "gguf": gguf_pin}
+    )
     templates, template_identity = read_official_templates(templates_root)
     if not template_identity.get("recipe_assets_match_manifest"):
         raise ValueError(
@@ -1220,8 +1226,8 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
         )
     inputs, sources, source_paths = {}, {}, {}
     for prefix, checkout, pin in (
-        ("native", native_root, ACCEPTED_COMFY_PIN),
-        ("gguf", gguf_root, ACCEPTED_GGUF_PIN),
+        ("native", native_root, native_pin),
+        ("gguf", gguf_root, gguf_pin),
     ):
         paths = {
             row["source_key"].split("/", 1)[1]
@@ -1245,7 +1251,7 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
             "ls-tree",
             "-r",
             "--name-only",
-            ACCEPTED_COMFY_PIN,
+            native_pin,
             "--",
             "blueprints",
         ],
@@ -1255,7 +1261,7 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
     blueprints = read_pin_sources(
         native_root,
         "ComfyUI blueprints",
-        ACCEPTED_COMFY_PIN,
+        native_pin,
         [path for path in blueprint_paths if path.endswith(".json")],
     )
     resource_root = root / "ruinedfooocus/resources/model_metadata"
@@ -1308,8 +1314,8 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
         }
     )
     source_manifest = {
-        "native_pin": ACCEPTED_COMFY_PIN,
-        "gguf_pin": ACCEPTED_GGUF_PIN,
+        "native_pin": native_pin,
+        "gguf_pin": gguf_pin,
         "sources": dict(sorted(inputs.items())),
         "blueprints": recipe_digests["pinned-comfy-blueprint"],
         "template_identity": {
@@ -1335,7 +1341,7 @@ def build_candidate(root, native_root, gguf_root, templates_root=None):
     }
     manifest["snapshot_id"] = content_digest(manifest)
     document = {"manifest": manifest, "facts": facts}
-    parse_native_snapshot(document)
+    parse_native_snapshot(document, pins=(native_pin, gguf_pin))
     return document
 
 
@@ -1381,9 +1387,20 @@ def main():
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--promote", type=Path)
     parser.add_argument("--reviewed-semantics", action="store_true")
+    parser.add_argument("--native-pin", help="ComfyUI revision to describe (default: tested pin)")
+    parser.add_argument(
+        "--gguf-pin", help="ComfyUI-GGUF revision to describe (default: tested pin)"
+    )
     args = parser.parse_args()
     validate_candidate_paths(args.candidate, compare=args.compare, promote=args.promote)
-    document = build_candidate(ROOT, args.native_root, args.gguf_root, args.templates_root)
+    document = build_candidate(
+        ROOT,
+        args.native_root,
+        args.gguf_root,
+        args.templates_root,
+        native_pin=args.native_pin,
+        gguf_pin=args.gguf_pin,
+    )
     write_candidate(args.candidate, document)
     summary = {
         "candidate": str(args.candidate),
@@ -1396,7 +1413,13 @@ def main():
         previous = load_native_snapshot(args.compare)
         if previous is None:
             raise ValueError("Comparison snapshot is unavailable; candidate remains unpromoted.")
-        summary["delta"] = native_snapshot_delta(previous, parse_native_snapshot(document))
+        pins = (
+            document["manifest"]["source_manifest"]["native_pin"],
+            document["manifest"]["source_manifest"]["gguf_pin"],
+        )
+        summary["delta"] = native_snapshot_delta(
+            previous, parse_native_snapshot(document, pins=pins)
+        )
     if args.promote:
         result = refresh_native_snapshot(
             args.candidate, cache_path=args.promote, reviewed_semantics=args.reviewed_semantics

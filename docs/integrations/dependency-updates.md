@@ -67,9 +67,11 @@ outside a named group arrive as separate pull requests.
   and timm.
 - `http`: Requests, urllib3 and charset-normalizer.
 
-`comfy-kitchen` and `comfy-aimdo` are exact pins in the pinned ComfyUI
-requirements and move with a ComfyUI revision update. Pydantic stays at or below
-2.12.5 while Gradio's MCP extra caps it.
+Packages that ComfyUI's `requirements.txt` pins exactly (`comfy-kitchen`,
+`comfy-aimdo`, the frontend and template packages) are not listed in
+`pip/modules.txt`; they move with the ComfyUI revision, and the package plan lets
+ComfyUI's exact pins win if both name one. Pydantic stays at or below 2.12.5 while
+Gradio's MCP extra caps it.
 
 Ruff's `required-version` in `pyproject.toml` is a floor, so a Ruff update from
 Dependabot stays valid; reformat in the same pull request when its output changes.

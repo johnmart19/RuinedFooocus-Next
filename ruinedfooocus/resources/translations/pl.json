@@ -1993,8 +1993,6 @@
   "image_editing.differential_diffusion_smooth_inpaint": "Dyfuzja różnicowa (płynny inpaint)",
   "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions": "Używa gradientowych wartości maski dla płynniejszych przejść inpaintingu.",
   "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates": "Wybierz Auto, CPU, Vulkan, ROCm lub SYCL, aby zarządzać oficjalnymi aktualizacjami llama.cpp.",
-  "settings.auto_update_llama_cpp_to_latest_release": "Automatycznie aktualizuj llama.cpp do najnowszej wersji",
-  "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online": "Automatycznie sprawdza i instaluje najnowszą zweryfikowaną oficjalną wersję llama.cpp w trybie online.",
   "image_editing.freeu_v2_unet_detail_boost": "FreeU V2 (wzmocnienie detali UNet)",
   "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps": "Poprawia detale i strukturę w modelach UNet SDXL / SD 1.5 / SD 2.0 bez dodatkowych kroków.",
   "models.recommended_resolutions": "Zalecane rozdzielczości",
@@ -2375,5 +2373,15 @@
   "gallery.paste_generation_parameters": "Wklej parametry generowania",
   "gallery.use_pasted_setup": "Użyj wklejonych ustawień",
   "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Wklej tekst parametrów z Civitai, Forge lub A1111: prompt, Negative prompt i wiersz Steps.",
-  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Wklej parametry generowania kończące się wierszem ustawień zaczynającym się od Steps:"
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Wklej parametry generowania kończące się wierszem ustawień zaczynającym się od Steps:",
+  "settings.native_component_updates": "Aktualizacje komponentów natywnych",
+  "settings.tested_versions": "Przetestowane wersje",
+  "settings.latest_stable_releases": "Najnowsze stabilne wydania",
+  "settings.latest_from_github": "Najnowsze z GitHuba",
+  "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically": "ComfyUI, ComfyUI-GGUF i llama.cpp. Aktualizacje są stosowane przy następnym uruchomieniu online; wersja, która nie przejdzie testów RF, jest automatycznie wycofywana.",
+  "settings.native_component_status_is_unavailable_error": "Stan komponentów natywnych jest niedostępny: {error}",
+  "settings.name_label_revision": "{name}: {label} ({revision})",
+  "settings.rejected_revision_reason": "odrzucono {revision}: {reason}",
+  "settings.last_check_result": "Ostatnie sprawdzenie: {result}.",
+  "settings.saved_it_applies_at_the_next_online_start": "Zapisano. Obowiązuje od następnego uruchomienia online."
 }

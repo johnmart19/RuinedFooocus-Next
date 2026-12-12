@@ -1993,8 +1993,6 @@
   "image_editing.differential_diffusion_smooth_inpaint": "Diferansiyel difüzyon (yumuşak inpaint)",
   "image_editing.uses_gradient_mask_strengths_for_smoother_inpaint_transitions": "Daha yumuşak inpaint geçişleri için gradyan maske güçlerini kullanır.",
   "settings.select_auto_cpu_vulkan_rocm_or_sycl_to_manage_official_llama_cpp_updates": "Resmi llama.cpp güncellemelerini yönetmek için Auto, CPU, Vulkan, ROCm veya SYCL seçin.",
-  "settings.auto_update_llama_cpp_to_latest_release": "llama.cpp sürümünü otomatik olarak en son sürüme güncelle",
-  "settings.automatically_check_for_and_install_the_latest_verified_official_llama_cpp_release_when_online": "Çevrimiçiyken en son doğrulanmış resmi llama.cpp sürümünü otomatik olarak denetler ve yükler.",
   "image_editing.freeu_v2_unet_detail_boost": "FreeU V2 (UNet ayrıntı güçlendirme)",
   "image_editing.enhances_detail_and_structure_on_sdxl_sd_1_5_sd_2_0_unet_models_with_zero_extra_steps": "SDXL / SD 1.5 / SD 2.0 UNet modellerinde ek adım olmadan ayrıntıyı ve yapıyı güçlendirir.",
   "models.recommended_resolutions": "Önerilen çözünürlükler",
@@ -2375,5 +2373,15 @@
   "gallery.paste_generation_parameters": "Üretim parametrelerini yapıştır",
   "gallery.use_pasted_setup": "Yapıştırılan ayarları kullan",
   "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Civitai, Forge veya A1111 parametre metnini yapıştırın: istem, Negative prompt ve Steps satırı.",
-  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Steps: ile başlayan bir ayar satırıyla biten üretim parametreleri yapıştırın."
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Steps: ile başlayan bir ayar satırıyla biten üretim parametreleri yapıştırın.",
+  "settings.native_component_updates": "Yerel bileşen güncellemeleri",
+  "settings.tested_versions": "Test edilmiş sürümler",
+  "settings.latest_stable_releases": "En son kararlı sürümler",
+  "settings.latest_from_github": "GitHub'daki en son sürüm",
+  "settings.comfyui_comfyui_gguf_and_llama_cpp_updates_apply_at_the_next_online_start_a_version_that_fails_rf_s_checks_is_rolled_back_automatically": "ComfyUI, ComfyUI-GGUF ve llama.cpp. Güncellemeler bir sonraki çevrimiçi başlatmada uygulanır; RF denetimlerini geçemeyen bir sürüm otomatik olarak geri alınır.",
+  "settings.native_component_status_is_unavailable_error": "Yerel bileşen durumu kullanılamıyor: {error}",
+  "settings.name_label_revision": "{name}: {label} ({revision})",
+  "settings.rejected_revision_reason": "reddedildi {revision}: {reason}",
+  "settings.last_check_result": "Son denetim: {result}.",
+  "settings.saved_it_applies_at_the_next_online_start": "Kaydedildi. Bir sonraki çevrimiçi başlatmada uygulanır."
 }

@@ -634,6 +634,35 @@ def image_status_text(locale=None, choice=None, cpu_forced=False, device_name=""
     return "\n\n".join(lines)
 
 
+def native_sources_status(locale=None):
+    """One line per native repository: its revision, release and any rejection."""
+    from ruinedfooocus.packaging import native_sources
+
+    try:
+        report = native_sources.status()
+    except Exception as error:
+        return localize("Native component status is unavailable: {error}", locale, error=error)
+    lines = []
+    for row in report["repos"]:
+        current = (row["current"] or "not installed")[:10]
+        line = localize(
+            "{name}: {label} ({revision})",
+            locale,
+            name=row["name"],
+            label=row["label"],
+            revision=current,
+        )
+        if row["rejected"]:
+            revision, reason = row["rejected"][-1]
+            line += " — " + localize(
+                "rejected {revision}: {reason}", locale, revision=revision[:10], reason=reason
+            )
+        lines.append("- " + line)
+    if report.get("last_result"):
+        lines.append(localize("Last check: {result}.", locale, result=report["last_result"]))
+    return "\n".join(lines)
+
+
 def create_llama_update_controls(llama_backend, cpu_everywhere, initial_backend):
     from ruinedfooocus.backends.llama import llama_update
 
@@ -646,13 +675,20 @@ def create_llama_update_controls(llama_backend, cpu_everywhere, initial_backend)
             )
         return localize("Configured llama.cpp build: {tag}.", locale, tag=tag)
 
-    auto_update_toggle = gr.Checkbox(
-        label=t("Auto-update llama.cpp to latest release"),
-        value=llama_update.automatic_update_enabled(),
+    channel_choice = gr.Dropdown(
+        label=t("Native component updates"),
+        choices=[
+            (t("Tested versions"), "pinned"),
+            (t("Latest stable releases"), "stable"),
+            (t("Latest from GitHub"), "latest"),
+        ],
+        value=llama_update.update_channel(),
         info=t(
-            "Automatically check for and install the latest verified official llama.cpp release when online."
+            "ComfyUI, ComfyUI-GGUF and llama.cpp. Updates apply at the next online start; "
+            "a version that fails RF's checks is rolled back automatically."
         ),
     )
+    native_status = gr.Markdown(native_sources_status())
     status = gr.Markdown(local_status(initial_backend))
     selection = gr.State(None)
     with gr.Row():
@@ -660,20 +696,29 @@ def create_llama_update_controls(llama_backend, cpu_everywhere, initial_backend)
         update = gr.Button(t("Install llama.cpp update"), size="sm", interactive=False)
         rollback = gr.Button(t("Use pinned llama.cpp build"), size="sm")
 
-    def save_auto_update(enabled):
+    def save_channel(channel, request: gr.Request):
+        locale = locale_of(request)
         try:
             import ruinedfooocus.app.state as shared
 
-            if getattr(shared, "settings", None) is not None:
-                shared.settings.default_settings["llama_auto_update"] = enabled is True
+            if getattr(shared, "settings", None) is not None and channel in (
+                "pinned",
+                "stable",
+                "latest",
+            ):
+                shared.settings.default_settings["native_update_channel"] = channel
+                shared.settings.default_settings.pop("llama_auto_update", None)
                 if hasattr(shared.settings, "save_settings"):
                     shared.settings.save_settings()
         except Exception as error:
-            gr.Warning(f"Could not save the automatic update setting: {error}")
+            gr.Warning(f"Could not save the update channel: {error}")
+        note = localize("Saved. It applies at the next online start.", locale)
+        return native_sources_status(locale) + "\n\n" + note
 
-    auto_update_toggle.change(
-        save_auto_update,
-        inputs=auto_update_toggle,
+    channel_choice.change(
+        save_channel,
+        inputs=channel_choice,
+        outputs=native_status,
         api_visibility="private",
         queue=False,
         show_progress="hidden",
@@ -692,7 +737,10 @@ def create_llama_update_controls(llama_backend, cpu_everywhere, initial_backend)
     def check_update(backend, cpu, request: gr.Request):
         locale = locale_of(request)
         try:
-            tag, candidate = llama_update.check_update(checked_backend(backend, cpu))
+            channel = llama_update.update_channel()
+            tag, candidate = llama_update.check_update(
+                checked_backend(backend, cpu), channel="latest" if channel == "pinned" else channel
+            )
         except (RuntimeError, OSError, ValueError) as error:
             return str(error), None, gr.update(interactive=False)
         if candidate is None:

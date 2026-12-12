@@ -225,8 +225,8 @@ def prepare_environment(skip_install=False):
         from ruinedfooocus.packaging.runtime_bundles import python_bundle_supported
         from ruinedfooocus.packaging.hardware_inventory import gpu_inventory
 
-        core_revision = next(repo["hash"] for repo in git_repos if repo["name"] == "ComfyUI")
         clone_git_repos(offline=False)
+        core_revision = active_comfy_revision()
         base_file = require_comfy_checkout()
         if preserve:
             require_core_torch_compatibility(installed_torch["versions"]["torch"])
@@ -427,18 +427,27 @@ _checked_git_repos = set()
 
 
 def clone_git_repos(offline=False):
-    from ruinedfooocus.packaging.launch_util import git_clone
+    """Bring the native repositories to their update channel's revision once."""
+    from ruinedfooocus.packaging import native_sources
 
+    # Both preparation and runtime path setup call this function. A network
+    # failure must not spend the same deadline twice at launch.
+    checked = bool(_checked_git_repos)
+    if not checked:
+        _checked_git_repos.add(True)
+        native_sources.update_sources(
+            git_repos, offline=offline, cli_channel=getattr(args, "native_channel", None)
+        )
     for repo in git_repos:
-        key = (repo["path"], repo["hash"])
-        if not offline and key not in _checked_git_repos:
-            # Both preparation and runtime path setup call this function. A
-            # network failure must not spend the same deadline twice at launch.
-            _checked_git_repos.add(key)
-            git_clone(repo["url"], repo_dir(repo["path"]), repo["name"], hash=repo["hash"])
         add_path = str(Path(script_path) / dir_repos / repo["add_path"])
         if add_path not in sys.path:
             sys.path.append(add_path)
+
+
+def active_comfy_revision():
+    from ruinedfooocus.packaging import native_sources
+
+    return native_sources.active_revision("ComfyUI", git_repos)
 
 
 from ruinedfooocus.app.arguments import args
@@ -520,6 +529,12 @@ if skip_install:
         )
 
 prepare_environment(skip_install)
+if not skip_install:
+    from ruinedfooocus.packaging import native_sources
+
+    if native_sources.verify_sources(git_repos, script_path) is False:
+        # The rejected revision's packages may differ; match the restored one.
+        prepare_environment(skip_install)
 finalize_compute(args)
 
 if not skip_install and REINSTALL_ALL:
