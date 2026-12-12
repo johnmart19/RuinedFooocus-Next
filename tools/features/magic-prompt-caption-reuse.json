@@ -1,0 +1,33 @@
+{
+  "id": "magic-prompt-caption-reuse",
+  "subject": "Reuse the Ideogram 4.6 magic prompt caption across a run of images",
+  "requires": [
+    "attention-availability",
+    "editor-guided-workflow",
+    "failed-generation-reaches-caller",
+    "generation-batch-corrections",
+    "generation-worker",
+    "hires-metadata-size",
+    "hires-progress",
+    "ideogram-46",
+    "ideogram-46-4k-canvas",
+    "ideogram-46-magic-prompt",
+    "instruct-pix2pix-image-guidance",
+    "lazy-pipeline-startup",
+    "narrow-bare-excepts",
+    "no-unfinished-markers",
+    "owned-live-image-previews",
+    "review-api-generation",
+    "second-pass-fixes",
+    "static-analysis-fixes",
+    "text-encoder-offload",
+    "transparent-background-output",
+    "utility-kind-owner",
+    "worker-parse-errors"
+  ],
+  "tests": ["test_ideogram46.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c"
+}

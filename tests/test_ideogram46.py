@@ -173,37 +173,51 @@ class MagicPromptTests(unittest.TestCase):
         )[magic.CATALOGUE_KEY]
         self.assertEqual(download["sha256"], row["artifact"]["sha256"])
 
+    def runtime(self):
+        self.patched_clip = object()
+        self.lora_loader = Mock(return_value=(None, self.patched_clip))
+        self.node = Mock(
+            side_effect=lambda clip, prompt, seed, **size: (f'{{"p":"{prompt}","s":{seed}}}',)
+        )
+        sd = SimpleNamespace(load_lora_for_models=self.lora_loader)
+        utils = SimpleNamespace(load_torch_file=Mock(return_value={"w": 1}))
+        return [
+            patch.dict(
+                sys.modules,
+                {
+                    "comfy": SimpleNamespace(sd=sd, utils=utils),
+                    "comfy.sd": sd,
+                    "comfy.utils": utils,
+                    "comfy_extras.nodes_ideogram4": SimpleNamespace(
+                        Ideogram46MagicPrompt=SimpleNamespace(execute=self.node)
+                    ),
+                },
+            ),
+            patch(
+                "ruinedfooocus.features.generation.image_preparation.prepared_asset",
+                side_effect=lambda *args, **kwargs: nullcontext("lora.safetensors"),
+            ),
+            patch(
+                "ruinedfooocus.features.models.model_identity.file_signature",
+                return_value=["lora.safetensors", 1, 2, 3],
+            ),
+        ]
+
     def test_caption_replaces_the_prompt_with_the_lora_on_the_text_encoder_only(self):
         plan = native_sampling.plan_from_recipe(recipe())
-        base_clip = object()
-        patched_clip = object()
-        lora_loader = Mock(return_value=(None, patched_clip))
-        node = Mock(return_value=('{"high_level_description":"a poster"}',))
-        sd = SimpleNamespace(load_lora_for_models=lora_loader)
-        utils = SimpleNamespace(load_torch_file=Mock(return_value={"w": 1}))
-        modules = {
-            "comfy": SimpleNamespace(sd=sd, utils=utils),
-            "comfy.sd": sd,
-            "comfy.utils": utils,
-            "comfy_extras.nodes_ideogram4": SimpleNamespace(
-                Ideogram46MagicPrompt=SimpleNamespace(execute=node)
-            ),
-        }
+        encoder = type("Encoder", (), {})()
+        base_clip = SimpleNamespace(cond_stage_model=encoder)
         owner = SimpleNamespace(xl_base_patched=SimpleNamespace(clip=base_clip))
         data = {magic.KEY: True, native_sampling.KEY: plan, "width": 1024, "height": 1536}
         checks = Mock()
-        with (
-            patch.dict(sys.modules, modules),
-            patch(
-                "ruinedfooocus.features.generation.image_preparation.prepared_asset",
-                return_value=nullcontext("lora.safetensors"),
-            ),
-        ):
+        patches = self.runtime()
+        with patches[0], patches[1], patches[2]:
             caption = magic.apply(owner, data, "a poster", 2**64 + 5, "manager", checks)
-        self.assertEqual(caption, '{"high_level_description":"a poster"}')
+        self.assertEqual(caption, '{"p":"a poster","s":5}')
         self.assertEqual(data[magic.CAPTION], caption)
-        lora_loader.assert_called_once_with(None, base_clip, {"w": 1}, 0, 1)
-        node.assert_called_once_with(patched_clip, "a poster", 5, width=1024, height=1536)
+        self.assertEqual(data[magic.CAPTION_SEED], 5)
+        self.lora_loader.assert_called_once_with(None, base_clip, {"w": 1}, 0, 1)
+        self.node.assert_called_once_with(self.patched_clip, "a poster", 5, width=1024, height=1536)
         self.assertGreaterEqual(checks.call_count, 2)
         off = {native_sampling.KEY: plan}
         self.assertEqual(
@@ -212,6 +226,33 @@ class MagicPromptTests(unittest.TestCase):
         self.assertNotIn(magic.CAPTION, off)
         with self.assertRaisesRegex(ValueError, "Write a prompt"):
             magic.apply(owner, {**data, magic.CAPTION: None}, "  ", 1, "manager", checks)
+
+    def test_later_images_reuse_the_caption_until_prompt_size_or_encoder_change(self):
+        plan = native_sampling.plan_from_recipe(recipe())
+        encoder = type("Encoder", (), {})()
+        owner = SimpleNamespace(
+            xl_base_patched=SimpleNamespace(clip=SimpleNamespace(cond_stage_model=encoder))
+        )
+
+        def run(prompt, seed, width=1024, height=1024):
+            data = {magic.KEY: True, native_sampling.KEY: plan, "width": width, "height": height}
+            return magic.apply(owner, data, prompt, seed, "manager", Mock()), data
+
+        patches = self.runtime()
+        with patches[0], patches[1], patches[2]:
+            first, data = run("kyoto", 10)
+            # A run of images: new sampling seeds, one caption written once.
+            for seed in (11, 12, 13):
+                again, later = run("kyoto", seed)
+                self.assertEqual(again, first)
+                self.assertEqual(later[magic.CAPTION_SEED], 10)
+            self.assertEqual(self.node.call_count, 1)
+            self.assertEqual(self.lora_loader.call_count, 1)
+            run("osaka", 14)
+            run("osaka", 15, width=1536)
+            owner.xl_base_patched.clip = SimpleNamespace(cond_stage_model=type("Encoder", (), {})())
+            run("osaka", 16, width=1536)
+        self.assertEqual(self.node.call_count, 4)
 
 
 if __name__ == "__main__":

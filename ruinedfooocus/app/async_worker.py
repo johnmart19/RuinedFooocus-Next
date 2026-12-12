@@ -1147,6 +1147,7 @@ def _process(gen_data):
                 "native_negative_model",
                 "ideogram_magic_prompt",
                 "ideogram_magic_prompt_caption",
+                "ideogram_magic_prompt_caption_seed",
                 "native_schedule_alpha",
                 "native_schedule_beta",
                 "native_schedule_mu",

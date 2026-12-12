@@ -35,7 +35,11 @@ encoder only (`strength_model` 0, `strength_clip` 1); the node writes a JSON cap
 for the requested aspect ratio and seed, and the unmodified encoder then encodes
 that caption. The original prompt stays in the image metadata and the caption is
 recorded as `ideogram_magic_prompt_caption`. Prompt scheduling syntax is not
-applied to a caption. It is off by default; with it off, prompts are encoded as
+applied to a caption. The caption is written once per prompt, size, LoRA file and
+loaded encoder and reused for the following images, so a run of images shares one
+caption (and its encoded conditioning) while each image keeps its own sampling seed;
+`ideogram_magic_prompt_caption_seed` records the seed that wrote it. Changing the
+prompt or size, or reloading the encoder, writes a new caption. It is off by default; with it off, prompts are encoded as
 written, which is the template's mode for exact copy, hex codes and JSON captions.
 
 The LoRA (`qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors`,
@@ -48,7 +52,9 @@ model also adds its own supporting text. On an otherwise idle GPU a magic-prompt
 request at 1024×1024 took 89.5 s: the caption (about 1,400 tokens over two passes)
 runs at about 18 tokens/s with the encoder and LoRA fully on the GPU, and the image
 then takes about 17 s. Earlier runs at 1.7–3.5 tokens/s were measured while a game
-was using the same GPU.
+was using the same GPU. Three images from one request took 113.7 s in total: the
+caption once (about 75 s), then 13–15 s per image with seeds 21–23, giving three
+distinct posters of the same brief (17.5 GB peak, no spill).
 
 ## Weights and access
 
