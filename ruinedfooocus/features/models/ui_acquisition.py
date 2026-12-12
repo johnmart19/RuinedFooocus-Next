@@ -37,7 +37,11 @@ from ruinedfooocus.features.models.acquisition_actions import (
     component_targets,
     use_component,
 )
-from ruinedfooocus.features.models.catalogue_previews import CataloguePreviews, preview_identity
+from ruinedfooocus.features.models.catalogue_previews import (
+    CataloguePreviews,
+    preview_identity,
+    template_preview,
+)
 from ruinedfooocus.core.preparation import preparation_service
 from ruinedfooocus.features.image_editing.tool_activation import installed_tool
 from ruinedfooocus.features.models.ui_requests import (
@@ -60,6 +64,11 @@ def quantization_label(value):
     if value in (None, "", "Unknown", "unknown", "unspecified"):
         return ""
     return "Original" if value == "unspecified_original" else value
+
+
+def row_family(row):
+    annotation = row.get("annotation") or {}
+    return annotation.get("native_family") or annotation.get("architecture")
 
 
 def cached_preview(row, manager, cache=None):
@@ -226,8 +235,15 @@ def card_data(rows, selected, manager, page=1, locale=None, previews=None):
     page = max(1, min(int(page or 1), pages))
     cards = []
     for row in rows[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]:
-        preview = cached_preview(row, manager, cache) or (
-            previews.cached(row) if previews else None
+        preview = (
+            cached_preview(row, manager, cache)
+            or (previews.cached(row) if previews else None)
+            # Only image models: a template sample does not depict a component file.
+            or (
+                template_preview(row_family(row), cache)
+                if row["category_label"] == "Image models"
+                else None
+            )
         )
         if row["category_label"] not in fallbacks:
             fallbacks[row["category_label"]] = default_preview(row["category_label"], cache)

@@ -280,3 +280,56 @@ class CataloguePreviews:
         with self.lock:
             self.closed = True
         self.executor.shutdown(wait=True, cancel_futures=True)
+
+
+_TEMPLATE_SOURCE = re.compile(
+    r"^https://github\.com/Comfy-Org/workflow_templates/blob/[^/]+/templates/"
+    r"([A-Za-z0-9][A-Za-z0-9_.-]*)\.json$"
+)
+_template_lock = threading.Lock()
+
+
+def _template_thumbnail(stem):
+    """The installed official thumbnail of a ComfyUI workflow template, if any."""
+    import importlib.util
+
+    spec = importlib.util.find_spec("comfyui_workflow_templates_json")
+    if spec is None or not spec.origin:
+        return None
+    packages = Path(spec.origin).resolve().parent.parent
+    for candidate in sorted(
+        packages.glob(f"comfyui_workflow_templates_media_*/templates/{stem}-1.webp")
+    ):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def template_preview(family, cache_dir):
+    """Preview from the official template a family's recipe was taken from.
+
+    For models whose publisher page offers none to an anonymous read (a gated
+    repository such as Ideogram 4.6). Local, offline, and only the template the
+    recipe itself cites; the copy lives in the served card-preview cache.
+    """
+    if not family or not cache_dir:
+        return None
+    from ruinedfooocus.features.models.resource_defaults import load_family_recipe
+
+    try:
+        recipe = load_family_recipe(str(family))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    provenance = (recipe or {}).get("provenance") or {}
+    match = _TEMPLATE_SOURCE.match(str(provenance.get("source_url") or ""))
+    thumbnail = _template_thumbnail(match.group(1)) if match else None
+    if thumbnail is None:
+        return None
+    destination = Path(cache_dir) / "card-previews" / f"template-{match.group(1)}.jpeg"
+    with _template_lock:
+        if not valid_preview(destination):
+            try:
+                write_preview(thumbnail.read_bytes(), destination)
+            except (OSError, ValueError, Image.DecompressionBombError):
+                return None
+    return str(destination)

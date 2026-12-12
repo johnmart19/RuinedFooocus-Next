@@ -117,14 +117,24 @@ def create_ui(base_model, models, model_refresh=None, catalogue_button=None):
 
     assets = Path(__file__).resolve().parents[2] / "ui/assets"
 
-    def preview_payload(name):
-        from ruinedfooocus.features.models.catalogue_previews import local_checkpoint_preview
+    def preview_payload(name, family=None):
+        from ruinedfooocus.features.models.catalogue_previews import (
+            local_checkpoint_preview,
+            template_preview,
+        )
         from ruinedfooocus.features.models.model_previews import is_warning
         from ruinedfooocus.features.models.resource_cards import default_preview
 
+        cache_root = models.cache_paths["checkpoints"].parent
         preview = local_checkpoint_preview(name, models) or get_checkpoint_thumbnail(name)
-        if not preview or is_warning(preview):
-            preview = default_preview("Image model", models.cache_paths["checkpoints"].parent)
+        # The thumbnail lookup answers a missing preview with the default picture.
+        if not preview or is_warning(preview) or Path(preview).parent.name == "default-previews":
+            # A gated publisher page gives no artwork; use the recipe's official template.
+            template = template_preview(family, cache_root)
+            if template:
+                preview = template
+            elif not preview or is_warning(preview):
+                preview = default_preview("Image model", cache_root)
         return picture(preview)
 
     def fallback_payload():
@@ -141,7 +151,7 @@ def create_ui(base_model, models, model_refresh=None, catalogue_button=None):
         )
 
     def card_payload(row, fallback):
-        preview = preview_payload(row["name"])
+        preview = preview_payload(row["name"], row.get("family"))
         return dict(
             key=row["caption"],
             label=row["label"],

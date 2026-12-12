@@ -11,6 +11,26 @@ from ruinedfooocus.features.models.utility_models import is_image_utility
 from ruinedfooocus.features.models.stage_companions import is_stage_companion
 
 
+def catalogue_label(metadata):
+    """The catalogue's readable name for a file verified against a catalogue entry.
+
+    Hugging Face sources have no display title, so without it a card shows the
+    repository id (for example "ideogram-ai/Ideogram-4.6-dev-Comfy").
+    """
+    source = metadata.get("_rf_verified_native_source")
+    artifact = source.get("artifact") if isinstance(source, dict) else None
+    if not isinstance(artifact, str) or not artifact:
+        return None
+    from ruinedfooocus.features.models.model_registry import load_registry
+
+    try:
+        row = load_registry().artifact(artifact)
+    except (OSError, ValueError, KeyError):
+        return None
+    label = row.get("label") if row else None
+    return label if isinstance(label, str) and label.strip() else None
+
+
 def model_label(name, metadata=None):
     metadata = metadata or {}
     model = metadata.get("model")
@@ -22,6 +42,7 @@ def model_label(name, metadata=None):
         or title
         or metadata.get("modelspec.title")
         or header.get("modelspec.title")
+        or catalogue_label(metadata)
         or metadata.get("hf_repo_id")
     )
     if not isinstance(title, str) or not title.strip():
@@ -49,7 +70,9 @@ def checkpoint_records(names, metadata=None, query=""):
             or is_stage_companion(info)
         ):
             continue
-        records.append({"name": name, "label": model_label(name, info)})
+        records.append(
+            {"name": name, "label": model_label(name, info), "family": info.get("baseModel")}
+        )
     counts = Counter(record["label"] for record in records)
     seen = Counter()
     for record in records:
