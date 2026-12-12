@@ -172,7 +172,7 @@ python tools/check_cpu.py test_editor_guided_workflow.py test_editor_workspace_e
 
 Native contracts remain on ComfyUI
 `cab5f4e13b83c58482cd514afb22ca925e117638` and ComfyUI-GGUF
-`35da9968d8eeb0a3c03a1e468203ffd2f6f48348`. No backend pin, installed package,
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`. No backend pin, installed package,
 model file or device policy changes. The implementation uses source-local native
 services and requires no external API documentation.
 

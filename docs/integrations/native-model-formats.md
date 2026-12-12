@@ -11,7 +11,7 @@ require their published albedo source identities. See
 native output types, safe capture and qualification limits.
 
 RF uses the pinned ComfyUI file loaders for native image checkpoints and standalone
-diffusion weights. The current pin is `4ff9e8438fef74e5953a852e9ce22b738f0c837a` (v0.47.0); the links
+diffusion weights. The current pin is `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` (v0.48.2); the links
 below cite
 [`989d93d0d968e704c589ce0146bb18c77f6b50cc`](https://github.com/comfyanonymous/ComfyUI/tree/989d93d0d968e704c589ce0146bb18c77f6b50cc),
 inspected from the local pinned source on 2026-11-12. See
@@ -254,7 +254,7 @@ contains no changes to `supported_models.py`, `model_detection.py`, `sd.py`,
 none was removed. The deprecated label on the still-registered Diffusers
 directory node is not evidence that native single-file Diffusers conversion or
 any model family has been removed. Separately, the pinned GGUF adapter
-[`35da996`](https://github.com/molbal/ComfyUI-GGUF/blob/35da9968d8eeb0a3c03a1e468203ffd2f6f48348/loader.py#L346)
+[`81f3654`](https://github.com/molbal/ComfyUI-GGUF/blob/81f36548bbe866dbf30053ff8fac6f8a49ccaa2c/loader.py#L346)
 explicitly refuses retired Q4_PT (`int4_compact_gemm` / `int4_pytorch`) metadata
 and recommends reconverting as Q8_CR. RF preserves that specific refusal and does
 not delete existing files or retire the associated model architecture.

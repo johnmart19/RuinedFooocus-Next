@@ -1,7 +1,7 @@
 # Pinned native model coverage
 
 Native detection and model loading belong to ComfyUI, pinned at
-`4ff9e8438fef74e5953a852e9ce22b738f0c837a` (0.47.0). RF keeps component selection,
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` (0.48.2). RF keeps component selection,
 preparation, request ownership and operation-specific callers. A native config
 class, quantization, checkpoint variant and RF image family are different things.
 The active [image/Chat scope](image-chat-scope.md) contains 62 image/utility

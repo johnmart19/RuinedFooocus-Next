@@ -17,7 +17,7 @@ keeps still-image codecs and optional Chat closure explicit.
 The [tool contracts](tools.md) document CLI/API consumers, dependencies and side effects.
 
 The [ComfyUI 0.45 adoption contract](comfy045-adoption.md) states the current core pin
-(v0.47.0) and records the 0.45 package requirements and new native families with
+(v0.48.2) and records the 0.45 package requirements and new native families with
 their actual app dispositions.
 
 The [MiniMax H3 Image adapter](native-minimax-image.md) connects its native

@@ -1,18 +1,33 @@
 # ComfyUI 0.45 adoption contract
 
 The embedded backend is currently pinned to the official
-[v0.47.0 release](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.47.0), commit
-`4ff9e8438fef74e5953a852e9ce22b738f0c837a`. Its requirements name
-`comfyui-workflow-templates==0.11.123`, `comfy-kitchen==0.2.42` and
-`comfy-aimdo==0.6.0`; the accepted native snapshot records template packages
-`0.11.123`, core `0.3.413` and JSON `0.1.148`. `test_comfy045_release.py` checks
-that pin, those requirements and that template identity, and
-`test_comfy_integration_update.py` owns the v0.47.0 adaptation.
+[v0.48.2 release](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.48.2), commit
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, with ComfyUI-GGUF
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`. Its requirements name
+`comfyui-frontend-package==1.61.13`, `comfyui-workflow-templates==0.11.132`,
+`comfyui-embedded-docs==0.5.19`, `comfy-kitchen==0.2.43` and `comfy-aimdo==0.6.2`;
+the accepted native snapshot records template packages `0.11.132`, core `0.3.422`
+and JSON `0.1.157`. `test_comfy045_release.py` checks that pin, those requirements
+and that template identity, and `test_comfy_integration_update.py` owns the
+v0.48.2 adaptation.
 
-ComfyUI's supported model and CLIP registrations are unchanged at this release.
-The snapshot updates its workflow examples, keeps the tiled VAE schemas used by
-RF, and records the hidden node ID that upstream added to TextGenerateV2. The
-headless prompt helper uses the native non-streaming path.
+The 2026-12-12 review of the 78-commit delta from v0.47.0 found no removed or
+breaking required schema in the rebuilt snapshot. Seven consumed schemas changed,
+each through optional inputs that keep RF's calls valid: `RemoveBackground` adds a
+`resolution` (default 1024), `ImageBlur`/`ImageSharpen` accept masks as well as
+images, `ResizeImageMaskNode` adds a `multiple` option, `Ideogram4Scheduler` adds
+`alpha` (default 0.5, the Ideogram 4 value), and `TextGenerate`/`TextGenerateV2`
+add an optional model state. The background-removal loader now builds BiRefNet
+from code instead of a JSON config and runs it in float32. Two native classes are
+new: `Direct3DV3` is a 3D model and stays outside the still-image scope;
+`Ideogram46` is registered but has no RF route or recipe yet, and its official
+weights are gated by the publisher. GGUF's only runtime change adds the
+`ideogram46` architecture to its accepted list.
+
+On 2026-12-12 an RX 7900 XTX ran, through the API at this pin: Anima base and
+Nova Anime 1024x1024 generations, a RealESRGAN 2x automatic upscale, native
+BiRefNet background removal (68.5% of pixels transparent, subject opaque) and
+the native blur filter. The rest of the catalogue was not re-run at this pin.
 
 The remainder is the record of the preceding adoption of the official
 [v0.45.0 release](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.45.0), commit

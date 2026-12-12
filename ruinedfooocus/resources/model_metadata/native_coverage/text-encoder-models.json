@@ -13,7 +13,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1730",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1749",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -37,7 +37,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1731",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1750",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -61,7 +61,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1732",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1751",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -85,7 +85,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1733",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1752",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -109,7 +109,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1734",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1753",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -133,7 +133,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1736",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1755",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -157,7 +157,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1737",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1756",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -181,7 +181,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1738",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1757",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -205,7 +205,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1739",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1758",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -229,7 +229,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1740",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1759",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -253,7 +253,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1741",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1760",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -277,7 +277,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1742",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1761",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -301,7 +301,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1744",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1763",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -325,7 +325,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1745",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1764",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -349,7 +349,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1748",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1767",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -373,7 +373,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1749",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1768",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -397,7 +397,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1750",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1769",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -421,7 +421,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1755",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1774",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -445,7 +445,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1757",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1776",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -469,7 +469,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1762",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1781",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -493,7 +493,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1763",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1782",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -517,7 +517,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1764",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1783",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -546,7 +546,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1766",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1785",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -570,7 +570,7 @@
       "native_role": "text-encoder-component",
       "app_route": "component-contract-needs-validation",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1767",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1786",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -594,7 +594,7 @@
       "native_role": "image-utility-text-and-mask-decoder",
       "app_route": "native-wevisone-image-utility",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1768",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1787",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {
@@ -623,7 +623,7 @@
       "native_role": "image-utility-text-and-mask-decoder",
       "app_route": "native-wevisone-image-utility",
       "source_support": "native-TEModel-enum-registered",
-      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/4ff9e8438fef74e5953a852e9ce22b738f0c837a/comfy/sd.py#L1769",
+      "native_source_url": "https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L1788",
       "installed_status": "runtime-inventory-not-examined",
       "qualification": "requires-exact-encoder-tokenizer-and-companion-validation",
       "evidence": {

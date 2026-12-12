@@ -147,7 +147,7 @@ remain separate from model-file preparation and are never changed inside a job.
 
 Accepted native source pins are ComfyUI
 `cab5f4e13b83c58482cd514afb22ca925e117638` and ComfyUI-GGUF
-`35da9968d8eeb0a3c03a1e468203ffd2f6f48348`, as recorded in bootstrap. Relevant
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`, as recorded in bootstrap. Relevant
 source owners are native predicates/metadata readers, P1's effective plan, the
 packaged catalogue/registry and the existing preparation service. No external
 library documentation or mutable publisher metadata lookup is needed here.

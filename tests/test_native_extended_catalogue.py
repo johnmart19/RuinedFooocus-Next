@@ -66,14 +66,15 @@ class ExtendedCatalogueTests(unittest.TestCase):
         rows = [
             row for row in registry.native_dispositions() if row["media"] in ("image", "utility")
         ]
-        self.assertEqual(len(rows), 62)
+        self.assertEqual(len(rows), 63)
         self.assertEqual(sum(bool(row["available_artifact_ids"]) for row in rows), 59)
         self.assertEqual(sum(len(row["available_artifact_ids"]) for row in rows), 84)
         missing = {row["id"]: row for row in rows if not row["available_artifact_ids"]}
-        self.assertEqual(set(missing), {"SAM3", "Flux3", "SenseNovaU15"})
+        self.assertEqual(set(missing), {"SAM3", "Flux3", "SenseNovaU15", "Ideogram46"})
         for family, disposition in (
             ("SAM3", "publisher-access-gated"),
             ("Flux3", "publisher-access-gated"),
+            ("Ideogram46", "publisher-access-gated"),
             ("SenseNovaU15", "no-reviewed-exact-checkpoint-tuple"),
         ):
             row = missing[family]

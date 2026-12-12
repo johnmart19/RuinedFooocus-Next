@@ -65,7 +65,7 @@ retaining this default source-image route.
 
 Source pin: [ComfyUI fca60fe](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_stable_cascade.py),
 inspected 2026-11-11. The GGUF pin is
-`35da9968d8eeb0a3c03a1e468203ffd2f6f48348`; this bundled Cascade route does not
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`; this bundled Cascade route does not
 introduce a GGUF codec. Focused guarded CPU checks cover native node bodies, actual production
 source/latent/final-size callers, public API square/odd/upscaled targets,
 crop admission refusal, preserved settings/metadata, secondary signature leases,

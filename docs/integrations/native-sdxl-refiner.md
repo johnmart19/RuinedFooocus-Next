@@ -63,7 +63,7 @@ Pinned source, inspected 2026-11-11:
 [ComfyUI fca60fe native advanced sampler](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/nodes.py#L1635)
 and [SDXL refiner conditioning](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_clip_sdxl.py#L7).
 GGUF encoder adaptation is pinned to
-`35da9968d8eeb0a3c03a1e468203ffd2f6f48348`.
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`.
 
 Tests execute pinned native sampler/schedule/conditioning bodies and actual
 production callers using weightless fixtures, including partial denoise, noisy

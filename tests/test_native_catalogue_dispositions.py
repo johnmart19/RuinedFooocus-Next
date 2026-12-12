@@ -35,7 +35,7 @@ class NativeCatalogueTests(unittest.TestCase):
         classes = {item.id for item in assignments(source.body)["models"].elts}
         rows = registry.native_dispositions()
         self.assertEqual({row["id"] for row in rows}, classes - REMOVED_NATIVE_CLASSES)
-        self.assertEqual(len(rows), 62)
+        self.assertEqual(len(rows), 63)
         source = ast.parse((NATIVE / "comfy/sd.py").read_text(encoding="utf-8"))
         enum = next(
             item
@@ -74,14 +74,14 @@ class NativeCatalogueTests(unittest.TestCase):
     def test_image_rows_exclude_other_media_and_never_claim_installed_or_qualified(self):
         registry = load_registry()
         image = registry.native_dispositions(media="image")
-        self.assertEqual(len(image), 56)
+        self.assertEqual(len(image), 57)
         self.assertFalse({"LTXAV", "StableAudio", "Trellis2"} & {row["id"] for row in image})
         for row in registry.native_dispositions():
             self.assertEqual(row["installed_status"], "runtime-inventory-not-examined")
             self.assertEqual(row["qualification"], "not-inherited-from-source-support")
             self.assertTrue(row["reason"])
             self.assertTrue(row["download_reason"])
-            self.assertIn("4ff9e8438fef74e5953a852e9ce22b738f0c837a", row["native_source_url"])
+            self.assertIn("d17e3b67206f516a278a7b4b22bd312cdb0ec2ca", row["native_source_url"])
             if not row["available_artifact_ids"] and row["media"] in ("image", "utility"):
                 self.assertIn(
                     row["download_disposition"],
@@ -122,7 +122,7 @@ class NativeCatalogueTests(unittest.TestCase):
             return original(path, *args, **kwargs)
 
         with patch.object(Path, "read_text", read):
-            self.assertEqual(len(registry.native_dispositions()), 62)
+            self.assertEqual(len(registry.native_dispositions()), 63)
 
     def test_detected_text_encoder_models_are_separate_from_logical_clip_types(self):
         registry = load_registry()

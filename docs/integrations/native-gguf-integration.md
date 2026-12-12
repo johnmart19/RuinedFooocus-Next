@@ -4,7 +4,7 @@ The image backend uses [Molbal ComfyUI-GGUF](https://github.com/molbal/ComfyUI-G
 not a second app-owned quantization engine. The audited application base is
 `3fe5b7e34aaa0a76d03c29c620821c6be21b5e3e`; bootstrap pins ComfyUI
 `cab5f4e13b83c58482cd514afb22ca925e117638` and Molbal
-`35da9968d8eeb0a3c03a1e468203ffd2f6f48348`. These are source/CPU conclusions.
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`. These are source/CPU conclusions.
 They do not qualify every GGUF type, architecture, hardware configuration or image.
 
 ## Actual consumers

@@ -8,7 +8,7 @@ consumer map. Upstream sources remain intact.
 `load_registry().native_dispositions()` reads canonical indexed resources without
 loading tensors, weights, model discovery or qualification history. The pinned
 source identities remain ComfyUI `cab5f4e13b83c58482cd514afb22ca925e117638` and
-ComfyUI-GGUF `35da9968d8eeb0a3c03a1e468203ffd2f6f48348`.
+ComfyUI-GGUF `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`.
 
 | Active resource group     | Reviewed RF scope                                                          |
 | ------------------------- | -------------------------------------------------------------------------- |

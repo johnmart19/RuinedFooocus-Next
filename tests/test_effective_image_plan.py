@@ -271,7 +271,7 @@ class EffectiveImagePlanTests(unittest.TestCase):
         with patch.object(plans, "_native_facts", side_effect=self.real_native_facts):
             facts = self.capture()[plans.KEY].metadata()["native_facts"]
         self.assertEqual(facts["snapshot"]["native_pin"], ACCEPTED_COMFY_PIN)
-        self.assertEqual(facts["snapshot"]["gguf_pin"], "35da9968d8eeb0a3c03a1e468203ffd2f6f48348")
+        self.assertEqual(facts["snapshot"]["gguf_pin"], "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c")
         self.assertEqual(len(facts["snapshot"]["snapshot_sha256"]), 64)
         self.assertEqual(facts["family"]["family_id"], "SDXL")
 

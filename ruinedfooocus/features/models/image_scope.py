@@ -6,7 +6,7 @@ from pathlib import Path
 _RETIRED_FAMILIES = frozenset(
     """GenmoMochi LTXV LTXAV LTXV2 MiniMaxH3 StableAudio3 StableAudio ACEStep
     ACEStep15 MiniMaxMusic3 YuE2 Stable_Zero123 SV3D_u SV3D_p Hunyuan3Dv2mini
-    Hunyuan3Dv2 Hunyuan3Dv2_1 TripoSplat Trellis2 HunyuanVideo HunyuanVideo15
+    Hunyuan3Dv2 Hunyuan3Dv2_1 TripoSplat Trellis2 Direct3DV3 HunyuanVideo HunyuanVideo15
     HunyuanVideo15_SR_Distilled HunyuanVideoSkyreelsI2V HunyuanVideoI2V CosmosT2V
     CosmosI2V CosmosI2VPredict2 WAN22_T2V WAN21_CausalAR_T2V WAN21_FunControl2V
     WAN21_Vace WAN21_Camera WAN22_Camera WAN22_S2V WAN21_HuMo WAN22_Animate

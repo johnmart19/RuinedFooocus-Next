@@ -80,7 +80,7 @@ to the chosen destination and belongs to the model-data owner.
 
 `audit_native_model_coverage.py` checks declared ComfyUI
 `cab5f4e13b83c58482cd514afb22ca925e117638` and GGUF
-`35da9968d8eeb0a3c03a1e468203ffd2f6f48348` against the actual native repositories
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c` against the actual native repositories
 and audited Git blobs. It uses AST/data, not device imports. Its comprehensive
 registry projection deliberately includes historical evidence; the narrower
 download audit does not. Counts of nodes/configurations/roles are independent

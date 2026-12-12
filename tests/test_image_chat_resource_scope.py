@@ -18,6 +18,7 @@ REMOVED_NATIVE_CLASSES = {
     "CogVideoX_T2V",
     "CosmosI2V",
     "CosmosI2VPredict2",
+    "Direct3DV3",
     "CosmosT2V",
     "GenmoMochi",
     "Hunyuan3Dv2",

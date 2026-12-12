@@ -55,7 +55,11 @@ class ImageFilters(unittest.TestCase):
             "comfy": NS(model_management=self.memory),
             "io": NS(NodeOutput=NativeOutput),
         }
-        native_functions("comfy_extras/nodes_post_processing.py", {"gaussian_kernel"}, scope)
+        native_functions(
+            "comfy_extras/nodes_post_processing.py",
+            {"gaussian_kernel", "is_image", "init_image_mask_input", "finalize_image_mask_input"},
+            scope,
+        )
         self.blur = native_method("comfy_extras/nodes_post_processing.py", "Blur", "execute", scope)
         self.sharpen = native_method(
             "comfy_extras/nodes_post_processing.py", "Sharpen", "execute", scope

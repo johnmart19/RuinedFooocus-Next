@@ -195,7 +195,7 @@ class NativeBackgroundTests(unittest.TestCase):
             patcher=object(),
             load_device=torch.device("cpu"),
             encode_image=Mock(
-                side_effect=lambda pixels: (
+                side_effect=lambda pixels, image_size=None: (
                     torch.full(pixels.shape[:3], 0.5)
                     if self.held
                     else self.fail("native read escaped owned source")

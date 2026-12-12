@@ -86,7 +86,7 @@ Source pin, inspected 2026-11-11:
 [ComfyUI fca60fe Cascade nodes](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_stable_cascade.py),
 [native Cascade adapter reader](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/controlnet.py)
 and [native image conditioning](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/nodes.py).
-GGUF is pinned to `35da9968d8eeb0a3c03a1e468203ffd2f6f48348`; these new
+GGUF is pinned to `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`; these new
 guidance component selectors use the bounded native safetensors contract.
 
 Guarded CPU/native-body checks cover:

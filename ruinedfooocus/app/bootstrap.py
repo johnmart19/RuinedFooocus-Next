@@ -57,14 +57,14 @@ git_repos = [
         "name": "ComfyUI",
         "path": "ComfyUI",
         "url": "https://github.com/comfy-org/ComfyUI",
-        "hash": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+        "hash": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
         "add_path": "ComfyUI",
     },
     {
         "name": "molbal/ComfyUI-GGUF",
         "path": "molbal_comfyui_gguf",
         "url": "https://github.com/molbal/ComfyUI-GGUF",
-        "hash": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+        "hash": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
         "add_path": "",
     },
 ]

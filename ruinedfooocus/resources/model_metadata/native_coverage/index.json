@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
   "source": {
-    "native_pin": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
-    "gguf_pin": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+    "native_pin": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+    "gguf_pin": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
     "scope_revision": "6b1edc68e804c60abd9256f734456daddeebade8",
     "scope": "Reviewed RF image and utility consumers only; native registrations do not automatically become product capabilities."
   },
   "shards": {
     "configurations-utility.json": {
-      "sha256": "3377a84675c21490c87e5db85c31aa1e7dba95a6d82f578b22e61f29c4fff801",
+      "sha256": "559b3ca34a72832e44043df6077baf03312940f5e4488d8fea0e49c79a08b877",
       "kind": "configurations",
       "rows": 6,
       "media": "utility"
     },
     "configurations-image.json": {
-      "sha256": "a59cc1d531a3c1c77ceae80dec127d73eb70feaaf0a99bd229332135a29b657c",
+      "sha256": "35dac9a33e929ce534eba7e07b820d544739df54174a17a10b8bc346d54a1176",
       "kind": "configurations",
-      "rows": 56,
+      "rows": 57,
       "media": "image"
     },
     "folder-roles.json": {
@@ -25,13 +25,13 @@
       "rows": 23
     },
     "text-encoder-types.json": {
-      "sha256": "1a1c7d2e4de2bc429ab27c1bbf6d545f87373ba0ba422c37080bff273798ec94",
+      "sha256": "6903a26a47525e7f94b3f1b4b69ddf38ed274b8b0897fe015f67d9047d2ba84f",
       "kind": "clip_types",
       "rows": 28
     },
     "text-encoder-models.json": {
       "kind": "te_models",
-      "sha256": "d76f181f86795c6d642b3e0be6c0a970695455da49a4266f42f09b1226074df5",
+      "sha256": "1770f0eda7700f9aa5d7b116157f9000ea6022b45a25ec9300170043fabe6761",
       "rows": 26
     }
   },

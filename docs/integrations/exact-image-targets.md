@@ -66,7 +66,7 @@ continues to use its dedicated upload.
 
 The native source remains ComfyUI
 `cab5f4e13b83c58482cd514afb22ca925e117638`, with ComfyUI-GGUF
-`35da9968d8eeb0a3c03a1e468203ffd2f6f48348`. The adapter calls pinned
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`. The adapter calls pinned
 `UpscaleModelLoader.execute` and `ImageUpscaleWithModel.execute`; the latter
 separates alpha from RGB and restores uniformly resized alpha after tiled model
 execution. RF retains its existing interrupt checks and shared compute ownership.
