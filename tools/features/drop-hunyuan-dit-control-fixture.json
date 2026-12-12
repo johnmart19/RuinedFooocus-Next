@@ -1,0 +1,10 @@
+{
+  "id": "drop-hunyuan-dit-control-fixture",
+  "subject": "Drop the removed Hunyuan-DiT family from the control compatibility test",
+  "requires": [
+    "drop-template-less-families"
+  ],
+  "tests": [
+    "test_control_model_selection.py"
+  ]
+}

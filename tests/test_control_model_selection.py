@@ -82,7 +82,6 @@ class ControlModelSelection(unittest.TestCase):
                 },
                 "QwenImage",
             ),
-            ({"after_proj_list.18.bias": [1408]}, "HunyuanDiT"),
             (
                 {"conv_in.weight": [320, 768, 3, 3], "body.0.block2.weight": [320, 320, 3, 3]},
                 "SDXL",
