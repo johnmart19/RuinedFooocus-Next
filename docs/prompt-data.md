@@ -79,9 +79,9 @@ malformed short rows produce diagnostics rather than indexing errors. Artist and
 negative-word tables validate their required named columns.
 
 Custom CSV syntax is strict. Existing packaged sources retain their legacy quoting
-contract where necessary. Light and medium lists now test their actual filenames;
-explicit user replacement still takes priority. Parser bug corrections are distinct
-from performance changes and may deliberately change formerly broken results.
+contract where necessary. Light and medium lists are tested by their actual
+filenames; explicit user replacement takes priority. A parser bug fix may change the
+output of previously malformed input.
 
 ## Cache and canonical token data
 

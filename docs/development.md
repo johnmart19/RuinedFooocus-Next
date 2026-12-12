@@ -232,9 +232,9 @@ Portable GPU runtime qualification is separate. See
 
 ## Startup time
 
-Measured on Windows with an RX 7900 XTX and a warm disk on 2026-11-20: 46 seconds
-from process start to a listening port before, about 20 after. Three things made
-the difference, and each is easy to undo by accident:
+On Windows with an RX 7900 XTX and a warm disk, startup takes about 20 seconds from
+process start to a listening port. Three things keep it there, and each is easy to undo
+by accident:
 
 - **One interface build.** Closing any `with gr.Blocks()` context makes Gradio
   compute the configuration of every component and construct a new web
@@ -255,8 +255,8 @@ the difference, and each is easy to undo by accident:
   fails validation right after installation; a hidden GPU keeps the package-only
   check rather than requesting a repair. On an RX 7900 XTX with Torch
   `2.15.0+rocm10.2.0` the whole probe takes about six seconds.
-- **Imports on first use.** `rembg` and its compiler stack took 1.7 seconds at
-  every launch; `rembg_pipeline.py` now imports it when a background is removed.
+- **Imports on first use.** `rembg` and its compiler stack cost 1.7 seconds, so
+  `rembg_pipeline.py` imports it only when a background is removed.
   Create and Editor fill their sampler and scheduler menus from the reviewed
   native snapshot when it matches the installed sampler source. A source mismatch
   or missing snapshot uses the live registry. Generation still uses the native
@@ -283,28 +283,25 @@ the page and its configuration answer. `generate` needs an app started with
 (which includes loading the model) apart from later ones, and on Windows samples
 the server process's dedicated GPU memory and busiest GPU engine from the
 system counters. Record the CPU load next to any timing: on a shared machine,
-other programs changed CPU results by an order of magnitude on 2026-11-20.
+other programs changed CPU results by an order of magnitude.
 
 Measured on an RX 7900 XTX (ROCm, 1024x1024, the model's default steps, seed
 1234, models used one after another in one session, three images each):
 
-| Model                  | 2026-11-20: first / later | 2026-11-21: first / later |
-| ---------------------- | ------------------------- | ------------------------- |
-| Anima Mayhem 2.9B fp16 | 41 s / 36-43 s            | 47 s / 37-39 s            |
-| JANIMA 2.9B bf16       | 37 s / 32-33 s            | 35 s / 30 s               |
-| Flux 3 Klein INT8      | 32 s / 9.5-11 s           | 16.5 s / 9.7 s            |
-| MOSS Image INT8        | 72 s / 62-63 s            | 77 s / 65-66 s            |
-| Krea 2 BSS INT8        | 37 s / 103-108 s          | 29 s / 17-22 s            |
+| Model                  | First image | Later images |
+| ---------------------- | ----------- | ------------ |
+| Anima Mayhem 2.9B fp16 | 47 s        | 37-39 s      |
+| JANIMA 2.9B bf16       | 35 s        | 30 s         |
+| Flux 3 Klein INT8      | 16.5 s      | 9.7 s        |
+| MOSS Image INT8        | 77 s        | 65-66 s      |
+| Krea 2 BSS INT8        | 29 s        | 17-22 s      |
 
-On 2026-11-20 each model change left the previous model's weights on the GPU,
-so by the fifth model 24 of 24 GB were in use and Windows paged GPU memory;
-Krea 2 alone ran at 15 s. ComfyUI's `execution.py` runs a cleanup after every
-node when Dynamic VRAM is on; the embedded app never ran it, so
-`comfy.model_management.LARGEST_AIMDO_CASTED_WEIGHT` kept a layer of the old
-model and, through it, that model's whole Dynamic VRAM pool. The worker now
-runs the same cleanup after every job and before a model is replaced
-(`backends/comfy/native_step.py`): after Anima then JANIMA the GPU holds
-9.4 GB instead of 14.9 GB.
+Switching models must release the previous one. ComfyUI's `execution.py` runs a cleanup
+after every node when Dynamic VRAM is on; the embedded app runs the same cleanup after
+every job and before a model is replaced (`backends/comfy/native_step.py`), otherwise
+`comfy.model_management.LARGEST_AIMDO_CASTED_WEIGHT` keeps a layer of the old model and
+its whole Dynamic VRAM pool (after Anima then JANIMA the GPU holds 9.4 GB with the
+cleanup, 14.9 GB without), and by the fifth model Windows pages GPU memory.
 
 To find what holds GPU memory, list `comfy_aimdo.model_vbar.ModelVBAR`
 instances with `gc.get_objects()` after a job, compare their `loaded_size()`
@@ -313,8 +310,7 @@ with `comfy.model_management.current_loaded_models`, and follow
 
 Interface callbacks are measured on the server: wrap
 `gradio.blocks.Blocks.process_api` in a scratch launcher to record each
-callback's name, trigger and duration, then load the page. On 2026-11-20 a
-fresh page load cost 80 callbacks and 19.1 s of server time; most of it came
-from the model preview timer, which treated every new page as stale and
-re-rendered the model and LoRA lists. It now starts from the revision and
-selected-model metadata the page was built with: 65 callbacks and 7.7 s.
+callback's name, trigger and duration, then load the page. A fresh page load costs
+about 65 callbacks and 7.7 s of server time. The model preview timer starts from the
+revision and selected-model metadata the page was built with; if it treated every new
+page as stale, it would re-render the model and LoRA lists (about 80 callbacks, 19 s).

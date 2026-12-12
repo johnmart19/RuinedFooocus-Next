@@ -1,0 +1,30 @@
+{
+  "id": "docs-guides-current-state",
+  "subject": "Rewrite the user and developer guides as current state",
+  "requires": [
+    "affected-test-selection",
+    "chat-image-admission",
+    "chat-model-preparation",
+    "chat-runtimes-b12977-b13007",
+    "dependabot-python-tracks",
+    "docs-development-guide",
+    "docs-prompt-data-guide",
+    "docs-runtime-troubleshooting",
+    "docs-user-guides-current",
+    "feature-replay-cache",
+    "lazy-pipeline-startup",
+    "no-blocking-progress-overlays",
+    "readme-overview-artwork",
+    "rocm-gpu-kernel-check",
+    "ruff-ci",
+    "sampler-menu-startup",
+    "settings-path-picker",
+    "text-encoder-offload",
+    "ui-themes",
+    "visible-model-artwork-polling",
+    "windows-portable-build"
+  ],
+  "tests": [],
+  "native_comfy": false,
+  "native_gguf": false
+}

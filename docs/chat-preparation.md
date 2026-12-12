@@ -211,8 +211,7 @@ file at the same path invalidates the prior index without hashing weights during
 compute.
 
 The default remains `sentence-transformers/all-MiniLM-L6-v2`, pinned to official
-Hub commit `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (metadata checked
-2026-11-09, Apache-2.0). The eight-file native Transformer/tokenizer/pooling
+Hub commit `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (Apache-2.0). The eight-file native Transformer/tokenizer/pooling
 closure totals 91,567,511 bytes, including the 90,868,376-byte safetensors weight;
 ONNX, OpenVINO, TensorFlow and alternate weights are excluded. Sources use the
 [immutable publisher revision](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41).

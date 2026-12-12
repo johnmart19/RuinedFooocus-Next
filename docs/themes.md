@@ -44,7 +44,7 @@ an explicit version expression.
 `ruinedfooocus/ui/themes.py` owns selection validation, the cache, acquisition and
 offline resolution. Settings and `ui/app.py:launch_app` both use that resolver.
 Gradio receives the resulting native theme object at `Blocks.launch(theme=...)`,
-as required by the installed Gradio 6.31.0 API. Settings uses the same resolver to
+as required by the installed Gradio 6.33.0 API. Settings uses the same resolver to
 compile theme CSS for the running browser. `ui/html.py` owns the live CSS update
 and the class that enables the selected palette. Shared application CSS in
 `ui/assets/ui.css`, `shell.css` and `palette.css` supplies typography and layout.
@@ -70,8 +70,8 @@ does not broadcast a theme change to other sessions.
 
 Upstream references: [Gradio theming guide](https://github.com/gradio-app/gradio/blob/main/guides/11_other-tutorials/theming-guide.md)
 and [Gradio 6 migration](https://github.com/gradio-app/gradio/blob/main/guides/11_other-tutorials/gradio-6-migration-guide.md).
-The API was checked against installed Gradio 6.31.0 on 2026-11-09; the coordinator
-used Context7 library `/gradio-app/gradio` for the launch-time theme contract.
+The code targets installed Gradio 6.33.0; Context7's `/gradio-app/gradio` covers the
+launch-time theme contract.
 
 Focused CPU validation:
 

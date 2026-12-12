@@ -100,8 +100,7 @@ Resolution reuses `core.paths.legacy_model_path` for model paths and matches
 rules. Duplicate selection uses filesystem identity (`Path.samefile`) so Windows
 long names, 8.3 names, symlinks and junction aliases are handled correctly.
 
-The installed Gradio 6.31.0 `Request` injection and `Blocks.process_api` were
-checked locally on 2026-11-09. Draft edits, browsing and order changes use
+This uses the installed Gradio 6.33.0 `Request` injection and `Blocks.process_api`. Draft edits, browsing and order changes use
 unqueued events with hidden progress. Only explicit native dialog events use
 the bounded `host-folder-dialog` concurrency group; they do not occupy the
 normal application queue. Per-session Gradio State tracks add versus replace.

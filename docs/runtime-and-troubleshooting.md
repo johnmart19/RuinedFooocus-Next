@@ -64,7 +64,7 @@ beside the component inventory. **Save this component choice** saves it for that
 checkpoint in the current profile and applies it on the checkpoint's next load.
 Built-in components remain fixed; no restart is required for a saved component choice.
 
-[Gradio 6.32.0](https://github.com/gradio-app/gradio/releases/tag/gradio%406.32.0)
+[Gradio 6.33.0](https://github.com/gradio-app/gradio/releases/tag/gradio%406.33.0)
 supports Pillow 13 and explicitly retains integer PNG output through 16-bit
 clipping. RF selects [Pillow 13.0.0](https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html)
 on Python 3.11+; Python 3.10 retains its latest compatible Pillow 12.3.0.
@@ -112,7 +112,7 @@ Use `--cpu` to select CPU explicitly.
 Use `--legacy` for an explicit NVIDIA CUDA 12.6/12.4 compatibility profile (including GTX 1050/1060).
 CPU, XPU and modern CUDA 13.2/13.4 use Torch 2.15 / torchvision 0.29.2 on Python 3.11+.
 Python 3.10 retains CPU/CUDA 13.2 Torch 2.14.1; CUDA 12.6/13.0 retain their latest published 2.14.1 pair and CUDA 12.8 retains 2.11.0.
-The [PyTorch 2.15 release](https://pytorch.org/blog/pytorch-2-15-release-blog/) and official wheel indexes were checked on 2026-11-13.
+Sources: the [PyTorch 2.15 release](https://pytorch.org/blog/pytorch-2-15-release-blog/) and the official wheel indexes.
 CUDA 13.4 is a stable wheel channel; its experimental Rubin coverage still requires separate hardware acceptance.
 Legacy mode validates all selected GPUs, the driver and wheel tags before installation. Offline/frozen launches require an
 already installed compatible legacy bundle. Small VRAM still requires model-appropriate resolution and offloading; this
@@ -133,15 +133,13 @@ PyTorch 2.14.0 and `comfy-aimdo` 0.6.0.
 AMD target selection requires device extras in the pinned Torch/vision bundle; installer eligibility is not hardware certification. Check AMD's [released OS/GPU/driver matrix](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html), especially for WSL and older Radeon hardware. Experimental build-only targets remain outside automatic selection.
 A bounded Windows RX 7900 XTX run completed 75 automatic-setting image cases. All passed runtime, prompt transport and geometry checks. Five failed semantic quality review. Selected native comparisons reproduced SDXL/Janku object-count errors and a Qwen edit-preservation failure. The bounded Pascal Windows/WSL qualification below does not qualify other NVIDIA devices, bare-metal Linux or other Windows ML devices. Automatic Windows ML selection for background removal remains disabled pending model qualification.
 
-### Bounded GTX 1060 3GB qualification — 2026-11-10
+### GTX 1060 3GB qualification
 
 One PC used driver 582.78, Windows 11 / Python 3.12.10 and Ubuntu 26.04.1
 WSL2 / Python 3.14.4, with separate environments and PyTorch 2.14.1+cu126.
 Both normal launchers selected CUDA automatically without CPU, legacy, backend,
-offline or dependency-skip forcing. Native ComfyUI was
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`; llama.cpp was an earlier
-managed build (Windows CUDA 12.4, WSL CUDA 12.8). Installation/operator evidence is separate
-from these actual model executions.
+offline or dependency-skip forcing (llama.cpp CUDA 12.4 builds on Windows, 12.8 on
+WSL). Rerun these cases after a ComfyUI, PyTorch or llama.cpp upgrade.
 
 | Case                                          | Windows                                      | Ubuntu WSL2                      |
 | --------------------------------------------- | -------------------------------------------- | -------------------------------- |
@@ -322,7 +320,7 @@ Windows acquisition evidence is read from CIM display-driver and OS metadata;
 no compute runs in that inspection. The audited ROCm 10.2 Radeon/Ryzen route uses
 Windows 11 25H2 and AMD Software 26.11.2
 ([release notes](https://www.amd.com/en/resources/support-articles/release-notes/rn-rad-win-26-11-2.html)),
-whose driver-store version was read as 32.0.32029.2010 on an RX 7900 XTX on 2026-11-19.
+whose driver-store version on an RX 7900 XTX is 32.0.32029.2010.
 See the [ROCm matrix](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html).
 Newer drivers on the same 32.x driver-store branch are admitted for installation,
 with native runtime validation still required afterward. Other major branches
@@ -330,7 +328,7 @@ remain unknown. WSL guest visibility can use an existing `rocminfo` when OpenCL'
 `clinfo` is absent. The XPU 2.14 route checks its
 listed Arc/Core Ultra families, Windows 11 and driver 32.0.101.8801 or later from
 [Intel's versioned prerequisites](https://www.intel.com/content/www/us/en/developer/articles/tool/pytorch-prerequisites-for-intel-gpu/2-14.html).
-These sources were checked 2026-11-09. Linux/WSL require separate released
+Linux/WSL require separate released
 OS/driver and guest-visibility evidence; a Windows host record is insufficient.
 Native Linux metadata uses physical KFD/DRM PCI identities, the released
 distro/kernel rows and loaded-versus-installed module source identity. AMD's
@@ -426,11 +424,11 @@ apply system tuning. No device execution or real-model qualification is implied.
   overflowing GPU memory into shared system memory instead of reporting
   out-of-memory, which made a 3840×2160 Ideogram 4.6 image take 513 s with 3 GB
   spilled; with the encoder offloaded it took 251.6 s with no spill, and 1024×1024
-  images took 13.6–15.7 s including the reload (RX 7900 XTX, 2026-12-12). **Keep on
+  images took 13.6–15.7 s including the reload (RX 7900 XTX). **Keep on
   GPU** skips the reload when everything fits; **Offload after encoding** applies to
   every encoder.
 - **Settings → Hardware & backends → Background removal (ONNX Runtime)** keeps vendor providers in separate environments, preserving the app's CPU runtime, original model and native rembg preprocessing. Status distinguishes initialization with assignment unverified from first-inference executed EP node events and CPU partitions. ORT constructor/run retries are disabled; explicit RF CPU recovery records whether initialization or inference failed and its reason. The existing integrated MIGraphX choice remains available. The new native-Linux MIGraphX plugin route requires exact CPython 3.12, GFX, driver, wheel hashes, `migraphx-libs` and complete dependency closure; it stays outside Auto pending real Bria qualification. WSL preview and incompatible HIP/Python/GFX routes retain separate blockers.
-- **Settings → Hardware & backends → Background removal** distinguishes requested choices from the last shared runtime status. Windows ML choices come from the last explicit local catalogue inspection: only certified, bridge-compatible candidates are offered, while unavailable saved intent stays labelled. **Refresh local Windows ML catalogue** reads the installed isolated publisher bridge without acquisition; it does not call provider readiness or device APIs. Install catalogue/provider support explicitly if that bridge is missing. Provider acquisition and device refresh use shared worker admission and browser-scoped cancellation. Global/CLI or background CPU authority prevents accelerated install/discovery; Automatic device actions never infer an NPU from an AMD/Intel vendor label. Each acquired provider record remains individually validated. AMDGPU acquisition is blocked because its required Windows ML 2.5.96 Python/App SDK/ORT closure is unavailable; the audited publisher projection remains 2.3 (2026-11-09). New Windows ML routes and compiled-model cache reuse remain outside Auto pending real-model qualification. See the [ONNX integration contract](integrations/onnx-providers.md); catalogue availability, device discovery and canaries do not qualify hardware quality, speed or stability.
+- **Settings → Hardware & backends → Background removal** distinguishes requested choices from the last shared runtime status. Windows ML choices come from the last explicit local catalogue inspection: only certified, bridge-compatible candidates are offered, while unavailable saved intent stays labelled. **Refresh local Windows ML catalogue** reads the installed isolated publisher bridge without acquisition; it does not call provider readiness or device APIs. Install catalogue/provider support explicitly if that bridge is missing. Provider acquisition and device refresh use shared worker admission and browser-scoped cancellation. Global/CLI or background CPU authority prevents accelerated install/discovery; Automatic device actions never infer an NPU from an AMD/Intel vendor label. Each acquired provider record remains individually validated. AMDGPU acquisition is blocked because its required Windows ML 2.5.96 Python/App SDK/ORT closure is unavailable; the publisher projection is 2.3. New Windows ML routes and compiled-model cache reuse remain outside Auto pending real-model qualification. See the [ONNX integration contract](integrations/onnx-providers.md); catalogue availability, device discovery and canaries do not qualify hardware quality, speed or stability.
 
 On the Windows RX 7900 XTX, Windows ML
 MIGraphX acquisition and device discovery succeeded, but Bria initialization timed
