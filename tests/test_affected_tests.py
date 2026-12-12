@@ -57,6 +57,11 @@ class AffectedTestsTests(unittest.TestCase):
         self.assertEqual(self.run_with(["ruinedfooocus/ui/app.py"], tests), ["test_scan.py"])
         self.assertEqual(self.run_with(["docs/user-guide.md"], tests), [])
 
+    def test_a_changed_fixture_selects_its_python_wrapper(self):
+        tests = {"test_layout.py": "pass", "test_layout.js": "// fixture"}
+        self.assertEqual(self.run_with(["tests/test_layout.js"], tests), ["test_layout.py"])
+        self.assertEqual(self.run_with(["tests/test_orphan.js"], tests), [])
+
 
 if __name__ == "__main__":
     unittest.main()

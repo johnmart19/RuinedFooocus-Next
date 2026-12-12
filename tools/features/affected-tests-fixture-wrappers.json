@@ -1,0 +1,8 @@
+{
+  "id": "affected-tests-fixture-wrappers",
+  "subject": "Select the Python wrapper when a test fixture changes",
+  "requires": ["affected-test-selection"],
+  "tests": ["test_affected_tests.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

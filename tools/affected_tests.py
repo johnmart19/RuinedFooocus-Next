@@ -65,7 +65,8 @@ def needles(path):
 
 def affected(base, head=None):
     files = changed_files(base, head)
-    selected = {Path(name).name for name in files if name.startswith("tests/test_")}
+    # A changed fixture such as tests/test_x.js runs through its Python wrapper test_x.py.
+    selected = {Path(name).stem + ".py" for name in files if name.startswith("tests/test_")}
     patterns = [needle for name in files for needle in needles(name)]
     code_changed = any(name.startswith("ruinedfooocus/") and name.endswith(".py") for name in files)
     for test in sorted(TESTS.glob("test_*.py")):
