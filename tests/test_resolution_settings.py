@@ -32,6 +32,26 @@ def callback(name, scope):
     return scope[name]
 
 
+# These tests cover RF's own size data (publisher and recipe sizes); the order in
+# which a model's ComfyUI template canvas leads is tested in
+# test_native_resolution_presets.py.
+_NO_TEMPLATE = None
+
+
+def setUpModule():
+    global _NO_TEMPLATE
+    from unittest.mock import patch as _patch
+
+    _NO_TEMPLATE = _patch(
+        "ruinedfooocus.features.generation.comfy_templates.template_size", return_value=None
+    )
+    _NO_TEMPLATE.start()
+
+
+def tearDownModule():
+    _NO_TEMPLATE.stop()
+
+
 class ResolutionSettingsTests(unittest.TestCase):
     def test_saving_under_an_existing_name_is_reported_as_a_replacement(self):
         with tempfile.TemporaryDirectory() as folder:

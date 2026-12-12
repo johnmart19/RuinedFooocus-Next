@@ -34,6 +34,23 @@ templates:
 4. Progress, previews, cancel and the saved image go through the normal worker. The
    image metadata records `image_engine: comfy-template` and `comfy_template`.
 
+### Sizes and missing files from the template
+
+- **Resolutions:** the template's canvas comes first in Create's size list. It is
+  read from the template's `ResolutionSelector` (aspect ratio, megapixels, size
+  step) or its empty-latent node; the other orientations are ComfyUI's
+  `ResolutionSelector` at the same pixel budget and step, followed by the model's
+  own extra canvases (for example Ideogram 4.6's 4K sizes). Models without a Text to
+  Image template keep RF's publisher and recipe sizes.
+- **Missing files:** before a job reaches the GPU, the preparation step downloads
+  any file the bound template loads that is not installed, using the template's own
+  `models` list (Hugging Face URL, folder); each file is pinned to its current
+  commit, size and SHA256 and verified (`comfy_templates.download_missing`). Files
+  RF replaces with the selected model or components are not fetched. Companions
+  that RF's model registry knows are fetched by the existing preparation first.
+
+Create runs only templates ComfyUI tags Text to Image that load no input image.
+
 Requests the template route cannot express stay on the native pipeline, and the
 console prints the reason once (`Create engine: native pipeline (...)`): an image tool,
 inpainting, hires fix, a model without a template, or a template that rejects the
@@ -67,7 +84,8 @@ ComfyUI must be initialised first (RF's startup does this).
 `python tools/check_cpu.py test_workflow_templates.py` (unit tests plus a CPU child
 process that converts and validates every installed image template; about 15 s).
 `test_comfy_template_route.py` covers template choice, control binding, LoRAs,
-checkpoint loaders and the native fallbacks.
+checkpoint loaders, missing-file downloads and the native fallbacks;
+`test_native_resolution_presets.py` covers the template-first size order.
 
 ## Upgrading
 

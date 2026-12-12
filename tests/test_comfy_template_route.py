@@ -230,5 +230,67 @@ class MappingTests(unittest.TestCase):
         self.assertIsNone(ct.select({"image_engine": "native"}, {}))
 
 
+class MissingFileTests(unittest.TestCase):
+    FILES = [
+        dict(name="model.safetensors", folder="diffusion_models"),
+        dict(name="encoder.safetensors", folder="clip"),
+        dict(name="unused_lora.safetensors", folder="loras"),
+    ]
+    PROMPT = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "model.safetensors"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "encoder.safetensors"}},
+    }
+
+    def patched(self, installed):
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        return (
+            patch.object(ct, "_candidate", return_value=("t", "/m/model.safetensors", {})),
+            patch.object(ct, "compose", return_value=(self.PROMPT, [])),
+            patch.object(catalogue, "required_files", return_value=[dict(f) for f in self.FILES]),
+            patch.object(
+                catalogue,
+                "installed_file",
+                side_effect=lambda item, manager: "x" if item["name"] in installed else None,
+            ),
+        )
+
+    def test_only_files_the_bound_prompt_loads_and_lacks_are_fetched(self):
+        a, b, c, d = self.patched({"model.safetensors"})
+        with a, b, c, d:
+            names = [item["name"] for item in ct.missing_downloads({}, {}, manager=object())]
+        self.assertEqual(names, ["encoder.safetensors"])
+
+    def test_native_requests_and_failures_fetch_nothing(self):
+        with patch.object(ct, "_candidate", return_value="inpainting is on"):
+            self.assertEqual(ct.missing_downloads({}, {}, manager=object()), [])
+        with patch.object(ct, "_candidate", side_effect=RuntimeError("no plan")):
+            self.assertEqual(ct.missing_downloads({}, {}, manager=object()), [])
+
+    def test_missing_files_are_downloaded_before_generation(self):
+        from concurrent.futures import Future
+
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        started = []
+
+        def start(item, manager, progress=None):
+            started.append(item["name"])
+            done = Future()
+            done.set_result(None)
+            return Path(item["name"]), done
+
+        a, b, c, d = self.patched(set())
+        with a, b, c, d, patch.object(catalogue, "start_download", side_effect=start):
+            data = {"x": 1}
+            self.assertIs(
+                ct.download_missing(
+                    data, check_cancelled=lambda: None, manager=object(), values={}
+                ),
+                data,
+            )
+        self.assertEqual(started, ["model.safetensors", "encoder.safetensors"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -132,6 +132,52 @@ def template_for(family, model_path=None):
     )
 
 
+def template_size(family, model_name=None):
+    """(template id, (width, height), size step) of the model's Text to Image template.
+
+    None when the model has no such template.
+
+    The template's default canvas is ComfyUI's own size for that model; resolution
+    choices put it first and derive the other orientations from its pixel budget.
+    """
+    try:
+        template = template_for(family, model_name)
+        if template is None:
+            return None
+        flow = workflow(template)
+    except Exception:  # No template data or ComfyUI not initialised: use RF's own sizes.
+        return None
+    defaults = {control.name: control.default for control in flow.controls}
+    candidates = [(defaults.get("width"), defaults.get("height"))]
+    step = None
+    candidates += [
+        (node["inputs"].get("width"), node["inputs"].get("height"))
+        for node in flow.prompt.values()
+        if "Latent" in node["class_type"] and node["class_type"].startswith("Empty")
+    ]
+    for node in flow.prompt.values():
+        # Most templates size the canvas with ComfyUI's own ResolutionSelector.
+        if node["class_type"] == "ResolutionSelector":
+            inputs = node["inputs"]
+            try:
+                from comfy_extras.nodes_resolution import ResolutionSelector
+
+                step = inputs["multiple"] if type(inputs.get("multiple")) is int else step
+                candidates.append(
+                    tuple(
+                        ResolutionSelector.execute(
+                            inputs["aspect_ratio"], inputs["megapixels"], inputs["multiple"]
+                        ).result
+                    )
+                )
+            except (ImportError, KeyError, TypeError, ValueError):
+                continue
+    for size in candidates:
+        if all(type(value) is int and 256 <= value <= 4096 for value in size):
+            return template, size, step
+    return None
+
+
 @lru_cache(maxsize=64)
 def workflow(template_id):
     workflow_runner.ensure_builtin_nodes()
@@ -270,6 +316,15 @@ def _use_checkpoint(prompt, model_key, checkpoint, components):
 
 def build(template_id, model_path, data, loras=(), components=None):
     """The executable prompt for one image; raises ValueError when it cannot run."""
+    prompt, outputs = compose(template_id, model_path, data, loras, components)
+    problems = workflow_runner.validation_errors(prompt, outputs)
+    if problems:
+        raise ValueError("; ".join(problems[:3]))
+    return prompt, outputs
+
+
+def compose(template_id, model_path, data, loras=(), components=None):
+    """The bound prompt before ComfyUI validates it (files may still be missing)."""
     flow = workflow(template_id)
     found = roles(flow)
     model = found.get("model")
@@ -322,9 +377,6 @@ def build(template_id, model_path, data, loras=(), components=None):
     prompt = wt.prune(prompt, flow.outputs)
     if loras:
         add_loras(prompt, model.node, loras)
-    problems = workflow_runner.validation_errors(prompt, flow.outputs)
-    if problems:
-        raise ValueError("; ".join(problems[:3]))
     return prompt, flow.outputs
 
 
@@ -364,15 +416,24 @@ def _model_path(data, plan):
         return None
 
 
-def select(data, values):
-    """A template pipeline for ``data``, or None to keep the native one."""
+def _settings():
+    import ruinedfooocus.app.state as shared
+
+    return getattr(getattr(shared, "settings", None), "default_settings", {}) or {}
+
+
+def _candidate(data, values=None):
+    """(template, model path, components) when a template would run ``data``.
+
+    Otherwise a string saying why the native pipeline keeps it.
+    """
+    values = _settings() if values is None else values
     engine = str(data.get(ENGINE_SETTING) or (values or {}).get(ENGINE_SETTING, "auto"))
     if engine not in ("auto", "comfy"):
-        return None
+        return "the native engine is selected"
     reason = eligible(data)
     if reason is not None:
-        _route(f"native pipeline ({reason})")
-        return None
+        return reason
     from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
 
     plan = get_effective_image_plan(data)
@@ -380,9 +441,82 @@ def select(data, values):
     family = getattr(plan, "family", None)
     template = template_for(family, model_path) if model_path else None
     if template is None:
-        _route(f"native pipeline (no official ComfyUI template for {family or 'this model'})")
+        return f"no official ComfyUI template for {family or 'this model'}"
+    return template, model_path, _components(plan)
+
+
+def missing_downloads(data, values=None, manager=None):
+    """Files the request's template loads that are not installed, with their sources.
+
+    Each comes from the template's own `models` list (name, Hugging Face URL,
+    folder); files RF replaces with the selected model or components are not
+    fetched.
+    """
+    try:
+        route = _candidate(data, values)
+        if isinstance(route, str):
+            return []
+        template, model_path, components = route
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        files = catalogue.required_files(template) or []
+        if not files:
+            return []
+        prompt, _ = compose(template, model_path, data, components=components)
+        used = {
+            value
+            for node in prompt.values()
+            for value in node["inputs"].values()
+            if isinstance(value, str)
+        }
+        if manager is None:
+            import ruinedfooocus.app.state as shared
+
+            manager = shared.path_manager
+        return [
+            item
+            for item in files
+            if item["name"] in used and catalogue.installed_file(item, manager) is None
+        ]
+    except Exception:  # The native route decides what it needs; never block a job here.
+        return []
+
+
+def download_missing(data, *, check_cancelled, progress=None, values=None, manager=None):
+    """Fetch the template files ``data`` needs (preparation queue, before the GPU)."""
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    if manager is None:
+        import ruinedfooocus.app.state as shared
+
+        manager = shared.path_manager
+    for item in missing_downloads(data, values, manager):
+        check_cancelled()
+        print(f"Create engine: downloading {item['name']} for the ComfyUI template", flush=True)
+        _, subscription = catalogue.start_download(item, manager, progress=progress)
+        try:
+            while subscription is not None:
+                check_cancelled()
+                try:
+                    subscription.result(timeout=0.3)
+                    subscription = None
+                except TimeoutError:
+                    if subscription.done():
+                        subscription.result()
+        finally:
+            if subscription is not None:
+                subscription.cancel()
+    return data
+
+
+def select(data, values):
+    """A template pipeline for ``data``, or None to keep the native one."""
+    route = _candidate(data, values)
+    if isinstance(route, str):
+        if route != "the native engine is selected":
+            _route(f"native pipeline ({route})")
         return None
-    components = _components(plan)
+    template, model_path, components = route
     try:
         build(template, model_path, data, components=components)
     except (ValueError, wt.TemplateError, KeyError) as error:

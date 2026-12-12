@@ -29,14 +29,20 @@ class WorkerRoutingTests(unittest.TestCase):
             needs_preparation=lambda data: False,
             needs_prompt_preparation=lambda data: False,
             needs_image_preparation=lambda data: False,
+            needs_template_files=lambda data: bool(data.get("_missing")),
         )
-        for task, load_only, unload, expected in (
-            ("llama", True, False, True),
-            ("llama", False, False, False),
-            ("llama", True, True, False),
-            ("process", False, False, False),
+        for task, load_only, unload, expected, missing in (
+            ("llama", True, False, True, False),
+            ("llama", False, False, False, False),
+            ("llama", True, True, False, False),
+            ("process", False, False, False, False),
+            # A ComfyUI template file that is not installed is fetched in preparation.
+            ("process", False, False, True, True),
+            ("llama", False, False, False, True),
         ):
-            scope["gen_data"] = dict(task_type=task, load_only=load_only, unload=unload)
+            scope["gen_data"] = dict(
+                task_type=task, load_only=load_only, unload=unload, _missing=missing
+            )
             exec(compile(ast.Module(body=[gate], type_ignores=[]), str(source), "exec"), scope)
             self.assertEqual(bool(scope["needs_io"]), expected)
 

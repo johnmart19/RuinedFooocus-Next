@@ -268,6 +268,28 @@ class ResolutionSettings:
         return result
 
     def _recommendation(self, family, checkpoint=None, performance=None):
+        """ComfyUI's template canvas first, then the local recommendation data."""
+        sizes, source, recipe = self._local_recommendation(family, checkpoint, performance)
+        from ruinedfooocus.features.generation.comfy_templates import template_size
+
+        found = template_size(family, checkpoint)
+        if found is None:
+            return sizes, source, recipe
+        # The template's canvas leads, the other orientations come from ComfyUI's
+        # ResolutionSelector at its pixel budget, and the model's own extra sizes
+        # (for example 4K canvases) follow.
+        from ruinedfooocus.features.models.native_resolutions import aspect_presets
+
+        template, size, step = found
+        ordered = [size]
+        for other in (*aspect_presets(*size, step), *(tuple(value) for value in sizes)):
+            if other not in ordered:
+                ordered.append(other)
+        recipe = dict(recipe or {})
+        recipe["provenance"] = dict(recipe.get("provenance") or {}, kind="native_workflow")
+        return ordered, f"ComfyUI template {template}", recipe
+
+    def _local_recommendation(self, family, checkpoint=None, performance=None):
         """Read bounded, local recommendation data without fetching or sampling."""
         import re
         from ruinedfooocus.features.models.model_recommendations import (

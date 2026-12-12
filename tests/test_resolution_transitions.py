@@ -20,6 +20,25 @@ from ruinedfooocus.features.models.image_scope import (
 from ruinedfooocus.features.models.resolution_dropdown import ResolutionDropdown
 from ruinedfooocus.features.models.resolutions import ResolutionSettings
 
+# These tests cover RF's own size data (publisher and recipe sizes); the order in
+# which a model's ComfyUI template canvas leads is tested in
+# test_native_resolution_presets.py.
+_NO_TEMPLATE = None
+
+
+def setUpModule():
+    global _NO_TEMPLATE
+    from unittest.mock import patch as _patch
+
+    _NO_TEMPLATE = _patch(
+        "ruinedfooocus.features.generation.comfy_templates.template_size", return_value=None
+    )
+    _NO_TEMPLATE.start()
+
+
+def tearDownModule():
+    _NO_TEMPLATE.stop()
+
 
 class ResolutionTransitionTests(unittest.TestCase):
     def test_same_dimensions_refresh_display_token_and_accept_queued_old_family_label(self):

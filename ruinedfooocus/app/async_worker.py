@@ -2004,6 +2004,11 @@ def prepare_image_data(data, *, check_cancelled, progress=None):
         if data.get("_editor_operation") is not None:
             validate_editor_data(data)
     data = prepare_image_assets(data, check_cancelled=check_cancelled, progress=progress)
+    from ruinedfooocus.features.generation import comfy_templates
+
+    data = comfy_templates.download_missing(
+        data, check_cancelled=check_cancelled, progress=progress
+    )
     data = prepare_image_request(data, check_cancelled=check_cancelled)
     if data.get("_image_workflow_step") is not None:
         from ruinedfooocus.features.image_editing.image_workflows import bind_effective_plan
@@ -2137,6 +2142,9 @@ def add_task(gen_data):
     from ruinedfooocus.features.chat.model_preparation import chat_artifacts
     from ruinedfooocus.features.prompting.local_model import needs_prompt_preparation
     from ruinedfooocus.features.generation.image_preparation import needs_image_preparation
+    from ruinedfooocus.features.generation.comfy_templates import (
+        missing_downloads as needs_template_files,
+    )
 
     try:
         needs_io = (
@@ -2152,6 +2160,7 @@ def add_task(gen_data):
             or needs_preparation(gen_data)
             or needs_prompt_preparation(gen_data)
             or needs_image_preparation(gen_data)
+            or (gen_data.get("task_type") == "process" and needs_template_files(gen_data))
             or (api_job is not None and hasattr(api_job.operation, "prepare"))
         )
     except BaseException:

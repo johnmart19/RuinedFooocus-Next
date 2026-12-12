@@ -19,6 +19,25 @@ from ui_test_helpers import function_from
 
 SOURCE = Path(__file__).resolve().parents[1] / "ruinedfooocus/ui/app.py"
 
+# These tests cover RF's own size data (publisher and recipe sizes); the order in
+# which a model's ComfyUI template canvas leads is tested in
+# test_native_resolution_presets.py.
+_NO_TEMPLATE = None
+
+
+def setUpModule():
+    global _NO_TEMPLATE
+    from unittest.mock import patch as _patch
+
+    _NO_TEMPLATE = _patch(
+        "ruinedfooocus.features.generation.comfy_templates.template_size", return_value=None
+    )
+    _NO_TEMPLATE.start()
+
+
+def tearDownModule():
+    _NO_TEMPLATE.stop()
+
 
 class ResolutionLocalizationTests(unittest.TestCase):
     def setUp(self):

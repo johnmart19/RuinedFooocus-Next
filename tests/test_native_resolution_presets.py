@@ -41,6 +41,32 @@ class NativeResolutionPresetTests(unittest.TestCase):
         )
         self.modules.start()
         self.addCleanup(self.modules.stop)
+        # RF's own size data; the template-first order has its own test.
+        templates = patch(
+            "ruinedfooocus.features.generation.comfy_templates.template_size", return_value=None
+        )
+        self.template_size = templates.start()
+        self.addCleanup(templates.stop)
+
+    def test_the_comfyui_template_canvas_leads_and_its_budget_gives_the_orientations(self):
+        self.template_size.return_value = ("image_t", (1184, 1760), 32)
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(ResolutionSettings, "RESOLUTIONS_FILE", Path(folder) / "resolutions.json"),
+        ):
+            settings = ResolutionSettings()
+            sizes, source = settings.recommendation("Ideogram46", "model.safetensors")
+            self.assertEqual(sizes[0], (1184, 1760))
+            self.assertEqual(source, "ComfyUI template image_t")
+            native = native_resolutions.aspect_presets(1184, 1760, 32)
+            self.assertEqual(
+                sizes[1 : len(native)], [size for size in native if size != (1184, 1760)]
+            )
+            # The model's own extra canvases (4K) stay after ComfyUI's presets.
+            self.assertIn((3840, 2160), sizes)
+            choices = settings.choices_for_model("Ideogram46", "model.safetensors")
+            self.assertEqual(settings.aspect_ratios[choices[0]], (1184, 1760))
+            self.assertIn("ComfyUI preset", choices[0])
 
     def test_native_ratio_grid_scales_with_the_model_canvas_instead_of_copying_sdxl(self):
         first = native_resolutions.aspect_presets(1024, 1024)
