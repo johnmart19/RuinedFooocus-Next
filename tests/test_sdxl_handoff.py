@@ -594,8 +594,11 @@ class SDXLHandoffTests(unittest.TestCase):
         decode = next(
             node
             for node in body[body.index(patch_scope) + 1 :]
-            if isinstance(node, ast.If)
-            and ast.unparse(node.test) == "architecture == 'StableCascade_C'"
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "decoded_latent"
+                for target in node.targets
+            )
         )
         self.owner.decode_latent = Mock(return_value="final pixels")
         scope.update(
@@ -616,16 +619,10 @@ class SDXLHandoffTests(unittest.TestCase):
         self.assertIs(self.owner.decode_latent.call_args.args[0]["samples"], call.return_value)
         self.assertEqual(scope["decoded_latent"], "final pixels")
 
-    def test_source_operation_ledger_keeps_distinct_cascade_source_and_control_packets(self):
+    def test_source_operation_ledger_keeps_the_sdxl_handoff_packet(self):
         from tools.audit_native_model_coverage import OPERATION_FAMILIES
 
         rows = {row[0]: row for row in OPERATION_FAMILIES}
-        self.assertEqual(
-            rows["Cascade image-to-image and paired stage grids"][2], "source-route-present"
-        )
-        self.assertEqual(
-            rows["Cascade super-resolution control and vision mixing"][2], "source-route-present"
-        )
         self.assertEqual(rows["SDXL base/refiner handoff"][2], "source-route-present")
 
 

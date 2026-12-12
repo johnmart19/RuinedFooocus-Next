@@ -107,8 +107,8 @@ The worker/API integration follows this order under its existing preparation job
 5. Prepare only that final plan's active required companions, then enter compute.
 
 The returned absolute primary path and signature are retained by final asset
-capture. The existing native component read scope leases it while loading;
-Cascade keeps its established stage read owner. Calling companion preparation
+capture. The existing native component read scope leases it while loading.
+Calling companion preparation
 directly on an unresolved pending selection fails before acquisition. UI action
 exposure belongs to the image workspace integration; selection itself is passive.
 

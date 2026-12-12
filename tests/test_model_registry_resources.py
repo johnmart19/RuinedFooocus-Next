@@ -168,15 +168,15 @@ class RegistryResourceTests(unittest.TestCase):
         )
         report = report["migration_baseline"]
         self.assertEqual(
-            (report["profiles"], report["artifacts"], report["benchmarks"]), (142, 282, 132)
+            (report["profiles"], report["artifacts"], report["benchmarks"]), (141, 276, 132)
         )
         self.assertEqual(
             report["source_document_sha256"],
-            "26f9f9882ee5c5a28a088515cd0a8fff32cbaffe0716be11730148913bcb33d9",
+            "179a5e79e0b157bc971190cd3bcfcdbbfc152b23a8aeee2b519a569b9c67240f",
         )
         self.assertEqual(
             report["download_identities_sha256"],
-            "c2d454cd743cf7f338506a70d4d4230fdcde0b3324ebd73c4c571730d5f77455",
+            "9783257ef74a543496859c2a12e67ffc2e460b6daf55a32b61a993cd461af8a4",
         )
 
     def test_scope_retirement_cannot_hide_a_changed_retained_annotation_or_unknown_key(self):

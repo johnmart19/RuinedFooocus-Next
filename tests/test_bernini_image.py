@@ -420,8 +420,6 @@ class BerniniImageTests(unittest.TestCase):
             "xl_base",
             "xl_base_patched",
             "conditions",
-            "cascade_stage_b_cache",
-            "cascade_guidance_cache",
             "sdxl_refiner_cache",
             "native_negative_model_cache",
             "reference_adapter_models",

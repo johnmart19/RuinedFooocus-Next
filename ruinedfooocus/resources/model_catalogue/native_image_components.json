@@ -24,11 +24,6 @@
     "path": "path_vae",
     "filename": "sd4x_vae.safetensors"
   },
-  "checkpoints/hunyuan_dit_1.2.safetensors": {
-    "url": "https://huggingface.co/comfyanonymous/hunyuan_dit_comfyui/resolve/ffdcfdc13da97c04769ead9ea1ea45c9e852d503/hunyuan_dit_1.2.safetensors",
-    "path": "path_checkpoints",
-    "filename": "hunyuan_dit_1.2.safetensors"
-  },
   "checkpoints/lens_bf16.safetensors": {
     "url": "https://huggingface.co/Comfy-Org/Lens/resolve/393618fd7db3e370509f84390b9162b8fd839a25/diffusion_models/lens_bf16.safetensors",
     "path": "path_checkpoints",
@@ -68,30 +63,5 @@
     "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/vae/qwen_image_2.1_vae_bf16.safetensors",
     "path": "path_vae",
     "filename": "qwen_image_2.1_vae_bf16.safetensors"
-  },
-  "clip/byt5_small_glyphxl_fp16.safetensors": {
-    "url": "https://huggingface.co/Comfy-Org/Hunyuan-Image-2.1/resolve/78cfe74376b50a2f52995c4800f792f99ab575b2/split_files/text_encoders/byt5_small_glyphxl_fp16.safetensors",
-    "path": "path_clip",
-    "filename": "byt5_small_glyphxl_fp16.safetensors"
-  },
-  "vae/hunyuan_image_2.1_vae_fp16.safetensors": {
-    "url": "https://huggingface.co/Comfy-Org/Hunyuan-Image-2.1/resolve/78cfe74376b50a2f52995c4800f792f99ab575b2/split_files/vae/hunyuan_image_2.1_vae_fp16.safetensors",
-    "path": "path_vae",
-    "filename": "hunyuan_image_2.1_vae_fp16.safetensors"
-  },
-  "checkpoints/stable_cascade_stage_b.safetensors": {
-    "url": "https://huggingface.co/stabilityai/stable-cascade/resolve/a89f66d459ae653e3b4d4f992a7c3789d0dc4d16/comfyui_checkpoints/stable_cascade_stage_b.safetensors",
-    "path": "path_checkpoints",
-    "filename": "stable_cascade_stage_b.safetensors"
-  },
-  "checkpoints/stable_cascade_stage_c.safetensors": {
-    "url": "https://huggingface.co/stabilityai/stable-cascade/resolve/a89f66d459ae653e3b4d4f992a7c3789d0dc4d16/comfyui_checkpoints/stable_cascade_stage_c.safetensors",
-    "path": "path_checkpoints",
-    "filename": "stable_cascade_stage_c.safetensors"
-  },
-  "vae/hunyuan_image_refiner_vae_fp16.safetensors": {
-    "url": "https://huggingface.co/Comfy-Org/Hunyuan-Image-2.1/resolve/78cfe74376b50a2f52995c4800f792f99ab575b2/split_files/vae/hunyuan_image_refiner_vae_fp16.safetensors",
-    "path": "path_vae",
-    "filename": "hunyuan_image_refiner_vae_fp16.safetensors"
   }
 }

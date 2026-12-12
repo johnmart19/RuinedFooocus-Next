@@ -15,7 +15,6 @@ from ruinedfooocus.features.generation.image_preparation import (
     component_read_leases,
     component_file,
 )
-from ruinedfooocus.features.generation.cascade_guidance import stage_read_leases
 
 # Known models (from ComfyUI/comfy/model_base.py)
 from comfy.model_base import Flux, SDXL
@@ -122,11 +121,6 @@ class pipeline:
         "BerniniImage": {"latent": "BERNINI_IMAGE", "clip_type": comfy.sd.CLIPType.WAN},
         "MiniMaxH3Image": {"latent": "MINIMAX_IMAGE", "clip_type": comfy.sd.CLIPType.MINIMAX},
         "SD20": {"clip_type": comfy.sd.CLIPType.STABLE_DIFFUSION},
-        "PiD": {"latent": "ChromaRadience", "clip_type": comfy.sd.CLIPType.PIXELDIT},
-        "HunyuanImage21Refiner": {"clip_type": comfy.sd.CLIPType.HUNYUAN_IMAGE},
-        "StableCascade_C": {"latent": "CASCADE_C", "clip_type": comfy.sd.CLIPType.STABLE_CASCADE},
-        "SD21UNCLIP": {"clip_type": comfy.sd.CLIPType.STABLE_DIFFUSION},
-        "HunyuanImage21": {"latent": "HunyuanImage", "clip_type": comfy.sd.CLIPType.HUNYUAN_IMAGE},
         "QwenImage21": {"latent": "QwenImage21", "clip_type": comfy.sd.CLIPType.QWEN_IMAGE},
         "SenseNovaU15": {
             "latent": "ChromaRadience",
@@ -136,10 +130,6 @@ class pipeline:
             "latent": "SD3",
             "clip_type": comfy.sd.CLIPType.COSMOS,
             "shift_setting": "anima_image_shift",
-        },
-        "AuraFlow": {
-            "clip_type": comfy.sd.CLIPType.STABLE_DIFFUSION,
-            "shift_setting": "auraflow_shift",
         },
         "BaseModel": {
             "clip_type": comfy.sd.CLIPType.STABLE_DIFFUSION,
@@ -154,10 +144,6 @@ class pipeline:
         "ChromaRadiance": {
             "latent": "ChromaRadience",
             "clip_type": comfy.sd.CLIPType.CHROMA,
-        },
-        "CosmosPredict2": {
-            "latent": "SD3",
-            "clip_type": comfy.sd.CLIPType.COSMOS,
         },
         "ErnieImage": {
             "latent": "FLUX2",
@@ -196,9 +182,6 @@ class pipeline:
         "HiDreamO1": {
             "latent": "HiDreamO1",
             "clip_type": comfy.sd.CLIPType.HIDREAM,
-        },
-        "HunyuanDiT": {
-            "clip_type": comfy.sd.CLIPType.HUNYUAN_DIT,
         },
         "Ideogram4": {
             "latent": "FLUX2",
@@ -254,9 +237,6 @@ class pipeline:
             "latent": "SD3",
             "clip_type": comfy.sd.CLIPType.OMNIGEN2,
         },
-        "PixArt": {
-            "clip_type": comfy.sd.CLIPType.PIXART,
-        },
         "PixelDiTT2I": {
             "latent": "ChromaRadience",
             "clip_type": comfy.sd.CLIPType.PIXELDIT,
@@ -278,12 +258,6 @@ class pipeline:
         "SDXLRefiner": {
             "clip_type": comfy.sd.CLIPType.STABLE_DIFFUSION,
         },
-        "SD15_instructpix2pix": {
-            "clip_type": comfy.sd.CLIPType.STABLE_DIFFUSION,
-        },
-        "SDXL_instructpix2pix": {
-            "clip_type": comfy.sd.CLIPType.STABLE_DIFFUSION,
-        },
         "SD_X4Upscaler": {
             "clip_type": comfy.sd.CLIPType.STABLE_DIFFUSION,
         },
@@ -291,10 +265,6 @@ class pipeline:
             "latent": "SD3",
             "clip_type": comfy.sd.CLIPType.LUMINA2,
             "shift_setting": "lumina2_shift",
-        },
-        "ZImagePixelSpace": {
-            "latent": "ChromaRadience",
-            "clip_type": comfy.sd.CLIPType.LUMINA2,
         },
     }
     known_models = known_model_info.keys()
@@ -322,10 +292,6 @@ class pipeline:
         config = unet.model.model_config.unet_config
         if unet_type == "BaseModel" and type(unet.model.model_config).__name__ == "SD20":
             unet_type = "SD20"
-        if unet_type == "HunyuanImage21Refiner" and (
-            config.get("context_in_dim") != 3584 or config.get("byt5") is not False
-        ):
-            raise ValueError("This Hunyuan refiner needs a different native text-encoder contract.")
         # ComfyUI already classified these variants before constructing the model.
         if unet_type == "Lumina2":
             if config.get("dim") == 3840:
@@ -640,36 +606,19 @@ class pipeline:
                                 clip = load_sensenova_clip(
                                     unet.model.model_config, signature, embedding_paths
                                 )
-                    elif (
-                        isinstance(unet.model, comfy.model_base.HunyuanDiT)
-                        or bundle is not None
-                        or not has_gguf_encoder(clip_paths)
-                    ):
+                    elif bundle is not None or not has_gguf_encoder(clip_paths):
                         model_options = {}
                         device = comfy.model_management.get_torch_device()
                         if device.type == "cpu":
                             model_options["load_device"] = model_options["offload_device"] = (
                                 torch.device("cpu")
                             )
-                        if isinstance(unet.model, comfy.model_base.HunyuanDiT):
-                            from ruinedfooocus.backends.comfy.hunyuan_dit import (
-                                load_hunyuan_dit_clip,
-                            )
-
-                            clip = load_hunyuan_dit_clip(
-                                clip_paths,
-                                unet.model.model_config.clip_target(),
-                                embedding_directory=embedding_paths,
-                                model_options=model_options,
-                                signatures=component_files[-len(clip_paths) :],
-                            )
-                        else:
-                            clip = comfy.sd.load_clip(
-                                ckpt_paths=clip_paths,
-                                embedding_directory=embedding_paths,
-                                clip_type=model_info["clip_type"],
-                                model_options=model_options,
-                            )
+                        clip = comfy.sd.load_clip(
+                            ckpt_paths=clip_paths,
+                            embedding_directory=embedding_paths,
+                            clip_type=model_info["clip_type"],
+                            model_options=model_options,
+                        )
                     else:
                         projectors = gguf_projectors.for_paths(clip_paths, projectors)
                         clip = load_mixed_clip(
@@ -1014,7 +963,6 @@ class pipeline:
 
         return decode_image_vae(self.xl_base_patched, samples, **options)
 
-    @stage_read_leases
     @torch.inference_mode()
     @lora_hooks.scoped
     @krea_style.scoped
@@ -1060,14 +1008,6 @@ class pipeline:
             raise ValueError("Capture the Qwen Layered request with its matching RGBA codec.")
         if layered_model:
             layered.require_vae(self.xl_base_patched.vae)
-        if architecture == "StableCascade_C":
-            from ruinedfooocus.features.generation.cascade import sampling_settings
-
-            sampling_settings(gen_data)
-            if gen_data.get("cascade_super_resolution") or gen_data.get("cascade_vision_enabled"):
-                from ruinedfooocus.features.generation.cascade_guidance import require_plan
-
-                require_plan(self, gen_data)
         if architecture not in self.known_models:
             raise ValueError(f"Unsupported image architecture: {architecture}")
         if gen_data.get("sampling_shift", settings.default_settings.get("sampling_shift")) in (
@@ -1084,9 +1024,7 @@ class pipeline:
                 gen_data["sampling_shift"] = gen_data.get("_model_default_sampling_shift")
         from ruinedfooocus.features.image_editing.native_conditioning import (
             is_flux_inpaint,
-            is_instruct_pix2pix,
             require_inpaint_input,
-            require_instruct_edit,
         )
 
         flux_inpaint = is_flux_inpaint(self.xl_base_patched.unet.model)
@@ -1099,9 +1037,6 @@ class pipeline:
         require_native_sd_inpaint_source(
             self.xl_base_patched.unet.model, gen_data.get("inpaint_toggle")
         )
-        instruct_model = is_instruct_pix2pix(self.xl_base_patched.unet.model)
-        # The negative prompt without the source latent: the image-free CFG branch.
-        instruct_negative = None
         from ruinedfooocus.features.image_editing.sd4x_conditioning import (
             is_sd4x,
             require_sd4x_source,
@@ -1114,8 +1049,6 @@ class pipeline:
         if sd4x_model and gen_data.get("inpaint_toggle"):
             require_sd4x_source(self.xl_base_patched.unet.model, "edit", None, inpainting=True)
         require_inpaint_input(self.xl_base_patched.unet.model, gen_data.get("inpaint_toggle"))
-        if instruct_model and gen_data.get("inpaint_toggle"):
-            require_instruct_edit(self.xl_base_patched.unet.model, "edit", None, inpainting=True)
         qwen_local_edit = gen_data.get("inpaint_toggle") and architecture == "QwenImage21"
         if gen_data.get("inpaint_toggle"):
             if not (
@@ -1159,10 +1092,6 @@ class pipeline:
             architecture == "MOSSImage" and guidance["moss_image_edit_format"] != "Disabled"
         )
         hidream_edit = architecture == "HiDreamO1"
-        unclip_model = architecture == "SD21UNCLIP"
-        pid_model = architecture == "PiD"
-        refiner_model = architecture == "HunyuanImage21Refiner"
-        cascade_model = architecture == "StableCascade_C"
         controlnet = control_tools.get_settings(gen_data)
         control_type = controlnet.get("type", "")
         from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
@@ -1220,13 +1149,7 @@ class pipeline:
             input_image = inpaint_source
         if qwen_union:
             input_image = None
-        require_instruct_edit(self.xl_base_patched.unet.model, control_type, input_image)
         require_sd4x_source(self.xl_base_patched.unet.model, control_type, input_image)
-        if pid_model or refiner_model:
-            if control_type != "edit" or input_image is None or gen_data.get("inpaint_toggle"):
-                raise ValueError(
-                    "This restoration/refiner checkpoint requires Image tools Edit with a source image and no mask."
-                )
         has_reference_input = input_image is not None and (
             architecture != "QwenImage21" or qwen_reference_edit
         )
@@ -1255,12 +1178,7 @@ class pipeline:
                 or ordered_recipe is not None
                 or qwen_reference_edit
                 or hidream_edit
-                or instruct_model
                 or sd4x_model
-                or unclip_model
-                or pid_model
-                or refiner_model
-                or cascade_model
             )
             if architecture == "Flux":
                 name = gen_data.get("base_model_name", "")
@@ -1327,9 +1245,6 @@ class pipeline:
                 alignment = 16
             elif layered_model:
                 alignment = 16
-            if architecture == "StableCascade_C":
-                # Stage B decodes from its native quarter-resolution canvas.
-                alignment = 32 if gen_data.get("cascade_super_resolution") else 8
             size_plan = size_plan.aligned(
                 alignment,
                 minimum=64 if architecture == "HiDreamO1" else 1,
@@ -1363,7 +1278,6 @@ class pipeline:
 
         # Pre-process input-image
         input_images = 0
-        cascade_latents = None
         named_source_latent = None
         named_source_mask = None
         if named_source:
@@ -1412,38 +1326,7 @@ class pipeline:
                 reference_frame["canvas_height"],
             )
         elif input_image:
-            if cascade_model:
-                if gen_data.get("cascade_super_resolution"):
-                    from ruinedfooocus.features.generation.cascade_guidance import (
-                        super_resolution_source,
-                    )
-
-                    input_image, reference_frame, cascade_latents = super_resolution_source(
-                        self.xl_base_patched.vae,
-                        input_image,
-                        gen_data,
-                        mode=guidance["image_resize_mode"],
-                    )
-                else:
-                    from ruinedfooocus.features.generation.cascade import (
-                        source_latents,
-                        source_pixels,
-                    )
-
-                    input_image, reference_frame = source_pixels(
-                        input_image,
-                        gen_data,
-                        mode=guidance["image_resize_mode"],
-                        to_tensor=reference_tensor,
-                    )
-                    cascade_latents = source_latents(
-                        self.xl_base_patched.vae, input_image, gen_data, frame=reference_frame
-                    )
-            elif pid_model:
-                # The restored image keeps its source's geometry, not a target plan.
-                gen_data.pop(SIZE_PLAN_KEY, None)
-                input_image = reference_tensor(ImageOps.exif_transpose(input_image))
-            elif sd4x_model:
+            if sd4x_model:
                 # The native operation samples at source size and decodes at 4×.
                 # Preserve its geometry instead of applying the generation budget.
                 from ruinedfooocus.features.image_editing.sd4x_conditioning import sd4x_pixels
@@ -1459,9 +1342,7 @@ class pipeline:
             elif not gen_data.get("inpaint_toggle") and (
                 image_edit
                 or ordered_recipe is not None
-                or refiner_model
                 or hidream_edit
-                or instruct_model
                 or control_type in ("img2img", "canny", "depth", "sketch", "recolour")
                 or guided_edit
             ):
@@ -1513,8 +1394,6 @@ class pipeline:
                 )[0]
             # Each stage below that consumes the source image takes it from this count.
             input_images = 1
-            if cascade_latents is not None:
-                input_images -= 1
         elif architecture == "HiDreamO1" and (gen_data["width"] % 32 or gen_data["height"] % 32):
             from ruinedfooocus.features.image_editing.image_geometry import canvas_plan
 
@@ -1782,66 +1661,6 @@ class pipeline:
             switched_prompt = reference_positive
         else:
             positive_conditioning = reference_positive
-        if gen_data.get("_cascade_guidance") is not None:
-            from ruinedfooocus.features.generation.cascade_guidance import apply_guidance
-
-            guided, negative_conditioning = apply_guidance(
-                self,
-                switched_prompt if switched_prompt else positive_conditioning,
-                negative_conditioning,
-                gen_data,
-                path_manager,
-                cascade_latents.control_hint if cascade_latents is not None else None,
-                lambda: worker.check_interrupt(gen_data),
-            )
-            if switched_prompt:
-                switched_prompt = guided
-            else:
-                positive_conditioning = guided
-        if pid_model or refiner_model:
-            source_positive = switched_prompt if switched_prompt else positive_conditioning
-            if pid_model:
-                from ruinedfooocus.features.image_editing.pid_conditioning import pid_conditioning
-
-                source_positive, negative_conditioning, edit_latent = pid_conditioning(
-                    self.xl_base_patched.unet.model,
-                    source_positive,
-                    negative_conditioning,
-                    input_image,
-                    gen_data,
-                    path_manager,
-                )
-            else:
-                from ruinedfooocus.features.image_editing.hunyuan_refiner import (
-                    refiner_conditioning,
-                )
-
-                source_positive, negative_conditioning, edit_latent = refiner_conditioning(
-                    source_positive,
-                    negative_conditioning,
-                    self.xl_base_patched.vae,
-                    input_image,
-                    gen_data,
-                )
-            if switched_prompt:
-                switched_prompt = source_positive
-            else:
-                positive_conditioning = source_positive
-            input_images -= 1
-        if unclip_model and input_image is not None and control_type == "edit":
-            from ruinedfooocus.features.image_editing.native_conditioning import unclip_conditioning
-
-            guided = unclip_conditioning(
-                switched_prompt if switched_prompt else positive_conditioning,
-                self.xl_base_patched.unet.model,
-                self.xl_base_patched.clip_vision,
-                input_image,
-            )
-            if switched_prompt:
-                switched_prompt = guided
-            else:
-                positive_conditioning = guided
-            input_images -= 1
         if hidream_edit and input_image is not None:
             images = reference_image_map(input_image, additional_references, reference_tensor)
             positive_conditioning, negative_conditioning = HiDreamO1ReferenceImages.execute(
@@ -1937,22 +1756,6 @@ class pipeline:
                 switched_prompt = conditioned
             else:
                 positive_conditioning = conditioned
-        if instruct_model:
-            from ruinedfooocus.features.image_editing.native_conditioning import (
-                instruct_conditioning,
-            )
-
-            instruct_negative = negative_conditioning
-            conditioned, negative_conditioning, edit_latent = instruct_conditioning(
-                switched_prompt if switched_prompt else positive_conditioning,
-                negative_conditioning,
-                self.xl_base_patched.vae,
-                input_image,
-            )
-            if switched_prompt:
-                switched_prompt = conditioned
-            else:
-                positive_conditioning = conditioned
         if layered_model:
             conditioned, negative_conditioning, _ = layered.reference_conditioning(
                 layered_plan,
@@ -1981,15 +1784,6 @@ class pipeline:
         if tensor_latent is not None:
             latent = tensor_latent
             denoise = gen_data["native_latent_denoise"]
-            if "_rf_stage_b" in latent:
-                from dataclasses import replace
-                from ruinedfooocus.features.generation.cascade import CascadeLatents
-
-                cascade_latents = (
-                    replace(cascade_latents, stage_c=latent, stage_b=latent["_rf_stage_b"])
-                    if cascade_latents is not None
-                    else CascadeLatents(latent, latent["_rf_stage_b"])
-                )
         elif named_source_latent is not None:
             latent = edit_latent
             denoise_key = (
@@ -1998,16 +1792,6 @@ class pipeline:
                 else "model_patch_denoise"
             )
             denoise = float(gen_data.get(denoise_key, 1.0))
-        elif cascade_latents is not None:
-            from ruinedfooocus.features.generation.cascade import source_settings
-
-            latent = cascade_latents.stage_c
-            if gen_data.get("cascade_super_resolution"):
-                from ruinedfooocus.features.generation.cascade_guidance import KEY as GUIDANCE_KEY
-
-                denoise = gen_data[GUIDANCE_KEY].denoise
-            else:
-                denoise = source_settings(gen_data)[1]
         elif edit_latent is not None and not img2img_mode:
             # Native edit references and target must share the encoder's size.
             latent = edit_latent
@@ -2044,20 +1828,6 @@ class pipeline:
                         gen_data["width"],
                         gen_data["height"],
                     )
-                case "CASCADE_C":
-                    from comfy_extras.nodes_stable_cascade import StableCascade_EmptyLatentImage
-
-                    empty = StableCascade_EmptyLatentImage.execute(
-                        gen_data["width"],
-                        gen_data["height"],
-                        gen_data.get("cascade_compression", 42),
-                        1,
-                    )
-                    latent = empty[0]
-                    if "_native_tensor_plan" in gen_data:
-                        from ruinedfooocus.features.generation.cascade import CascadeLatents
-
-                        cascade_latents = CascadeLatents(latent, empty[1])
                 case "FLUX2":
                     latent = EmptyFlux2LatentImage().execute(
                         width=gen_data["width"], height=gen_data["height"], batch_size=1
@@ -2312,13 +2082,6 @@ class pipeline:
             latent.get("downscale_ratio_spacial"),
             latent.get("downscale_ratio_temporal"),
         )
-        if (
-            architecture == "PixArt"
-            and round(((latent_image.shape[-2] + latent_image.shape[-1]) // 2) / 64) == 0
-        ):
-            raise ValueError(
-                "PixArt resolution is too small for its positional embeddings. Use 512x512 or a larger supported resolution."
-            )
 
         batch_inds = latent["batch_index"] if "batch_index" in latent else None
         noise = comfy.sample.prepare_noise(latent_image, seed, batch_inds)
@@ -2433,38 +2196,6 @@ class pipeline:
                         disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED,
                         seed=seed,
                     )
-            elif instruct_negative is not None:
-                from ruinedfooocus.features.generation.image_sampling import (
-                    sample_instruct_pix2pix,
-                )
-                from ruinedfooocus.features.image_editing.native_conditioning import (
-                    INSTRUCT_IMAGE_GUIDANCE,
-                )
-
-                gen_data["native_instruct_guidance"] = {
-                    "guider": "DualCFGGuider",
-                    "text_guidance": cfg,
-                    "image_guidance": INSTRUCT_IMAGE_GUIDANCE,
-                }
-                samples = sample_instruct_pix2pix(
-                    model=sampling_model,
-                    noise=noise,
-                    steps=gen_data["steps"],
-                    cfg=cfg,
-                    image_guidance=INSTRUCT_IMAGE_GUIDANCE,
-                    sampler_name=sampler_name,
-                    scheduler=scheduler,
-                    positive=positive_cond,
-                    source=negative_conditioning,
-                    negative=instruct_negative,
-                    latent_image=latent_image,
-                    denoise=denoise,
-                    noise_options=noise_options,
-                    noise_mask=noise_mask,
-                    callback=callback_function,
-                    disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED,
-                    seed=seed,
-                )
             elif architecture == "Omnigen2":
                 from ruinedfooocus.features.generation.image_sampling import sample_omnigen2
 
@@ -2530,7 +2261,6 @@ class pipeline:
             if (
                 guidance.get("hires_enabled")
                 and gen_data.get("_image_workflow_step") is None
-                and architecture != "StableCascade_C"
                 and not layered_model
                 and not gen_data.get("inpaint_toggle")
                 and mask_composite is None
@@ -2612,7 +2342,6 @@ class pipeline:
                 sampled_latent,
                 positive_cond,
                 negative_conditioning,
-                stage_b=cascade_latents.stage_b if cascade_latents is not None else None,
                 frame=reference_frame,
             )
         if layered_model:
@@ -2621,25 +2350,12 @@ class pipeline:
         if callback is not None:
             worker.add_result(gen_data["task_id"], "preview", (-1, "VAE decoding ...", None))
 
-        if architecture == "StableCascade_C":
-            from ruinedfooocus.features.generation.cascade import decode_stage_b
-
-            decoded_latent = decode_stage_b(
-                self,
-                sampled_latent,
-                gen_data,
-                path_manager,
-                seed,
-                stage_b_latent=cascade_latents.stage_b if cascade_latents is not None else None,
-                check_cancelled=lambda: worker.check_interrupt(gen_data),
-            )
-        else:
-            decoded_latent = self.decode_latent(
-                sampled_latent,
-                tiled=guidance["vae_tiled"],
-                tile_size=guidance["vae_tile_size"],
-                overlap=guidance["vae_overlap"],
-            )
+        decoded_latent = self.decode_latent(
+            sampled_latent,
+            tiled=guidance["vae_tiled"],
+            tile_size=guidance["vae_tile_size"],
+            overlap=guidance["vae_overlap"],
+        )
         if sd4x_model:
             from ruinedfooocus.features.image_editing.sd4x_conditioning import restore_sd4x_alpha
 

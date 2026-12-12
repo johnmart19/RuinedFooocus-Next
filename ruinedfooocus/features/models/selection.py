@@ -8,7 +8,6 @@ import re
 from ruinedfooocus.core.translation_manager import localize, request_locale
 from ruinedfooocus.features.models.image_scope import retired_family
 from ruinedfooocus.features.models.utility_models import is_image_utility
-from ruinedfooocus.features.models.stage_companions import is_stage_companion
 
 
 def catalogue_label(metadata):
@@ -64,11 +63,7 @@ def checkpoint_records(names, metadata=None, query=""):
     records = []
     for name in names:
         info = metadata(name) if metadata else {}
-        if (
-            retired_family(info.get("baseModel"))
-            or is_image_utility(info)
-            or is_stage_companion(info)
-        ):
+        if retired_family(info.get("baseModel")) or is_image_utility(info):
             continue
         records.append(
             {"name": name, "label": model_label(name, info), "family": info.get("baseModel")}
@@ -99,7 +94,6 @@ def checkpoint_choices(names, selected=None, metadata=None, *, locale=None):
         if metadata and (
             retired_family(metadata(selected).get("baseModel"))
             or is_image_utility(metadata(selected))
-            or is_stage_companion(metadata(selected))
         ):
             return choices
         locale = locale or request_locale()
@@ -118,7 +112,7 @@ def primary_checkpoint_selection(selected, metadata=None, *, names=(), require_i
     if require_installed and selected not in names:
         return next((record["name"] for record in checkpoint_records(names, metadata)), None)
     info = metadata(selected) if selected and metadata else {}
-    if retired_family(info.get("baseModel")) or is_image_utility(info) or is_stage_companion(info):
+    if retired_family(info.get("baseModel")) or is_image_utility(info):
         return next((record["name"] for record in checkpoint_records(names, metadata)), None)
     return selected
 

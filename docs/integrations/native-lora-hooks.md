@@ -77,7 +77,7 @@ tracks descendant patchers through native clone callbacks, and cleans hooks in
 `finally` before restoring the original model and cache. Stop, encode failure and
 retry use the same cleanup path. A changed file or checkpoint is rejected.
 Hooks target the primary checkpoint, matching the existing static LoRA boundary;
-they do not automatically patch a Cascade Stage B or separate negative model.
+they do not automatically patch a separate negative model.
 
 The pinned GGUF patcher implements static packed-weight patches but has no packed
 hook update adapter. Actual matched packed GGML/custom ConvRot weights without a

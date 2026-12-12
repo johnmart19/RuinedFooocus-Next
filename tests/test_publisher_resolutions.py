@@ -181,10 +181,6 @@ Recommended sizes: 4096x4096
                 load_family_recipe("native-qwenimage-layered")["recommended_sizes"], [[640, 640]]
             )
             self.assertEqual(
-                load_family_recipe("native-pid-flux1-1024-to-4096-4step")["recommended_sizes"],
-                [[4096, 4096]],
-            )
-            self.assertEqual(
                 len(load_family_recipe("native-flux-1-d-kontext-dev")["recommended_sizes"]), 17
             )
 

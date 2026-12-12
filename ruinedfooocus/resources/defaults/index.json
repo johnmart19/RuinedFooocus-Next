@@ -1,22 +1,6 @@
 {
   "schema_version": 1,
   "recipes": {
-    "Native full Stable Cascade C": {
-      "path": "image/native-stablecascade-c-full.json",
-      "id": "native-stablecascade-c-full",
-      "family": "Stable_Cascade_C",
-      "variant": "base",
-      "media": "image",
-      "sha256": "2d3972d04eabf9b3965a6c24744dff6124e3b5042d1d793745fc76b40c0fd663"
-    },
-    "Stable Cascade C": {
-      "path": "image/stable-cascade-c.json",
-      "id": "stable-cascade-c",
-      "family": "Stable Cascade C",
-      "variant": "base",
-      "media": "image",
-      "sha256": "6c25dc35e70eb8add998ee6befb1693c084c7ee2418fc7e8cd5c4fe3fe0c2b13"
-    },
     "Qwen Image 2.1": {
       "path": "image/qwen-image-2-1.json",
       "id": "qwen-image-2-1",
@@ -417,14 +401,6 @@
       "media": "image",
       "sha256": "979af20e8229fcab9749752d0e482d2a3ecc527b5c514967a44848aafba34a92"
     },
-    "Native PiD flux1-1024-to-4096-4step": {
-      "path": "image/native-pid-flux1-1024-to-4096-4step.json",
-      "id": "native-pid-flux1-1024-to-4096-4step",
-      "family": "PiD",
-      "variant": "flux1-1024-to-4096-4step",
-      "media": "image",
-      "sha256": "97506daece8060e042fcf8013b71982f0785637a7dc3745f490238258e770699"
-    },
     "Native QwenImage 2512": {
       "path": "image/native-qwenimage-2512.json",
       "id": "native-qwenimage-2512",
@@ -529,38 +505,6 @@
       "media": "image",
       "sha256": "f03817fed7cd9bd2f5a08949dcb5ce4f3e3b1789c6d2c69ffd6963a374dff7f9"
     },
-    "Native extended SD21UnclipL unclip-l": {
-      "path": "image/native-extended-sd21unclipl-unclip-l.json",
-      "id": "native-extended-sd21unclipl-unclip-l",
-      "family": "SD21UnclipL",
-      "variant": "unclip-l",
-      "media": "image",
-      "sha256": "1a7f1ad3685752ee738f5246557af1e4a7f38c02d28903472e09286f32f63b68"
-    },
-    "Native extended SD21UnclipH unclip-h": {
-      "path": "image/native-extended-sd21uncliph-unclip-h.json",
-      "id": "native-extended-sd21uncliph-unclip-h",
-      "family": "SD21UnclipH",
-      "variant": "unclip-h",
-      "media": "image",
-      "sha256": "73b311749d05ab87a85d902df005fbca13e4e3b514cebdf8b385a20062d4c049"
-    },
-    "Native extended SD15_instructpix2pix base": {
-      "path": "image/native-extended-sd15-instructpix2pix-base.json",
-      "id": "native-extended-sd15-instructpix2pix-base",
-      "family": "SD15_instructpix2pix",
-      "variant": "base",
-      "media": "image",
-      "sha256": "4a80951692197f53355b4704de576b1f626e27b7757777a56d67b0c244fd5ef3"
-    },
-    "Native extended SDXL_instructpix2pix base": {
-      "path": "image/native-extended-sdxl-instructpix2pix-base.json",
-      "id": "native-extended-sdxl-instructpix2pix-base",
-      "family": "SDXL_instructpix2pix",
-      "variant": "base",
-      "media": "image",
-      "sha256": "afcb8fcfd3b27716c14ac0fb0f6a259c6d626ae10847383de20339b582e6677c"
-    },
     "Native extended SDXLRefiner base": {
       "path": "image/native-extended-sdxlrefiner-base.json",
       "id": "native-extended-sdxlrefiner-base",
@@ -608,70 +552,6 @@
       "variant": "3.5-large",
       "media": "image",
       "sha256": "b82b28e71351676d8b6bae9196fd6378e4ae4f6d3e6ae97ec4702a8ba5c4c9c7"
-    },
-    "Native extended AuraFlow 0.3": {
-      "path": "image/native-extended-auraflow-0.3.json",
-      "id": "native-extended-auraflow-0.3",
-      "family": "AuraFlow",
-      "variant": "0.3",
-      "media": "image",
-      "sha256": "b67b73aa9ea6c078a55c823eb9acd22b95279693b38d69d439da41c219549f86"
-    },
-    "Native extended PixArtAlpha xl-2-1024-ms": {
-      "path": "image/native-extended-pixartalpha-xl-2-1024-ms.json",
-      "id": "native-extended-pixartalpha-xl-2-1024-ms",
-      "family": "PixArt",
-      "variant": "xl-2-1024-ms",
-      "media": "image",
-      "sha256": "6728de6f8fb483f14821057432d36b926928dc27a4cabce731381f4b0338aa0d"
-    },
-    "Native extended PixArtSigma xl-2-1024-ms": {
-      "path": "image/native-extended-pixartsigma-xl-2-1024-ms.json",
-      "id": "native-extended-pixartsigma-xl-2-1024-ms",
-      "family": "PixArt",
-      "variant": "xl-2-1024-ms",
-      "media": "image",
-      "sha256": "7d64263d3206eb85a6f7073122f2e2d0209f8ca9786dd70148ce568c46f40465"
-    },
-    "Native extended HunyuanDiT1 1.0": {
-      "path": "image/native-extended-hunyuandit1-1.0.json",
-      "id": "native-extended-hunyuandit1-1.0",
-      "family": "HunyuanDiT1",
-      "variant": "1.0",
-      "media": "image",
-      "sha256": "2e8c9ee4589b76c4af53e219a0be21cf5dec67b61afc179ba063325fab14b2e8"
-    },
-    "Native extended HunyuanDiT1 1.1": {
-      "path": "image/native-extended-hunyuandit1-1.1.json",
-      "id": "native-extended-hunyuandit1-1.1",
-      "family": "HunyuanDiT1",
-      "variant": "1.1",
-      "media": "image",
-      "sha256": "883ac5eab1277c2d019c5a047749d34303dfb8c5130220cfae3cacb7b0ae9593"
-    },
-    "Native extended HunyuanImage21 base": {
-      "path": "image/native-extended-hunyuanimage21-base.json",
-      "id": "native-extended-hunyuanimage21-base",
-      "family": "HunyuanImage21",
-      "variant": "base",
-      "media": "image",
-      "sha256": "c30158dca56de9650beb1edb1f6a78df29749f89ef0dc115bcf3b023e0129cac"
-    },
-    "Native extended HunyuanImage21Refiner refiner": {
-      "path": "image/native-extended-hunyuanimage21refiner-refiner.json",
-      "id": "native-extended-hunyuanimage21refiner-refiner",
-      "family": "HunyuanImage21Refiner",
-      "variant": "refiner",
-      "media": "image",
-      "sha256": "818c4611b8aa2b08b8998aef2749e6aaf6da54974ae32806a0989e37e44d987f"
-    },
-    "Native extended CosmosT2IPredict2 2b-t2i": {
-      "path": "image/native-extended-cosmost2ipredict2-2b-t2i.json",
-      "id": "native-extended-cosmost2ipredict2-2b-t2i",
-      "family": "CosmosPredict2",
-      "variant": "2b-t2i",
-      "media": "image",
-      "sha256": "cb8ea2df13c53daf5e773b70010ce35d2d9c839a750874d0b5532e07a2de56cf"
     },
     "Native extended LotusD depth-v1.1": {
       "path": "image/native-extended-lotusd-depth-v1.1.json",
@@ -721,14 +601,6 @@
       "media": "image",
       "sha256": "c782e83285066a79219cb0535b4f77f7af597788c7ff75896cae737371402485"
     },
-    "Native Zeta pixel-space (settings unqualified)": {
-      "path": "image/native-zeta-pixel-unqualified.json",
-      "id": "native-zeta-pixel-unqualified",
-      "family": "ZImagePixelSpace",
-      "variant": "x0-pixel",
-      "media": "image",
-      "sha256": "38b2f557d1de0ba94e86fb82f0cf0058ec20e7d7d4dc5b2e3614f6a65579827b"
-    },
     "Native MiniMax H3 Image PDD": {
       "path": "image/native-minimax-h3-image.json",
       "id": "native-minimax-h3-image",
@@ -755,9 +627,6 @@
     }
   },
   "aliases": {
-    "Stable Cascade C": "Stable Cascade C",
-    "Stable_Cascade_C": "Stable Cascade C",
-    "StableCascade_C": "Stable Cascade C",
     "Qwen Image 2.1": "Qwen Image 2.1",
     "QwenImage21": "Qwen Image 2.1",
     "Lens": "Lens",
@@ -818,27 +687,16 @@
     "NewBieImage": "Native NewBieImage exp0.1",
     "Lumina2": "Native Lumina2 netayume-v3.5",
     "PixelDiTT2I": "Native PixelDiTT2I t2i",
-    "PiD": "Native PiD flux1-1024-to-4096-4step",
     "ZImage": "Native ZImage base",
     "ErnieImage": "Native ErnieImage base",
     "SD 1.5": "Native extended SD15 base",
     "SD 2.0": "Native extended SD20 wd-beta2-aesthetic",
-    "SD21UnclipL": "Native extended SD21UnclipL unclip-l",
-    "SD21UnclipH": "Native extended SD21UnclipH unclip-h",
-    "SD15_instructpix2pix": "Native extended SD15_instructpix2pix base",
-    "SDXL_instructpix2pix": "Native extended SDXL_instructpix2pix base",
     "SDXLRefiner": "Native extended SDXLRefiner base",
     "SSD1B": "Native extended SSD1B base",
     "KOALA_700M": "Native extended KOALA_700M base",
     "KOALA_1B": "Native extended KOALA_1B base",
     "Segmind_Vega": "Native extended Segmind_Vega base",
     "SD3": "Native extended SD3 3.5-large",
-    "AuraFlow": "Native extended AuraFlow 0.3",
-    "PixArt": "Native extended PixArtAlpha xl-2-1024-ms",
-    "HunyuanDiT1": "Native extended HunyuanDiT1 1.0",
-    "HunyuanImage21": "Native extended HunyuanImage21 base",
-    "HunyuanImage21Refiner": "Native extended HunyuanImage21Refiner refiner",
-    "CosmosPredict2": "Native extended CosmosT2IPredict2 2b-t2i",
     "LotusD": "Native extended LotusD depth-v1.1",
     "SDPose": "Native extended LotusD sdpose-wholebody",
     "RT_DETR_v4": "Native extended RT_DETR_v4 sdpose-detect",
@@ -849,9 +707,6 @@
     "Ideogram46": "Native Ideogram 4.6"
   },
   "variants": {
-    "Stable Cascade C": {
-      "base": "Stable Cascade C"
-    },
     "HiDream I1 Full": {
       "full": "HiDream I1 Full",
       "dev": "HiDream I1 Dev",
@@ -946,9 +801,6 @@
     "PixelDiTT2I": {
       "t2i": "Native PixelDiTT2I t2i"
     },
-    "PiD": {
-      "flux1-1024-to-4096-4step": "Native PiD flux1-1024-to-4096-4step"
-    },
     "ZImage": {
       "base": "Native ZImage base",
       "turbo": "Native ZImage turbo"
@@ -962,18 +814,6 @@
     },
     "SD 2.0": {
       "wd-beta2-aesthetic": "Native extended SD20 wd-beta2-aesthetic"
-    },
-    "SD21UnclipL": {
-      "unclip-l": "Native extended SD21UnclipL unclip-l"
-    },
-    "SD21UnclipH": {
-      "unclip-h": "Native extended SD21UnclipH unclip-h"
-    },
-    "SD15_instructpix2pix": {
-      "base": "Native extended SD15_instructpix2pix base"
-    },
-    "SDXL_instructpix2pix": {
-      "base": "Native extended SDXL_instructpix2pix base"
     },
     "SDXLRefiner": {
       "base": "Native extended SDXLRefiner base"
@@ -992,25 +832,6 @@
     },
     "SD3": {
       "3.5-large": "Native extended SD3 3.5-large"
-    },
-    "AuraFlow": {
-      "0.3": "Native extended AuraFlow 0.3"
-    },
-    "PixArt": {
-      "xl-2-1024-ms": "Native extended PixArtSigma xl-2-1024-ms"
-    },
-    "HunyuanDiT1": {
-      "1.0": "Native extended HunyuanDiT1 1.0",
-      "1.1": "Native extended HunyuanDiT1 1.1"
-    },
-    "HunyuanImage21": {
-      "base": "Native extended HunyuanImage21 base"
-    },
-    "HunyuanImage21Refiner": {
-      "refiner": "Native extended HunyuanImage21Refiner refiner"
-    },
-    "CosmosPredict2": {
-      "2b-t2i": "Native extended CosmosT2IPredict2 2b-t2i"
     },
     "LotusD": {
       "depth-v1.1": "Native extended LotusD depth-v1.1"
@@ -1032,14 +853,13 @@
       "dev": "Native Ideogram 4.6"
     }
   },
-  "legacy_sha256": "fb1a37b8f42d2b14e8d5c556a909e9c35715c22912c905a5edd5df258a980789",
+  "legacy_sha256": "c2a0f44bb4cdd129f18ee79960321b97e269d812ec26166d3dcc0736d493b725",
   "provenance": {
     "source_revision": "ad6d015f3fd9843e9d427b010d11b336545dbff0",
     "source_url": "https://github.com/johnmart19/RuinedFooocus-Next/blob/ad6d015f3fd9843e9d427b010d11b336545dbff0/ruinedfooocus/resources/defaults/performance.default",
     "inspected_at_utc": "2026-11-11T04:45:07.601597Z"
   },
   "native_recipes": {
-    "Stable_Cascade_C": ["Native full Stable Cascade C"],
     "Boogu": ["Native Boogu edit", "Native Boogu turbo"],
     "Chroma": ["Native Chroma base"],
     "ChromaRadiance": ["Native ChromaRadiance radiance-x0"],
@@ -1058,7 +878,6 @@
     "Lumina2": ["Native NewBieImage exp0.1", "Native Lumina2 netayume-v3.5"],
     "MOSSImage": ["Native MOSSImage base", "Native MOSSImage sft"],
     "PixelDiTT2I": ["Native PixelDiTT2I t2i"],
-    "PiD": ["Native PiD flux1-1024-to-4096-4step"],
     "QwenImage": [
       "Native QwenImage 2512",
       "Native QwenImage edit-2511",
@@ -1071,28 +890,16 @@
     "ErnieImage": ["Native ErnieImage base", "Native ErnieImage turbo"],
     "SD15": ["Native extended SD15 base"],
     "SD20": ["Native extended SD20 wd-beta2-aesthetic"],
-    "SD21UnclipL": ["Native extended SD21UnclipL unclip-l"],
-    "SD21UnclipH": ["Native extended SD21UnclipH unclip-h"],
-    "SD15_instructpix2pix": ["Native extended SD15_instructpix2pix base"],
-    "SDXL_instructpix2pix": ["Native extended SDXL_instructpix2pix base"],
     "SDXLRefiner": ["Native extended SDXLRefiner base"],
     "SSD1B": ["Native extended SSD1B base"],
     "KOALA_700M": ["Native extended KOALA_700M base"],
     "KOALA_1B": ["Native extended KOALA_1B base"],
     "Segmind_Vega": ["Native extended Segmind_Vega base"],
     "SD3": ["Native extended SD3 3.5-large"],
-    "AuraFlow": ["Native extended AuraFlow 0.3"],
-    "PixArtAlpha": ["Native extended PixArtAlpha xl-2-1024-ms"],
-    "PixArtSigma": ["Native extended PixArtSigma xl-2-1024-ms"],
-    "HunyuanDiT1": ["Native extended HunyuanDiT1 1.0", "Native extended HunyuanDiT1 1.1"],
-    "HunyuanImage21": ["Native extended HunyuanImage21 base"],
-    "HunyuanImage21Refiner": ["Native extended HunyuanImage21Refiner refiner"],
-    "CosmosT2IPredict2": ["Native extended CosmosT2IPredict2 2b-t2i"],
     "LotusD": ["Native extended LotusD depth-v1.1", "Native extended LotusD sdpose-wholebody"],
     "RT_DETR_v4": ["Native extended RT_DETR_v4 sdpose-detect"],
     "SAM31": ["Native extended SAM31 multiplex-3.1"],
     "SeedVR2": ["Native extended SeedVR2 3b-int8", "Native extended SeedVR2 7b-int8"],
-    "ZImagePixelSpace": ["Native Zeta pixel-space (settings unqualified)"],
     "MiniMaxH3Image": ["Native MiniMax H3 Image PDD"],
     "Ideogram46": ["Native Ideogram 4.6"]
   }

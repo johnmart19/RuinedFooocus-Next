@@ -400,7 +400,7 @@ class YamlCallerTests(unittest.TestCase):
             ImageRequest(model_recipe_path=str(self.recipe)).model_recipe_path, str(self.recipe)
         )
 
-    def test_actual_gallery_and_default_consumers_retain_recipe_and_cascade_fields(self):
+    def test_actual_gallery_and_default_consumers_retain_recipe_fields(self):
         import test_image_metadata_boundary as boundary
         from ruinedfooocus.features.generation.defaults import generation_defaults
 
@@ -412,12 +412,6 @@ class YamlCallerTests(unittest.TestCase):
             model_recipe_sha256=captured.recipe_sha256,
             model_recipe_overrides={"prediction": "v_prediction", "clip_layer_idx": -2},
             clip_layer_source="recipe",
-            cascade_stage_b="stage-b.safetensors",
-            cascade_b_steps=9,
-            cascade_b_cfg=1.5,
-            cascade_b_sampler="euler",
-            cascade_b_scheduler="simple",
-            cascade_stage_b_source={"sha256": "a" * 64},
         )
         updates = boundary.gallery(metadata)
         for key in (
@@ -425,20 +419,11 @@ class YamlCallerTests(unittest.TestCase):
             "model_recipe_sha256",
             "model_recipe_overrides",
             "clip_layer_source",
-            "cascade_stage_b",
-            "cascade_b_steps",
-            "cascade_b_cfg",
-            "cascade_b_sampler",
-            "cascade_b_scheduler",
         ):
             self.assertEqual(updates[key]["value"], metadata[key])
         saved = generation_defaults(metadata)
         self.assertEqual(saved["clip_layer_source"], "recipe")
         self.assertEqual(saved["model_recipe_sha256"], captured.recipe_sha256)
-        self.assertEqual(saved["cascade_b_steps"], 9)
-        self.assertEqual(
-            render_values(metadata)["cascade_stage_b_source"], metadata["cascade_stage_b_source"]
-        )
         legacy = boundary.gallery({"prompt": "legacy", "clip_skip": 1})
         self.assertEqual(legacy["clip_layer_source"]["value"], "request")
         self.assertEqual(legacy["model_recipe_path"]["value"], "")

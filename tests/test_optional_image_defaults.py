@@ -44,7 +44,7 @@ class OptionalImageDefaultsTests(unittest.TestCase):
                 },
             )
         )
-        self.contract = dict(architecture="AuraFlow", native_class="AuraFlow", metadata={})
+        self.contract = dict(architecture="SD3", native_class="SD3", metadata={})
         self.stack.enter_context(
             patch(
                 "ruinedfooocus.features.models.model_architecture.inspect_model_file",
@@ -65,21 +65,21 @@ class OptionalImageDefaultsTests(unittest.TestCase):
         )
         self.header()
 
-    def header(self, dtype="F16", family="AuraFlow"):
+    def header(self, dtype="F16", family="SD3"):
         raw = json.dumps({"weight": dict(shape=[1], dtype=dtype, data_offsets=[0, 0])}).encode()
         self.model.write_bytes(len(raw).to_bytes(8, "little") + raw)
         (self.root / (self.model.stem + ".json")).write_text(
             json.dumps(dict(baseModel=family, _rf_file_signature=file_signature(self.model)))
         )
 
-    def options(self, family="AuraFlow"):
+    def options(self, family="SD3"):
         return self.performance.get_perf_options("Model Defaults", str(self.model), family)
 
     def test_missing_optional_recipe_uses_truthful_fresh_generic_defaults(self):
         for dtype in ("F16", "F8_E4M3"):
             with self.subTest(dtype=dtype):
                 self.header(dtype)
-                self.assertIsNone(self.performance.family_preset("AuraFlow", str(self.model)))
+                self.assertIsNone(self.performance.family_preset("SD3", str(self.model)))
                 values = self.options()
                 self.assertEqual(
                     {key: values[key] for key in self.performance.default_settings},
@@ -184,7 +184,7 @@ class OptionalImageDefaultsTests(unittest.TestCase):
             sampling_defaults_source="Previous family defaults",
         )
         previous[KEY] = "previous family plan"
-        actual = self.performance.apply(previous, "AuraFlow")
+        actual = self.performance.apply(previous, "SD3")
         self.assertEqual(
             actual["sampling_defaults_source"],
             "Generic app fallback settings; no complete checkpoint recommendation",
@@ -206,7 +206,7 @@ class OptionalImageDefaultsTests(unittest.TestCase):
         )
 
     def test_fallback_source_is_visible_and_manual_settings_clear_previous_source(self):
-        controls = self.performance.control_options("Model Defaults", str(self.model), "AuraFlow")
+        controls = self.performance.control_options("Model Defaults", str(self.model), "SD3")
         source = controls["_recipe_baseline"]
         description = self.performance.model_recommendations.describe(
             str(self.model), controls, ["euler"], ["simple"]
@@ -222,7 +222,7 @@ class OptionalImageDefaultsTests(unittest.TestCase):
             clip_skip=2,
             sampling_defaults_source=source,
         )
-        actual = self.performance.apply(manual, "AuraFlow")
+        actual = self.performance.apply(manual, "SD3")
         self.assertEqual(
             {key: actual[key] for key in self.performance.default_settings},
             {key: manual[key] for key in self.performance.default_settings},
@@ -232,7 +232,7 @@ class OptionalImageDefaultsTests(unittest.TestCase):
     def test_actual_worker_metadata_keeps_only_the_current_captured_fallback_source(self):
         data = self.performance.apply(
             dict(performance_selection="Model Defaults", base_model_name=str(self.model)),
-            "AuraFlow",
+            "SD3",
         )
         source = Path(__file__).resolve().parents[1] / "ruinedfooocus/app/async_worker.py"
         tree = ast.parse(source.read_text(encoding="utf-8"))
@@ -255,9 +255,7 @@ class OptionalImageDefaultsTests(unittest.TestCase):
         self.assertEqual(
             metadata(data)["sampling_defaults_source"], data["sampling_defaults_source"]
         )
-        manual = self.performance.apply(
-            data | dict(performance_selection="Own settings"), "AuraFlow"
-        )
+        manual = self.performance.apply(data | dict(performance_selection="Own settings"), "SD3")
         self.assertNotIn("sampling_defaults_source", metadata(manual))
 
     def test_essential_variants_specialized_and_unsupported_routes_remain_requirements(self):

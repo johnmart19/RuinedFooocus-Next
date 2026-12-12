@@ -95,7 +95,7 @@ def functions():
 
 
 class PowerUpFamilyTests(unittest.TestCase):
-    def test_instruct_help_tracks_the_selected_checkpoint_without_claiming_fresh_generation(self):
+    def test_model_change_help_offers_fresh_generation_for_ordinary_checkpoints(self):
         scope, models = functions()
         tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
         callback = next(
@@ -104,11 +104,6 @@ class PowerUpFamilyTests(unittest.TestCase):
             if isinstance(node, ast.FunctionDef) and node.name == "model_changed"
         )
         exec(compile(ast.Module(body=[callback], type_ignores=[]), str(SOURCE), "exec"), scope)
-        for family in ("SD15_instructpix2pix", "SDXL_instructpix2pix"):
-            models.detect_checkpoint_base.return_value = family
-            info = scope["model_changed"]("selected", "None")[0]["info"]
-            self.assertIn("requires Native image edit and a source image", info)
-            self.assertNotIn("fresh image", info)
         models.detect_checkpoint_base.return_value = "SDXL 1.0"
         self.assertIn(
             "None generates a fresh image", scope["model_changed"]("selected", "None")[0]["info"]

@@ -2071,18 +2071,6 @@
         "cpu_feasibility"
       ]
     },
-    "generation:hunyuan_dit_12": {
-      "path": "families/generation_hunyuan_dit_12.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "dependencies",
-        "settings",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
     "generation:lens_checkpoints": {
       "path": "families/generation_lens_checkpoints.json",
       "keys": ["kind", "display_name", "evidence_scope"]
@@ -2275,10 +2263,6 @@
       "path": "families/generation_reviewed_modern_pixelditt2i_t2i.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
-    "generation:reviewed_modern_pid_flux1_1024_to_4096_4step": {
-      "path": "families/generation_reviewed_modern_pid_flux1_1024_to_4096_4step.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
     "generation:reviewed_modern_qwenimage_base": {
       "path": "families/generation_reviewed_modern_qwenimage_base.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
@@ -2335,22 +2319,6 @@
       "path": "families/generation_reviewed_extended_sd20_wd_beta2_aesthetic.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
-    "generation:reviewed_extended_sd21unclipl_unclip_l": {
-      "path": "families/generation_reviewed_extended_sd21unclipl_unclip_l.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_sd21uncliph_unclip_h": {
-      "path": "families/generation_reviewed_extended_sd21uncliph_unclip_h.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_sd15_instructpix2pix_base": {
-      "path": "families/generation_reviewed_extended_sd15_instructpix2pix_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_sdxl_instructpix2pix_base": {
-      "path": "families/generation_reviewed_extended_sdxl_instructpix2pix_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
     "generation:reviewed_extended_sdxlrefiner_base": {
       "path": "families/generation_reviewed_extended_sdxlrefiner_base.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
@@ -2375,38 +2343,6 @@
       "path": "families/generation_reviewed_extended_sd3_3.5_large.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
-    "generation:reviewed_extended_auraflow_0.3": {
-      "path": "families/generation_reviewed_extended_auraflow_0.3.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_pixartalpha_xl_2_1024_ms": {
-      "path": "families/generation_reviewed_extended_pixartalpha_xl_2_1024_ms.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_pixartsigma_xl_2_1024_ms": {
-      "path": "families/generation_reviewed_extended_pixartsigma_xl_2_1024_ms.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_hunyuandit1_1.0": {
-      "path": "families/generation_reviewed_extended_hunyuandit1_1.0.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_hunyuandit1_1.1": {
-      "path": "families/generation_reviewed_extended_hunyuandit1_1.1.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_hunyuanimage21_base": {
-      "path": "families/generation_reviewed_extended_hunyuanimage21_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_hunyuanimage21refiner_refiner": {
-      "path": "families/generation_reviewed_extended_hunyuanimage21refiner_refiner.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_cosmost2ipredict2_2b_t2i": {
-      "path": "families/generation_reviewed_extended_cosmost2ipredict2_2b_t2i.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
     "generation:reviewed_extended_lotusd_depth_v1.1": {
       "path": "families/generation_reviewed_extended_lotusd_depth_v1.1.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
@@ -2429,10 +2365,6 @@
     },
     "generation:reviewed_extended_seedvr2_7b_int8": {
       "path": "families/generation_reviewed_extended_seedvr2_7b_int8.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:zeta_chroma_pixel_x0": {
-      "path": "families/generation_zeta_chroma_pixel_x0.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:minimax_h3_image": {
@@ -4598,13 +4530,6 @@
       "role": "vision_projector",
       "profile_id": "proposed:gemma_4_e2b_it_qat"
     },
-    "existing:checkpoints/hunyuan_dit_1.2.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/hunyuan_dit_1.2.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:hunyuan_dit_12"
-    },
     "existing:checkpoints/lens_bf16.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
       "catalogue_key": "checkpoints/lens_bf16.safetensors",
@@ -4660,41 +4585,6 @@
       "state": "existing",
       "role": "latent_autoencoder",
       "profile_id": "generation:qwen_image21_vae"
-    },
-    "existing:clip/byt5_small_glyphxl_fp16.safetensors": {
-      "path": "artifacts/image_text_encoder.json",
-      "catalogue_key": "clip/byt5_small_glyphxl_fp16.safetensors",
-      "state": "existing",
-      "role": "image_text_encoder",
-      "profile_id": "generation:hunyuan_image21_clip"
-    },
-    "existing:vae/hunyuan_image_2.1_vae_fp16.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/hunyuan_image_2.1_vae_fp16.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:hunyuan_image21_vae"
-    },
-    "existing:checkpoints/stable_cascade_stage_b.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/stable_cascade_stage_b.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:cascade_b"
-    },
-    "existing:checkpoints/stable_cascade_stage_c.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/stable_cascade_stage_c.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:cascade_c"
-    },
-    "existing:vae/hunyuan_image_refiner_vae_fp16.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/hunyuan_image_refiner_vae_fp16.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:hunyuan_refiner_vae"
     },
     "existing:diffusion_models/anima-base-v1.0.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
@@ -4941,13 +4831,6 @@
       "role": "image_diffusion_checkpoint",
       "profile_id": "generation:reviewed_modern_pixelditt2i_t2i"
     },
-    "existing:diffusion_models/pid_flux1_1024_to_4096_4step_bf16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/pid_flux1_1024_to_4096_4step_bf16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_pid_flux1_1024_to_4096_4step"
-    },
     "existing:diffusion_models/qwen_image_fp8_e4m3fn.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
       "catalogue_key": "diffusion_models/qwen_image_fp8_e4m3fn.safetensors",
@@ -5046,34 +4929,6 @@
       "role": "image_diffusion_checkpoint",
       "profile_id": "generation:reviewed_extended_sd20_wd_beta2_aesthetic"
     },
-    "existing:checkpoints/wd-1-5-beta2-aesthetic-unclip-l-fp16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/wd-1-5-beta2-aesthetic-unclip-l-fp16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_sd21unclipl_unclip_l"
-    },
-    "existing:checkpoints/wd-1-5-beta2-aesthetic-unclip-h-fp16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/wd-1-5-beta2-aesthetic-unclip-h-fp16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_sd21uncliph_unclip_h"
-    },
-    "existing:checkpoints/instruct-pix2pix-00-22000.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/instruct-pix2pix-00-22000.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_sd15_instructpix2pix_base"
-    },
-    "existing:diffusion_models/sdxl_instructpix2pix_unet.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/sdxl_instructpix2pix_unet.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_sdxl_instructpix2pix_base"
-    },
     "existing:checkpoints/sd_xl_refiner_1.0.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
       "catalogue_key": "checkpoints/sd_xl_refiner_1.0.safetensors",
@@ -5116,62 +4971,6 @@
       "role": "image_diffusion_checkpoint",
       "profile_id": "generation:reviewed_extended_sd3_3.5_large"
     },
-    "existing:diffusion_models/aura_flow_0.3.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/aura_flow_0.3.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_auraflow_0.3"
-    },
-    "existing:diffusion_models/pixart_alpha_xl_2_1024_ms.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/pixart_alpha_xl_2_1024_ms.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_pixartalpha_xl_2_1024_ms"
-    },
-    "existing:diffusion_models/pixart_sigma_xl_2_1024_ms.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/pixart_sigma_xl_2_1024_ms.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_pixartsigma_xl_2_1024_ms"
-    },
-    "existing:checkpoints/hunyuan_dit_1.0.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/hunyuan_dit_1.0.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_hunyuandit1_1.0"
-    },
-    "existing:checkpoints/hunyuan_dit_1.1.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/hunyuan_dit_1.1.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_hunyuandit1_1.1"
-    },
-    "existing:diffusion_models/hunyuanimage2.1_fp8_e4m3fn.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/hunyuanimage2.1_fp8_e4m3fn.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_hunyuanimage21_base"
-    },
-    "existing:diffusion_models/hunyuanimage2.1_refiner_fp8_e4m3fn.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/hunyuanimage2.1_refiner_fp8_e4m3fn.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_hunyuanimage21refiner_refiner"
-    },
-    "existing:diffusion_models/cosmos_predict2_2B_t2i.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/cosmos_predict2_2B_t2i.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_cosmost2ipredict2_2b_t2i"
-    },
     "existing:geometry_estimation/lotus-depth-d-v1-1.safetensors": {
       "path": "artifacts/depth_estimation.json",
       "catalogue_key": "geometry_estimation/lotus-depth-d-v1-1.safetensors",
@@ -5213,13 +5012,6 @@
       "state": "existing",
       "role": "image_utility_model",
       "profile_id": "generation:reviewed_extended_seedvr2_7b_int8"
-    },
-    "existing:diffusion_models/zeta-chroma-base-x0-pixel-no-dino-1024.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/zeta-chroma-base-x0-pixel-no-dino-1024.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:zeta_chroma_pixel_x0"
     },
     "existing:diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
@@ -5720,7 +5512,7 @@
       "sha256": "e930f274543d47a20d9b8be42b6feae59da86ac4164e9d4ec9d04869bc448280"
     },
     "families/generation_t5_v11_xxl.json": {
-      "sha256": "ffd34b30db2fef9e314171413e81ed7895a36cec59307309e474398279535391"
+      "sha256": "fc58f4d70b8cf77651614c0e8c32b903ac0de529928a0aff6fc1bb7d4171fa69"
     },
     "families/generation_flux1_vae.json": {
       "sha256": "4dfcfd00e3fb66ecbc78a0ce4a77c953965b548f29020d6b75217c4be436f282"
@@ -5744,7 +5536,7 @@
       "sha256": "10297874bc752377b96d5f2b514e8541e29a3c0a6eedaba03d852ff358c1afb6"
     },
     "families/generation_wan21_vae.json": {
-      "sha256": "825a5ee456cd96a68f97e337f2fcfda99068d04125d1bda048e1c9e69d4fd55d"
+      "sha256": "3666a67a221412e9a257fdf79db70a201a77567ecb1786e35af7d1e0f8b73d3e"
     },
     "families/generation_pixart_vaes.json": {
       "sha256": "94d4f131c4e8d733fe6f76324ea699a6ea2ed0b852270a5f69f67e617d1f161e"
@@ -6010,9 +5802,6 @@
     "families/auxiliary_geometry_estimation_depth_anything_3_base_safetensors.json": {
       "sha256": "5efcad3e984f9658991145887e57cc6036f2d9ba468ecbed0cfbed45b5c49a56"
     },
-    "families/generation_hunyuan_dit_12.json": {
-      "sha256": "25db6ae27d416e4ad8cda5881d638de681cebcc0160331fceb811d7832ed8b9f"
-    },
     "families/generation_lens_checkpoints.json": {
       "sha256": "bc319968d324120a42e00f34ac66f541441ab0c7e2688a844d8cca588d208ccf"
     },
@@ -6130,6 +5919,9 @@
     "families/generation_reviewed_modern_ideogram4_unconditional_companion.json": {
       "sha256": "a525cc102a3e3fc5e64c54910168a99659f0cb43a9d6c0c42517e76bce7b5b2a"
     },
+    "families/generation_reviewed_modern_ideogram46.json": {
+      "sha256": "50dbdb8f74db3f2601b37cf3d38cede3918814575edabd6a7ba41600a62eceb3"
+    },
     "families/generation_reviewed_modern_joyimage_edit.json": {
       "sha256": "181d2cf5f63b41f163c5a4620de907b3b8a5ebcf6a534ec01e81642e0661be73"
     },
@@ -6153,9 +5945,6 @@
     },
     "families/generation_reviewed_modern_pixelditt2i_t2i.json": {
       "sha256": "d955a1c63828505761a5463f73c1aab2faea4bad97f35c4320b10767facdaabf"
-    },
-    "families/generation_reviewed_modern_pid_flux1_1024_to_4096_4step.json": {
-      "sha256": "eaf61b4ebefe6d475686f8e911fcdf3e46a9fa6283caaa1ed80bba053e46274d"
     },
     "families/generation_reviewed_modern_qwenimage_base.json": {
       "sha256": "b2f586621ce36f705aed28c9175389d0fd1ebb7a4701972997720e5fac5186b1"
@@ -6199,18 +5988,6 @@
     "families/generation_reviewed_extended_sd20_wd_beta2_aesthetic.json": {
       "sha256": "1fda29e295334d5fbfd6c3d5a4a714a5623643170a44dd4194dd0c3d3ea50fce"
     },
-    "families/generation_reviewed_extended_sd21unclipl_unclip_l.json": {
-      "sha256": "4b1d95805e7d7439ded46c6f22db2cee815b76b0ed389095f6ca2f9052dee1cd"
-    },
-    "families/generation_reviewed_extended_sd21uncliph_unclip_h.json": {
-      "sha256": "2a9203aba0722f27d5528c215090f111e25d2c5a655b51556b7d7aa2ef68cf7a"
-    },
-    "families/generation_reviewed_extended_sd15_instructpix2pix_base.json": {
-      "sha256": "56c18ccad5e4e2aefe8f4c8e0d41d7aabaad294bca8821e8e73750fbc124e94b"
-    },
-    "families/generation_reviewed_extended_sdxl_instructpix2pix_base.json": {
-      "sha256": "b39b4abee229b72dfe5854796f1fe55faabab8d0fa4eac594298d2792de02381"
-    },
     "families/generation_reviewed_extended_sdxlrefiner_base.json": {
       "sha256": "181cb9370c2a5bd02196e984e3aaf65a192d59ed55744a65441f2129e2b3a14b"
     },
@@ -6229,30 +6006,6 @@
     "families/generation_reviewed_extended_sd3_3.5_large.json": {
       "sha256": "d2ec8bce766858f661eef5ed4261f075cd98100c1dc2e5db65e556b57ade9e00"
     },
-    "families/generation_reviewed_extended_auraflow_0.3.json": {
-      "sha256": "d88cc29081077b670aa4da01409d2569076155f1594993181903ed91d9ca3426"
-    },
-    "families/generation_reviewed_extended_pixartalpha_xl_2_1024_ms.json": {
-      "sha256": "bb7966ba600ae9b861f2fa2dd173f016d421953c4d0e70391dac8579b5942d60"
-    },
-    "families/generation_reviewed_extended_pixartsigma_xl_2_1024_ms.json": {
-      "sha256": "d5edb8d980e3f5a4d30edf95db315b31f8728cf226666b94a837bfe679edf384"
-    },
-    "families/generation_reviewed_extended_hunyuandit1_1.0.json": {
-      "sha256": "9309c3849828fbbbea2b2a630c2b5b9890ddbef9451d9e786019a912127f6655"
-    },
-    "families/generation_reviewed_extended_hunyuandit1_1.1.json": {
-      "sha256": "7c65b81b338e2f6e9ff136ef02ddb2f704b3c8c4da881e73e007cc211a4d2b3b"
-    },
-    "families/generation_reviewed_extended_hunyuanimage21_base.json": {
-      "sha256": "b7255722a24751f7a9dd159720e6c0d83015902bf7cf7be9901bc35445ba501c"
-    },
-    "families/generation_reviewed_extended_hunyuanimage21refiner_refiner.json": {
-      "sha256": "dbd6264a9093bc58c583734ad6e6a18cb47e51906d22044241f04f1090443321"
-    },
-    "families/generation_reviewed_extended_cosmost2ipredict2_2b_t2i.json": {
-      "sha256": "316780db1c660f5f66e57b20a3d7fd9a45c9c47b915cdd0d5185115b9276d262"
-    },
     "families/generation_reviewed_extended_lotusd_depth_v1.1.json": {
       "sha256": "c095024a2bfce1b25f67c4dc280a47ee7c7dcbe0b014ca854bb88274a4ab4e5a"
     },
@@ -6270,9 +6023,6 @@
     },
     "families/generation_reviewed_extended_seedvr2_7b_int8.json": {
       "sha256": "ca8591ec3dee67bc6f7c4fb04b5b8a3e1ba9315650748299e4d3a0795323dc67"
-    },
-    "families/generation_zeta_chroma_pixel_x0.json": {
-      "sha256": "dd2958017df9046d25e7510c9bde0c8e38f89eb31761b2bd356aed150121b421"
     },
     "families/generation_minimax_h3_image.json": {
       "sha256": "9b00d3a46ca09eda073391b4f780497a3c64b5aebd179967670a1eedf32869ea"
@@ -6302,7 +6052,7 @@
       "sha256": "179c5c023b9d0c79d71d22ad499516b380606bc60837bd4d0371ce04fd7ac59a"
     },
     "artifacts/image_diffusion_checkpoint.json": {
-      "sha256": "46d7e6f4985c66cdc912cf67017e4b9d39b9fb2a8cf93a1f950a92dbf7a047f0"
+      "sha256": "b570be990bcdac1e962da604ca2cd8981ff891dce217b6ccd899cb1c5e8e931d"
     },
     "artifacts/acceleration_lora.json": {
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
@@ -6347,10 +6097,13 @@
       "sha256": "f0cc66eaa7d7060ada1b386cf1f5a379a94381c9cd2dc4b37051f02aa6eed7e0"
     },
     "artifacts/latent_autoencoder.json": {
-      "sha256": "20202e951ed5139efeb9ffb0d6be97a64463efd07724682256ade6e0d5f2c096"
+      "sha256": "9162c9ad9e9a37a16ddd51beb91dafd6b76db6a737729e720444a76992ee85af"
     },
     "artifacts/image_text_encoder.json": {
-      "sha256": "6eb616380fc30d727547e86cd87a58cc26e58dbafea86742eac43b3637c60cda"
+      "sha256": "292eaeb71923d6276e076363510c337fecc7977a1bb094adeb82170610474626"
+    },
+    "artifacts/ideogram46_magic_prompt.json": {
+      "sha256": "033ef88b43e1ed6f78c1ef46c854bb85ba4806ec8ae14b18c2cab623ed8ba923"
     },
     "artifacts/image_diffusion_companion.json": {
       "sha256": "718f928191748fe0201f755f4241044e6198f6aed9e01fbac129535f6570db64"
@@ -6462,12 +6215,6 @@
     },
     "qualification/auxiliary_dat_4x_pth.json": {
       "sha256": "e2b441dc2b00bedd1634f8f2cb33e86a75226b8efb8be9b462a3aebfe6f8f0e0"
-    },
-    "families/generation_reviewed_modern_ideogram46.json": {
-      "sha256": "50dbdb8f74db3f2601b37cf3d38cede3918814575edabd6a7ba41600a62eceb3"
-    },
-    "artifacts/ideogram46_magic_prompt.json": {
-      "sha256": "033ef88b43e1ed6f78c1ef46c854bb85ba4806ec8ae14b18c2cab623ed8ba923"
     }
   },
   "benchmark_order": [
@@ -6628,7 +6375,7 @@
       ]
     }
   ],
-  "source_document_sha256": "6b93145346dea48404d38a89d0dbc52603c10562ab0e0a3726cad5bd3ac2d17d",
+  "source_document_sha256": "8b6fddc429e567cf01d146f09fe6be32b70bc0ce8db06e18f8046bff92639e58",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -7311,7 +7058,7 @@
     "download_identities_sha256": "39b1460f216f0e29a361d34c31f3168756e50f3fae82824f1b471c2a5796cdd4",
     "scope_retirement": {
       "source_revision": "6b1edc68e804c60abd9256f734456daddeebade8",
-      "reason": "Image and optional local Chat scope; exact retired identities are migration keys, not available resources. Runtime support re-reviewed on 2026-12-12 against the managed llama.cpp b12977 and xllamacpp b13007 source audits; superseded build annotations were removed.",
+      "reason": "Image and optional local Chat scope; exact retired identities are migration keys, not available resources. Runtime support re-reviewed on 2026-12-12 against the managed llama.cpp b12977 and xllamacpp b13007 source audits; superseded build annotations were removed. On 2026-12-12 image families without an official ComfyUI template (Stable Cascade, SD 2.1 unCLIP, InstructPix2Pix, AuraFlow, PixArt, Hunyuan-DiT, HunyuanImage 2.1 and its refiner, Cosmos Predict2, Z-Image pixel-space, PiD) were retired with their payloads.",
       "profiles": [
         "generation:minimax_h3_fl2va",
         "generation:minimax_recovered_8b_bundle",
@@ -7337,7 +7084,8 @@
         "generation:ltx23_vaes",
         "generation:ltx25_vaes",
         "generation:taeltx2_preview",
-        "generation:ltx25_latent_x2"
+        "generation:ltx25_latent_x2",
+        "generation:hunyuan_dit_12"
       ],
       "artifact_ids": [
         "existing:checkpoints/MiniMaxH3/minimax_h3_fl2va_pruned_fp8_scaled.safetensors",
@@ -7381,7 +7129,13 @@
         "existing:vae/LTX23_video_vae_bf16.safetensors",
         "existing:vae/ltx-2.5-audio-vae-bf16.safetensors",
         "existing:vae/ltx-2.5-video-vae-bf16.safetensors",
-        "existing:vae/taeltx_2.safetensors"
+        "existing:vae/taeltx_2.safetensors",
+        "existing:checkpoints/hunyuan_dit_1.2.safetensors",
+        "existing:clip/byt5_small_glyphxl_fp16.safetensors",
+        "existing:vae/hunyuan_image_2.1_vae_fp16.safetensors",
+        "existing:checkpoints/stable_cascade_stage_b.safetensors",
+        "existing:checkpoints/stable_cascade_stage_c.safetensors",
+        "existing:vae/hunyuan_image_refiner_vae_fp16.safetensors"
       ],
       "benchmark_digests": [
         "586de1f20a594838ad0e4437500bef3217ce6165e9736ea205d0f6b5f1ed7e4d",
@@ -7389,8 +7143,8 @@
         "4ca085505eebb5f5f3e1ee82e69faf19e88fa25171b8f5646ec9d35a5d5b3a24"
       ],
       "alias_digests": ["038a1c407f6347d0b0072dcfadba0b33cedc02e75b16e4fc94312dfb6fdaed05"],
-      "source_document_sha256": "26f9f9882ee5c5a28a088515cd0a8fff32cbaffe0716be11730148913bcb33d9",
-      "download_identities_sha256": "c2d454cd743cf7f338506a70d4d4230fdcde0b3324ebd73c4c571730d5f77455"
+      "source_document_sha256": "179a5e79e0b157bc971190cd3bcfcdbbfc152b23a8aeee2b519a569b9c67240f",
+      "download_identities_sha256": "9783257ef74a543496859c2a12e67ffc2e460b6daf55a32b61a993cd461af8a4"
     },
     "artifact_evidence_revisions": {
       "existing:RealESRGAN_x2plus.pth": {
@@ -7444,15 +7198,11 @@
     ],
     "artifact_label_revisions": {
       "existing:checkpoints/SDXL 1.0/top5_v10.safetensors": "Top5 v1.0 SDXL checkpoint",
-      "existing:checkpoints/hunyuan_dit_1.2.safetensors": "HunyuanDiT1.2 native bundled checkpoint",
       "existing:checkpoints/lens_bf16.safetensors": "lens_bf16.safetensors",
       "existing:checkpoints/ming_image_0.1_design_int8_convrot.safetensors": "ming_image_0.1_design_int8_convrot.safetensors",
       "existing:checkpoints/qwen_image_2.1_int8_convrot.safetensors": "qwen_image_2.1_int8_convrot.safetensors",
-      "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors": "Stable Diffusion XL 1.0 base — 0.9-VAE named checkpoint",
-      "existing:checkpoints/stable_cascade_stage_b.safetensors": "stable_cascade_stage_b.safetensors",
-      "existing:checkpoints/stable_cascade_stage_c.safetensors": "stable_cascade_stage_c.safetensors",
+      "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors": "Stable Diffusion XL 1.0 base \u2014 0.9-VAE named checkpoint",
       "existing:checkpoints/x4-upscaler-ema.ckpt": "Native SD4x full checkpoint",
-      "existing:clip/byt5_small_glyphxl_fp16.safetensors": "byt5_small_glyphxl_fp16.safetensors",
       "existing:clip/gemma-3-4b-it-Q5_K_M.gguf": "Gemma 3 4B for NewBieImage",
       "existing:clip/gemma_3_4b_it_bf16.safetensors": "Gemma 3 4B for NewBieImage",
       "existing:clip/gpt_oss_20b_nvfp4.safetensors": "gpt_oss_20b_nvfp4.safetensors",
@@ -7465,11 +7215,9 @@
       "existing:cn_depth": "Control-LoRA Depth rank128",
       "existing:cn_recolour": "Control-LoRA Recolor rank128",
       "existing:cn_sketch": "Control-LoRA Sketch rank128",
-      "existing:vae/hunyuan_image_2.1_vae_fp16.safetensors": "hunyuan_image_2.1_vae_fp16.safetensors",
-      "existing:vae/hunyuan_image_refiner_vae_fp16.safetensors": "hunyuan_image_refiner_vae_fp16.safetensors",
       "existing:vae/ming_image_vae_bf16.safetensors": "ming_image_vae_bf16.safetensors",
       "existing:vae/qwen_image_2.1_vae_bf16.safetensors": "qwen_image_2.1_vae_bf16.safetensors"
     }
   },
-  "download_identities_sha256": "2d8475f17d4ffc8486095f89b004e1b42c834a96d253088b08d42927b5d8897f"
+  "download_identities_sha256": "d83771a8a450f9fe04698e8cb51ffa2ca3de27e74993d85e92e2abf4640f1e36"
 }

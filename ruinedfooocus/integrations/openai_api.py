@@ -415,40 +415,16 @@ class _GenerationRequest(BaseModel):
         default=None,
         description="Use the selected model recipe's CFG normalization when no strength is set.",
     )
-    cascade_stage_b: str | None = Field(default=None, max_length=1024)
     bernini_low_model: str | None = Field(default=None, max_length=1024)
     bernini_split_step: int | None = Field(default=None, ge=1, le=199, strict=True)
     bernini_lightx2v: bool = Field(default=False, strict=True)
     bernini_high_lora_strength: float = Field(default=3, ge=-100, le=100, allow_inf_nan=False)
     bernini_low_lora_strength: float = Field(default=1.5, ge=-100, le=100, allow_inf_nan=False)
     bernini_ref_max_size: int = Field(default=848, ge=16, le=8192, strict=True)
-    cascade_b_steps: int | None = Field(default=None, ge=1, le=200)
-    cascade_b_cfg: float | None = Field(default=None, ge=0, le=20, allow_inf_nan=False)
-    cascade_b_sampler: str | None = Field(default=None, max_length=80)
-    cascade_b_scheduler: str | None = Field(default=None, max_length=80)
-    cascade_compression: int = Field(default=42, ge=4, le=128, strict=True)
-    cascade_source_denoise: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)
-    cascade_super_resolution: bool = Field(default=False, strict=True)
-    cascade_super_resolution_model: str | None = Field(default=None, max_length=1024)
-    cascade_control_strength: float = Field(default=1, ge=0, le=10, allow_inf_nan=False)
-    cascade_control_start: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
-    cascade_control_end: float = Field(default=1, ge=0, le=1, allow_inf_nan=False)
-    cascade_control_denoise: float = Field(default=1, ge=0, le=1, allow_inf_nan=False)
-    cascade_vision_enabled: bool = Field(default=False, strict=True)
-    cascade_vision_model: str | None = Field(default=None, max_length=1024)
-    cascade_vision_images: list[Annotated[str, Field(max_length=28000000)]] | None = Field(
-        default=None, max_length=8
-    )
-    cascade_vision_strengths: (
-        list[Annotated[float, Field(ge=-10, le=10, allow_inf_nan=False)]] | None
-    ) = Field(default=None, max_length=8)
-    cascade_vision_crop: Literal["none", "center"] = "none"
     sdxl_refiner_model: str | None = Field(default=None, max_length=1024)
     sdxl_refiner_switch_step: int | None = Field(default=None, ge=0, le=199, strict=True)
     sdxl_refiner_cfg: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     sdxl_refiner_clip: str | None = Field(default=None, max_length=1024)
-    refiner_noise_augmentation: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
-    pid_input_vae: str | None = Field(default=None, max_length=1024)
     rembg_native_model: str | None = Field(default=None, max_length=1024)
     native_vision_model: str | None = Field(
         default=None,
@@ -518,8 +494,6 @@ class _GenerationRequest(BaseModel):
             "QwenImage",
             "QwenImage21",
             "Flux2",
-            "HunyuanImage21Refiner",
-            "Stable_Cascade_C",
         ]
         | None
     ) = None
@@ -534,8 +508,6 @@ class _GenerationRequest(BaseModel):
     latent_composition_x: int = Field(default=0, strict=True, ge=0, le=16384)
     latent_composition_y: int = Field(default=0, strict=True, ge=0, le=16384)
     latent_composition_feather: int = Field(default=0, strict=True, ge=0, le=16384)
-    pid_latent_format: Literal["flux", "sd3", "sdxl", "qwenimage"] | None = None
-    pid_degrade_sigma: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
     cfg_norm_pre_cfg: bool | None = Field(
         default=None,
         description="Normalize before CFG when normalization strength is set; may amplify guidance.",
@@ -900,26 +872,6 @@ class ImageRequest(_GenerationRequest):
         default=None,
         description="Ordered RGBA outputs per Qwen Layered generation; n remains the repetition count.",
     )
-
-    @model_validator(mode="after")
-    def validate_cascade_guidance(self):
-        if self.cascade_super_resolution:
-            if not self.input_image or not self.cascade_super_resolution_model:
-                raise ValueError(
-                    "Cascade super-resolution requires input_image and its installed adapter."
-                )
-            if self.cascade_control_start >= self.cascade_control_end:
-                raise ValueError("Cascade control requires start before end.")
-        if self.cascade_vision_enabled:
-            if not self.cascade_vision_model or not self.cascade_vision_images:
-                raise ValueError(
-                    "Cascade vision requires an installed vision model and reference images."
-                )
-            if self.cascade_vision_strengths and len(self.cascade_vision_strengths) != len(
-                self.cascade_vision_images
-            ):
-                raise ValueError("Cascade vision requires one strength per reference image.")
-        return self
 
     native_negative_model: str | None = Field(default=None, max_length=1024)
     ideogram_magic_prompt: bool | None = Field(
@@ -1677,10 +1629,6 @@ def create_apps(backend, key=None):
         if payload.get("reference_images"):
             payload["reference_images"] = [
                 inline_image(value) for value in payload["reference_images"]
-            ]
-        if payload.get("cascade_vision_images"):
-            payload["cascade_vision_images"] = [
-                inline_image(value) for value in payload["cascade_vision_images"]
             ]
         if payload.get("reference_adapter_image"):
             payload["reference_adapter_image"] = inline_image(payload["reference_adapter_image"])

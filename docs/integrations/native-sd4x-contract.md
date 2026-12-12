@@ -78,7 +78,7 @@ Primary contracts:
 - [Official component configs and artifacts](https://huggingface.co/stabilityai/stable-diffusion-x4-upscaler/tree/572c99286543a273bfd17fac263db5a77be12c4c)
 
 Focused checks use the project interpreter:
-`python tools/check_cpu.py test_sd4x_conditioning.py test_api_image_edits.py test_instruct_pix2pix.py test_powerup_family_controls.py test_image_preparation.py`.
+`python tools/check_cpu.py test_sd4x_conditioning.py test_api_image_edits.py test_powerup_family_controls.py test_image_preparation.py`.
 The tests execute the pinned node and actual RF process with CPU tensors/fake
 models, verify odd dimensions, source/size guards, RGB/alpha/EXIF retention,
 native scale ownership, exact component metadata and strict sampling defaults.

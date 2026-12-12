@@ -12,7 +12,7 @@ from ruinedfooocus.features.models.image_components import IMAGE_COMPONENTS
 from ui_test_helpers import function_from
 
 
-FAMILIES = ("HunyuanDiT", "Kandinsky5Image", "Omnigen2")
+FAMILIES = ("HiDream", "Kandinsky5Image", "Omnigen2")
 
 
 class ComponentCaptureBoundaryTests(unittest.TestCase):

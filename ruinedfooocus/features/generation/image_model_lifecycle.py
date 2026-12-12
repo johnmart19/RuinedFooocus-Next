@@ -11,8 +11,6 @@ def reset_image_models(owner):
         "conditions",
         "model_info",
         "load_error",
-        "cascade_stage_b_cache",
-        "cascade_guidance_cache",
         "sdxl_refiner_cache",
         "native_negative_model_cache",
         "native_model_patch_cache",

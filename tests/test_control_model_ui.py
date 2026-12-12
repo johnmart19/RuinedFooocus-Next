@@ -141,7 +141,7 @@ class ControlModelUI(unittest.TestCase):
 
         scope, models = functions()
         scope["controlnet"].cn_options["Raw guide"] = {"type": "control"}
-        for family in ("SD 1.5", "SD 2.0", "Flux", "SD3", "QwenImage", "HunyuanDiT"):
+        for family in ("SD 1.5", "SD 2.0", "Flux", "SD3", "QwenImage"):
             models.detect_checkpoint_base.return_value = family
             for preset in ("Canny", "Depth", "Raw guide"):
                 with self.subTest(family=family, preset=preset):

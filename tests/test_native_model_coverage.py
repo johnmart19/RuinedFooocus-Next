@@ -22,7 +22,6 @@ CONTRACTS = {
     "Chroma": ("CHROMA", "SD3", ["clip_t5", "vae_flux"]),
     "ChromaRadiance": ("CHROMA", "ChromaRadience", ["clip_t5"]),
     "LongCatImage": ("LONGCAT_IMAGE", "SD3", ["clip_qwen25", "vae_flux"]),
-    "ZImagePixelSpace": ("LUMINA2", "ChromaRadience", ["clip_qwen3_4b"]),
 }
 
 
@@ -308,7 +307,7 @@ class NativeModelCoverageTests(unittest.TestCase):
         self.addCleanup(fixture.doCleanups)
         checkpoint = fixture.file("checkpoint.safetensors")
         fixture.file("encoder.safetensors")
-        for family in ("ChromaRadiance", "ZImagePixelSpace"):
+        for family in ("ChromaRadiance",):
             with self.subTest(family=family):
                 load, owner, _, backend, _ = fixture.base_loader(checkpoint, bare=True)
                 owner.get_clip_and_vae.return_value.update(

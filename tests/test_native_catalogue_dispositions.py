@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from ruinedfooocus.core.paths import resource_path
+from ruinedfooocus.features.models.image_scope import _NO_TEMPLATE_FAMILIES
 from ruinedfooocus.features.models.model_registry import (
     RegistryError,
     load_registry,
@@ -34,8 +35,11 @@ class NativeCatalogueTests(unittest.TestCase):
         source = ast.parse((NATIVE / "comfy/supported_models.py").read_text(encoding="utf-8"))
         classes = {item.id for item in assignments(source.body)["models"].elts}
         rows = registry.native_dispositions()
-        self.assertEqual({row["id"] for row in rows}, classes - REMOVED_NATIVE_CLASSES)
-        self.assertEqual(len(rows), 63)
+        self.assertEqual(
+            {row["id"] for row in rows},
+            classes - REMOVED_NATIVE_CLASSES - _NO_TEMPLATE_FAMILIES,
+        )
+        self.assertEqual(len(rows), 47)
         source = ast.parse((NATIVE / "comfy/sd.py").read_text(encoding="utf-8"))
         enum = next(
             item
@@ -74,7 +78,7 @@ class NativeCatalogueTests(unittest.TestCase):
     def test_image_rows_exclude_other_media_and_never_claim_installed_or_qualified(self):
         registry = load_registry()
         image = registry.native_dispositions(media="image")
-        self.assertEqual(len(image), 57)
+        self.assertEqual(len(image), 41)
         self.assertFalse({"LTXAV", "StableAudio", "Trellis2"} & {row["id"] for row in image})
         for row in registry.native_dispositions():
             self.assertEqual(row["installed_status"], "runtime-inventory-not-examined")
@@ -107,7 +111,6 @@ class NativeCatalogueTests(unittest.TestCase):
         for variant, identities in choices.items():
             for identity in identities:
                 self.assertEqual(registry.artifact(identity)["behavioral_variant"], variant)
-        self.assertEqual(rows["Stable_Cascade_B"]["operation"], "stage-b-companion")
         self.assertEqual(rows["SAM31"]["app_route"], "specialized-source-route")
         self.assertEqual(rows["DepthAnything3"]["download_disposition"], "registered-artifacts")
         with self.assertRaises(TypeError):
@@ -122,7 +125,7 @@ class NativeCatalogueTests(unittest.TestCase):
             return original(path, *args, **kwargs)
 
         with patch.object(Path, "read_text", read):
-            self.assertEqual(len(registry.native_dispositions()), 63)
+            self.assertEqual(len(registry.native_dispositions()), 47)
 
     def test_detected_text_encoder_models_are_separate_from_logical_clip_types(self):
         registry = load_registry()

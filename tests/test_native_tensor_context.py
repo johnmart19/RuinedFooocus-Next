@@ -140,11 +140,8 @@ class SavedNativeWorkflowTests(unittest.TestCase):
         self.assertEqual(tuple(split["samples"].shape), (2, 16, 1, 2, 4))
         self.assertEqual(replay["_native_image_output_plan"].kind, "qwen-layers")
 
-    def test_refiner_single_frame_and_standalone_sdxl_layouts_are_native_not_reshaped(self):
-        for family, shape, scale, rank, channels in (
-            ("HunyuanImage21Refiner", (1, 32, 1, 2, 3), 16, 3, 32),
-            ("SDXLRefiner", (1, 4, 2, 3), 8, 2, 4),
-        ):
+    def test_standalone_sdxl_refiner_layout_is_native_not_reshaped(self):
+        for family, shape, scale, rank, channels in (("SDXLRefiner", (1, 4, 2, 3), 8, 2, 4),):
             with (
                 self.subTest(family=family),
                 patch(
@@ -371,37 +368,6 @@ class SavedNativeWorkflowTests(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "mask changed"),
         ):
             native.latent_input(self.owner, replay)
-
-    def test_cascade_prior_retains_exact_paired_native_stage_b_grid_and_frame(self):
-        self.owner.xl_base_patched.unet.model.model_config = type("Stable_Cascade_C", (), {})()
-        vae = self.owner.xl_base_patched.vae
-        vae.latent_channels = 16
-        vae.spacial_compression_decode = lambda: 32
-        source = Image.new("RGB", (64, 48), "red")
-        options = dict(
-            input_image=source,
-            controlnet={"type": "img2img"},
-            cascade_stage_b="owned-model.safetensors",
-        )
-        with patch(
-            "ruinedfooocus.features.models.model_architecture.inspect_model_file",
-            return_value={"native_class": "Stable_Cascade_C"},
-        ):
-            data = self.capture(width=64, height=48, native_export_latent=True, **options)
-            stage_c = {"samples": torch.zeros(1, 16, 1, 2)}
-            stage_b = {"samples": torch.arange(4 * 12 * 16).reshape(1, 4, 12, 16).float()}
-            frame = dict(source_width=64, source_height=48, width=64, height=48)
-            output = native.export_tensors(
-                self.owner, data, stage_c, None, None, stage_b=stage_b, frame=frame
-            )[0]
-            replay = self.capture(native_latent_input=Path(output.path).read_bytes(), **options)
-            loaded = native.latent_input(self.owner, replay)
-        np.testing.assert_array_equal(
-            loaded["_rf_stage_b"]["samples"].numpy(), stage_b["samples"].numpy()
-        )
-        native.apply_conditioning_inputs(self.owner, replay, [], [], frame=frame)
-        with self.assertRaisesRegex(ValueError, "frame"):
-            native.apply_conditioning_inputs(self.owner, replay, [], [], frame={})
 
     def test_actual_sdxl_noisy_export_resumes_only_refiner_with_original_schedule_and_seed(self):
         from test_sdxl_handoff import SDXLHandoffTests

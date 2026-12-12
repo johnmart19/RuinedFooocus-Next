@@ -28,12 +28,12 @@ class ExtendedCatalogueTests(unittest.TestCase):
     def test_exact_published_tuples_bind_native_headers_recipes_and_all_companions(self):
         registry = load_registry()
         rows = self.rows()
-        self.assertEqual(len(rows), 27)
-        self.assertEqual(len({row.get("native_class") for row, _ in rows} - {None}), 23)
+        self.assertEqual(len(rows), 15)
+        self.assertEqual(len({row.get("native_class") for row, _ in rows} - {None}), 12)
         self.assertEqual(
             Counter(row["role"] for row, _ in rows),
             {
-                "image_diffusion_checkpoint": 20,
+                "image_diffusion_checkpoint": 8,
                 "image_utility_model": 5,
                 "depth_estimation": 1,
                 "image_codec": 1,
@@ -66,9 +66,9 @@ class ExtendedCatalogueTests(unittest.TestCase):
         rows = [
             row for row in registry.native_dispositions() if row["media"] in ("image", "utility")
         ]
-        self.assertEqual(len(rows), 63)
-        self.assertEqual(sum(bool(row["available_artifact_ids"]) for row in rows), 60)
-        self.assertEqual(sum(len(row["available_artifact_ids"]) for row in rows), 85)
+        self.assertEqual(len(rows), 47)
+        self.assertEqual(sum(bool(row["available_artifact_ids"]) for row in rows), 44)
+        self.assertEqual(sum(len(row["available_artifact_ids"]) for row in rows), 68)
         missing = {row["id"]: row for row in rows if not row["available_artifact_ids"]}
         self.assertEqual(set(missing), {"SAM3", "Flux3", "SenseNovaU15"})
         for family, disposition in (
@@ -84,9 +84,6 @@ class ExtendedCatalogueTests(unittest.TestCase):
             self.assertEqual(blocker["runtime_implementation_complete"], family == "SenseNovaU15")
             self.assertRegex(blocker["evidence_sha256"], r"^[a-f0-9]{64}$")
         self.assertIn("HTTP 401", missing["SAM3"]["download_reason"])
-        pixel = next(row for row in rows if row["id"] == "ZImagePixelSpace")
-        self.assertIn("convolutional", pixel["excluded_source"]["reason"].lower())
-        self.assertEqual(pixel["download_disposition"], "registered-artifacts")
         self.assertIn("eight safetensors shards", missing["SenseNovaU15"]["download_reason"])
 
     def test_native_class_distinctions_and_published_integrity_do_not_follow_local_names(self):
@@ -96,30 +93,11 @@ class ExtendedCatalogueTests(unittest.TestCase):
                 "SD15",
                 "c83908253f9a64d08c25fc90874c9c8aef9a329ce1ca5fb909d73b0c83d1ea21",
             ),
-            "sdxl_instructpix2pix_unet.safetensors": (
-                "SDXL_instructpix2pix",
-                "01d538927edfdf63511a38840b9d0cd8d8dcd4e40001566b83c9104ef1a2f92f",
-            ),
-            "pixart_alpha_xl_2_1024_ms.safetensors": (
-                "PixArtAlpha",
-                "809a92d52a4a228f381a4b4f4b76051294b73285fb0cbb02f0ad24f9372217a8",
-            ),
-            "pixart_sigma_xl_2_1024_ms.safetensors": (
-                "PixArtSigma",
-                "2fa4dee9229c02b03163f57bdb8e80c7a5ee364b7161796abe9c05e8dd13f239",
-            ),
         }
         for filename, (native_class, digest) in expected.items():
             row = registry.artifact("existing:diffusion_models/" + filename)
             self.assertEqual(row["native_class"], native_class)
             self.assertEqual(row["artifact"]["sha256"], digest)
-        for version in ("1.0", "1.1"):
-            row = registry.artifact("existing:checkpoints/hunyuan_dit_" + version + ".safetensors")
-            self.assertEqual(row["native_class"], "HunyuanDiT1")
-            self.assertEqual(row["behavioral_variant"], version)
-            self.assertTrue(row["component_contract"]["embedded"]["clip"])
-            self.assertTrue(row["component_contract"]["embedded"]["vae"])
-            self.assertEqual(row["companions"]["text"], ())
 
     def test_connected_seedvr2_still_restoration_keeps_its_exact_codec(self):
         registry = load_registry()
@@ -162,39 +140,8 @@ class ExtendedCatalogueTests(unittest.TestCase):
                 self.assertEqual(row["auto_recipe_supported"], evidence["auto_recipe_supported"])
 
     def test_sampling_baselines_and_unreviewed_canvases_retain_their_real_provenance(self):
-        cosmos = load_family_recipe("native-extended-cosmost2ipredict2-2b-t2i")
-        self.assertEqual(cosmos["sampling"]["custom_steps"], 30)
-        self.assertEqual(cosmos["sampling"]["cfg"], 4)
-        self.assertEqual(cosmos["sampling"]["scheduler"], "simple")
-        self.assertTrue(cosmos["applicability"]["auto_recipe_supported"])
-        unclip = load_family_recipe("native-extended-sd21uncliph-unclip-h")
-        self.assertEqual(unclip["sampling"]["custom_steps"], 26)
-        self.assertTrue(unclip["applicability"]["auto_recipe_supported"])
-        self.assertIn("ComfyUI unCLIP example", unclip["provenance"]["label"])
-        pixart = load_family_recipe("native-extended-pixartalpha-xl-2-1024-ms")
-        self.assertEqual(
-            pixart["sampling"],
-            dict(custom_steps=20, cfg=4.5, sampler_name="euler", scheduler="normal", clip_skip=1),
-        )
-        self.assertIn("publisher pipeline defaults", pixart["provenance"]["label"])
-        self.assertEqual(pixart["provenance"]["kind"], "local_family_recipe")
-        self.assertIn("not a publisher", pixart["provenance"]["geometry_evidence"])
-        self.assertFalse(pixart["applicability"]["default_for_native_configuration"])
-        sigma = load_family_recipe("native-extended-pixartsigma-xl-2-1024-ms")
-        self.assertEqual(sigma["applicability"]["component_contract"]["vae_role"], "vae_sdxl")
-        self.assertEqual(pixart["applicability"]["component_contract"]["vae_role"], "vae_pixart")
         # Every extended image checkpoint now has a GPU-verified automatic recipe.
-        for recipe_id in (
-            "native-extended-sd20-wd-beta2-aesthetic",
-            "native-extended-sd21unclipl-unclip-l",
-            "native-extended-sd15-instructpix2pix-base",
-            "native-extended-sdxl-instructpix2pix-base",
-            "native-extended-pixartsigma-xl-2-1024-ms",
-            "native-extended-hunyuandit1-1.0",
-            "native-extended-hunyuandit1-1.1",
-            "native-extended-hunyuanimage21-base",
-            "native-extended-hunyuanimage21refiner-refiner",
-        ):
+        for recipe_id in ("native-extended-sd20-wd-beta2-aesthetic",):
             with self.subTest(recipe=recipe_id):
                 recipe = load_family_recipe(recipe_id)
                 self.assertTrue(recipe["applicability"]["auto_recipe_supported"])

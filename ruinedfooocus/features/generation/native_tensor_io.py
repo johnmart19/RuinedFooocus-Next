@@ -386,7 +386,6 @@ def capture_request(data, manager, models):
         or result.get("inpaint_toggle")
         or result.get("reference_images")
         or result.get("reference_adapter") not in (None, "", "none")
-        or result.get("cascade_stage_b")
         or result.get("native_negative_model")
         or result.get("gligen_model")
         or result.get("hypernetwork_model")
@@ -735,12 +734,12 @@ def _export_bounds(value, role, family):
         raise ValueError("Native tensor export contains non-finite values.")
 
 
-def export_tensors(owner, data, latent, positive, negative, *, stage_b=None, frame=None):
+def export_tensors(owner, data, latent, positive, negative, *, frame=None):
     """Caller guards this function; Off never captures or clones any tensors."""
     if data[KEY].context:
         from .native_tensor_context import export
 
-        return export(owner, data, latent, positive, negative, stage_b=stage_b, frame=frame)
+        return export(owner, data, latent, positive, negative, frame=frame)
     plan, context = _runtime(owner, data)
     from nodes import SaveLatent
     from comfy_extras.nodes_cond import SaveConditioning

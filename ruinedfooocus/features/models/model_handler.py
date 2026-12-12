@@ -674,15 +674,10 @@ class Models:
             IMAGE_UTILITY_CLASSES,
             passive_utility_file,
         )
-        from ruinedfooocus.features.models.stage_companions import passive_companion_file
-
-        companion = passive_companion_file(path) if model_type == "checkpoints" else None
         from ruinedfooocus.features.models.native_workflow_admission import planned_image_family
 
         planned = planned_image_family(path) if model_type == "checkpoints" else None
-        base = (
-            passive_utility_file(path) or companion or planned or self.detect_checkpoint_base(path)
-        )
+        base = passive_utility_file(path) or planned or self.detect_checkpoint_base(path)
 
         # These ephemeral role fields may never be inherited from basename JSON.
         data.pop("rf_model_role", None)
@@ -712,27 +707,15 @@ class Models:
                     "MiniMaxH3Image",
                     "BerniniImage",
                     "LongCatImage",
-                    "ZImagePixelSpace",
                     "SDXLRefiner",
-                    "HunyuanDiT",
-                    "HunyuanDiT1",
                     "SD_X4Upscaler",
                     "Kandinsky5Image",
                     "JoyImage",
-                    "SD15_instructpix2pix",
-                    "SDXL_instructpix2pix",
                     "Omnigen2",
                     "Lens",
                     "MingImage",
-                    "HunyuanImage21",
                     "QwenImage21",
                     "SenseNovaU15",
-                    "SD21UnclipL",
-                    "SD21UnclipH",
-                    "Stable_Cascade_C",
-                    "Stable_Cascade_B",
-                    "PiD",
-                    "HunyuanImage21Refiner",
                 )
                 or corrected_hunyuan
                 or data.get("baseModel") in (None, "", "Unknown", "Other", "Lumina2")
@@ -743,16 +726,6 @@ class Models:
             data = data | {
                 "rf_model_role": "image_utility_model",
                 "_rf_intrinsic_utility": {"native_class": base, "signature": list(signature)},
-            }
-        if companion and source_unchanged:
-            data = data | {
-                "rf_model_role": "image_stage_companion",
-                "_rf_intrinsic_companion": {
-                    "native_class": companion,
-                    "conditioning": "stable_cascade_prior",
-                    "primary_native_class": "Stable_Cascade_C",
-                    "signature": list(signature),
-                },
             }
         if verified_fields:
             # Publisher presentation may change; explicit verified source identity wins.

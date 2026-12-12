@@ -25,11 +25,8 @@ class ImageToolTransitionTests(unittest.TestCase):
         )
         exec(compile(ast.Module(body=[callback], type_ignores=[]), str(source), "exec"), scope)
         for family, old_type in (
-            ("SD15_instructpix2pix", "Img2img"),
-            ("SDXL_instructpix2pix", "Img2img"),
             ("SD_X4Upscaler", "Img2img"),
             ("Flux", "Edit"),
-            ("PiD", "Control"),
         ):
             with self.subTest(family=family, old_type=old_type):
                 models.detect_checkpoint_base.return_value = family

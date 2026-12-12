@@ -343,9 +343,8 @@ def models():
             continue
         metadata = shared.models.get_models_by_path("checkpoints", path)
         from ruinedfooocus.features.models.utility_models import is_image_utility
-        from ruinedfooocus.features.models.stage_companions import is_stage_companion
 
-        if is_image_utility(metadata) or is_stage_companion(metadata):
+        if is_image_utility(metadata):
             continue
         base = shared.models.get_model_base(metadata)
         if retired_family(base):
@@ -1173,9 +1172,8 @@ def _preflight_pending_image(payload, selected, pending, *, owner=None):
     ):
         if payload.get(key) is not None:
             decode_image(payload[key], preserve_alpha=True)
-    for key in ("reference_images", "cascade_vision_images"):
-        for value in payload.get(key) or ():
-            decode_image(value, preserve_alpha=True)
+    for value in payload.get("reference_images") or ():
+        decode_image(value, preserve_alpha=True)
     if payload.get("mask") is not None or payload.get("borders") is not None:
         if source is None:
             raise ValueError("A source image is required before preparing an inpaint checkpoint.")
@@ -1186,8 +1184,6 @@ def _preflight_pending_image(payload, selected, pending, *, owner=None):
         raise ValueError(
             "The selected inpaint checkpoint requires its source and mask or canvas borders."
         )
-    if selected.get("family") in ("PiD", "HunyuanImage21Refiner") and source is None:
-        raise ValueError("The selected restoration checkpoint requires a source image.")
     if payload.get("automatic_upscale") is not None:
         resolve(payload["automatic_upscale"])
     if payload.get("size") not in (None, "auto") and not (
@@ -1210,17 +1206,15 @@ def _image_size_request(
     """One existing native-canvas bound for preflight and installed execution."""
     from ruinedfooocus.features.generation.size_plan import SizePlan
 
-    # PiD restores a source to exactly four times its size (1024 -> 4096).
     max_side = (
         4096
-        if alimama_outpaint
-        or family in ("HiDreamO1", "HiDream O1", "QwenImage21", "PiD", "Ideogram46")
+        if alimama_outpaint or family in ("HiDreamO1", "HiDream O1", "QwenImage21", "Ideogram46")
         else 2048
     )
     multiple = 16 if layered or family in ("QwenImage21", "Ideogram46") and not source else 8
     max_pixels = (
         4096 * 4096
-        if alimama_outpaint or family == "PiD"
+        if alimama_outpaint
         else 2400 * 1792
         if family == "QwenImage21"
         # Ideogram 4.6 is published for output up to 4K (3840x2160 or 2880x2880).
@@ -1274,8 +1268,6 @@ def _preflight_pending_worker_image(data, pending, resolutions):
         raise ValueError(
             "The selected inpaint checkpoint requires its source and mask or canvas borders."
         )
-    if pending.native_family in ("PiD", "HunyuanImage21Refiner") and source is None:
-        raise ValueError("The selected restoration checkpoint requires a source image.")
     if pending.native_family == "SD_X4Upscaler":
         from ruinedfooocus.features.image_editing.sd4x_conditioning import require_sd4x_input
 
@@ -1951,7 +1943,6 @@ def _image_operation(
             native_inputs.get("control_inpaint_image")
             or native_inputs.get("model_patch_inpaint_image")
         )
-        and not (payload.get("cascade_vision_enabled") and payload.get("cascade_vision_images"))
     ):
         raise ValueError("A prompt is required for text-to-image generation.")
     # Without an explicit tool, an uploaded image is edited: natively when the
@@ -2081,37 +2072,16 @@ def _image_operation(
         "native_schedule_beta",
         "native_schedule_mu",
         "native_schedule_std",
-        "cascade_stage_b",
         "bernini_low_model",
         "bernini_split_step",
         "bernini_lightx2v",
         "bernini_high_lora_strength",
         "bernini_low_lora_strength",
         "bernini_ref_max_size",
-        "cascade_b_steps",
-        "cascade_b_cfg",
-        "cascade_b_sampler",
-        "cascade_b_scheduler",
-        "cascade_compression",
-        "cascade_source_denoise",
-        "cascade_super_resolution",
-        "cascade_super_resolution_model",
-        "cascade_control_strength",
-        "cascade_control_start",
-        "cascade_control_end",
-        "cascade_control_denoise",
-        "cascade_vision_enabled",
-        "cascade_vision_model",
-        "cascade_vision_strengths",
-        "cascade_vision_crop",
         "sdxl_refiner_model",
         "sdxl_refiner_switch_step",
         "sdxl_refiner_cfg",
         "sdxl_refiner_clip",
-        "refiner_noise_augmentation",
-        "pid_input_vae",
-        "pid_latent_format",
-        "pid_degrade_sigma",
     ):
         if key in payload:
             values[key] = payload[key]
@@ -2261,10 +2231,6 @@ def _image_operation(
         data["native_minimax_image"] = payload["minimax_image_context"]
     data.update(union_data)
     data.update(native_inputs)
-    cascade_images = payload.get("cascade_vision_images") or []
-    if not isinstance(cascade_images, list) or len(cascade_images) > 8:
-        raise ValueError("Use at most eight Cascade vision images.")
-    data["cascade_vision_images"] = [decode_image(value) for value in cascade_images]
     from ruinedfooocus.features.image_processing.native_image_formats import format_settings
 
     data.update(format_settings(payload))

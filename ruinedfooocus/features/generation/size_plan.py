@@ -209,8 +209,7 @@ def capture_size_plan(data, resolutions, *, family=None, controls=None):
         plan = SizePlan.from_metadata(imported["size_plan"])
         from ruinedfooocus.features.generation.automatic_upscale import scale_for
 
-        native_scale = 2 if imported.get("cascade_super_resolution") is True else 1
-        if scale_for(imported.get("automatic_upscale", "Off")) * native_scale != plan.scale:
+        if scale_for(imported.get("automatic_upscale", "Off")) != plan.scale:
             raise ValueError("PNG target plan and recorded native upscale factor disagree.")
         result[KEY] = plan
         return result
@@ -255,12 +254,6 @@ def capture_size_plan(data, resolutions, *, family=None, controls=None):
         )
     )
     scale = scale_for(result.get("automatic_upscale", "Off"))
-    cascade_sr = (
-        family in ("Stable_Cascade_C", "StableCascade_C")
-        and result.get("cascade_super_resolution") is True
-    )
-    if cascade_sr:
-        scale *= 2
     if max(map(dimension, target)) > 32768 or math.prod(target) > 67108864:
         raise ValueError(
             "Output target exceeds 32,768 pixels per side or the 64-megapixel application limit."
@@ -269,7 +262,7 @@ def capture_size_plan(data, resolutions, *, family=None, controls=None):
     result[KEY] = SizePlan.create(
         target,
         scale,
-        alignment=1 if input_only else 32 if hidream or cascade_sr else 8,
+        alignment=1 if input_only else 32 if hidream else 8,
         minimum=64 if hidream else 1,
         maximum=4096 if hidream else None,
     )

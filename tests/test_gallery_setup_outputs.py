@@ -16,11 +16,6 @@ from PIL import Image
 
 from ruinedfooocus.features.gallery.actions import resolve_setup, source_path, source_record
 from ruinedfooocus.features.gallery.image_metadata import read_metadata
-from ruinedfooocus.features.generation.cascade_guidance import (
-    FIELDS as CASCADE_FIELDS,
-    IMAGE_FIELD,
-    replay_values as replay_cascade,
-)
 from ruinedfooocus.features.image_editing.image_guidance import (
     FIELD_SCHEMA,
     capabilities,
@@ -58,8 +53,6 @@ def setup_fixture(random_seed=True, *, progress_owner="gallery"):
     names.update(FIELD_SCHEMA)
     names.update(PATCH_FIELDS)
     names.update(CONTROL_FIELDS)
-    names.update(CASCADE_FIELDS)
-    names.add(IMAGE_FIELD)
 
     def make_control(name):
         if name == "seed":
@@ -78,14 +71,8 @@ def setup_fixture(random_seed=True, *, progress_owner="gallery"):
             "clip_skip",
             "custom_width",
             "custom_height",
-            "cascade_control_strength",
-            "cascade_control_start",
-            "cascade_control_end",
-            "cascade_control_denoise",
         }:
             return gr.Number(label=name)
-        if name in {"cascade_super_resolution", "cascade_vision_enabled"}:
-            return gr.Checkbox(label=name)
         if name in {
             "automatic_upscale",
             "output_bit_depth",
@@ -111,7 +98,6 @@ def setup_fixture(random_seed=True, *, progress_owner="gallery"):
                             ("scheduler", ["normal", "karras"]),
                         ):
                             controls[name] = gr.Dropdown(choices=choices, value=choices[-1])
-                        controls[IMAGE_FIELD] = gr.Gallery(value=[])
                 with gr.Tabs() as tools:
                     with gr.Tab("Image tools", id="image-tools"):
                         pass
@@ -312,7 +298,6 @@ class GallerySetupOutputTests(unittest.TestCase):
             if isinstance(node, ast.ImportFrom)
             and any(alias.name == "replay_values" for alias in node.names)
         }
-        self.assertIn("ruinedfooocus.features.generation.cascade_guidance", replay_modules)
         for module_name in sorted(replay_modules):
             module = importlib.import_module(module_name)
             samples = [{}]
@@ -347,24 +332,10 @@ class GallerySetupOutputTests(unittest.TestCase):
                         if name not in controls or controls[name]._id not in declared
                     }
                     self.assertEqual(missing, set())
-        self.assertIn(controls[IMAGE_FIELD]._id, declared)
         self.assertEqual(app.fns[event["id"]].fn.__name__, "use_setup")
 
     def test_plain_image_full_setup_serializes_sampling_resets_and_navigation(self):
         self.assert_full_setup({})
-
-    def test_cascade_full_setup_serializes_guidance_and_clears_reference_images(self):
-        self.assert_full_setup(
-            dict(
-                cascade_super_resolution=True,
-                cascade_super_resolution_model="sr.safetensors",
-                cascade_control_strength=0.7,
-                cascade_vision_enabled=True,
-                cascade_vision_model="vision.safetensors",
-                cascade_vision_strengths=[0.5, 1.25],
-                cascade_vision_crop="center",
-            )
-        )
 
     def assert_full_setup(self, extra, *, saved_seed=20261117, random_seed=True):
         app, event, controls, _, top, create = setup_fixture(random_seed=random_seed)
@@ -450,11 +421,6 @@ class GallerySetupOutputTests(unittest.TestCase):
                 custom_height=1216,
             ).items():
                 self.assertEqual(projected[controls[name]._id]["value"], expected)
-            for name, value in replay_cascade(extra).items():
-                self.assertIn(controls[name]._id, event["outputs"])
-                expected = str(value) if name == "cascade_vision_strengths" else value
-                self.assertEqual(projected[controls[name]._id]["value"], expected)
-            self.assertEqual(projected[controls[IMAGE_FIELD]._id]["value"], [])
             self.assertEqual(projected[top._id]["selected"], "create")
             self.assertEqual(projected[create._id]["selected"], "generation")
             self.assertEqual(original.read_bytes(), original_bytes)

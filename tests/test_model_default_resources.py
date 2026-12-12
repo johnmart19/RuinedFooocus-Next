@@ -16,15 +16,15 @@ from ruinedfooocus.features.models.resource_defaults import load_family_recipe, 
 class FamilyResourceTests(unittest.TestCase):
     def test_all_legacy_presets_are_an_exact_projection_of_small_media_resources(self):
         presets = performance_defaults()
-        self.assertEqual(len(presets), 26)
+        self.assertEqual(len(presets), 25)
         self.assertEqual(
             metadata_digest(presets),
-            "fb1a37b8f42d2b14e8d5c556a909e9c35715c22912c905a5edd5df258a980789",
+            "c2a0f44bb4cdd129f18ee79960321b97e269d812ec26166d3dcc0736d493b725",
         )
         index = json.loads(resource_path("defaults", "index.json").read_text(encoding="utf-8"))
         self.assertEqual(index["legacy_sha256"], metadata_digest(presets))
-        self.assertEqual(len(index["recipes"]), 94)
-        self.assertEqual(len({item["id"] for item in index["recipes"].values()}), 94)
+        self.assertEqual(len(index["recipes"]), 78)
+        self.assertEqual(len({item["id"] for item in index["recipes"].values()}), 78)
         bernini = index["recipes"]["Bernini-R image edit"]
         self.assertEqual(
             (bernini["id"], bernini["family"], bernini["path"], bernini["media"]),

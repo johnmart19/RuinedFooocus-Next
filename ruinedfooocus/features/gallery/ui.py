@@ -58,21 +58,10 @@ METADATA_CONTROLS = {
     "hypernetwork_model": "hypernetwork_model",
     "hypernetwork_model_signature": "hypernetwork_model_signature",
     "hypernetwork_strength": "hypernetwork_strength",
-    "cascade_stage_b": "cascade_stage_b",
-    "cascade_b_steps": "cascade_b_steps",
-    "cascade_b_cfg": "cascade_b_cfg",
-    "cascade_b_sampler": "cascade_b_sampler",
-    "cascade_b_scheduler": "cascade_b_scheduler",
-    "cascade_compression": "cascade_compression",
-    "cascade_source_denoise": "cascade_source_denoise",
     "sdxl_refiner_model": "sdxl_refiner_model",
     "sdxl_refiner_switch_step": "sdxl_refiner_switch_step",
     "sdxl_refiner_cfg": "sdxl_refiner_cfg",
     "sdxl_refiner_clip": "sdxl_refiner_clip",
-    "refiner_noise_augmentation": "refiner_noise_augmentation",
-    "pid_input_vae": "pid_input_vae",
-    "pid_latent_format": "pid_latent_format",
-    "pid_degrade_sigma": "pid_degrade_sigma",
     "qwen_local_edit_mode": "qwen_local_edit_mode",
     "width": "custom_width",
     "height": "custom_height",
@@ -165,17 +154,6 @@ def apply_metadata(metadata, checkpoint, preset):
         {get_ctrl(key): gr.update(value=value) for key, value in replay_reference(data).items()}
     )
     updates[get_ctrl("reference_adapter_image")] = gr.update(value=None)
-    from ruinedfooocus.features.generation.cascade_guidance import (
-        replay_values as replay_cascade_guidance,
-    )
-
-    updates.update(
-        {
-            get_ctrl(key): gr.update(value=value)
-            for key, value in replay_cascade_guidance(data).items()
-        }
-    )
-    updates[get_ctrl("cascade_vision_images")] = gr.update(value=[])
     from ruinedfooocus.features.image_editing.ui_guidance import family_for_checkpoint
 
     family = family_for_checkpoint(checkpoint)
@@ -1474,10 +1452,6 @@ def create_image_gallery():
         from ruinedfooocus.features.image_editing.native_control_recipes import (
             FIELDS as CONTROL_RECIPE_FIELDS,
         )
-        from ruinedfooocus.features.generation.cascade_guidance import (
-            FIELDS as CASCADE_FIELDS,
-            IMAGE_FIELD as CASCADE_IMAGE_FIELD,
-        )
 
         metadata_names = (
             list(COMPOSITION_FIELDS)
@@ -1487,9 +1461,7 @@ def create_image_gallery():
             + list(PATCH_FIELDS)
             + list(LORA_HOOK_FIELDS)
             + list(CONTROL_RECIPE_FIELDS)
-            + list(CASCADE_FIELDS)
             + [
-                CASCADE_IMAGE_FIELD,
                 "cn_model",
                 "cn_model_signature",
                 "cn_selection",

@@ -22,7 +22,7 @@ class SourceImageDefaultsTests(unittest.TestCase):
         self.model = self.root / "arbitrary-quant.safetensors"
         self.model.write_bytes((2).to_bytes(8, "little") + b"{}")
         (self.root / "arbitrary-quant.json").write_text(
-            json.dumps(dict(baseModel="AuraFlow", _rf_file_signature=file_signature(self.model))),
+            json.dumps(dict(baseModel="SD3", _rf_file_signature=file_signature(self.model))),
             encoding="utf-8",
         )
         self.performance = PerformanceSettings.__new__(PerformanceSettings)
@@ -34,7 +34,7 @@ class SourceImageDefaultsTests(unittest.TestCase):
         self.example = dict(
             recipe_id="official-connected-fixture",
             operation="generate",
-            native_classes=["AuraFlow"],
+            native_classes=["SD3"],
             behavioral_variant=None,
             unresolved=[],
             default_size=[768, 1024],
@@ -75,7 +75,7 @@ class SourceImageDefaultsTests(unittest.TestCase):
                 },
             )
         )
-        self.contract = dict(architecture="AuraFlow", native_class="AuraFlow", metadata={})
+        self.contract = dict(architecture="SD3", native_class="SD3", metadata={})
         self.enterContext(
             patch(
                 "ruinedfooocus.features.models.model_architecture.inspect_model_file",
@@ -96,7 +96,7 @@ class SourceImageDefaultsTests(unittest.TestCase):
             )
         )
 
-    def options(self, family="AuraFlow"):
+    def options(self, family="SD3"):
         return self.performance.get_perf_options("Model Defaults", str(self.model), family)
 
     def test_source_example_supplies_usable_sampling_and_truthful_provenance(self):
@@ -140,22 +140,22 @@ class SourceImageDefaultsTests(unittest.TestCase):
 
     def test_example_canvas_follows_auto_and_preserves_manual_or_replay(self):
         resolutions = ResolutionSettings()
-        sizes, source = resolutions.recommendation("AuraFlow", str(self.model), self.performance)
+        sizes, source = resolutions.recommendation("SD3", str(self.model), self.performance)
         self.assertEqual(sizes, [(768, 1024)])
         # The source names where the size comes from; it is the native workflow's canvas.
         self.assertEqual(source, "Native ComfyUI workflow canvas")
         _, selected, automatic = resolutions.model_selection(
-            "AuraFlow", "1000x500 (Saved)", True, str(self.model), self.performance
+            "SD3", "1000x500 (Saved)", True, str(self.model), self.performance
         )
         self.assertEqual(resolutions.aspect_ratios[selected], (768, 1024))
         self.assertTrue(automatic)
         _, selected, automatic = resolutions.model_selection(
-            "AuraFlow", "1000x500 (Saved)", False, str(self.model), self.performance
+            "SD3", "1000x500 (Saved)", False, str(self.model), self.performance
         )
         self.assertEqual(selected, "1000x500 (Saved)")
         self.assertFalse(automatic)
         _, selected, automatic = resolutions.model_selection(
-            "AuraFlow", "Custom...", True, str(self.model), self.performance
+            "SD3", "Custom...", True, str(self.model), self.performance
         )
         self.assertEqual(selected, "Custom...")
         self.assertFalse(automatic)
@@ -164,7 +164,7 @@ class SourceImageDefaultsTests(unittest.TestCase):
         self.example["sampling"]["cfg"] = float("nan")
         self.assertEqual(
             native_workflow_example(
-                "AuraFlow", native_class="AuraFlow", samplers=["euler"], schedulers=["simple"]
+                "SD3", native_class="SD3", samplers=["euler"], schedulers=["simple"]
             ),
             {},
         )
@@ -207,9 +207,9 @@ class SourceImageDefaultsTests(unittest.TestCase):
             sys.modules.pop("comfy.model_detection", None)
             sys.modules.pop("comfy.samplers", None)
             with patch("builtins.__import__", side_effect=passive_only):
-                self.assertEqual(self.performance.native_example("AuraFlow", str(self.model)), {})
+                self.assertEqual(self.performance.native_example("SD3", str(self.model)), {})
                 sizes, _ = ResolutionSettings().recommendation(
-                    "AuraFlow", str(self.model), self.performance
+                    "SD3", str(self.model), self.performance
                 )
                 self.assertIsInstance(sizes, list)
 

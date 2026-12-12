@@ -159,14 +159,14 @@ class ImageChatScopeTests(unittest.TestCase):
 
     def test_local_folder_names_do_not_override_image_headers(self):
         header = {
-            "img_in.proj.weight": {
+            "double_blocks.0.img_attn.qkv.weight": {
                 "dtype": "F32",
-                "shape": [3072, 64, 1, 1, 1],
+                "shape": [9216, 3072],
                 "data_offsets": [0, 0],
             },
-            "txt_in.individual_token_refiner.blocks.0.norm1.weight": {
+            "img_in.weight": {
                 "dtype": "F32",
-                "shape": [3072],
+                "shape": [3072, 64],
                 "data_offsets": [0, 0],
             },
         }
@@ -179,20 +179,23 @@ class ImageChatScopeTests(unittest.TestCase):
                     path.parent.mkdir(parents=True)
                     content = json.dumps(header).encode()
                     path.write_bytes(struct.pack("<Q", len(content)) + content)
-                    image_scope.require_image_checkpoint(path, "HunyuanImage21Refiner")
+                    image_scope.require_image_checkpoint(path, "Flux")
 
     def test_shared_image_families_and_text_styles_are_not_media_operations(self):
         for family in (
-            "HunyuanImage21",
-            "HunyuanImage21Refiner",
             "MiniMaxH3Image",
-            "CosmosPredict2",
             "JoyImage",
             "QwenImage21",
         ):
             with self.subTest(family=family):
                 image_scope.require_image_family(family)
                 self.assertTrue(image_scope.admitted_native_family(family))
+        for family in ("HunyuanImage21", "CosmosPredict2"):
+            with (
+                self.subTest(family=family),
+                self.assertRaisesRegex(ValueError, "no official ComfyUI template"),
+            ):
+                image_scope.require_image_family(family)
         image_scope.require_image_operation(
             {"task_type": "process", "prompt": "3D render of a videogame musician"}
         )

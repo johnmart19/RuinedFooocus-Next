@@ -17,7 +17,6 @@ below cite
 [native model coverage](native-model-coverage.md) for architecture and operation
 coverage; a readable container does not establish either.
 
-[Zeta pixel-space sources](native-zeta-pixel-source.md) use the native MLP decoder.
 Official L2P's convolutional decoder is a distinct unsupported architecture and is
 refused before it can be loaded as ordinary ZImage.
 

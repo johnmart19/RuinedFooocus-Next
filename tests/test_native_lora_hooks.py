@@ -589,10 +589,7 @@ class NativeLoraHookTests(unittest.TestCase):
             "QwenImage21",
             "ZImage",
             "Anima",
-            "StableCascade_C",
-            "HunyuanImage21Refiner",
             "SDXLRefiner",
-            "PiD",
             "SenseNovaU15",
         ):
             self.family = family

@@ -18,7 +18,7 @@ import numpy as np
 
 from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
 from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
-from ruinedfooocus.features.models.image_components import IMAGE_COMPONENTS, inventory
+from ruinedfooocus.features.models.image_components import inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -274,11 +274,8 @@ class GgufMetadataTests(unittest.TestCase):
                 for label in ("HunyuanImage21", "HunyuanImage21Refiner"):
                     detect.return_value = label
                     self.assertEqual(scope["_detect_checkpoint_base"](path), label)
-                    # The helper admits classification, not an unimplemented recipe.
+                    # Classification survives, but the family has no ComfyUI template.
                     with (
-                        patch.dict(
-                            IMAGE_COMPONENTS, {label: {"clip_names": [], "vae_name": "pixel_space"}}
-                        ),
                         patch.dict(
                             sys.modules,
                             {"comfy.model_detection": SimpleNamespace()},
@@ -289,10 +286,9 @@ class GgufMetadataTests(unittest.TestCase):
                                 architecture=label, vae_prefixes=(), text_encoder_prefixes=()
                             ),
                         ),
+                        self.assertRaisesRegex(ValueError, "image checkpoints only"),
                     ):
-                        self.assertEqual(
-                            inventory(path, "Unknown", {}, SimpleNamespace())["architecture"], label
-                        )
+                        inventory(path, "Unknown", {}, SimpleNamespace())
                 for label in (None, "HunyuanVideo15", "Hunyuan Video"):
                     detect.return_value = label
                     self.assertEqual(scope["_detect_checkpoint_base"](path), "Hunyuan Video")

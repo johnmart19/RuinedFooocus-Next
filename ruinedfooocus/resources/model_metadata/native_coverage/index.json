@@ -14,9 +14,9 @@
       "media": "utility"
     },
     "configurations-image.json": {
-      "sha256": "472144c5561d4216c2ec5b6c3162db2ab826cca5acd2b604a76c6358c91ee5d1",
+      "sha256": "c675806fc77e1bf9ec2eb3310003acaa443fba8193713041466479ce476ca910",
       "kind": "configurations",
-      "rows": 57,
+      "rows": 41,
       "media": "image"
     },
     "folder-roles.json": {
@@ -42,13 +42,13 @@
     "te_models": ["text-encoder-models.json"]
   },
   "counts": {
-    "configurations": 62,
+    "configurations": 47,
     "roles": 23,
     "clip_types": 28,
     "te_models": 26,
     "configurations_by_media": {
       "utility": 6,
-      "image": 56
+      "image": 41
     }
   }
 }

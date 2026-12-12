@@ -42,9 +42,11 @@ class ImageComponentTests(unittest.TestCase):
                     self.assertEqual(
                         [row["key"] for row in state["rows"]], ["clip_l", "clip_g", "vae_sdxl"]
                     )
-            state = inventory(model, "CosmosT2IPredict2", {}, paths)
-            self.assertEqual(state["architecture"], "CosmosPredict2")
-            self.assertEqual([row["key"] for row in state["rows"]], ["clip_oldt5", "vae_wan"])
+            state = inventory(model, "SD 2.0", {}, paths)
+            self.assertEqual(state["architecture"], "SD20")
+            self.assertEqual([row["key"] for row in state["rows"]], ["clip_sd4x_h", "vae_sd"])
+            with self.assertRaisesRegex(ValueError, "image checkpoints only"):
+                inventory(model, "CosmosT2IPredict2", {}, paths)
             # A native detection result is authoritative over stale cached family text.
             with (
                 patch.dict(sys.modules, {"comfy.model_detection": SimpleNamespace()}),

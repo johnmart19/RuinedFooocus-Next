@@ -37,7 +37,27 @@ COMFY_MODEL_NAMES = {
     "Flux2Klein9B": "FLUX.2 Klein",
     "Ming Image Design": "Ming Image",
     "BerniniImage": "Bernini-R",
+    # Older single-file checkpoints run ComfyUI's basic checkpoint graph (the SDXL
+    # simple template: checkpoint -> text encode -> KSampler -> VAE decode).
+    **dict.fromkeys(
+        (
+            "SD 1.5",
+            "SD15",
+            "BaseModel",
+            "SD 2.0",
+            "SD20",
+            "SSD1B",
+            "KOALA_700M",
+            "KOALA_1B",
+            "Segmind_Vega",
+        ),
+        "SDXL",
+    ),
 }
+# Families on the basic checkpoint graph keep their own canvas sizes.
+BASIC_CHECKPOINT_FAMILIES = frozenset(
+    family for family, name in COMFY_MODEL_NAMES.items() if name == "SDXL"
+) - {"Illustrious XL", "Pony XL", "NoobAI XL"}
 # Families whose ComfyUI model name covers several architectures or variants.
 COMFY_TEMPLATES = {
     "HiDream I1 Full": "hidream_i1_full",
@@ -167,6 +187,8 @@ def template_size(family, model_name=None):
     The template's default canvas is ComfyUI's own size for that model; resolution
     choices put it first and derive the other orientations from its pixel budget.
     """
+    if family in BASIC_CHECKPOINT_FAMILIES:
+        return None
     try:
         template = template_for(family, model_name)
         if template is None:

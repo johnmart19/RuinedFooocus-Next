@@ -79,7 +79,10 @@ flow so their links remain usable without covering another control.
   opens this same view. See [model folders and acquisition](model-folders.md).
 - SD 1.5, SDXL (including Pony, Illustrious and NoobAI), SD3, Flux, Flux 2 and Flux 3, Qwen-Image, HiDream and
   HiDream O1, Lumina 2, Z-Image, Anima, Krea 2, MOSS Image, Fibo 2, Mage Flow, Ernie Image, NewBie Image,
-  PixArt, PixelDiT, AuraFlow, Cosmos Predict 2, Boogu, Ideogram 4 (limited) and Ideogram 4.6 (up to 4K; its weights need Hugging Face access). See the [update log](../update_log.md).
+  PixelDiT, Boogu, Ideogram 4 (limited) and Ideogram 4.6 (up to 4K; its weights need Hugging Face access).
+  RF runs models through ComfyUI's official templates; families without one (Stable Cascade, SD 2.1
+  unCLIP, InstructPix2Pix, AuraFlow, PixArt, Hunyuan-DiT, HunyuanImage 2.1, Cosmos Predict 2, PiD) are
+  not offered. See the [update log](../update_log.md).
 - Create and the Editor show only the controls the selected model uses. Models that
   sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
   CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`
@@ -373,11 +376,6 @@ files, dedicated inputs, source denoise and Library/API behavior.
   starts here. PhotoMaker needs a prompt such as `portrait of person photomaker`. This reference
   does not select image-to-image or change your canvas. Library replay asks for a new reference.
   See the [native adapter guide](integrations/native-reference-adapters.md) for supported files.
-- **Image tools** shows contextual options for native special workflows. Stable Cascade uses your
-  selected Stage C model and a local bundled Stage B checkpoint; blank Stage B sampling fields use
-  its verified official recipe when available, otherwise enter the values explicitly. Hunyuan image
-  refiner and pixel diffusion use **Native image edit** and a source image. Pixel diffusion also needs
-  the source latent format and a compatible local input VAE. These controls do not download models.
 - For ordinary native Stable Diffusion checkpoints, **Image tools → Local checkpoint recipe** selects
   an optional YAML file from your configured checkpoint folders. **Current Clip Skip** remains the
   default; **Selected recipe** explicitly delegates layer selection to the file. Editing Clip Skip or

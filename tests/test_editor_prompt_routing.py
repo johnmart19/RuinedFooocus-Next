@@ -140,7 +140,7 @@ class EditorPromptRoutingTests(unittest.TestCase):
                 self.assertEqual(metadata[edit_prompt.METADATA_KEY]["instruction"], instruction)
 
     def test_native_editors_receive_only_exact_instruction(self):
-        for family in ("QwenImage21", "Flux2", "SDXL_instructpix2pix"):
+        for family in ("QwenImage21", "Flux2"):
             with self.subTest(family=family):
                 instruction = "  Make her more detailed.\nKeep café 0007!  "
                 data = self.capture(instruction, family=family)

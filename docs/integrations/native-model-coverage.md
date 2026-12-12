@@ -38,7 +38,6 @@ sampling behavior are changed by normalization.
 | Native detection label                    | Native runtime class | RF component contract                                 |
 | ----------------------------------------- | -------------------- | ----------------------------------------------------- |
 | SSD1B, KOALA_700M, KOALA_1B, Segmind_Vega | SDXL                 | CLIP-L + CLIP-G + SDXL VAE; bundled slots stay locked |
-| CosmosT2IPredict2                         | CosmosPredict2       | Existing old-T5 + Wan VAE roles                       |
 
 The following additional ordinary image routes use the pinned native loaders
 and conditioning. Their sampling recipe must be supplied for the exact
@@ -55,14 +54,8 @@ checkpoint; RF does not substitute a generic family recommendation.
 | Omnigen2         | Dedicated Qwen2.5-VL3B / OMNIGEN2                               | EmptySD3LatentImage,16 channels at1/8; existing Flux VAE                                        |
 | Lens             | GPT-OSS20B + embedded tokenizer / LENS                          | Native Flux2 128-channel,16x latent and existing exact Flux2 VAE                                |
 | MingImage        | Ming thinker/connector + embedded tokenizer                     | Native16-channel single-frame latent; dedicated Wan2.1-layout RGBA codec at8x                   |
-| HunyuanImage21   | Qwen2.5-VL7B + ByT5 glyph / HUNYUAN_IMAGE                       | Native EmptyHunyuanImageLatent64-channel/32x and dedicated planar codec                         |
 | QwenImage21      | Dedicated Qwen3-VL8B / QWEN_IMAGE                               | Native paired text conditioning and64-channel/16x RGBA codec                                    |
 | SenseNovaU15     | Native text encoder; uses the checkpoint's own language weights | Native full-resolution pixel-space conversion; no external encoder/VAE                          |
-
-`ZImagePixelSpace` has a source-bound [Zeta-Chroma tuple](native-zeta-pixel-source.md)
-and the existing Qwen3-4B/pixel-codec component UI. Auto sampling is disabled until
-a recipe is qualified. Official L2P uses a different convolutional decoder; the
-native converter's ordinary-ZImage fallback is explicitly refused for that source.
 
 Compatible VAE roles offer explicit [full paired approximate codecs](native-approximate-codecs.md),
 including replacement of a bundled SDXL codec. Automatic keeps the normal VAE.
@@ -198,82 +191,6 @@ require their separate conditioning workflow and are not enabled here. CPU check
 use fake weights and bounded tensors; actual model execution, rendered UI, visual
 quality, performance and GPU stability remain unqualified.
 
-### HunyuanImage 2.1 memory planning
-
-HunyuanImage 2.1 is BF16:
-the base file is 34.85 GB (32.46 GiB), and the optional refiner is 30.08 GB
-(28.01 GiB). Either model's weights alone exceed 24 GiB VRAM, before text
-encoders, VAE and working memory. Native RAM offload can reduce residency but adds
-host/device transfers; practical speed depends on hardware, resolution and steps
-and has not been measured here.
-
-The same [pinned publisher](https://huggingface.co/Comfy-Org/Hunyuan-Image-2.1/tree/78cfe74376b50a2f52995c4800f792f99ab575b2/split_files/diffusion_models)
-offers FP8 base/refiner files of 17.43/15.04 GB (16.23/14.01 GiB). Existing
-native float8 loading and RF's quantized diffusion GGUF adapter provide smaller
-storage paths, with casting/dequantization overhead. These alternatives have not
-been acquired or qualified for this workload and require separate hardware and
-variant qualification before acquisition/use;
-smaller weights do not guarantee the complete job fits 24 GiB. Family integration, exact variant validation and
-actual speed/quality acceptance remain separate gates.
-
-### HunyuanDiT and HunyuanDiT1
-
-The ordinary image route admits both pinned native configurations. Both construct
-native `model_base.HunyuanDiT`; ComfyUI retains their distinct beta schedules,
-size/style flags, SDXL latent normalization and four-channel/eightfold geometry.
-The ordinary text node supplies the same prompt to native Chinese RoBERTa and
-MT5-XL tokenizers. Its scheduled conditioning retains both attention masks and
-`conditioning_mt5xl`; native sampling derives `image_meta_size` from the actual
-latent width/height. RF adds no HyDiT sampler or conditioning encoder.
-
-The primary acquisition is the official native all-in-one
-[`hunyuan_dit_1.2.safetensors`](https://huggingface.co/comfyanonymous/hunyuan_dit_comfyui/blob/ffdcfdc13da97c04769ead9ea1ea45c9e852d503/hunyuan_dit_1.2.safetensors),
-8,240,228,270 bytes, SHA-256
-`4fb84f84079cda457d171b3c6b15d1be95b5a3e5d9825703951a99ddf92d1787`.
-Its BERT, MT5-XL/tokenizer and VAE remain on native checkpoint loading. Component
-inventory uses the detected native config's `text_encoder_key_prefix` and
-`vae_key_prefix`, including this file's `text_encoders.` and `vae.` keys, without
-reading neural payloads. Embedded roles reject conflicting request overrides and
-produce no split download requests. Before backend initialization the inventory
-continues using its existing Torch-free metadata checks.
-
-Compatible local split encoders use dedicated `clip_hydit_bert` and
-`clip_hydit_mt5` choices plus the existing SDXL VAE slot. No split acquisition is
-advertised without a qualified publisher tuple. The pinned native dual loader
-omits the embedded MT5 tokenizer. `backends/comfy/hunyuan_dit.py` adapts that
-constructor boundary using native safe-file loading, old-quant preprocessing and
-native `CLIP`; it forwards the bounded CPU U8 tokenizer to the native tokenizer.
-The caller holds captured read leases, and the native patcher reload factory
-reacquires leases on the same frozen identities, supports `disable_dynamic` and
-refuses changed files or cancellation. It retains no raw weight state in reload
-arguments. The actual constructor validates native encoder dimensions and the
-tokenizer; unknown local formats are not a compatibility promise.
-
-Auto's 30-step, CFG 6, Euler/`sgm_uniform` compatible baseline applies to native
-`HunyuanDiT` configurations, including quantizations and renamed/offline imports;
-the structurally distinct `HunyuanDiT1` still needs a checkpoint recipe or Own settings.
-Source verification remains available through **Models > Model > Inspect**.
-Explicit Inspect verifies a safetensors file
-only when its size matches a reviewed packaged checkpoint candidate, writes the
-signature-bound source identity and refreshes the model controls. Passive
-selection reads headers without hashing; unknown sizes retain header inspection.
-A candidate with a mismatched checksum keeps its header report and explains how
-to use Own settings or inspect the correct publisher file. Inspect verifies source
-identity; **Check weights** remains the separate tensor-integrity operation.
-The recipe comes from the publisher's native example workflow
-([ComfyUI examples revision](https://github.com/comfyanonymous/ComfyUI_examples/tree/f9431bb000ce792094ff345446e22cac1ea6cef3/hunyuan_dit)).
-Saved sampling overrides and manual CFG retain their normal precedence;
-there is no family-wide automatic schedule or shift patch.
-
-`test_native_hydit.py` covers the native constructor, offline tokenizer, reload,
-quantization preprocessing and variant contracts. `test_hydit_route.py` covers
-the actual metadata, capture/preparation, loader, text/process sampling and Auto
-callers with owned tiny fixtures. The real official file goes through the explicit
-Inspect callback from an empty cache into offline Auto without seeded metadata;
-passive selection performs no source verification or hash.
-These source/CPU checks do not qualify actual model construction, rendered UI,
-generation, quality, performance or GPU stability.
-
 `comfy/model_detection.py` and `comfy/supported_models.py` remain the classifier;
 `features/models/model_architecture.py` adapts their result without loading
 weights. `image_components.py` normalizes labels and resolves installed/custom
@@ -332,7 +249,7 @@ download tuples and is not an exhaustive native model allowlist. Missing
 catalogue entries are not evidence of upstream removal. No deprecated model is
 removed without explicit pinned-source and caller evidence.
 
-Other native image families and special refiner, cascade, instruct, UnCLIP and
+Other native image families and special
 masked-conditioning workflows require their actual encoder, latent, VAE and
 caller contracts before RF enables them. Audio, video and 3D output are outside
 the product scope. Detection remains a retained still-image utility. Listing a
@@ -392,14 +309,14 @@ FLUX 3 variants retain explicit saved settings or Own settings. These decisions
 and the three native baselines above use signature-cached header inspection, not
 dtype, file size or local filenames.
 
-| Existing family                       | Automatic disposition                                                                                                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| HunyuanDiT, Kandinsky5Image, OmniGen2 | Existing exact native-configuration baseline, with behavioral declaration guards                                                                                                |
-| FLUX 3                                | Geometry-qualified native flow-map baseline; base/unknown requires explicit settings                                                                                            |
-| HiDream I1                            | Current explicit full/dev/fast declaration selects its distinct sampler and sampling shift; ambiguous/conflicting variants require a complete checkpoint recipe or Own settings |
-| HiDream O1                            | Current full/base/dev declaration selects the recipe and the same native noise, clipping and seam defaults; ambiguous/conflicting variants require explicit settings            |
-| Qwen Image, Mage Flow                 | Current base/edit/turbo source declarations select the corresponding recipe; missing/conflicting variant evidence requires complete checkpoint settings or Own settings         |
-| Other existing ordinary families      | Existing family/native preset and publisher/user precedence remain unchanged; local names do not select a different turbo recipe                                                |
+| Existing family                  | Automatic disposition                                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kandinsky5Image, OmniGen2        | Existing exact native-configuration baseline, with behavioral declaration guards                                                                                                |
+| FLUX 3                           | Geometry-qualified native flow-map baseline; base/unknown requires explicit settings                                                                                            |
+| HiDream I1                       | Current explicit full/dev/fast declaration selects its distinct sampler and sampling shift; ambiguous/conflicting variants require a complete checkpoint recipe or Own settings |
+| HiDream O1                       | Current full/base/dev declaration selects the recipe and the same native noise, clipping and seam defaults; ambiguous/conflicting variants require explicit settings            |
+| Qwen Image, Mage Flow            | Current base/edit/turbo source declarations select the corresponding recipe; missing/conflicting variant evidence requires complete checkpoint settings or Own settings         |
+| Other existing ordinary families | Existing family/native preset and publisher/user precedence remain unchanged; local names do not select a different turbo recipe                                                |
 
 Behavioral evidence consists of bounded explicit header declarations, matching
 signature-bound source metadata, or bounded variant tokens in a current exact
@@ -467,9 +384,8 @@ the requested nonsquare 16-pixel grid for text-to-image. Reference edits use
 the native first-reference target grid and the shared source framing policy.
 Text conditions are request-local and explicit CLIP-layer choices apply to a
 clone. See the [reference edit contract](native-special-image-workflows.md#qwen-image-21-reference-editing).
-Its dedicated RGBA codec and Hunyuan's
-64-channel codec have different spatial layouts; equal latent counts do not
-make them interchangeable. Existing old-Qwen/Wan/Ming codecs are rejected.
+Its dedicated RGBA codec is not interchangeable with other 64-channel codecs;
+existing old-Qwen/Wan/Ming codecs are rejected.
 
 The exact Qwen Image2.1 base template at workflow revision
 `611c497cca4087967ecd85fd62bc12fa7130e885` (blob
@@ -481,82 +397,14 @@ its current source verification therefore carries the base recipe across INT8
 storage without requiring an embedded variant tag. Changed source signatures
 invalidate that proof.
 The Turbo template uses a manual sigma list; a generic8-step schedule is not
-claimed equivalent. Hunyuan and SenseNova require complete saved checkpoint
-settings or Own settings until a matching recipe is qualified. Native Hunyuan
-conditioning retains its native guidance default separately from sampler CFG.
+claimed equivalent. SenseNova requires complete saved checkpoint settings or Own
+settings until a matching recipe is qualified.
 
-Five immutable acquisition rows add Qwen2.1 diffusion/encoder/VAE and Hunyuan
-ByT5/VAE companions. The removed large Hunyuan BF16 diffusion/refiner payloads
-remain excluded. Existing scaled-FP8 Qwen2.5 is the native-compatible Hunyuan
-companion, without claiming byte equality to its FP16 alternative. These are
+Acquisition rows add the Qwen2.1 diffusion model, encoder and VAE. These are
 source/CPU contracts only: no model generation, device fit, quality or speed
 qualification is implied. Focused checks are in
 `tests/test_native_ordinary_remaining.py`, beside the preserved native SenseNova
 and Qwen paired-node regression suites.
-
-## UnCLIP image guidance
-
-UnCLIP L/H uses the ordinary native loader with bundled vision output enabled.
-Select the checkpoint, choose Image tools → Edit and provide a source image. RF
-uses native `CLIPVisionEncode` and `unCLIPConditioning` on positive conditioning,
-including scheduled intervals; negative text remains unchanged. Native strength1,
-noise augmentation0 and center crop apply. The native config requires768-wide L
-or1024-wide H embeddings and mismatches are rejected before sampling. The bundled
-vision tower survives an external text/VAE fallback and follows the checkpoint's
-cache lifetime. No arbitrary standalone vision tower is substituted. A split
-model lacking bundled vision can run native text-only zero-ADM generation, but
-image guidance requires the bundled tower and reports that requirement. Complete
-checkpoint sampling settings or Own settings are required; no sampler recipe is
-guessed from L/H names. Focused native/caller tests are in
-`tests/test_native_unclip.py`; real-model/UI/device qualification remains
-separate.
-
-## Native special image workflows
-
-Create's contextual workflow controls now call the pinned native image nodes.
-Cascade uses bundled C and B checkpoints: C creates the compression42 prior,
-B receives that prior in positive conditioning, samples its separate fourfold
-latent and decodes through B's bundled StageA codec. The exact official
-[workflow example](https://github.com/comfyanonymous/ComfyUI_examples/blob/f9431bb000ce792094ff345446e22cac1ea6cef3/stable_cascade/stable_cascade__text_to_image.png)
-(Git blob `67c3698790b5846455582267b6be6b8018446d31`) supplies C20steps/CFG4
-and B10steps/CFG1.1, both Euler ancestral/Simple. Current verified official
-source identities qualify Auto; explicit B settings win. Unknown sources need
-complete settings. Each stage uses the request seed; B has its own prompt
-schedule and native CLIP layer selection. Source requests use native
-`StableCascade_StageC_VAEEncode` and retain its paired Stage B grid through
-decoding. Compression and source denoise are explicit contextual controls;
-source-size requests retain native geometry while exact targets uniformly fit
-and pad the full source, then restore alignment and the captured final target.
-Cropping is refused. Explicit native twofold control and ordered vision mixing
-have a separate [Stage C guidance route](native-cascade-stage-guidance.md). See the
-[Cascade source contract](native-cascade-source.md).
-
-Hunyuan Image2.1 refiner requires Edit with a source image and its dedicated
-32-channel, single-frame16x codec. The native header contract has3584text
-dimensions and no ByT5 input, so the split loader uses native HUNYUAN_IMAGE
-Qwen2.5-only encoding; it rejects a different text contract. Native
-`HunyuanRefinerLatent` supplies source concat and noise augmentation (Auto0.10,
-explicit0 preserved), and the native latent format folds/unfolds codec channels.
-The large removed diffusion/refiner payloads are not restored or downloaded.
-
-PiD requires Edit, a known-compatible local input VAE and an explicit native
-latent-format choice. Native detector channel counts reject a mismatched input
-codec before payload loading. Runtime also checks channels and the native
-upscale factor against the original oriented source and requested output size.
-`PiDConditioning` supplies both branches' LQ latent and degradation (Auto0);
-output uses the native pixel-space conversion. The input codec is held under
-its captured read lease during encoding. Unknown/GGUF input-codec contracts
-remain unqualified. PiD and the Hunyuan refiner require complete checkpoint
-sampling settings or Own settings until their particular recipe is qualified.
-
-All secondary sources are captured before the existing serialized compute
-worker. StageB's signature-bound cache is cleared on primary model changes;
-leases, native cancellation and model reload factories retain existing owners.
-Missing selections remain visible in the UI and fail submission. Replay and API
-transport use the same typed fields; metadata records stage/codec parameters.
-Focused source/CPU and contextual UI checks are in
-`tests/test_native_specialized_sampling.py`. These establish caller
-contracts, not actual neural output, memory fit, quality or device performance.
 
 ## Native BiRefNet background removal
 
@@ -647,14 +495,6 @@ IPAdapter and neural quality/device qualification are not implied. See the
 [reference adapter contract](native-reference-adapters.md); focused CPU cases
 are `test_reference_adapters.py` and `test_reference_adapters_ui.py`.
 
-Hunyuan discovery preserves the native image-refiner discriminator: a1×1×1
-patch with no vector conditioning defers to the pinned classifier, including
-32-channel fixture and128-channel official refiner headers. Positive video
-discriminators retain the existing video exclusion. This prevents the early
-metadata filter from hiding a native image refiner before its actual route is
-considered; `test_native_refiner_discovery.py` executes the pinned detector and
-class matcher without loading models or running video.
-
 Native SD20 shares `BaseModel` with SD15 but has a different text encoder.
 Runtime selection checks the exact native config class and uses the existing
 SD2 CLIP-H role; the SD2 inventory alias follows that same role. CLIP-L is
@@ -676,7 +516,7 @@ The audit imports no application or tensor runtime and runs no model.
 
 Registry `native_domain` follows native module/category metadata; the finite
 inventory separately applies the reviewed image operation boundary. The shared
-`HunyuanRefinerLatent` and `MiniMaxH3ImageConditioning` nodes keep their still-image
+`MiniMaxH3ImageConditioning` node keeps its still-image
 consumers in scope, alongside the bounded SeedVR2/LTXV shared primitives. Temporal
 frame operations, video-only latent upscaling and MoGe mesh conversion remain
 excluded even when their native category says `model` or `image`. These exceptions
@@ -696,11 +536,9 @@ standalone user tools or proof that every branch has an RF consumer.
 Use `operation_families` for the source acceptance queue. Qwen Image 2.1 text
 conditioning and reference editing have separate source rows. SAM3 exposes
 point/text/box prompts and combined or ordered individual masks through its
-[standalone UI/API consumer](native-sam-segmentation.md). Cascade text to image and native source-image paired grids,
-standalone SDXL refinement, [SDXL base/refiner handoff](native-sdxl-refiner.md)
-and generic ControlNet each have their own source routes. Cascade
-super-resolution ControlNet/vision mixing has its own implemented source row;
-Union and dedicated patch modes retain separate operation rows. Still-image
+[standalone UI/API consumer](native-sam-segmentation.md). Standalone SDXL
+refinement, [SDXL base/refiner handoff](native-sdxl-refiner.md) and generic
+ControlNet each have their own source routes. Union and dedicated patch modes retain separate operation rows. Still-image
 [SeedVR2](native-seedvr2-restoration.md) has a standalone source, matching-codec,
 UI/API/Library consumer. [Qwen Layered](native-qwen-layered.md) has a named native source route
 with a distinct RGBA codec, bounded layer groups and ordered output transport;

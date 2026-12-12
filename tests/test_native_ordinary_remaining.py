@@ -142,12 +142,6 @@ class RemainingOrdinaryTests(unittest.TestCase):
     def test_native_routes_have_exact_component_roles(self):
         for family, clip_type, keys, vae in (
             ("SenseNovaU15", "STABLE_DIFFUSION", [], "pixel_space"),
-            (
-                "HunyuanImage21",
-                "HUNYUAN_IMAGE",
-                ["clip_qwen25", "clip_hunyuan_byt5"],
-                "vae_hunyuan_image21",
-            ),
             ("QwenImage21", "QWEN_IMAGE", ["clip_qwen_image21"], "vae_qwen_image21"),
         ):
             self.assertEqual(route_info()[family]["clip_type"], clip_type)

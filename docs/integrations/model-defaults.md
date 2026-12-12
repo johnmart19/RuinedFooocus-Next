@@ -49,7 +49,7 @@ Kontext uses the 17 preferred sizes from pinned ComfyUI `nodes_flux.py`. Other
 families do not inherit those lists. Anima uses its 1024² native canvas as the
 fallback budget; the resulting native orientations stay within the publisher's
 512²–1536² pixel range. Explicit Chinese/Japanese recommendation headings are
-also recognized. Layered Qwen and fixed-scale PiD declare fixed geometry and do
+also recognized. Layered Qwen declares fixed geometry and do
 not gain orientation presets. Unknown models receive generic native orientation
 defaults, plus Custom. No menu render downloads metadata or initializes a device.
 

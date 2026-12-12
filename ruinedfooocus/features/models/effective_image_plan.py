@@ -43,7 +43,6 @@ _INTENT_KEYS = (
     "inpaint_toggle",
     "automatic_upscale",
     "automatic_upscale_target",
-    "cascade_super_resolution",
     "bernini_low_model",
     "bernini_split_step",
     "bernini_lightx2v",

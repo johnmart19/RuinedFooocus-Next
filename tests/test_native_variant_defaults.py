@@ -33,11 +33,6 @@ SHAPES = {
         "transformer_blocks.0.img_mlp.gate_up.weight": [64, 32],
     },
     "Omnigen2": {"time_caption_embed.timestep_embedder.linear_1.bias": [1]},
-    "HunyuanDiT": {
-        "mlp_t5.0.weight": [8192, 2048],
-        "x_embedder.proj.weight": [1408, 4, 2, 2],
-        "extra_embedder.0.weight": [5632, 1024],
-    },
     "Kandinsky5Image": {
         "visual_transformer_blocks.0.cross_attention.key_norm.weight": [128],
         "visual_embeddings.in_layer.bias": [2560],
@@ -81,7 +76,6 @@ def native_backend():
     for node in supported.body:
         if not isinstance(node, ast.ClassDef) or node.name not in (
             *SHAPES,
-            "HunyuanDiT1",
             "Boogu",
             "Flux3",
             "HiDream",
@@ -138,7 +132,6 @@ class NativeVariantDefaultsTests(unittest.TestCase):
             perf = recommendations.RecommendationTests()._performance(root)
             perf.model_recommendations.offline = True
             for family, expected in (
-                ("HunyuanDiT", (30, 6)),
                 ("Kandinsky5Image", (50, 3.5)),
                 ("Omnigen2", (20, 5)),
             ):
@@ -218,12 +211,6 @@ class NativeVariantDefaultsTests(unittest.TestCase):
                 height=1216,
             )
             self.assertEqual(perf.apply(manual, "Omnigen2"), manual)
-            # A structurally distinct native HyDiT1 cannot borrow the1.2 baseline.
-            hydit1 = SHAPES["HunyuanDiT"] | {"extra_embedder.0.weight": [5632, 3968]}
-            write_header(model, hydit1)
-            perf.model_recommendations.reset_override(str(model))
-            with self.assertRaises(UnavailableModelRecipe):
-                perf.get_perf_options("Model Defaults", str(model), "HunyuanDiT1")
 
     def test_signature_cache_replacement_and_same_basename_use_current_native_file(self):
         with tempfile.TemporaryDirectory() as folder, native_backend():
@@ -252,15 +239,15 @@ class NativeVariantDefaultsTests(unittest.TestCase):
             (root / "model.json").write_text(json.dumps(stale))
             with self.assertRaises(UnavailableModelRecipe):
                 perf.get_perf_options("Model Defaults", str(model))
-            write_header(model, SHAPES["HunyuanDiT"])
-            self.assertEqual(perf.get_perf_options("Model Defaults", str(model))["cfg"], 6)
+            write_header(model, SHAPES["Kandinsky5Image"])
+            self.assertEqual(perf.get_perf_options("Model Defaults", str(model))["cfg"], 3.5)
             self.assertEqual(
-                perf.get_perf_options("Model Defaults", str(model))["custom_steps"], 30
+                perf.get_perf_options("Model Defaults", str(model))["custom_steps"], 50
             )
             with patch.dict(
                 "sys.modules", {"ruinedfooocus.app.state": NS(models=NS(get_file=lambda *a: model))}
             ):
-                self.assertEqual(perf.get_perf_options("Model Defaults", model.name)["cfg"], 6)
+                self.assertEqual(perf.get_perf_options("Model Defaults", model.name)["cfg"], 3.5)
             model.write_bytes(b"invalid replacement")
             with self.assertRaises(UnavailableModelRecipe):
                 perf.get_perf_options("Model Defaults", str(model), "Omnigen2")
@@ -287,7 +274,7 @@ class NativeVariantDefaultsTests(unittest.TestCase):
             for shapes, family in (
                 (boogu, "Omnigen2"),
                 (video, "Kandinsky5Image"),
-                ({"unknown.weight": [1]}, "HunyuanDiT"),
+                ({"unknown.weight": [1]}, "Kandinsky5Image"),
             ):
                 model = write_header(root / "mismatch.safetensors", shapes)
                 with self.subTest(family=family), self.assertRaises(UnavailableModelRecipe):

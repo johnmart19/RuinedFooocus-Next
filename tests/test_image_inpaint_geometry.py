@@ -292,9 +292,6 @@ class InpaintGeometryTests(unittest.TestCase):
         image = object()
 
         def prepare(control, inpaint=True, source=image):
-            from ruinedfooocus.features.image_editing.native_conditioning import (
-                require_instruct_edit,
-            )
             from ruinedfooocus.features.image_editing.image_guidance import (
                 normalize_reference_images,
             )
@@ -316,10 +313,7 @@ class InpaintGeometryTests(unittest.TestCase):
                 qwen_local_edit=False,
                 normalize_reference_images=normalize_reference_images,
                 guidance={"moss_image_edit_format": "Disabled"},
-                require_instruct_edit=require_instruct_edit,
                 require_sd4x_source=require_sd4x_source,
-                pid_model=False,
-                refiner_model=False,
                 SDXL=model_type,
                 self=SimpleNamespace(
                     xl_base_patched=SimpleNamespace(unet=SimpleNamespace(model=model_type()))

@@ -33,7 +33,6 @@ def checkpoint_features(name, moss_format=None):
     """Use header-detected architecture so SDXL metadata aliases stay supported."""
     from ruinedfooocus.features.models.image_components import ALIASES
     from ruinedfooocus.features.image_editing.inpaint_utils import inpaint_supported
-    from ruinedfooocus.features.image_editing.native_conditioning import INSTRUCT_FAMILIES
 
     family = family_for_checkpoint(name)
     require_image_family(family)
@@ -55,7 +54,6 @@ def checkpoint_features(name, moss_format=None):
         "qwen_local": family == "QwenImage21",
         "qwen_union": canonical == "QwenImage21",
         "native_edit": native_edit,
-        "instruct": family in INSTRUCT_FAMILIES,
         "sd4x": family == "SD_X4Upscaler",
         "minimax_image": canonical == "MiniMaxH3Image",
     }
@@ -77,7 +75,7 @@ def control_types(features):
         and (not features.get("minimax_image") or name != "img2img")
         and (features["sdxl"] or features.get("control") or name not in SDXL_CONTROLS)
         and (features.get("control") or name != "control")
-        and (not (features.get("instruct") or features.get("sd4x")) or name != "img2img")
+        and (not features.get("sd4x") or name != "img2img")
     ]
 
 
@@ -102,11 +100,6 @@ def image_tool_help(features):
         return translate_ui(
             "This diffusion upscaler requires a source image and Diffusion 4× upscale. "
             "The native output is four times the source width and height; optional upscaling applies afterward."
-        )
-    if features.get("instruct"):
-        return translate_ui(
-            "This instruct checkpoint requires Native image edit and a source image. "
-            "Adding an image selects Native image edit."
         )
     return translate_ui(
         "None generates a fresh image. Adding an image selects Native image edit when the "
@@ -453,7 +446,7 @@ def fallback_selection(features, selection, fell_back):
         selection, fell_back = preset_for("img2img"), True
     elif fell_back and kind == "img2img" and features["native_edit"]:
         selection, fell_back = preset_for("edit"), False
-    elif (features.get("instruct") or features.get("sd4x")) and kind == "img2img":
+    elif features.get("sd4x") and kind == "img2img":
         selection, fell_back = preset_for("edit"), False
     if selection not in choices:
         selection, fell_back = "None", False

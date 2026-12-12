@@ -321,15 +321,10 @@ class ImageOutputTests(unittest.TestCase):
         start = next(
             index
             for index, node in enumerate(process.body)
-            if isinstance(node, ast.If)
-            and ast.unparse(node.test) == "architecture == 'StableCascade_C'"
+            if isinstance(node, ast.Assign)
             and any(
-                isinstance(child, ast.Assign)
-                and any(
-                    isinstance(target, ast.Name) and target.id == "decoded_latent"
-                    for target in child.targets
-                )
-                for child in ast.walk(node)
+                isinstance(target, ast.Name) and target.id == "decoded_latent"
+                for target in node.targets
             )
         )
         # Isolate the real decode/output stage from model loading and sampling.

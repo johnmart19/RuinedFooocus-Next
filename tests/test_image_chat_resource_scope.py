@@ -235,7 +235,7 @@ class ImageChatResourceScopeTests(unittest.TestCase):
         )
         registry = load_registry()
         cases = {
-            "generation:wan21_vae": {"CosmosPredict2": "vae_wan", "JoyImage": "vae_wan"},
+            "generation:wan21_vae": {"JoyImage": "vae_wan"},
             "generation:minimax_official_encoder": {"MiniMaxH3Image": "clip_minimax_h3_image"},
         }
         for identity, consumers in cases.items():
@@ -246,8 +246,6 @@ class ImageChatResourceScopeTests(unittest.TestCase):
         for key in (
             "existing:clip/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
             "existing:vae/wan_2.1_vae.safetensors",
-            "existing:vae/hunyuan_image_2.1_vae_fp16.safetensors",
-            "existing:vae/hunyuan_image_refiner_vae_fp16.safetensors",
             "existing:vae/seedvr2_ema_vae_fp16.safetensors",
         ):
             self.assertIsNotNone(registry.artifact(key))

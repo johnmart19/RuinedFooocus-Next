@@ -1,4 +1,4 @@
-"""Primary header evidence separates native Zeta from the official L2P decoder."""
+"""Primary header evidence separates native pixel sources from the official L2P decoder."""
 
 import gzip
 import hashlib
@@ -16,13 +16,10 @@ from ruinedfooocus.features.models.native_pixel_sources import (
     require_native_pixel_source,
     source_error,
 )
-from ruinedfooocus.features.models.model_registry import load_registry
-from ruinedfooocus.features.models.resource_defaults import load_family_recipe
 
 ROOT = Path(__file__).resolve().parents[1]
 COMFY = Path(os.environ.get("RF_TEST_COMFY_SOURCE", ROOT / "repositories/ComfyUI"))
 FIXTURE = ROOT / "tests/fixtures/zeta-l2p-source-headers.json.gz"
-ARTIFACT = "existing:diffusion_models/zeta-chroma-base-x0-pixel-no-dino-1024.safetensors"
 
 
 def write_l2p_fixture(path):
@@ -39,11 +36,6 @@ def write_l2p_fixture(path):
     )
 
 
-PUBLISHER_SAMPLING = dict(
-    custom_steps=30, cfg=3.8, sampler_name="er_sde", scheduler="beta", clip_skip=1, sampling_shift=8
-)
-
-
 class NativePixelSourceTests(unittest.TestCase):
     def test_named_guard_checks_real_tensor_topology_and_cached_file_changes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -57,25 +49,7 @@ class NativePixelSourceTests(unittest.TestCase):
             for suffix in (".pt", ".bin", ".json"):
                 require_native_pixel_source(path.with_suffix(suffix))
 
-    def test_exact_zeta_tuple_uses_the_publisher_workflow_recipe(self):
-        row = load_registry().artifact(ARTIFACT)
-        self.assertEqual(row["native_class"], "ZImagePixelSpace")
-        self.assertTrue(row["auto_recipe_supported"])
-        self.assertEqual(row["artifact"]["bytes"], 12997743288)
-        self.assertEqual(
-            row["artifact"]["sha256"],
-            "c652596db0e8b8211ae19b527295184ddfe99e60677fe1b10920ebc0d8572964",
-        )
-        recipe = load_family_recipe(row["evidence"]["default_recipe_id"])
-        self.assertTrue(recipe["applicability"]["auto_recipe_supported"])
-        # workflow_zeta.png at the pinned revision embeds these KSamplerAdvanced,
-        # ModelSamplingAuraFlow and EmptyImage values.
-        self.assertEqual(recipe["sampling"], PUBLISHER_SAMPLING)
-        self.assertEqual(recipe["default_size"], [1024, 1024])
-        self.assertIn("workflow_zeta.png", recipe["provenance"]["geometry_evidence"])
-        self.assertEqual(recipe["applicability"]["component_contract"]["vae_role"], "pixel_space")
-
-    def test_actual_native_classifiers_dispatcher_components_and_defaults(self):
+    def test_actual_native_classifiers_and_loader_guard(self):
         result = subprocess.run(
             [
                 sys.executable,
@@ -124,13 +98,6 @@ def check_native():
         inspect_tensor_model,
         inspect_model_file,
     )
-    from ruinedfooocus.features.models.component_profiles import component_inventory
-    from ruinedfooocus.features.models.native_recipes import compatible_native_recipe
-    from ruinedfooocus.features.models.model_recommendations import ModelRecommendations
-    from ruinedfooocus.features.models.performance import (
-        PerformanceSettings,
-    )
-    from test_image_preparation import Manager
 
     check = unittest.TestCase()
     fixture = json.loads(gzip.decompress(FIXTURE.read_bytes()))
@@ -171,25 +138,6 @@ def check_native():
         require_native_pixel_source(path)
         contract = inspect_model_file(path)
         check.assertEqual(contract["native_class"], "ZImagePixelSpace")
-        inventory = component_inventory(path, "ZImagePixelSpace", {}, Manager(root))
-        check.assertEqual([row["key"] for row in inventory["rows"]], ["clip_qwen3_4b"])
-        check.assertFalse(any(row["category"] == "vae" for row in inventory["rows"]))
-        recipe = compatible_native_recipe(path, {})
-        check.assertTrue(recipe["auto_recipe_supported"])
-        check.assertEqual(recipe["sampling"], PUBLISHER_SAMPLING)
-        performance = object.__new__(PerformanceSettings)
-        performance.default_settings = dict(
-            custom_steps=20, cfg=1, sampler_name="euler", scheduler="simple", clip_skip=1
-        )
-        performance.performance_options, performance.legacy_options = {}, {}
-        performance.model_recommendations = ModelRecommendations(
-            cache_dir=root / "cache", path=root / "settings.json", offline=True
-        )
-        defaults = performance.get_perf_options("Model Defaults", str(path), "ZImagePixelSpace")
-        check.assertEqual({key: defaults[key] for key in PUBLISHER_SAMPLING}, PUBLISHER_SAMPLING)
-        check.assertEqual(
-            performance.get_perf_options("Own settings"), performance.default_settings
-        )
         with patch.dict(
             sys.modules,
             {

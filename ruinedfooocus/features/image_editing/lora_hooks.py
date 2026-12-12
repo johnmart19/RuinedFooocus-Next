@@ -37,12 +37,10 @@ FIELDS = tuple(DEFAULTS)
 CLIP_FAMILIES = frozenset(
     (
         "Anima",
-        "AuraFlow",
         "BaseModel",
         "Boogu",
         "Chroma",
         "ChromaRadiance",
-        "CosmosPredict2",
         "ErnieImage",
         "Fibo2",
         "Flux",
@@ -51,9 +49,6 @@ CLIP_FAMILIES = frozenset(
         "Flux2Klein9B",
         "Flux3",
         "HiDream",
-        "HunyuanDiT",
-        "HunyuanImage21",
-        "HunyuanImage21Refiner",
         "Ideogram4",
         "Ideogram46",
         "JoyImage",
@@ -67,8 +62,6 @@ CLIP_FAMILIES = frozenset(
         "MingImage",
         "NewBieImage",
         "Omnigen2",
-        "PiD",
-        "PixArt",
         "PixelDiTT2I",
         "QwenImage",
         "QwenImage21",
@@ -76,13 +69,8 @@ CLIP_FAMILIES = frozenset(
         "SD3",
         "SDXL",
         "SDXLRefiner",
-        "SD21UNCLIP",
-        "SD15_instructpix2pix",
-        "SDXL_instructpix2pix",
         "SD_X4Upscaler",
-        "StableCascade_C",
         "ZImage",
-        "ZImagePixelSpace",
     )
 )
 

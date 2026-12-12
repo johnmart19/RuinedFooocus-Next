@@ -78,27 +78,25 @@ Ordinary use belongs in the [user guides](../README.md).
 
 ## Model families and generation
 
-| Topic                                                       | Guide                                                                                                                      |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Ideogram 4.6: recipe, magic prompt, editing, Snapback, 4K   | [Ideogram 4.6](ideogram46.md)                                                                                              |
-| FLUX 3 components and defaults                              | [FLUX 3](flux3-native-defaults.md)                                                                                         |
-| MiniMax H3 Image                                            | [MiniMax H3](native-minimax-image.md)                                                                                      |
-| Bernini-R still editing                                     | [Bernini-R](bernini-image.md)                                                                                              |
-| Qwen Layered RGBA generation                                | [Qwen Layered](native-qwen-layered.md)                                                                                     |
-| Cascade source images, Stage C guidance, Stage B companions | [Source](native-cascade-source.md), [guidance](native-cascade-stage-guidance.md), [companions](native-stage-companions.md) |
-| SDXL base to refiner handoff                                | [SDXL refiner](native-sdxl-refiner.md)                                                                                     |
-| Zeta pixel-space sources                                    | [Zeta pixel sources](native-zeta-pixel-source.md)                                                                          |
-| Special schedules and output groups                         | [Specialized sampling](native-specialized-sampling.md)                                                                     |
-| Special image workflows                                     | [Special workflows](native-special-image-workflows.md)                                                                     |
-| Krea 2 style references                                     | [Krea style](native-krea-style.md)                                                                                         |
-| Image-prompt adapters                                       | [Reference adapters](native-reference-adapters.md)                                                                         |
-| Named model patches and control recipes                     | [Model patches](native-model-patches.md)                                                                                   |
-| Scheduled LoRA strengths                                    | [LoRA hooks](native-lora-hooks.md)                                                                                         |
-| Hook CLIP conditioning and combined hook sources            | [Conditioning](native-hook-clip-conditioning.md), [sources](native-hook-sources.md)                                        |
-| GLIGEN text boxes and hypernetwork attention                | [Layout and attention](native-layout-attention.md)                                                                         |
-| Exact image targets and native pixel upscaling              | [Exact image targets](exact-image-targets.md)                                                                              |
-| SD4x diffusion upscaling                                    | [SD4x](native-sd4x-contract.md)                                                                                            |
-| SeedVR2 still restoration                                   | [SeedVR2](native-seedvr2-restoration.md)                                                                                   |
+| Topic                                                     | Guide                                                                               |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Ideogram 4.6: recipe, magic prompt, editing, Snapback, 4K | [Ideogram 4.6](ideogram46.md)                                                       |
+| FLUX 3 components and defaults                            | [FLUX 3](flux3-native-defaults.md)                                                  |
+| MiniMax H3 Image                                          | [MiniMax H3](native-minimax-image.md)                                               |
+| Bernini-R still editing                                   | [Bernini-R](bernini-image.md)                                                       |
+| Qwen Layered RGBA generation                              | [Qwen Layered](native-qwen-layered.md)                                              |
+| SDXL base to refiner handoff                              | [SDXL refiner](native-sdxl-refiner.md)                                              |
+| Special schedules and output groups                       | [Specialized sampling](native-specialized-sampling.md)                              |
+| Special image workflows                                   | [Special workflows](native-special-image-workflows.md)                              |
+| Krea 2 style references                                   | [Krea style](native-krea-style.md)                                                  |
+| Image-prompt adapters                                     | [Reference adapters](native-reference-adapters.md)                                  |
+| Named model patches and control recipes                   | [Model patches](native-model-patches.md)                                            |
+| Scheduled LoRA strengths                                  | [LoRA hooks](native-lora-hooks.md)                                                  |
+| Hook CLIP conditioning and combined hook sources          | [Conditioning](native-hook-clip-conditioning.md), [sources](native-hook-sources.md) |
+| GLIGEN text boxes and hypernetwork attention              | [Layout and attention](native-layout-attention.md)                                  |
+| Exact image targets and native pixel upscaling            | [Exact image targets](exact-image-targets.md)                                       |
+| SD4x diffusion upscaling                                  | [SD4x](native-sd4x-contract.md)                                                     |
+| SeedVR2 still restoration                                 | [SeedVR2](native-seedvr2-restoration.md)                                            |
 
 ## Saved tensors and replay
 

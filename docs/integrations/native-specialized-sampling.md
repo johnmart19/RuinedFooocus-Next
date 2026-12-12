@@ -105,6 +105,5 @@ completed-empty versus failed-empty behavior. Independent replay, rendered brows
 real-model/device/quality qualification are separate.
 
 [Qwen Layered](native-qwen-layered.md) adds a separate complete source route for
-ordered RGBA layers. [Cascade source conditioning](native-cascade-source.md)
-and [SDXL base/refiner handoff](native-sdxl-refiner.md) have their own feature
-contracts and acceptance limits; this sampling feature does not qualify them.
+ordered RGBA layers. [SDXL base/refiner handoff](native-sdxl-refiner.md) have their own feature
+contract and acceptance limits; this sampling feature does not qualify them.

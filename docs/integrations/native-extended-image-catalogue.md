@@ -6,33 +6,22 @@ SeedVR2 codec. Exact publisher revision, bytes, SHA-256 and bounded native heade
 classification stay attached to each tuple. No tensor values are inspected by
 catalogue lookup.
 
-The supported source contracts include SD 1.5/2/SD21 UnCLIP, InstructPix2Pix,
-SDXL refiner/SSD1B/KOALA/Vega, SD3, AuraFlow, Cosmos Predict2, PixArt, HunyuanDiT,
-HunyuanImage 2.1/refiner, Lotus depth, SDPose, RT-DETR, SAM3.1 and SeedVR2.
+The supported source contracts include SD 1.5/2, SDXL refiner/SSD1B/KOALA/Vega,
+SD3, Lotus depth, SDPose, RT-DETR, SAM3.1 and SeedVR2. SD 1.5, SD 2.0, SSD-1B,
+KOALA and Vega run through ComfyUI's basic checkpoint template. Families without an
+official ComfyUI template (SD 2.1 unCLIP, InstructPix2Pix, AuraFlow, Cosmos
+Predict2, PixArt, Hunyuan-DiT, HunyuanImage 2.1 and its refiner) are retired.
 Capybara and ChronoEdit entries are retired because RF had no connected
 still-image consumer. The [product scope](image-chat-scope.md) records why shared
 components with real still-image callers remain.
 
 SDPose requires RT-DETR. SeedVR2 requires its exact native codec and one-frame
-restoration caller. HunyuanDiT and UnCLIP checkpoints retain their bundled
-components. Qwen Layered keeps its separate RGBA image codec and channel/layout
+restoration caller. Qwen Layered keeps its separate RGBA image codec and channel/layout
 checks; its shared WAN ancestry does not make it a video operation.
 
-On 06.12.2026 every extended image checkpoint was downloaded at its pinned
-SHA-256, generated on the GPU and given an automatic recipe: WD 1.5 (SD 2.0),
-both SD 2.1 UnCLIP variants, InstructPix2Pix SD 1.5/SDXL, PixArt Alpha/Sigma,
-HunyuanDiT 1.0/1.1 and HunyuanImage 2.1 with its refiner. Each recipe label names
-its source settings. Three runtime fixes came out of those runs:
-
-- PixArt Sigma was trained on the SDXL VAE, Alpha on the SD 1.x VAE. The Sigma
-  recipe's component contract names `vae_sdxl`; recipes in
-  `LAYOUT_FAMILIES` may override their family's default roles.
-- InstructPix2Pix samples with `DualCFGGuider`: text guidance from CFG and the
-  publishers' image guidance 1.5. Comfy's two-branch conditioning alone equals
-  image guidance 1.0, at which SDXL InstructPix2Pix discards the source.
-- WD 1.5 and both UnCLIP checkpoints ship OpenCLIP without its last layer. With
-  DynamicVRAM, ComfyUI allocates such a missing Linear weight transposed;
-  `backends/comfy/missing_weights.py` allocates it as `(out, in)` zeros.
+WD 1.5 (SD 2.0) ships OpenCLIP without its last layer. With DynamicVRAM, ComfyUI
+allocates such a missing Linear weight transposed;
+`backends/comfy/missing_weights.py` allocates it as `(out, in)` zeros.
 
 A local working size is still not a publisher default, and these runs do not
 qualify memory fit on other devices. Publisher

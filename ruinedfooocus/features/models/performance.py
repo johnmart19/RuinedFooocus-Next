@@ -12,7 +12,6 @@ from ruinedfooocus.features.models.model_recommendations import (
 MODEL_DEFAULT_SELECTIONS = ("Model Defaults", "Model settings", "Model defaults")
 FLUX3_FAMILIES = ("Flux3", "Flux.3 Klein")
 VARIANT_PRESETS = {
-    "Stable Cascade C": {"base": "Stable Cascade C"},
     "HiDream I1 Full": {
         "full": "HiDream I1 Full",
         "dev": "HiDream I1 Dev",
@@ -25,8 +24,6 @@ VARIANT_PRESETS = {
     "Ming Image Design": {"design": "Ming Image Design"},
 }
 AMBIGUOUS_VARIANT_FAMILIES = (
-    "Stable_Cascade_C",
-    "StableCascade_C",
     "QwenImage21",
     "HiDream",
     "HiDreamO1",
@@ -42,28 +39,15 @@ AMBIGUOUS_VARIANT_FAMILIES = (
 )
 # These routes require a qualified native variant baseline or a checkpoint recipe.
 EXPLICIT_RECIPE_FAMILIES = (
-    "PiD",
-    "HunyuanImage21Refiner",
-    "Stable_Cascade_C",
-    "StableCascade_C",
-    "SD21UNCLIP",
-    "SD21UnclipL",
-    "SD21UnclipH",
-    "HunyuanImage21",
     "QwenImage21",
     "SenseNovaU15",
-    "HunyuanDiT",
-    "HunyuanDiT1",
     "Chroma",
     "ChromaRadiance",
     "LongCatImage",
-    "ZImagePixelSpace",
     "SDXLRefiner",
     "SD_X4Upscaler",
     "Kandinsky5Image",
     "JoyImage",
-    "SD15_instructpix2pix",
-    "SDXL_instructpix2pix",
     "Omnigen2",
     "Lens",
     "MingImage",
@@ -73,10 +57,6 @@ OMNIGEN2_FP16_SHA256 = "60dbde45107762d164bac463e1cf365e074b377fa843dc90cb2985fb
 # Historical publisher payload identities retained for source/integrity callers.
 # Auto admission uses the native configuration, independently of these checksums.
 PAYLOAD_RECIPES = {
-    "HunyuanDiT": (
-        "4fb84f84079cda457d171b3c6b15d1be95b5a3e5d9825703951a99ddf92d1787",
-        dict(custom_steps=30, cfg=6, sampler_name="euler", scheduler="sgm_uniform", clip_skip=1),
-    ),
     "Kandinsky5Image": (
         KANDINSKY5_LITE_SHA256,
         dict(custom_steps=50, cfg=3.5, sampler_name="euler", scheduler="simple", clip_skip=1),
@@ -87,7 +67,6 @@ PAYLOAD_RECIPES = {
     ),
 }
 NATIVE_BASELINE_CONFIGS = {
-    "HunyuanDiT": dict(image_model="hydit"),
     "Kandinsky5Image": dict(image_model="kandinsky5", model_dim=2560, visual_embed_dim=64),
     "Omnigen2": dict(
         image_model="omnigen2", hidden_size=2520, num_layers=32, in_channels=16, patch_size=2

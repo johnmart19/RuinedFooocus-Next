@@ -6,7 +6,7 @@
       "provenance": {
         "source": "Comfy-Org/Wan_2.1_ComfyUI_repackaged; calcuis/cosmos-predict2-gguf Wan VAE conversion"
       },
-      "consumers": ["CosmosPredict2", "JoyImage"],
+      "consumers": ["JoyImage"],
       "release": {
         "date": "2025-02-25",
         "date_precision": "day",

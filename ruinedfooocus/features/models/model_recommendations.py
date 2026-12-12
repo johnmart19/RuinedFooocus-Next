@@ -55,8 +55,6 @@ FAMILY_PRESETS = {
     "HiDreamO1": "HiDream O1",
     "MingImage": "Ming Image Design",
     "QwenImage21": "Qwen Image 2.1",
-    "Stable_Cascade_C": "Stable Cascade C",
-    "StableCascade_C": "Stable Cascade C",
 }
 
 

@@ -25,7 +25,6 @@ def model_family(family):
         "Flux": "Flux",
         "SD3": "SD3",
         "QwenImage": "QwenImage",
-        "HunyuanDiT": "HunyuanDiT",
     }.get(family)
 
 

@@ -546,7 +546,6 @@ class MiniMaxImageTests(unittest.TestCase):
 
     def test_actual_pipeline_dispatch_precedes_generic_conditioning_and_uses_job_cancellation(self):
         from test_model_cache import method
-        from ruinedfooocus.features.generation.cascade_guidance import stage_read_leases
 
         data = self.request()
         owner = NS(xl_base_patched=NS(unet=NS(model=type(image.FAMILY, (), {})())))
@@ -555,9 +554,7 @@ class MiniMaxImageTests(unittest.TestCase):
         process = method(
             "ruinedfooocus/features/generation/image_pipeline.py",
             "process",
-            dict(
-                torch=torch, worker=NS(check_interrupt=check), stage_read_leases=stage_read_leases
-            ),
+            dict(torch=torch, worker=NS(check_interrupt=check)),
         )
         with patch.object(image, "process", return_value=expected) as native:
             self.assertIs(process(owner, data), expected)

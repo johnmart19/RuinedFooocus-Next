@@ -15,7 +15,6 @@ from ruinedfooocus.core.preparation import PreparationRequest, preparation_servi
 from ruinedfooocus.features.models.model_registry import RegistryError, load_registry
 from ruinedfooocus.features.models.model_registry import unique_payload_bytes
 from ruinedfooocus.features.models.model_identity import file_signature
-from ruinedfooocus.features.models.stage_companions import is_companion_annotation
 
 CATEGORIES = {
     "checkpoints": "Image models",
@@ -84,12 +83,6 @@ def workflow(annotation, profile):
         )
     if annotation and annotation.get("chat_weight"):
         return "Chat", "Chat · source/runtime eligibility is shown in Chat model details.", True
-    if is_companion_annotation(annotation):
-        return (
-            "Component",
-            "Cascade Stage B companion · select Stage C as the image model and Stage B in Cascade settings.",
-            True,
-        )
     if role == "image_diffusion_checkpoint":
         return (
             "Image",
@@ -208,7 +201,6 @@ class Catalogue:
             category_label="Component"
             if (annotation or {}).get("role")
             in ("image_diffusion_companion", "image_stage_companion")
-            or is_companion_annotation(annotation)
             else "Image tools"
             if (annotation or {}).get("role") in ("image_utility_model", "image_utility_encoder")
             else CATEGORIES.get(category, category),

@@ -25,8 +25,6 @@ SAVED_FAMILIES = {
     "QwenImage",
     "QwenImage21",
     "Flux2",
-    "HunyuanImage21Refiner",
-    "Stable_Cascade_C",
 }
 FLOATS = {"F16": 2, "BF16": 2, "F32": 4}
 DTYPES = FLOATS | {"I64": 8, "I32": 4, "BOOL": 1}
@@ -132,8 +130,7 @@ def header(raw, role, family):
             primary.get("dtype") not in FLOATS
             or primary.get("shape") != layout.get("shape")
             or "latent_format_version_0" not in rows
-            or set(rows)
-            - {"latent_tensor", "latent_format_version_0", "rf_noise_mask", "rf_stage_b"}
+            or set(rows) - {"latent_tensor", "latent_format_version_0", "rf_noise_mask"}
         ):
             raise ValueError("A saved native workflow latent requires its exact marked layout.")
         validate_layout(family, layout, rows)
@@ -206,19 +203,6 @@ def validate_layout(family, layout, rows):
             raise ValueError(
                 "Layered tensors must retain reconstruction plus every native layer slot."
             )
-    elif kind == "cascade-prior":
-        companion = rows.get("rf_stage_b", {})
-        if (
-            family != "Stable_Cascade_C"
-            or len(shape) != 4
-            or shape[1] != 16
-            or companion.get("shape") != [1, 4, height // 4, width // 4]
-            or companion.get("dtype") not in FLOATS
-        ):
-            raise ValueError("Cascade tensors require the original paired C16/B4 stage grids.")
-    elif kind == "hunyuan-refiner":
-        if family != "HunyuanImage21Refiner" or shape != [1, 32, 1, height // 16, width // 16]:
-            raise ValueError("Hunyuan still refiner tensors require one 32-channel native frame.")
     elif kind in ("native-still", "sdxl-handoff"):
         scale, channels = layout.get("scale"), layout.get("channels")
         if (
@@ -311,17 +295,10 @@ def capture_context(data, models):
         "krea_style_lora",
         "krea_style_strength",
         "qwen_layer_count",
-        "cascade_stage_b",
-        "cascade_compression",
-        "cascade_b_steps",
-        "cascade_b_cfg",
-        "cascade_b_sampler",
-        "cascade_b_scheduler",
         "sdxl_refiner_model",
         "sdxl_refiner_clip",
         "sdxl_refiner_switch_step",
         "sdxl_refiner_cfg",
-        "refiner_noise_augmentation",
         "gligen_model",
         "gligen_layout",
         "hypernetwork_model",
@@ -346,7 +323,7 @@ def capture_context(data, models):
         ]
     sources = source_context(data)
     checkpoints = {}
-    for field in ("base_model_name", "cascade_stage_b", "sdxl_refiner_model"):
+    for field in ("base_model_name", "sdxl_refiner_model"):
         if data.get(field):
             path = models.get_file("checkpoints", data[field])
             if path is None:
@@ -383,7 +360,6 @@ def needs_context(data, details, raws):
                 "input_image",
                 "inpaint_toggle",
                 "reference_images",
-                "cascade_stage_b",
                 "sdxl_refiner_model",
                 "_native_layered_plan",
                 "hypernetwork_model",
@@ -669,7 +645,7 @@ def layout(owner, data, latent, extras, *, frame=None):
         frame=frame,
         stage_context={
             key: data[key]
-            for key in ("native_cascade", "native_layered_conditioning", "native_source_scale")
+            for key in ("native_layered_conditioning", "native_source_scale")
             if key in data
         },
     )
@@ -681,12 +657,6 @@ def layout(owner, data, latent, extras, *, frame=None):
             output_kind="qwen-layers",
             output_count=plan.layers,
         )
-    elif data["_native_tensor_plan"].family == "Stable_Cascade_C":
-        result["kind"] = "cascade-prior"
-        if "rf_stage_b" not in extras:
-            raise ValueError("Export Cascade's original paired Stage B target grid with its prior.")
-    elif data["_native_tensor_plan"].family == "HunyuanImage21Refiner":
-        result["kind"] = "hunyuan-refiner"
     return result
 
 
@@ -791,8 +761,6 @@ def load_latent(owner, data, item):
         extras = safetensors.torch.load_file(str(path), device="cpu")
         if "rf_noise_mask" in extras:
             latent["noise_mask"] = extras["rf_noise_mask"]
-        if "rf_stage_b" in extras:
-            latent["_rf_stage_b"] = {"samples": extras["rf_stage_b"]}
         saved = dict(item.context)
         if saved["layout"]["kind"] == "sdxl-handoff":
             data["_native_tensor_handoff"] = saved["layout"]["handoff"]
@@ -800,7 +768,7 @@ def load_latent(owner, data, item):
         return latent
 
 
-def export(owner, data, latent, positive, negative, *, stage_b=None, handoff=None, frame=None):
+def export(owner, data, latent, positive, negative, *, handoff=None, frame=None):
     import safetensors.torch
     import torch
     from nodes import SaveLatent
@@ -824,8 +792,6 @@ def export(owner, data, latent, positive, negative, *, stage_b=None, handoff=Non
     extras = {}
     if "noise_mask" in latent:
         extras["rf_noise_mask"] = latent["noise_mask"]
-    if stage_b is not None:
-        extras["rf_stage_b"] = stage_b["samples"]
     geometry = layout(owner, data, latent, extras, frame=frame)
     if handoff is not None:
         geometry.update(kind="sdxl-handoff", handoff=handoff)

@@ -142,7 +142,6 @@ def inspect_tensor_model(header, *, include_config=False):
                 "flow_map",
                 "depth",
                 "depth_single_blocks",
-                "stable_cascade_stage",
                 "c_cond",
                 "c_hidden",
                 "lq_latent_channels",
@@ -160,21 +159,6 @@ def inspect_tensor_model(header, *, include_config=False):
             details["native_config"] = {
                 key: supported.unet_config[key] for key in keys if key in supported.unet_config
             }
-            if (
-                type(supported).__name__ == "Stable_Cascade_C"
-                and supported.unet_config.get("c_cond") == 2048
-            ):
-                for prefix in prefixes:
-                    mapper = tensors.get(prefix + "clip_txt_mapper.weight")
-                    output = tensors.get(prefix + "clf.1.weight")
-                    if (
-                        mapper is not None
-                        and tuple(mapper.shape) == (2048, 1280)
-                        and output is not None
-                        and tuple(output.shape) == (16, 2048, 1, 1)
-                    ):
-                        details["native_variant"] = "full-c"
-                        break
             if type(supported).__name__ == "Flux3":
                 # The native detector distinguishes flow-map weights by presence.
                 # Qualifying a recipe additionally checks the conditioning geometry.

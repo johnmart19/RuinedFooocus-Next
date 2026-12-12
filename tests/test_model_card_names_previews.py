@@ -90,7 +90,7 @@ class CatalogueLabelTests(unittest.TestCase):
             for entry in load_registry().entries()
             if entry["role"] == "image_diffusion_checkpoint"
         }
-        self.assertGreaterEqual(len(labels), 80)
+        self.assertGreaterEqual(len(labels), 60)
         for key, label in labels.items():
             with self.subTest(key=key):
                 # No file names, snake_case or the internal family codes they replaced.

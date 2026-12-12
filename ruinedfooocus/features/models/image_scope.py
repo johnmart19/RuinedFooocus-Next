@@ -37,13 +37,26 @@ _RETIRED_SUFFIXES = frozenset(
     )
 )
 MESSAGE = "RuinedFooocus supports still images and local Chat; this media operation is unavailable."
+# Image families without an official ComfyUI template; RF runs models through
+# ComfyUI's templates and no longer carries model-specific code for these.
+_NO_TEMPLATE_FAMILIES = frozenset(
+    """Stable_Cascade_C StableCascade_C Stable_Cascade_B StableCascade_B SD21UnclipL
+    SD21UnclipH SD21UNCLIP SD15_instructpix2pix SDXL_instructpix2pix AuraFlow PixArt
+    PixArtAlpha PixArtSigma HunyuanDiT HunyuanDiT1 HunyuanImage21 HunyuanImage21Refiner
+    CosmosPredict2 CosmosT2IPredict2 ZImagePixelSpace PiD""".split()
+)
+NO_TEMPLATE_MESSAGE = (
+    "This model family has no official ComfyUI template, so RuinedFooocus no longer runs it."
+)
 
 
 def retired_family(family):
-    return family in _RETIRED_FAMILIES
+    return family in _RETIRED_FAMILIES or family in _NO_TEMPLATE_FAMILIES
 
 
 def require_image_family(family):
+    if family in _NO_TEMPLATE_FAMILIES:
+        raise ValueError(NO_TEMPLATE_MESSAGE)
     if retired_family(family):
         raise ValueError(MESSAGE)
 
@@ -53,11 +66,7 @@ def admitted_native_family(family):
     from ruinedfooocus.features.models.image_components import ALIASES, IMAGE_COMPONENTS
     from ruinedfooocus.features.models.utility_models import IMAGE_UTILITY_CLASSES
 
-    return (
-        ALIASES.get(family, family) in IMAGE_COMPONENTS
-        or family in IMAGE_UTILITY_CLASSES
-        or family == "Stable_Cascade_B"
-    )
+    return ALIASES.get(family, family) in IMAGE_COMPONENTS or family in IMAGE_UTILITY_CLASSES
 
 
 def require_image_operation(data):

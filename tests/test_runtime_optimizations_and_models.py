@@ -18,8 +18,6 @@ class ModelCoverageTests(unittest.TestCase):
         for family, expected in (
             ("SD15", "BaseModel"),
             ("FluxSchnell", "Flux"),
-            ("PixArtAlpha", "PixArt"),
-            ("PixArtSigma", "PixArt"),
         ):
             with self.subTest(family=family):
                 canonical = ALIASES.get(family, family)

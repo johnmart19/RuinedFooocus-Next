@@ -741,33 +741,10 @@ def image_control_data(data):
 
         result.update(replay_bernini(imported))
         for key in (
-            "cascade_stage_b",
-            "cascade_b_steps",
-            "cascade_b_cfg",
-            "cascade_b_sampler",
-            "cascade_b_scheduler",
-            "cascade_stage_b_source",
-            "cascade_compression",
-            "cascade_source_denoise",
-            "cascade_super_resolution",
-            "cascade_super_resolution_model",
-            "cascade_control_strength",
-            "cascade_control_start",
-            "cascade_control_end",
-            "cascade_control_denoise",
-            "cascade_vision_enabled",
-            "cascade_vision_model",
-            "cascade_vision_strengths",
-            "cascade_vision_crop",
             "sdxl_refiner_model",
             "sdxl_refiner_switch_step",
             "sdxl_refiner_cfg",
             "sdxl_refiner_clip",
-            "refiner_noise_augmentation",
-            "pid_input_vae",
-            "pid_latent_format",
-            "pid_degrade_sigma",
-            "pid_conditioning",
         ):
             if key in imported:
                 result[key] = deepcopy(imported[key])
@@ -777,14 +754,6 @@ def image_control_data(data):
 def omit_generation_conditioning(data):
     """Utilities ignore hidden generation choices without changing UI/profile state."""
     result = dict(data)
-    from ruinedfooocus.features.generation.cascade_guidance import (
-        FIELDS,
-        IMAGE_FIELD,
-        KEY as CASCADE_KEY,
-    )
-
-    for key in (*FIELDS, IMAGE_FIELD, CASCADE_KEY, "native_cascade_guidance"):
-        result.pop(key, None)
     for key in (
         "model_recipe_path",
         "model_recipe_sha256",
@@ -1016,7 +985,6 @@ def capture_image_assets(
     result.pop(PLAN_KEY, None)
     result.pop("native_output_group", None)
     result.pop("native_image_output", None)
-    result.pop("native_cascade", None)
     result.pop(image_composition.KEY, None)
     result.pop("native_composition_source", None)
     for key in image_composition.IMAGE_FIELDS:
@@ -1413,82 +1381,6 @@ def capture_image_assets(
             else:
                 result.pop(LAYOUT_KEY, None)
                 result.pop("native_component_layout", None)
-            if family in ("PiD", "HunyuanImage21Refiner"):
-                if (
-                    kind != "edit"
-                    or result.get("input_image") is None
-                    or result.get("inpaint_toggle")
-                ):
-                    raise ValueError(
-                        "This native restoration/refiner requires Image tools Edit with a source image and no mask."
-                    )
-                if family == "PiD":
-                    from ruinedfooocus.features.image_editing.pid_conditioning import (
-                        validate_input_codec,
-                        degrade_sigma,
-                    )
-
-                    degrade_sigma(result)
-                    codec = result.get("pid_input_vae")
-                    if not codec:
-                        raise ValueError("Select PiD's input VAE before submitting restoration.")
-                    item = _artifact(manager, "pid_input_vae", "vae", codec)
-                    if item.signature is None:
-                        raise FileNotFoundError(
-                            "Install the selected PiD input VAE locally before restoration."
-                        )
-                    validate_input_codec(
-                        item.request.destination,
-                        result.get("pid_latent_format"),
-                        models.get_file("checkpoints", name),
-                    )
-                    artifacts.append(item)
-                else:
-                    from ruinedfooocus.features.image_editing.hunyuan_refiner import (
-                        noise_augmentation,
-                    )
-
-                    noise_augmentation(result)
-            if family in ("Stable_Cascade_B", "StableCascade_B"):
-                raise ValueError(
-                    "Select Stage C as the primary checkpoint and Stage B in Cascade settings."
-                )
-            if family in ("Stable_Cascade_C", "StableCascade_C"):
-                from ruinedfooocus.features.generation.cascade import (
-                    installed_stage_b,
-                    sampling_settings,
-                    require_bundle,
-                    stage_b_defaults,
-                )
-
-                if not result.get("cascade_stage_b"):
-                    # Stage C cannot decode without Stage B. With one installed there is
-                    # nothing to choose, so a request that names only Stage C still runs.
-                    available = installed_stage_b(models)
-                    if len(available) != 1:
-                        raise ValueError(
-                            "Select a Stable Cascade Stage B checkpoint in Cascade settings. "
-                            + (
-                                "None is installed."
-                                if not available
-                                else "More than one is installed."
-                            )
-                        )
-                    result["cascade_stage_b"] = available[0]
-                for key, value in stage_b_defaults(result.get("cascade_stage_b"), models).items():
-                    if result.get(key) in (None, ""):
-                        result[key] = value
-                sampling_settings(result)
-                require_bundle(models.get_file("checkpoints", name), "c")
-                stage_b = models.get_file("checkpoints", result["cascade_stage_b"])
-                if stage_b is None or models.detect_checkpoint_base(stage_b) != "Stable_Cascade_B":
-                    raise ValueError(
-                        "Choose an installed native Stable Cascade Stage B checkpoint."
-                    )
-                require_bundle(stage_b, "b")
-                artifacts.append(
-                    _artifact(manager, "cascade_stage_b", "checkpoints", result["cascade_stage_b"])
-                )
             if family == "SD_X4Upscaler":
                 from ruinedfooocus.features.image_editing.sd4x_conditioning import (
                     require_sd4x_input,
@@ -1543,12 +1435,6 @@ def capture_image_assets(
                         )
                     )
         if result.get("base_model_name"):
-            from ruinedfooocus.features.generation.cascade_guidance import (
-                capture_assets as capture_cascade_guidance,
-            )
-
-            result, cascade_assets = capture_cascade_guidance(result, manager, models)
-            artifacts.extend(cascade_assets)
             from ruinedfooocus.features.generation.sdxl_refiner import (
                 capture_assets as capture_refiner,
             )
@@ -1822,23 +1708,21 @@ def component_read_leases(function):
             try:
                 captured = (data or {}).get(KEY)
                 artifacts = captured.artifacts if isinstance(captured, ImageAssets) else ()
-                # Cascade's stage scope already owns its primary read lease.
-                if not any(item.role == "cascade-primary" for item in artifacts):
-                    from ruinedfooocus.app.resource_lifecycle import current_job
+                from ruinedfooocus.app.resource_lifecycle import current_job
 
-                    job = (data or {}).get("_job") or (data or {}).get("_api_job") or current_job()
-                    for item in artifacts:
-                        if item.role == "primary":
-                            path = stack.enter_context(
-                                preparation_service.artifact_lease(
-                                    item.request.destination,
-                                    cancelled=getattr(job, "cancelled", None),
-                                )
+                job = (data or {}).get("_job") or (data or {}).get("_api_job") or current_job()
+                for item in artifacts:
+                    if item.role == "primary":
+                        path = stack.enter_context(
+                            preparation_service.artifact_lease(
+                                item.request.destination,
+                                cancelled=getattr(job, "cancelled", None),
                             )
-                            if tuple(file_signature(path)) != item.signature:
-                                raise ValueError(
-                                    "The prepared primary changed before native loading. Submit it again."
-                                )
+                        )
+                        if tuple(file_signature(path)) != item.signature:
+                            raise ValueError(
+                                "The prepared primary changed before native loading. Submit it again."
+                            )
                 if recipe is not None:
                     from ruinedfooocus.app.resource_lifecycle import current_job
 

@@ -111,15 +111,15 @@ class NativeResolutionPresetTests(unittest.TestCase):
                 (recipe["sampling"]["sampler_name"], recipe["sampling"]["scheduler"]),
                 ("er_sde", "simple"),
             )
-            for identifier in ("native-qwenimage-layered", "native-pid-flux1-1024-to-4096-4step"):
-                performance = SimpleNamespace(
-                    family_preset=lambda *args, identifier=identifier: identifier,
-                    model_recommendations=SimpleNamespace(
-                        cached_resolutions=lambda *_: ([], None), metadata=lambda *_: {}
-                    ),
-                )
-                choices = settings.choices_for_model("QwenImage", "inert.gguf", performance)
-                self.assertEqual(len(choices), 2)
+            # The layered recipe is the remaining fixed-resolution recipe.
+            performance = SimpleNamespace(
+                family_preset=lambda *args: "native-qwenimage-layered",
+                model_recommendations=SimpleNamespace(
+                    cached_resolutions=lambda *_: ([], None), metadata=lambda *_: {}
+                ),
+            )
+            choices = settings.choices_for_model("QwenImage", "inert.gguf", performance)
+            self.assertEqual(len(choices), 2)
 
     def test_explicit_publisher_list_never_inherits_an_unrelated_family_list(self):
         with (

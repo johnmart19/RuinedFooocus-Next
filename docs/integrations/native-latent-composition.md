@@ -11,8 +11,8 @@ Both inputs must carry this installation's original saved workflow receipt and
 have identical original dtype, full shape, family, model, codec, text/static-LoRA
 and source context. Compatible rank-four `B=1` still layouts at codec scale 8 or
 16 are admitted, including a native packed 64-channel rank-four layout. A layered
-five-dimensional latent and Cascade's paired stage grids need different native
-operations; no layer/frame axis is squeezed or repurposed. External or modified
+five-dimensional latent needs a different native
+operation; no layer/frame axis is squeezed or repurposed. External or modified
 files without the original local receipt fail before native loading. Each input
 is at most 32 MiB and the pair at most 64 MiB. Public inputs are binary uploads
 or base64 bytes, never server paths or tokens.

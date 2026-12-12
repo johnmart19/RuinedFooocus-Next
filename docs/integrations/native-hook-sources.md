@@ -77,8 +77,7 @@ requested model group explicitly. Existing conditions, prompt intervals,
 ControlNets and masks survive attachment. CLIP-only sources avoid a diffusion
 clone or model-hook conditioning; model-only schedules add no CLIP intervals.
 
-The primary checkpoint remains the target. Cascade Stage B and a separate
-negative model do not inherit these patches. Each nonzero target of every
+The primary checkpoint remains the target. A separate negative model does not inherit these patches. Each nonzero target of every
 source must map native weights; one matching source cannot hide an inert second
 source. Checkpoint-as-LoRA keys must also match the actual target tensor shapes.
 Missing requested checkpoint CLIP/model weights produce an admission error.

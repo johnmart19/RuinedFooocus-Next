@@ -15,7 +15,7 @@ native configuration, behavioral variant and workflow requirements.
 | LongCatImage, MOSSImage  | Base versus Edit/SFT retain distinct source identities                                      |
 | Chroma, ChromaRadiance   | Latent versus pixel-space; Radiance needs custom beta parameters                            |
 | Lumina2/NewBieImage      | Native configuration and architecture labels distinguish their encoder layouts              |
-| PixelDiT, PiD            | Text-to-image versus source-latent upscale utility                                          |
+| PixelDiT                 | Text-to-image                                                                               |
 | QwenImage                | Base, 2512, Edit, Edit 2509, Edit 2511 and Layered remain explicit                          |
 | JoyImage                 | Dedicated edit encoder and source recipe                                                    |
 | Ideogram4                | Conditional checkpoint requires its unconditional second UNET                               |
@@ -46,10 +46,6 @@ requirements remain explicit instead of substituting generic defaults:
   and Fill CFG 30 (the templates' `FluxGuidance` values; the CFG range is 0–30).
   Kontext edits through `FluxKontextImageScale` and `ReferenceLatent`; Fill needs a
   painted mask and uses `InpaintModelConditioning`.
-- PiD restores a source to four times its size with its input VAE
-  (`pid_input_vae`, `pid_latent_format`) at its native shift 1.5. The template's
-  `ModelSamplingAuraFlow(3)` belongs to its Z-Image first stage: AuraFlow's
-  multiplier 1.0 breaks PiD's 1000-step flow timesteps.
 - Qwen Layered requires its four-channel image/16-channel latent VAE, layer count
   and ordered output handling. It cannot use the ordinary RGB Qwen/Anima codec.
 
@@ -57,7 +53,7 @@ The native specialized sampling adapter now consumes six of those contracts:
 Flux2 Dev, Klein Base 4B, distilled 4B and 9B KV, ChromaRadiance, and Ideogram4's
 conditional primary model. Their artifact, profile and recipe Auto projections
 are enabled together. The KV source also records the native `FluxKVCache` patch
-node. Kontext, Fill, PiD and Layered were enabled on 06.12.2026 after GPU runs
+node. Kontext, Fill and Layered were enabled on 06.12.2026 after GPU runs
 of their recipes; only Ideogram4's unconditional companion stays disabled, because
 it is the second model of the Ideogram4 guider, not an image model of its own.
 Sampler/source CPU checks establish the caller contracts; the GPU runs cover these

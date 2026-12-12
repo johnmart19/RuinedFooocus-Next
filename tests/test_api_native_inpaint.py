@@ -295,7 +295,7 @@ class NativeInpaintApiTests(unittest.TestCase):
         self.submit.assert_not_called()
 
     def test_ineligible_checkpoint_and_optional_engine_fail_before_enqueue(self):
-        for family in ("Flux", "SDXLRefiner", "SDXL_instructpix2pix"):
+        for family in ("Flux", "SDXLRefiner"):
             self.selected["family"] = family
             response = self.json_edit(mask=inline(self.mask))
             self.assertEqual(response.status_code, 400)

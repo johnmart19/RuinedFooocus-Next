@@ -15,7 +15,6 @@ from unittest.mock import Mock
 from PIL import Image
 from ruinedfooocus.features.models.model_identity import file_signature
 from ruinedfooocus.features.image_editing.image_guidance import normalize_reference_images
-from ruinedfooocus.features.image_editing.native_conditioning import require_instruct_edit
 from ruinedfooocus.features.image_editing.sd4x_conditioning import require_sd4x_source
 import ruinedfooocus.features.chat.llama_vision as llama_vision
 import ruinedfooocus.features.chat.chat_tools as chat_tools
@@ -61,7 +60,6 @@ class ImageSourceTests(unittest.TestCase):
             },
         )
         scope = dict(
-            {"cascade_model": False},
             asset_path=asset_path,
             resource_path=resource_path,
             gen_data=data,
@@ -70,15 +68,10 @@ class ImageSourceTests(unittest.TestCase):
             image_edit=native,
             qwen_local_edit=False,
             hidream_edit=False,
-            instruct_model=False,
             sd4x_model=False,
-            unclip_model=False,
-            pid_model=False,
-            refiner_model=False,
             self=SimpleNamespace(
                 xl_base_patched=SimpleNamespace(unet=SimpleNamespace(model=object()))
             ),
-            require_instruct_edit=require_instruct_edit,
             require_sd4x_source=require_sd4x_source,
             guidance={"moss_image_edit_format": "Independent"},
             normalize_reference_images=normalize_reference_images,

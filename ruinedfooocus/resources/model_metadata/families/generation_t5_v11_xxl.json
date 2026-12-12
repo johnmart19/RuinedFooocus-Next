@@ -6,7 +6,7 @@
       "provenance": {
         "upstream": "google/t5-v1_1-xxl; encoder-only city96 conversion"
       },
-      "consumers": ["Flux", "HiDream", "SD3", "PixArt"],
+      "consumers": ["Flux", "HiDream", "SD3"],
       "release": {
         "date": null,
         "date_precision": null,

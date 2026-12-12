@@ -37,7 +37,7 @@ class ApiTests(unittest.TestCase):
         fields = ImageRequest.model_fields
         for name in ("prompt", "model", "size", "response_format"):
             self.assertTrue(_takes_text(fields[name]), name)
-        for name in ("cascade_vision_images", "composition_images", "steps", "seed"):
+        for name in ("styles", "composition_images", "steps", "seed"):
             self.assertFalse(_takes_text(fields[name]), name)
 
     def test_a_full_queue_and_a_changed_editor_image_are_not_server_faults(self):

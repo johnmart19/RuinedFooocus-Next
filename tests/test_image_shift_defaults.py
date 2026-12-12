@@ -137,7 +137,6 @@ class ImageShiftDefaultsTests(unittest.TestCase):
                 "ZImage",
                 "QwenImage",
                 "Anima",
-                "AuraFlow",
             ):
                 assignment = next(
                     n
@@ -202,7 +201,6 @@ class ImageShiftDefaultsTests(unittest.TestCase):
     def test_blank_missing_and_null_startup_shifts_preserve_native_variant_defaults(self):
         for family, key in (
             ("Anima", "anima_image_shift"),
-            ("AuraFlow", "auraflow_shift"),
             ("HiDream", "hidream_shift"),
             ("Lumina2", "lumina2_shift"),
             ("ZImage", "lumina2_shift"),

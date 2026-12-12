@@ -301,48 +301,8 @@ CPU fixtures exercise the native text node/loader branch and actual request/cach
 callers without model weights. Real model execution and image quality remain
 separate acceptance gates.
 
-## Instruct-pix2pix image editing
-
-Native `SD15_instructpix2pix` and `SDXL_instructpix2pix` checkpoints have their
-own runtime/component routes. The SD1 variant uses CLIP-L and the SD VAE;
-the SDXL variant uses CLIP-L/G and the SDXL VAE. Select **Native image edit**,
-upload the source in **Image tools**, and describe the edit in the prompt.
-The API chooses this native edit mode when an input image is supplied for one
-of these checkpoint families and no tool is named.
-
-These checkpoints require the source-image edit operation. The UI excludes
-ordinary image-to-image and SDXL ControlNet choices; a previous image-to-image
-selection changes to native edit when switching to an instruct checkpoint.
-Missing sources, other sampling modes and masked inpainting are refused.
-Standalone utilities remain separate operations.
-
-Checkpoint changes update the available custom tool types and their selected
-default together. Dependent Gradio events can still carry the previous model's
-type while that update reaches the browser. The image tool type dropdown maps
-only a known, newly unsupported tool type to the current supported default
-before native dropdown preprocessing. Supported selections remain intact;
-unknown values still fail native validation and preset saving still checks the
-selected checkpoint's capabilities. This prevents stale `Img2img`/`Edit` errors
-when switching ordinary, instruct and SD4x models without enabling custom values.
-`test_image_tool_transitions.py` exercises actual Gradio session updates and queued
-preprocessing in both directions; model execution is not part of that CPU check.
-
-RF uses the existing source framing policy, then calls native
-`InstructPixToPixConditioning.execute`. It attaches the encoded source to both
-positive and negative conditioning, including scheduled prompts, and returns the
-native zero sampler latent. It does not substitute ordinary image-to-image
-initialization or copy conditioning math. SDXL EDM/CosXL source scaling remains
-inside the native runtime. The existing sampler CFG is retained; this change
-adds no separate image-CFG control or recommendation.
-
-Use **Own settings** or a complete exact-checkpoint published/saved recipe.
-Native family detection overrides stale generic SD/SDXL routing labels without
-rewriting publisher metadata. CPU checks cover native node behavior, UI/API
-selection, source/mask refusal, framing and actual sampler handoff. Real model
-execution, quality and device stability remain unverified by those fixtures.
-
-UnCLIP, X4 upscaler, Cascade, Hunyuan image refiner and PiD have distinct native
-source routes with their own conditioning, codecs and stages. See
+The X4 upscaler has a distinct native
+source route with its own conditioning and codec. See
 [native model coverage](native-model-coverage.md) and the
 [finite implementation/acceptance delta](image-chat-scope.md) for the current
 consumers and exact-artifact limits; a generic alias does not establish them.

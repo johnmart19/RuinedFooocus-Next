@@ -21,7 +21,7 @@ CASES = (
     ("image_editing/ui_guidance.py", "context_changed", 37, (0, 2, 31, 32, 33, 34, 35)),
     ("generation/ui_sdxl_refiner.py", "refiner_context", 2, (0,)),
     ("generation/ui_bernini_image.py", "bernini_context", 1, (0,)),
-    ("image_editing/ui_native_workflows.py", "context", 8, (0, 1, 2, 3)),
+    ("image_editing/ui_native_workflows.py", "context", 5, (0,)),
     ("image_editing/ui_reference_adapters.py", "context", 5, (0,)),
     ("image_editing/ui_ordered_references.py", "context", 2, (0,)),
     ("image_editing/ui_model_patches.py", "context", 10, (0, 4, 5)),
