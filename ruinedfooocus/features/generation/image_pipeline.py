@@ -2205,6 +2205,13 @@ class pipeline:
             )
         from ruinedfooocus.features.prompting.prompt_scheduling import bind_prompt_steps
 
+        from ruinedfooocus.features.generation.text_encoder_residency import (
+            release_after_encoding,
+        )
+
+        offloaded = release_after_encoding(self.xl_base_patched.clip)
+        if offloaded:
+            effective["text_encoder_offloaded_gib"] = round(offloaded / 2**30, 2)
         fixed_sigmas = None
         if native_plan is not None:
             from ruinedfooocus.features.generation.native_sampling import condition, sigmas

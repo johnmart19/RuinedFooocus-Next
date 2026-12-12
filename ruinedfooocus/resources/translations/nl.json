@@ -1146,6 +1146,8 @@
   "settings.native_model_compiler": "Native modelcompiler",
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Automatisch staat native compilatie toe indien ondersteund; Uitgeschakeld ziet hiervan af. Installeert geen compiler.",
   "settings.native_cuda_graphs": "Native CUDA-grafen",
+  "settings.text_encoder_after_encoding": "Tekstencoder na het coderen",
+  "settings.text_encoder_after_encoding_info": "Auto verplaatst tekstencoders van 8 GB of meer vóór het samplen naar het systeemgeheugen, zodat grote afbeeldingen de GPU aan het diffusiemodel laten; ze worden bij de volgende afbeelding opnieuw geladen. Geldt vanaf de volgende afbeelding.",
   "settings.auto_follows_the_backend_disabled_opts_out_no_effect_on_unsupported_devices": "Automatisch volgt de backend; Uitgeschakeld ziet hiervan af. Geen effect op niet-ondersteunde apparaten.",
   "settings.embedding_folders": "Embedding-mappen",
   "shell.reuse_model_loras_sampling_and_size_from_a_saved_ruinedfooocus_png_while_writing_new_prompts_these_settings_stay_active_until_cleared_choose_which_groups_to_reuse_in_settings_generation_defaults_saved_settings_png": "Hergebruik model/LoRA's, sampling en formaat uit een opgeslagen RuinedFooocus-PNG terwijl u nieuwe prompts schrijft. Deze instellingen blijven actief totdat ze worden gewist. Kies welke groepen worden hergebruikt in **Instellingen → Standaardwaarden voor generatie → Opgeslagen instellingen (PNG)**.",

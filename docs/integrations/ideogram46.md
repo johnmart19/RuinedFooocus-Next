@@ -44,10 +44,11 @@ is captured with the request, like any other prepared file.
 
 On 2026-12-12 the six-word prompt "a cosy bookshop cafe poster that says READ MORE"
 produced a detailed caption and a poster with "READ MORE" rendered exactly; the
-model also adds its own supporting text. Caption writing is slow: 1.7–3.5 tokens/s
-over roughly 1,000 tokens, so 185–689 s per request in those runs, measured while
-another GPU application was running. Placement of the text encoder during caption
-writing still needs measuring without that interference.
+model also adds its own supporting text. On an otherwise idle GPU a magic-prompt
+request at 1024×1024 took 89.5 s: the caption (about 1,400 tokens over two passes)
+runs at about 18 tokens/s with the encoder and LoRA fully on the GPU, and the image
+then takes about 17 s. Earlier runs at 1.7–3.5 tokens/s were measured while a game
+was using the same GPU.
 
 ## Weights and access
 
@@ -80,7 +81,8 @@ encoder and the Flux 2 VAE, all downloaded through RF's verified downloader, via
   records `native-ideogram46`, `BasicGuider`, mu 1.25 / std 2.25 / alpha 0.25,
   12 steps, CFG 1 and Euler.
 - 3840×2160 native, seed 7, a travel poster with a headline and a small caption:
-  512.8 s. Both texts were exact and sharp at full resolution, with no tiling seams.
+  512.8 s with the text encoder still on the GPU (3 GB paged into shared memory),
+  251.6 s once it is offloaded after encoding (16.8 s per step, no spill). Both texts were exact and sharp at full resolution, with no tiling seams.
 
 Before the weights were available: RF's model inspection classified a 4.6-layout
 checkpoint as `Ideogram46` and selected this recipe; a one-layer model at the real

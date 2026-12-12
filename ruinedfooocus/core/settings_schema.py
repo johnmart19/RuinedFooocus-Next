@@ -45,6 +45,7 @@ COMPUTE_CHOICES = {
     "image_fast_mode": ("Auto", "FP16 accumulation", "FP8 matrix mult", "All"),
     "image_compiler": ("Auto", "Disabled"),
     "image_cuda_graphs": ("Auto", "Disabled"),
+    "image_text_encoder_residency": ("Auto", "Keep on GPU", "Offload after encoding"),
 }
 COMPUTE_MEMORY_FIELDS = ("image_reserve_vram", "image_vram_headroom")
 

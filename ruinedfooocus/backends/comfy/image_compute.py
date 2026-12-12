@@ -76,6 +76,11 @@ ADVANCED_CONTROLS = (
         "Native CUDA graphs",
         "Auto follows the backend; Disabled opts out. No effect on unsupported devices.",
     ),
+    (
+        "image_text_encoder_residency",
+        "Text encoder after encoding",
+        "Auto moves text encoders of 8 GB or more to system RAM before sampling, so large images keep the GPU to the diffusion model; they reload on the next image. Applies from the next image.",
+    ),
 )
 MEMORY_FIELDS = COMPUTE_MEMORY_FIELDS
 

@@ -1146,6 +1146,8 @@
   "settings.native_model_compiler": "Compilador nativo de modelos",
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Automático permite compilação nativa quando suportada; Desativado opta por não usar. Não instala um compilador.",
   "settings.native_cuda_graphs": "CUDA Graphs nativos",
+  "settings.text_encoder_after_encoding": "Codificador de texto após a codificação",
+  "settings.text_encoder_after_encoding_info": "Auto move codificadores de texto de 8 GB ou mais para a RAM antes da amostragem, para que imagens grandes deixem a GPU para o modelo de difusão; eles são recarregados na próxima imagem. Vale a partir da próxima imagem.",
   "settings.auto_follows_the_backend_disabled_opts_out_no_effect_on_unsupported_devices": "Automático segue o backend; Desativado opta por não usar. Sem efeito em dispositivos não suportados.",
   "settings.embedding_folders": "Pastas de embeddings",
   "shell.reuse_model_loras_sampling_and_size_from_a_saved_ruinedfooocus_png_while_writing_new_prompts_these_settings_stay_active_until_cleared_choose_which_groups_to_reuse_in_settings_generation_defaults_saved_settings_png": "Reutilize modelo/LoRAs, amostragem e tamanho de um PNG salvo do RuinedFooocus enquanto escreve novos prompts. Essas configurações permanecem ativas até serem limpas. Escolha quais grupos reutilizar em **Configurações → Padrões de geração → Configurações salvas (PNG)**.",
