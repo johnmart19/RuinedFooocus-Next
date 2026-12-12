@@ -516,18 +516,29 @@ def _read_installed_torch(backend="rocm"):
     if backend == "cpu":
         if (torch.ones((2, 2), device="cpu") @ torch.ones((2, 2), device="cpu"))[0, 0].item() != 2:
             raise RuntimeError("CPU kernel check failed.")
-    if backend == "cuda":
-        if not torch.cuda.is_available():
-            return None
-        # Validate kernels too: an import can succeed with unsupported GPU wheels.
+    if backend == "cuda" and not torch.cuda.is_available():
+        return None
+    # ROCm without a visible GPU (hidden devices, a CPU session) keeps its package
+    # validation: that is not evidence of a broken install worth repairing.
+    if backend == "cuda" or (backend == "rocm" and torch.cuda.is_available()):
+        # Validate kernels too: an import and version can succeed with GPU wheels
+        # or a driver the device cannot run.
         x = torch.ones((16, 16), device="cuda")
         y = x @ x
         torch.cuda.synchronize()
         if y[0, 0].item() != 16:
-            raise RuntimeError("CUDA kernel check failed.")
+            raise RuntimeError(f"{backend.upper()} kernel check failed.")
 
     # Importing validates the native extensions before the bundle is preserved.
-    import torchvision  # noqa: F401
+    import torchvision
+
+    if backend == "rocm" and torch.cuda.is_available():
+        # AMD's index carries several vision builds per release; one whose native
+        # extension does not match this Torch fails only when a GPU op runs.
+        boxes = torch.tensor([[0.0, 0.0, 1.0, 1.0]], device="cuda")
+        if torchvision.ops.nms(boxes, torch.ones(1, device="cuda"), 0.5).item() != 0:
+            raise RuntimeError("ROCm torchvision kernel check failed.")
+        torch.cuda.synchronize()
 
     versions = {name: importlib.metadata.version(name) for name in ("torch", "torchvision")}
     for name in versions:

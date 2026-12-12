@@ -156,28 +156,6 @@ class RocmPackagePlanTests(unittest.TestCase):
         )
         self.assertIn(rocm_installer.ROCM_INDEX, plan.args)
 
-    def test_install_validates_native_vision_and_gpu_before_returning(self):
-        from ruinedfooocus.packaging.package_plan import PackagePlan
-
-        plan = PackagePlan("target", (), (), "environment", "rocm10.2")
-        with (
-            patch.object(rocm_installer.subprocess, "run") as run,
-            patch("ruinedfooocus.packaging.package_plan.execute_plan") as execute,
-        ):
-            rocm_installer.install_rocm(plan)
-        execute.assert_called_once_with(plan, plan.digest, force=False)
-        self.assertEqual(run.call_count, 1)
-        smoke = run.call_args_list[-1].args[0][-1]
-        self.assertIn("import torch, torchvision;", smoke)
-        self.assertNotIn("torchaudio", smoke)
-        self.assertIn("torchvision.ops.nms", smoke)
-
-    def test_raw_rocm_arguments_cannot_bypass_combined_package_resolution(self):
-        with patch.object(rocm_installer.subprocess, "run") as execute:
-            with self.assertRaisesRegex(RuntimeError, "frozen combined PackagePlan"):
-                rocm_installer.install_rocm(["torch"])
-            execute.assert_not_called()
-
     def test_explicit_other_backend_does_not_detect_or_install_amd(self):
         with (
             patch.dict(os.environ, {"TORCH_PLATFORM": "cu128"}),

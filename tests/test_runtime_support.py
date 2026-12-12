@@ -584,6 +584,63 @@ class InstalledRuntimeTests(unittest.TestCase):
             ):
                 self.assertIsNone(runtime_support.inspect_installed_cuda("Windows"))
 
+    def test_rocm_probe_runs_gpu_kernels_only_when_the_gpu_is_visible(self):
+        import sys
+
+        class Tensor:
+            """16x16 ones stand-in: x @ x gives 16 in every cell."""
+
+            def __init__(self, value):
+                self.value = value
+
+            def __matmul__(self, other):
+                return Tensor(self.value * other.value * 16)
+
+            def __getitem__(self, index):
+                return self
+
+            def item(self):
+                return self.value
+
+        def probe(*, visible=True, matmul=1.0, kept=0):
+            synced = []
+
+            def ones(*shape, device=None, **options):
+                if not visible:
+                    raise AssertionError("no kernel without a visible GPU")
+                return Tensor(matmul)
+
+            torch = SimpleNamespace(
+                version=SimpleNamespace(hip="7.2.0", cuda=None),
+                cuda=SimpleNamespace(
+                    is_available=lambda: visible, synchronize=lambda: synced.append(True)
+                ),
+                ones=ones,
+                tensor=lambda value, device=None: Tensor(value),
+            )
+            vision = SimpleNamespace(
+                ops=SimpleNamespace(nms=lambda boxes, scores, threshold: Tensor(kept))
+            )
+            versions = {"torch": "2.15.0+rocm10.2.0", "torchvision": "0.29.2+rocm10.2.0"}
+            with (
+                patch.dict(sys.modules, {"torch": torch, "torchvision": vision}),
+                patch.object(runtime_support.importlib.metadata, "version", versions.get),
+                patch.object(runtime_support.importlib.metadata, "requires", lambda name: []),
+            ):
+                return runtime_support._read_installed_torch("rocm"), synced
+
+        bundle, synced = probe()
+        self.assertEqual(bundle["hip"], "7.2.0")
+        self.assertEqual(len(synced), 2)
+        # A hidden GPU is not a broken install: packages validate, no kernel runs.
+        bundle, synced = probe(visible=False)
+        self.assertEqual(bundle["versions"]["torch"], "2.15.0+rocm10.2.0")
+        self.assertEqual(synced, [])
+        with self.assertRaisesRegex(RuntimeError, "ROCM kernel check failed"):
+            probe(matmul=0.0)
+        with self.assertRaisesRegex(RuntimeError, "torchvision kernel check failed"):
+            probe(kept=1)
+
     def test_unusable_rocm_probe_requires_explicit_repair(self):
         child = SimpleNamespace(returncode=0, stdout="not JSON", stderr="")
         with patch.object(runtime_support.subprocess, "run", return_value=child):

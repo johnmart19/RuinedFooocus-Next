@@ -1,0 +1,11 @@
+{
+  "id": "rocm-gpu-kernel-check",
+  "subject": "Check the GPU can run installed ROCm Torch before keeping it",
+  "requires": ["amd-apu-guide", "lint-pyflakes-bugbear", "hash-locked-package-plan", "ruff-ci"],
+  "tests": ["test_runtime_support.py", "test_installer_rocm.py", "test_installer_gpu.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}

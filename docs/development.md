@@ -226,6 +226,11 @@ the difference, and each is easy to undo by accident:
   remembered in `cache/torch-probe.json` under the identity of the installed
   torch and torchvision records, so reinstalling or repairing them validates
   again. CUDA is not remembered because its probe also exercises the driver.
+  When the GPU is visible, the ROCm probe also runs a small matmul and a
+  torchvision NMS on it, so a driver or vision build the device cannot run
+  fails validation right after installation; a hidden GPU keeps the package-only
+  check rather than requesting a repair. On an RX 7900 XTX with Torch
+  `2.15.0+rocm10.2.0` the whole probe takes about six seconds.
 - **Imports on first use.** `rembg` and its compiler stack took 1.7 seconds at
   every launch; `rembg_pipeline.py` now imports it when a background is removed.
   Create and Editor fill their sampler and scheduler menus from the reviewed

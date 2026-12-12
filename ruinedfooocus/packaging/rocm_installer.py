@@ -328,31 +328,3 @@ def automatic_rocm_plan(os_platform, selected_platform, force=False):
             "--only-binary=torch,torchvision",
         ],
     )
-
-
-def install_rocm(args, reinstall=False):
-    from ruinedfooocus.packaging.package_plan import PackagePlan, execute_plan
-
-    if not isinstance(args, PackagePlan) or not args.recipe.startswith("rocm"):
-        raise RuntimeError(
-            "ROCm installation requires the frozen combined PackagePlan, not raw pip arguments"
-        )
-    execute_plan(args, args.digest, force=reinstall)
-    # Do not continue with a CPU fallback if an incompatible driver/runtime loaded.
-    subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            "import torch, torchvision; "
-            "assert torch.version.hip and torch.cuda.is_available(), "
-            "'ROCm installed but no GPU is available; check the AMD driver/WSL runtime'; "
-            "weights=torch.ones(8192,768,dtype=torch.float16).to('cuda'); "
-            "assert weights[0,0].item()==1; "
-            "x=torch.ones(16,16,device='cuda'); y=x@x; torch.cuda.synchronize(); "
-            "assert y[0,0].item()==16; "
-            "boxes=torch.tensor([[0.,0.,1.,1.]],device='cuda'); "
-            "assert torchvision.ops.nms(boxes,torch.ones(1,device='cuda'),0.5).item()==0; "
-            "torch.cuda.synchronize(); print('ROCm verified:',torch.cuda.get_device_name(0))",
-        ],
-        check=True,
-    )
