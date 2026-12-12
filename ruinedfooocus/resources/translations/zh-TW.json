@@ -454,6 +454,7 @@
   "image_editing.edit_recipe": "編輯配方",
   "image_editing.choose_the_matching_edit_checkpoint_and_recipe_add_the_primary_image_first_followed_by_the_other_references_in_upload_order": "選擇相符的 Edit 檢查點和配方。先新增主影像，再按上傳順序新增其他參考影像。",
   "image_editing.flux_2_klein_ordered_references": "Flux.2 / Klein 有序參考影像",
+  "generation.ideogram46_edit_recipe": "Ideogram 4.6 編輯：最多十六張參考圖",
   "image_editing.qwen_image_edit_one_reference": "Qwen Image Edit：一張參考影像",
   "image_editing.qwen_edit_plus_2509_up_to_three_references": "Qwen Edit Plus 2509：最多三張參考影像",
   "image_editing.qwen_edit_plus_2511_up_to_three_references": "Qwen Edit Plus 2511：最多三張參考影像",

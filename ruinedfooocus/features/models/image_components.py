@@ -159,6 +159,7 @@ NATIVE_EDIT_FAMILIES = (
     "SD_X4Upscaler",
     "BerniniImage",
     "StableCascade_C",
+    "Ideogram46",
 )
 
 

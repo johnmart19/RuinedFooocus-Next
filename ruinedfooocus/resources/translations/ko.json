@@ -454,6 +454,7 @@
   "image_editing.edit_recipe": "편집 레시피",
   "image_editing.choose_the_matching_edit_checkpoint_and_recipe_add_the_primary_image_first_followed_by_the_other_references_in_upload_order": "해당 편집 체크포인트와 레시피를 선택하세요. 주 이미지를 먼저, 나머지 참조를 업로드 순서대로 추가하세요.",
   "image_editing.flux_2_klein_ordered_references": "Flux.2 / Klein 순서별 참조",
+  "generation.ideogram46_edit_recipe": "Ideogram 4.6 편집: 참조 최대 16개",
   "image_editing.qwen_image_edit_one_reference": "Qwen Image Edit: 참조 1장",
   "image_editing.qwen_edit_plus_2509_up_to_three_references": "Qwen Edit Plus 2509: 참조 최대 3장",
   "image_editing.qwen_edit_plus_2511_up_to_three_references": "Qwen Edit Plus 2511: 참조 최대 3장",

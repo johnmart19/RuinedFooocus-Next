@@ -957,6 +957,7 @@ class ImageRequest(_GenerationRequest):
         "qwen-edit-2511",
         "longcat-edit",
         "flux2-reference",
+        "ideogram46-edit",
         "boogu-edit",
         "krea2-style",
     ] = "auto"
@@ -1129,7 +1130,7 @@ class ImageRequest(_GenerationRequest):
             2
             if self.native_edit_recipe in ("qwen-edit-2509", "qwen-edit-2511", "krea2-style")
             else 15
-            if self.native_edit_recipe in ("flux2-reference", "boogu-edit")
+            if self.native_edit_recipe in ("flux2-reference", "ideogram46-edit", "boogu-edit")
             else 0
         )
         if len(self.reference_images or []) > limit:

@@ -17,6 +17,8 @@ def recipe_choices(family):
         choices.append((t("Krea2 style reference: up to three images"), "krea2-style"))
     elif family in FLUX2_FAMILIES:
         choices.append((t("Flux.2 / Klein ordered references"), "flux2-reference"))
+    elif family == "Ideogram46":
+        choices.append((t("Ideogram 4.6 edit: up to sixteen references"), "ideogram46-edit"))
     elif family == "QwenImage":
         choices += [
             (t("Qwen Image Edit: one reference"), "qwen-edit"),

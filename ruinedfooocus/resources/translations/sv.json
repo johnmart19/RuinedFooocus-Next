@@ -454,6 +454,7 @@
   "image_editing.edit_recipe": "Redigeringsrecept",
   "image_editing.choose_the_matching_edit_checkpoint_and_recipe_add_the_primary_image_first_followed_by_the_other_references_in_upload_order": "Välj matchande redigeringscheckpoint och recept. Lägg till huvudbilden först, följt av övriga referenser i uppladdningsordning.",
   "image_editing.flux_2_klein_ordered_references": "Flux.2 / Klein ordnade referenser",
+  "generation.ideogram46_edit_recipe": "Ideogram 4.6-redigering: upp till sexton referenser",
   "image_editing.qwen_image_edit_one_reference": "Qwen Image Edit: en referens",
   "image_editing.qwen_edit_plus_2509_up_to_three_references": "Qwen Edit Plus 2509: upp till tre referenser",
   "image_editing.qwen_edit_plus_2511_up_to_three_references": "Qwen Edit Plus 2511: upp till tre referenser",

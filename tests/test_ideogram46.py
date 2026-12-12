@@ -227,6 +227,31 @@ class MagicPromptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Write a prompt"):
             magic.apply(owner, {**data, magic.CAPTION: None}, "  ", 1, "manager", checks)
 
+    def test_edit_references_reach_the_node_and_key_the_cached_caption(self):
+        import torch
+
+        plan = native_sampling.plan_from_recipe(recipe())
+        encoder = type("Encoder", (), {})()
+        owner = SimpleNamespace(
+            xl_base_patched=SimpleNamespace(clip=SimpleNamespace(cond_stage_model=encoder))
+        )
+        first, other = torch.zeros(1, 8, 8, 3), torch.ones(1, 8, 8, 3)
+
+        def run(references):
+            data = {magic.KEY: True, native_sampling.KEY: plan, "width": 1024, "height": 1024}
+            return magic.apply(owner, data, "edit", 1, "manager", Mock(), references=references)
+
+        patches = self.runtime()
+        with patches[0], patches[1], patches[2]:
+            run((first,))
+            self.assertEqual(list(self.node.call_args.kwargs["images"]), ["image1"])
+            self.assertIs(self.node.call_args.kwargs["images"]["image1"], first)
+            run((first,))
+            run((other,))
+            run(())
+        self.assertEqual(self.node.call_count, 3)
+        self.assertNotIn("images", self.node.call_args.kwargs)
+
     def test_later_images_reuse_the_caption_until_prompt_size_or_encoder_change(self):
         plan = native_sampling.plan_from_recipe(recipe())
         encoder = type("Encoder", (), {})()
@@ -253,6 +278,89 @@ class MagicPromptTests(unittest.TestCase):
             owner.xl_base_patched.clip = SimpleNamespace(cond_stage_model=type("Encoder", (), {})())
             run("osaka", 16, width=1536)
         self.assertEqual(self.node.call_count, 4)
+
+
+class EditRecipeTests(unittest.TestCase):
+    def test_auto_recipe_ui_choice_and_api_accept_ideogram_4_6_edit(self):
+        from ruinedfooocus.features.image_editing import ordered_native_references as refs
+        from ruinedfooocus.features.image_editing.ui_ordered_references import recipe_choices
+        from ruinedfooocus.integrations.openai_api import ImageRequest
+
+        self.assertEqual(refs.recipe_for("Ideogram46"), "ideogram46-edit")
+        self.assertEqual(refs.reference_family(loaded("Ideogram46").model), "Ideogram46")
+        self.assertEqual(refs.reference_family(loaded("Ideogram4").model), "Ideogram4")
+        self.assertIn("ideogram46-edit", refs.ATTACH_RECIPES)
+        self.assertEqual(
+            refs.RECIPES["ideogram46-edit"][:3], ("Ideogram46", 16, "ReferenceMultiLatent")
+        )
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            refs.recipe_for("Ideogram4", "ideogram46-edit")
+        self.assertIsNone(refs.recipe_for("Ideogram4"))
+        from ruinedfooocus.features.models.image_components import edit_control
+
+        self.assertEqual(edit_control("Ideogram46"), {"type": "edit"})
+        self.assertEqual(edit_control("Ideogram4")["type"], "img2img")
+        self.assertEqual(edit_control("SDXL")["type"], "img2img")
+        self.assertIn("ideogram46-edit", {value for _, value in recipe_choices("Ideogram46")})
+        self.assertNotIn("ideogram46-edit", {value for _, value in recipe_choices("Ideogram4")})
+        self.assertIn(
+            "ideogram46-edit", ImageRequest.model_fields["native_edit_recipe"].annotation.__args__
+        )
+
+    def test_references_attach_to_ordinary_conditioning_with_the_flux2_vae(self):
+        import torch
+        from ruinedfooocus.features.image_editing import ordered_native_references as refs
+
+        vae = SimpleNamespace(
+            latent_channels=128,
+            spacial_compression_encode=lambda: 16,
+            encode=lambda pixels: torch.zeros(1, 128, 2, 2),
+        )
+        images = [torch.rand(1, 32, 32, 3), torch.rand(1, 32, 32, 3)]
+        ordered = refs.OrderedNativeReferences("ideogram46-edit", vae, images)
+        with self.assertRaisesRegex(ValueError, "attaches VAE references"):
+            ordered.conditioning(object(), "a", "b")
+        node = Mock(return_value=("positive", "negative", {"samples": torch.zeros(1)}))
+        modules = {
+            "comfy_extras.nodes_edit_model": SimpleNamespace(
+                ReferenceMultiLatent=SimpleNamespace(execute=node)
+            )
+        }
+        with patch.dict(sys.modules, modules):
+            ordered.attach("p", "n")
+        call = node.call_args.kwargs
+        self.assertEqual((call["positive"], call["negative"]), ("p", "n"))
+        self.assertEqual(list(call["images"]), ["image1", "image2"])
+        with self.assertRaisesRegex(ValueError, "128-channel"):
+            refs.OrderedNativeReferences(
+                "ideogram46-edit",
+                SimpleNamespace(latent_channels=128, spacial_compression_encode=lambda: 8),
+                images[:1],
+            )
+
+    def test_snapback_uses_the_official_edit_defaults_and_records_the_result(self):
+        import torch
+
+        image, reference = torch.rand(1, 64, 64, 3), torch.rand(1, 64, 64, 3)
+        restored = torch.rand(1, 64, 64, 3)
+        node = Mock(return_value=(restored,))
+        modules = {
+            "comfy_extras.nodes_ideogram4": SimpleNamespace(
+                Ideogram46Snapback=SimpleNamespace(execute=node)
+            )
+        }
+        data = {}
+        with patch.dict(sys.modules, modules):
+            self.assertIs(magic.snapback(image, reference, data), restored)
+        node.assert_called_once_with(
+            image, reference, change_threshold=15.0, blur=8.0, feather=60.0, shade_match=True
+        )
+        self.assertTrue(data[magic.SNAPBACK]["applied"])
+        self.assertEqual(data[magic.SNAPBACK]["reference_size"], [64, 64])
+        node.return_value = (image,)
+        with patch.dict(sys.modules, modules):
+            magic.snapback(image, reference, data)
+        self.assertFalse(data[magic.SNAPBACK]["applied"])
 
 
 if __name__ == "__main__":

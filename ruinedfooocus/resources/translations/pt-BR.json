@@ -454,6 +454,7 @@
   "image_editing.edit_recipe": "Receita de edição",
   "image_editing.choose_the_matching_edit_checkpoint_and_recipe_add_the_primary_image_first_followed_by_the_other_references_in_upload_order": "Escolha o checkpoint de edição e a receita correspondentes. Adicione primeiro a imagem principal, seguida das outras referências na ordem de envio.",
   "image_editing.flux_2_klein_ordered_references": "Referências ordenadas Flux.2 / Klein",
+  "generation.ideogram46_edit_recipe": "Edição do Ideogram 4.6: até dezesseis referências",
   "image_editing.qwen_image_edit_one_reference": "Qwen Image Edit: uma referência",
   "image_editing.qwen_edit_plus_2509_up_to_three_references": "Qwen Edit Plus 2509: até três referências",
   "image_editing.qwen_edit_plus_2511_up_to_three_references": "Qwen Edit Plus 2511: até três referências",

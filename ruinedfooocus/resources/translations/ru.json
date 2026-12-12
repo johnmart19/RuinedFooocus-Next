@@ -454,6 +454,7 @@
   "image_editing.edit_recipe": "Рецепт редактирования",
   "image_editing.choose_the_matching_edit_checkpoint_and_recipe_add_the_primary_image_first_followed_by_the_other_references_in_upload_order": "Выберите соответствующие чекпойнт Edit и рецепт. Сначала добавьте основное изображение, затем остальные ориентиры в порядке загрузки.",
   "image_editing.flux_2_klein_ordered_references": "Упорядоченные ориентиры Flux.2 / Klein",
+  "generation.ideogram46_edit_recipe": "Редактирование Ideogram 4.6: до шестнадцати референсов",
   "image_editing.qwen_image_edit_one_reference": "Qwen Image Edit: один ориентир",
   "image_editing.qwen_edit_plus_2509_up_to_three_references": "Qwen Edit Plus 2509: до трёх ориентиров",
   "image_editing.qwen_edit_plus_2511_up_to_three_references": "Qwen Edit Plus 2511: до трёх ориентиров",

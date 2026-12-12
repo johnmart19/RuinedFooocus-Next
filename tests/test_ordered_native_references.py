@@ -14,6 +14,7 @@ import gradio as gr
 from gradio.state_holder import SessionState
 
 from ruinedfooocus.features.image_editing.ordered_native_references import (
+    ATTACH_RECIPES,
     OrderedNativeReferences,
     flux2_sigmas,
     recipe_for,
@@ -321,7 +322,7 @@ class OrderedReferenceTests(unittest.TestCase):
             for node in statements
             if isinstance(node, ast.If)
             and ast.unparse(node.test).startswith(
-                "ordered_references is not None and ordered_recipe !="
+                "ordered_references is not None and ordered_recipe not in ATTACH_RECIPES"
             )
         )
         vae, clip = vae_fixture(), clip_fixture()
@@ -331,6 +332,7 @@ class OrderedReferenceTests(unittest.TestCase):
             ordered_source=None,
             ordered_references=None,
             OrderedNativeReferences=OrderedNativeReferences,
+            ATTACH_RECIPES=ATTACH_RECIPES,
             self=owner,
             input_image=torch.full((1, 32, 32, 3), 0.2),
             additional_references=[Image.new("RGB", (32, 32), (100, 150, 200))],

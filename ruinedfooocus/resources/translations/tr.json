@@ -454,6 +454,7 @@
   "image_editing.edit_recipe": "Düzenleme tarifi",
   "image_editing.choose_the_matching_edit_checkpoint_and_recipe_add_the_primary_image_first_followed_by_the_other_references_in_upload_order": "Uyumlu Edit kontrol noktasını ve tarifi seçin. Önce birincil görüntüyü, ardından diğer referansları yükleme sırasıyla ekleyin.",
   "image_editing.flux_2_klein_ordered_references": "Flux.2 / Klein sıralı referanslar",
+  "generation.ideogram46_edit_recipe": "Ideogram 4.6 düzenleme: en fazla on altı referans",
   "image_editing.qwen_image_edit_one_reference": "Qwen Image Edit: tek referans",
   "image_editing.qwen_edit_plus_2509_up_to_three_references": "Qwen Edit Plus 2509: en fazla üç referans",
   "image_editing.qwen_edit_plus_2511_up_to_three_references": "Qwen Edit Plus 2511: en fazla üç referans",

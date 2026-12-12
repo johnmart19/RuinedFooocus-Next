@@ -1,5 +1,6 @@
 """Ideogram 4.6 magic prompt: the native node rewrites a prompt into the model's caption."""
 
+import hashlib
 import weakref
 
 KEY = "ideogram_magic_prompt"
@@ -11,6 +12,9 @@ CATEGORY = "loras"
 FILENAME = "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
 CATALOGUE_KEY = f"loras/{FILENAME}"
 FAMILY = "Ideogram46"
+SNAPBACK = "ideogram_snapback"
+# The official 4.6 edit template's Snapback settings.
+SNAPBACK_DEFAULTS = {"change_threshold": 15.0, "blur": 8.0, "feather": 60.0, "shade_match": True}
 
 
 def requested(data):
@@ -33,8 +37,16 @@ def capture(data, plan, manager):
     return _artifact(manager, ROLE, CATEGORY, FILENAME, CATALOGUE_KEY)
 
 
-def apply(owner, data, prompt, seed, manager, check_cancelled):
-    """Return the caption to encode; the original prompt stays in the request metadata."""
+def _pixels_digest(image):
+    return hashlib.sha256(image.detach().cpu().contiguous().numpy().tobytes()).hexdigest()
+
+
+def apply(owner, data, prompt, seed, manager, check_cancelled, *, references=()):
+    """Return the caption to encode; the original prompt stays in the request metadata.
+
+    With edit references the node writes an edit instruction from the images, the
+    first being the image being edited, as in the official 4.6 edit template.
+    """
     if not requested(data):
         return prompt
     from ruinedfooocus.features.generation.native_sampling import KEY as PLAN
@@ -57,7 +69,14 @@ def apply(owner, data, prompt, seed, manager, check_cancelled):
         # One caption per prompt, size, LoRA and loaded encoder: later images of a run
         # reuse it and its encoded conditioning, so only the sampling seed changes.
         encoder = owner.xl_base_patched.clip.cond_stage_model
-        key = (str(prompt), width, height, tuple(file_signature(path)))
+        references = tuple(references or ())
+        key = (
+            str(prompt),
+            width,
+            height,
+            tuple(file_signature(path)),
+            tuple(_pixels_digest(image) for image in references),
+        )
         cached = getattr(owner, CACHE, None)
         # A weak reference matches the live encoder without keeping an old one in memory.
         if cached is not None and cached[0] == key and cached[1]() is encoder:
@@ -69,12 +88,32 @@ def apply(owner, data, prompt, seed, manager, check_cancelled):
             del lora
             check_cancelled()
             caption_seed = int(seed or 0) % 2**64
-            caption = Ideogram46MagicPrompt.execute(
-                clip, str(prompt), caption_seed, width=width, height=height
-            )[0]
+            options = dict(width=width, height=height)
+            if references:
+                options["images"] = {
+                    f"image{index}": image for index, image in enumerate(references, 1)
+                }
+            caption = Ideogram46MagicPrompt.execute(clip, str(prompt), caption_seed, **options)[0]
             del clip
             setattr(owner, CACHE, (key, weakref.ref(encoder), caption, caption_seed))
     check_cancelled()
     data[CAPTION] = caption
     data[CAPTION_SEED] = caption_seed
     return caption
+
+
+def snapback(image, reference, data):
+    """Restore pixels the edit did not change, with the official 4.6 edit defaults.
+
+    The native node returns the edit unchanged when its size does not match the
+    reference (other than the reference's own 32-pixel grid).
+    """
+    from comfy_extras.nodes_ideogram4 import Ideogram46Snapback
+
+    result = Ideogram46Snapback.execute(image, reference, **SNAPBACK_DEFAULTS)[0]
+    data[SNAPBACK] = dict(
+        SNAPBACK_DEFAULTS,
+        applied=tuple(result.shape) == tuple(image.shape) and result is not image,
+        reference_size=[int(reference.shape[2]), int(reference.shape[1])],
+    )
+    return result

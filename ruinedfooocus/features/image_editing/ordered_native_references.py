@@ -13,7 +13,10 @@ RECIPES = {
     "qwen-edit-2511": ("QwenImage", 3, "TextEncodeQwenImageEditPlus", "index_timestep_zero"),
     "longcat-edit": ("LongCatImage", 1, "TextEncodeQwenImageEdit", "index"),
     "flux2-reference": ("Flux2", 16, "ReferenceMultiLatent", None),
+    "ideogram46-edit": ("Ideogram46", 16, "ReferenceMultiLatent", None),
 }
+# Recipes that append VAE reference latents to ordinary text conditioning.
+ATTACH_RECIPES = frozenset({"flux2-reference", "ideogram46-edit"})
 RECIPE_CHOICES = ("auto", *RECIPES)
 VARIANTS = {
     "boogu-edit": {"edit"},
@@ -26,6 +29,10 @@ VARIANTS = {
 
 def reference_family(model):
     family = type(model).__name__
+    if family == "Ideogram4":
+        # Ideogram 4.6 loads as model_base.Ideogram4; its native config class differs.
+        config = type(getattr(model, "model_config", None)).__name__
+        return "Ideogram46" if config == "Ideogram46" else family
     if family == "Flux2":
         config = getattr(getattr(model, "model_config", None), "unet_config", {})
         return {20: "Flux2Klein4B", 24: "Flux2Klein9B"}.get(
@@ -50,6 +57,8 @@ def recipe_for(family, requested="auto", source=None):
             requested = "krea2-style"
         elif family in FLUX2_FAMILIES:
             requested = "flux2-reference"
+        elif family == "Ideogram46":
+            requested = "ideogram46-edit"
         elif family == "LongCatImage":
             if variant != "edit":
                 raise ValueError(
@@ -127,7 +136,13 @@ def omit_inactive_recipe(data, controls, family=None):
         result.pop("krea_style_strength", None)
     if str((controls or {}).get("type", "")).lower() != "edit":
         result.pop("native_edit_recipe", None)
-        if ALIASES.get(family, family) in ("Boogu", "Krea2", "QwenImage", *FLUX2_FAMILIES):
+        if ALIASES.get(family, family) in (
+            "Boogu",
+            "Krea2",
+            "QwenImage",
+            "Ideogram46",
+            *FLUX2_FAMILIES,
+        ):
             result["reference_images"] = []
     return result
 
@@ -178,13 +193,13 @@ class OrderedNativeReferences:
         self._input_contract = self._contract()
         self._latents = []
         self._cursor = 0
-        expected_channels = 128 if self.recipe == "flux2-reference" else 16
+        expected_channels = 128 if self.recipe in ATTACH_RECIPES else 16
         if getattr(self.vae, "latent_channels", None) != expected_channels:
             raise ValueError(
                 "The selected VAE latent channels do not match this native edit recipe."
             )
-        if self.recipe == "flux2-reference" and self.vae.spacial_compression_encode() != 16:
-            raise ValueError("Flux.2 references require their 128-channel 16-fold VAE.")
+        if self.recipe in ATTACH_RECIPES and self.vae.spacial_compression_encode() != 16:
+            raise ValueError("These references require the 128-channel 16-fold Flux 2 VAE.")
         if (
             self.recipe in ("boogu-edit", "krea2-style")
             and self.vae.spacial_compression_encode() != 8
@@ -254,8 +269,8 @@ class OrderedNativeReferences:
         )
 
     def conditioning(self, clip, prompt, negative_prompt):
-        if self.recipe == "flux2-reference":
-            raise ValueError("Flux.2 attaches VAE references to its ordinary text encoding.")
+        if self.recipe in ATTACH_RECIPES:
+            raise ValueError("This recipe attaches VAE references to its ordinary text encoding.")
         from ruinedfooocus.backends.comfy.text_encoder_warmup import warm_patched_text_encoder
 
         warm_patched_text_encoder(clip)
@@ -289,7 +304,7 @@ class OrderedNativeReferences:
         return positive, negative, switched
 
     def attach(self, positive, negative):
-        if self.recipe != "flux2-reference":
+        if self.recipe not in ATTACH_RECIPES:
             raise ValueError("This edit recipe requires its vision-aware native text encoder.")
         from comfy_extras.nodes_edit_model import ReferenceMultiLatent
 

@@ -1174,6 +1174,7 @@ class pipeline:
         joy_reference_edit = architecture == "JoyImage" and control_type == "edit"
         image_edit = image_edit or joy_reference_edit
         from ruinedfooocus.features.image_editing.ordered_native_references import (
+            ATTACH_RECIPES,
             FLUX2_FAMILIES,
             OrderedNativeReferences,
             current_source,
@@ -1188,6 +1189,7 @@ class pipeline:
             "Krea2",
             "QwenImage",
             "LongCatImage",
+            "Ideogram46",
             *FLUX2_FAMILIES,
         ):
             ordered_source = current_source(checkpoint, shared.models, path_manager)
@@ -1239,7 +1241,7 @@ class pipeline:
         )
         if (
             additional_references
-            and ordered_family in ("Boogu", "Krea2", "QwenImage", *FLUX2_FAMILIES)
+            and ordered_family in ("Boogu", "Krea2", "QwenImage", "Ideogram46", *FLUX2_FAMILIES)
             and control_type != "edit"
         ):
             raise ValueError(
@@ -1571,7 +1573,7 @@ class pipeline:
             )
             gen_data["native_edit_recipe"] = ordered_recipe
             gen_data["native_reference_conditioning"] = ordered_references.provenance()
-        if ordered_references is not None and ordered_recipe != "flux2-reference":
+        if ordered_references is not None and ordered_recipe not in ATTACH_RECIPES:
             self.conditions = clean_prompt_cond_caches()
             clip = self.xl_base_patched.clip
             if clip_skip > 1:
@@ -1713,6 +1715,9 @@ class pipeline:
                         gen_data.get("seed", 0),
                         path_manager,
                         lambda: worker.check_interrupt(gen_data),
+                        references=ordered_references.images
+                        if ordered_references is not None and ordered_recipe == "ideogram46-edit"
+                        else (),
                     )
                 for sign, role, text in (
                     ("+", "positive", positive_prompt),
@@ -1961,7 +1966,7 @@ class pipeline:
                 switched_prompt = conditioned
             else:
                 positive_conditioning = conditioned
-        if ordered_references is not None and ordered_recipe == "flux2-reference":
+        if ordered_references is not None and ordered_recipe in ATTACH_RECIPES:
             conditioned, negative_conditioning, edit_latent = ordered_references.attach(
                 switched_prompt if switched_prompt else positive_conditioning, negative_conditioning
             )
@@ -2642,6 +2647,10 @@ class pipeline:
             ).astype(np.uint8)
         if qwen_references is not None:
             decoded_latent = qwen_references.finish(decoded_latent)
+        if ordered_references is not None and ordered_recipe == "ideogram46-edit":
+            from ruinedfooocus.features.generation.ideogram_magic_prompt import snapback
+
+            decoded_latent = snapback(decoded_latent, ordered_references.images[0], gen_data)
         if native_control_recipes.has_source(gen_data):
             decoded_latent = native_control_recipes.finish(
                 decoded_latent, gen_data, reference_frame

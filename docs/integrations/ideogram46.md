@@ -56,6 +56,28 @@ was using the same GPU. Three images from one request took 113.7 s in total: the
 caption once (about 75 s), then 13–15 s per image with seeds 21–23, giving three
 distinct posters of the same brief (17.5 GB peak, no spill).
 
+## Image editing
+
+Ideogram 4.6 edits natively, following the official
+[`image_ideogram_4_6_image_edit.json`](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_ideogram_4_6_image_edit.json)
+template. The **Editor**'s _Edit with a prompt_, Create's image tool _Edit_ and the API
+(`controlnet: {"type": "edit"}`) all use the `ideogram46-edit` recipe (Edit recipe
+panel: "Ideogram 4.6 edit"; Automatic picks it for 4.6). The source image and up to
+fifteen more references are encoded with the Flux 2 VAE and appended to the ordinary
+text conditioning (`ReferenceMultiLatent`, as Flux.2 references do). With the magic
+prompt on, the node reads the references and writes an edit instruction instead of
+a scene caption. After decoding, the native `Ideogram46Snapback` restores pixels whose
+blurred colour moved by less than 15 levels (blur 8, feather 60, shade matching), so
+unedited areas keep the source pixels; `ideogram_snapback` in the metadata records
+whether it applied. Edit strength does not apply to native editing. Ideogram 4 and
+other models keep their own edit or image-to-image behaviour.
+
+On 2026-12-12 the API changed the sky of a 1024² Kyoto poster to a starry night with
+the magic prompt (65.9 s): the caption was an edit instruction, the title, pagoda,
+border and footer stayed, and the bottom 20% of the image was pixel-identical to the
+source. In the Editor, "Make the two flying cranes golden" (magic prompt off) recoloured
+only the cranes, with Snapback applied.
+
 ## Weights and access
 
 The catalogue offers `ideogram_4.6_int8_convrot.safetensors` (9,588,217,306 bytes,
