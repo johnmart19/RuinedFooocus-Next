@@ -538,7 +538,10 @@ def _use_hires(prompt, guidance, seed):
 
 
 CONTROL_KEY = "_comfy_control"
-CONTROL_KINDS = ("canny", "sketch", "recolour", "control")
+CONTROL_KINDS = ("canny", "sketch", "recolour", "control", "depth")
+# The tools the generic ControlNet graph handles; depth needs the model's own
+# depth template, which estimates depth itself.
+GENERIC_CONTROL_KINDS = ("canny", "sketch", "recolour", "control")
 CONDITIONED = ("KSampler", "KSamplerAdvanced", "SamplerCustom", "CFGGuider", "DualCFGGuider")
 
 
@@ -557,8 +560,72 @@ def control_request(data):
     return None
 
 
+def control_template_for(model, kind):
+    """The model class's own ControlNet template for an Image tools control kind.
+
+    Depth uses a depth-control template (it estimates depth itself); the other kinds
+    a template tagged ControlNet that edge-detects its input with ComfyUI's Canny
+    node, which RF keeps for Canny and skips for sketches and other guides.
+    """
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return None
+    candidates = []
+    for template_id in template_classes.templates_for(model_class):
+        entry = template_index().get(template_id, {})
+        tags = entry.get("tags") or []
+        name = template_id.lower()
+        if kind == "depth":
+            # Depth-control templates are not always tagged Depth; their names say it.
+            wanted = "depth" in name and "control" in name
+        else:
+            wanted = "ControlNet" in tags
+        if not wanted or "Video" in tags or len(image_loaders(template_id)) != 1:
+            continue
+        try:
+            kinds = {node["class_type"] for node in workflow(template_id).prompt.values()}
+        except Exception:
+            continue
+        if kind != "depth" and "Canny" not in kinds:
+            continue
+        if not any(_latent({"class_type": k}) for k in kinds):
+            continue
+        candidates.append((-int(entry.get("usage") or 0), template_id))
+    return min(candidates)[1] if candidates else None
+
+
+def _use_control_template(prompt, control):
+    """Bind the guide image into the model's own ControlNet template."""
+    loads = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
+    if len(loads) != 1:
+        raise ValueError("the control template does not take exactly one image")
+    load = loads[0]
+    prompt[load]["inputs"]["image"] = control["image"]
+    for key, node in list(prompt.items()):
+        if node["class_type"] != "Canny":
+            continue
+        if control["kind"] == "canny":
+            node["inputs"].update(low_threshold=control["low"], high_threshold=control["high"])
+            continue
+        # A sketch or other guide is used as drawn: skip edge detection, and the
+        # inversion some templates apply to its result.
+        source = node["inputs"]["image"]
+        inverted = [
+            k
+            for k, n in prompt.items()
+            if n["class_type"] == "ImageInvert" and n["inputs"].get("image") == [key, 0]
+        ]
+        for old in [[key, 0], *([[k, 0] for k in inverted])]:
+            _relink(prompt, old, source)
+
+
 def _use_control(prompt, control):
     """Apply a ControlNet to the template's positive and negative conditioning."""
+    if control.get("model") is None:
+        raise ValueError(f"ControlNet weights are unavailable: {control['kind']}")
     targets = [
         node
         for node in prompt.values()
@@ -1101,7 +1168,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if checkpoint is not None:
         _use_checkpoint(prompt, model.node, checkpoint, components)
     if data.get(CONTROL_KEY) is not None:
-        _use_control(prompt, data[CONTROL_KEY])
+        if image_loaders(template_id):
+            _use_control_template(prompt, data[CONTROL_KEY])
+        else:
+            _use_control(prompt, data[CONTROL_KEY])
     source = data.get(SOURCE_KEY)
     if source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
@@ -1110,10 +1180,14 @@ def compose(template_id, model_path, data, loras=(), components=None):
 
         guidance = resolve_guidance(data, _settings(), None)
         _use_hires(prompt, guidance, int(data.get("seed") or 0))
-    prompt = wt.prune(prompt, flow.outputs)
+    # Previews of intermediate images (a Canny map, a depth map) are not results.
+    outputs = [
+        key for key in flow.outputs if flow.prompt[key]["class_type"] != "PreviewImage"
+    ] or list(flow.outputs)
+    prompt = wt.prune(prompt, outputs)
     if loras:
         add_loras(prompt, model.node, loras)
-    return prompt, flow.outputs
+    return prompt, outputs
 
 
 def eligible(data):
@@ -1186,6 +1260,13 @@ def _candidate(data, values=None):
         template = inpaint_template_for(model_path) if model_path else None
         if template is None:
             return f"no official ComfyUI inpaint template for {family or 'this model'}"
+    elif (control := control_request(data)) is not None:
+        kind = control["type"]
+        template = control_template_for(model_path, kind) if model_path else None
+        if template is None and kind not in GENERIC_CONTROL_KINDS:
+            return f"no official ComfyUI {kind} template for {family or 'this model'}"
+        if template is None:
+            template = template_for(model_path) if model_path else None
     else:
         template = template_for(model_path) if model_path else None
     if template is None:
@@ -1283,21 +1364,25 @@ def _staged_control(data, control, stage):
     from ruinedfooocus.features.image_editing.canny_utils import sanitize_canny_thresholds
 
     kind = control["type"]
-    with controlnet.model_asset(kind, data) as filename:
-        model = _relative(str(filename), "controlnet") if filename else None
-    if model is None:
-        raise ValueError(f"ControlNet weights are unavailable: {kind}")
+    model = None
+    if kind in GENERIC_CONTROL_KINDS:
+        # A model's own control template brings its own control weights.
+        try:
+            with controlnet.model_asset(kind, data) as filename:
+                model = _relative(str(filename), "controlnet") if filename else None
+        except ValueError:
+            model = None
     low, high = sanitize_canny_thresholds(
         float(control.get("edge_low", 0.0)), float(control.get("edge_high", 1.0))
     )
-    start, stop = float(control["start"]), float(control["stop"])
+    start, stop = float(control.get("start", 0)), float(control.get("stop", 1))
     if not 0 <= start < stop <= 1:
         raise ValueError("ControlNet requires 0 <= Start < Stop <= 1.")
     return {
         "kind": kind,
         "image": stage(data["input_image"].convert("RGB")),
         "model": model,
-        "strength": float(control["strength"]),
+        "strength": float(control.get("strength", 1)),
         "start": start,
         "stop": stop,
         "low": low,

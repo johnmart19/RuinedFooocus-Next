@@ -808,6 +808,20 @@ def omit_generation_conditioning(data):
     return result
 
 
+def _own_control_template(result, kind):
+    """The checkpoint's own ComfyUI control template for this tool, or None."""
+    if result.get("input_image") is None or result.get("image_engine") == "native":
+        return None
+    from ruinedfooocus.features.generation import comfy_templates
+
+    if kind not in comfy_templates.CONTROL_KINDS or comfy_templates.comfy_engine_off():
+        return None
+    try:
+        return comfy_templates.control_template_for(result.get("base_model_name"), kind)
+    except Exception:  # ComfyUI not ready or an unknown file: RF's own control path.
+        return None
+
+
 def _control_checkpoint_family(models, name):
     if models is None or not name:
         return None
@@ -1233,8 +1247,13 @@ def capture_image_assets(
         model_family,
     )
 
-    if kind in CONTROL_KINDS and (
-        result.get("input_image") is not None or native_control_recipes.KEY in result
+    # A model with its own ComfyUI control template (Anima's LLLite control,
+    # Z-Image's union ControlNet, ...) brings its weights and depth estimation.
+    own_template = _own_control_template(result, kind)
+    if (
+        kind in CONTROL_KINDS
+        and not own_template
+        and (result.get("input_image") is not None or native_control_recipes.KEY in result)
     ):
         family = _control_checkpoint_family(models, result.get("base_model_name"))
         name = controls.get("model")
@@ -1257,7 +1276,7 @@ def capture_image_assets(
                 raise ValueError("Choose a local control model for this image checkpoint.")
             artifacts.append(_artifact(manager, "controlnet", "controlnet", kind, "cn_" + kind))
     depth_name = None
-    if kind == "depth" and result.get("input_image") is not None:
+    if kind == "depth" and not own_template and result.get("input_image") is not None:
         from ruinedfooocus.features.image_editing.depth_control import (
             depth_settings,
             captured_depth_name,

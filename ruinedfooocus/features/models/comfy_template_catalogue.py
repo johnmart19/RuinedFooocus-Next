@@ -37,6 +37,19 @@ FOLDERS = {
     "embeddings": "embeddings",
     "style_models": "style_models",
 }
+
+
+def _folder(directory):
+    """RF's model folder for a template file's ComfyUI directory, or None.
+
+    Besides the listed ones, every ComfyUI model folder RF registers (geometry
+    estimation, background removal, detection, ...) works without a change here.
+    """
+    from ruinedfooocus.backends.comfy.model_paths import NATIVE_IMAGE_FOLDERS
+
+    return FOLDERS.get(directory) or NATIVE_IMAGE_FOLDERS.get(directory)
+
+
 _HF_FILE = re.compile(
     r"^https://huggingface\.co/([A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*)/resolve/([^/?#]+)/([^?#]+)$"
 )
@@ -99,7 +112,7 @@ def required_files(name: str, root: Path | None = None) -> list[dict] | None:
     files = _model_files(document)
     for item in files:
         match = _HF_FILE.match(item["url"])
-        folder = FOLDERS.get(item["directory"])
+        folder = _folder(item["directory"])
         if match is None or folder is None or Path(item["name"]).name != item["name"]:
             return None
         item.update(repository=match.group(1), revision=match.group(2), path=match.group(3))

@@ -76,14 +76,26 @@ size (plus the outpaint margins).
 
 ### ControlNet
 
-Image tools → Canny, Sketch, Recolour and Control (a chosen control model) run on the
-model's text-to-image template: `_use_control` loads the staged guide image (through
-ComfyUI's `Canny` node for Canny), loads the ControlNet with `ControlNetLoader` and
-puts `ControlNetApplyAdvanced` between the template's positive and negative
-conditioning and its sampler or guider, with the tool's strength, start and stop.
-The weights come from RF's ControlNet downloads. Templates with a single-conditioning
-guider (`BasicGuider`, for example Ideogram 4.6) and Depth, which needs RF's depth
-preprocessing, stay on the native pipeline.
+Image tools → Canny, Sketch, Recolour, Control (a chosen control model) and Depth
+first look for the model class's own control template (`control_template_for`):
+a template tagged ControlNet that edge-detects its single input with ComfyUI's
+`Canny` node, or for Depth a depth-control template that estimates depth itself
+(for example Anima's LLLite any-control and depth templates, Z-Image's and Qwen
+Image's union ControlNets). `_use_control_template` binds the staged guide to its
+`LoadImage`; Canny sets the template's thresholds, while sketches and other guides
+skip its edge detection and the inversion some templates apply to it. The template's
+own control weights and estimators download like any template file. A model with
+its own control template also skips RF's ControlNet and depth capture
+(`image_preparation._own_control_template`).
+
+Without one, Canny, Sketch, Recolour and Control run on the model's text-to-image
+template: `_use_control` loads the staged guide image (through `Canny` for Canny),
+loads the ControlNet from RF's downloads with `ControlNetLoader` and puts
+`ControlNetApplyAdvanced` between the template's positive and negative conditioning
+and its sampler or guider, with the tool's strength, start and stop. Depth without a
+depth template, and templates with a single-conditioning guider (`BasicGuider`, for
+example Ideogram 4.6), stay on the native pipeline. Previews of intermediate images
+(a Canny or depth map) are dropped from a template's results.
 
 ### Hires fix
 
@@ -153,7 +165,7 @@ Create runs only templates ComfyUI tags Text to Image that load no input image.
 
 Requests the template route cannot express stay on the native pipeline, and the
 console prints the reason once (`Create engine: native pipeline (...)`): an image tool
-other than Edit, Img2Img, Canny, Sketch, Recolour or Control, inpainting for a model without an inpaint template, AMD
+other than Edit, Img2Img, Canny, Sketch, Recolour, Control or Depth, inpainting for a model without an inpaint template, AMD
 FSR hires upscaling, a model without a template, or a template that rejects the
 request.
 

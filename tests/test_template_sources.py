@@ -182,6 +182,35 @@ class ControlGraphTests(unittest.TestCase):
             ct._use_control(copy.deepcopy(GRAPH), CONTROL)
 
 
+CONTROL_TEMPLATE = {
+    "91": {"class_type": "LoadImage", "inputs": {"image": "example.png"}},
+    "90": {"class_type": "Canny", "inputs": {"image": ["91", 0], "low_threshold": 0.1}},
+    "93": {"class_type": "ImageInvert", "inputs": {"image": ["90", 0]}},
+    "87": {"class_type": "AnimaLLLiteApply", "inputs": {"image": ["93", 0]}},
+}
+
+
+class ControlTemplateTests(unittest.TestCase):
+    def test_canny_binds_the_guide_and_thresholds(self):
+        prompt = copy.deepcopy(CONTROL_TEMPLATE)
+        ct._use_control_template(prompt, CONTROL)
+        self.assertEqual(prompt["91"]["inputs"]["image"], "c.png")
+        self.assertEqual(
+            (prompt["90"]["inputs"]["low_threshold"], prompt["90"]["inputs"]["high_threshold"]),
+            (0.2, 0.6),
+        )
+        self.assertEqual(prompt["87"]["inputs"]["image"], ["93", 0])
+
+    def test_sketches_skip_edge_detection_and_its_inversion(self):
+        prompt = copy.deepcopy(CONTROL_TEMPLATE)
+        ct._use_control_template(prompt, {**CONTROL, "kind": "sketch"})
+        self.assertEqual(prompt["87"]["inputs"]["image"], ["91", 0])
+
+    def test_generic_controlnet_needs_weights(self):
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            ct._use_control(copy.deepcopy(GRAPH), {**CONTROL, "model": None})
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:
