@@ -263,7 +263,7 @@ class MappingTests(unittest.TestCase):
 
     def test_requests_the_template_route_does_not_cover_keep_the_native_pipeline(self):
         self.assertIsNone(ct.eligible({"positive_prompt": "x"}))
-        self.assertIn("inpainting", ct.eligible({"inpaint_toggle": True}))
+        self.assertIsNone(ct.eligible({"inpaint_toggle": True}))
         self.assertIn("hires", ct.eligible({"image_guidance": {"hires_enabled": True}}))
         self.assertIsNone(ct.select({"image_engine": "native"}, {}))
 

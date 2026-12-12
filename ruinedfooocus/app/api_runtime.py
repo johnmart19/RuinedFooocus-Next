@@ -1594,7 +1594,6 @@ def _capture_inpaint(payload, source, *, qwen_local=False):
     data = dict(
         main_view=source,
         inpaint_toggle=True,
-        image_engine="native",
         automatic_upscale="Off",
     )
     borders = payload.get("borders")
@@ -1856,7 +1855,7 @@ def _image_operation(
         from ruinedfooocus.features.image_editing.native_sd_inpaint import local_native_sd_inpaint
 
         if not (
-            inpaint_supported(family)
+            inpaint_supported(family, path or models.get_file("checkpoints", selected.get("name")))
             or local_native_sd_inpaint(path or models.get_file("checkpoints", selected.get("name")))
         ):
             raise ValueError(
@@ -2497,7 +2496,7 @@ def capture_image_tool_context(gen_data, *, owner=None, pipeline=None):
                     models.get_models_by_path("checkpoints", values["base_model_name"], fetch=False)
                 )
         edits = ("edit",)
-        if inpaint_supported(family):
+        if inpaint_supported(family, values.get("base_model_name")):
             edits += ("inpaint",) if context.get("mask_id") else ()
             if record.current.frame.alpha == "none":
                 edits += ("outpaint",)

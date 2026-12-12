@@ -50,9 +50,29 @@ Edit, the one taking the most of the supplied images (source first, then referen
 then the most used. `staged_sources` writes the images into ComfyUI's input folder for
 the template's `LoadImage` nodes in graph order and removes them afterwards. Edits keep
 the size the template derives from the source; RF's width and height are not applied.
-Masked inpainting and guided edits stay on the native pipeline. RF provides
-`PromptServer.instance` (its executor stand-in) because some nodes report progress
-text through it.
+Guided edits stay on the native pipeline. RF provides `PromptServer.instance` (its
+executor stand-in) because some nodes report progress text through it.
+
+### Inpaint, outpaint and image to image
+
+Masked edits and canvas extension (Create's Inpaint, the Editor's inpaint and
+outpaint, `/v1/images/edits` with a mask or `borders`) run the official inpaint
+template of the file's ComfyUI class: a template tagged Inpainting that loads one
+image (for example Anima's LLLite inpainting, FLUX.1 Fill). `_use_inpaint` binds the
+staged source to its `LoadImage` and replaces the template's mask (the `LoadImage`
+alpha output or its `Painter` node) with RF's painted mask, grown by Mask expansion,
+or with `ImagePadForOutpaint`'s padding mask. The unpainted pixels are copied back
+with `ImageCompositeMasked` through a mask blurred by 16 px, so the seam is soft.
+A model without an inpaint template uses RF's own inpainting (SDXL with its inpaint
+patch, FLUX.1 Fill, Qwen Image 2.1); the Editor offers inpainting only for those.
+
+Image to image (Image tools → Img2Img) runs the model's own text-to-image template:
+`_use_source` VAE-encodes the source with the template's VAE in place of its empty
+latent and sets the template's denoise (KSampler or scheduler `denoise`, or a
+`SplitSigmasDenoise` on custom samplers' sigmas). Masks are refused there: models not
+trained for inpainting ignore the surrounding image when they repaint a masked area.
+Sources are resized to a multiple of 16 pixels and Create's size becomes the source
+size (plus the outpaint margins).
 
 ### Controls that follow the template
 
@@ -99,8 +119,8 @@ Create runs only templates ComfyUI tags Text to Image that load no input image.
 
 Requests the template route cannot express stay on the native pipeline, and the
 console prints the reason once (`Create engine: native pipeline (...)`): an image tool
-other than Edit, inpainting, hires fix, a model without a template, or a template that
-rejects the request.
+other than Edit or Img2Img, inpainting for a model without an inpaint template, hires
+fix, a model without a template, or a template that rejects the request.
 
 ## Coverage
 
@@ -131,7 +151,9 @@ ComfyUI must be initialised first (RF's startup does this).
 process that converts and validates every installed image template; about 15 s).
 `test_comfy_template_route.py` covers template choice, control binding, LoRAs,
 checkpoint loaders, missing-file downloads and the native fallbacks;
-`test_native_resolution_presets.py` covers the template-first size order.
+`test_native_resolution_presets.py` covers the template-first size order;
+`test_template_sources.py` covers the inpaint, outpaint and image-to-image graphs and
+the staged source files.
 
 ## Upgrading
 

@@ -13,10 +13,23 @@ OUTPAINT_MAX_FEATHER = 128
 OUTPAINT_DEFAULT_FEATHER = 32
 
 
-def inpaint_supported(family):
+def inpaint_supported(family, model=None):
+    """Whether masked editing and canvas extension can run for this model.
+
+    A model with an official ComfyUI inpaint template can; RF's own pipeline
+    covers the listed families.
+    """
     from ruinedfooocus.features.models.image_components import ALIASES
 
-    return family in ("FluxInpaint", "QwenImage21") or ALIASES.get(family, family) == "SDXL"
+    if family in ("FluxInpaint", "QwenImage21") or ALIASES.get(family, family) == "SDXL":
+        return True
+    if model is None:
+        return False
+    from ruinedfooocus.features.generation import comfy_templates
+
+    return not comfy_templates.comfy_engine_off() and bool(
+        comfy_templates.inpaint_template_for(model)
+    )
 
 
 def outpaint_margins(data):

@@ -1,0 +1,148 @@
+"""Inpaint, outpaint and image-to-image run on the model's own ComfyUI template."""
+
+import copy
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image
+
+from ruinedfooocus.features.generation import comfy_templates as ct
+
+GRAPH = {
+    "1": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 1024}},
+    "2": {
+        "class_type": "KSampler",
+        "inputs": {"latent_image": ["1", 0], "denoise": 1.0, "model": ["9", 0]},
+    },
+    "3": {"class_type": "VAEDecode", "inputs": {"samples": ["2", 0], "vae": ["9", 2]}},
+    "4": {"class_type": "SaveImage", "inputs": {"images": ["3", 0]}},
+}
+INPAINT = {
+    "5": {"class_type": "LoadImage", "inputs": {"image": "example.png"}},
+    "6": {"class_type": "Painter", "inputs": {"image": ["5", 0], "mask": ""}},
+    "7": {"class_type": "AnimaLLLiteApply", "inputs": {"image": ["6", 0], "mask": ["6", 1]}},
+    "3": {"class_type": "VAEDecode", "inputs": {"samples": ["2", 0], "vae": ["9", 2]}},
+    "4": {"class_type": "SaveImage", "inputs": {"images": ["3", 0]}},
+}
+SOURCE = {"image": "s.png", "mask": None, "denoise": 1.0, "grow": 0}
+
+
+def source(**changes):
+    return {**SOURCE, "margins": (0, 0, 0, 0), "feather": 0, **changes}
+
+
+class SourceGraphTests(unittest.TestCase):
+    def test_image_to_image_encodes_the_source_with_the_template_vae(self):
+        prompt = copy.deepcopy(GRAPH)
+        ct._use_source(prompt, source(denoise=0.6))
+        self.assertEqual(prompt["2"]["inputs"]["latent_image"], ["rf:encode", 0])
+        self.assertEqual(prompt["rf:encode"]["inputs"]["vae"], ["9", 2])
+        self.assertEqual(prompt["2"]["inputs"]["denoise"], 0.6)
+        self.assertNotIn("rf:composite:4", prompt)
+
+    def test_masked_edits_need_an_inpaint_template(self):
+        with self.assertRaisesRegex(ValueError, "official inpaint template"):
+            ct._use_source(copy.deepcopy(GRAPH), source(mask="m.png"))
+
+    def test_inpaint_template_takes_the_source_and_painted_mask(self):
+        prompt = copy.deepcopy(INPAINT)
+        ct._use_inpaint(prompt, source(mask="m.png", grow=20))
+        self.assertEqual(prompt["5"]["inputs"]["image"], "s.png")
+        self.assertNotIn("6", prompt)
+        apply = prompt["7"]["inputs"]
+        self.assertEqual((apply["image"], apply["mask"]), (["5", 0], ["rf:grow", 0]))
+        composite = prompt["rf:composite:4"]["inputs"]
+        self.assertEqual((composite["destination"], composite["source"]), (["5", 0], ["3", 0]))
+        self.assertEqual(prompt["rf:soft-mask"]["inputs"]["image"], ["rf:grow", 0])
+
+    def test_inpaint_template_outpaints_with_the_padding_mask(self):
+        prompt = copy.deepcopy(INPAINT)
+        ct._use_inpaint(prompt, source(margins=(0, 0, 256, 0), feather=40))
+        self.assertEqual(prompt["rf:pad"]["inputs"]["image"], ["5", 0])
+        self.assertEqual(prompt["7"]["inputs"]["image"], ["rf:pad", 0])
+        self.assertEqual(prompt["7"]["inputs"]["mask"], ["rf:pad", 1])
+
+    def test_load_image_alpha_masks_are_replaced(self):
+        prompt = {
+            "5": {"class_type": "LoadImage", "inputs": {"image": "x.png"}},
+            "8": {
+                "class_type": "InpaintModelConditioning",
+                "inputs": {"pixels": ["5", 0], "mask": ["5", 1]},
+            },
+            "4": {"class_type": "SaveImage", "inputs": {"images": ["3", 0]}},
+        }
+        ct._use_inpaint(prompt, source(mask="m.png"))
+        self.assertEqual(prompt["8"]["inputs"]["mask"], ["rf:mask", 0])
+
+    def test_custom_samplers_denoise_by_splitting_sigmas(self):
+        prompt = {
+            "1": {"class_type": "EmptySD3LatentImage", "inputs": {}},
+            "2": {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {"latent_image": ["1", 0], "sigmas": ["5", 0]},
+            },
+            "3": {"class_type": "VAEDecode", "inputs": {"samples": ["2", 0], "vae": ["8", 0]}},
+        }
+        ct._use_source(prompt, source(denoise=0.5))
+        self.assertEqual(prompt["2"]["inputs"]["sigmas"], ["rf:denoise:0", 1])
+        self.assertEqual(prompt["rf:denoise:0"]["inputs"], {"sigmas": ["5", 0], "denoise": 0.5})
+
+    def test_templates_without_one_canvas_or_denoise_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "single empty canvas"):
+            ct._use_source({"3": GRAPH["3"]}, source())
+        prompt = copy.deepcopy(GRAPH)
+        prompt["2"]["inputs"].pop("denoise")
+        with self.assertRaisesRegex(ValueError, "no denoise input"):
+            ct._use_source(prompt, source(denoise=0.5))
+
+    def test_canvas_is_aligned_to_whole_latents(self):
+        self.assertEqual(ct._aligned((1000, 770), (0, 0, 100, 0)), ((992, 768), (0, 0, 112, 0)))
+
+
+class SourceRoutingTests(unittest.TestCase):
+    def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
+        with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:
+            settings.return_value = {}
+            self.assertIsNone(ct.eligible({"inpaint_toggle": True}))
+            settings.return_value = {"type": "img2img"}
+            self.assertIsNone(ct.eligible({}))
+            settings.return_value = {"type": "canny"}
+            self.assertEqual(ct.eligible({}), "an image tool is selected")
+
+    def test_staging_writes_source_and_mask_then_removes_them(self):
+        image = Image.new("RGB", (1000, 770))
+        mask = Image.new("L", (1000, 770), 255)
+        request = {
+            "image": image,
+            "mask": mask,
+            "denoise": 1.0,
+            "grow": 8,
+            "margins": (0, 0, 0, 0),
+            "feather": 0,
+        }
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(ct, "image_request", return_value=request),
+            patch.object(ct, "edit_request", return_value=False),
+            patch.dict(
+                "sys.modules",
+                {
+                    "folder_paths": type(
+                        "F", (), {"get_input_directory": staticmethod(lambda: folder)}
+                    )
+                },
+            ),
+        ):
+            with ct.staged_sources({"inpaint_toggle": True}) as data:
+                staged = data[ct.SOURCE_KEY]
+                self.assertEqual((data["width"], data["height"]), (992, 768))
+                with Image.open(Path(folder) / staged["image"]) as written:
+                    self.assertEqual(written.size, (992, 768))
+                self.assertTrue((Path(folder) / staged["mask"]).exists())
+            self.assertEqual(list(Path(folder).iterdir()), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

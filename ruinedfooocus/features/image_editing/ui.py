@@ -49,7 +49,7 @@ def checkpoint_features(name, moss_format=None):
     return {
         "sdxl": sdxl,
         "control": model_family(family) is not None,
-        "inpaint": inpaint_supported(family)
+        "inpaint": inpaint_supported(family, shared.models.get_file("checkpoints", name))
         or local_native_sd_inpaint(shared.models.get_file("checkpoints", name)),
         "qwen_local": family == "QwenImage21",
         "qwen_union": canonical == "QwenImage21",

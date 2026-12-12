@@ -225,6 +225,226 @@ def edit_request(data):
     )
 
 
+SOURCE_KEY = "_comfy_source"
+CANVAS_STEP = 16
+SEAM_BLUR = 16
+
+
+def image_request(data):
+    """The source an inpaint, outpaint or image-to-image request feeds a template.
+
+    None when ``data`` generates from an empty canvas.
+    """
+    from ruinedfooocus.features.image_editing import controlnet, guide_handoffs
+
+    if guide_handoffs.KEY in data:
+        return None
+    if data.get("inpaint_toggle"):
+        from ruinedfooocus.features.image_editing.inpaint_utils import (
+            load_source,
+            outpaint_margins,
+            source_and_mask,
+        )
+
+        margins = outpaint_margins(data)
+        if any(margins):
+            image, mask = load_source(data.get("main_view")), None
+        else:
+            image, mask = source_and_mask(data.get("main_view"), data.get("inpaint_view"))
+        return {
+            "image": image,
+            "mask": mask,
+            "denoise": float(data.get("inpaint_denoise", 1.0)),
+            "grow": int(data.get("inpaint_mask_grow", 20)),
+            "margins": margins,
+            "feather": int(data.get("outpaint_feather") or 0),
+        }
+    settings = controlnet.get_settings(data)
+    if settings.get("type") == "img2img" and data.get("input_image") is not None:
+        return {
+            "image": data["input_image"],
+            "mask": None,
+            "denoise": float(settings.get("denoise", settings.get("strength", 1))),
+            "grow": 0,
+            "margins": (0, 0, 0, 0),
+            "feather": 0,
+        }
+    return None
+
+
+def comfy_engine_off():
+    return str(_settings().get(ENGINE_SETTING, "auto")) not in ("auto", "comfy")
+
+
+def _aligned(size, margins):
+    """The source size and margins rounded so the canvas is a whole number of latents."""
+    width, height = (max(CANVAS_STEP, round(v / CANVAS_STEP) * CANVAS_STEP) for v in size)
+    left, top, right, bottom = margins
+    right += -(width + left + right) % CANVAS_STEP
+    bottom += -(height + top + bottom) % CANVAS_STEP
+    return (width, height), (left, top, right, bottom)
+
+
+def _masked(source):
+    return source.get("mask") is not None or any(source["margins"])
+
+
+def _source_nodes(source, load="rf:source"):
+    """Nodes giving (pixels, mask) for the staged source; mask is None when unmasked."""
+    nodes = {}
+    if load == "rf:source":
+        nodes[load] = {"class_type": "LoadImage", "inputs": {"image": source["image"]}}
+    pixels, mask = [load, 0], None
+    left, top, right, bottom = source["margins"]
+    if any(source["margins"]):
+        nodes["rf:pad"] = {
+            "class_type": "ImagePadForOutpaint",
+            "inputs": {
+                "image": pixels,
+                "left": left,
+                "top": top,
+                "right": right,
+                "bottom": bottom,
+                "feathering": source["feather"],
+            },
+        }
+        pixels, mask = ["rf:pad", 0], ["rf:pad", 1]
+    elif source.get("mask"):
+        nodes["rf:mask"] = {
+            "class_type": "LoadImageMask",
+            "inputs": {"image": source["mask"], "channel": "red"},
+        }
+        mask = ["rf:mask", 0]
+        if source["grow"]:
+            nodes["rf:grow"] = {
+                "class_type": "GrowMask",
+                "inputs": {"mask": mask, "expand": source["grow"], "tapered_corners": True},
+            }
+            mask = ["rf:grow", 0]
+    return nodes, pixels, mask
+
+
+def _restore_unpainted(prompt, nodes, pixels, mask):
+    """Copy the source back outside the painted area, with a softened seam."""
+    nodes["rf:soft-mask"] = {
+        "class_type": "ImageBlur",
+        "inputs": {"image": mask, "blur_radius": SEAM_BLUR, "sigma": SEAM_BLUR / 2},
+    }
+    for key, node in list(prompt.items()):
+        if node["class_type"] in ("SaveImage", "PreviewImage"):
+            nodes[f"rf:composite:{key}"] = {
+                "class_type": "ImageCompositeMasked",
+                "inputs": {
+                    "destination": pixels,
+                    "source": node["inputs"]["images"],
+                    "x": 0,
+                    "y": 0,
+                    "resize_source": False,
+                    "mask": ["rf:soft-mask", 0],
+                },
+            }
+            node["inputs"]["images"] = [f"rf:composite:{key}", 0]
+
+
+def _relink(prompt, old, new):
+    for node in prompt.values():
+        for name, value in node["inputs"].items():
+            if value == old:
+                node["inputs"][name] = new
+
+
+def _use_inpaint(prompt, source):
+    """Bind a masked source into an official inpaint template.
+
+    The template's LoadImage takes the source; its mask (LoadImage alpha or the
+    Painter node it draws on) becomes RF's painted mask or outpaint padding.
+    """
+    loads = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
+    if len(loads) != 1:
+        raise ValueError("the inpaint template does not take exactly one image")
+    load = loads[0]
+    prompt[load]["inputs"]["image"] = source["image"]
+    nodes, pixels, mask = _source_nodes(source, load)
+    painters = [key for key, node in prompt.items() if node["class_type"] == "Painter"]
+    for key in painters:
+        _relink(prompt, [key, 0], pixels)
+        _relink(prompt, [key, 1], mask)
+    _relink(prompt, [load, 1], mask)
+    if pixels != [load, 0]:
+        _relink(prompt, [load, 0], pixels)
+        nodes["rf:pad"]["inputs"]["image"] = [load, 0]
+    for key in painters:
+        prompt.pop(key)
+    _restore_unpainted(prompt, nodes, pixels, mask)
+    prompt.update(nodes)
+
+
+def _use_source(prompt, source):
+    """Start the template's sampling from a staged source instead of its empty canvas.
+
+    The generic ComfyUI image-to-image graph: the source is VAE-encoded with the
+    template's own VAE and sampled with partial denoise. Masked edits need an
+    official inpaint template instead (see ``_use_inpaint``): models not trained
+    for inpainting ignore the surrounding image when repainting a masked area.
+    """
+    if _masked(source):
+        raise ValueError("masked edits need the model's official inpaint template")
+    empty = [key for key, node in prompt.items() if _latent(node)]
+    if len(empty) != 1:
+        raise ValueError("the template has no single empty canvas to start from")
+    decode = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    if not decode:
+        raise ValueError("the template has no VAE decode")
+    nodes, pixels, _ = _source_nodes(source)
+    nodes["rf:encode"] = {
+        "class_type": "VAEEncode",
+        "inputs": {"pixels": pixels, "vae": prompt[decode[0]]["inputs"]["vae"]},
+    }
+    _relink(prompt, [empty[0], 0], ["rf:encode", 0])
+    denoise = float(source["denoise"])
+    if not 0 < denoise <= 1:
+        raise ValueError("denoise must be greater than 0 and at most 1")
+    settable = [
+        node for node in prompt.values() if not isinstance(node["inputs"].get("denoise", []), list)
+    ]
+    for node in settable:
+        node["inputs"]["denoise"] = denoise
+    if denoise < 1 and not settable:
+        # Custom samplers take sigmas; keep the low-noise end of the schedule.
+        split = [
+            node
+            for node in prompt.values()
+            if node["class_type"] in ("SamplerCustom", "SamplerCustomAdvanced")
+            and isinstance(node["inputs"].get("sigmas"), list)
+        ]
+        if not split:
+            raise ValueError("the template has no denoise input")
+        for index, node in enumerate(split):
+            nodes[f"rf:denoise:{index}"] = {
+                "class_type": "SplitSigmasDenoise",
+                "inputs": {"sigmas": node["inputs"]["sigmas"], "denoise": denoise},
+            }
+            node["inputs"]["sigmas"] = [f"rf:denoise:{index}", 1]
+    prompt.update(nodes)
+
+
+def inpaint_template_for(model):
+    """The model's official inpaint template, by ComfyUI class, or None."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return None
+    candidates = [
+        (-int(template_index().get(t, {}).get("usage") or 0), t)
+        for t in template_classes.templates_for(model_class)
+        if "Inpainting" in (template_index().get(t, {}).get("tags") or [])
+        and len(image_loaders(t)) == 1
+    ]
+    return min(candidates)[1] if candidates else None
+
+
 def edit_sources(data):
     """The source image, then any reference images, as PIL images."""
     from PIL import Image
@@ -643,6 +863,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
                     node["inputs"][widget] = file
     if checkpoint is not None:
         _use_checkpoint(prompt, model.node, checkpoint, components)
+    source = data.get(SOURCE_KEY)
+    if source is not None:
+        (_use_inpaint if _masked(source) else _use_source)(prompt, source)
     prompt = wt.prune(prompt, flow.outputs)
     if loras:
         add_loras(prompt, model.node, loras)
@@ -653,10 +876,9 @@ def eligible(data):
     """Why ``data`` needs the native pipeline, or None when a template can run it."""
     from ruinedfooocus.features.image_editing import controlnet
 
-    if str(controlnet.get_settings(data).get("type") or "").strip() and not edit_request(data):
+    kind = str(controlnet.get_settings(data).get("type") or "").strip()
+    if kind and kind != "img2img" and not edit_request(data) and not data.get("inpaint_toggle"):
         return "an image tool is selected"
-    if data.get("inpaint_toggle"):
-        return "inpainting is on"
     if (data.get("image_guidance") or {}).get("hires_enabled"):
         return "hires fix is on"
     return None
@@ -712,6 +934,10 @@ def _candidate(data, values=None):
         template = edit_template_for(model_path, len(edit_sources(data))) if model_path else None
         if template is None:
             return f"no official ComfyUI edit template for {family or 'this model'}"
+    elif data.get("inpaint_toggle"):
+        template = inpaint_template_for(model_path) if model_path else None
+        if template is None:
+            return f"no official ComfyUI inpaint template for {family or 'this model'}"
     else:
         template = template_for(model_path) if model_path else None
     if template is None:
@@ -809,20 +1035,39 @@ def staged_sources(data):
     """Write an edit's images into ComfyUI's input folder for its LoadImage nodes."""
     import uuid
 
-    if not edit_request(data):
+    source = None if edit_request(data) else image_request(data)
+    if not edit_request(data) and source is None:
         yield data
         return
     import folder_paths
+    from PIL import Image
 
     folder = Path(folder_paths.get_input_directory())
     folder.mkdir(parents=True, exist_ok=True)
     names = []
+
+    def stage(image):
+        name = f"rf-edit-{uuid.uuid4().hex}.png"
+        image.save(folder / name)
+        names.append(name)
+        return name
+
     try:
-        for image in edit_sources(data):
-            name = f"rf-edit-{uuid.uuid4().hex}.png"
-            image.save(folder / name)
-            names.append(name)
-        yield {**data, EDIT_KEY: names}
+        if source is None:
+            yield {**data, EDIT_KEY: [stage(image) for image in edit_sources(data)]}
+            return
+        size, margins = _aligned(source["image"].size, source["margins"])
+        image = source["image"].convert("RGB").resize(size, Image.Resampling.LANCZOS)
+        mask = source["mask"]
+        staged = {
+            **source,
+            "image": stage(image),
+            "mask": stage(mask.convert("L").resize(size)) if mask is not None else None,
+            "margins": margins,
+        }
+        width = size[0] + margins[0] + margins[2]
+        height = size[1] + margins[1] + margins[3]
+        yield {**data, SOURCE_KEY: staged, "width": width, "height": height}
     finally:
         for name in names:
             (folder / name).unlink(missing_ok=True)

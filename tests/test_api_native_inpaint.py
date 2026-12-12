@@ -183,7 +183,8 @@ class NativeInpaintApiTests(unittest.TestCase):
         self.assertEqual(data["inpaint_denoise"], 0.67)
         self.assertEqual(data["inpaint_mask_grow"], 0)
         self.assertTrue(data["inpaint_toggle"])
-        self.assertEqual(data["image_engine"], "native")
+        # Inpainting follows the image engine setting, so templates can run it.
+        self.assertEqual(data["image_engine"], "auto")
         self.assertIsNone(data["input_image"])
         self.assertFalse(data["controlnet"])
         self.assertNotIn("mask", data)
