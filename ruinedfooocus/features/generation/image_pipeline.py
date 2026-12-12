@@ -1705,6 +1705,7 @@ class pipeline:
             else:
                 from ruinedfooocus.features.generation import ideogram_magic_prompt
 
+                positive_prompt = ideogram_magic_prompt.plain_prompt(gen_data, positive_prompt)
                 if "positive" not in tensor_conditions and ideogram_magic_prompt.requested(
                     gen_data
                 ):

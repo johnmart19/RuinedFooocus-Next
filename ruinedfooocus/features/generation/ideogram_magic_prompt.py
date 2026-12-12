@@ -1,6 +1,7 @@
 """Ideogram 4.6 magic prompt: the native node rewrites a prompt into the model's caption."""
 
 import hashlib
+import re
 import weakref
 
 KEY = "ideogram_magic_prompt"
@@ -23,6 +24,31 @@ SNAPBACK_FIELDS = (
     ("ideogram_snapback_feather", "feather", 0.0, 512.0),
 )
 SNAPBACK_SHADE = "ideogram_snapback_shade_match"
+# The 4.6 encoder's tokenizer (Qwen3-VL chat template) does not parse SD weights:
+# "(open hand:1.5)" and "\\(" reach the language model as literal characters.
+WEIGHTS_REMOVED = "ideogram_prompt_weights_removed"
+_WEIGHT = re.compile(r"\(([^()]*?):\s*-?\d+(?:\.\d+)?\s*\)")
+_ESCAPED = re.compile(r"\\([()\[\]])")
+
+
+def plain_prompt(data, prompt):
+    """Ideogram 4.6 only: unwrap "(text:1.5)" weights and "\\(" escapes.
+
+    Plain parentheses stay, since 4.6 renders requested text literally. Ideogram 4's
+    tokenizer parses weights itself, so other families are returned unchanged.
+    """
+    from ruinedfooocus.features.generation.native_sampling import KEY as PLAN
+
+    plan = (data or {}).get(PLAN)
+    if plan is None or plan.family != FAMILY or not isinstance(prompt, str):
+        return prompt
+    text, previous = prompt, None
+    while text != previous:  # Nested weights unwrap from the inside out.
+        previous, text = text, _WEIGHT.sub(r"\1", text)
+    text = _ESCAPED.sub(r"\1", text)
+    if text != prompt:
+        data[WEIGHTS_REMOVED] = True
+    return text
 
 
 def snapback_settings(data):

@@ -39,8 +39,11 @@ Ideogram 4.6 reads prompts with the Qwen3-VL language model and has no negative 
 
 - **Negative prompt:** not used, including a style's negative part. The Negative prompt
   box says so while a BasicGuider model is selected; describe what you want instead.
-- **Weights:** `(text:1.5)` and `\(` escapes are not parsed; the encoder reads them as
-  plain text. Booru tags and quality tags are read as words.
+- **Weights:** the 4.6 tokenizer does not parse `(text:1.5)` or `\(` escapes, so RF
+  unwraps them to plain text before the magic prompt and encoding
+  (`ideogram_prompt_weights_removed` in the metadata). Plain parentheses stay, as 4.6
+  renders requested text literally. Ideogram 4's tokenizer parses weights itself.
+  Booru tags and quality tags are read as words.
 - **Styles:** applied as text before encoding and before the magic prompt. Name the medium
   in tag-only prompts: the magic prompt's brief must choose photograph, illustration, 3D
   render or graphic design, and without a hint it chose photograph.
@@ -51,6 +54,16 @@ unchanged, gave an anime image at 1152×1728 in 44 s; with the magic prompt it b
 The same prompt with that style at native 3840×2160 and 2160×3840 took 230 s and 233 s
 (about 21 GB peak, 0.5 GB shared, compute 91–95%) with clean line art at full size. The
 negative's "cleavage cutout" still appeared, as the negative prompt is unused.
+
+Those first 4K images showed the limits of a tag prompt written for a portrait: the
+vertical one extended her left arm instead of the right, and the horizontal one tilted
+the whole scene about 30°. The same tilt appeared at 1728×1152, so the cause was the
+prompt, not the resolution: a tag prompt says nothing about the canvas shape. With the
+**magic prompt and Style: sai-anime**, the caption is written for the requested aspect
+ratio and names the arm. The vertical image then extended the right arm (313.9 s), and
+the horizontal one, with the prompt's "dutch angle" removed, came out level with the
+right arm extended (310.4 s); both 21.3 GB peak, 0.5 GB shared. For a wide frame, drop
+camera tilts written for a portrait.
 
 ## Magic prompt
 

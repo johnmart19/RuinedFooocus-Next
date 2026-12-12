@@ -1153,6 +1153,7 @@ def _process(gen_data):
                 "ideogram_snapback_shade_match",
                 "ideogram_magic_prompt_caption",
                 "ideogram_magic_prompt_caption_seed",
+                "ideogram_prompt_weights_removed",
                 "ideogram_snapback",
                 "native_schedule_alpha",
                 "native_schedule_beta",

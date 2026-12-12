@@ -517,3 +517,40 @@ class NegativePromptNoteTests(unittest.TestCase):
             ).read_text(encoding="utf-8")
         )
         self.assertEqual(keys[text], "generation.model_does_not_use_negative_prompt")
+
+
+class PlainPromptTests(unittest.TestCase):
+    """The 4.6 tokenizer reads SD weight syntax as literal characters, so it is unwrapped."""
+
+    def test_weights_and_escapes_are_unwrapped_for_ideogram_4_6_only(self):
+        plan = native_sampling.plan_from_recipe(recipe())
+        data = {native_sampling.KEY: plan}
+        text = (
+            "1girl, (open hand closest to viewer:1.5), (face sharp: 1.4 ), "
+            "((nested:1.2), outer:1.1), blender \\(medium\\), a sign reads (OPEN), (negative:-0.5)"
+        )
+        self.assertEqual(
+            magic.plain_prompt(data, text),
+            "1girl, open hand closest to viewer, face sharp, nested, outer, "
+            "blender (medium), a sign reads (OPEN), negative",
+        )
+        self.assertIs(data[magic.WEIGHTS_REMOVED], True)
+        clean = {native_sampling.KEY: plan}
+        self.assertEqual(magic.plain_prompt(clean, "a sign reads (OPEN)"), "a sign reads (OPEN)")
+        self.assertNotIn(magic.WEIGHTS_REMOVED, clean)
+        # Ideogram 4 and other families parse weights in their own tokenizers.
+        for other in ({}, {native_sampling.KEY: None}):
+            self.assertEqual(magic.plain_prompt(other, text), text)
+
+    def test_pipeline_strips_before_the_magic_prompt_and_encoding(self):
+        from pathlib import Path
+
+        source = (
+            Path(__file__)
+            .resolve()
+            .parents[1]
+            .joinpath("ruinedfooocus", "features", "generation", "image_pipeline.py")
+            .read_text(encoding="utf-8")
+        )
+        strip = source.index("ideogram_magic_prompt.plain_prompt(gen_data, positive_prompt)")
+        self.assertLess(strip, source.index("positive_prompt = ideogram_magic_prompt.apply("))
