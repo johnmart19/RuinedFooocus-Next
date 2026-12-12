@@ -5,10 +5,11 @@ Each card records one topic, exact source/evidence, impact, owner, next bounded
 action and acceptance. Use the [template](TEMPLATE.md); add its row below in the
 same change. A card authorizes no investigation, model acquisition or execution.
 
-| ID           | Follow-up                                                                           | Status            | Owner                    |
-| ------------ | ----------------------------------------------------------------------------------- | ----------------- | ------------------------ |
-| RF-ISSUE-001 | [Shared still-image utility admission and dispatch](001-utility-dispatch.md)        | Closed 06.12.2026 | Generation/integration   |
-| RF-ISSUE-002 | [Historical compact Chat qualification failures](002-compact-chat-qualification.md) | Closed 06.12.2026 | Chat/model qualification |
+| ID           | Follow-up                                                                                          | Status            | Owner                    |
+| ------------ | -------------------------------------------------------------------------------------------------- | ----------------- | ------------------------ |
+| RF-ISSUE-001 | [Shared still-image utility admission and dispatch](001-utility-dispatch.md)                       | Closed 06.12.2026 | Generation/integration   |
+| RF-ISSUE-002 | [Historical compact Chat qualification failures](002-compact-chat-qualification.md)                | Closed 06.12.2026 | Chat/model qualification |
+| RF-ISSUE-003 | [Pasted setup once kept the model's CFG after a model switch](003-setup-cfg-after-model-switch.md) | Deferred          | Gallery setup reuse      |
 
 Preserve evidence at its original source and artifact identities. Mark historical,
 missing or mocked evidence explicitly; source/CPU checks do not pass rendered UI,
