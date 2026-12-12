@@ -22,7 +22,7 @@ class SdcppArtifactTests(unittest.TestCase):
             self.assertEqual(request.expected_size, item.size)
             self.assertIn(contracts.RELEASE, request.url)
             if item.system == "Linux":
-                self.assertIn("Ubuntu 26.04", item.platform_contract)
+                self.assertIn("Ubuntu 24.04", item.platform_contract)
                 self.assertIn("WSL separate", item.platform_contract)
         self.assertIsNone(artifacts.artifact_for("Darwin", "x86_64", "vulkan"))
         with self.assertRaises(ValueError):

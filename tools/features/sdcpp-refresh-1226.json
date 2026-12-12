@@ -1,0 +1,17 @@
+{
+  "id": "sdcpp-refresh-1226",
+  "subject": "Move stable-diffusion.cpp to master-1226",
+  "requires": [
+    "lint-pyflakes-bugbear",
+    "sdcpp-image-pipeline",
+    "sdcpp-refresh-1173",
+    "sdcpp-request-contracts",
+    "sdcpp-retarget-cleanup",
+    "sdcpp-runtime-artifacts",
+    "sdcpp-supported-defaults",
+    "sdcpp-windows-device-binding"
+  ],
+  "tests": ["test_sdcpp_installer.py"],
+  "native_comfy": false,
+  "native_gguf": false
+}

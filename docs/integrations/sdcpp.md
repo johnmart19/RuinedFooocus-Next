@@ -11,22 +11,28 @@ installed runtime or real model execution is certified by these checks.
 ## Pin, artifacts and licenses
 
 The source pin is
-[`95bb623c301d6d7ececcc70c474bec8958afe36f`](https://github.com/leejet/stable-diffusion.cpp/tree/95bb623c301d6d7ececcc70c474bec8958afe36f),
+[`8dfbec8200d34ec3e2641155bc1d20944ffda62f`](https://github.com/leejet/stable-diffusion.cpp/tree/8dfbec8200d34ec3e2641155bc1d20944ffda62f),
 release
-[`master-1173-95bb623`](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1173-95bb623),
-published 2026-12-02. The publisher's
-[release API](https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1173-95bb623)
+[`master-1226-8dfbec8`](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1226-8dfbec8),
+published 2026-12-11. The publisher's
+[release API](https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1226-8dfbec8)
 supplied these frozen compressed artifact identities. They are acquisition
-inputs, not binary inspection or ABI/device qualification evidence.
+inputs, not ABI/device qualification evidence.
 
 | Platform / backend         | Filename                                                     |    Bytes | SHA256                                                             |
 | -------------------------- | ------------------------------------------------------------ | -------: | ------------------------------------------------------------------ |
-| Windows x86-64 CPU         | `sd-master-95bb623-bin-win-cpu-x64.zip`                      | 19133970 | `e0cabf6defd59998c0a630158b194e84baf2609eb87e087e54e1f3bebc5a0ba5` |
-| Windows x86-64 Vulkan      | `sd-master-95bb623-bin-win-vulkan-x64.zip`                   | 31164286 | `0cd1da6fd75e941f0b7475a626b6dbd194a43f8509fee5faed23fc6faba4c21d` |
-| Ubuntu 26.04 x86-64 CPU    | `sd-master-95bb623-bin-Linux-Ubuntu-26.04-x86_64.zip`        | 31719794 | `c000082be7ccb55c4cb0519ed06a987bf3275e3a28591da1ee957d48d85ffb1a` |
-| Ubuntu 26.04 x86-64 Vulkan | `sd-master-95bb623-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip` | 44930598 | `8338d2e3b24091a808519b0fa468896b45faf685f96659357bb435ea47399632` |
+| Windows x86-64 CPU         | `sd-master-8dfbec8-bin-win-cpu-x64.zip`                      | 20621722 | `10b2fd96f97f7206dc4d42d6ce77a9861f96f1513c3141d258418ac63caf4c04` |
+| Windows x86-64 Vulkan      | `sd-master-8dfbec8-bin-win-vulkan-x64.zip`                   | 32653990 | `38932aa5a44f4bd5a5fe13f0193ee32e3e95e2bf90b7f817dbba83a19d73796a` |
+| Ubuntu 24.04 x86-64 CPU    | `sd-master-8dfbec8-bin-Linux-Ubuntu-24.04-x86_64.zip`        | 35329606 | `888942f67f4c69e0a7e4cde0ffa0115504507a1c0a5e168e21b24476c05a7be3` |
+| Ubuntu 24.04 x86-64 Vulkan | `sd-master-8dfbec8-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip` | 45942879 | `12f601284a97664ddfc38832f49e7e49eb490eaead08eb4234b27148137baa19` |
 
-Linux's published Ubuntu 26.04 build is not a generic glibc or WSL compatibility
+The Windows Vulkan `sd-cli.exe --help` of this build still lists every option RF
+passes; it adds optional model-download options (`--autodl`,
+`--allow-download-host`, `--allow-download-dir`, `--download-threads`) and ships
+a BoringSSL notice for them. RF never passes them, so the runtime downloads
+nothing on its own.
+
+Linux's published Ubuntu 24.04 build is not a generic glibc or WSL compatibility
 promise. Parent admission must verify OS/loader, CPU instruction support and the
 full runtime payload before activation. WSL needs guest-specific Vulkan/loader
 acceptance. No ARM, macOS, CUDA, HIP, Metal, SYCL or OpenCL artifact is admitted
@@ -34,9 +40,9 @@ by this initial adapter. Python is an orchestrator; the executable is isolated
 from the app's Torch/Python ABI and does not require replacing Torch.
 
 Upstream uses the
-[MIT license](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/LICENSE).
+[MIT license](https://github.com/leejet/stable-diffusion.cpp/blob/8dfbec8200d34ec3e2641155bc1d20944ffda62f/LICENSE).
 The pinned
-[publisher build workflow](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/.github/workflows/build.yml)
+[publisher build workflow](https://github.com/leejet/stable-diffusion.cpp/blob/8dfbec8200d34ec3e2641155bc1d20944ffda62f/.github/workflows/build.yml)
 packages upstream and GGML notices as `stable-diffusion.cpp.txt` and `ggml.txt`.
 Preparation preserves and requires both; distributing a bundle must retain its
 notices and dependency licenses. Model licenses remain independent. One primary
@@ -157,10 +163,10 @@ thread count and checkpoint storage unchanged. It runs in a private directory,
 passes arguments as a list without a shell, and reads only its prepared full
 checkpoint and private image. Unrelated LoRA/embedding directories are not exposed.
 Native arguments come from the pinned
-[CLI argument implementation](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/examples/common/common.cpp),
-[backend contract](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/docs/backend.md),
-[SD examples](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/docs/sd.md)
-and the [CLI init-image loader](https://github.com/leejet/stable-diffusion.cpp/blob/95bb623c301d6d7ececcc70c474bec8958afe36f/examples/cli/main.cpp). RF passes an exact-frame RGB PNG with `--init-img`, which the CLI loads at its original dimensions.
+[CLI argument implementation](https://github.com/leejet/stable-diffusion.cpp/blob/8dfbec8200d34ec3e2641155bc1d20944ffda62f/examples/common/common.cpp),
+[backend contract](https://github.com/leejet/stable-diffusion.cpp/blob/8dfbec8200d34ec3e2641155bc1d20944ffda62f/docs/backend.md),
+[SD examples](https://github.com/leejet/stable-diffusion.cpp/blob/8dfbec8200d34ec3e2641155bc1d20944ffda62f/docs/sd.md)
+and the [CLI init-image loader](https://github.com/leejet/stable-diffusion.cpp/blob/8dfbec8200d34ec3e2641155bc1d20944ffda62f/examples/cli/main.cpp). RF passes an exact-frame RGB PNG with `--init-img`, which the CLI loads at its original dimensions.
 
 `GenerationResult` owns a copied decoded image, RF request/engine metadata and a
 bounded diagnostic tail. Native PNG metadata is preserved alongside original
