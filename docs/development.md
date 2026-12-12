@@ -25,6 +25,23 @@ python tools/check_cpu.py test_feature_cherry_pick_manifest.py test_cpu_check_ru
 python tools/check_cpu.py test_prompt_formats.py test_wildcard_catalog.py
 ```
 
+To check a change without running the whole suite (about 4,700 tests, 15–20 minutes),
+select the tests it can affect:
+
+```sh
+python tools/affected_tests.py                      # list, comparing with origin/main
+python tools/affected_tests.py --run --timeout 2400  # run them through check_cpu.py
+python tools/affected_tests.py --base HEAD~1 --head HEAD
+```
+
+It selects changed tests, tests that name a changed module (dotted path, file path or
+`from package import module`, which also covers tests that extract pipeline source),
+tests that name a changed resource or tool file, and tests that scan every source
+file when application code changed. Against the regressions the full suite caught
+for the Ideogram 4.6 work it missed none. Run the full suite only for cross-cutting
+changes such as the worker, shared state or startup; a feature's own replay
+(`validate_feature_cherry_picks.py --feature <id> --tests`) runs its declared tests.
+
 The runner shares the feature validator's GPU-initialization/probe guard, expands
 filenames before discovery to exclude video modules and gives each invocation
 private writable data with Hugging Face offline mode. It does not install

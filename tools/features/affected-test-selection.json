@@ -1,0 +1,26 @@
+{
+  "id": "affected-test-selection",
+  "subject": "Select the CPU tests a change can affect instead of the whole suite",
+  "requires": [
+    "amd-fsr-build-tools-2026",
+    "analysis-tools",
+    "dependabot-python-tracks",
+    "dependency-wheel-check",
+    "docs-development-guide",
+    "feature-replay-cache",
+    "ideogram-46-edit",
+    "lazy-pipeline-startup",
+    "no-blocking-progress-overlays",
+    "rocm-gpu-kernel-check",
+    "ruff-ci",
+    "sampler-menu-startup",
+    "tool-index",
+    "visible-model-artwork-polling",
+    "windows-portable-build"
+  ],
+  "tests": ["test_affected_tests.py", "test_tool_contracts.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c"
+}
