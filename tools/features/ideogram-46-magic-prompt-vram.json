@@ -1,0 +1,19 @@
+{
+  "id": "ideogram-46-magic-prompt-vram",
+  "subject": "Free GPU memory before writing an Ideogram 4.6 magic prompt caption",
+  "requires": [
+    "ideogram-46",
+    "ideogram-46-4k-canvas",
+    "ideogram-46-edit",
+    "ideogram-46-magic-prompt",
+    "ideogram-46-snapback-settings",
+    "ideogram-hooks-caller-fixes",
+    "magic-prompt-caption-reuse",
+    "text-encoder-offload"
+  ],
+  "tests": ["test_ideogram46.py"],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c"
+}

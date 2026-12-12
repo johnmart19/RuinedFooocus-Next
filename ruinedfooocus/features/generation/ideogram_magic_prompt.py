@@ -114,6 +114,15 @@ def apply(owner, data, prompt, seed, manager, check_cancelled, *, references=())
         if cached is not None and cached[0] == key and cached[1]() is encoder:
             caption, caption_seed = cached[2], cached[3]
         else:
+            import comfy.model_management as memory
+
+            # Writing a caption runs the 8B encoder for up to 2,048 tokens, working
+            # memory ComfyUI's load estimate does not count. With the diffusion model
+            # still resident the Windows driver pages the overflow into system RAM
+            # (measured: 5 tokens/s and 8.7 GiB spilled instead of about 18 tokens/s),
+            # so move the other models off the GPU first; sampling loads them back.
+            memory.unload_all_models()
+            memory.soft_empty_cache()
             lora = comfy.utils.load_torch_file(str(path), safe_load=True)
             # As in the official template: strength_model 0, strength_clip 1.
             clip = comfy.sd.load_lora_for_models(None, owner.xl_base_patched.clip, lora, 0, 1)[1]
@@ -127,6 +136,7 @@ def apply(owner, data, prompt, seed, manager, check_cancelled, *, references=())
                 }
             caption = Ideogram46MagicPrompt.execute(clip, str(prompt), caption_seed, **options)[0]
             del clip
+            memory.soft_empty_cache()
             setattr(owner, CACHE, (key, weakref.ref(encoder), caption, caption_seed))
     check_cancelled()
     data[CAPTION] = caption

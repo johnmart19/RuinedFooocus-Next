@@ -181,13 +181,15 @@ class MagicPromptTests(unittest.TestCase):
         )
         sd = SimpleNamespace(load_lora_for_models=self.lora_loader)
         utils = SimpleNamespace(load_torch_file=Mock(return_value={"w": 1}))
+        self.memory = SimpleNamespace(unload_all_models=Mock(), soft_empty_cache=Mock())
         return [
             patch.dict(
                 sys.modules,
                 {
-                    "comfy": SimpleNamespace(sd=sd, utils=utils),
+                    "comfy": SimpleNamespace(sd=sd, utils=utils, model_management=self.memory),
                     "comfy.sd": sd,
                     "comfy.utils": utils,
+                    "comfy.model_management": self.memory,
                     "comfy_extras.nodes_ideogram4": SimpleNamespace(
                         Ideogram46MagicPrompt=SimpleNamespace(execute=self.node)
                     ),
@@ -273,11 +275,15 @@ class MagicPromptTests(unittest.TestCase):
                 self.assertEqual(later[magic.CAPTION_SEED], 10)
             self.assertEqual(self.node.call_count, 1)
             self.assertEqual(self.lora_loader.call_count, 1)
+            # Writing a caption first moves the resident models off the GPU (they
+            # spilled into system RAM otherwise); reusing it leaves them in place.
+            self.assertEqual(self.memory.unload_all_models.call_count, 1)
             run("osaka", 14)
             run("osaka", 15, width=1536)
             owner.xl_base_patched.clip = SimpleNamespace(cond_stage_model=type("Encoder", (), {})())
             run("osaka", 16, width=1536)
         self.assertEqual(self.node.call_count, 4)
+        self.assertEqual(self.memory.unload_all_models.call_count, 4)
 
 
 class EditRecipeTests(unittest.TestCase):

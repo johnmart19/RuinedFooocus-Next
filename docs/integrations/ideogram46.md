@@ -56,6 +56,14 @@ was using the same GPU. Three images from one request took 113.7 s in total: the
 caption once (about 75 s), then 13–15 s per image with seeds 21–23, giving three
 distinct posters of the same brief (17.5 GB peak, no spill).
 
+Writing a new caption first moves the other loaded models, such as the diffusion
+model from an earlier image, to system RAM; sampling loads them back. ComfyUI's load
+estimate does not count the generation's working memory, and with the diffusion model
+still resident a caption on 2026-12-12 overflowed into shared memory (5 tokens/s,
+8.7 GB spilled, stopped after 5 minutes). With the release, two magic-prompt images
+right after a plain image took 103 s (17.6 GB peak, 0.5 GB shared). A reused caption
+leaves the models in place.
+
 ## Image editing
 
 Ideogram 4.6 edits natively, following the official
