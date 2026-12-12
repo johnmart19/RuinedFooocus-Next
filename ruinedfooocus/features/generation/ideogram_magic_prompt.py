@@ -1,6 +1,7 @@
 """Ideogram 4.6 magic prompt: the native node rewrites a prompt into the model's caption."""
 
 import hashlib
+from pathlib import Path
 import re
 import weakref
 
@@ -12,6 +13,16 @@ ROLE = "ideogram-magic-prompt-lora"
 CATEGORY = "loras"
 FILENAME = "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
 CATALOGUE_KEY = f"loras/{FILENAME}"
+
+
+def user_lora(name):
+    """False for the magic prompt LoRA: the option loads it on the text encoder only.
+
+    Activated as an ordinary LoRA it would also patch the image model, with any model.
+    """
+    return Path(str(name)).name != FILENAME
+
+
 FAMILY = "Ideogram46"
 SNAPBACK = "ideogram_snapback"
 # The official 4.6 edit template's Snapback settings.

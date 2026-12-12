@@ -399,8 +399,11 @@ def resolve_image_loras(requested, *, models=None):
         resolve_lora_name,
     )
 
+    from ruinedfooocus.features.generation.ideogram_magic_prompt import user_lora
+
     models = shared.models if models is None else models
-    installed = models.get_names("loras")
+    # Feature-managed LoRAs (the Ideogram 4.6 magic prompt) are not requestable by name.
+    installed = [name for name in models.get_names("loras") if user_lora(name)]
     known = {model_id(name): name for name in installed}
     selected = []
     for lora in requested:
@@ -418,6 +421,7 @@ def resolve_image_loras(requested, *, models=None):
 def capabilities():
     import ruinedfooocus.app.state as shared
     from comfy.samplers import KSampler
+    from ruinedfooocus.features.generation.ideogram_magic_prompt import user_lora
     from ruinedfooocus.features.generation.native_sampling import scheduler_choices
     from ruinedfooocus.features.prompting.sdxl_styles import load_styles
     from ruinedfooocus.features.models.approximate_codecs import (
@@ -443,7 +447,7 @@ def capabilities():
     return {
         "samplers": list(KSampler.SAMPLERS),
         "schedulers": scheduler_choices(KSampler.SCHEDULERS),
-        "loras": [model_id(name) for name in shared.models.get_names("loras")],
+        "loras": [model_id(name) for name in shared.models.get_names("loras") if user_lora(name)],
         "styles": list(load_styles()),
         "image_guidance_fields": FIELD_SCHEMA,
         "native_layout_attention": {

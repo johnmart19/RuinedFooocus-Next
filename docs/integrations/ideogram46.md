@@ -95,7 +95,9 @@ written, which is the template's mode for exact copy, hex codes and JSON caption
 
 The LoRA (`qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors`,
 840,052,936 bytes, SHA-256 `6619532a…70c0`) comes from the same gated repository and
-is captured with the request, like any other prepared file.
+is captured with the request, like any other prepared file. It is not offered in the LoRA
+browser or the API's LoRA list and cannot be requested by name: as an ordinary LoRA
+it would also patch the image model.
 
 On 2026-12-12 the six-word prompt "a cosy bookshop cafe poster that says READ MORE"
 produced a detailed caption and a poster with "READ MORE" rendered exactly; the

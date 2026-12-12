@@ -85,6 +85,8 @@ def create_ui(
 ):
     """Build UI without loading weights, generation or network access."""
 
+    from ruinedfooocus.features.generation.ideogram_magic_prompt import user_lora
+
     def discover():
         embeddings, status = scan_embeddings(
             directories() if callable(directories) else directories
@@ -93,7 +95,7 @@ def create_ui(
             [
                 (name, path)
                 for name in models.get_names("loras")
-                if (path := models.get_file("loras", name))
+                if user_lora(name) and (path := models.get_file("loras", name))
             ],
             "LoRA",
             cache_dir=cache_dir / "loras",

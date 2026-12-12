@@ -629,3 +629,25 @@ class PlainPromptTests(unittest.TestCase):
         )
         strip = source.index("ideogram_magic_prompt.plain_prompt(gen_data, positive_prompt)")
         self.assertLess(strip, source.index("positive_prompt = ideogram_magic_prompt.apply("))
+
+
+class MagicPromptLoraListingTests(unittest.TestCase):
+    """The magic prompt LoRA is loaded by its option, never offered as a LoRA."""
+
+    def test_magic_prompt_lora_is_not_a_user_lora(self):
+        self.assertFalse(magic.user_lora(magic.FILENAME))
+        self.assertFalse(magic.user_lora("sub/" + magic.FILENAME))
+        self.assertTrue(magic.user_lora("my_style_lora.safetensors"))
+
+    def test_api_refuses_it_by_name_and_does_not_list_it(self):
+        from ruinedfooocus.app import api_runtime
+
+        models = SimpleNamespace(get_names=lambda kind: [magic.FILENAME, "style.safetensors"])
+        with self.assertRaises(ValueError):
+            api_runtime.resolve_image_loras(
+                [{"name": magic.FILENAME, "weight": 1.0}], models=models
+            )
+        source = Path(api_runtime.__file__).read_text(encoding="utf-8")
+        self.assertIn('get_names("loras") if user_lora(name)', source)
+        adapters = Path("ruinedfooocus/features/models/ui_adapters.py").read_text(encoding="utf-8")
+        self.assertIn("if user_lora(name) and", adapters)
