@@ -79,9 +79,7 @@ class BackendUpdateTests(unittest.TestCase):
             patch("builtins.print") as printed,
         ):
             self.assertFalse(git_clone("unused", self.root / "clone", "Fixture", hash=missing))
-        self.assertIn(
-            f"Revision {missing} is not available from origin.", str(printed.mock_calls)
-        )
+        self.assertIn(f"Revision {missing} is not available from origin.", str(printed.mock_calls))
         self.assertEqual(self.clone.head.target, self.first)
 
     def test_interrupted_clone_does_not_publish_a_partial_checkout(self):
