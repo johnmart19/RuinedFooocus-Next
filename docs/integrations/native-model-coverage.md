@@ -8,78 +8,28 @@ The active [image/Chat scope](image-chat-scope.md) contains 62 image/utility
 configuration rows, 28 logical encoder types and 26 encoder-model types. Full
 upstream registrations are source facts, not an RF feature or acceptance target.
 
-## Current source disposition
+## What RF runs
 
-The former full-native programme is stopped. The [product contract](image-chat-scope.md)
-links current scope and preserves the old programme by Git reference. The
-source-specific receipts below remain reference material; they do not resume
-old model runs, GPU qualification or all-native coverage work.
+RF has a source consumer for every applicable native image configuration in its
+[scope](image-chat-scope.md); video, audio and 3D configurations are excluded. The
+per-operation guides own the details:
 
-The [0.45 adoption](comfy045-adoption.md) retains the historical fca inventories
-and source/hardware receipts. [WeVisOne](native-wevisone.md) now has an explicit
-detection/matting UI/API consumer and reader-proven Hub activation; it is not a
-diffusion encoder. [MiniMax H3 Image](native-minimax-image.md) has its own PDD
-generation/reference-edit graph, conditioning encoder and image VAE. Source/CPU
-integration does not qualify their exact weights, device memory or visual results.
+- generation and editing families: [modern catalogue](native-modern-image-catalogue.md),
+  [MiniMax H3](native-minimax-image.md), [Ideogram 4.6](ideogram46.md);
+- detection and segmentation (RT-DETR v4, SAM3/SAM31): [vision utilities](native-vision-utilities.md);
+- WeVisOne detection and matting: [WeVisOne](native-wevisone.md);
+- depth, landmarks, pose and albedo (Lotus, MoGe, MediaPipe, SDPose, Marigold):
+  [still geometry utilities](native-still-geometry-utilities.md);
+- curves and GLSL effects, histograms, filters: [curves](native-image-curves-effects.md),
+  [histograms](native-image-histogram.md), [filters](native-image-filters.md);
+- GLIGEN and hypernetworks: [layout and attention](native-layout-attention.md);
+- BiRefNet, ControlNet/T2I selection, StyleAdapter/Redux/PhotoMaker: outside the
+  configuration count, in [background removal](gpu-background-removal.md) and
+  [reference adapters](native-reference-adapters.md).
 
-RGB curves now connect native `CurveEditor` LUTs to a bounded `GLSLShader`
-consumer; three named static effects share that route. These are source/CPU
-integration rows with explicit later GL/platform acceptance, not shader-render
-or device qualification. See [curves/effects](native-image-curves-effects.md).
-
-Histogram analysis and explicit blur, sharpen, brightness and contrast have
-source/CPU UI/API callers. Their operation rows do not add native nodes or
-configurations. The two pure `AdjustBrightness`/`AdjustContrast` bodies are
-explicit image-domain exceptions within the dataset module; other training rows
-retain their exclusions. See [histograms](native-image-histogram.md) and
-[still filters](native-image-filters.md) for their bounded contracts.
-
-The still geometry utility packet adds standalone Lotus depth, MoGe perspective
-depth, MediaPipe facial landmark overlays, SDPose full-image whole-body maps and
-Marigold V2 albedo. These are distinct named UI/API operations with frozen source
-pixels/components and no generation checkpoint/prompt recipe dependency. See
-[still geometry utilities](native-still-geometry-utilities.md). The finite
-operation inventory records five additional groups without changing the pinned
-109 configuration or 707 node denominators. Source/CPU contracts remain separate
-from real-weight/device, rendered browser and visual acceptance. DA3 retains its
-existing standalone route; MoGe mesh/panorama and pose/video execution are separate.
-
-### Historical pin-bound source receipts
-
-At historical source `f7ecf262` with the fca pin, **60 of 60 reviewed applicable
-native configurations have RF source consumers**. That 109-row ledger
-also has 49 excluded session-domain configurations (35 video/audio-video,
-six audio and eight depth/3D/multiview). Its original four missing consumers
-were LotusD, RT_DETR_v4, SAM3 and SAM31; all four now have captured native callers.
-The retained baseline is
-`cache/plan-execution-20261109/native-config-dispositions-109-v1.json`.
-This count describes source integration, not model execution or device support.
-
-RT_DETR_v4 detection and SAM3/SAM31 point segmentation use tracked native
-backend/API/UI consumers with shared image admission, copied source/point capture,
-file leases and generation-independent controls. See [native vision utilities](native-vision-utilities.md).
-Bounded RT-DETR/SAM31 native/app output comparisons passed; native interpreter
-teardown logged ON_DETACH warnings. SAM3 model access is gated. These results
-do not certify other variants, SAM text/video modes, quality or broad stability.
-
-BiRefNet (`1915c589`), ControlNet/T2I model selection (`d5e44d73`) and native
-StyleAdapter/Redux/PhotoMaker (`3a5f14d0`, context follow-up `4c8e20b0`) add
-auxiliary consumers outside that 109-config ledger, without inflating its count.
-Their source/CPU checks and bounded UI evidence remain distinct from actual
-weight execution, provider qualification, image quality and GPU stability.
-All five final cohorts through Lotus passed their declared CPU prerequisite
-closures; those checks do not load production weights.
-The handoff separates passing source/transport/geometry evidence from N04's
-failed bottom-band visual result, N06 semantic failure, remaining Chat useful-
-answer/reasoning-Off, zoom and provider/hardware gates. Per-snapshot archive and
-publication receipts are maintained in the originating checkpoint.
-This source count does not certify full plan completion.
-
-[GLIGEN layouts and hypernetworks](native-layout-attention.md) add native
-conditioning/attention consumers with captured local sources, contextual controls,
-API and replay. The finite operation audit records these two routes separately
-from checkpoint configurations. Their CPU/source evidence does not qualify
-production weights, visual results or device execution.
+A source consumer and its CPU tests are not real-weight execution, device memory or
+visual quality; [remaining acceptance](remaining-acceptance.md) lists what has not
+run on a GPU.
 
 The following native detection labels reuse already supported RF runtime classes
 and component roles. Cached display metadata remains intact; no weights or
@@ -133,19 +83,12 @@ negative conditioning: LongCat removes embedded guidance, while Chroma's
 separate native distilled-guidance input defaults to zero. RF does not move
 their explicit CFG into that input or force sampler CFG to one.
 
-Until a qualified family recipe is recorded, Model Defaults requires all four
-validated checkpoint sampling fields: steps, CFG, sampler and scheduler. Published
-version settings and saved per-checkpoint overrides keep their existing
-precedence. Otherwise choose **Own settings** using the checkpoint publisher's
-recipe; explicit settings are preserved. Startup and workflow controls remain
-usable and display the unavailable-recipe status; generation still refuses an
-incomplete automatic recipe. An API request may instead provide all four fields
-(`steps`, `cfg`, `sampler`, `scheduler`); it becomes an explicit recipe and keeps
-the usual validation. Partial API overrides do not qualify as complete defaults.
-Authoritative native labels for these routes replace stale family labels
-for routing while leaving cached publisher provenance unchanged.
-CPU contract tests are not hardware or
-quality qualification, and these families still need real-model acceptance.
+Until a family recipe is recorded, Model Defaults needs all four sampling fields
+(steps, CFG, sampler, scheduler) from published version settings or a saved
+per-checkpoint override; otherwise choose **Own settings** with the publisher's recipe.
+Generation refuses an incomplete automatic recipe. An API request may provide all four
+fields, which then count as an explicit recipe; partial overrides do not. Native labels
+decide routing; cached publisher labels are kept for display.
 
 ### Lens and Ming Image ordinary generation
 
@@ -647,48 +590,41 @@ remain unqualified.
 
 ## Optional pinned-source inventory audits
 
-The finite ledger produced by `tools/audit_native_model_coverage.py` keeps separate
-denominators for registrations, artifact roles and recipes. The retained
-2026-11-11 baseline at ComfyUI `fca60fe` and GGUF `da5f435` contains:
+`tools/audit_native_model_coverage.py` compares the pinned ComfyUI and GGUF sources
+with RF's routes using AST and data only: it never imports the app or ComfyUI,
+loads weights, probes devices or downloads. Run it after changing either pin:
 
-| Inventory                                | Rows and interpretation                                                                                                    |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Native node declarations                 | 707 across 147 explicitly loaded modules: 65 core V1, 82 bundled V1, 545 bundled V3 and 15 GGUF                            |
-| Model configuration classes / CLIP types | 109 configurations and 39 enum entries; distinct from the 48 RF runtime configurations and 48 component configurations     |
-| Folder roles                             | 27 native buckets plus 5 GGUF aliases; a folder suffix set only identifies candidates                                      |
-| Pinned native blueprints                 | 116 files, 131 nested graphs, 1,946 leaf instances and 209 leaf node IDs; 131 graph-call wrappers are counted separately   |
-| Blueprint model annotations              | 346 occurrences, each retaining recipe, graph, node instance, role, filename and source URL                                |
-| Installed official workflow recipes      | 664 graph files, separately versioned from the native pin; 16 index/schema JSON assets are excluded from this recipe count |
+```powershell
+venv\Scripts\python.exe tools/audit_native_model_coverage.py --output cache/native-coverage.json --baseline cache/native-coverage-048.json --fail-on-drift
+```
 
-The published 0.45 model inventory records 110 configurations, 39 logical
-`CLIPType` values and 41 detected `TEModel` values. Its separately reviewed
-template target has 672 recipes / 688 JSON assets; the installed baseline above
-remains source-bound. See the adoption contract and finite delta rather than
-transferring old node/recipe or hardware counts to the new pin automatically.
+`--baseline` reports added, removed and changed configurations, CLIP types, audited
+native sources and RF routes; `--fail-on-drift` makes any of them an error. Review
+each reported change, then write a new baseline. `--templates-root` selects an
+installed template JSON bundle; without template data that inventory is reported
+as blocked, not as zero coverage.
 
-Historical `finite_inventory` output contains each row's former packet assignment and disposition
-and separate source, UI/API, real-runtime and visual-quality evidence. A planned
-operation review or an existing import is unfinished acceptance, never a support
-claim. Packet assignments group format readers (F), exports (E), references (R),
-patches (P), generation (G), utilities (U) and exact-artifact acceptance (A). Scoped
-audio/video/3D/training and hosted-partner recipes remain explicit exclusions;
-unregistered frontend/custom node IDs remain a review queue. No missing applicable
-implementation is relabeled unsupported. Native Qwen 2.1 Union retains its own
-source row. The [named patch/control routes](native-model-patches.md) connect
-ordinary Qwen DiffSynth, Z-Image Fun, Anima LLLite, Flux USO, ordinary ControlNet
-Union modes and Qwen AliMama68 inpaint/outpaint. CPU/native-body, Gradio and API
-checks establish those source contracts; exact-artifact generation, rendered UI,
-visual quality and device qualification remain separate acceptance work.
+At ComfyUI v0.48.2 (`d17e3b67`) the baseline `cache/native-coverage-048.json` holds:
 
-Blueprint bytes are checked against their pinned Git blobs. Official template data
-is read without importing its package, with installed distribution versions,
-per-recipe SHA-256 and core manifest comparison retained. The observed installation
-uses meta package 0.11.103, core 0.3.394 and JSON 0.1.129. All 664 recipe hashes match
-the installed core manifest; 13 localized/index assets differ and are recorded as
-manifest mismatches. This does not promote the templates to executable RF routes.
-Use `--templates-root` to select an explicit installed JSON bundle. If the template
-data is unavailable, its separate inventory is blocked rather than silently zero
-coverage. `--baseline` also compares added, removed and changed recipe rows.
+| Inventory                   | Count                                 |
+| --------------------------- | ------------------------------------- |
+| Native node declarations    | 725 across 152 modules                |
+| Model configuration classes | 113, with 40 CLIP types               |
+| RF runtime configurations   | 51 (51 component configurations)      |
+| Folder roles                | 27 native buckets plus 5 GGUF aliases |
+| Registry download tuples    | 412                                   |
+
+Each row of `finite_inventory` has a disposition and owner, with source, UI/API,
+runtime and visual-quality evidence kept separate. A planned review or an existing
+import is unfinished work, not a support claim. Audio, video, 3D, training and
+hosted-partner recipes are excluded; unregistered frontend or custom node IDs stay in
+the review queue. The [named patch/control routes](native-model-patches.md) cover
+Qwen DiffSynth, Z-Image Fun, Anima LLLite, Flux USO, ControlNet Union modes and Qwen
+AliMama68 inpaint/outpaint.
+
+Blueprint bytes are checked against their pinned Git blobs. Template data is read
+without importing its package, with per-recipe SHA-256 compared to the core manifest;
+templates never become executable RF routes by being listed.
 
 The ledger's `W02_contract` and `native_roles` provide reader-specific component
 requirements, provenance, unknown-file visibility and the versioned cache-envelope

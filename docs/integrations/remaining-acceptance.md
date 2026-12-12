@@ -1,20 +1,9 @@
 # Remaining acceptance inventory
 
-The full-native parity programme below is stopped. These source-specific receipts
-remain historical evidence, not an active task queue or permission to run models.
-Current work follows the [image and optional Chat scope](image-chat-scope.md).
-
-This is the historical carry-forward for W09, reconciled on 2026-11-11 against
-application `f3bcdcda88181587fb0a331c0659c7b263b452f2`. It records **27 cases**;
-none is promoted to real-model, semantic or hardware verification by CPU mocks.
-The CPU preparation packet was assembled at integration
-`292d93ebc38b34a43f9c16c5f70ab47da4470fb4` and rebased onto
-`4d9383a0bea1702e1e7f00f4494b018e7b8bbaab`; the feature IDs below own its changes.
-Original test receipts retain their source identities across the rebase.
-The archived workorders were retired, not passed. Their recoverable baseline is
-`C:/Users/johnmart19/.codex/task-records/archives/ruinedfooocus-plan-20261111-ad6d015/`
-(`manifest.json`, `plan.md`, `agents/previous-plan-audit.md`). Missing raw receipts
-remain missing evidence, rather than invalidating unrelated documented results.
+This guide lists the finite cases that have source and CPU evidence but no accepted
+real-model, semantic or hardware result, and the evidence every new run must record.
+It is not permission to run models: GPU runs need scope from the current request.
+Product scope is in [image and optional Chat scope](image-chat-scope.md).
 
 ## Identity and evidence contract
 
@@ -25,32 +14,6 @@ output hashes, elapsed time and evidence path. Record **source/native contract**
 **app transport/geometry**, **semantic/visual**, **performance**, and **stability**
 as separate results. A successful HTTP response, provider list, installation
 canary or output dimension cannot pass another evidence level.
-
-Native image pins at that reconciliation were ComfyUI
-`fca60fe70e5b84c5c6b058263653d15cb3401e44` and ComfyUI-GGUF
-`da5f435cd9a9e54ad27eed417ed72b1f2543ef41`. Native Chat and the embedded xllamacpp
-runtime were on earlier managed builds; the current pins are native b12977 and
-xllamacpp 2026.12.13007. Recheck installed identity before a new run.
-
-The configured default profile selects native llama.cpp. The embedded loader
-imports xllamacpp in the application interpreter, and its installer targets that
-interpreter's `sys.prefix`. The initial read-only audit found no xllamacpp in
-`D:/RuinedFooocus/venv` or its installed package plans. The existing isolated ROCm
-bootstrap helper is an installer, not an alternate embedded runtime, and also
-had no xllamacpp distribution. `W09-xllamacpp-owner.json` retains that audit.
-
-The coordinator then explicitly authorized bounded runtime preparation: the
-official Vulkan xllamacpp wheel of that time was verified (wheel metadata and
-every hashed payload) and installed alone with `--no-index --no-deps`.
-
-No native runtime import, device probe or model load was performed. The existing
-installer still owns recording verified backend provenance before offline
-activation. Embedded C01/C03 execution remains in the coordinator's final phase;
-package eligibility and installed-file integrity are separate from device,
-transport, semantic, performance and stability evidence. The selected default
-language model remained unchanged during that runtime-preparation packet. The
-later explicit [AtomicChat default selection](atomic-lfm3-default.md) supersedes
-the old deferral; it does not qualify the model's behavior or close real cases.
 
 ## Case ledger
 

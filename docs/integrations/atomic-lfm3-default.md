@@ -1,10 +1,8 @@
 # AtomicChat compact Chat default
 
-On 2026-11-11 the user explicitly selected **AtomicChat LFM3 1.7B Uncensored**
-as the compact default, superseding the earlier default-change deferral. This is
-a selection decision, not a universal behavior or refusal-free guarantee. The
-[historical qualification failures](local-llm-qualification.md) remain valid for
-their original models, templates, runtimes and source revisions.
+**AtomicChat LFM3 1.7B Uncensored** is the compact Chat default, chosen by the
+maintainer. It is a selection, not a behaviour or refusal-free guarantee; the other
+candidates' [qualification results](local-llm-qualification.md) still apply to them.
 
 Fresh profiles and unset model selections resolve
 `LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf` through the ordinary Chat catalogue. Native

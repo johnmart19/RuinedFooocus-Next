@@ -1,116 +1,159 @@
 # Integration contracts
 
-See [Settings HTML transport](settings-html-transport.md) for client-side search
-and profile state.
+These guides are for developers and advanced users. Each one states what is
+implemented, how to use it, how to test it and how to upgrade the parts it owns.
+Ordinary use belongs in the [user guides](../README.md).
 
-See [native Gradio completion](gradio-frontend-completion.md) for the pinned
-frontend stream-state guard and launch-time hidden-progress scope normalization.
+## Writing and updating a guide
 
-These guides describe backend boundaries, upstream contracts and qualification
-limits. They are for developers and advanced users; ordinary controls belong in
-the feature UI, with setup instructions in the [user guides](../README.md).
+- Describe the current behaviour only. Remove superseded behaviour instead of
+  recording what it changed from; Git history keeps the past.
+- Cover the APIs RF actually uses, why the adapter exists, its owner, inputs and
+  outputs, failure behaviour and the focused test command. Do not copy whole
+  upstream API references.
+- Keep measured results only with what they were measured on (hardware, runtime,
+  artifact identity). A newer upstream revision does not inherit them.
+- Update the guide in the same commit as the code. See [Development](../development.md).
+- Before changing a dependency, read its current upstream documentation. Context7's
+  ONNX Runtime Python ID is `/websites/onnxruntime_ai_api_python`; confirm what it
+  returns against the installed runtime.
 
-The [image and optional Chat scope](image-chat-scope.md) owns the product boundary
-and retained shared consumers. [Dependency ownership](image-chat-dependencies.md)
-keeps still-image codecs and optional Chat closure explicit.
+## Scope, dependencies and tools
 
-The [tool contracts](tools.md) document CLI/API consumers, dependencies and side effects.
+| Topic                                                              | Guide                                                     |
+| ------------------------------------------------------------------ | --------------------------------------------------------- |
+| Product boundary: image generation/editing and optional local Chat | [Image and Chat scope](image-chat-scope.md)               |
+| Still-image codecs and the optional Chat dependency closure        | [Image and Chat dependencies](image-chat-dependencies.md) |
+| Weekly dependency proposals, groups and validation                 | [Dependency updates](dependency-updates.md)               |
+| Startup dependency receipts                                        | [Dependency cache](dependency-cache.md)                   |
+| Locked bootstrap artifacts                                         | [Bootstrap artifact lock](bootstrap-artifact-lock.md)     |
+| CLI and API tools, their dependencies and side effects             | [Developer tools](tools.md)                               |
 
-The [Ideogram 4.6 route](ideogram46.md) records its recipe, schedule, model gate,
-gated weights and the evidence collected without them.
+## Startup, platforms and runtimes
 
-The [ComfyUI 0.45 adoption contract](comfy045-adoption.md) states the current core pin
-(v0.48.2) and records the 0.45 package requirements and new native families with
-their actual app dispositions.
+| Topic                                                    | Guide                                                      |
+| -------------------------------------------------------- | ---------------------------------------------------------- |
+| Startup progress and bounded source updates              | [Startup](startup.md)                                      |
+| Measured startup timings                                 | [Startup timings](startup-timings.md)                      |
+| Reusing ComfyUI runtime APIs and installation recipes    | [ComfyUI platforms](comfy-platforms.md)                    |
+| Pinned ComfyUI version, its packages and native families | [ComfyUI adoption](comfy045-adoption.md)                   |
+| ROCm wheels, native attention and optional AMD tools     | [AMD runtime](amd-runtime.md)                              |
+| AMD precision, atomics, visibility and CU controls       | [AMD controls](amd-controls.md)                            |
+| Linux GPU JIT prerequisites                              | [Linux GPU JIT](linux-gpu-jit.md)                          |
+| ONNX provider families, eligibility and recovery         | [ONNX providers](onnx-providers.md)                        |
+| Optional stable-diffusion.cpp backend                    | [stable-diffusion.cpp](sdcpp.md)                           |
+| Installing stable-diffusion.cpp                          | [stable-diffusion.cpp installation](sdcpp-installation.md) |
+| WSL Chat and image-utility workloads                     | [WSL model execution](wsl-model-acceptance.md)             |
+| Persistent native runtime storage                        | [Native runtime storage](native-runtime-storage.md)        |
+| Recovery after application storage is removed            | [Storage recovery](storage-recovery.md)                    |
+| Confirmed folder maintenance and reset                   | [Maintenance reset](maintenance-reset.md)                  |
 
-The [MiniMax H3 Image adapter](native-minimax-image.md) connects its native
-PDD text-to-image/reference-edit graph and keeps artifact/device qualification separate.
+## Models, catalogue and downloads
 
-| Topic                                                                  | Guide                                                 |
-| ---------------------------------------------------------------------- | ----------------------------------------------------- |
-| ONNX package families, platform eligibility, registration and recovery | [ONNX providers](onnx-providers.md)                   |
-| Wheel-owned HIP, native attention and optional AMD diagnostics         | [AMD runtime](amd-runtime.md)                         |
-| Reuse core runtime APIs and compare upstream installation recipes      | [ComfyUI platforms](comfy-platforms.md)               |
-| Native SD4x source conditioning, codec and transparency contracts      | [SD4x diffusion upscaling](native-sd4x-contract.md)   |
-| Ordered Qwen Layered RGBA generation, source capture and replay        | [Qwen Layered](native-qwen-layered.md)                |
-| Native Cascade source images and paired stage grids                    | [Cascade source](native-cascade-source.md)            |
-| Native Cascade Stage B companion selection                             | [Stage companions](native-stage-companions.md)        |
-| Native Cascade super-resolution and vision references                  | [Cascade guidance](native-cascade-stage-guidance.md)  |
-| Native SDXL noisy-latent base to refiner handoff                       | [SDXL refiner](native-sdxl-refiner.md)                |
-| Exact image targets, native pixel factors, padding and PNG replay      | [Exact image targets](exact-image-targets.md)         |
-| Queued image capture, owned editor publication and local Chat tools    | [Shared image operations](shared-image-operations.md) |
-| Local object detection and source-pixel point masks                    | [Native vision utilities](native-vision-utilities.md) |
-| Ordered still grids, masks, alpha composition and recipe replay        | [Image composition](native-image-composition.md)      |
-| Text-targeted detection and soft alpha matting                         | [WeVisOne image utilities](native-wevisone.md)        |
-| Hardware-specific precision, atomics, visibility and CU controls       | [AMD controls](amd-controls.md)                       |
-| Default Chat candidate behavior on both local engines                  | [Local LLM qualification](local-llm-qualification.md) |
-| User-selected pinned compact model and native processor                | [AtomicChat default](atomic-lfm3-default.md)          |
-| Public download inventory, reachability and revision drift             | [Download audit](../download-audit.md)                |
-| Family resources, exact download identities and lazy qualification     | [Model registry schema](model-registry-schema.md)     |
-| Model geometry/sampling sources, behavioral variants and overrides     | [Family defaults](model-defaults.md)                  |
-| App source ownership and UI-to-backend routes                          | [Architecture](../architecture.md)                    |
-| Cache identities, retention, migration and targeted Maintenance        | [Cache contract](cache-contract.md)                   |
-| Weekly per-Python dependency proposals, groups and validation          | [Dependency updates](dependency-updates.md)           |
-| Bounded preparation, Library transactions and UI request ownership     | [Concurrency](concurrency.md)                         |
-| Direct Library drafts, source capture and installed Image Tools        | [Library editing](library-editing.md)                 |
-| Owned Face selection and separate depth/normal editing-guide actions   | [Map-guided editing](map-guided-editing.md)           |
-| Named Anima/Qwen/Z-Image/USO patches, Union modes and AliMama masks    | [Native model patches](native-model-patches.md)       |
-| Scheduled local LoRA strengths, native keyframes and request cleanup   | [Native LoRA hooks](native-lora-hooks.md)             |
-| Browser publication, pending prompt results and protected undo         | [Prompt drafts](prompt-draft-publication.md)          |
-| Local Chat variants, catalogue destinations and owned transfer actions | [Chat model catalogue](chat-model-catalogue.md)       |
-| Validation, documentation and publication requirements                 | [Development](../development.md)                      |
-| Qualified WSL Chat and image-utility workloads and provider limits     | [WSL model execution](wsl-model-acceptance.md)        |
+| Topic                                                      | Guide                                                                                                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Registry resources, download identities and qualification  | [Model registry](model-registry-schema.md)                                                                                         |
+| Family geometry and sampling defaults, overrides           | [Family defaults](model-defaults.md)                                                                                               |
+| Which native families RF runs, and why others are excluded | [Native model catalogue](native-model-catalogue.md)                                                                                |
+| Pinned native coverage and the coverage audit              | [Native model coverage](native-model-coverage.md)                                                                                  |
+| Core, modern and extended catalogue sources                | [Core](native-core-image-catalogue.md), [modern](native-modern-image-catalogue.md), [extended](native-extended-image-catalogue.md) |
+| Checkpoint file formats                                    | [Native model formats](native-model-formats.md)                                                                                    |
+| GGUF image checkpoints                                     | [Native GGUF](native-gguf-integration.md)                                                                                          |
+| Bounded GGUF header reads                                  | [GGUF header inspection](gguf-header-inspection.md)                                                                                |
+| Local YAML recipes                                         | [YAML recipes](native-yaml-recipe-contract.md)                                                                                     |
+| Ready-to-use utility components                            | [Utility defaults](native-utility-defaults.md)                                                                                     |
+| Verified source metadata of downloads                      | [Prepared sources](prepared-native-source.md)                                                                                      |
+| Read-only download state                                   | [Transfer state](transfer-state.md)                                                                                                |
+| Current file identity and model presentation               | [File identity](current-header-liveness.md)                                                                                        |
+| SenseNova shard bundles                                    | [SenseNova bundles](native-sensenova-bundles.md)                                                                                   |
+| WeVisOne encoder downloads                                 | [WeVisOne acquisition](native-wevisone-acquisition.md)                                                                             |
+| First-use image files                                      | [Image preparation](image-preparation.md)                                                                                          |
+| Model library cards and component choices                  | [Model library UI](model-library-ui.md)                                                                                            |
+| Card preview labels                                        | [Card previews](card-preview-rendering.md)                                                                                         |
+| Compact model and profile controls                         | [Compact controls](compact-model-profile-controls.md)                                                                              |
+| Download link audit                                        | [Download audit](../download-audit.md)                                                                                             |
+| Families without GPU acceptance                            | [Remaining acceptance](remaining-acceptance.md)                                                                                    |
 
-The ONNX/AMD audit is dated **2026-11-09**, against RuinedFooocus
-`3ffdc0a0c3448544dcde90620d7ee7b285464885` and its pinned ComfyUI
-`1332fabfcc507aa7c548cd5152071ed494c207e8`. Research establishes published
-contracts, not local installation, device execution or measured acceleration.
-Sections explicitly distinguish current code from proposed integration.
+## Model families and generation
 
-See [SeedVR2 still restoration](native-seedvr2-restoration.md) for its matching
-codec, complete source geometry, alpha and request transport.
+| Topic                                                       | Guide                                                                                                                      |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Ideogram 4.6: recipe, magic prompt, editing, Snapback, 4K   | [Ideogram 4.6](ideogram46.md)                                                                                              |
+| FLUX 3 components and defaults                              | [FLUX 3](flux3-native-defaults.md)                                                                                         |
+| MiniMax H3 Image                                            | [MiniMax H3](native-minimax-image.md)                                                                                      |
+| Bernini-R still editing                                     | [Bernini-R](bernini-image.md)                                                                                              |
+| Qwen Layered RGBA generation                                | [Qwen Layered](native-qwen-layered.md)                                                                                     |
+| Cascade source images, Stage C guidance, Stage B companions | [Source](native-cascade-source.md), [guidance](native-cascade-stage-guidance.md), [companions](native-stage-companions.md) |
+| SDXL base to refiner handoff                                | [SDXL refiner](native-sdxl-refiner.md)                                                                                     |
+| Zeta pixel-space sources                                    | [Zeta pixel sources](native-zeta-pixel-source.md)                                                                          |
+| Special schedules and output groups                         | [Specialized sampling](native-specialized-sampling.md)                                                                     |
+| Special image workflows                                     | [Special workflows](native-special-image-workflows.md)                                                                     |
+| Krea 2 style references                                     | [Krea style](native-krea-style.md)                                                                                         |
+| Image-prompt adapters                                       | [Reference adapters](native-reference-adapters.md)                                                                         |
+| Named model patches and control recipes                     | [Model patches](native-model-patches.md)                                                                                   |
+| Scheduled LoRA strengths                                    | [LoRA hooks](native-lora-hooks.md)                                                                                         |
+| Hook CLIP conditioning and combined hook sources            | [Conditioning](native-hook-clip-conditioning.md), [sources](native-hook-sources.md)                                        |
+| GLIGEN text boxes and hypernetwork attention                | [Layout and attention](native-layout-attention.md)                                                                         |
+| Exact image targets and native pixel upscaling              | [Exact image targets](exact-image-targets.md)                                                                              |
+| SD4x diffusion upscaling                                    | [SD4x](native-sd4x-contract.md)                                                                                            |
+| SeedVR2 still restoration                                   | [SeedVR2](native-seedvr2-restoration.md)                                                                                   |
 
-See [native tensor generation files](native-tensor-generation-io.md) for explicit
-latent/conditioning inputs, opt-in exports, original precision and replay context.
+## Saved tensors and replay
 
-See [Bernini-R still editing](bernini-image.md) for the signed one-frame image
-recipe, ordered references, native sequential stages and runtime qualification limits.
+| Topic                                      | Guide                                                          |
+| ------------------------------------------ | -------------------------------------------------------------- |
+| Latent and conditioning inputs and exports | [Tensor generation files](native-tensor-generation-io.md)      |
+| Numeric tensor files with rebuilt patches  | [Tensor patch contexts](native-tensor-patch-contexts.md)       |
+| Saved workflow tensor contexts             | [Tensor workflow contexts](native-tensor-workflow-contexts.md) |
+| Saved latent composition                   | [Latent composition](native-latent-composition.md)             |
+| Paired approximate codecs                  | [Approximate codecs](native-approximate-codecs.md)             |
+| Imported request intent                    | [Request intent](request-metadata-intent.md)                   |
+| Image facts snapshot                       | [Image snapshot](native-image-snapshot.md)                     |
 
-Recheck moving upstream documentation before changing a dependency. Retain
-release/source and artifact identities with results; a newer revision does not
-inherit qualification automatically. Context7's ONNX Python API ID is
-`/websites/onnxruntime_ai_api_python`; query a specific missing API contract,
-then confirm it against the installed runtime and primary documentation.
+## Editing and image tools
 
-See [layout and attention guidance](native-layout-attention.md) for native
-GLIGEN text boxes and request-local hypernetwork attention.
+| Topic                                                   | Guide                                                                                                                                                       |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editor source and history                               | [Editor history](editor-history.md)                                                                                                                         |
+| Editor prompt conditioning                              | [Editor prompts](editor-prompts.md)                                                                                                                         |
+| Gallery editing and installed image tools               | [Library editing](library-editing.md)                                                                                                                       |
+| Masks and guided workflows                              | [Image workflows](image-workflows.md)                                                                                                                       |
+| Ordered edits and SD inpainting                         | [Ordered editing](native-ordered-image-editing.md)                                                                                                          |
+| Boogu image editing                                     | [Boogu edit](native-boogu-edit.md)                                                                                                                          |
+| Depth, normal and face-map guided editing               | [Map-guided editing](map-guided-editing.md), [owned guides](owned-guide-editing.md)                                                                         |
+| Queued capture, Editor publication and Chat image tools | [Shared image operations](shared-image-operations.md)                                                                                                       |
+| Adjust image: transform, mask and color                 | [Adjustments](native-image-adjustments.md), [geometry](native-image-geometry.md), [masks](native-image-mask-tools.md), [color](native-image-color-tools.md) |
+| Curves and GLSL effects, filters, histograms            | [Curves](native-image-curves-effects.md), [filters](native-image-filters.md), [histograms](native-image-histogram.md)                                       |
+| Grids, masks and alpha composition                      | [Composition](native-image-composition.md)                                                                                                                  |
+| High-precision still files                              | [Image formats](native-image-formats.md)                                                                                                                    |
+| Detection, SAM segmentation, WeVisOne matting           | [Vision](native-vision-utilities.md), [SAM](native-sam-segmentation.md), [WeVisOne](native-wevisone.md)                                                     |
+| Depth maps, landmarks, pose and albedo                  | [Depth Anything 3](native-depth-map.md), [geometry utilities](native-still-geometry-utilities.md)                                                           |
+| Background removal on the GPU                           | [Background removal](gpu-background-removal.md)                                                                                                             |
+| Captioning                                              | [Captioning](captioning.md)                                                                                                                                 |
+| Utility devices and CPU fallback reasons                | [Device policy](native-image-utility-device-policy.md), [fallback reasons](auxiliary-device-fallback-reasons.md)                                            |
+| Image viewer controls                                   | [Image viewer](image-viewer.md)                                                                                                                             |
+| Portable media paths                                    | [Media paths](portable-media-paths.md)                                                                                                                      |
 
-Do not copy whole API references into this repository. Document the APIs actually
-used, why the adapter exists, its owner, inputs/outputs, failure behavior and how
-to validate it. Update the relevant guide in the same feature change.
+## Chat
 
-[Still geometry utilities](native-still-geometry-utilities.md) cover standalone
-Lotus/MoGe depth, facial landmarks, SDPose maps and Marigold albedo.
+| Topic                                                   | Guide                                                                                                                                    |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Default Chat candidate on both engines                  | [Local LLM qualification](local-llm-qualification.md)                                                                                    |
+| AtomicChat compact default                              | [AtomicChat default](atomic-lfm3-default.md)                                                                                             |
+| Chat catalogue, destinations and transfers              | [Chat model catalogue](chat-model-catalogue.md)                                                                                          |
+| Chat image tools                                        | [Chat image tools](chat-image-tools.md)                                                                                                  |
+| Private document ingestion                              | [Document ingestion](document-ingestion.md)                                                                                              |
+| llama.cpp load placement, SDK, source audits, MoE cache | [Load](native-llama-load.md), [SDK](native-llama-sdk.md), [source audits](native-llama-source-audit.md), [MoE cache](llama-moe-cache.md) |
 
-[Native histograms](native-image-histogram.md) document source-only RGB and
-BT.709 analysis, its typed data API and cancellation/color contract.
+## UI, API and runtime state
 
-[Native image filters](native-image-filters.md) cover explicit blur, sharpen,
-brightness and contrast with source-size/alpha preservation and no model recipe.
-
-[Image transforms](native-image-geometry.md), [mask adjustments](native-image-mask-tools.md)
-and [color finishing](native-image-color-tools.md) share the **Adjust image** entry
-with Transform, Mask and Color groups. The [adjustment integration](native-image-adjustments.md)
-documents strict API capture, original precision and the owned Editor selection handoff.
-Geometry includes exact crop to selection; color finishing includes text overlay,
-RGB morphology and explicit floating-point SDR-to-HDR export. The existing geometry
-utilities also cover [MoGe surface normals and panorama depth](native-still-geometry-utilities.md#moge-surface-normals-and-panorama-depth)
-and [face-region selection masks](native-still-geometry-utilities.md#face-region-selection-masks).
-
-[Native image utility devices](native-image-utility-device-policy.md) documents
-Auto, explicit CPU authority, native model offload and bounded CPU recovery,
-including the explicit GPU-only limitation. [Auxiliary fallback reasons](auxiliary-device-fallback-reasons.md)
-documents the CPU routes for captioning and Chat embeddings.
-
-[Curves and named GLSL effects](native-image-curves-effects.md) connect native
-curve LUTs to a bounded native shader consumer; actual GL acceptance is deferred.
+| Topic                                                   | Guide                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Preparation, Library transactions and request ownership | [Concurrency](concurrency.md)                                            |
+| Bounded child operations                                | [Child operations](bounded-child-operations.md)                          |
+| Cache identities, retention and Maintenance             | [Cache contract](cache-contract.md)                                      |
+| Private API activity                                    | [API activity](api-activity.md)                                          |
+| Settings search and profile state                       | [Settings transport](settings-html-transport.md)                         |
+| Gradio stream state and progress display                | [Gradio completion](gradio-frontend-completion.md)                       |
+| Prompt and Generate layout, prompt drafts               | [Layout](prompt-action-layout.md), [drafts](prompt-draft-publication.md) |
+| Source ownership and UI-to-backend routes               | [Architecture](../architecture.md)                                       |

@@ -1,0 +1,20 @@
+{
+  "id": "docs-integrations-index",
+  "subject": "Index every integration guide and drop stopped-programme history",
+  "requires": [
+    "chat-model-resolution",
+    "chat-runtimes-b12977-b13007",
+    "comfy-048-gguf-81f3654",
+    "dependabot-python-tracks",
+    "dependency-refresh-comfy047",
+    "docs-integration-index",
+    "docs-remaining-acceptance",
+    "ideogram-46",
+    "lfm3-thinking-off",
+    "native-coverage-index",
+    "qualification-language-models"
+  ],
+  "tests": [],
+  "native_comfy": false,
+  "native_gguf": false
+}

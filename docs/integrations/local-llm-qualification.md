@@ -1,19 +1,22 @@
 # Local default LLM qualification
 
-The user superseded the earlier default-change deferral on 2026-11-11 by
-selecting [AtomicChat LFM3 with native llama.cpp](atomic-lfm3-default.md).
-That explicit choice does not promote any historical candidate or establish
-universal behavior. The dated results and decisions below remain historical
-evidence for their original artifacts and runtimes.
+The Chat default is [AtomicChat LFM3 on native llama.cpp](atomic-lfm3-default.md),
+chosen by the maintainer. This guide is the qualification record for the compact
+candidates tried for 3 GB and 6 GB VRAM (Windows, RX 7900 XTX): what ran, on which
+artifact and runtime, and why each failed or passed. Registry qualification entries
+(`resources/model_metadata/qualification/`) cite it as evidence. Results apply only
+to the listed artifact and runtime; rerun the fixed rubric before changing the default.
 
-This is a **qualification record and implementation input**, not a changed app
-default. Audited 2026-11-09 at RuinedFooocus
-`3ffdc0a0c3448544dcde90620d7ee7b285464885`, with final fixed-rubric runs at
-`1546996` and `46c9995`, Windows/RX 7900 XTX.
-The alternative-model handoff is research input, not an instruction to install
-its entire catalogue. Existing models, profiles and default selection were kept.
+## How a candidate is qualified
 
-## Historical decision — 2026-11-09
+- Run the fixed rubric on both native llama.cpp and embedded xllamacpp with context
+  2048, one slot and the artifact's own chat template.
+- Weight size is not peak VRAM: bounded context, one slot and release before image
+  generation are part of the result.
+- Semantic failures (unsolicited image calls, wrong arithmetic, persona drift) fail
+  the candidate regardless of passing cases.
+
+## Results: 2026-11-09 decision
 
 The latest requirement is a compact default for **3 GB and 6 GB VRAM**, with
 image generation between Chat sessions. Larger-model comparisons have stopped.
