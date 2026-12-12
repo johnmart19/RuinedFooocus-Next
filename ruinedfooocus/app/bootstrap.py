@@ -311,7 +311,8 @@ def prepare_environment(skip_install=False):
                     )
                 ):
                     raise RuntimeError(
-                        "ROCm 10.2 WSL is a technical preview. Select --rocm10 or TORCH_PLATFORM=rocm10.2 explicitly after reviewing its driver/guest requirements."
+                        "ROCm 10.2 WSL is a technical preview. Select --rocm10 or TORCH_PLATFORM=rocm10.2 explicitly after reviewing its driver/guest requirements. "
+                        "AMD reports that PyTorch on Ryzen APUs under WSL2 can fail with an illegal memory access on 10.2; run those natively."
                     )
                 visible = guest_device_inventory(matching) if guest else None
                 if guest:

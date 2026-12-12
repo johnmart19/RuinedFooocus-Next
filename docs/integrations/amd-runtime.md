@@ -35,6 +35,17 @@ The active environment contains Torch `2.14.0+rocm10.1.0`, torchvision
 `rocm-sdk-core`, `rocm-sdk-libraries`, `rocm-sdk-device-gfx1100` at `10.1.0`.
 These identities establish package ownership, not loaded DLLs or working kernels.
 
+On 2026-12-12 the image environment is ROCm 10.2.0, the release AMD documents as
+current (release notes dated 2026-11-18): Torch `2.15.0+rocm10.2.0`, torchvision
+`0.29.2+rocm10.2.0`, no torchaudio, and `rocm`, `rocm-sdk-core`,
+`rocm-sdk-libraries`, `rocm-sdk-device-gfx1100` at `10.2.0`. The installed-Torch
+probe ran its GPU matmul and NMS on an RX 7900 XTX (HIP `7.17.26434`). Chat's
+native llama.cpp stays on ROCm 10.0: upstream releases through `b13171` publish only
+`rocm-10.0` builds. The ONNX MIGraphX provider stays on 10.1: AMD's 10.2
+`migraphx`/`onnxruntime-ep-migraphx` wheels are Linux-only and the route is still
+unqualified (B01/B02). AMD notes that PyTorch and llama.cpp on Ryzen APUs under
+WSL2 can fail with an illegal memory access on 10.2.
+
 - **Image Torch:** its installed `torch/_rocm_init.py` calls the native
   `rocm_sdk.initialize_process` with a `10.1.*` check and absolute-path library
   preloading. RF retains that initializer. `gpu_installer.installed_torch_constraints`
@@ -183,7 +194,7 @@ Neither flag certifies AITER, FlashAttention's CK path or a hardware speedup.
 | [AMD FlashAttention](https://github.com/ROCm/flash-attention#amd-rocm-support) / [AITER](https://github.com/ROCm/aiter/blob/main/setup.py)                                           | Evaluate only an opt-in, pinned environment for a demonstrated native gap. Verify OS/GFX/dtype/head dimensions and exact Torch/Triton closure. Installation can replace Triton; no unconditional requirements entry or global attention patch.             |
 | [rocWMMA](https://github.com/ROCm/rocm-libraries/tree/develop/projects/rocwmma) / [Composable Kernel](https://github.com/ROCm/rocm-libraries/tree/develop/projects/composablekernel) | Defer direct integration. Kernel-development libraries belong behind upstream consumers until an operation-specific need is measured. A package alone adds no Python acceleration.                                                                         |
 | [MIGraphX](https://github.com/ROCm/AMDMIGraphX)                                                                                                                                      | Graph compiler used through a qualified inference integration; not a replacement for arbitrary dynamic ComfyUI execution.                                                                                                                                  |
-| [Quark](https://quark.docs.amd.com/release-0.12/release_notes.html)                                                                                                                  | Defer app integration; reserve for separately requested export/quantization work. Version 0.12/packaging-only 0.12.post1 tests Torch 2.10/2.11 and Python 3.11–3.13, a different closure from RF's Torch 2.14/ROCm 10.1. No weight conversion is included. |
+| [Quark](https://quark.docs.amd.com/release-0.12/release_notes.html)                                                                                                                  | Defer app integration; reserve for separately requested export/quantization work. Version 0.12/packaging-only 0.12.post1 tests Torch 2.10/2.11 and Python 3.11–3.13, a different closure from RF's Torch 2.15/ROCm 10.2. No weight conversion is included. |
 
 These decisions also protect NVIDIA and Intel installations from AMD-only
 imports, DLL search paths and package substitutions. Keep the common capability

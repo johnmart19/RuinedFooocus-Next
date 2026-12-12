@@ -1,0 +1,15 @@
+{
+  "id": "rocm-10-2-status",
+  "subject": "Record the ROCm 10.2 state and AMD's Ryzen APU WSL caveat",
+  "requires": ["narrow-bare-excepts", "hardware-inventory"],
+  "tests": [
+    "test_installer_rocm.py",
+    "test_runtime_support.py",
+    "test_bootstrap_package_contract.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "4ff9e8438fef74e5953a852e9ce22b738f0c837a",
+  "native_gguf_revision": "35da9968d8eeb0a3c03a1e468203ffd2f6f48348",
+  "native_trees": true
+}
