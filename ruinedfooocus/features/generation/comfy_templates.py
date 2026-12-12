@@ -55,9 +55,26 @@ def _family_templates():
             continue
         template = Path(source).stem
         default = (recipe.get("applicability") or {}).get("default_for_native_configuration")
-        if template in template_index() and (default or family not in result):
+        if text_to_image(template) and (default or family not in result):
             result[family] = template
     return result
+
+
+@lru_cache(maxsize=None)
+def text_to_image(template_id):
+    """Create runs templates ComfyUI tags Text to Image that load no input image."""
+    if "Text to Image" not in (template_index().get(template_id, {}).get("tags") or []):
+        return False
+    try:
+        document = json.loads(
+            (wt.templates_root() / f"{template_id}.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return False
+    nodes = list(document.get("nodes", []))
+    for subgraph in document.get("definitions", {}).get("subgraphs", []):
+        nodes.extend(subgraph.get("nodes", []))
+    return not any(node.get("type") in ("LoadImage", "LoadImageMask") for node in nodes)
 
 
 def _key(text):
@@ -69,8 +86,8 @@ def _defaults():
     """{model file name: template id} for text-to-image templates' default models."""
     root = wt.templates_root()
     result = {}
-    for template_id, entry in template_index().items():
-        if "Text to Image" not in (entry.get("tags") or []):
+    for template_id in template_index():
+        if not text_to_image(template_id):
             continue
         try:
             document = json.loads((root / f"{template_id}.json").read_text(encoding="utf-8"))
@@ -99,7 +116,7 @@ def template_for(family, model_path=None):
     candidates = [
         template_id
         for template_id, entry in template_index().items()
-        if "Text to Image" in (entry.get("tags") or [])
+        if text_to_image(template_id)
         and any(_key(name) == key for name in entry.get("models") or [])
     ]
     return (

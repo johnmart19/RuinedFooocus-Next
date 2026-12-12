@@ -1,7 +1,9 @@
 """Create's template route: model mapping, role binding, checkpoints, components, LoRAs."""
 
+import json
 from pathlib import Path
 import sys
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -183,11 +185,43 @@ class MappingTests(unittest.TestCase):
             patch.object(ct, "template_index", return_value=index),
             patch.object(ct, "_defaults", return_value={"mine.safetensors": "image_flux2"}),
             patch.object(ct, "_family_templates", return_value={}),
+            patch.object(
+                ct, "text_to_image", side_effect=lambda t: "Text to Image" in index[t]["tags"]
+            ),
         ):
             self.assertEqual(ct.template_for("Anima"), "image_anima_base_v1")
             self.assertEqual(ct.template_for("Flux2"), "image_flux2")
             self.assertEqual(ct.template_for("Anima", "/x/mine.safetensors"), "image_flux2")
             self.assertIsNone(ct.template_for("Unknown"))
+
+    def test_templates_that_load_an_input_image_are_not_text_to_image(self):
+        index = {
+            "plain": {"tags": ["Text to Image"]},
+            "depth": {"tags": ["Text to Image"]},
+            "edit": {"tags": ["Image Edit"]},
+        }
+        documents = {
+            "plain": {"nodes": [{"type": "UNETLoader"}]},
+            "depth": {
+                "nodes": [],
+                "definitions": {"subgraphs": [{"nodes": [{"type": "LoadImage"}]}]},
+            },
+            "edit": {"nodes": []},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            for name, document in documents.items():
+                (Path(folder) / f"{name}.json").write_text(json.dumps(document), encoding="utf-8")
+            ct.text_to_image.cache_clear()
+            try:
+                with (
+                    patch.object(ct, "template_index", return_value=index),
+                    patch.object(ct.wt, "templates_root", return_value=Path(folder)),
+                ):
+                    self.assertTrue(ct.text_to_image("plain"))
+                    self.assertFalse(ct.text_to_image("depth"))
+                    self.assertFalse(ct.text_to_image("edit"))
+            finally:
+                ct.text_to_image.cache_clear()
 
     def test_requests_the_template_route_does_not_cover_keep_the_native_pipeline(self):
         self.assertIsNone(ct.eligible({"positive_prompt": "x"}))
