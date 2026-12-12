@@ -391,6 +391,8 @@
   "generation.native_sampling": "Campionamento nativo",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Lascia vuoti i parametri di pianificazione per usare i valori predefiniti del modello.",
   "generation.unconditional_checkpoint": "Checkpoint non condizionato",
+  "generation.ideogram_magic_prompt": "Magic prompt",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 riscrive prima il tuo prompt nella sua descrizione dettagliata. Disattivalo per usare le tue parole esatte.",
   "generation.schedule_alpha": "Alfa pianificazione",
   "generation.schedule_beta": "Beta pianificazione",
   "generation.schedule_mean": "Media pianificazione",

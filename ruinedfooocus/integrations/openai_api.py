@@ -922,6 +922,10 @@ class ImageRequest(_GenerationRequest):
         return self
 
     native_negative_model: str | None = Field(default=None, max_length=1024)
+    ideogram_magic_prompt: bool | None = Field(
+        default=None,
+        description="Ideogram 4.6 only: rewrite the prompt with the native magic prompt (Qwen3-VL 8B with the gated magic prompt LoRA) before encoding.",
+    )
     native_schedule_alpha: float | None = Field(default=None, ge=0.01, le=50)
     native_schedule_beta: float | None = Field(default=None, ge=0.01, le=50)
     native_schedule_mu: float | None = Field(default=None, ge=-10, le=10)

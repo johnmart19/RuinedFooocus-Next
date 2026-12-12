@@ -2067,6 +2067,7 @@ def _image_operation(
         "hypernetwork_model_signature",
         "hypernetwork_strength",
         "native_negative_model",
+        "ideogram_magic_prompt",
         "native_schedule_alpha",
         "native_schedule_beta",
         "native_schedule_mu",

@@ -1701,6 +1701,17 @@ class pipeline:
                     **pair_options,
                 )
             else:
+                if "positive" not in tensor_conditions:
+                    from ruinedfooocus.features.generation import ideogram_magic_prompt
+
+                    positive_prompt = ideogram_magic_prompt.apply(
+                        self,
+                        gen_data,
+                        positive_prompt,
+                        seed,
+                        path_manager,
+                        lambda: worker.check_interrupt(gen_data),
+                    )
                 for sign, role, text in (
                     ("+", "positive", positive_prompt),
                     ("-", "negative", negative_prompt),
@@ -1712,7 +1723,8 @@ class pipeline:
 
             prompt_per_step = (
                 []
-                if "positive" in tensor_conditions
+                # A magic prompt caption is JSON written by the model, not prompt syntax.
+                if "positive" in tensor_conditions or gen_data.get("ideogram_magic_prompt_caption")
                 else prompt_switch_per_step(positive_prompt, gen_data["steps"])
             )
             if prompt_per_step:

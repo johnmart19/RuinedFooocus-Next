@@ -391,6 +391,8 @@
   "generation.native_sampling": "Inbyggd sampling",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Lämna schemaparametrarna tomma för att använda modellens standardvärden.",
   "generation.unconditional_checkpoint": "Okonditionerad checkpoint",
+  "generation.ideogram_magic_prompt": "Magisk prompt",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 skriver först om din prompt till en detaljerad beskrivning. Stäng av för att använda dina exakta ord.",
   "generation.schedule_alpha": "Schemaalfa",
   "generation.schedule_beta": "Schemabeta",
   "generation.schedule_mean": "Schemamedelvärde",

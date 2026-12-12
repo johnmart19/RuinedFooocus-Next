@@ -391,6 +391,8 @@
   "generation.native_sampling": "Нативне семплювання",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Залиште параметри розкладу порожніми, щоб використати типові значення моделі.",
   "generation.unconditional_checkpoint": "Безумовна контрольна точка",
+  "generation.ideogram_magic_prompt": "Магічний промпт",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 спочатку переписує ваш промпт у детальний опис. Вимкніть, щоб використати ваші точні слова.",
   "generation.schedule_alpha": "Альфа розкладу",
   "generation.schedule_beta": "Бета розкладу",
   "generation.schedule_mean": "Середнє розкладу",

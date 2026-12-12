@@ -54,6 +54,7 @@ _INTENT_KEYS = (
     "krea_style_lora",
     "krea_style_strength",
     "native_negative_model",
+    "ideogram_magic_prompt",
     "native_schedule_alpha",
     "native_schedule_beta",
     "native_schedule_mu",

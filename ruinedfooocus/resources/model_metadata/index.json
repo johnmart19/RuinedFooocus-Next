@@ -4871,6 +4871,13 @@
       "role": "image_diffusion_checkpoint",
       "profile_id": "generation:reviewed_modern_ideogram46"
     },
+    "existing:loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors": {
+      "path": "artifacts/ideogram46_magic_prompt.json",
+      "catalogue_key": "loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+      "state": "existing",
+      "role": "image_lora",
+      "profile_id": "generation:reviewed_modern_ideogram46"
+    },
     "existing:diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors": {
       "path": "artifacts/image_diffusion_companion.json",
       "catalogue_key": "diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors",
@@ -6458,6 +6465,9 @@
     },
     "families/generation_reviewed_modern_ideogram46.json": {
       "sha256": "50dbdb8f74db3f2601b37cf3d38cede3918814575edabd6a7ba41600a62eceb3"
+    },
+    "artifacts/ideogram46_magic_prompt.json": {
+      "sha256": "033ef88b43e1ed6f78c1ef46c854bb85ba4806ec8ae14b18c2cab623ed8ba923"
     }
   },
   "benchmark_order": [
@@ -6618,7 +6628,7 @@
       ]
     }
   ],
-  "source_document_sha256": "0d959ddc0c32c2d4ba3d7697bee100db5f320113a436354b95406ef3b983b1f6",
+  "source_document_sha256": "e80402e3a7109a27ccbeaca8e5749c5d2d872e045685520b393a775140b39a92",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -7433,5 +7443,5 @@
       }
     ]
   },
-  "download_identities_sha256": "0e99feee7c483628f61c0780e8a4869e589d706e08618395e609fe723c6f31fb"
+  "download_identities_sha256": "2d8475f17d4ffc8486095f89b004e1b42c834a96d253088b08d42927b5d8897f"
 }

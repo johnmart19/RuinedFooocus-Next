@@ -540,6 +540,7 @@ def launch_app(args):
         "seedvr2_scale",
         "seedvr2_color",
         "native_negative_model",
+        "ideogram_magic_prompt",
         "qwen_layer_count",
         "qwen_layer_source",
         "gligen_model",

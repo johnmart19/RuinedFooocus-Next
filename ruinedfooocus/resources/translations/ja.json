@@ -391,6 +391,8 @@
   "generation.native_sampling": "ネイティブサンプリング",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "モデルの既定値を使用するにはスケジュールパラメーターを空欄にします。",
   "generation.unconditional_checkpoint": "無条件チェックポイント",
+  "generation.ideogram_magic_prompt": "マジックプロンプト",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 がまずプロンプトを詳細なキャプションに書き換えます。入力した言葉をそのまま使うにはオフにします。",
   "generation.schedule_alpha": "スケジュールのアルファ",
   "generation.schedule_beta": "スケジュールのベータ",
   "generation.schedule_mean": "スケジュールの平均",

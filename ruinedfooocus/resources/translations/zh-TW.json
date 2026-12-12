@@ -391,6 +391,8 @@
   "generation.native_sampling": "原生取樣",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "排程參數留空可使用模型預設值。",
   "generation.unconditional_checkpoint": "無條件檢查點",
+  "generation.ideogram_magic_prompt": "魔法提示詞",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 會先把你的提示詞改寫成詳細描述。關閉後將直接使用你輸入的文字。",
   "generation.schedule_alpha": "排程 alpha",
   "generation.schedule_beta": "排程 beta",
   "generation.schedule_mean": "排程均值",

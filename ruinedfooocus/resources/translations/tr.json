@@ -391,6 +391,8 @@
   "generation.native_sampling": "Yerel örnekleme",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Modelin varsayılanlarını kullanmak için zamanlama parametrelerini boş bırakın.",
   "generation.unconditional_checkpoint": "Koşulsuz kontrol noktası",
+  "generation.ideogram_magic_prompt": "Sihirli istem",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 önce isteminizi ayrıntılı bir açıklamaya dönüştürür. Tam olarak yazdığınız sözcükleri kullanmak için kapatın.",
   "generation.schedule_alpha": "Zamanlama alfa değeri",
   "generation.schedule_beta": "Zamanlama beta değeri",
   "generation.schedule_mean": "Zamanlama ortalaması",

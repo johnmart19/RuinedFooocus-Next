@@ -391,6 +391,8 @@
   "generation.native_sampling": "Natives Sampling",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Lassen Sie Ablaufparameter leer, um die Standardwerte des Modells zu verwenden.",
   "generation.unconditional_checkpoint": "Unkonditionierter Checkpoint",
+  "generation.ideogram_magic_prompt": "Magic Prompt",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 schreibt deinen Prompt zuerst in seine ausführliche Beschreibung um. Ausschalten, um deinen genauen Wortlaut zu verwenden.",
   "generation.schedule_alpha": "Ablauf-Alpha",
   "generation.schedule_beta": "Ablauf-Beta",
   "generation.schedule_mean": "Ablauf-Mittelwert",

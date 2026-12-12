@@ -141,6 +141,9 @@ def capture_assets(data, manager, models):
             "The native sampling recipe changed after selection. Select the model again."
         )
     if plan is None:
+        from ruinedfooocus.features.generation import ideogram_magic_prompt
+
+        ideogram_magic_prompt.capture(result, plan, manager)
         if result.get("scheduler") in SCHEDULERS:
             raise ValueError(
                 "Inspect this checkpoint to select its matching native sampling recipe."
@@ -162,6 +165,11 @@ def capture_assets(data, manager, models):
     result[KEY] = plan
     result["native_sampling"] = plan.metadata()
     artifacts = []
+    from ruinedfooocus.features.generation import ideogram_magic_prompt
+
+    magic_lora = ideogram_magic_prompt.capture(result, plan, manager)
+    if magic_lora is not None:
+        artifacts.append(magic_lora)
     if plan.guider == "DualModelGuider":
         source = current_source(name, models, manager)
         explicit = result.get("native_negative_model")

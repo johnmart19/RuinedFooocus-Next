@@ -391,6 +391,8 @@
   "generation.native_sampling": "네이티브 샘플링",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "모델 기본값을 사용하려면 스케줄 매개변수를 비워 두세요.",
   "generation.unconditional_checkpoint": "무조건부 체크포인트",
+  "generation.ideogram_magic_prompt": "매직 프롬프트",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6이 먼저 프롬프트를 자세한 캡션으로 다시 씁니다. 입력한 문구를 그대로 쓰려면 끄세요.",
   "generation.schedule_alpha": "스케줄 알파",
   "generation.schedule_beta": "스케줄 베타",
   "generation.schedule_mean": "스케줄 평균",

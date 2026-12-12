@@ -39,6 +39,16 @@ def create_ui(base_model, model_refresh=None):
             value=saved_negative,
             visible=initial is not None and initial.guider == "DualModelGuider",
         )
+        magic = gr.Checkbox(
+            label=t("Magic prompt"),
+            info=t(
+                "Ideogram 4.6 rewrites your prompt into its detailed caption first. Turn off to use your exact words."
+            ),
+            value=bool(defaults.get("ideogram_magic_prompt", False))
+            and initial is not None
+            and initial.family == "Ideogram46",
+            visible=initial is not None and initial.family == "Ideogram46",
+        )
         gr.Markdown(t("Leave schedule parameters empty to use the model's defaults."))
         controls = []
         for key, label, minimum, maximum in (
@@ -57,9 +67,10 @@ def create_ui(base_model, model_refresh=None):
             shared.add_ctrl("native_schedule_" + key, control)
             controls.append(control)
     shared.add_ctrl("native_negative_model", negative)
+    shared.add_ctrl("ideogram_magic_prompt", magic)
     previous = gr.State(base_model.value)
 
-    def context(name, previous_name, negative_name, *values):
+    def context(name, previous_name, negative_name, magic_value, *values):
         selected = plan(name)
         parameters = dict(selected.parameters) if selected is not None else {}
         available = choices(name, selected)
@@ -72,6 +83,12 @@ def create_ui(base_model, model_refresh=None):
                 choices=available,
                 value=negative_name,
             ),
+            gr.update(
+                visible=selected is not None and selected.family == "Ideogram46",
+                value=bool(magic_value)
+                and selected is not None
+                and selected.family == "Ideogram46",
+            ),
             *[
                 gr.update(visible=key in parameters, value=value if key in parameters else None)
                 for key, value in zip(("alpha", "beta", "mu", "std"), values, strict=False)
@@ -83,8 +100,8 @@ def create_ui(base_model, model_refresh=None):
         triggers=[base_model.change]
         + ([model_refresh.change] if model_refresh is not None else []),
         fn=context,
-        inputs=[base_model, previous, negative, *controls],
-        outputs=[panel, negative, *controls, previous],
+        inputs=[base_model, previous, negative, magic, *controls],
+        outputs=[panel, negative, magic, *controls, previous],
         trigger_mode="always_last",
         show_progress="hidden",
         show_progress_on=[],

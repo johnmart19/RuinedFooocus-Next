@@ -388,6 +388,8 @@
   "Native sampling": "generation.native_sampling",
   "Leave schedule parameters empty to use the model's defaults.": "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults",
   "Unconditional checkpoint": "generation.unconditional_checkpoint",
+  "Magic prompt": "generation.ideogram_magic_prompt",
+  "Ideogram 4.6 rewrites your prompt into its detailed caption first. Turn off to use your exact words.": "generation.ideogram_magic_prompt_info",
   "Schedule alpha": "generation.schedule_alpha",
   "Schedule beta": "generation.schedule_beta",
   "Schedule mean": "generation.schedule_mean",

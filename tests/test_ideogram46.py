@@ -1,5 +1,6 @@
-"""Ideogram 4.6: recipe, schedule, guider, model gate and catalogue identity."""
+"""Ideogram 4.6: recipe, schedule, guider, model gate, magic prompt and catalogue."""
 
+from contextlib import nullcontext
 import json
 import sys
 from types import SimpleNamespace
@@ -7,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from ruinedfooocus.core.paths import resource_path
-from ruinedfooocus.features.generation import native_sampling
+from ruinedfooocus.features.generation import ideogram_magic_prompt as magic, native_sampling
 from ruinedfooocus.features.models.image_components import _COMPONENT_KEYS
 from ruinedfooocus.features.models.model_registry import load_registry
 
@@ -135,6 +136,82 @@ class Ideogram46Tests(unittest.TestCase):
         )["diffusion_models/ideogram_4.6_int8_convrot.safetensors"]
         self.assertEqual(download["size"], row["artifact"]["bytes"])
         self.assertEqual(download["sha256"], row["artifact"]["sha256"])
+
+
+class MagicPromptTests(unittest.TestCase):
+    def test_setting_is_off_unless_explicitly_on(self):
+        self.assertFalse(magic.requested({}))
+        self.assertFalse(magic.requested({magic.KEY: None}))
+        self.assertTrue(magic.requested({magic.KEY: True}))
+        with self.assertRaises(ValueError):
+            magic.requested({magic.KEY: "yes"})
+
+    def test_lora_is_captured_only_for_ideogram_4_6(self):
+        plan = native_sampling.plan_from_recipe(recipe())
+        other = native_sampling.NativeSampling(
+            recipe_id="native-ideogram4-conditional",
+            family="Ideogram4",
+            scheduler="Ideogram4Scheduler",
+            guider="DualModelGuider",
+        )
+        with patch(
+            "ruinedfooocus.features.generation.image_preparation._artifact", return_value="lora"
+        ) as artifact:
+            self.assertIsNone(magic.capture({}, plan, object()))
+            self.assertEqual(magic.capture({magic.KEY: True}, plan, "manager"), "lora")
+            artifact.assert_called_once_with(
+                "manager", magic.ROLE, "loras", magic.FILENAME, magic.CATALOGUE_KEY
+            )
+            for selected in (other, None):
+                with self.subTest(plan=selected), self.assertRaisesRegex(ValueError, "4.6"):
+                    magic.capture({magic.KEY: True}, selected, object())
+        registry = load_registry()
+        row = registry.artifact("existing:" + magic.CATALOGUE_KEY)
+        self.assertEqual(row["artifact"]["bytes"], 840052936)
+        download = json.loads(
+            resource_path("model_catalogue", "gated_ideogram46.json").read_text(encoding="utf-8")
+        )[magic.CATALOGUE_KEY]
+        self.assertEqual(download["sha256"], row["artifact"]["sha256"])
+
+    def test_caption_replaces_the_prompt_with_the_lora_on_the_text_encoder_only(self):
+        plan = native_sampling.plan_from_recipe(recipe())
+        base_clip = object()
+        patched_clip = object()
+        lora_loader = Mock(return_value=(None, patched_clip))
+        node = Mock(return_value=('{"high_level_description":"a poster"}',))
+        sd = SimpleNamespace(load_lora_for_models=lora_loader)
+        utils = SimpleNamespace(load_torch_file=Mock(return_value={"w": 1}))
+        modules = {
+            "comfy": SimpleNamespace(sd=sd, utils=utils),
+            "comfy.sd": sd,
+            "comfy.utils": utils,
+            "comfy_extras.nodes_ideogram4": SimpleNamespace(
+                Ideogram46MagicPrompt=SimpleNamespace(execute=node)
+            ),
+        }
+        owner = SimpleNamespace(xl_base_patched=SimpleNamespace(clip=base_clip))
+        data = {magic.KEY: True, native_sampling.KEY: plan, "width": 1024, "height": 1536}
+        checks = Mock()
+        with (
+            patch.dict(sys.modules, modules),
+            patch(
+                "ruinedfooocus.features.generation.image_preparation.prepared_asset",
+                return_value=nullcontext("lora.safetensors"),
+            ),
+        ):
+            caption = magic.apply(owner, data, "a poster", 2**64 + 5, "manager", checks)
+        self.assertEqual(caption, '{"high_level_description":"a poster"}')
+        self.assertEqual(data[magic.CAPTION], caption)
+        lora_loader.assert_called_once_with(None, base_clip, {"w": 1}, 0, 1)
+        node.assert_called_once_with(patched_clip, "a poster", 5, width=1024, height=1536)
+        self.assertGreaterEqual(checks.call_count, 2)
+        off = {native_sampling.KEY: plan}
+        self.assertEqual(
+            magic.apply(owner, off, "exact words", 1, "manager", checks), "exact words"
+        )
+        self.assertNotIn(magic.CAPTION, off)
+        with self.assertRaisesRegex(ValueError, "Write a prompt"):
+            magic.apply(owner, {**data, magic.CAPTION: None}, "  ", 1, "manager", checks)
 
 
 if __name__ == "__main__":

@@ -26,9 +26,28 @@ template (`comfyui_workflow_templates_json==0.1.157`, SHA-256 `d19e86a6…dc120`
   family is 4096 px per side and 3840×2160 pixels in total (other families keep
   2048 px and 4 MP).
 
-The optional magic prompt (the `Ideogram46MagicPrompt` node with its Qwen3-VL LoRA)
-is not wired in. Prompts are encoded as written, which is the template's mode for
-exact copy, hex codes and JSON captions.
+## Magic prompt
+
+**Magic prompt** (Create → Native sampling, shown only for Ideogram 4.6; API
+`ideogram_magic_prompt: true`) runs the native `Ideogram46MagicPrompt` node first.
+As in the official template, the magic prompt LoRA is applied to the Qwen3-VL text
+encoder only (`strength_model` 0, `strength_clip` 1); the node writes a JSON caption
+for the requested aspect ratio and seed, and the unmodified encoder then encodes
+that caption. The original prompt stays in the image metadata and the caption is
+recorded as `ideogram_magic_prompt_caption`. Prompt scheduling syntax is not
+applied to a caption. It is off by default; with it off, prompts are encoded as
+written, which is the template's mode for exact copy, hex codes and JSON captions.
+
+The LoRA (`qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors`,
+840,052,936 bytes, SHA-256 `6619532a…70c0`) comes from the same gated repository and
+is captured with the request, like any other prepared file.
+
+On 2026-12-12 the six-word prompt "a cosy bookshop cafe poster that says READ MORE"
+produced a detailed caption and a poster with "READ MORE" rendered exactly; the
+model also adds its own supporting text. Caption writing is slow: 1.7–3.5 tokens/s
+over roughly 1,000 tokens, so 185–689 s per request in those runs, measured while
+another GPU application was running. Placement of the text encoder during caption
+writing still needs measuring without that interference.
 
 ## Weights and access
 

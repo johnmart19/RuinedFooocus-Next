@@ -391,6 +391,8 @@
   "generation.native_sampling": "Нативное сэмплирование",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Оставьте параметры расписания пустыми для использования значений модели по умолчанию.",
   "generation.unconditional_checkpoint": "Безусловный чекпойнт",
+  "generation.ideogram_magic_prompt": "Магический промпт",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 сначала переписывает ваш промпт в подробное описание. Отключите, чтобы использовать ваши точные слова.",
   "generation.schedule_alpha": "Альфа расписания",
   "generation.schedule_beta": "Бета расписания",
   "generation.schedule_mean": "Среднее расписания",

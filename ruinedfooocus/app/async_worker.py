@@ -1145,6 +1145,8 @@ def _process(gen_data):
                 "gligen_guidance",
                 "hypernetwork_guidance",
                 "native_negative_model",
+                "ideogram_magic_prompt",
+                "ideogram_magic_prompt_caption",
                 "native_schedule_alpha",
                 "native_schedule_beta",
                 "native_schedule_mu",

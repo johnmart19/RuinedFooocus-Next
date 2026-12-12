@@ -391,6 +391,8 @@
   "generation.native_sampling": "Muestreo nativo",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Deja vacíos los parámetros del programa para usar los valores predeterminados del modelo.",
   "generation.unconditional_checkpoint": "Checkpoint incondicional",
+  "generation.ideogram_magic_prompt": "Magic prompt",
+  "generation.ideogram_magic_prompt_info": "Ideogram 4.6 reescribe primero tu prompt como su descripción detallada. Desactívalo para usar tus palabras exactas.",
   "generation.schedule_alpha": "Alfa del programa",
   "generation.schedule_beta": "Beta del programa",
   "generation.schedule_mean": "Media del programa",
