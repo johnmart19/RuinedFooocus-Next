@@ -2,8 +2,7 @@
 
 `ruinedfooocus/backends/sdcpp/artifacts.py` freezes publisher archives from
 stable-diffusion.cpp revision `8dfbec8200d34ec3e2641155bc1d20944ffda62f` and release
-[`master-1226-8dfbec8`](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1226-8dfbec8),
-reviewed 2026-12-12. It prepares a separate executable bundle without replacing
+[`master-1226-8dfbec8`](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1226-8dfbec8). It prepares a separate executable bundle without replacing
 the app's Python, Torch or native ComfyUI runtime.
 
 The installer verifies archive size/hash and each published payload, retains MIT

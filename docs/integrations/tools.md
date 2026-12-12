@@ -10,8 +10,8 @@ file from WSL does not qualify the other checkout or its model runtime.
 
 Run the app with its owner API enabled (`--api`). The examples use the app root
 URL, including a reverse-proxy prefix if applicable, and the installed
-`gradio_client.Client`. Installed contracts checked on 2026-11-11: Gradio
-**6.31.0**, gradio_client **2.7.2**. Primary sources are
+`gradio_client.Client`. Installed contracts: Gradio
+**6.33.0**, gradio_client **2.7.2**. Primary sources are
 [`app/api.py`](../../ruinedfooocus/app/api.py) and the installed client's
 `Client.submit`, `Job.result`, `Job.cancel` and `Client.close` implementations.
 The framework owns JSON escaping, login, endpoint discovery and queue transport.
@@ -79,7 +79,7 @@ current counts are obtained from data. `--source` explicitly writes split data
 to the chosen destination and belongs to the model-data owner.
 
 `audit_native_model_coverage.py` checks declared ComfyUI
-`cab5f4e13b83c58482cd514afb22ca925e117638` and GGUF
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` and GGUF
 `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c` against the actual native repositories
 and audited Git blobs. It uses AST/data, not device imports. Its comprehensive
 registry projection deliberately includes historical evidence; the narrower

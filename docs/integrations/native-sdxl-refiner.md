@@ -59,9 +59,9 @@ clears old runtime proof and recaptures the selected files. No new Auto recipe
 or source qualification flag is enabled. Explicit stable-diffusion.cpp requests
 refuse staging, while automatic backend routing retains the native route.
 
-Pinned source, inspected 2026-11-11:
-[ComfyUI fca60fe native advanced sampler](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/nodes.py#L1635)
-and [SDXL refiner conditioning](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_clip_sdxl.py#L7).
+Pinned source:
+[ComfyUI d17e3b67 native advanced sampler](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/nodes.py#L1635)
+and [SDXL refiner conditioning](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_clip_sdxl.py#L7).
 GGUF encoder adaptation is pinned to
 `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`.
 

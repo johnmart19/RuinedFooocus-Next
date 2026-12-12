@@ -34,7 +34,7 @@ Source alpha and color channels undergo the same native resize geometry.
 ## Native computation and immutable requests
 
 The reviewed source is ComfyUI
-`989d93d0d968e704c589ce0146bb18c77f6b50cc`. `geometry_native.py` selects the
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`. `geometry_native.py` selects the
 unchanged pure bodies of native `ResizeImageMaskNode.execute`,
 `BoundingBox.execute`, `ImageCropV2.execute`, `PadImageNode.execute`, `ImageRotate.execute` and
 `ImageFlip.execute`, together with their native geometry and color helpers.
@@ -102,9 +102,9 @@ has none, so the native helper `ruinedfooocus/backends/amd_fsr/fsr_still.cpp` pr
 image as a static camera sequence of three jitter cycles: each frame is the source
 resampled (Catmull-Rom) at that frame's sub-pixel jitter, with zero motion
 vectors, a flat depth buffer and FSR's sharpening pass at full strength. The
-result is a clean, well anti-aliased enlargement. It does not invent detail: in
-the 2026-11-19 comparison on one 512 px illustration FSR 4 had cleaner edges than
-bicubic and FSR 3.1, while RealESRGAN reconstructed more drawn detail.
+result is a clean, well anti-aliased enlargement. It does not invent detail: on a
+512 px illustration FSR 4 gives cleaner edges than bicubic and FSR 3.1, while
+RealESRGAN reconstructs more drawn detail.
 
 Requirements for these three: Windows, a GPU and driver for which the AMD FSR API
 offers the chosen provider (for 4.x the SDK lists RX 9000, 7000 and 6000 series
@@ -148,7 +148,7 @@ It needs no runtime and no GPU, runs in CPU mode, and accepts 8-bit and 16-bit
 sRGB sources, also in passes of at most 2x per axis.
 
 With **center-crop** every version enlarges to cover the target and trims the
-excess. Verified on an RX 7900 XTX on 2026-11-19: one 512 to 1024 run of each
+excess. Verified on an RX 7900 XTX: one 512 to 1024 run of each
 version (providers 4.1.2, 3.1.6 and 2.3.4, and FSR 1 on the same device). Other
 GPUs, other scales and long sessions are not qualified. The pinned
 native Lanczos helper converts through Pillow uint8 and is intentionally omitted

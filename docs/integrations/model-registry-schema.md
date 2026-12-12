@@ -21,32 +21,30 @@ materializes and validates the legacy schema-1 projection for audits and
 migration tools. An explicit path selects that resource root, including audit
 `--root` use; it does not substitute another checkout's catalogue.
 
-The original migration identities remain recorded under `migration_baseline`:
-167 profiles, 324 artifacts and 135 benchmarks at their historical source. The
-image/Chat cleanup records exact retired identity keys and separately pinned
-retained projection hashes. The splitter verifies all 142 retained original
-profiles, 282 original artifacts and 132 benchmarks without shipping retired
-metadata or download registries. Both historical hashes remain available for
-Git-history comparison; a removed unrelated original record or changed retained
-annotation fails verification.
+### Migration baseline
 
-When the evidence for an original file improves, for example after its full
-SHA-256 was recomputed from the publisher's release, the earlier `artifact`
-evidence is kept under `migration_baseline.artifact_evidence_revisions` and
-verification compares the original projection against it. A revision cannot
-change the file's byte count. The three RealESRGAN weights are recorded this way.
-Likewise `evidence_relocations` lists source links that moved: the original links
-named a commit of the retired `RuinedFooocus-ROCm` repository that the rebuilt
-history no longer contains, so each now names the first `RuinedFooocus-Next`
-commit holding the cited file and the information the profile was taken from.
-After any reviewed resource change, run `python tools/split_model_registry.py` and
-update `source_document_sha256` so the split resources match.
+`index.json` → `migration_baseline` holds the hashes of the original registry
+projection (the 142 profiles, 282 artifacts and 132 benchmarks RF still ships, plus the
+keys of retired records). `tools/split_model_registry.py` rebuilds that projection from
+the current shards and fails if any original record or download identity changed
+without a recorded, reviewed revision:
+
+- `artifact_evidence_revisions`: improved evidence for an original file (for example a
+  SHA-256 recomputed from the publisher's release, as for the three RealESRGAN
+  weights). The byte count cannot change.
+- `artifact_label_revisions`: the original display label of a renamed artifact.
+- `evidence_relocations`: source links moved to the first `RuinedFooocus-Next` commit
+  that holds the cited file.
+
+Verification puts these original values back before comparing, so it still proves
+nothing else changed. After any reviewed resource change, run
+`python tools/split_model_registry.py` and update `source_document_sha256` so the split
+resources match.
 
 URLs, paths, filenames and projectors remain owned by `model_catalogue/*.json`.
 `annotations_for` checks the complete tuple before returning metadata. Qualification
 describes its recorded artifact/runtime/device and never certifies another
-quantization. The current registry has 219 profiles, 365 artifacts and 132
-benchmark records. The separate [family-default reader](model-defaults.md) serves
+quantization. The registry has 252 profiles and 412 artifacts. The separate [family-default reader](model-defaults.md) serves
 geometry and sampling without opening qualification records.
 
 [Native catalogue dispositions](native-model-catalogue.md) contain only reviewed
@@ -99,19 +97,3 @@ python tools/check_cpu.py test_model_registry.py test_model_registry_resources.p
 The source archive packages these tracked JSON resources normally. User model
 metadata, settings, outputs and runtime caches remain outside this schema and
 are never migrated or deleted by its reader.
-
-Historical migration acceptance on Windows/Python 3.12 used the six registry/acquisition/
-native-audit/model-profile/Chat-browser suites: 67 CPU tests passed. The canonical
-merged document digest is
-`3c9953484f4571596323629082b21be525f5500f4b9493f8ba9106edc92347f5`; all
-324 download identities hash to
-`39b1460f216f0e29a361d34c31f3168756e50f3fae82824f1b471c2a5796cdd4`.
-
-The 25-sample metadata-only comparison with baseline `ad6d015` loads one exact
-Qwen artifact and its profile display name. Clearing Python reader caches gives
-p50/p95 of 19.25/21.29 ms before and 4.89/5.18 ms after. Warm lookup is
-0.66/0.71 ms before and 0.80/0.81 ms after. The OS page cache was uncontrolled
-and warm; these are not process startup, UI, full-audit or hardware timings.
-The source-bound local receipt is
-`cache/plan-execution-20261111/W02-registry-lookup.json` (registry source SHA-256
-`60dfbaa89ee43bcf082ff60943547441b3242eae6e76bc3449a577e2bed6bc37`).

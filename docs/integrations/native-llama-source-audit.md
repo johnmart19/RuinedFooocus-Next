@@ -22,15 +22,13 @@ inkling2_loop, lfm2, lfm3, llama, mistral3, phi3, qwen2, qwen2vl, qwen25vl, qwen
 qwen35, qwen35moe, qwen3moe and qwen3vl. Image-capable artifacts use the reviewed
 mtmd routes for their family; this does not add image support to text-only artifacts.
 
-The 2026-12-12 review of b12977 (`1579b02545274244eb159d204218d8dfab37baf0`)
-found model factories, the architecture table and the model loader unchanged
-from the previous review; the server now also treats `reasoning_effort: "off"`
-as disabling reasoning. It also confirmed that `llama_model::load_tensors` still
-keeps the input layer on the CPU, so the managed build may keep using the
-LFM3/GPT-OSS input-buffer attribution in `runtime_events.py`. The b13007 review
-(`8f50b1db9a53059029f35bb6ae0084c01cee7b0b`) adds the reworked chat media-marker
-handling, server signal handling on a helper thread and a non-inplace GELU in the
-LLaVA projector. Template kwargs, tool calls and inline image data URLs remain
+At b12977 (`1579b02545274244eb159d204218d8dfab37baf0`) the server treats
+`reasoning_effort: "off"` as disabling reasoning, and `llama_model::load_tensors` keeps
+the input layer on the CPU, which the LFM3/GPT-OSS input-buffer attribution in
+`runtime_events.py` relies on; recheck that after each pin change. xllamacpp's b13007
+(`8f50b1db9a53059029f35bb6ae0084c01cee7b0b`) has reworked chat media-marker handling,
+server signal handling on a helper thread and a non-inplace GELU in the LLaVA
+projector. Template kwargs, tool calls and inline image data URLs remain
 supported.
 
 Source review does not establish binary compatibility, device execution, model

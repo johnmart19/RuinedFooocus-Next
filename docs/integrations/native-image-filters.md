@@ -16,8 +16,8 @@ an invalid radius instead of resizing. Brightness and contrast accept a factor
 
 ## Native contracts
 
-Reviewed source is ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`,
-2026-11-11. `image_filters.py` calls native
+Source: ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
+`image_filters.py` calls native
 `comfy_extras.nodes_post_processing.Blur.execute` (`ImageBlur`) and
 `Sharpen.execute` (`ImageSharpen`), including native kernels, device selection
 and intermediate-device return. It does not reproduce their filtering math.

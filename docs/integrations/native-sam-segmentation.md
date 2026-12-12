@@ -124,18 +124,14 @@ file signatures, so changing either invalidates a previous positive result.
 Browsing and installed-tool activation read neither tensor payloads nor model
 hashes and do not initialize the tensor runtime.
 
-Native source is ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`:
+Native source is ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`:
 `comfy_extras/nodes_sam3.py`, `comfy/text_encoders/sam3_clip.py`,
 `comfy/supported_models.py`, `comfy/sd.py` and `nodes.CLIPTextEncode`.
 CPU checks execute those native parser/node bodies with tiny model stand-ins,
-the actual worker PNG path, public API schemas and Gradio callbacks. A separate
-local receipt, `cache/plan-execution-20261111/U1-real-utility-cold-admission.json`,
-binds actual installed RT-DETR/SAM3.1 headers to pinned native shape classification,
-stale-SDXL correction, picker/capture exclusion and exact tool activation in a
-process with Torch and Comfy imports blocked. Header reads
-are guarded against tensor payload access and leave model/cache bytes unchanged.
-These are source/CPU contracts. Rendered full-app behavior, real model masks,
-quality, device memory fit and GPU stability require root's separate acceptance.
+the actual worker PNG path, public API schemas and Gradio callbacks. Installed
+RT-DETR and SAM3.1 headers are classified by the pinned native shape rules, with Torch
+and ComfyUI imports blocked; header reads never touch tensor payloads. Real model
+masks, quality, memory fit and GPU stability need a GPU run.
 
 ```sh
 python tools/check_cpu.py test_sam_editor_results.py test_sam_prompt_utilities.py test_editor_session.py test_guided_result_ui.py test_native_vision.py test_native_image_output_transport.py

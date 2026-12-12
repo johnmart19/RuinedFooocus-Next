@@ -92,7 +92,7 @@ accepted as API input.
 
 ## Source and checks
 
-ComfyUI pin: `fca60fe70e5b84c5c6b058263653d15cb3401e44`. The adapters call
+ComfyUI pin: `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`. The adapters call
 `nodes_flux.py`, `nodes_custom_sampler.py`, `nodes_ideogram4.py` and
 `nodes_model_advanced.py`. Reviewed controls come from installed
 `comfyui_workflow_templates_json==0.1.129` variant workflows; resource metadata
@@ -101,11 +101,10 @@ retains their exact hashes.
 Guarded CPU checks cover
 prepared source/default callers, native schedules/guiders/patches, secondary
 capture/leases/configuration/dtypes, Gradio/API transport and the actual worker's
-completed-empty versus failed-empty behavior. Source receipts are under
-`cache/plan-execution-20261111`. Independent replay, rendered browser checks and
+completed-empty versus failed-empty behavior. Independent replay, rendered browser checks and
 real-model/device/quality qualification are separate.
 
 [Qwen Layered](native-qwen-layered.md) adds a separate complete source route for
 ordered RGBA layers. [Cascade source conditioning](native-cascade-source.md)
 and [SDXL base/refiner handoff](native-sdxl-refiner.md) have their own feature
-contracts and acceptance limits; this sampling packet does not qualify them.
+contracts and acceptance limits; this sampling feature does not qualify them.

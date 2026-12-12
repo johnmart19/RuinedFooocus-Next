@@ -15,12 +15,8 @@ chooses an actual available quantization. Native Hunyuan image classification
 corrects a stale SDXL family label as well as the older shared Hunyuan Video label;
 it must still preserve file identity and presentation provenance.
 
-Both obsolete assertions failed on the unchanged `0cb18893` CPU snapshot before
-these corrections. The later mutation barrier in the header fixture exposed an
-actual race and remains enforced. Source-bound comparison receipts are
-`cache/plan-execution-20261111/W02-current-reader-caller-baseline-0cb18893.log`
-and `W02-current-reader-caller-baseline-source.json`. These are CPU presentation
-checks, independent of the separate full-app fatal-error acceptance.
+The header fixture's mutation barrier checks for a real race between reading and
+replacing a file. These are CPU presentation checks.
 
 ```sh
 python tools/check_cpu.py test_model_header_detection.py test_chat_catalogue.py test_prepared_native_source.py test_local_model_refresh.py

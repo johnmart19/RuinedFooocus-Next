@@ -82,10 +82,10 @@ vision references again in the same order. Image bytes are never embedded in
 generation metadata. Standalone utilities discard these generation controls
 and do not resolve a Cascade checkpoint.
 
-Source pin, inspected 2026-11-11:
-[ComfyUI fca60fe Cascade nodes](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_stable_cascade.py),
-[native Cascade adapter reader](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/controlnet.py)
-and [native image conditioning](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/nodes.py).
+Source pin:
+[ComfyUI d17e3b67 Cascade nodes](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_stable_cascade.py),
+[native Cascade adapter reader](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/controlnet.py)
+and [native image conditioning](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/nodes.py).
 GGUF is pinned to `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`; these new
 guidance component selectors use the bounded native safetensors contract.
 

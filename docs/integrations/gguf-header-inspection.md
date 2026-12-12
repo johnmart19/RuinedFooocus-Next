@@ -23,24 +23,18 @@ explicitly. Opened-file and path identities are checked before returning. Window
 `fstat` and `stat` can report different ctime definitions, so each API is compared
 against itself and file ID/size/mtime bind the opened source to its path.
 
-The former full `GGUFReader` created vocabulary arrays and tensor mmap views,
-then explicitly closed the mapping in `finally`. A malformed-shape exception kept
-those views alive through its traceback. Formatting that traceback with standard
-Python local capture reproducibly caused a Windows native access violation. The
-stream reader retains no mapped data in success or error frames; it also closes
-its ordinary file handle on errors. It uses neither a GC workaround nor retained
-mapped tensors. This reproduces an unsafe reader path; attribution of the separate
-full-app CPU failure requires repeating that exact UI sequence after the fix.
+RF does not use the full `GGUFReader` for headers: it creates vocabulary arrays and
+tensor mmap views, and a malformed-shape exception keeps those views alive through its
+traceback, which can crash Windows with a native access violation when the traceback is
+formatted. The stream reader keeps no mapped data in success or error frames and closes
+its file handle on errors.
 
 On this Windows/Python 3.12 checkout, one six-worker subprocess scan of six real
-local encoder headers took 95.05 seconds with the old reader and 0.77 seconds with
-the stream reader. Peak working set was 1,843,937,280 versus 40,611,840 bytes;
-peak private commitment was 2,369,658,880 versus 532,013,056 bytes. All six complete
+local encoder headers takes 0.77 seconds with the stream reader (95 seconds with
+`GGUFReader`), with a 40.6 MB peak working set (1.84 GB). All six complete
 logical-header/architecture digests and file identities matched. These are single
 CPU header-scan observations, not app startup, generation, GPU or sustained-memory
-qualification. Local source-bound receipts are
-`cache/plan-execution-20261111/W02-gguf-real-{before,after}.json`; the exact old
-reader snapshot and disposable crash harness remain beside them.
+qualification.
 
 ```sh
 python tools/check_cpu.py test_gguf_metadata.py test_gguf_streaming_metadata.py test_model_capabilities.py test_component_candidates.py test_image_components.py test_model_profiles.py test_chat_sampling_sources.py test_native_recipe_contracts.py test_compatible_family_defaults.py

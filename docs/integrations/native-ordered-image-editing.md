@@ -7,12 +7,12 @@ defines the shared output-group boundary for layers and instances.
 The named edit recipes adapt pinned ComfyUI nodes on the existing image worker.
 They share the selected checkpoint's native encoder/VAE and keep reference order
 inside one request. No sampler, loader or device manager is reimplemented.
-The source pin is `fca60fe70e5b84c5c6b058263653d15cb3401e44`, inspected 2026-11-11.
+The source pin is `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
 
 In **Create → Image tools → Native image edit → Edit recipe**, select the matching
 Edit checkpoint and recipe. Put the primary image first and add extra references
 in upload order. The Image tools binding is coordinated with the Library/shared
-editing packet; `ui_ordered_references.py` owns these controls.
+editing feature; `ui_ordered_references.py` owns these controls.
 
 | Recipe                    | References including primary | Native conditioning                                            | Matching components                                                       |
 | ------------------------- | ---------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -44,7 +44,7 @@ retains ordinary sampler CFG; plain Flux.2 retains its embedded guidance behavio
 The saved metadata includes the actual scheduler and sigmas. Full text-to-image
 Model Defaults transport, KV-specific recipes, Ideogram dual models and other
 specialized schedules remain G2 work. Their catalogue Auto flags stay gated;
-this packet does not qualify a Model Defaults path through helper tests.
+this feature does not qualify a Model Defaults path through helper tests.
 
 ## SD1/SD2 nine-channel inpainting
 
@@ -90,8 +90,7 @@ package installation or extra GPU lane is added.
 Focused fixtures cover the native-node,
 pipeline caller, API, geometry, guidance and direct editing contracts. Run them with
 `venv/Scripts/python.exe tools/check_cpu.py` and the test filenames.
-The receipt `cache/plan-execution-20261111/W07-RG1-native-editing.json` retains exact
-file/source/template hashes and command. CPU fixtures exercise the actual pinned
+CPU fixtures exercise the actual pinned
 node bodies, ordered inputs, cache invariants, source-variant refusal, native
 sigmas/CFG, nine-channel concatenation, API capture and existing Qwen2.1/HiDream
 callers. Real weights, rendered full-app behavior, quality, performance and GPU

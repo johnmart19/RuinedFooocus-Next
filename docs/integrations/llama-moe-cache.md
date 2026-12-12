@@ -92,12 +92,12 @@ refresh and saving a profile update status without replacing current form drafts
 
 ## Official source evidence
 
-Checked 2026-12-12 against official upstream source:
+Official upstream source:
 
 - [b12977 parser](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/arg.cpp)
   contains the CPU-share option.
 - [Option implementation e95426f1](https://github.com/ggml-org/llama.cpp/commit/e95426f16982054c379ca7bdc8186996dd22f0fe)
-  introduced the numeric parser option on 2026-11-07.
+  introduced the numeric parser option.
 - [Current parser at 2cbe0ec4](https://github.com/ggml-org/llama.cpp/blob/2cbe0ec429b849a88664e0f62388fc92a5abd699/common/arg.cpp)
   accepts values from 0 to 1; native default is 0.
 - [MoE cache guide at 2cbe0ec4](https://github.com/ggml-org/llama.cpp/blob/2cbe0ec429b849a88664e0f62388fc92a5abd699/docs/moe-cache.md)

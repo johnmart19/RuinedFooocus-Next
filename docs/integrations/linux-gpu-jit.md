@@ -17,9 +17,8 @@ Windows, CPU routes and offline/install-skip launches do not acquire this
 toolchain. No model, compiler benchmark or GPU probe is run by the check.
 
 `python tools/check_cpu.py test_linux_gpu_prerequisites.py test_startup_options.py`
-checks installer behavior with mocked commands. The real Debian 13/Python 3.13
-Janima first-use case originally failed inside Triton's `hip_utils` build because
-no C compiler was installed. On 2026-11-10, the regular launcher acquired the
-matching prerequisites, and the same real Janima prompt completed on ROCm in
-about 33 seconds at the automatic 1024 × 1024 size. This does not certify other
+checks installer behavior with mocked commands. Without a C compiler, Triton's
+`hip_utils` build fails on first use; on Debian 13 (Python 3.13) the regular launcher
+acquires the prerequisites and a Janima prompt then completes on ROCm in about
+33 seconds at 1024 × 1024. This does not certify other
 GPUs, operating systems or every Triton kernel.

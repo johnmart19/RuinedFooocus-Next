@@ -9,11 +9,10 @@ source/CPU caller evidence does not establish browser or real-model acceptance.
 ## Pinned native behavior
 
 The inspected source is ComfyUI
-[`fca60fe70e5b84c5c6b058263653d15cb3401e44`](https://github.com/comfyanonymous/ComfyUI/tree/fca60fe70e5b84c5c6b058263653d15cb3401e44),
-read locally on 2026-11-09. Its deprecated but registered
-[`CheckpointLoader`](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/nodes.py)
+[`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`](https://github.com/comfyanonymous/ComfyUI/tree/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca). Its deprecated but registered
+[`CheckpointLoader`](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/nodes.py)
 calls
-[`comfy.sd.load_checkpoint`](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/sd.py#L2250).
+[`comfy.sd.load_checkpoint`](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L2294).
 That function first guesses the checkpoint normally, then consumes only:
 
 | YAML field                                        | Native behavior                                          | Normalized helper value            |
@@ -30,7 +29,7 @@ steps, CFG, sampler or scheduler and cannot qualify an otherwise unavailable
 automatic sampling recipe.
 
 The runtime reuses the native
-[`ModelSamplingDiscrete.patch`](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_model_advanced.py)
+[`ModelSamplingDiscrete.patch`](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_model_advanced.py)
 operation with `sampling="v_prediction", zsnr=False`, plus native CLIP-layer
 selection. It does not copy the deprecated loader or construct classes from YAML.
 Caller tests execute the pinned native patch on tiny CPU sampling objects and

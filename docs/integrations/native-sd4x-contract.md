@@ -20,7 +20,7 @@ post-upscale calculation, so an additional 2×/4× enlargement correctly shows
 before post-upscaling and hides for unrelated image utilities; input-only pixel
 upscaling keeps its own source-size calculation.
 
-At ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`, the node takes an RGB source,
+At ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, the node takes an RGB source,
 positive/negative conditions, scale ratio and noise augmentation. The helper fixes
 the native scale to four. The node normalizes source pixels to `[-1, 1]`, adds
 `concat_image` and `noise_augmentation` to copied condition metadata, and creates
@@ -69,12 +69,12 @@ FP16 copy** stay disabled for this container: source verification is not tensor
 integrity inspection. General unknown Torch-container inspection remains a
 separate format-parity gap, not something established by known publisher hashes.
 
-Primary contracts (reviewed 2026-11-09):
+Primary contracts:
 
-- [Native conditioning node](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_sdupscale.py)
-- [Native model and augmentation](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/model_base.py)
-- [Native supported model](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/supported_models.py)
-- [Native latent format](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/latent_formats.py)
+- [Native conditioning node](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_sdupscale.py)
+- [Native model and augmentation](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/model_base.py)
+- [Native supported model](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/supported_models.py)
+- [Native latent format](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/latent_formats.py)
 - [Official component configs and artifacts](https://huggingface.co/stabilityai/stable-diffusion-x4-upscaler/tree/572c99286543a273bfd17fac263db5a77be12c4c)
 
 Focused checks use the project interpreter:
@@ -86,12 +86,7 @@ They do not load a real decoder or certify UI rendering, quality, performance or
 GPU stability. Bounded real-model acceptance and the declared prerequisite
 replay remain independent publication gates.
 
-`cache/plan-execution-20261109/sd4x-real-source-cpu-acceptance-v3.json` records the
-actual downloaded full file through the Inspect backend, verified metadata,
-bundled inventory and zero-dependency capture/preparation. The exact pinned native
-weights-only loader with meta storage accepts 1,207 tensors and matches the native
-SD4x configuration after RF's CPU initializer, with strict CUDA/XPU/MPS guards.
-It does not read tensor values or instantiate the model. An earlier direct Comfy
-import bypassed that initializer and attempted HIP discovery; the explicit GPU
-guard stopped it before initialization. Its separate narrow AST-loader proof is
-retained. None of these checks establishes model inference or GPU qualification.
+Inspecting the real downloaded file verifies its metadata, bundled inventory and
+capture/preparation; the pinned weights-only loader with meta storage accepts its
+1,207 tensors and matches the native SD4x configuration without reading tensor values,
+with CUDA/XPU/MPS guarded. None of these checks establishes model inference or GPU qualification.

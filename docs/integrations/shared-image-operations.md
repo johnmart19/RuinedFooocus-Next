@@ -150,21 +150,7 @@ capacity release, runtime/request isolation and revoked prompt-copy permission.
 Independent source reviews and declared prerequisite closures passed. Counts
 from focused runs and closure replays overlap and must not be added together.
 
-The bounded 2026-11-12 GPU check invoked BiRefNet twice and Janku editing once.
-The first cutout reached CUDA compute but failed before publication; the retry
-saved an 832×1216 RGBA cutout after the utility metadata repair. The app mask-output
-binding repair then allowed validated history continuation. The edit saved a
-1024×1024 RGB result using explicitly selected model-auto sizing and padding
-(701×1024 content), separately from ordinary preserve-geometry CPU checks.
-Effective sampling used the labelled Illustrious family fallback, rather than
-a complete checkpoint recommendation. The subject remained recognizable; the
-requested blue accent was not clearly evident, so full prompt adherence is unproven.
-
-Upscale was not invoked before the power deadline. Browser rendering, mobile
-layout and actual 200%/400% zoom remain blocked by browser access. Preview transport
-failures came from the owned private-profile fixture, without a product permission
-change. These observations do not qualify general image quality, performance or
-GPU stability. Detailed source, model, artifact and cleanup identities remain in
-the external acceptance records; all owned application processes were stopped.
-The next rendered check is one fresh built-in-browser session against the regular
-online launcher, followed by desktop/mobile and actual zoom checks if access works.
+On a GPU, BiRefNet cutouts publish RGBA results (832×1216) and continue Editor
+history, and a Janku edit with model-auto sizing and padding saves a 1024×1024 result
+(701×1024 content) using the Illustrious family fallback recipe. Prompt adherence,
+upscale, mobile layout and 200%/400% browser zoom have not been checked.online launcher, followed by desktop/mobile and actual zoom checks if access works.

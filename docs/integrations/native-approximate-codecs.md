@@ -82,12 +82,12 @@ Automatic uses ordinary checkpoint loader behavior.
 
 ## Pinned source and validation limits
 
-Inspected 2026-11-11 at ComfyUI
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`:
+Source: ComfyUI
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`:
 
-- [VAELoader paired aliases and normalization](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/nodes.py#L776).
-- [Native TAESD encoder, decoder and Flux2 packing](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/taesd/taesd.py).
-- [Native VAE branch and consumers](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/sd.py#L559).
+- [VAELoader paired aliases and normalization](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/nodes.py#L776).
+- [Native TAESD encoder, decoder and Flux2 packing](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/taesd/taesd.py).
+- [Native VAE branch and consumers](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/sd.py#L572).
 
 At this pin, `EncoderFlux2`/`DecoderFlux2` pack and unpack 2×2 latent pixels, but
 the generic TAESD VAE branch leaves its spatial properties at 8. The adapter sets

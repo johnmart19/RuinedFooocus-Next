@@ -200,11 +200,7 @@ quality, performance and GPU stability remain unqualified.
 
 ### HunyuanImage 2.1 memory planning
 
-The large HunyuanImage 2.1 BF16 base and refiner downloads were removed at the
-user's request as unsuitable for their hardware. They are not queued and must not
-restart automatically. Bounded header/ownership evidence remains; the smaller
-HunyuanDiT 1.2 model and shared encoders were preserved. The removed files'
-recorded headers contain BF16 tensors:
+HunyuanImage 2.1 is BF16:
 the base file is 34.85 GB (32.46 GiB), and the optional refiner is 30.08 GB
 (28.01 GiB). Either model's weights alone exceed 24 GiB VRAM, before text
 encoders, VAE and working memory. Native RAM offload can reduce residency but adds
@@ -272,14 +268,9 @@ there is no family-wide automatic schedule or shift patch.
 `test_native_hydit.py` covers the native constructor, offline tokenizer, reload,
 quantization preprocessing and variant contracts. `test_hydit_route.py` covers
 the actual metadata, capture/preparation, loader, text/process sampling and Auto
-callers with owned tiny fixtures. The real official header/tokenizer receipt is
-`cache/plan-execution-20261109/native-hydit-official-header-tokenizer.json`; the
-official workflow metadata receipt is
-`cache/plan-execution-20261109/native-hydit12-official-workflow-parameters.json`.
-`native-hydit-unseeded-inspect-auto-cpu.json` records the real official file through
-the actual explicit Inspect callback from an empty private cache into offline
-Auto, without manually seeded identity metadata. It also verifies that passive
-selection performs no source verification or hash.
+callers with owned tiny fixtures. The real official file goes through the explicit
+Inspect callback from an empty cache into offline Auto without seeded metadata;
+passive selection performs no source verification or hash.
 These source/CPU checks do not qualify actual model construction, rendered UI,
 generation, quality, performance or GPU stability.
 
@@ -292,7 +283,7 @@ which native runtime classes and conditioning workflows RF can execute.
 
 ### Local component compatibility at selection and submission
 
-The checkpoint component inventory now reports local metadata compatibility
+The checkpoint component inventory reports local metadata compatibility
 separately from installation status. The editor filters alternatives for the
 selected role and the other active encoders. An incompatible existing choice
 stays visible for correction; submission and image-asset capture reject it before
@@ -464,7 +455,7 @@ native loaders and serialized worker. SenseNova's split loader constructs the
 native text encoder from the checkpoint's own `text_encoders.` weights (ComfyUI
 v0.46 has no tokenizer-only sentinel) while holding the unchanged checkpoint's
 read lease; delegate reloads recheck that identity and cancellation. The official HF eight-shard
-SenseNova index now has a [named local bundle reader](native-sensenova-bundles.md).
+SenseNova index has a [named local bundle reader](native-sensenova-bundles.md).
 It freezes and leases all nine source files, retains native per-file tensor storage,
 and feeds the native state-dictionary loader without creating merged weights.
 The catalogue still has no exact acquisition tuple for this bundle; full-model,
@@ -505,7 +496,7 @@ and Qwen paired-node regression suites.
 
 ## UnCLIP image guidance
 
-UnCLIP L/H now uses the ordinary native loader with bundled vision output enabled.
+UnCLIP L/H uses the ordinary native loader with bundled vision output enabled.
 Select the checkpoint, choose Image tools → Edit and provide a source image. RF
 uses native `CLIPVisionEncode` and `unCLIPConditioning` on positive conditioning,
 including scheduled intervals; negative text remains unchanged. Native strength1,

@@ -69,26 +69,10 @@ rows retain the existing documented non-LoRA family recipes; Edit 2511 has its
 own source-bound 40-step/CFG 3 contract.
 
 The [extended catalogue](native-extended-image-catalogue.md) and
-[image/Chat scope](image-chat-scope.md) own current availability and exclusions.
-The earlier 65-class denominator and missing-consumer counts are historical
-source receipts, not a requirement to implement native multimedia routes.
-Retained modern image tuples, variants and their distinct codecs remain present.
-This catalogue metadata certifies no GPU execution, memory fit or image quality.
-
-The original migration hashes remain recorded by the
-[registry schema](model-registry-schema.md); the current splitter verifies the
-explicit retained projection after media retirement.
-
-Local bounded metadata receipts and source-classification decisions are in
-`cache/plan-execution-20261111/publisher-payload-review/wave-b-prepared.json` and
-`native-classifications.json`. The maintained splitter verifies shipped data:
-
-A fresh 25-sample comparison of one Qwen artifact/profile lookup against
-`ad6d015` gives Python-cache-cold p50/p95 9.05/10.31 ms versus 19.02/20.46 ms;
-warm lookup is 0.83/0.85 ms versus 0.67/0.68 ms. The larger image role shard now
-contains the added tuples. OS cache is uncontrolled/warm; these are metadata-only
-timings, not process startup, UI or generation measurements. The source/index
-bound receipt is `cache/plan-execution-20261111/W02-registry-lookup-wave-b.json`.
+[image/Chat scope](image-chat-scope.md) own current availability and exclusions. This
+metadata certifies no GPU execution, memory fit or image quality;
+[migration verification](model-registry-schema.md#migration-baseline) checks that
+the shipped tuples are unchanged:
 
 ```sh
 python tools/split_model_registry.py

@@ -3,7 +3,7 @@
 The image backend uses [Molbal ComfyUI-GGUF](https://github.com/molbal/ComfyUI-GGUF),
 not a second app-owned quantization engine. The audited application base is
 `3fe5b7e34aaa0a76d03c29c620821c6be21b5e3e`; bootstrap pins ComfyUI
-`cab5f4e13b83c58482cd514afb22ca925e117638` and Molbal
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` and Molbal
 `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`. These are source/CPU conclusions.
 They do not qualify every GGUF type, architecture, hardware configuration or image.
 
@@ -78,12 +78,11 @@ an installed selection. These are source/CPU contracts, not model/GPU validation
 python tools/check_cpu.py test_lora_source_capture.py test_lora_names.py test_gguf_lora_dispatch.py test_model_cache.py
 ```
 
-## Corrected implicit-projector identity
+## Implicit projector identity
 
-Previously, replacing an adjacent mmproj left the main encoder/checkpoint cache
-valid. Molbal then had an implicit source absent from RF's queued request and
-component identity. A tiny actual production-cache regression reproduced one
-native/CLIP load after replacement where two were required.
+A GGUF text encoder can pick up an adjacent mmproj file implicitly, so the projector is
+part of the request and cache identity: replacing, adding or removing it invalidates
+the encoder and checkpoint cache.
 
 The projector adapter reads only bounded scalar metadata and executes the pinned
 `gguf_mmproj_loader` resolver prefix, stopping before its first weight read. It

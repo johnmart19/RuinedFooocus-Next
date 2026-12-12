@@ -46,11 +46,9 @@ The original Bria ONNX and explicit provider settings remain available.
 
 ## Acceptance
 
-On 2026-11-10, the real app with RX 7900 XTX / ROCm 10.1 completed matched
-1024×1024 removal in 2.11 seconds on Debian Python 3.13 and 1.65 seconds on Ubuntu
-Python 3.14. Native repeated inference measured 0.71 seconds warm. The earlier
-CPU Bria route took about 23 seconds; these are different models, not a claim of
-numerical equivalence. A real 928×1664 portrait also retained exact dimensions
+On an RX 7900 XTX (ROCm), 1024×1024 removal in the app takes 2.11 seconds on Debian
+(Python 3.13) and 1.65 seconds on Ubuntu (Python 3.14), 0.71 seconds warm; the CPU
+Bria route takes about 23 seconds (a different model, not numerically equivalent). A real 928×1664 portrait also retained exact dimensions
 and RGB. Outputs were visually reviewed, alpha covered 0–255 and metadata
 reported `cuda:0`. This is bounded acceptance, not universal mask-quality proof.
 

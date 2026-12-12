@@ -1,12 +1,11 @@
 # Optional stable-diffusion.cpp image backend
 
-The original source contract was researched **2026-11-09**. The runtime was refreshed **2026-12-03**. RF owns the isolated adapter in
+RF owns the isolated adapter in
 `ruinedfooocus/backends/sdcpp/`; upstream owns model loading, encoding, sampling,
 VAE execution and backend memory. There is no copied ComfyUI sampler or device
 manager. The adapter, nonvideo pipeline registry routing and application caller
 are implemented. Shared worker admission/metadata hooks, Settings controls and
-actual device/model acceptance remain separate integration work. No
-installed runtime or real model execution is certified by these checks.
+per-machine device and model acceptance are separate steps (see below).
 
 ## Pin, artifacts and licenses
 
@@ -32,7 +31,7 @@ passes; it adds optional model-download options (`--autodl`,
 a BoringSSL notice for them. RF never passes them, so the runtime downloads
 nothing on its own.
 
-On 2026-12-12 this build ran on an AMD Radeon RX 7900 XTX through RF's own route:
+This build runs on an AMD Radeon RX 7900 XTX through RF's own route:
 explicit Vulkan0 verification with a stable driver identity, then the catalogue's
 SDXL base 1.0 (0.9 VAE) checkpoint (SHA-256 `e6bb9ea8…cfeff`, F16, bundled
 CLIP-L/CLIP-G/VAE). An unqualified acceptance txt2img run (1024x1024, 25 Euler

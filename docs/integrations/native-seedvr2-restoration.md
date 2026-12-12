@@ -93,8 +93,8 @@ request's discarded upload. Precision sources use the existing explicit 8-bit
 working conversion. Models can activate an installed SeedVR2 file directly in
 Image tools; its codec remains an explicit compatible selection.
 
-Source inspected 2026-11-11: ComfyUI
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`, `comfy_extras/nodes_seedvr.py`,
+Source: ComfyUI
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, `comfy_extras/nodes_seedvr.py`,
 `comfy_extras/nodes_post_processing.py`, `nodes.py`, `comfy/sd.py`; installed
 `comfyui_workflow_templates_json==0.1.129` recipe
 `utility_seedvr2_3b_int8_upscale_image.json`, SHA-256

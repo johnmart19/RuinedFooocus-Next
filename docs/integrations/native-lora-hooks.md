@@ -61,7 +61,7 @@ file identity before enqueueing. Only configured local native state dictionaries
 are admitted. Native Torch containers use `safe_load=True`; GGUF adapter files
 need a separate scheduled reader and are not admitted here.
 
-At pinned ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`, execution calls
+At pinned ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, execution calls
 `CreateHookLora` or `CreateHookLoraModelOnly`, `CreateHookKeyframe` or
 `CreateHookKeyframesInterpolated`, `SetHookKeyframes`, optional `SetClipHooks`,
 and `SetModelHooksOnCond`. Native `HookGroup`/`HookKeyframeGroup` own keyframe and
@@ -112,5 +112,5 @@ method bodies, actual registered Gradio callbacks, public ASGI requests, Library
 callers and request cleanup/cancel/retry behavior. Source signatures and the
 declared prerequisite replay receipt bind that evidence to the tested commit.
 No model inference, rendered-browser behavior, image quality or device/GPU
-qualification is established by these CPU fixtures. Native source inspected
-2026-11-11; no dependency installation or downloads are needed for the tests.
+qualification is established by these CPU fixtures. The tests need no dependency
+installation or downloads.

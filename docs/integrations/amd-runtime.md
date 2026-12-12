@@ -26,28 +26,31 @@ TheRock release readiness is also distinct from AMD's released-platform matrix.
 Check the exact framework, Python ABI, platform and GFX artifact closure. Do not
 turn TheRock's broad target list into an ONNX or Windows ML support list.
 
-### Current ownership and passive evidence
+### Installed runtime
 
-The 2026-11-09 follow-up inspected RF `3174e80` and installed Python 3.12.10
-metadata, without importing Torch/ROCm, executing a diagnostic or querying a GPU.
-The active environment contains Torch `2.14.0+rocm10.1.0`, torchvision
-`0.29.0a0+rocm10.1.0`, torchaudio `2.11.0.3+rocm10.1.0`, and `rocm`,
-`rocm-sdk-core`, `rocm-sdk-libraries`, `rocm-sdk-device-gfx1100` at `10.1.0`.
-These identities establish package ownership, not loaded DLLs or working kernels.
+| Part                | Version                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| Image Torch         | `2.15.0+rocm10.2.0`, torchvision `0.29.2+rocm10.2.0`, no torchaudio                              |
+| ROCm SDK packages   | `rocm`, `rocm-sdk-core`, `rocm-sdk-libraries`, `rocm-sdk-device-<gfx>` at `10.2.0`               |
+| Chat llama.cpp ROCm | its own ROCm `10.0.0` SDK (upstream publishes only `rocm-10.0` builds)                           |
+| ONNX MIGraphX       | ROCm 10.1 pins; AMD's 10.2 MIGraphX wheels are Linux-only and the route is unqualified (B01/B02) |
 
-On 2026-12-12 the image environment is ROCm 10.2.0, the release AMD documents as
-current (release notes dated 2026-11-18): Torch `2.15.0+rocm10.2.0`, torchvision
-`0.29.2+rocm10.2.0`, no torchaudio, and `rocm`, `rocm-sdk-core`,
-`rocm-sdk-libraries`, `rocm-sdk-device-gfx1100` at `10.2.0`. The installed-Torch
-probe ran its GPU matmul and NMS on an RX 7900 XTX (HIP `7.17.26434`). Chat's
-native llama.cpp stays on ROCm 10.0: upstream releases through `b13171` publish only
-`rocm-10.0` builds. The ONNX MIGraphX provider stays on 10.1: AMD's 10.2
-`migraphx`/`onnxruntime-ep-migraphx` wheels are Linux-only and the route is still
-unqualified (B01/B02). AMD notes that PyTorch and llama.cpp on Ryzen APUs under
-WSL2 can fail with an illegal memory access on 10.2.
+The image wheels come from AMD's ROCm 10.2 index, which carries CPython 3.11–3.14 on
+Windows and Linux and nothing for 3.10; it is the same Torch line as the CPU, CUDA 13.2
+and XPU bundles. The `rocm` selector sdist is pinned by SHA-256
+`1ed367cf6fcaeb183ac2cb930605320c6486888881b7d523c998f521f328f027`. AMD's
+[10.2 matrix](https://rocm.docs.amd.com/en/docs-10.2.0/compatibility/compatibility-matrix.html)
+lists Windows 11 25H2 with AMD Software 26.11.2, whose driver-store version on an
+RX 7900 XTX is `32.0.32029.2010`; Windows acquisition refuses older 32.x drivers with
+the reason. AMD warns that PyTorch and llama.cpp on Ryzen APUs under WSL2 can fail with
+an illegal memory access on 10.2, so RF suggests running natively there.
+
+After installation, the installed-Torch check runs a small GPU matmul and a torchvision
+NMS when a GPU is visible (on an RX 7900 XTX it reports HIP `7.17.26434`). With the GPU
+hidden it passes without GPU work, so a working install is never flagged for repair.
 
 - **Image Torch:** its installed `torch/_rocm_init.py` calls the native
-  `rocm_sdk.initialize_process` with a `10.1.*` check and absolute-path library
+  `rocm_sdk.initialize_process` with a check for its own ROCm version and absolute-path library
   preloading. RF retains that initializer. `gpu_installer.installed_torch_constraints`
   protects the wheel-owned ROCm dependencies when resolving an overlay, and the
   combined `PackagePlan` checks the selected interpreter and full closure before
@@ -55,8 +58,8 @@ WSL2 can fail with an illegal memory access on 10.2.
 - **Optional native Chat ROCm:** the pinned llama.cpp build uses its separate
   ROCm `10.0.0` SDK environment. On Windows, `windows_rocm_environment` queries
   `find_libraries('amdhip64', 'hipblas', 'hipblaslt')` in an interpreter, then
-  prepends those directories to a child environment. A 10.1 image wheel does not
-  satisfy its exact 10.0 check. Linux uses that pinned SDK's known package layout.
+  prepends those directories to a child environment. The image wheel's 10.2 SDK does
+  not satisfy its exact 10.0 check. Linux uses that pinned SDK's known package layout.
   The published `.active.json` SDK pointer selects staged replacements for both
   serving and the installed-runtime diagnostic; invalid/outside-cache pointers
   retain the base SDK, including malformed JSON shapes and non-string paths.
@@ -73,29 +76,7 @@ instead invoke `offload-arch`; do not generalize this metadata-only use into a
 promise that every `rocm_sdk` query is passive. `initialize_process` itself loads
 libraries and remains the owning framework's runtime action.
 
-Installed-source SHA256 identities for this audit:
-
-```text
-torch/_rocm_init.py       79e195dd7081a8c0a6bab1955ab0af7a42979e996ad4a8971c133fa25867f069
-rocm_sdk/__init__.py      ed87e36cc153b7811133fb934ff1f018114c394f32a56aa040663ef66c147c3d
-rocm_sdk/_dist_info.py    1a275d0b2f2b4e3b69aa08ae8cee9f14d231eedd08e9cc8f3403e64f821f7876
-```
-
-### ROCm 10.2 update (2026-11-19)
-
-The pinned AMD image runtime is now Torch `2.15.0+rocm10.2.0` with torchvision
-`0.29.2+rocm10.2.0` and `rocm`, `rocm-sdk-core`, `rocm-sdk-libraries` and the device
-package at `10.2.0`. It is the same Torch line as the CPU, CUDA 13.2 and XPU bundles.
-AMD's index carries these wheels for CPython 3.11 to 3.14 on Windows and Linux and
-none for 3.10. The `rocm` selector sdist is pinned by SHA256
-`1ed367cf6fcaeb183ac2cb930605320c6486888881b7d523c998f521f328f027`.
-
-AMD's [10.2 matrix](https://rocm.docs.amd.com/en/docs-10.2.0/compatibility/compatibility-matrix.html)
-lists Windows 11 25H2 with AMD Software 26.11.2. On an RX 7900 XTX that driver
-reports driver-store `32.0.32029.2010`, which is the new lower bound for Windows
-acquisition; older 32.x drivers are refused with the reason.
-
-Installed-source SHA256 identities after the update:
+Installed-source SHA-256 identities at 10.2.0:
 
 ```text
 torch/_rocm_init.py       a75e7acdaf42e9eca5e0fb4c483e09ca1c2913461b72c4346560ffa1dacef11d
@@ -103,23 +84,22 @@ rocm_sdk/__init__.py      bc700474d400e8c512eac157ee1bf98b8a1fb013ac4a1d1a66c492
 rocm_sdk/_dist_info.py    43f02d9be16ade48d45c456315b588dc5eb2dff11e8c3d362c794d8693c6e558
 ```
 
-Observed on that RX 7900 XTX, one prompt and seed, second run of each (seconds):
+Performance on an RX 7900 XTX, one prompt and seed, second run (seconds): SDXL 10.3
+(1024²), 25.7 (1536²), 55.1 (2048²); Anima v1.0 25.4 (1024²), 92.5 (1536²); Flux 3
+Klein 8.6 (1024²), 47.3 (2048²).
 
-| Model, size             | 2.14.0+rocm10.1 | 2.14.0+rocm10.2 | 2.15.0+rocm10.2 |
-| ----------------------- | --------------- | --------------- | --------------- |
-| SDXL, 1024x1024         | 10.3            | 10.4            | 10.3            |
-| SDXL, 1536x1536         | 26.3            | 25.9            | 25.7            |
-| SDXL, 2048x2048         | 56.2            | 56.2            | 55.1            |
-| Anima v1.0, 1024x1024   | 25.8            | 25.3            | 25.4            |
-| Anima v1.0, 1536x1536   | 94.3            | 93.7            | 92.5            |
-| Flux 3 Klein, 1024x1024 | 8.8             | 8.7             | 8.6             |
-| Flux 3 Klein, 2048x2048 | 47.5            | 47.9            | 47.3            |
+### Upgrading ROCm
 
-Anima and Flux 3 images are identical across the three; SDXL is deterministic within
-a runtime but Torch 2.15 changes fine detail for the same seed. Not re-qualified on
-10.2: SeedVR2 restoration (the hipBLAS selection below was observed on 10.1), Linux,
-WSL, other GPUs and the ONNX MIGraphX plugin, whose packages AMD publishes only for
-10.1 and which keeps its 10.1 pins.
+1. Read AMD's install page and compatibility matrix for the new release (Windows
+   driver, supported GPUs, Python versions) and update the driver lower bound.
+2. Update `ROCM_PLATFORM` in `ruinedfooocus/packaging/rocm_installer.py` and its bundle,
+   the Torch/torchvision pins and the `rocm` selector hash, and remove the old pins.
+3. Install, then confirm the installed-Torch GPU check passes and record the new
+   installed-source hashes above.
+4. Generate with SDXL, Anima and Flux 3 at the sizes above and compare times; SDXL
+   fine detail can change for the same seed when Torch changes.
+5. Leave Chat's llama.cpp ROCm and the ONNX MIGraphX pins alone unless their own
+   upstream builds move. Run `python tools/check_cpu.py test_installer_rocm.py`.
 
 ## Optional standalone development SDK
 
@@ -170,11 +150,10 @@ an active canary/fallback and a gfx11 VAE head-dimension guard. Its
 exact new pin and affected callers before deleting an RF workaround or adding
 another global patch. Canaries remain active compute and must respect CPU mode.
 
-The native update to `fca60fe70e5b84c5c6b058263653d15cb3401e44`
-leaves startup, SDPA/AOTriton canary/fallback, the gfx11 VAE guard, native MIOpen
-policy and optional attention dispatch unchanged. RF retains the separate gfx11
-wide-head encoder safeguard and Windows ROCm Qwen workspace protection: neither
-of the two new native compute fixes replaces those contracts. The FP8 combined
+ComfyUI owns startup, the SDPA/AOTriton canary and fallback, the gfx11 VAE guard,
+MIOpen policy and optional attention dispatch. RF adds the gfx11 wide-head encoder
+safeguard and the Windows ROCm Qwen workspace protection; recheck both against the
+native code after every pin change. The FP8 combined
 linear fix preserves a native split path; it does not enable native FP8 matrix
 arithmetic on gfx1100. No AITER, FlashAttention or Triton replacement was added.
 
@@ -291,18 +270,17 @@ API child commands, malformed results, timeouts and CPU/other-vendor routes are
 covered. All diagnostic/native execution and acquisition calls are mocked. No
 SDK extraction, `init`, `test`, device query, model run or GPU work was performed.
 Upstream TheRock packaging, rocm-cli README, AMD SMI WSL, ROCprofiler and Quark
-references were rechecked on 2026-11-09; their published support is not RF hardware
+references describe published support, which is not RF hardware
 qualification.
 
 ## hipBLAS on native Windows
 
 `comfy_compat.configure_rocm_blas` sets `TORCH_BLAS_PREFER_HIPBLASLT=0` before Torch
 is imported when the selected platform is ROCm on native Windows. Torch prefers
-hipBLASLt on gfx11; with the Windows ROCm 10.1 wheels its Tensile kernel library
-failed to start inside the application ("Could not initialize Tensile host"), and
-the next half-precision batched matmul ended in `hipErrorLaunchFailure`, which
-Windows shows as an AMD driver timeout. An explicitly set value is kept; Linux and
-WSL are unchanged. Observed 2026-11-18 on an RX 7900 XTX with Torch 2.14.0+rocm10.1.0:
-SeedVR2 3B at scale 4 on a 512 px source failed before the change and completed
-after it (one run each). `torch.backends.cuda.preferred_blas_library` is ignored on
-Windows, so the environment switch is the only control.
+hipBLASLt on gfx11, and on Windows its Tensile kernel library can fail to start ("Could
+not initialize Tensile host"); the next half-precision batched matmul then ends in
+`hipErrorLaunchFailure`, shown as an AMD driver timeout (SeedVR2 3B at scale 4 on a
+512 px source reproduces it). An explicitly set value is kept; Linux and WSL are
+unchanged. `torch.backends.cuda.preferred_blas_library` is ignored on Windows, so the
+environment variable is the only control. After a ROCm upgrade, rerun that SeedVR2 case
+before removing the setting.

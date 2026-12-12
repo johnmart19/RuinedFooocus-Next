@@ -16,7 +16,7 @@ source pixels or local file path.
 ## Native source and color contract
 
 The adapter calls `comfy_extras.nodes_curve.ImageHistogram.execute` at pinned
-ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`, reviewed 2026-11-11.
+ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
 This is a CPU tensor/NumPy node; no model/device selection is necessary.
 `features/image_processing/image_histogram.py` owns immutable capture, output
 validation and cancellation. `ui_image_histogram.py` mounts beside the source.

@@ -52,9 +52,8 @@ catalogue tuple and checks size/digest conflicts. A distinct registry publisher
 pin is used only with positive byte size and SHA-256, HTTPS on Hugging Face, the
 same owner/repository and complete repository-relative file path, and an immutable
 40-character revision. Malformed or mismatched pins fail before submission.
-Absent or unchanged pins retain the existing request contract. This keeps
-historical catalogue identities intact while production first-use requests use
-the reviewed immutable source; no private acquisition driver is required.
+Absent or unchanged pins keep the existing request contract, and first-use requests
+use the reviewed immutable source; no private acquisition driver is required.
 
 At submission, each active required registered plan component freezes that actual
 `PreparationRequest`: URL, destination, expected bytes and SHA-256. Its canonical
@@ -146,7 +145,7 @@ existing user files are never silently replaced. Python/native runtime packages
 remain separate from model-file preparation and are never changed inside a job.
 
 Accepted native source pins are ComfyUI
-`cab5f4e13b83c58482cd514afb22ca925e117638` and ComfyUI-GGUF
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` and ComfyUI-GGUF
 `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`, as recorded in bootstrap. Relevant
 source owners are native predicates/metadata readers, P1's effective plan, the
 packaged catalogue/registry and the existing preparation service. No external

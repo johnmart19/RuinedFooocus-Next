@@ -76,8 +76,8 @@ selection semantics, output precision and explicit input inversion.
 ## Pinned API and verification
 
 The source contract is ComfyUI
-`989d93d0d968e704c589ce0146bb18c77f6b50cc`, inspected locally on 2026-11-12,
-[native mask nodes](https://github.com/comfyanonymous/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy_extras/nodes_mask.py).
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`,
+[native mask nodes](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_mask.py).
 The adapter uses installed NumPy, Torch and SciPy; it adds no dependencies.
 
 ```powershell

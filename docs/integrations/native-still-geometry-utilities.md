@@ -174,7 +174,7 @@ The passive picker never hashes weights; submission verifies the three selected
 task components with the existing signature-cached hash service. A compatible
 alternative source-verified Edit2509 encoding is selected explicitly and does not need
 the default UNET's exact digest. Source identity and reviewed automatic recipes
-remain separate. This source-only packet does not enable a new generation Auto
+remain separate. This source-only feature does not enable a new generation Auto
 recipe or register fabricated download tuples.
 
 ## Request, execution and replay
@@ -233,17 +233,16 @@ Shared callers are `image_preparation.py`, `pipelines.py`, `async_worker.py`,
 `api_runtime.py`, the public OpenAI image schema and Library replay.
 
 Native source is ComfyUI
-`989d93d0d968e704c589ce0146bb18c77f6b50cc`, with `nodes_lotus.py`,
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, with `nodes_lotus.py`,
 `nodes_moge.py`, `nodes_mediapipe.py`, `nodes_sdpose.py`, `nodes_marigold.py`,
 `nodes_cond.py`, `nodes_model_advanced.py` and `nodes_custom_sampler.py`.
 Installed official source recipes are in
 `comfyui-workflow-templates-json==0.1.129`: `image_lotus_depth_v1_1.json`,
 `utility_moge_depth_estimation.json`, `utility_moge3_geometry_estimation.json`,
 `utility_sdpose_ood_image_to_pose.json` and
-`image_marigold_v2_albedo_estimation.json`. The Marigold source metadata was read
-on 2026-11-11 from the [publisher repository API](https://huggingface.co/api/models/Comfy-Org/marigold-v2-0?blobs=true),
+`image_marigold_v2_albedo_estimation.json`. Marigold's source metadata comes from the
+[publisher repository API](https://huggingface.co/api/models/Comfy-Org/marigold-v2-0?blobs=true),
 revision `c304e4370a1bc677a98c906c3683ace49a6bdadd`, license Apache-2.0.
-No weights were retrieved for this work.
 
 Run the feature's declared CPU prerequisite closure and focused tests:
 

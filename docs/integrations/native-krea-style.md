@@ -42,10 +42,10 @@ restores the recipe and style settings while requiring new reference uploads.
 Inactive UI fields are omitted from other queued operations; incompatible
 explicit API settings fail. No Chat model or automatic prompt rewrite is used.
 
-Source: ComfyUI `989d93d0d968e704c589ce0146bb18c77f6b50cc`,
+Source: ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`,
 `blueprints/Image Style Reference (Krea-2 Turbo).json`, `nodes_qwen.py`,
-`nodes_model_advanced.py` and `nodes.LoraLoaderModelOnly`. Official publisher
-metadata was read 2026-11-12; model bytes were not downloaded or executed.
+`nodes_model_advanced.py` and `nodes.LoraLoaderModelOnly`. The publisher metadata
+was read without downloading or running model bytes.
 
 Focused checks: `python tools/check_cpu.py test_krea_style_reference.py
 test_ordered_native_references.py test_api_image_edits.py test_image_guidance.py`.

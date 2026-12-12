@@ -25,9 +25,9 @@ The UI and API share native edit admission. PNG metadata records the applied
 recipe, reference order/dimensions and pixel hashes. Full-setup Library replay
 restores settings and clears uploaded references as before.
 
-Source: ComfyUI `989d93d0d968e704c589ce0146bb18c77f6b50cc`,
+Source: ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`,
 `comfy_extras/nodes_boogu.py`, `comfy/supported_models.py`, and
-`blueprints/Edit Image (Boogu Image Edit).json`, inspected locally 2026-11-12.
+`blueprints/Edit Image (Boogu Image Edit).json`.
 No loader, sampler or device manager is duplicated.
 
 Focused checks: `python tools/check_cpu.py test_boogu_native_edit.py

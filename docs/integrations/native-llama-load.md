@@ -69,7 +69,7 @@ and full offload does not promise zero host RAM. The snapshot names explicit
 allocation versus native automatic fit; neither load duration nor backend labels
 prove placement, throughput or stability.
 
-Primary native contracts at the b12977 pin, checked 2026-12-12, are
+Primary native contracts at the b12977 pin are
 [measured fitting](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/fit.cpp),
 [JSONL schema](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/log.cpp),
 and [input/buffer placement](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/src/llama-model.cpp).

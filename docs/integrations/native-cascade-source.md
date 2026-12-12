@@ -38,7 +38,7 @@ prompt schedule. Cancellation is checked before loading, sampling and decoding,
 with native sampler cancellation unchanged. API fields `cascade_compression`
 and `cascade_source_denoise`, queued UI controls and Library setup replay share
 the same contract. A new request clears stale runtime conditioning metadata.
-Full Stage C now has a native-configuration Model Defaults recipe: stage `c`,
+Full Stage C has a native-configuration Model Defaults recipe: stage `c`,
 conditioning width 2048, text mapper `[2048,1280]` and output projection
 `[16,2048,1,1]`. It uses C20/CFG4/`euler_ancestral`/`simple`. Current conflicting
 variant metadata, lite and unknown layouts do not select this recipe. A full
@@ -48,12 +48,9 @@ CLIP-G projection and Stage A codebook match. Existing verified publisher-source
 defaults remain available. Explicit or saved sampling settings keep precedence;
 Stage B remains a companion and cannot become the primary generation model.
 
-The retained explicit C01/C02 runtime receipt, SHA-256
-`2667e903d2e61fc4b2aff2dafd5a78bd626f12e5acfc7ff15a9b842fbf44d296`,
-records both native C/B samplers and Stage A decode on source `a7cf09a6` with
-native pin `fca60fe7`. These successful source-image and SR/vision cases establish
-the full configuration recipe; automatic caller execution after this source
-change remains a separate acceptance step. CPU checks exercise actual typed API
+Explicit runs of both native C/B samplers and the Stage A decode (source image and
+SR/vision cases) established the full configuration recipe; automatic caller
+execution has not been run on a GPU. CPU checks exercise actual typed API
 preparation, the UI callback, stage-B capture, explicit overrides and the native
 header matcher without reading model payloads. They do not establish lite,
 alternate-device, performance or stability qualification. Layered qualification
@@ -63,8 +60,7 @@ The separate [Stage C guidance contract](native-cascade-stage-guidance.md) adds
 explicit native super-resolution control and ordered vision mixing while
 retaining this default source-image route.
 
-Source pin: [ComfyUI fca60fe](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_stable_cascade.py),
-inspected 2026-11-11. The GGUF pin is
+Source pin: [ComfyUI d17e3b67](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_stable_cascade.py). The GGUF pin is
 `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`; this bundled Cascade route does not
 introduce a GGUF codec. Focused guarded CPU checks cover native node bodies, actual production
 source/latent/final-size callers, public API square/odd/upscaled targets,

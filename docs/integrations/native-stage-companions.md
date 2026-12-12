@@ -24,7 +24,7 @@ invalidate the passive cache. Stale role fields from publisher/cache JSON are
 discarded. The historic registry annotation remains unchanged; the catalogue's
 current operation projection supplies the companion presentation.
 
-At ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`, native
+At ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, native
 `StableCascade_StageB_Conditioning.execute` attaches `stable_cascade_prior`.
 `StableCascade_B.extra_conds` passes it as `effnet` to Stage B. Without that
 input the native implementation constructs a zero prior. That fallback is not
@@ -32,10 +32,10 @@ evidence for a separately qualified text-to-image default, and this feature
 does not promote it into one. The existing paired Cascade route supplies the
 actual C prior and samples the matching native B grid before Stage A decoding.
 
-Source pointers, inspected 2026-11-11:
-[native stage detection](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/model_detection.py),
-[Stage B conditioning](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_stable_cascade.py),
-and [Stage B runtime conditions](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/model_base.py).
+Source pointers:
+[native stage detection](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/model_detection.py),
+[Stage B conditioning](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_stable_cascade.py),
+and [Stage B runtime conditions](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/model_base.py).
 
 Focused checks cover renamed/full/lite/unknown headers,
 stale metadata and immutable registry annotations, the actual primary selector

@@ -36,25 +36,11 @@ match the native FluxSchnell class but require their dedicated OVIS conditioning
 contract; they are deliberately absent from the Flux tuple here. Image-labelled shared-media entries without a connected RF image consumer are
 retired by the [product scope cleanup](image-chat-scope.md).
 
-## Preserving the original migration
+## Verification
 
-This guide records the original bounded core catalogue pass. Current scoped
-counts and retirements are owned by [image/Chat scope](image-chat-scope.md) and
-the [registry schema](model-registry-schema.md). Historical migration hashes stay
-recorded in the index; the splitter now verifies its explicitly retained
-projection after retired media identities are removed. No deleted resource is
-shipped as a hidden catalogue to satisfy the old baseline.
-
-The core tuples and their actual retained image consumers remain present.
-Former full-native missing-tuple and missing-operation counts are historical
-receipts, not an implementation queue or acceptance target.
-
-Local source receipts are under
-`cache/plan-execution-20261111/publisher-payload-review/`: `summary.json`,
-`native-classifications.json` and `wave-a-prepared.json`. They retain immutable
-publisher URLs/revisions and exact header digests without shipping complete
-upstream responses. Re-run source inspection through bounded metadata reads or
-inspect a downloaded file explicitly; rendering a model card does neither.
+[Migration verification](model-registry-schema.md#migration-baseline) checks that the
+core tuples are unchanged. Re-inspect a source through bounded metadata reads or an
+explicitly downloaded file; rendering a model card does neither.
 
 ```sh
 python tools/split_model_registry.py

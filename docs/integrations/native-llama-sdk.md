@@ -13,9 +13,8 @@ environment; failed replacements preserve the existing active SDK pointer.
 
 Run `python tools/check_cpu.py test_installer_llama.py` for offline, staged
 replacement and exact direct-wheel extras regressions. These checks do not
-certify GPU execution. The Ubuntu WSL acceptance run on 2026-11-10 acquired the
-SDK through Chat's normal Load action and answered with native ROCm on a
-Radeon RX 7900 XTX. Vulkan GPU availability remains a separate driver capability.
+certify GPU execution. On Ubuntu WSL with a Radeon RX 7900 XTX, Chat's normal Load
+action acquires the SDK and answers with native ROCm. Vulkan GPU availability remains a separate driver capability.
 
 ROCm 10.0 also requires ROCDXG inside WSL. The newer image SDK includes its own
 bridge; the native SDK must not borrow image runtime libraries. On WSL only,
@@ -30,8 +29,7 @@ Offline diagnostics use only verified local libraries. Windows and native Linux
 skip this bridge entirely.
 
 The requirement and release are documented by [AMD's WSL guide](https://rocm.docs.amd.com/projects/rocm-cli/en/latest/install/wsl.html)
-and the [ROCDXG release](https://github.com/ROCm/librocdxg/releases/tag/v1.2.2),
-checked 2026-11-10. The library's source moved to ROCm/rocm-systems; this pinned
+and the [ROCDXG release](https://github.com/ROCm/librocdxg/releases/tag/v1.2.2). The library's source moved to ROCm/rocm-systems; this pinned
 binary is used specifically with the native ROCm 10.0 runtime.
 
 ## Updating an official prebuilt
@@ -76,10 +74,9 @@ downloads the pin, and an offline start reports the runtime as missing.
 
 The Windows Vulkan archive's `llama-server.exe` and `llama-common.dll` hashes are
 registered in `moe_cache.py`; the DLL carries `--moe-cache-cpu-share` and
-`LLAMA_ARG_MOE_CACHE_CPU_SHARE`. On 2026-12-12 the app's own installer acquired
-and verified this archive, and a real Chat reply from LFM3 1.7B ran on an AMD
-Radeon RX 7900 XTX through Vulkan0 with all 25 layers offloaded. That is one
-smoke test; it does not qualify other models, backends or quality.
+`LLAMA_ARG_MOE_CACHE_CPU_SHARE`. The app's installer acquires and verifies this
+archive, and LFM3 1.7B replies on an RX 7900 XTX through Vulkan0 with all 25 layers
+offloaded. That smoke test does not qualify other models, backends or quality.
 
 Saved CUDA 13.0, 13.2, and 13.4 choices migrate to CUDA 13.5. Driver and
 architecture admission uses the effective 13.5 requirement before acquisition.
@@ -130,7 +127,7 @@ These use inert archives and mocked native work. They cover versioned package
 families, saved-label aliases, integrity, cancellation, retry, and
 selection retention; they do not download or qualify a real runtime.
 
-Primary sources, checked 2026-12-12:
+Primary sources:
 [b12977 release](https://github.com/ggml-org/llama.cpp/releases/tag/b12977),
 [v1.1.1 release notes](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1),
 [CPU-share parser](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/arg.cpp),

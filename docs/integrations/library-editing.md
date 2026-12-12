@@ -8,8 +8,8 @@ uses this same controller and owned history. Prompt, negative and available save
 model are published through the existing browser draft fence. Ordinary edits
 adopt source dimensions only when the existing size-auto flag permits it;
 manual dimensions remain owned by their controls and full-setup target replay
-stays explicit. The duplicate Library form is no longer constructed. Its
-source-local request builder remains available to legacy callers and utilities.
+stays explicit. Library has no separate edit form; its source-local request builder
+serves utilities.
 There is one opaque `editor_context`; it stores no prompt, model or raster copy.
 P3 retains original/current/revision/history and the widgets retain current drafts.
 
@@ -30,8 +30,7 @@ Models subtree from Settings search before navigation is bound. Its acquisition
 object is constructed once. Create's model picker, card browser, components,
 LoRAs and acquisition activation retain the original objects and listeners.
 The native move follows the documented
-[Gradio layout API](https://github.com/gradio-app/gradio/blob/main/guides/03_building-with-blocks/02_controlling-layout.md)
-(Context7 `/gradio-app/gradio`, consulted 2026-11-12). Native tests check unique
+[Gradio layout API](https://github.com/gradio-app/gradio/blob/main/guides/03_building-with-blocks/02_controlling-layout.md). Native tests check unique
 layout IDs, preserved dependency references and actual route events. These are
 CPU/configuration proofs, separate from rendered-browser and zoom checks.
 The shared image surface is a sibling of the top tabs, so `ui.css` applies its
@@ -115,7 +114,7 @@ grayscale mask uploads bind through P3. Painted masks use the existing inpaint
 working-frame adapter before being adopted as L masks. P4 owns selection versus
 cutout validation, union/instance/inversion and output frame/alpha policy.
 
-Selected records keep W05's authenticated owner, view and selection versions.
+Selected records keep the authenticated owner, view and selection versions.
 Open validates its record before and after work. Run rejects an old source or a changed or
 missing file before compute admission. The copied pixels and brush belong to
 the submission, so later UI/file mutations cannot change the captured request.

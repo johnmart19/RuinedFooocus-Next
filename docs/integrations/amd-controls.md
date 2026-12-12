@@ -1,12 +1,7 @@
 # AMD precision, isolation and tuning controls
 
-Research dated 2026-11-09 against ROCm 10.1.0 documentation; precision audit at
-RF `3174e80`, with device-mask source follow-up at `6b15d9c` and installer-child
-integration at `ad085f2`. ComfyUI was pinned to
-`989d93d0d968e704c589ce0146bb18c77f6b50cc` at that audit (bootstrap now pins v0.46.3,
-`cab5f4e13b83c58482cd514afb22ca925e117638`); the
-[0.45 adoption contract](comfy045-adoption.md) records the unchanged native
-device/memory policies and separate qualification limits.
+These rules follow ROCm's published controls and ComfyUI's native device and memory
+policies at the pinned v0.48.2 ([adoption contract](comfy045-adoption.md)).
 These are applicability rules, not settings newly enabled by RF. Leave native
 defaults unless an observed problem and a bounded comparison justify an override.
 
@@ -70,7 +65,7 @@ owning worker before runtime initialization; do not change machine-wide values
 or mutate shared process state under active jobs. Preserve explicit inherited
 values and report conflicts with requested settings. WSL uses guest identities.
 
-`comfy_compat.configure_device_environment` now applies numeric image selectors
+`comfy_compat.configure_device_environment` applies numeric image selectors
 only to the installed/requested native CUDA or HIP backend: it writes
 `CUDA_VISIBLE_DEVICES` for CUDA or `HIP_VISIBLE_DEVICES` for HIP. An explicit
 oneAPI selector writes `ONEAPI_DEVICE_SELECTOR`. It does not copy the same index
@@ -113,8 +108,7 @@ that amount of physical VRAM. Audit these existing adaptations against the pin
 before extending them. Keep the gfx11 wide-head SDPA guard (head dimension over 256) and WSL allocator
 distinction until native replacement meets their actual contracts.
 
-At native pin `989d93d0d968e704c589ce0146bb18c77f6b50cc`, those startup and
-precision policies are unchanged. Explicit image CPU startup skips device
+Explicit image CPU startup skips device
 enumeration and mask writes, and its bounded model-manager import suppresses
 XPU/MPS/NPU/MLU discovery before native CPU state is applied. Temporary Torch
 availability wrappers and blocked extension entries are restored before service

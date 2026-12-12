@@ -71,12 +71,11 @@ and SQLite commit are fenced. A response already returned to Gradio can still be
 delayed in transport; the counter alone does not establish a latest-painted
 frontend guarantee. Browser acceptance must inspect that visible timing separately.
 
-Installed Gradio **6.31.0** `events.py` and `queueing.py` were inspected on
-2026-11-11. Shared `concurrency_id` uses the lowest declared limit; cancellation
+This follows installed Gradio **6.33.0** `events.py` and `queueing.py`. Shared `concurrency_id` uses the lowest declared limit; cancellation
 does not stop a running synchronous callback; `always_last` schedules a final
 submission after the pending one. Context7 `/gradio-app/gradio` was queried only
 for those semantics and cross-checked against installed source. The API source
-is [Gradio events](https://github.com/gradio-app/gradio/blob/gradio%406.31.0/gradio/events.py).
+is [Gradio events](https://github.com/gradio-app/gradio/blob/gradio%406.33.0/gradio/events.py).
 
 ## Model catalogue and local checkpoint projections
 
@@ -229,7 +228,7 @@ reachability. Current receipts stay outside the source distribution.
 | Library refresh, browse/search/page, selection                             | Per-session versioned snapshots; bounded preparation; SQLite single writer                             | Cooperative per-file cancellation, atomic index publication, stale action rejection. CPU/Gradio caller races verified.                                      |
 | Create/Chat generation, load/unload, helper compute, API compute           | Existing request registry + model leases + `compute:shared`                                            | Existing job-scoped Stop/owner cleanup remains in force; new preparation pool callers are regression-tested. Live multi-service lifecycle remains separate. |
 | Artifact downloads/component preparation                                   | `PreparationService`: two transfer workers/eight jobs, destination single-flight, subscriber context   | Subscriber cancellation is independent; verified no-clobber publication under artifact lease; queued/active work protected from cleanup.                    |
-| Model catalogue/filter/artwork/defaults, model-specific UI transitions     | Model feature owner (`model_handler`, `ui_acquisition`, `ui_adapters`, resolution/component callbacks) | Static declaration inventory available; complete callback-by-callback mutation/staleness and live journeys remain W02/W03/W13 acceptance.                   |
+| Model catalogue/filter/artwork/defaults, model-specific UI transitions     | Model feature owner (`model_handler`, `ui_acquisition`, `ui_adapters`, resolution/component callbacks) | Static declaration inventory available; complete callback-by-callback mutation/staleness and live journeys need browser acceptance.                         |
 | Chat attachments/retrieval/indexing                                        | Request-owned attachment corpus; pinned embedding preparation and model/source identity                | Existing request cleanup/leases; pool/Chat callers regression-tested. Browser cancel/retry, export and two-session journeys remain separate.                |
 | Profile/paths, runtime install/update, package acquisition, source updater | Their existing settings/config transaction, package plan and runtime installer owners                  | No global queue policy was changed. Runtime/persistence action audit and simultaneous live operation remain with their owners.                              |
 | Maintenance derived caches                                                 | Allowlisted cache owner + inactive artifact write lease; bounded preparation lane                      | Targeted operations only; inputs, pending jobs and runtimes protected. Separate Maintenance fixtures/UI acceptance required.                                |
@@ -299,7 +298,7 @@ For browser acceptance, complete the following within a controlled hold deadline
 
 Record actual visible acknowledgement against 200 ms, warm result against one
 second and visible cancellation against one second. Browser screenshots and
-network-visible delivery belong to the coordinator's acceptance receipt. The
+network-visible delivery belong to a separate acceptance run. The
 Create generation binding separately restricts Gradio's loading indicator to
 its progress control; returning preview/source/button values does not put all
 those output controls into a loading overlay. Model catalogue/selection races,

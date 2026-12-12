@@ -51,7 +51,7 @@ different strengths or per-source schedules are desired.
 
 The source is `features/image_editing/lora_hooks.py` plus the pure bounded
 `lora_hook_sources.py`. These are calls into pinned ComfyUI
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`, rather than an application weight
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, rather than an application weight
 interpolator or graph editor.
 
 | Native primitive                  | Actual application route                                                                                                                       |

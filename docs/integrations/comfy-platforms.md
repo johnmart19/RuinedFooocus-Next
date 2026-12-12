@@ -1,34 +1,13 @@
 # Reusing ComfyUI platform support
 
-Native contract reviewed on 2026-11-11 against official
-[v0.45.0, `989d93d0d968e704c589ce0146bb18c77f6b50cc`](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.45.0).
-Embedded ComfyUI is now pinned to v0.48.2, `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
-The [release adoption contract](comfy045-adoption.md) records the 0.45 delta,
-package ownership and finite new-model dispositions. Bootstrap reconciles the
-vendor checkout on normal startup; an active runtime must finish before its
-source changes. Source/CPU checks do not qualify model output, GPU performance
-or stability, and earlier pin-bound hardware receipts retain their original scope.
-
-## Earlier reviewed native update
-
-The preceding 2026-11-09 review used
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`, then the upstream `master` tip.
-
-The [six-commit delta](https://github.com/Comfy-Org/ComfyUI/compare/1332fabfcc507aa7c548cd5152071ed494c207e8...fca60fe70e5b84c5c6b058263653d15cb3401e44)
-contains two changes to the embedded compute path:
-
-- `comfy.ops.CombinedLinear.prepare` declines FP8/unsupported combined execution,
-  preserving resident member weights and their native split forward path. This
-  addresses Qwen FP8 text-generation crashes without an RF implementation copy.
-- `comfy.pinned_memory.pin_memory` returns for zero-size aligned allocations,
-  avoiding empty host registration for `UNetSelfAttentionMultiply`.
-
-`main.py`, CLI arguments, requirements, `sd.py`, model/memory management,
-model patchers, allocator policy and attention dispatch are byte-identical across
-this delta. The remaining changes concern the asset database, partner nodes and
-video frame retention; video execution was not tested. Existing RF warm text
-encoding, MOSS prefill, request cancellation, previews, patch cloning and failed
-load recovery remain in place. The optional Vulkan adapter is separate work.
+Embedded ComfyUI is pinned to v0.48.2, `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`; the
+[adoption contract](comfy045-adoption.md) covers its packages and new families.
+Bootstrap reconciles the vendor checkout on normal startup; an active runtime must
+finish before its source changes. RF reuses ComfyUI's compute path directly, including
+`comfy.ops.CombinedLinear` (which keeps FP8 combined layers on their split forward path)
+and `comfy.pinned_memory`; RF's warm text encoding, MOSS prefill, cancellation,
+previews, patch cloning and failed-load recovery sit on top. Source and CPU checks do
+not qualify model output, GPU performance or stability.
 
 ## Runtime reuse versus environment installation
 
@@ -46,10 +25,10 @@ that boundary; packaging policy lives in `ruinedfooocus/packaging/`.
 | CPU                  | Native CPU execution is reusable. RF's `cpu_startup.py` suppresses early accelerator discovery during the serialized model-manager import, before service threads, and restores Torch APIs/module entries on success or failure. |
 | Hardware masks       | Preserve native behavior with process-scoped, backend-specific identity. Do not let image selection rewrite unrelated Chat/ONNX device visibility.                                                                               |
 
-The [pinned model manager](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/model_management.py)
+The [pinned model manager](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/model_management.py)
 already owns much of this logic. RF's allocator adapter invokes the pinned
 `cuda_malloc.py`; adding a second allocator implementation would duplicate it.
-Compare [standalone startup](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/main.py)
+Compare [standalone startup](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/main.py)
 at each pin update. Preserve app-owned failure/recovery contracts when removing
 a workaround; similarity of function names is not sufficient evidence.
 
@@ -74,7 +53,7 @@ RF image startup and preserve the user's inherited restrictions.
 
 The HIP boundary accounts for `HIP_VISIBLE_DEVICES`, `ROCR_VISIBLE_DEVICES` and
 `GPU_DEVICE_ORDINAL`, following the [AMD isolation variable documentation](https://rocm.docs.amd.com/projects/HIP/en/latest/reference/env_variables.html#gpu-isolation-variables)
-(reviewed 2026-11-09). Unrelated Vulkan, Intel and Ascend selections remain intact.
+Unrelated Vulkan, Intel and Ascend selections remain intact.
 CPU regression fixtures cover these identities; they do not qualify multi-GPU
 hardware or driver behavior.
 
@@ -204,46 +183,20 @@ Offline mode requires matching cached identities. A base's documented API floor
 can be stricter than an unbounded dependency line: qualify or refuse legacy
 Torch combinations against the actual core, not just pip's metadata.
 
-Worker 01 owns capability/admission data; 02 owns package planning/execution and
-installer/bootstrap wiring; 03 proposes ComfyUI pin/base updates and proves native
-caller compatibility; 09 audits dependency provenance/notices and distribution;
-07 verifies all consumers show the same plan. Copying upstream code/data requires
-source/revision/license/notices, distinct from simply consuming a package index.
+Capability and admission data, package planning and installer wiring, the ComfyUI pin
+and its callers, and dependency provenance each have one owner, and every consumer
+must show the same plan. Copying upstream code or data requires its source, revision,
+license and notices; consuming a package index does not.
 
-## Verification required for the reuse change
+## Verification for a pin or platform change
 
-### Bounded app acceptance on 2026-11-09
+A loaded Chat model stays responsive while another model downloads through the
+preparation service, and **Cancel download** keeps the active model; owned server and
+native children exit. Check that again after changing the pin or the preparation code.
+A base-environment repair installs only missing requirements, constrained to the
+existing versions, hash/size/tag-verified, followed by `pip check`.
 
-At RF `820d8dc`, the private owner UI loaded the exact Qwen3-1.7B Q8 artifact
-(`061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a`)
-through an earlier managed native llama.cpp build on Vulkan0, AMD Radeon RX 7900 XTX.
-While the separately selected LFM2.5 Q8 candidate downloaded through the real
-preparation service, active Qwen replied in the UI at observed 6% progress.
-Production **Cancel download** showed cancellation and retained active B. The
-candidate final file was absent; owned server/native children exited, with exact
-PID/creation checks and unchanged source/vendor pins. The native log recorded
-29/29 offload, context 2048 and one slot. Image device selection was CPU with preload off;
-no image/video or extra HTTP Chat request ran. This single-session scheduling
-proof is separate from model quality, cross-session sharing, xllamacpp and
-physical 3 GB/6 GB qualification. The user deliberately deferred changing default.
-
-The same environment's base gap was repaired additively from all maintained
-Comfy/RF/bootstrap/API requirements, constrained to its 152 existing versions.
-The reviewed 18-wheel closure (622,610,723 bytes, including static workflow media)
-was hash/size/tag verified and installed under the environment lock without
-replacing those versions. All 83 applicable root requirements and postinstall
-`pip check` passed; narrow CPU helper imports passed. No graphics/model runtime
-was imported by repair validation. This was a reviewed additive repair, not a
-claim that an additions-only report was a full new environment PackagePlan.
-The result does not exempt unused base packages or certify GPU kernels.
-
-Raw logs remain in local cache. Receipts are
-`cache/plan-execution-20261109/chat-download-concurrency-final.json` and
-`cache/plan-execution-20261109/missing-comfy-base-20261109/repair-20261109T192601Z-5d5249b7/result.json`;
-the latter's SHA-256 is
-`e07cda7cd6fdf07a7f7c832cff144192acc698d5fc369197fbdf21115bea507d`.
-
-### Remaining reuse checks
+### Checks
 
 - Focused CPU tests for pre-import setup, CLI/profile precedence, CPU probe
   suppression, GPU identity and recipe selection. `_read_installed_torch` can

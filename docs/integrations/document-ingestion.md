@@ -4,8 +4,7 @@
 
 The text-only PDF adapter uses pypdf 7.1.0, declared in `pip/modules.txt` and
 `resources/document_parsers.json`. The official
-[PyPI version metadata](https://pypi.org/pypi/pypdf/7.1.0/json), checked
-2026-11-13, declares Python >=3.10, BSD-3-Clause and one platform-independent
+[PyPI version metadata](https://pypi.org/pypi/pypdf/7.1.0/json) declares Python >=3.10, BSD-3-Clause and one platform-independent
 pure-Python wheel, 418,698 bytes, SHA-256
 `47cca6b24bdcf4c4d65b5f7b8b972535c61710a061261e737688777cfd9a7bfb`.
 Python 3.10 additionally uses the already-declared typing-extensions dependency.

@@ -39,11 +39,8 @@ qualify memory fit on other devices. Publisher
 access gaps for retained SAM3/Flux3 and the local SenseNova sharded reader remain
 separate from exact acquisition and device qualification.
 
-The canonical full registry now has 218 profiles, 359 artifacts and 132 benchmark
-records; the recipe index has 92 image recipes and 26 image preset projections.
-[Migration verification](model-registry-schema.md) keeps the original historical
-hashes while checking the exact retained projection after explicit media
-retirements. Current counts are scoped resource facts, not native parity claims.
+[Migration verification](model-registry-schema.md#migration-baseline) checks that
+original records are unchanged.
 
 ```sh
 python tools/split_model_registry.py

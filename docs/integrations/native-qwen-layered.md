@@ -50,7 +50,7 @@ this feature adds no device manager or model download mechanism.
 
 ## Native data flow
 
-At ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`, RF calls:
+At ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, RF calls:
 
 1. `EmptyQwenImageLayeredLatentImage.execute(width, height, layers, batch_size=1)`
    for `[1,16,layers+1,H/8,W/8]` target samples on a 16-pixel aligned canvas.
@@ -69,12 +69,10 @@ At ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`, RF calls:
    PNG/precision transport.
 
 The installed official source recipe
-`comfyui_workflow_templates_json==0.1.129/templates/image_qwen_image_layered.json`
-was inspected on 2026-11-11. Its source and text-only subgraphs establish the
+`comfyui_workflow_templates_json/templates/image_qwen_image_layered.json`
+defines the graph. Its source and text-only subgraphs establish the
 paired reference-conditioning, shift, latent-cut and decode order. RF implements
 this named operation directly; workflow JSON is not executed as an API graph.
-Exact native/template hashes and changed-source identities are retained in
-`cache/plan-execution-20261111/W07-G3-layered-generation.json`.
 
 ## Metadata, replay and verification
 

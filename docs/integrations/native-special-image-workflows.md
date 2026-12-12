@@ -2,7 +2,7 @@
 
 Special image checkpoints need their pinned native conditioning or stage caller;
 their shared runtime class does not establish ordinary text-to-image behavior.
-The native source is ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`.
+The native source is ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
 
 ## Flux inpainting
 
@@ -182,7 +182,7 @@ RF preserves alpha through request framing. The pinned `TextEncodeQwenImage21`
 node composites the reference over white for its vision tower and passes the
 RGBA pixels to the VAE. It attaches ordered reference latents and image slots
 to both positive and negative conditioning. The request reuses encoded VAE
-references across scheduled prompts. [Pinned Qwen conditioning node](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_qwen.py#L111)
+references across scheduled prompts. [Pinned Qwen conditioning node](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_qwen.py#L111)
 
 The worker aligns the primary to the native 32-pixel canvas. It samples the
 node's zero latent on the first-reference grid, decodes through the matching
@@ -254,7 +254,7 @@ file lease through `ModelPatchLoader`. The pinned `ZImageFunControlnet` node
 dispatches to `QwenImage21FunControlPatch` and applies it to the request's
 sampling model. The native patch builds 129 channels from the control latent,
 keep mask, and masked-source latent, then injects into every second base block.
-[Pinned native model patch code](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_model_patch.py#L630)
+[Pinned native model patch code](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_model_patch.py#L630)
 
 ## JoyAI Image Edit
 

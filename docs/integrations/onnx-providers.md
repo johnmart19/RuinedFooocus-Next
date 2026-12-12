@@ -2,9 +2,9 @@
 
 Audit scope and source identities are in the [integration index](README.md).
 Platform contracts below distinguish implemented adapters and CPU fixtures from
-hardware/model qualification. No new AMD route is qualified by this change.
+hardware/model qualification.
 
-The 2026-11-13 installer metadata review selects isolated CUDA 13 ORT 1.32.0
+The installer selects isolated CUDA 13 ORT 1.32.0
 with published CPython 3.11–3.14 Windows and Linux x64 wheels.
 The [official CUDA provider contract](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
 and [published wheel metadata](https://pypi.org/pypi/onnxruntime-gpu/json) remain
@@ -113,11 +113,8 @@ Local catalogue certification and device discovery succeeded, but GPU readiness
 never supplied a completed runtime/device/driver qualification contract. CPU/GPU
 alpha, visual and speed gates remain unverified. No qualification record was
 written; vendor Auto remains ineligible for this unqualified contract. No derived
-graph, timeout increase or provider substitution was used. The first attempt and
-diagnostic attempt are retained under
-`cache/plan-execution-20261109/bria-final-original-01` and
-`bria-final-diagnostic-02`; private receipts are excluded from source archives.
-Further attempts use a bounded coordinated GPU window and retain failed evidence.
+graph, timeout increase or provider substitution is allowed. Keep failed attempts as
+evidence.
 
 The first qualification workload is the unchanged rembg Bria graph and native
 preprocessing. Other ONNX tools require their own model contracts. ComfyUI
@@ -156,10 +153,9 @@ deployment with the matching Windows App SDK Runtime, MachineLearning projection
 bootstrap package and `onnxruntime-windowsml`. Resolve that supported closure
 first. The audited app projection is 2.3.0; its metadata pins
 `onnxruntime-windowsml==1.25.2.202605110140` and `winrt-runtime~=3.2.1.0`.
-Its published release was still 2.3.0 on the
+Check the current release on the
 [publisher's PyPI page](https://pypi.org/project/wasdk-Microsoft.Windows.AI.MachineLearning/)
-when checked 2026-11-09. Acquisition now uses pip's dependency resolver, rather
-than `--no-deps`. The existing bridge does not establish a compatible AMDGPU
+before changing the pin. Acquisition uses pip's dependency resolver. The existing bridge does not establish a compatible AMDGPU
 2.5.96+ native runtime/API closure: explicit AMDGPU acquisition and old bridge
 records are rejected with that blocker. Projection and native SDK versions are
 separate evidence; a package version is not proof of installed native APIs.
@@ -316,7 +312,7 @@ rechecks the contract against the observed device before model initialization.
 Display-driver metadata cannot certify an NPU; NPU vendor Auto remains blocked,
 while explicit discovery and qualification remain available.
 
-For the coordinator's real-model check, an explicit `IsolatedMaskSession` exposes
+For a real-model check, an explicit `IsolatedMaskSession` exposes
 the current contract as `ready_info["qualification_contract"]` and the latest
 successful executed-node evidence as `last_execution["assignment"]`. Failed or
 CPU-recovered requests clear `last_execution`. Measure cold/warm and CPU
@@ -354,7 +350,7 @@ ABI/GFX/vendor/native-payload/hash gates, offline/CPU scope, acquisition rollbac
 cancellation and request/cache identity. These do not certify Radeon, NVIDIA,
 Intel, NPU, native Linux or WSL model execution. Real Bria's original hash,
 input/alpha/dimensions, cold/warm end-to-end cost, numerical/visual comparison
-and repeated-process stability remain coordinator-owned acceptance.
+and repeated-process stability remain separate acceptance.
 
 ## Catalogue browsing and explicit refresh
 

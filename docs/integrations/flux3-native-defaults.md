@@ -1,6 +1,6 @@
 # FLUX 3 native component and default selection
 
-The pinned ComfyUI revision `cab5f4e13b83c58482cd514afb22ca925e117638`
+The pinned ComfyUI revision `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`
 recognizes FLUX 3 diffusion tensors. RuinedFooocus reuses its `Flux3` loader,
 `CLIPType.FLUX3`, FLUX.2 latent creation, sampler, schedule and device management.
 The cached Civitai label `Flux.3 Klein` maps to the existing `Flux3` component
@@ -21,7 +21,7 @@ manual choices. Base, unknown, unsupported formats or changed/missing local
 identities have no guessed Auto recipe; choose explicit settings or a complete
 saved per-model override.
 
-Source evidence, checked 2026-11-09:
+Source evidence:
 
 - [Official Comfy distilled template at `369c1ed`](https://github.com/Comfy-Org/workflow_templates/blob/369c1ed12496587bbce50a7797ca342da170e5f7/templates/image_flux3_klein_distilled_t2i.json)
   sets its executable KSampler to 15/CFG 1/ER-SDE/Simple. Its SHA256 is

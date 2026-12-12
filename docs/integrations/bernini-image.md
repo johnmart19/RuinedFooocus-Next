@@ -16,7 +16,7 @@ existing generation-default controls. API image edits accept the same six
 `bernini_*` fields; existing Chat image edits use the same preparation/worker path.
 
 `features/generation/bernini_image.py` adapts pinned ComfyUI
-`989d93d0d968e704c589ce0146bb18c77f6b50cc` and
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` and
 `blueprints/Image Edit (Bernini-R).json` (SHA256
 `da28b3c871ac9f5e09c30ca1ed182bcf3ce29cd028cf2383bd43b99013c42ed2`).
 The native `BerniniConditioning.execute` receives exactly one source frame and a
@@ -62,8 +62,8 @@ saved fields remain available for the next deliberate Bernini selection.
 Focused check: `python tools/check_cpu.py test_bernini_image.py`. It exercises the
 actual capture/preparation caller, signed installed-file tamper rejection, pinned
 native conditioner on CPU tensors, stage topology, zero-noise continuation and
-cancel-before-low cleanup. Source metadata was inspected on 2026-11-12 from the
-[official Bernini publisher](https://huggingface.co/Comfy-Org/Bernini-R) and pinned
-blueprint. No weights, GPU probes or generations were performed for this change.
+cancel-before-low cleanup. Source metadata comes from the
+[official Bernini publisher](https://huggingface.co/Comfy-Org/Bernini-R) and the pinned
+blueprint; no weights have been run.
 Real-model execution, GPU memory fit, stability, performance and visual quality
 remain unqualified. Browser acceptance is tracked separately by the parent task.

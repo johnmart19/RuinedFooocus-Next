@@ -42,10 +42,10 @@ Its project-linked
 also uses the U-Net decoder. The native pixel class originated in
 [ComfyUI's Zeta change](https://github.com/Comfy-Org/ComfyUI/commit/9ebee0a2179b361a24c20838c1848d7988320636),
 and its current implementation remains pinned at
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`.
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
 
 `features/models/native_pixel_sources.py` recognizes the reviewed convolutional
-topology from bounded tensor descriptors. Header classification no longer reports
+topology from bounded tensor descriptors. Header classification does not report
 these files as ordinary ZImage. Both native checkpoint and diffusion dispatch
 refuse the known incompatible topology before model loading or cache reuse.
 This guard uses tensor keys/shapes, so renaming the local file cannot bypass it.

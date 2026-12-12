@@ -127,8 +127,8 @@ The existing prompt, size, sampler, negative prompt and repetition fields retain
 their meaning. `/v1/capabilities` describes the field names, bounds and folder
 settings without loading or scanning guidance models.
 
-Source inspected 2026-11-11 at ComfyUI
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`:
+Source: ComfyUI
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`:
 
 - `nodes.py`: `GLIGENLoader`, `GLIGENTextBoxApply`.
 - `comfy/sd.py`: `load_gligen`; `comfy/gligen.py`: `load_gligen`, `Gligen.set_position`.

@@ -25,7 +25,7 @@ defaults.
 
 The reviewed primary source is
 [SenseNova-U1.5-8B-MoT at a2462cc1b549bace2c0896143bbbcbb3fa217c76](https://huggingface.co/sensenova/SenseNova-U1.5-8B-MoT/tree/a2462cc1b549bace2c0896143bbbcbb3fa217c76),
-Apache-2.0, inspected on 2026-11-11. Its exact index is 113,453 bytes, SHA-256
+Apache-2.0. Its exact index is 113,453 bytes, SHA-256
 `14bd9eda56dc3d520fe6127bf158b2eed292d3a7ac73667586390eb8e03491b9`.
 Eight bounded HTTP header ranges contain 1,116 BF16 tensors with
 35,065,708,928 tensor bytes in total. Published full-file sizes and SHA-256
@@ -54,7 +54,7 @@ invalidate the request even if the index is unchanged. Nested bundle readers sha
 the owned read scope rather than acquiring a second lease behind a waiting writer.
 
 `backends/comfy/sensenova_bundle.py` calls the pinned
-[`comfy.utils.load_torch_file`](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/utils.py)
+[`comfy.utils.load_torch_file`](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/utils.py)
 once per captured shard. A unified dictionary holds those native tensor references;
 native mmap/aimdo policy and per-file storage annotations are retained. There is
 no on-disk merger, tensor concatenation, format conversion or overwrite of originals.

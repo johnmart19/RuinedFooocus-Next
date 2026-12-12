@@ -65,7 +65,7 @@ continues to use its dedicated upload.
 ## Native integration and caching
 
 The native source remains ComfyUI
-`cab5f4e13b83c58482cd514afb22ca925e117638`, with ComfyUI-GGUF
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, with ComfyUI-GGUF
 `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`. The adapter calls pinned
 `UpscaleModelLoader.execute` and `ImageUpscaleWithModel.execute`; the latter
 separates alpha from RGB and restores uniformly resized alpha after tiled model
@@ -133,7 +133,7 @@ The PNG metadata fixture executes the current indexed worker output loop with
 plain images and typed native output plans, preserving per-instance order and
 native sampling provenance alongside generation and final dimensions.
 These are CPU/source checks. Browser rendering, real 2×/4× models, visible framing,
-image quality, device performance and GPU stability require root's separately
+image quality, device performance and GPU stability require separate
 serialized acceptance and exact source/model/artifact receipts.
 
 Size visibility, recommendation and effective-stage projections use hidden

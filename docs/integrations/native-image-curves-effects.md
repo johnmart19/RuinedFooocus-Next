@@ -53,8 +53,8 @@ alternate output slots or custom shader output sizes.
 
 ## Native ownership and actual consumer
 
-Reviewed source is ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`,
-2026-11-11. `features/image_processing/image_shaders.py` owns immutable capture
+Source: ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
+`features/image_processing/image_shaders.py` owns immutable capture
 and delegates native computation through the shared serial image utility lane.
 
 - `comfy_extras.nodes_curve.CurveEditor.execute` parses the four validated point
@@ -105,7 +105,7 @@ image/PyTorch backend alone does not identify its physical adapter.
 **Actual EGL/GLES import, shader compilation/rendering, OS/driver/device selection,
 CPU/GL pixel equivalence, rendered visual output and GL performance remain unqualified in the current source/CPU
 phase.** They require the later explicitly authorized platform/GL acceptance
-pass. No GL dependencies were installed, initialized or probed for this packet.
+pass. No GL dependencies are installed, initialized or probed.
 Exposing the explicit source route does not establish hardware support or failure.
 
 ## Source, cancellation and outputs

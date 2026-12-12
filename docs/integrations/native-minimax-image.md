@@ -21,7 +21,7 @@ image-to-image denoise preset and custom tool type stay hidden.
 ## Components and public source
 
 The adapter requires ComfyUI
-[`989d93d0d968e704c589ce0146bb18c77f6b50cc`](https://github.com/Comfy-Org/ComfyUI/tree/989d93d0d968e704c589ce0146bb18c77f6b50cc),
+[`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`](https://github.com/Comfy-Org/ComfyUI/tree/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca),
 the exact 0.45 adoption feature, and its existing runtime bundle. It adds no
 installer, package, driver or model download at import time.
 

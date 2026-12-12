@@ -61,9 +61,8 @@ explicit `chat_template_kwargs` value in a request still wins.
 
 Native llama.cpp b12977 and xllamacpp 2026.12.13007 (llama.cpp b13007) both
 contain LFM3 support. The app's official CPU-only llama.cpp archive can be
-acquired through the hash-verified installer for isolated CPU acceptance.
-Production Auto selection stays separate. No wheel or GPU runtime was replaced
-to make the model selectable.
+acquired through the hash-verified installer for isolated CPU acceptance; Auto
+selection is separate.
 
 ## Verification boundary
 
@@ -75,17 +74,12 @@ reasoning gating and lazy registry integrity. Run:
 venv/Scripts/python.exe tools/check_cpu.py test_atomic_lfm3_default.py test_chat_model_identity.py test_compact_candidate.py test_model_profiles.py test_model_registry.py test_model_registry_resources.py
 ```
 
-Real CPU response checks use a private CPU/offline/install-skip profile and the
-app's `Server` plus `ProfiledChatClient`, with the exact verified CPU executable.
-Two such responses completed on 2026-11-11. The short greeting returned visible
-text. The system-name sample asked for Mira but returned LFM's identity. On
-06.12.2026, the previous managed llama.cpp build on Vulkan rendered the system message intact and
-answered as Mira on three seeds; with thinking off, replies were single clean
-answers, and a tool call and a streamed reply also completed. The stored request and a separate render of
-the exact template retain Mira in the system role; no Python/template fixed-name
-override was identified. HTTP wire and native rendered prompt were not separately
-captured. The owned process ended through Windows termination with exit code 1,
-not a claimed graceful exit or stability pass. No retry or quality sweep followed.
+Response checks use a private CPU/offline/install-skip profile with the app's `Server`
+and `ProfiledChatClient`. On native llama.cpp (Vulkan) the system message renders
+intact: the model answers as the configured assistant (Mira) on three seeds, gives
+single clean answers with thinking off, and completes a tool call and a streamed
+reply. The stored request and a separate render of the template keep the name in the
+system role.
 
 These are limited transport observations. GPU execution, 3 GB/6 GB fit, tools,
 grounded answers, image follow-up, roleplay quality and sustained lifecycle

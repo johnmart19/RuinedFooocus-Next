@@ -45,7 +45,7 @@ can be saved; image uploads and point lists are request-owned. The class picker
 reads the pinned COCO literal without importing tensor/device code.
 
 Native contract source:
-`repositories/ComfyUI` at `fca60fe70e5b84c5c6b058263653d15cb3401e44`,
+`repositories/ComfyUI` at `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`,
 `comfy/model_detection.py`, `comfy/supported_models.py`,
 `comfy_extras/nodes_rtdetr.py` and `comfy_extras/nodes_sam3.py`.
 Focused CPU checks exist,

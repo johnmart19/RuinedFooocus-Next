@@ -44,10 +44,9 @@ callables alongside the intended custom properties. The regression requires
 actual native update packets to be JSON-safe before applying them as complete
 property replacements.
 
-The installed Gradio 6.31.0 HTML renderer and its custom-HTML guide provide
+The installed Gradio 6.33.0 HTML renderer and its custom-HTML guide provide
 `props`, `watch` and stable-element event delegation. The integration follows
-the [native HTML component guide](https://www.gradio.app/guides/custom-HTML-components)
-(Context7 `/gradio-app/gradio`, accessed 2026-11-11). It uses the installed
+the [native HTML component guide](https://www.gradio.app/guides/custom-HTML-components). It uses the installed
 renderer, without a package change or global DOM property bridge.
 
 Focused CPU checks:

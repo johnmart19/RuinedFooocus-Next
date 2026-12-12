@@ -32,7 +32,7 @@ root. Use one input and one result per request. Leave `size` unset, use `auto`,
 or supply the exact oriented source size. Use `response_format: "b64_json"` to
 receive the PNG inline or `response_format: "url"` to retrieve it separately.
 
-The native source pin is `fca60fe70e5b84c5c6b058263653d15cb3401e44`, in
+The native source pin is `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, in
 `comfy_extras/nodes_depth_anything_3.py`. DA3 ControlNet and Lotus remain separate
 operations. Local acceptance should check a non-square photo, native/app pixel
 agreement, orientation, Library download, cancellation, and offline operation

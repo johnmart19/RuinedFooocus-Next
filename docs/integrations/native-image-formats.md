@@ -32,8 +32,7 @@ subsampling. This format is lossy even when its source has more precision.
 
 These are adapters around pinned ComfyUI `SaveImageAdvanced`'s `_encode_image`,
 metadata injection and `_save_avif`; RF does not implement replacement image
-codecs. The source pin is `fca60fe70e5b84c5c6b058263653d15cb3401e44`, inspected
-2026-11-11. Existing PyAV supplies the codecs; no OpenEXR Python package or
+codecs. The source pin is `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`. Existing PyAV supplies the codecs; no OpenEXR Python package or
 automatic dependency/model download is added. Missing native codec dependencies
 remain an execution error, separately from source support.
 
@@ -104,7 +103,7 @@ case is the validated 8-bit AVIF Color/Alpha pair described above.
 
 Local `.latent` and saved conditioning are separate tensor contracts. They are
 not image imports, and no pickle/unrestricted local tensor importer is added by
-this packet. Their [dedicated generation UI/API consumer](native-tensor-generation-io.md)
+this feature. Their [dedicated generation UI/API consumer](native-tensor-generation-io.md)
 and [saved workflow contexts](native-tensor-workflow-contexts.md) validate native
 layouts and original source identities separately from image-file transport.
 

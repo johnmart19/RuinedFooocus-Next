@@ -1,10 +1,9 @@
 # Image and optional Chat dependencies
 
-RF installs Torch and TorchVision for image execution. TorchAudio is no longer
-part of RF's wheel selection, runtime admission or startup requirement. The
-pinned ComfyUI `4ff9e843` requirements and image callers do not require it. Its
-audio DSP uses native code without importing TorchAudio. Existing user packages
-are not uninstalled by this change.
+RF installs Torch and TorchVision for image execution. TorchAudio is not part of RF's
+wheel selection, runtime admission or startup requirements: the pinned ComfyUI
+requirements and image callers do not need it. RF never uninstalls packages a user
+installed.
 
 The bootstrap caller declares the same Torch/TorchVision closure to runtime
 capability admission. Its caller regression resolves a mocked fresh image plan
@@ -15,11 +14,11 @@ compatibility rejection without running installers or device probes:
 python tools/check_cpu.py test_bootstrap_package_contract.py test_package_plan.py test_runtime_support.py
 ```
 
-The RF overlay no longer requests `imageio-ffmpeg`: RF has no remaining caller,
-and ImageIO declares it only for unselected FFmpeg extras. ImageIO stays because
+The RF overlay does not request `imageio-ffmpeg`: RF has no caller, and ImageIO
+declares it only for unselected FFmpeg extras. ImageIO stays because
 the installed scikit-image image-processing closure requires it. PyAV stays both
 as a pinned ComfyUI requirement and for RF's AVIF/EXR still-image readers. Removing
-audio/video features does not remove still-image codecs.
+audio/video features must not remove still-image codecs.
 
 Package plans still preserve Torch/TorchVision ABI, selected device wheels,
 vendor runtime dependencies and interpreter eligibility. Optional Chat runtimes

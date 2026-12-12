@@ -1,11 +1,9 @@
 # WSL model execution
 
-Qualification on 2026-11-10 used an RX 7900 XTX, Ubuntu/Python 3.14.4 and
-Debian/Python 3.13.5. Application runtime source: `d85edd5`; the fixture-only
-`62d44ac` does not change those runtime results. ComfyUI was pinned to
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`, with PyTorch
-`2.14.0+rocm10.1.0`, Transformers `5.22.2`, rembg `2.0.87` and CPU ORT `1.31.1`.
-These results certify the listed cases, not every catalogue model or GPU.
+Measured on an RX 7900 XTX with Ubuntu (Python 3.14.4) and Debian (Python 3.13.5),
+PyTorch `2.14.0+rocm10.1.0`, Transformers `5.22.2`, rembg `2.0.87` and CPU ORT
+`1.31.1`. These results cover the listed cases, not every catalogue model or GPU;
+rerun them after a ROCm or ComfyUI upgrade.
 
 | Workload                 | Models                                                                                                               | Result on both distributions                                                                                                                        |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

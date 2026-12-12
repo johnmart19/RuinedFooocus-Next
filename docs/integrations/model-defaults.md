@@ -59,7 +59,7 @@ and user overrides keep precedence. Its native Qwen3 encoder, Qwen Image VAE,
 sampling shift, LoRA and LLLite model-patch routes remain native backend adapters;
 LLLite is exposed under **Power-ups → Native model patch**.
 
-Sources checked 2026-11-15: [Stability's SDXL aspect table](https://github.com/Stability-AI/generative-models/blob/main/scripts/demo/sampling.py),
+Sources: [Stability's SDXL aspect table](https://github.com/Stability-AI/generative-models/blob/main/scripts/demo/sampling.py),
 [Anima generation settings](https://huggingface.co/circlestone-labs/Anima), and the
 pinned native ComfyUI source. These presets do not claim image-quality acceptance
 for every checkpoint or replace explicit user dimensions.
@@ -177,8 +177,7 @@ Diffusers example uses 40 steps. The separate
 [ComfyUI base workflow](https://github.com/Comfy-Org/workflow_templates/blob/611c497cca4087967ecd85fd62bc12fa7130e885/templates/image_qwen_image_2_1_t2i.json)
 uses 1024 square, 25 steps, CFG 1 and Euler/Simple. The
 [Turbo workflow](https://github.com/Comfy-Org/workflow_templates/blob/611c497cca4087967ecd85fd62bc12fa7130e885/templates/image_qwen_image_2_1_turbo_t2i.json)
-uses the explicit eight-step sigma list. Source metadata was inspected on
-2026-11-11; revision and fetch time travel with each recipe.
+uses the explicit eight-step sigma list. The source revision and fetch time travel with each recipe.
 
 The recipe therefore exposes publisher geometry with `default_size=[2048,2048]`,
 the smaller native recipe under `working_recipe`, and native sampling provenance

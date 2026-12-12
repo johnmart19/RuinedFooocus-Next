@@ -117,8 +117,8 @@ as numeric conditioning. SD.cpp, video and non-generation utilities remain outsi
 this native still consumer. Inputs do not replace installed companions or skip
 the app's existing model/component preparation.
 
-Source inspected 2026-11-11: ComfyUI
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`, `nodes.py`,
+Source: ComfyUI
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, `nodes.py`,
 `comfy_extras/nodes_cond.py`, `comfy_api/latest/_io.py`,
 `comfy/supported_models.py` and `comfy/sd.py`. No dependency pin changed.
 

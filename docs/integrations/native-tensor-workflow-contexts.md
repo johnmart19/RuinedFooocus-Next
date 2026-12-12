@@ -135,8 +135,8 @@ transport contracts for the complete
 [saved latent composition UI/API consumer](native-latent-composition.md); they
 do not create a file-manager endpoint or run generation.
 
-Source inspected 2026-11-11: pinned ComfyUI
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`, `nodes.py`,
+Source: pinned ComfyUI
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, `nodes.py`,
 `comfy_extras/nodes_cond.py`, `nodes_qwen.py`, `nodes_latent.py`,
 `nodes_stable_cascade.py`, `nodes_hunyuan.py` and the existing RF Layered/Cascade/
 SDXL-refiner callers. No dependency changed.

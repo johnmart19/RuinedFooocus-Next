@@ -13,7 +13,7 @@ PhotoMaker compatibility and unavailable-file labels stay readable with native
 Gradio translation metadata enabled. Refresh uses the requesting browser's locale.
 
 The following callers were inspected at ComfyUI
-`fca60fe70e5b84c5c6b058263653d15cb3401e44` on 2026-11-11:
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`:
 
 | Conditioning path                                                                                         | Native contract and application handling                                                                                                                                                       |
 | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

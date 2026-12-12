@@ -1,6 +1,6 @@
 # Prompt draft publication
 
-Gradio 6.31.0 owns the components, events and existing compute admission.
+Gradio 6.33.0 owns the components, events and existing compute admission.
 `features/prompting/ui_draft_fence.py` adds no worker, model loader or queue.
 It retains each tool's server validation and routes its output through one hidden
 JSON envelope. Only the following browser-only success callback owns the prompt,
@@ -40,5 +40,5 @@ real Gradio event construction. They separate server validation from the final
 client publication and cover late edits, identical-text restoration, context edits,
 out-of-order callbacks, two browser contexts and stale undo. A private no-model
 Gradio fixture is used for browser integration; its receipt does not qualify model
-execution, visual output or whole-app responsiveness. Independent W11 acceptance
+execution, visual output or whole-app responsiveness. Independent browser acceptance
 still checks the full application and actual viewport/text-size matrix.

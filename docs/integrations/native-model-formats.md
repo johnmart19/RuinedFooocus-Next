@@ -13,8 +13,7 @@ native output types, safe capture and qualification limits.
 RF uses the pinned ComfyUI file loaders for native image checkpoints and standalone
 diffusion weights. The current pin is `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` (v0.48.2); the links
 below cite
-[`989d93d0d968e704c589ce0146bb18c77f6b50cc`](https://github.com/comfyanonymous/ComfyUI/tree/989d93d0d968e704c589ce0146bb18c77f6b50cc),
-inspected from the local pinned source on 2026-11-12. See
+[`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`](https://github.com/comfyanonymous/ComfyUI/tree/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca). See
 [native model coverage](native-model-coverage.md) for architecture and operation
 coverage; a readable container does not establish either.
 
@@ -23,7 +22,7 @@ Official L2P's convolutional decoder is a distinct unsupported architecture and 
 refused before it can be loaded as ordinary ZImage.
 
 `.safetensors` and `.sft` name the same safe container in the
-[native file reader](https://github.com/comfyanonymous/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy/utils.py#L192).
+[native file reader](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/utils.py#L192).
 RF accepts both, case-insensitively, for local discovery, bounded header metadata,
 component selection and preparation, checkpoint inspection, LoRA names and native
 encoder dispatch. The shared suffix predicate lives in `core/model_formats.py`.
@@ -89,7 +88,7 @@ Pixel-upscaler selectors offer safetensors and native Torch state dictionaries.
 The pinned pixel upscaler passes those weights to Spandrel. The shared LoRA
 picker and `/v1/capabilities` offer native Torch and safetensors candidates plus
 GGUF files whose bounded metadata matches the native LoRA adapter contract below.
-[Pinned ComfyUI pixel upscaler](https://github.com/comfyanonymous/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy_extras/nodes_upscale_model.py#L36)
+[Pinned ComfyUI pixel upscaler](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_upscale_model.py#L36)
 
 ## Explicit GGUF image LoRA
 
@@ -110,12 +109,12 @@ Native target slices are accepted when the slice has matching dimensions.
 Target transforms and ambiguous or partial matches fail before the patch set
 is installed. The standard ComfyUI patcher uses the same signed strength for
 MODEL and CLIP. Mixed GGUF and Torch adapters use the existing patch order.
-[Pinned GGUF LoRA importer](https://github.com/molbal/ComfyUI-GGUF/blob/da5f435cd9a9e54ad27eed417ed72b1f2543ef41/nodes.py#L705)
-[Pinned GGUF factor loader](https://github.com/molbal/ComfyUI-GGUF/blob/da5f435cd9a9e54ad27eed417ed72b1f2543ef41/lora.py#L230)
+[Pinned GGUF LoRA importer](https://github.com/molbal/ComfyUI-GGUF/blob/81f36548bbe866dbf30053ff8fac6f8a49ccaa2c/nodes.py#L713)
+[Pinned GGUF factor loader](https://github.com/molbal/ComfyUI-GGUF/blob/81f36548bbe866dbf30053ff8fac6f8a49ccaa2c/lora.py#L230)
 
 The four types are the native LoRA reader's
-[`_SUPPORTED_FACTOR_TYPES`](https://github.com/molbal/ComfyUI-GGUF/blob/da5f435cd9a9e54ad27eed417ed72b1f2543ef41/lora.py#L11).
-Its [`_tensor_to_float` guard](https://github.com/molbal/ComfyUI-GGUF/blob/da5f435cd9a9e54ad27eed417ed72b1f2543ef41/lora.py#L168)
+[`_SUPPORTED_FACTOR_TYPES`](https://github.com/molbal/ComfyUI-GGUF/blob/81f36548bbe866dbf30053ff8fac6f8a49ccaa2c/lora.py#L11).
+Its [`_tensor_to_float` guard](https://github.com/molbal/ComfyUI-GGUF/blob/81f36548bbe866dbf30053ff8fac6f8a49ccaa2c/lora.py#L168)
 rejects every other type before factor shape or bytes are read, including Q4,
 Q5, K and IQ encodings. General GGUF checkpoint dequantization does not widen
 this adapter reader. The finite enum rejection check and real tiny GGUF fixtures
@@ -248,12 +247,9 @@ classifier. An authoritative Image21/refiner classification can correct a matchi
 local file's old `Hunyuan Video` cache label; publisher title, provenance and other
 metadata are retained. Refiner classification does not enable its special workflow.
 
-The exact previous-to-current native pin comparison (`1332fab` to `fca60fe`)
-contains no changes to `supported_models.py`, `model_detection.py`, `sd.py`,
-`utils.py` or `folder_paths.py`. No model or format retirement was proven, and
-none was removed. The deprecated label on the still-registered Diffusers
-directory node is not evidence that native single-file Diffusers conversion or
-any model family has been removed. Separately, the pinned GGUF adapter
+The deprecated label on the still-registered Diffusers directory node does not mean
+native single-file Diffusers conversion or any model family is gone. The pinned GGUF
+adapter
 [`81f3654`](https://github.com/molbal/ComfyUI-GGUF/blob/81f36548bbe866dbf30053ff8fac6f8a49ccaa2c/loader.py#L346)
 explicitly refuses retired Q4_PT (`int4_compact_gemm` / `int4_pytorch`) metadata
 and recommends reconverting as Q8_CR. RF preserves that specific refusal and does
@@ -292,6 +288,4 @@ venv/Scripts/python.exe tools/check_cpu.py test_api_model_discovery.py test_api_
 These include real pinned native Diffusers SDXL/SD3 and Hunyuan classification on
 meta tensors in a guarded CPU subprocess, a tiny local GGUF round trip, malformed
 metadata and cache-migration fixtures. They do not certify GPU execution or image
-quality. The original source-only findings are preserved in the owned cache
-receipt `cache/plan-execution-20261109/native-format-retirement-audit.json`;
-the detector and logical-shape gaps identified there are addressed by this change.
+quality.

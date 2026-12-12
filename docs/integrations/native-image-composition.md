@@ -77,7 +77,7 @@ images, before/after native operations and before metadata publication. A
 single native tensor operation finishes before the next cancellation check.
 
 `composition_native` selects unchanged pure bodies from ComfyUI pin
-`fca60fe70e5b84c5c6b058263653d15cb3401e44`:
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`:
 
 | Native source                       | Reused operation                                                  |
 | ----------------------------------- | ----------------------------------------------------------------- |

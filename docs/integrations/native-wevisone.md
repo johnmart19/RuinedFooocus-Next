@@ -7,7 +7,7 @@ Both operations use one source image and an explicitly selected WeVisOne encoder
 they require no diffusion checkpoint, generation prompt, LoRA or sampler.
 
 The backend prerequisite is ComfyUI
-`989d93d0d968e704c589ce0146bb18c77f6b50cc` (0.45). Install a compatible
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` (v0.48.2). Install a compatible
 WeVisOne-VL 2B or 4B safe-tensor file below the configured **text encoders** roots.
 The passive native detector must identify `WEVISONE_2B` or `WEVISONE_4B`, including
 the mask decoder. An ordinary Qwen3-VL encoder does not satisfy this contract.
@@ -105,6 +105,6 @@ Gradio callbacks, actual API/worker/Library callers and native TE header identit
 These do not qualify real-model answers, rendered browser output, performance,
 GPU/device operation or visual quality.
 
-Source: [native WeVisOne node](https://github.com/Comfy-Org/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy_extras/nodes_wevisone.py),
-[native model/tokenizer](https://github.com/Comfy-Org/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy/text_encoders/wevisone.py),
+Source: [native WeVisOne node](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_wevisone.py),
+[native model/tokenizer](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/text_encoders/wevisone.py),
 [public native example](https://github.com/user-attachments/files/34577573/WeVisOne-VL_example.json).

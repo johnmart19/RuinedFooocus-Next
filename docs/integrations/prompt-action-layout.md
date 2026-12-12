@@ -31,7 +31,7 @@ Settings profile row keeps its bottom-aligned field and content-width actions.
 
 Use `rf-filters` for a Row of related filters. Each filter starts with a readable
 12rem cell, bounded to the available width, and wraps below its neighbors. Gradio
-6.31.0 groups adjacent input components in a generated Form; the stylesheet sizes
+6.33.0 groups adjacent input components in a generated Form; the stylesheet sizes
 both the Form and its children. Sidebar tab cells also bound their minimum width
 to their container. At phone widths, Gallery pagination keeps Previous, the page
 input and Next together and places the total on its own row.

@@ -112,14 +112,13 @@ host-only reason.
 
 ## Pinned API and verification
 
-The contract is ComfyUI `989d93d0d968e704c589ce0146bb18c77f6b50cc`,
-inspected locally on 2026-11-12:
-[native post-processing nodes](https://github.com/comfyanonymous/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy_extras/nodes_post_processing.py)
-and [alpha helper](https://github.com/comfyanonymous/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/node_helpers.py).
+The contract is ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`:
+[native post-processing nodes](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_post_processing.py)
+and [alpha helper](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/node_helpers.py).
 The additional native contracts are
-[text overlay](https://github.com/comfyanonymous/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy_extras/nodes_text_overlay.py),
-[morphology](https://github.com/comfyanonymous/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy_extras/nodes_morphology.py)
-and [SDR-to-HDR](https://github.com/comfyanonymous/ComfyUI/blob/989d93d0d968e704c589ce0146bb18c77f6b50cc/comfy_extras/nodes_images.py).
+[text overlay](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_text_overlay.py),
+[morphology](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_morphology.py)
+and [SDR-to-HDR](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_images.py).
 Existing Torch, NumPy, Pillow and Kornia supply the native dependencies; nothing
 is installed or downloaded by these tools.
 

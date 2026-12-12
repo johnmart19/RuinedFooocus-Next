@@ -106,13 +106,12 @@ these dedicated patch/control mask images use white for pixels to regenerate.
 
 ## Source and evidence boundary
 
-The adapter follows ComfyUI pin `fca60fe70e5b84c5c6b058263653d15cb3401e44`:
-[model-patch nodes](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_model_patch.py),
-[control recipes](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_controlnet.py),
-and [Union modes](https://github.com/Comfy-Org/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy/cldm/control_types.py),
-inspected locally on 2026-11-11. No Context7 gap or dependency change was needed.
+The adapter follows ComfyUI pin `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`:
+[model-patch nodes](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_model_patch.py),
+[control recipes](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_controlnet.py),
+and [Union modes](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/cldm/control_types.py). No Context7 gap or dependency change was needed.
 The existing Windows/Linux native image runtime owns device and package support;
-this packet adds no hardware qualification or automatic asset acquisition.
+this feature adds no hardware qualification or automatic asset acquisition.
 
 Focused guarded checks:
 

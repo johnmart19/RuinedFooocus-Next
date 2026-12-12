@@ -72,10 +72,10 @@ must be the typed result for the captured request, contain no fabricated image,
 and identify exactly one unchanged native export in that request's directory.
 Unfinished, foreign or modified outputs fail completion validation.
 
-Source: ComfyUI `fca60fe70e5b84c5c6b058263653d15cb3401e44`,
-[`LatentComposite`](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/nodes.py)
+Source: ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`,
+[`LatentComposite`](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/nodes.py)
 and
-[`LatentCompositeMasked`](https://github.com/comfyanonymous/ComfyUI/blob/fca60fe70e5b84c5c6b058263653d15cb3401e44/comfy_extras/nodes_mask.py).
+[`LatentCompositeMasked`](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_mask.py).
 The adapter compiles only the pinned pure method bodies with request-local
 namespaces and signatures. It does not import the complete native node module
 to discover the operation. File transport reuses

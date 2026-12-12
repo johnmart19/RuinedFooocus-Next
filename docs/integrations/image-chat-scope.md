@@ -6,26 +6,20 @@ ComfyUI is the backend implementation. Its new nodes, models, formats and
 blueprints do not automatically become RF controls or download recommendations.
 
 The retained catalogue is reviewed against ComfyUI
-`989d93d0d968e704c589ce0146bb18c77f6b50cc` and ComfyUI-GGUF
-`da5f435cd9a9e54ad27eed417ed72b1f2543ef41`. It contains 62 image/utility
+`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca` and ComfyUI-GGUF
+`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`. It contains 62 image/utility
 configuration rows, 23 used image folder roles, 28 logical image encoder types
 and 26 image/utility encoder model types. These are source and resource
 contracts, not real-model, quality, performance or device qualification.
 
 Video/audio/3D output, their dedicated checkpoints, components, defaults and
-download recommendations are outside RF's product scope. The cleanup removes
-48 artifacts, 31 exclusive profiles, eight video presets and four image-labelled
-recipes without an RF image caller. The former Capybara, Bernini-R, ChronoEdit
-and MiniMax FL2VA advertisements had only removed video dispatch paths. Native
-upstream source stays intact; locally stored models, settings and outputs stay
-in place. The former full-native parity programme and its gate counts are
-historical evidence, not a product acceptance target.
+download recommendations are outside RF's product scope, and the catalogue has no
+entries for them. Native upstream source stays intact; locally stored models,
+settings and outputs are never removed.
 
-The explicit [Bernini-R still-image adapter](bernini-image.md) now connects the
-pinned one-frame image-edit blueprint. Only its signed official model pair and
-component recipe are admitted through that adapter; generic Wan and every
-temporal output route remain retired. Its new image-only source identities do
-not restore the former video catalogue entries.
+The [Bernini-R still-image adapter](bernini-image.md) runs the pinned one-frame
+image-edit blueprint with its signed official model pair and component recipe only;
+generic Wan and every temporal output route are not offered.
 
 ## Shared components retained by their image consumers
 
