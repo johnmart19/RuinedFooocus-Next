@@ -70,6 +70,9 @@ class AttentionAvailabilityTests(unittest.TestCase):
         self.assertTrue(
             set(image_compute.ATTENTION_PACKAGES) <= set(COMPUTE_CHOICES["image_attention"])
         )
+        self.assertEqual(
+            set(image_compute.MISSING_ATTENTION_TEXT), set(image_compute.ATTENTION_PACKAGES)
+        )
 
 
 if __name__ == "__main__":

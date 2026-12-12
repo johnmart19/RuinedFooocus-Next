@@ -149,7 +149,9 @@ class EffectiveNativePanelTests(unittest.TestCase):
 
     def test_png_model_replay_retains_only_compatible_native_parameters_and_choices(self):
         selected = self.effective_model("ideogram")
-        first = self.invoke(self.sampling_id, [selected, "ordinary", None, None, None, None, None])
+        first = self.invoke(
+            self.sampling_id, [selected, "ordinary", None, None, None, None, None, False]
+        )
         self.assertTrue(first[0]["visible"])
         self.assertTrue(first[1]["visible"])
         self.assertIn(
@@ -159,7 +161,7 @@ class EffectiveNativePanelTests(unittest.TestCase):
         for previous in ("ideogram", selected):
             changed = self.invoke(
                 self.sampling_id,
-                [selected, previous, "unconditional.safetensors", None, None, 0.75, 1.5],
+                [selected, previous, "unconditional.safetensors", None, None, 0.75, 1.5, False],
             )
             self.assertEqual(changed[1]["value"], "unconditional.safetensors")
             self.assertEqual([value["value"] for value in changed[4:6]], [0.75, 1.5])
@@ -171,12 +173,23 @@ class EffectiveNativePanelTests(unittest.TestCase):
         selected = self.effective_model("chroma")
         incompatible = self.invoke(
             self.sampling_id,
-            [selected, "ideogram-alternative", "unconditional.safetensors", None, None, 0.75, 1.5],
+            [
+                selected,
+                "ideogram-alternative",
+                "unconditional.safetensors",
+                None,
+                None,
+                0.75,
+                1.5,
+                False,
+            ],
         )
         self.assertFalse(incompatible[1]["visible"])
         self.assertIsNone(incompatible[1]["value"])
         self.assertTrue(all(value["value"] is None for value in incompatible[4:6]))
-        ordinary = self.invoke(self.sampling_id, ["ordinary", selected, None, 0.4, 0.4, None, None])
+        ordinary = self.invoke(
+            self.sampling_id, ["ordinary", selected, None, 0.4, 0.4, None, None, False]
+        )
         self.assertFalse(ordinary[0]["visible"])
         self.assertTrue(all(value["value"] is None for value in ordinary[2:6]))
 

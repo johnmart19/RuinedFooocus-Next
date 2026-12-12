@@ -70,7 +70,8 @@ def create_ui(base_model, model_refresh=None):
     shared.add_ctrl("ideogram_magic_prompt", magic)
     previous = gr.State(base_model.value)
 
-    def context(name, previous_name, negative_name, magic_value, *values):
+    def context(name, previous_name, negative_name, *values):
+        *values, magic_value = values
         selected = plan(name)
         parameters = dict(selected.parameters) if selected is not None else {}
         available = choices(name, selected)
@@ -83,25 +84,25 @@ def create_ui(base_model, model_refresh=None):
                 choices=available,
                 value=negative_name,
             ),
+            *[
+                gr.update(visible=key in parameters, value=value if key in parameters else None)
+                for key, value in zip(("alpha", "beta", "mu", "std"), values, strict=False)
+            ],
+            name,
             gr.update(
                 visible=selected is not None and selected.family == "Ideogram46",
                 value=bool(magic_value)
                 and selected is not None
                 and selected.family == "Ideogram46",
             ),
-            *[
-                gr.update(visible=key in parameters, value=value if key in parameters else None)
-                for key, value in zip(("alpha", "beta", "mu", "std"), values, strict=False)
-            ],
-            name,
         ]
 
     gr.on(
         triggers=[base_model.change]
         + ([model_refresh.change] if model_refresh is not None else []),
         fn=context,
-        inputs=[base_model, previous, negative, magic, *controls],
-        outputs=[panel, negative, magic, *controls, previous],
+        inputs=[base_model, previous, negative, *controls, magic],
+        outputs=[panel, negative, *controls, previous, magic],
         trigger_mode="always_last",
         show_progress="hidden",
         show_progress_on=[],

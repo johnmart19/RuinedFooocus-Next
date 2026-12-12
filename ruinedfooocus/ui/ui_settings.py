@@ -483,22 +483,21 @@ def create_settings(*, models_in_settings=True):
                             )
                         )
                         from ruinedfooocus.backends.comfy.image_compute import (
+                            MISSING_ATTENTION_TEXT,
                             missing_attention_backends,
                         )
 
                         missing_attention = missing_attention_backends()
                         for key, label, info in ADVANCED_CONTROLS:
-                            info = t(info)
-                            if key == "image_attention" and missing_attention:
-                                info += " " + t("Not installed here: {names}.").format(
-                                    names=", ".join(missing_attention)
-                                )
                             control = gr.Dropdown(
                                 label=t(label),
                                 choices=list(CHOICES[key]),
                                 value=settings.default_settings.get(key, "Auto"),
-                                info=info,
+                                info=t(info),
                             )
+                            if key == "image_attention":
+                                for choice in missing_attention:
+                                    gr.Markdown(t(MISSING_ATTENTION_TEXT[choice]))
                             add_setting(key, control)
                     for key, label, info in (
                         (

@@ -685,7 +685,7 @@ class NativeSamplingTests(unittest.TestCase):
             output = asyncio.run(
                 app.process_api(
                     callback,
-                    ["ordinary", "ideogram", None, None, None, 0.75, 1.5],
+                    ["ordinary", "ideogram", None, None, None, 0.75, 1.5, False],
                     state=SessionState(app),
                 )
             )["data"]
@@ -759,6 +759,7 @@ class NativeSamplingTests(unittest.TestCase):
                             None,
                             0.75,
                             1.5,
+                            False,
                         ],
                         state=SessionState(app),
                     )

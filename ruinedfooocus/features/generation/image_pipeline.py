@@ -1701,14 +1701,16 @@ class pipeline:
                     **pair_options,
                 )
             else:
-                if "positive" not in tensor_conditions:
-                    from ruinedfooocus.features.generation import ideogram_magic_prompt
+                from ruinedfooocus.features.generation import ideogram_magic_prompt
 
+                if "positive" not in tensor_conditions and ideogram_magic_prompt.requested(
+                    gen_data
+                ):
                     positive_prompt = ideogram_magic_prompt.apply(
                         self,
                         gen_data,
                         positive_prompt,
-                        seed,
+                        gen_data.get("seed", 0),
                         path_manager,
                         lambda: worker.check_interrupt(gen_data),
                     )
@@ -2209,7 +2211,7 @@ class pipeline:
             release_after_encoding,
         )
 
-        offloaded = release_after_encoding(self.xl_base_patched.clip)
+        offloaded = release_after_encoding(getattr(self.xl_base_patched, "clip", None))
         if offloaded:
             effective["text_encoder_offloaded_gib"] = round(offloaded / 2**30, 2)
         fixed_sigmas = None

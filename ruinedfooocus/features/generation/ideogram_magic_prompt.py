@@ -68,7 +68,7 @@ def apply(owner, data, prompt, seed, manager, check_cancelled):
             clip = comfy.sd.load_lora_for_models(None, owner.xl_base_patched.clip, lora, 0, 1)[1]
             del lora
             check_cancelled()
-            caption_seed = int(seed) % 2**64
+            caption_seed = int(seed or 0) % 2**64
             caption = Ideogram46MagicPrompt.execute(
                 clip, str(prompt), caption_seed, width=width, height=height
             )[0]
