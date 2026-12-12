@@ -2351,5 +2351,9 @@
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Beschrijf de wijziging in de prompt. De bewerkingssterkte bepaalt hoeveel er mag veranderen.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Vergroot het resultaat met de upscaler die onder Formaat en opschalen is gekozen.",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Deze afbeelding is nog niet vrijgesteld. Voer in plaats daarvan de vrijstellingsstap uit.",
-  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**AMD-advies voor deze APU ({gfx}):** AMD beschrijft Linux-geheugeninstellingen voor Ryzen-APU's in de [RDNA 3.5-handleiding voor systeemoptimalisatie]({url}). RuinedFooocus wijzigt deze instellingen niet."
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**AMD-advies voor deze APU ({gfx}):** AMD beschrijft Linux-geheugeninstellingen voor Ryzen-APU's in de [RDNA 3.5-handleiding voor systeemoptimalisatie]({url}). RuinedFooocus wijzigt deze instellingen niet.",
+  "gallery.paste_generation_parameters": "Generatieparameters plakken",
+  "gallery.use_pasted_setup": "Geplakte instellingen gebruiken",
+  "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Plak de parametertekst uit Civitai, Forge of A1111: de prompt, Negative prompt en de Steps-regel.",
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Plak generatieparameters die eindigen met een instellingenregel die begint met Steps:"
 }

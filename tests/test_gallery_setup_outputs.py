@@ -129,10 +129,14 @@ def setup_fixture(random_seed=True, *, progress_owner="gallery"):
                         "grid_btn",
                         "composite_btn",
                         "continue_btn",
+                        "paste_setup_btn",
                     )
                 }
                 scope.update(
-                    selected=gr.JSON(), metadata_json=gr.JSON(), prompt_version=gr.Textbox()
+                    selected=gr.JSON(),
+                    metadata_json=gr.JSON(),
+                    prompt_version=gr.Textbox(),
+                    pasted_parameters=gr.Textbox(),
                 )
         scope.update(
             constants,

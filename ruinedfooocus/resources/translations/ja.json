@@ -2351,5 +2351,9 @@
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "変更内容をプロンプトで説明します。編集強度で変更の大きさを決めます。",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "「サイズとアップスケール」で選んだアップスケーラーで結果を拡大します。",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "この画像はまだ切り抜かれていません。切り抜きステップを実行してください。",
-  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**この APU 向けの AMD ガイド ({gfx}):** AMD は Ryzen APU 向けの Linux メモリ設定を [RDNA 3.5 システム最適化ガイド]({url}) で説明しています。RuinedFooocus はこれらの設定を変更しません。"
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**この APU 向けの AMD ガイド ({gfx}):** AMD は Ryzen APU 向けの Linux メモリ設定を [RDNA 3.5 システム最適化ガイド]({url}) で説明しています。RuinedFooocus はこれらの設定を変更しません。",
+  "gallery.paste_generation_parameters": "生成パラメーターを貼り付け",
+  "gallery.use_pasted_setup": "貼り付けた設定を使う",
+  "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Civitai・Forge・A1111 のパラメーターテキスト（プロンプト、Negative prompt、Steps 行）を貼り付けてください。",
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Steps: で始まる設定行で終わる生成パラメーターを貼り付けてください。"
 }

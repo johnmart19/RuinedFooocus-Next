@@ -2351,5 +2351,9 @@
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Opisz zmianę w prompcie. Siła edycji określa, jak wiele może się zmienić.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Powiększa wynik modelem powiększania wybranym w sekcji Rozmiar i powiększanie.",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Ten obraz nie jest jeszcze wycięty. Uruchom krok wycinania.",
-  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Wskazówki AMD dla tego APU ({gfx}):** AMD opisuje ustawienia pamięci w Linuksie dla APU Ryzen w [przewodniku optymalizacji systemu RDNA 3.5]({url}). RuinedFooocus nie zmienia tych ustawień."
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Wskazówki AMD dla tego APU ({gfx}):** AMD opisuje ustawienia pamięci w Linuksie dla APU Ryzen w [przewodniku optymalizacji systemu RDNA 3.5]({url}). RuinedFooocus nie zmienia tych ustawień.",
+  "gallery.paste_generation_parameters": "Wklej parametry generowania",
+  "gallery.use_pasted_setup": "Użyj wklejonych ustawień",
+  "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "Wklej tekst parametrów z Civitai, Forge lub A1111: prompt, Negative prompt i wiersz Steps.",
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "Wklej parametry generowania kończące się wierszem ustawień zaczynającym się od Steps:"
 }

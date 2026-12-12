@@ -2351,5 +2351,9 @@
   "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "在提示詞中描述要變更的內容。編輯強度決定可變更的程度。",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "使用「尺寸與放大」中所選的放大模型放大結果。",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "此影像尚未去背。請改為執行去背步驟。",
-  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**適用於此 APU 的 AMD 指南（{gfx}）：** AMD 在其 [RDNA 3.5 系統最佳化指南]({url}) 中說明了 Ryzen APU 的 Linux 記憶體設定。RuinedFooocus 不會變更這些設定。"
+  "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**適用於此 APU 的 AMD 指南（{gfx}）：** AMD 在其 [RDNA 3.5 系統最佳化指南]({url}) 中說明了 Ryzen APU 的 Linux 記憶體設定。RuinedFooocus 不會變更這些設定。",
+  "gallery.paste_generation_parameters": "貼上生成參數",
+  "gallery.use_pasted_setup": "使用貼上的設定",
+  "gallery.paste_the_parameters_text_from_civitai_forge_or_a1111_the_prompt_negative_prompt_and_the_steps_line": "貼上來自 Civitai、Forge 或 A1111 的參數文字：提示詞、Negative prompt 與 Steps 行。",
+  "gallery.paste_generation_parameters_that_end_with_a_settings_line_starting_with_steps": "請貼上以 Steps: 開頭的設定行結尾的生成參數。"
 }

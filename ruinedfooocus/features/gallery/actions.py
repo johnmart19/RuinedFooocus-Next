@@ -64,7 +64,8 @@ def resolve_resource(models, kind, name, recorded_hash=None):
         raise ValueError(f"The saved setup has no {kind} filename.")
     expected = (
         recorded_hash.lower()
-        if isinstance(recorded_hash, str) and re.fullmatch(r"[a-fA-F0-9]{64}", recorded_hash)
+        if isinstance(recorded_hash, str)
+        and re.fullmatch(r"[a-fA-F0-9]{64}|[a-fA-F0-9]{10}", recorded_hash)
         else None
     )
     normalized = name.replace("\\", "/").casefold()
@@ -76,6 +77,14 @@ def resolve_resource(models, kind, name, recorded_hash=None):
             if Path(n.replace("\\", "/")).name.casefold()
             == Path(name.replace("\\", "/")).name.casefold()
         ]
+    if not candidates and not Path(name).suffix:
+        # A1111-style text names a model by its file stem.
+        candidates = [
+            n
+            for n in names
+            if Path(n.replace("\\", "/")).stem.casefold()
+            == Path(name.replace("\\", "/")).name.casefold()
+        ]
 
     def matches(candidate):
         if not models.get_file(kind, candidate):
@@ -83,7 +92,12 @@ def resolve_resource(models, kind, name, recorded_hash=None):
         if not expected:
             return True
         info = models.get_models_by_path(kind, candidate, fetch=False)
-        return checkpoint_hashes(info).get("SHA256", "").lower() == expected
+        recorded = checkpoint_hashes(info).get("SHA256", "").lower()
+        if len(expected) == 10:
+            # An AutoV2 hash is the SHA-256 prefix; an unhashed same-named file keeps
+            # the name match rather than hashing gigabytes during a UI action.
+            return recorded.startswith(expected) if recorded else candidate in candidates
+        return recorded == expected
 
     found = [candidate for candidate in candidates if matches(candidate)]
     if not found and expected:

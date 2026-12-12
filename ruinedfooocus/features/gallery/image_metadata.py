@@ -215,7 +215,12 @@ RENDER_FIELDS = frozenset(
 def _metadata_document(value):
     if isinstance(value, str):
         if not value.lstrip().startswith("{"):
-            return None
+            # A1111-style text from Civitai, Forge or ComfyUI exports.
+            from ruinedfooocus.features.gallery.generation_parameters import (
+                parse_generation_text,
+            )
+
+            return parse_generation_text(value)
         try:
             value = json.loads(value)
         except ValueError:

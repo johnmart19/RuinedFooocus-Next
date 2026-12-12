@@ -660,6 +660,21 @@ def create_image_gallery():
                         prompt_btn = gr.Button(translate_ui("Use prompt"), interactive=False)
                         setup_btn = gr.Button(translate_ui("Reuse full setup"), interactive=False)
                         continue_btn = gr.Button(translate_ui("Continue in Create"), min_width=120)
+                    with gr.Accordion(
+                        t("Paste generation parameters"),
+                        open=False,
+                        elem_id="browser-paste-parameters",
+                    ):
+                        pasted_parameters = gr.Textbox(
+                            show_label=False,
+                            lines=4,
+                            max_lines=16,
+                            placeholder=t(
+                                "Paste the parameters text from Civitai, Forge or A1111: the "
+                                "prompt, Negative prompt and the Steps line."
+                            ),
+                        )
+                        paste_setup_btn = gr.Button(t("Use pasted setup"))
                 with gr.Group(elem_classes=["rf-section"]):
                     with gr.Row(elem_classes=["rf-actions"]):
                         open_editor_btn = gr.Button(t("Open in Editor"))
@@ -1369,6 +1384,48 @@ def create_image_gallery():
                 raise gr.Error(str(error)) from None
             return navigate(reuse_prompt(metadata, version == "Original prompt"), reset_source=True)
 
+        def apply_setup(metadata, current_resolution, tensor_inputs=()):
+            from ruinedfooocus.features.generation.native_tensor_io import INPUTS
+
+            updates = reuse_setup(
+                metadata, tensor_inputs=dict(zip(INPUTS, tensor_inputs, strict=False))
+            )
+            saved = read_metadata(metadata)
+            if saved.get("native_composition_source"):
+                return navigate(updates, "image-tools", reset_source=True)
+            performance = updates[get_ctrl("performance_selection")]["value"]
+            resolution = updates.get(get_ctrl("aspect_ratios_selection"), {}).get(
+                "value", current_resolution
+            )
+            for control, presentation in reset_preset(performance, resolution).items():
+                updates[control] = presentation | updates.get(control, {})
+            from ruinedfooocus.features.image_processing.depth_utilities import kind_from
+
+            source_bound = kind_from(saved) not in ("", "none") or bool(saved.get("inpaint_toggle"))
+            if source_bound and editor_workspace is not None:
+                updates[editor_workspace.notice] = t("Add source images and masks before running.")
+            return navigate(
+                updates,
+                destination="editor" if source_bound else "create",
+                reset_source=True,
+            )
+
+        def use_pasted_setup(text, current_resolution, *tensor_inputs):
+            """Apply A1111-style generation text pasted from Civitai, Forge or ComfyUI."""
+            from ruinedfooocus.features.gallery.generation_parameters import (
+                parse_generation_text,
+            )
+
+            if not parse_generation_text(text):
+                raise gr.Error(
+                    localize(
+                        "Paste generation parameters that end with a settings line "
+                        "starting with Steps:",
+                        request_locale(),
+                    )
+                )
+            return apply_setup(text, current_resolution, tensor_inputs)
+
         def use_setup(
             record, metadata, current_resolution, request: gr.Request = None, *tensor_inputs
         ):
@@ -1406,30 +1463,7 @@ def create_image_gallery():
                     "image-tools",
                     reset_source=True,
                 )
-            from ruinedfooocus.features.generation.native_tensor_io import INPUTS
-
-            updates = reuse_setup(
-                metadata, tensor_inputs=dict(zip(INPUTS, tensor_inputs, strict=False))
-            )
-            saved = read_metadata(metadata)
-            if saved.get("native_composition_source"):
-                return navigate(updates, "image-tools", reset_source=True)
-            performance = updates[get_ctrl("performance_selection")]["value"]
-            resolution = updates.get(get_ctrl("aspect_ratios_selection"), {}).get(
-                "value", current_resolution
-            )
-            for control, presentation in reset_preset(performance, resolution).items():
-                updates[control] = presentation | updates.get(control, {})
-            from ruinedfooocus.features.image_processing.depth_utilities import kind_from
-
-            source_bound = kind_from(saved) not in ("", "none") or bool(saved.get("inpaint_toggle"))
-            if source_bound and editor_workspace is not None:
-                updates[editor_workspace.notice] = t("Add source images and masks before running.")
-            return navigate(
-                updates,
-                destination="editor" if source_bound else "create",
-                reset_source=True,
-            )
+            return apply_setup(metadata, current_resolution, tensor_inputs)
 
         from ruinedfooocus.features.image_processing.image_composition import (
             FIELDS as COMPOSITION_FIELDS,
@@ -1559,6 +1593,33 @@ def create_image_gallery():
                 ),
                 api_visibility="undocumented",
             )
+        paste_setup_btn.click(
+            use_pasted_setup,
+            inputs=[
+                pasted_parameters,
+                get_ctrl("aspect_ratios_selection"),
+                *(
+                    get_ctrl(name)
+                    for name in (
+                        "native_latent_input",
+                        "native_positive_input",
+                        "native_negative_input",
+                    )
+                ),
+            ],
+            outputs=list(
+                dict.fromkeys(
+                    [get_ctrl(name) for name in setup_names]
+                    + reset_controls
+                    + [top_tabs, create_tabs, *navigation_outputs, *source_outputs]
+                )
+            ),
+            # Its outputs are most Create controls; a full overlay on each one would make
+            # the whole page look frozen while it waits. Show progress on the button only.
+            show_progress="minimal",
+            show_progress_on=paste_setup_btn,
+            api_visibility="undocumented",
+        )
         image_names = list(REFERENCE_RESETS) + [
             "main_view",
             "cn_type",

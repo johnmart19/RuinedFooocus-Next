@@ -397,6 +397,15 @@ files, dedicated inputs, source denoise and Library/API behavior.
   **Gallery draft**. **Use prompt** and **Reuse full setup** fill that local draft; missing or mismatched
   resources are reported. If a saved setup no longer matches the selected image, reuse its setup or choose
   **Use current sampling settings** to clear the saved setup while keeping local text/source.
+  **Paste generation parameters** takes the parameters text other tools write (Civitai's "copy
+  generation data", Forge, A1111 and many ComfyUI exports): the prompt, the **Negative prompt:** block
+  and the settings line that starts with **Steps:**. **Use pasted setup** fills Create with the prompt,
+  negative prompt, steps, CFG, sampler, scheduler, seed, size and clip skip, switches to Own settings
+  and selects the named model when it is installed, matched by file name and, when given, the hash
+  (Civitai's short 10-character hash works). PNGs that carry such text in Gallery also work with
+  **Reuse full setup**. Hires fix, ADetailer and other extensions in the text are ignored, and the
+  same settings do not guarantee an identical image: GPUs, sampler noise and the generator's own
+  seeding (for example Civitai's separate "Global Seed") can change details.
   **Edit image**, **Inpaint**, **Upscale** and **Remove background** select local
   actions. Gallery **Upscale** uses the selected upscaler's scale automatically. Choose **Custom** under
   **Output size** to enter exact dimensions. Change the local prompt/model/tool settings and press **Run**
