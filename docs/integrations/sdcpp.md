@@ -32,6 +32,15 @@ passes; it adds optional model-download options (`--autodl`,
 a BoringSSL notice for them. RF never passes them, so the runtime downloads
 nothing on its own.
 
+On 2026-12-12 this build ran on an AMD Radeon RX 7900 XTX through RF's own route:
+explicit Vulkan0 verification with a stable driver identity, then the catalogue's
+SDXL base 1.0 (0.9 VAE) checkpoint (SHA-256 `e6bb9ea8…cfeff`, F16, bundled
+CLIP-L/CLIP-G/VAE). An unqualified acceptance txt2img run (1024x1024, 25 Euler
+steps, normal schedule, CFG 7) took 57.5 s and gave a clean image, which was
+inspected and recorded as that machine's acceptance receipt. A second prompt then
+passed admission on the normal gated path and finished in 50.3 s. Receipts are
+local to the machine (`repositories/sdcpp/acceptance.json`) and are not shipped.
+
 Linux's published Ubuntu 24.04 build is not a generic glibc or WSL compatibility
 promise. Parent admission must verify OS/loader, CPU instruction support and the
 full runtime payload before activation. WSL needs guest-specific Vulkan/loader
