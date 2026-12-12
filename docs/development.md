@@ -176,6 +176,14 @@ rather than layout containers. Scope every binding, including refresh wrappers.
 Full feedback uses an existing status or control leaf. Values, errors,
 input validation and processing of existing shared tracker entries are unchanged.
 
+`ui/progress_policy.py` runs once before launch: an event still on Gradio's
+default full overlay that updates four or more controls, or two or more when it
+fires on input, change, select, expand, collapse, focus or blur, switches to the
+minimal indicator, so a slow reply never darkens a group of controls. A deliberate
+choice (`show_progress="hidden"`/`"minimal"` or a `show_progress_on` spot) is
+kept. `tools/check_ui_wiring.py` reports any event the policy would still change,
+so prefer giving a new event its own status spot.
+
 Models artwork polling starts in the visible Download tab of an online session.
 Visited Gradio panels stay mounted, so tab changes also stop their artwork timer.
 Model download progress uses its own timer.

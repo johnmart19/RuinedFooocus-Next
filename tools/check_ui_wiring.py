@@ -78,6 +78,12 @@ def _check(app):
             issue = _arity_problem(fn, len(block_fn.inputs))
             if issue:
                 problems.append(f"{name}{where}: {issue}")
+        from ruinedfooocus.ui.progress_policy import blocking
+
+        if blocking(block_fn):
+            problems.append(
+                f"{name}{where}: full progress overlay over {len(block_fn.outputs)} outputs"
+            )
     return problems
 
 

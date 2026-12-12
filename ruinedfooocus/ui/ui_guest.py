@@ -221,6 +221,9 @@ def launch_guest(args):
             api_visibility="private",
         )
     app.queue(max_size=8)
+    from ruinedfooocus.ui import progress_policy
+
+    progress_policy.apply(app)
     normalize_hidden_progress(app)
     from ruinedfooocus.ui import user_errors
 

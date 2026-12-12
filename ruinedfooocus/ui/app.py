@@ -1079,6 +1079,10 @@ def launch_app(args):
         ],
         event="input",
     )
+    from ruinedfooocus.ui import progress_policy
+
+    for root in {id(item): item for item in (main_tabs, shared.gradio_root) if item}.values():
+        progress_policy.apply(root)
     normalize_hidden_progress(main_tabs)
     # Show the app's own ValueError/PermissionError/FileNotFoundError text in the
     # browser instead of Gradio's generic "Error".
