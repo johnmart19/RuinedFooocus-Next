@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "abgelehnt {revision}: {reason}",
   "settings.last_check_result": "Letzte Prüfung: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "Gespeichert. Gilt ab dem nächsten Online-Start."
+  "settings.saved_it_applies_at_the_next_online_start": "Gespeichert. Gilt ab dem nächsten Online-Start.",
+  "settings.comfyui_templates": "ComfyUI-Vorlagen"
 }

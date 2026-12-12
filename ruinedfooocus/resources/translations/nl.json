@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "geweigerd {revision}: {reason}",
   "settings.last_check_result": "Laatste controle: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "Opgeslagen. Geldt vanaf de volgende online start."
+  "settings.saved_it_applies_at_the_next_online_start": "Opgeslagen. Geldt vanaf de volgende online start.",
+  "settings.comfyui_templates": "ComfyUI-sjablonen"
 }

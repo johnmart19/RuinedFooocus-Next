@@ -35,6 +35,23 @@ class _Server:
 _lock = threading.Lock()
 _executor = None
 _server = _Server()
+_nodes_ready = threading.Event()
+
+
+def ensure_builtin_nodes():
+    """Register all of ComfyUI's built-in nodes once (RF imports only some itself)."""
+    if _nodes_ready.is_set():
+        return
+    with _lock:
+        if _nodes_ready.is_set():
+            return
+        import inspect
+        import nodes
+
+        result = nodes.init_builtin_extra_nodes()
+        if inspect.isawaitable(result):
+            asyncio.run(result)
+        _nodes_ready.set()
 
 
 def _get_executor():
@@ -48,6 +65,25 @@ def _get_executor():
             cache_args={"lru": 0, "ram": 0.0, "ram_inactive": 0.0},
         )
     return _executor
+
+
+def release():
+    """Drop cached node outputs and unload models (Create switched to the native engine)."""
+    import comfy.model_management
+
+    with _lock:
+        if _executor is not None:
+            _executor.reset()
+        comfy.model_management.unload_all_models()
+        comfy.model_management.soft_empty_cache()
+
+
+def _use_rf_output_folder(folder_paths):
+    from ruinedfooocus.core.paths import data_path
+
+    folder = data_path("cache", "comfy-output")
+    folder.mkdir(parents=True, exist_ok=True)
+    folder_paths.set_output_directory(str(folder))
 
 
 def validation_errors(prompt, outputs):
@@ -74,8 +110,10 @@ def validation_errors(prompt, outputs):
 def run(prompt, outputs, *, progress=None, check_cancelled=None):
     """Run ``prompt`` and return the image files its ``outputs`` nodes wrote.
 
-    ``progress(step, total)`` receives sampler progress; ``check_cancelled()``
-    returning True interrupts the run, which then raises ``WorkflowError``.
+    ``progress(step, total, preview)`` receives sampler progress and ComfyUI's step
+    preview image (or None); ``check_cancelled()`` returning True interrupts the run,
+    which then raises ``WorkflowError``. Images are written to RF's cache, not to
+    ComfyUI's output folder.
     """
     import comfy.model_management
     import comfy.utils
@@ -89,9 +127,11 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None):
         if check_cancelled is not None and check_cancelled():
             comfy.model_management.interrupt_current_processing(True)
         if progress is not None:
-            progress(value, total)
+            image = preview[1] if isinstance(preview, tuple) and len(preview) > 1 else None
+            progress(value, total, image)
 
     with _lock:
+        _use_rf_output_folder(folder_paths)
         executor = _get_executor()
         previous = comfy.utils.PROGRESS_BAR_HOOK
         comfy.utils.set_progress_bar_global_hook(hook)

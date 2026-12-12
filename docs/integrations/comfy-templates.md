@@ -17,6 +17,28 @@ a template cannot express.
 Model files resolve through ComfyUI's folder lists, which RF fills with its model roots
 (`backends/comfy/model_paths.py`), so a template finds RF's files by name.
 
+## Create through templates
+
+`features/generation/comfy_templates.py` routes Create generations to a template when
+**Settings → Hardware & backends → Optional image engine** is Automatic or ComfyUI
+templates:
+
+1. The template is the one whose default model file is the selected file, else the
+   one the model's recipe cites, else the most used Text to Image template of the
+   model's family in ComfyUI's template index.
+2. RF fills the template's controls: positive and negative prompt (found by tracing
+   which input each encoder feeds), seed, size, steps, CFG, sampler, scheduler and the
+   model file. A checkpoint file replaces the template's separate model, text-encoder
+   and VAE loaders; component overrides replace the matching loader file.
+3. Active LoRAs are inserted as `LoraLoaderModelOnly` nodes after the model loader.
+4. Progress, previews, cancel and the saved image go through the normal worker. The
+   image metadata records `image_engine: comfy-template` and `comfy_template`.
+
+Requests the template route cannot express stay on the native pipeline, and the
+console prints the reason once (`Create engine: native pipeline (...)`): an image tool,
+inpainting, hires fix, a model without a template, or a template that rejects the
+request.
+
 ## Coverage
 
 All installed image templates are converted and validated in
@@ -44,6 +66,8 @@ ComfyUI must be initialised first (RF's startup does this).
 
 `python tools/check_cpu.py test_workflow_templates.py` (unit tests plus a CPU child
 process that converts and validates every installed image template; about 15 s).
+`test_comfy_template_route.py` covers template choice, control binding, LoRAs,
+checkpoint loaders and the native fallbacks.
 
 ## Upgrading
 

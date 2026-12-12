@@ -187,11 +187,12 @@ class MetadataBoundaryTests(unittest.TestCase):
                 keys.update(keyword.arg for keyword in node.keywords if keyword.arg)
         self.assertTrue({"prompt", "negative", "steps", "width", "height", "seed"} <= keys)
         metadata = read_metadata(dict.fromkeys(keys, "synthetic"))
-        # Runtime observations and executed guide identities are diagnostic output;
-        # a guide requires explicit current image bytes rather than metadata replay.
+        # Runtime observations, the executed ComfyUI template and guide identities are
+        # diagnostic output; a guide requires explicit current image bytes rather than
+        # metadata replay.
         self.assertEqual(
             set(render_values(metadata)),
-            keys - {"image_engine", "image_engine_details", "control_guide"},
+            keys - {"image_engine", "image_engine_details", "comfy_template", "control_guide"},
         )
         self.assertNotIn(
             "control_guide",

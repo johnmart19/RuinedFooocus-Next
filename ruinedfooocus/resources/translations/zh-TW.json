@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}：{label}（{revision}）",
   "settings.rejected_revision_reason": "已拒絕 {revision}：{reason}",
   "settings.last_check_result": "上次檢查：{result}。",
-  "settings.saved_it_applies_at_the_next_online_start": "已儲存。將在下次連網啟動時生效。"
+  "settings.saved_it_applies_at_the_next_online_start": "已儲存。將在下次連網啟動時生效。",
+  "settings.comfyui_templates": "ComfyUI 範本"
 }

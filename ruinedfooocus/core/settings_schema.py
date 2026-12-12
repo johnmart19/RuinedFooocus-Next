@@ -133,7 +133,7 @@ ENUM_FIELDS = {
     "face_detector_variant": ("short", "full", "both"),
     "reference_adapter": ("none", "style", "redux", "photomaker"),
     "clip_layer_source": ("request", "recipe"),
-    "image_engine": ("auto", "native", "sdcpp-vulkan", "sdcpp-cpu"),
+    "image_engine": ("auto", "comfy", "native", "sdcpp-vulkan", "sdcpp-cpu"),
     "native_update_channel": ("pinned", "stable", "latest"),
     "rembg_backend": ONNX_BACKENDS,
     "xllamacpp_backend": XLLAMACPP_BACKENDS,

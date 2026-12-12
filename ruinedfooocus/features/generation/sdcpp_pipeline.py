@@ -21,7 +21,7 @@ from ruinedfooocus.core.device_fallback import warn_cpu_fallback
 from ruinedfooocus.features.models.model_identity import file_signature
 from ruinedfooocus.packaging.backend_preferences import saved_cpu_requested
 
-ENGINES = ("auto", "native", "sdcpp-vulkan", "sdcpp-cpu")
+ENGINES = ("auto", "comfy", "native", "sdcpp-vulkan", "sdcpp-cpu")
 SNAPSHOT_KEY = "_sdcpp_snapshot"
 PREPARED_KEY = "_sdcpp_prepared"
 HOOKS_KEY = "_sdcpp_execution"
@@ -82,6 +82,9 @@ def _engine(data, values, forced):
     engine = data.get("image_engine", values.get("image_engine", "auto"))
     if engine not in ENGINES:
         raise ValueError("Unknown image engine selection")
+    if engine == "comfy":
+        # No official template covers this request; ComfyUI's nodes still run it.
+        engine = "native"
     if forced and engine == "sdcpp-vulkan":
         raise ValueError(
             "Explicit CPU selection prevents Vulkan image execution; select native or stable-diffusion.cpp CPU"

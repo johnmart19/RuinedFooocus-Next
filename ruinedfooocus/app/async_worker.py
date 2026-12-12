@@ -1217,6 +1217,9 @@ def _process(gen_data):
             if gen_data.get("_sdcpp_metadata"):
                 prompt["image_engine"] = gen_data["image_engine"]
                 prompt["image_engine_details"] = dict(gen_data["_sdcpp_metadata"])
+            if gen_data.get("comfy_template"):
+                prompt["image_engine"] = "comfy-template"
+                prompt["comfy_template"] = gen_data["comfy_template"]
             if "upscale" in pipeline.pipeline_type:
                 prompt.update(
                     width=_pixel_size(x)[0],

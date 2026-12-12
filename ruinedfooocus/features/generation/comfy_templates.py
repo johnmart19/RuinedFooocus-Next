@@ -1,0 +1,431 @@
+"""Create's image generation through official ComfyUI templates.
+
+A model whose RF recipe was taken from an official template (``provenance.source_url``)
+runs that template as ComfyUI ships it: RF only fills in the prompt, negative prompt,
+seed, size, sampling values and model files, adds LoRAs as standard LoRA nodes, and
+hands the graph to ComfyUI's executor. Requests the template path does not cover yet
+(image tools, inpainting, hires fix) keep the native pipeline.
+"""
+
+from functools import lru_cache
+import json
+from pathlib import Path
+
+import numpy as np
+
+from ruinedfooocus.backends.comfy import workflow_runner, workflow_templates as wt
+
+ENGINE_SETTING = "image_engine"
+MODEL_LOADERS = {
+    "UNETLoader": "diffusion_models",
+    "UnetLoaderGGUF": "diffusion_models",
+    "CheckpointLoaderSimple": "checkpoints",
+}
+TEXT_WIDGETS = ("text", "prompt", "negative_prompt")
+
+
+@lru_cache(maxsize=1)
+def template_index():
+    """{template id: index entry} for open-source image templates ComfyUI ships."""
+    root = wt.templates_root()
+    if root is None or not (root / "index.json").is_file():
+        return {}
+    entries = {}
+    for category in json.loads((root / "index.json").read_text(encoding="utf-8")):
+        for entry in category.get("templates", []):
+            if entry.get("mediaType") == "image" and entry.get("openSource") is not False:
+                entries[entry["name"]] = dict(entry, category=category.get("title"))
+    return entries
+
+
+@lru_cache(maxsize=1)
+def _family_templates():
+    """{native family: template id} from RF recipes that cite an official template."""
+    from ruinedfooocus.core.paths import resource_path
+
+    result = {}
+    for path in sorted(Path(resource_path("defaults", "image")).glob("*.json")):
+        try:
+            recipe = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        source = str((recipe.get("provenance") or {}).get("source_url") or "")
+        family = recipe.get("family")
+        if "/templates/" not in source or not family:
+            continue
+        template = Path(source).stem
+        default = (recipe.get("applicability") or {}).get("default_for_native_configuration")
+        if template in template_index() and (default or family not in result):
+            result[family] = template
+    return result
+
+
+def _key(text):
+    return "".join(character for character in str(text).casefold() if character.isalnum())
+
+
+@lru_cache(maxsize=1)
+def _defaults():
+    """{model file name: template id} for text-to-image templates' default models."""
+    root = wt.templates_root()
+    result = {}
+    for template_id, entry in template_index().items():
+        if "Text to Image" not in (entry.get("tags") or []):
+            continue
+        try:
+            document = json.loads((root / f"{template_id}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        nodes = list(document.get("nodes", []))
+        for subgraph in document.get("definitions", {}).get("subgraphs", []):
+            nodes.extend(subgraph.get("nodes", []))
+        for node in nodes:
+            if node.get("type") in MODEL_LOADERS:
+                for model in node.get("properties", {}).get("models") or []:
+                    result.setdefault(model.get("name"), template_id)
+    return result
+
+
+def template_for(family, model_path=None):
+    """The official template for a model: its own file, its recipe, or its family."""
+    if model_path:
+        match = _defaults().get(Path(model_path).name)
+        if match:
+            return match
+    match = _family_templates().get(family)
+    if match:
+        return match
+    key = _key(family)
+    candidates = [
+        template_id
+        for template_id, entry in template_index().items()
+        if "Text to Image" in (entry.get("tags") or [])
+        and any(_key(name) == key for name in entry.get("models") or [])
+    ]
+    return (
+        min(
+            candidates,
+            key=lambda template_id: (
+                -int(template_index()[template_id].get("usage") or 0),
+                template_id,
+            ),
+        )
+        if candidates
+        else None
+    )
+
+
+@lru_cache(maxsize=64)
+def workflow(template_id):
+    workflow_runner.ensure_builtin_nodes()
+    return wt.load(wt.templates_root() / f"{template_id}.json")
+
+
+def roles(flow):
+    """{role: control} for the controls RF fills in."""
+    consumers = {}
+    for key, node in flow.prompt.items():
+        for name, value in node["inputs"].items():
+            if isinstance(value, list) and len(value) == 2:
+                consumers.setdefault(str(value[0]), []).append((key, name))
+
+    def polarity(start):
+        seen, stack = set(), [start]
+        while stack:
+            key = stack.pop()
+            if key in seen:
+                continue
+            seen.add(key)
+            for target, name in consumers.get(key, []):
+                if name in ("negative", "neg"):
+                    return "negative"
+                if name in ("positive", "pos", "conditioning"):
+                    return "positive"
+                stack.append(target)
+        return "positive"
+
+    found = {}
+    for control in flow.controls:
+        widget, kind = control.widget, flow.prompt[control.node]["class_type"]
+        if widget == "negative_prompt":
+            role = "negative"
+        elif widget in TEXT_WIDGETS:
+            role = polarity(control.node)
+        elif widget in ("seed", "noise_seed"):
+            role = "seed"
+        elif widget in ("width", "height", "steps", "cfg", "sampler_name", "scheduler", "denoise"):
+            role = widget
+        elif widget in ("unet_name", "ckpt_name") and kind in MODEL_LOADERS:
+            role = "model"
+        else:
+            continue
+        found.setdefault(role, control)
+    return found
+
+
+def _relative(path, folder):
+    """``path`` as ComfyUI lists it in ``folder``, or None when it is not there."""
+    import folder_paths
+
+    path = Path(path)
+    for name in folder_paths.get_filename_list(folder):
+        full = folder_paths.get_full_path(folder, name)
+        if full and Path(full).resolve() == path.resolve():
+            return name
+    return None
+
+
+def _valid_choice(node, widget, value):
+    import nodes
+
+    spec = nodes.NODE_CLASS_MAPPINGS[node["class_type"]].INPUT_TYPES()
+    for group in ("required", "optional"):
+        entry = (spec.get(group) or {}).get(widget)
+        if entry is not None:
+            kind = entry[0] if isinstance(entry, (list, tuple)) else entry
+            return not isinstance(kind, list) or value in kind
+    return False
+
+
+def add_loras(prompt, model_key, loras):
+    """Insert one LoraLoaderModelOnly per LoRA after the model loader."""
+    import folder_paths
+
+    available = {
+        name.replace("\\", "/").casefold(): name for name in folder_paths.get_filename_list("loras")
+    }
+    previous = model_key
+    for index, lora in enumerate(loras):
+        name = available.get(str(lora.get("name", "")).replace("\\", "/").casefold())
+        if name is None:
+            raise ValueError(f"LoRA {lora.get('name')} is not installed")
+        key = f"rf-lora-{index}"
+        prompt[key] = {
+            "class_type": "LoraLoaderModelOnly",
+            "inputs": {
+                "model": [previous, 0],
+                "lora_name": name,
+                "strength_model": float(lora.get("weight", 1.0)),
+            },
+        }
+        previous = key
+    if previous != model_key:
+        for key, node in prompt.items():
+            if key.startswith("rf-lora-"):
+                continue
+            for name, value in node["inputs"].items():
+                if value == [model_key, 0]:
+                    node["inputs"][name] = [previous, 0]
+    return prompt
+
+
+COMPONENT_LOADERS = {
+    "clip": ("CLIPLoader", "clip_name", "text_encoders", 1),
+    "vae": ("VAELoader", "vae_name", "vae", 2),
+}
+
+
+def _components(plan):
+    """{category: (embedded, path)} for the plan's active text encoder and VAE."""
+    result = {}
+    for item in getattr(plan, "components", ()) or ():
+        if item.category in COMPONENT_LOADERS and item.active and item.category not in result:
+            result[item.category] = (bool(item.embedded), item.path)
+    return result
+
+
+def _use_checkpoint(prompt, model_key, checkpoint, components):
+    """Load the model with CheckpointLoaderSimple; embedded parts come from it."""
+    prompt[model_key] = {
+        "class_type": "CheckpointLoaderSimple",
+        "inputs": {"ckpt_name": checkpoint},
+    }
+    for category, (embedded, _) in components.items():
+        if not embedded:
+            continue
+        loader, _, _, slot = COMPONENT_LOADERS[category]
+        replaced = {key for key, node in prompt.items() if node["class_type"] == loader}
+        for node in prompt.values():
+            for name, value in node["inputs"].items():
+                if isinstance(value, list) and len(value) == 2 and str(value[0]) in replaced:
+                    node["inputs"][name] = [model_key, slot]
+
+
+def build(template_id, model_path, data, loras=(), components=None):
+    """The executable prompt for one image; raises ValueError when it cannot run."""
+    flow = workflow(template_id)
+    found = roles(flow)
+    model = found.get("model")
+    if model is None:
+        raise ValueError("the template has no model input")
+    components = components or {}
+    folder = MODEL_LOADERS[flow.prompt[model.node]["class_type"]]
+    name = _relative(model_path, folder)
+    checkpoint = None if name is not None else _relative(model_path, "checkpoints")
+    if name is None and checkpoint is None:
+        raise ValueError(f"the model is not in ComfyUI's {folder} or checkpoints folder")
+    values = {model.name: name} if name is not None else {}
+    for role, key in (
+        ("positive", "positive_prompt"),
+        ("negative", "negative_prompt"),
+        ("seed", "seed"),
+        ("width", "width"),
+        ("height", "height"),
+        ("steps", "steps"),
+        ("cfg", "cfg"),
+        ("sampler_name", "sampler_name"),
+        ("scheduler", "scheduler"),
+    ):
+        control = found.get(role)
+        value = data.get(key)
+        if control is None or value in (None, ""):
+            continue
+        if role in ("sampler_name", "scheduler") and not _valid_choice(
+            flow.prompt[control.node], control.widget, value
+        ):
+            continue
+        values[control.name] = value
+    if "positive" not in found:
+        raise ValueError("the template has no prompt input")
+    prompt = json.loads(json.dumps(flow.prompt))
+    by_name = {control.name: control for control in flow.controls}
+    for control_name, value in values.items():
+        control = by_name[control_name]
+        prompt[control.node]["inputs"][control.widget] = value
+    # RF's chosen external text encoder / VAE replace the template defaults.
+    for category, (embedded, path) in components.items():
+        loader, widget, component_folder, _ = COMPONENT_LOADERS[category]
+        file = None if embedded else _relative(path, component_folder) if path else None
+        if file:
+            for node in prompt.values():
+                if node["class_type"] == loader:
+                    node["inputs"][widget] = file
+    if checkpoint is not None:
+        _use_checkpoint(prompt, model.node, checkpoint, components)
+    prompt = wt.prune(prompt, flow.outputs)
+    if loras:
+        add_loras(prompt, model.node, loras)
+    problems = workflow_runner.validation_errors(prompt, flow.outputs)
+    if problems:
+        raise ValueError("; ".join(problems[:3]))
+    return prompt, flow.outputs
+
+
+def eligible(data):
+    """Why ``data`` needs the native pipeline, or None when a template can run it."""
+    from ruinedfooocus.features.image_editing import controlnet
+
+    if str(controlnet.get_settings(data).get("type") or "").strip():
+        return "an image tool is selected"
+    if data.get("inpaint_toggle"):
+        return "inpainting is on"
+    if (data.get("image_guidance") or {}).get("hires_enabled"):
+        return "hires fix is on"
+    return None
+
+
+_last_route = [None]
+
+
+def _route(message):
+    if message != _last_route[0]:
+        _last_route[0] = message
+        print(f"Create engine: {message}", flush=True)
+
+
+def _model_path(data, plan):
+    path = getattr(plan, "checkpoint_path", None)
+    if path:
+        return path
+    import ruinedfooocus.app.state as shared
+
+    name = data.get("base_model_name")
+    try:
+        file = shared.models.get_file("checkpoints", name) if name else None
+        return shared.models.get_models_by_path("checkpoints", file) if file else None
+    except Exception:
+        return None
+
+
+def select(data, values):
+    """A template pipeline for ``data``, or None to keep the native one."""
+    engine = str(data.get(ENGINE_SETTING) or (values or {}).get(ENGINE_SETTING, "auto"))
+    if engine not in ("auto", "comfy"):
+        return None
+    reason = eligible(data)
+    if reason is not None:
+        _route(f"native pipeline ({reason})")
+        return None
+    from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
+
+    plan = get_effective_image_plan(data)
+    model_path = _model_path(data, plan)
+    family = getattr(plan, "family", None)
+    template = template_for(family, model_path) if model_path else None
+    if template is None:
+        _route(f"native pipeline (no official ComfyUI template for {family or 'this model'})")
+        return None
+    components = _components(plan)
+    try:
+        build(template, model_path, data, components=components)
+    except (ValueError, wt.TemplateError, KeyError) as error:
+        data["image_engine_route"] = (
+            f"Native: template {template} cannot run this request ({error})"
+        )
+        _route(f"native pipeline (template {template}: {error})")
+        return None
+    _route(f"ComfyUI template {template}")
+    return pipeline(template, components)
+
+
+class pipeline:
+    """Generation through one official template; the worker drives it like any pipeline."""
+
+    pipeline_type = ["sdxl", "comfy_template"]
+
+    def __init__(self, template_id, components=None):
+        self.template_id = template_id
+        self.components = components or {}
+        self.model_path = None
+        self.loras = []
+
+    def load_base_model(self, name, hash=None, component_overrides=None, **_):
+        self.model_path = name
+
+    def load_loras(self, loras, **_):
+        self.loras = [lora for lora in loras if lora.get("name") not in (None, "", "None")]
+
+    def process(self, gen_data=None, callback=None):
+        from PIL import Image
+
+        prompt, outputs = build(
+            self.template_id, self.model_path, gen_data, self.loras, self.components
+        )
+        steps = int(gen_data.get("steps") or 1)
+        stopped = []
+
+        def progress(value, total, preview):
+            # RF's callback raises to cancel; keep that exception for RF's worker.
+            if callback is None or stopped:
+                return
+            try:
+                callback(value, 0, 0, total or steps, preview)
+            except BaseException as error:
+                stopped.append(error)
+
+        try:
+            files = workflow_runner.run(
+                prompt, outputs, progress=progress, check_cancelled=lambda: bool(stopped)
+            )
+        except workflow_runner.WorkflowError:
+            if stopped:
+                raise stopped[0] from None
+            raise
+        images = []
+        for path in files:
+            with Image.open(path) as image:
+                images.append(np.asarray(image.convert("RGB")).copy())
+            Path(path).unlink(missing_ok=True)
+        gen_data["image_engine"] = "comfy-template"
+        gen_data["comfy_template"] = self.template_id
+        return images

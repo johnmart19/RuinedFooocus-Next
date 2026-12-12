@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "отклонена {revision}: {reason}",
   "settings.last_check_result": "Последняя проверка: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "Сохранено. Применится при следующем запуске с сетью."
+  "settings.saved_it_applies_at_the_next_online_start": "Сохранено. Применится при следующем запуске с сетью.",
+  "settings.comfyui_templates": "Шаблоны ComfyUI"
 }

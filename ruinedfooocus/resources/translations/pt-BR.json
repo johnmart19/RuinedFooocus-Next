@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "rejeitada {revision}: {reason}",
   "settings.last_check_result": "Última verificação: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "Salvo. Aplica-se na próxima inicialização online."
+  "settings.saved_it_applies_at_the_next_online_start": "Salvo. Aplica-se na próxima inicialização online.",
+  "settings.comfyui_templates": "Modelos do ComfyUI"
 }

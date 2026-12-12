@@ -11,6 +11,7 @@ from ruinedfooocus.features.generation.sdcpp_pipeline import cpu_requested
 
 ENGINE_CHOICES = (
     ("Automatic", "auto"),
+    ("ComfyUI templates", "comfy"),
     ("Native ComfyUI", "native"),
     ("Optional stable-diffusion.cpp Vulkan", "sdcpp-vulkan"),
     ("Optional stable-diffusion.cpp CPU", "sdcpp-cpu"),

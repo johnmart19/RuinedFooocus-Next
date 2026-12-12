@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "거부됨 {revision}: {reason}",
   "settings.last_check_result": "마지막 확인: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "저장했습니다. 다음 온라인 시작 시 적용됩니다."
+  "settings.saved_it_applies_at_the_next_online_start": "저장했습니다. 다음 온라인 시작 시 적용됩니다.",
+  "settings.comfyui_templates": "ComfyUI 템플릿"
 }

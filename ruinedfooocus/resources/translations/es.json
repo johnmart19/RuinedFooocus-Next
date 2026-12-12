@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "rechazada {revision}: {reason}",
   "settings.last_check_result": "Última comprobación: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "Guardado. Se aplica en el siguiente inicio con conexión."
+  "settings.saved_it_applies_at_the_next_online_start": "Guardado. Se aplica en el siguiente inicio con conexión.",
+  "settings.comfyui_templates": "Plantillas de ComfyUI"
 }

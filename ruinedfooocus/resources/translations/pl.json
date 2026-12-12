@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "odrzucono {revision}: {reason}",
   "settings.last_check_result": "Ostatnie sprawdzenie: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "Zapisano. Obowiązuje od następnego uruchomienia online."
+  "settings.saved_it_applies_at_the_next_online_start": "Zapisano. Obowiązuje od następnego uruchomienia online.",
+  "settings.comfyui_templates": "Szablony ComfyUI"
 }

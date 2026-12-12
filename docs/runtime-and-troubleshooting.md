@@ -254,8 +254,10 @@ If you see **"MetadataIncompleteBuffer"**, a model file is incomplete or damaged
 ### Optional image engine controls
 
 **Settings → Hardware & backends → Optional image engine** saves Automatic,
-Native ComfyUI, optional stable-diffusion.cpp Vulkan, or its separate CPU build.
-Automatic retains a compatible native GPU first, then considers qualified
+Native ComfyUI, ComfyUI templates, optional stable-diffusion.cpp Vulkan, or its
+separate CPU build. Automatic and ComfyUI templates run Create through the model's
+official ComfyUI template when it has one
+([ComfyUI templates engine](integrations/comfy-templates.md)). Automatic retains a compatible native GPU first, then considers qualified
 optional Vulkan before automatic CPU fallback. Explicit global or image CPU
 choices prevent Vulkan execution. Unsupported optional workloads remain on the
 native route in Automatic; an explicit optional request reports its refusal.

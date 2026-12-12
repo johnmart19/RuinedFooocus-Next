@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "reddedildi {revision}: {reason}",
   "settings.last_check_result": "Son denetim: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "Kaydedildi. Bir sonraki çevrimiçi başlatmada uygulanır."
+  "settings.saved_it_applies_at_the_next_online_start": "Kaydedildi. Bir sonraki çevrimiçi başlatmada uygulanır.",
+  "settings.comfyui_templates": "ComfyUI şablonları"
 }

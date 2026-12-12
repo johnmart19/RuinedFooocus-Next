@@ -1,0 +1,200 @@
+"""Create's template route: model mapping, role binding, checkpoints, components, LoRAs."""
+
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from ruinedfooocus.backends.comfy import workflow_templates as wt
+from ruinedfooocus.features.generation import comfy_templates as ct
+
+
+def flow():
+    prompt = {
+        "unet": {
+            "class_type": "UNETLoader",
+            "inputs": {"unet_name": "base.safetensors", "weight_dtype": "default"},
+        },
+        "clip": {
+            "class_type": "CLIPLoader",
+            "inputs": {"clip_name": "te.safetensors", "type": "x"},
+        },
+        "vae": {"class_type": "VAELoader", "inputs": {"vae_name": "vae.safetensors"}},
+        "pos": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["clip", 0], "text": "cat"}},
+        "neg": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["clip", 0], "text": "bad"}},
+        "latent": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {"width": 1024, "height": 1024, "batch_size": 1},
+        },
+        "sample": {
+            "class_type": "KSampler",
+            "inputs": {
+                "model": ["unet", 0],
+                "positive": ["pos", 0],
+                "negative": ["neg", 0],
+                "latent_image": ["latent", 0],
+                "seed": 1,
+                "steps": 20,
+                "cfg": 4,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "denoise": 1,
+            },
+        },
+        "decode": {
+            "class_type": "VAEDecode",
+            "inputs": {"samples": ["sample", 0], "vae": ["vae", 0]},
+        },
+        "save": {
+            "class_type": "SaveImage",
+            "inputs": {"images": ["decode", 0], "filename_prefix": "x"},
+        },
+    }
+    controls = [
+        wt.Control("text", "pos", "text", "cat"),
+        wt.Control("text_1", "neg", "text", "bad"),
+        wt.Control("width", "latent", "width", 1024),
+        wt.Control("height", "latent", "height", 1024),
+        wt.Control("seed", "sample", "seed", 1),
+        wt.Control("unet_name", "unet", "unet_name", "base.safetensors"),
+    ]
+    return wt.Workflow(prompt, controls, ["save"])
+
+
+class Component:
+    def __init__(self, category, embedded, path, active=True):
+        self.category, self.embedded, self.path, self.active = category, embedded, path, active
+
+
+class RouteTests(unittest.TestCase):
+    def setUp(self):
+        files = {
+            "diffusion_models": {"base.safetensors": "/m/diffusion_models/base.safetensors"},
+            "checkpoints": {"nova.safetensors": "/m/checkpoints/nova.safetensors"},
+            "text_encoders": {
+                "te.safetensors": "/m/te/te.safetensors",
+                "mine.safetensors": "/m/te/mine.safetensors",
+            },
+            "vae": {"vae.safetensors": "/m/vae/vae.safetensors"},
+            "loras": {"style.safetensors": "/m/loras/style.safetensors"},
+        }
+
+        def relative(path, folder):
+            return next(
+                (name for name, full in files.get(folder, {}).items() if Path(full) == Path(path)),
+                None,
+            )
+
+        for item in (
+            patch.object(ct, "workflow", return_value=flow()),
+            patch.object(ct, "_relative", side_effect=relative),
+            patch.object(ct, "_valid_choice", return_value=True),
+            patch.object(ct.workflow_runner, "validation_errors", return_value=[]),
+            patch.dict(
+                sys.modules,
+                {
+                    "folder_paths": SimpleNamespace(
+                        get_filename_list=lambda folder: list(files.get(folder, {}))
+                    )
+                },
+            ),
+        ):
+            item.start()
+            self.addCleanup(item.stop)
+
+    def test_roles_trace_positive_and_negative_through_the_graph(self):
+        roles = ct.roles(flow())
+        self.assertEqual((roles["positive"].node, roles["negative"].node), ("pos", "neg"))
+        self.assertEqual(roles["model"].widget, "unet_name")
+
+    def test_rf_values_and_component_choices_are_bound(self):
+        data = {
+            "positive_prompt": "a fox",
+            "negative_prompt": "blurry",
+            "seed": 9,
+            "width": 832,
+            "height": 1216,
+            "steps": 30,
+            "cfg": 5,
+        }
+        prompt, outputs = ct.build(
+            "t",
+            "/m/diffusion_models/base.safetensors",
+            data,
+            components={"clip": (False, "/m/te/mine.safetensors")},
+        )
+        self.assertEqual(outputs, ["save"])
+        self.assertEqual(prompt["pos"]["inputs"]["text"], "a fox")
+        self.assertEqual(prompt["neg"]["inputs"]["text"], "blurry")
+        self.assertEqual(prompt["latent"]["inputs"]["width"], 832)
+        self.assertEqual(prompt["sample"]["inputs"]["seed"], 9)
+        self.assertEqual(prompt["clip"]["inputs"]["clip_name"], "mine.safetensors")
+
+    def test_a_checkpoint_replaces_the_loader_and_supplies_embedded_parts(self):
+        prompt, _ = ct.build(
+            "t",
+            "/m/checkpoints/nova.safetensors",
+            {"positive_prompt": "x"},
+            components={"clip": (True, ""), "vae": (False, "/m/vae/vae.safetensors")},
+        )
+        self.assertEqual(
+            prompt["unet"],
+            {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "nova.safetensors"}},
+        )
+        self.assertEqual(prompt["pos"]["inputs"]["clip"], ["unet", 1])
+        self.assertNotIn("clip", prompt)
+        self.assertEqual(prompt["decode"]["inputs"]["vae"], ["vae", 0])
+
+    def test_loras_are_inserted_after_the_model_loader(self):
+        prompt, _ = ct.build(
+            "t",
+            "/m/diffusion_models/base.safetensors",
+            {"positive_prompt": "x"},
+            [{"name": "style.safetensors", "weight": 0.7}],
+        )
+        self.assertEqual(
+            prompt["rf-lora-0"]["inputs"],
+            {"model": ["unet", 0], "lora_name": "style.safetensors", "strength_model": 0.7},
+        )
+        self.assertEqual(prompt["sample"]["inputs"]["model"], ["rf-lora-0", 0])
+        with self.assertRaisesRegex(ValueError, "not installed"):
+            ct.build(
+                "t",
+                "/m/diffusion_models/base.safetensors",
+                {"positive_prompt": "x"},
+                [{"name": "missing", "weight": 1}],
+            )
+
+    def test_a_model_outside_the_loader_folders_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "not in ComfyUI"):
+            ct.build("t", "/elsewhere/model.safetensors", {"positive_prompt": "x"})
+
+
+class MappingTests(unittest.TestCase):
+    def test_family_names_match_comfyui_model_names(self):
+        index = {
+            "image_anima_base_v1": {"tags": ["Text to Image"], "models": ["Anima"], "usage": 400},
+            "image_anima_preview": {"tags": ["Text to Image"], "models": ["Anima"], "usage": 10},
+            "image_flux2": {"tags": ["Text to Image"], "models": ["Flux.2"], "usage": 5},
+            "image_anima_edit": {"tags": ["Image Edit"], "models": ["Anima"], "usage": 999},
+        }
+        with (
+            patch.object(ct, "template_index", return_value=index),
+            patch.object(ct, "_defaults", return_value={"mine.safetensors": "image_flux2"}),
+            patch.object(ct, "_family_templates", return_value={}),
+        ):
+            self.assertEqual(ct.template_for("Anima"), "image_anima_base_v1")
+            self.assertEqual(ct.template_for("Flux2"), "image_flux2")
+            self.assertEqual(ct.template_for("Anima", "/x/mine.safetensors"), "image_flux2")
+            self.assertIsNone(ct.template_for("Unknown"))
+
+    def test_requests_the_template_route_does_not_cover_keep_the_native_pipeline(self):
+        self.assertIsNone(ct.eligible({"positive_prompt": "x"}))
+        self.assertIn("inpainting", ct.eligible({"inpaint_toggle": True}))
+        self.assertIn("hires", ct.eligible({"image_guidance": {"hires_enabled": True}}))
+        self.assertIsNone(ct.select({"image_engine": "native"}, {}))
+
+
+if __name__ == "__main__":
+    unittest.main()

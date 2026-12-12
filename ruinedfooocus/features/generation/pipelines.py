@@ -22,14 +22,39 @@ def _native_image_pipeline():
     return pipeline()
 
 
+def _switch_engine(current, chosen):
+    """Release the other engine's loaded models when Create changes engine."""
+    was_template = "comfy_template" in getattr(current, "pipeline_type", ())
+    is_template = "comfy_template" in getattr(chosen, "pipeline_type", ())
+    if current is not None and was_template != is_template:
+        from ruinedfooocus.backends.comfy import workflow_runner
+
+        workflow_runner.release()
+    return chosen
+
+
 def _select_image_pipeline(gen_data):
+    from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.features.generation.sdcpp_pipeline import select_pipeline
 
+    values = getattr(getattr(shared, "settings", None), "default_settings", {})
+    current = state["pipeline"]
+    template = comfy_templates.select(gen_data, values)
+    if template is not None:
+        if (getattr(current, "template_id", None), getattr(current, "components", None)) == (
+            template.template_id,
+            template.components,
+        ):
+            return current
+        return _switch_engine(current, template)
+    if "comfy_template" in getattr(current, "pipeline_type", ()):
+        _switch_engine(current, None)
+        current = state["pipeline"] = None
     return select_pipeline(
         gen_data,
-        state["pipeline"],
+        current,
         _native_image_pipeline,
-        values=getattr(getattr(shared, "settings", None), "default_settings", {}),
+        values=values,
     )
 
 

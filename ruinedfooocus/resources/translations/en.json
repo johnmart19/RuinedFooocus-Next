@@ -2383,5 +2383,6 @@
   "settings.rejected_revision_reason": "rejected {revision}: {reason}",
   "settings.tested_versions": "Tested versions",
   "settings.latest_stable_releases": "Latest stable releases",
-  "settings.latest_from_github": "Latest from GitHub"
+  "settings.latest_from_github": "Latest from GitHub",
+  "settings.comfyui_templates": "ComfyUI templates"
 }

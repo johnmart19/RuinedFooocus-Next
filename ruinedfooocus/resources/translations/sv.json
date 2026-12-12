@@ -2383,5 +2383,6 @@
   "settings.name_label_revision": "{name}: {label} ({revision})",
   "settings.rejected_revision_reason": "avvisad {revision}: {reason}",
   "settings.last_check_result": "Senaste kontroll: {result}.",
-  "settings.saved_it_applies_at_the_next_online_start": "Sparat. Gäller från nästa start med nätverk."
+  "settings.saved_it_applies_at_the_next_online_start": "Sparat. Gäller från nästa start med nätverk.",
+  "settings.comfyui_templates": "ComfyUI-mallar"
 }
