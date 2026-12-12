@@ -4,6 +4,21 @@ import json
 
 from PIL import Image
 
+# Native sampling options a PNG records; they only fit the model that wrote them
+# (Ideogram 4.6 magic prompt and Snapback, native schedule parameters).
+NATIVE_SAMPLING_REPLAY = (
+    "ideogram_magic_prompt",
+    "ideogram_snapback_enabled",
+    "ideogram_snapback_threshold",
+    "ideogram_snapback_blur",
+    "ideogram_snapback_feather",
+    "ideogram_snapback_shade_match",
+    "native_schedule_alpha",
+    "native_schedule_beta",
+    "native_schedule_mu",
+    "native_schedule_std",
+)
+
 
 def build_ui_request(values, *, models, settings, preset_mode=7, family_for=None):
     """Resolve UI-only input and PNG preset intent without enqueueing any work."""
@@ -68,6 +83,8 @@ def build_ui_request(values, *, models, settings, preset_mode=7, family_for=None
         for key in ("steps", "cfg", "sampler_name", "scheduler", "clip_skip"):
             data[key] = saved[key]
         data.update(restore_guidance_metadata(saved, family=family))
+        if data.get("base_model_name") == saved.get("base_model_name"):
+            data.update({key: saved[key] for key in NATIVE_SAMPLING_REPLAY if key in saved})
     if preset_mode & 0b001:
         from ruinedfooocus.features.generation.size_plan import replay_size
 

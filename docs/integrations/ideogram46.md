@@ -71,6 +71,11 @@ still resident a caption on 2026-12-12 overflowed into shared memory (5 tokens/s
 right after a plain image took 103 s (17.6 GB peak, 0.5 GB shared). A reused caption
 leaves the models in place.
 
+A Create **Saved settings (PNG)** preset whose mode includes sampling also restores the
+image's magic prompt, Snapback and schedule settings, but only while the preset's own
+model is selected; with another model they keep the current values. Gallery **Reuse
+full setup** fills the Gallery draft instead and leaves Create unchanged.
+
 ## Image editing
 
 Ideogram 4.6 edits natively, following the official
