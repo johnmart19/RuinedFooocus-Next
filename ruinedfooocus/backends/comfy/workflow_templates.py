@@ -1,0 +1,332 @@
+"""Run official ComfyUI workflow templates: saved (UI) workflow -> executable prompt.
+
+ComfyUI's browser frontend converts a saved workflow into the prompt its executor
+runs. This module does the same in Python so RF can execute the official templates
+shipped with ComfyUI (``comfyui-workflow-templates``) without per-model code:
+
+- subgraphs are inlined; their inputs are matched by name;
+- widget values are mapped with the node's own input schema, including V3 dynamic
+  combos and the frontend's ``control_after_generate`` entries;
+- frontend-only nodes (notes, reroutes, comparisons) are dropped;
+- ``controls`` lists the template's user-facing inputs (the subgraph's promoted
+  widgets), which RF binds to its prompt, seed, size and model selections.
+
+Node classes come from ``nodes.NODE_CLASS_MAPPINGS``; the caller initialises ComfyUI.
+"""
+
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+
+FRONTEND_ONLY = frozenset({"MarkdownNote", "Note", "Reroute", "PrimitiveNode"})
+PREVIEW_ONLY = frozenset({"PreviewAny", "ImageCompare"})
+IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage"})
+CONTROL_VALUES = frozenset({"fixed", "randomize", "increment", "decrement"})
+SCALAR_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"})
+BYPASSED = (2, 4)
+
+
+class TemplateError(ValueError):
+    """The template uses a construct the converter does not support."""
+
+
+@dataclass(frozen=True)
+class Control:
+    """One user-facing template input: which node widget it sets, and its default."""
+
+    name: str
+    node: str
+    widget: str
+    default: object = None
+
+
+@dataclass
+class Workflow:
+    prompt: dict
+    controls: list = field(default_factory=list)
+    outputs: list = field(default_factory=list)
+
+
+def _link(raw):
+    if isinstance(raw, dict):
+        return raw["id"], raw["origin_id"], raw["origin_slot"], raw["target_id"], raw["target_slot"]
+    return tuple(raw[:5])
+
+
+def _spec(value):
+    kind = value[0] if isinstance(value, (list, tuple)) else value
+    options = value[1] if isinstance(value, (list, tuple)) and len(value) > 1 else {}
+    return kind, options if isinstance(options, dict) else {}
+
+
+def _is_widget(kind):
+    return isinstance(kind, list) or kind in SCALAR_TYPES
+
+
+def widget_names(node_class, values):
+    """Input names in ``widgets_values`` order; ``None`` marks a control entry."""
+    schema = node_class.INPUT_TYPES()
+    names, position = [], 0
+
+    def add(name, kind, options):
+        nonlocal position
+        names.append(name)
+        position += 1
+        seedlike = kind == "INT" and name.rsplit(".", 1)[-1] in ("seed", "noise_seed")
+        if options.get("control_after_generate") or seedlike:
+            if position < len(values) and values[position] in CONTROL_VALUES:
+                names.append(None)
+                position += 1
+
+    for group in ("required", "optional"):
+        for name, value in (schema.get(group) or {}).items():
+            kind, options = _spec(value)
+            if _is_widget(kind):
+                add(name, kind, options)
+            elif kind == "COMFY_DYNAMICCOMBO_V3":
+                choice = values[position] if position < len(values) else None
+                names.append(name)
+                position += 1
+                for option in options.get("options", []):
+                    if option.get("key") != choice:
+                        continue
+                    for inner_group in ("required", "optional"):
+                        for inner, inner_value in (
+                            option.get("inputs", {}).get(inner_group) or {}
+                        ).items():
+                            inner_kind, inner_options = _spec(inner_value)
+                            if _is_widget(inner_kind):
+                                add(f"{name}.{inner}", inner_kind, inner_options)
+    return names
+
+
+class _Scope:
+    def __init__(self, graph, prefix, instance=None):
+        self.graph = graph
+        self.prefix = prefix
+        self.instance = instance  # (parent scope, instance node, subgraph definition)
+        self.nodes = {node["id"]: node for node in graph.get("nodes", [])}
+        self.links = {}
+        for raw in graph.get("links", []) or []:
+            link = _link(raw)
+            self.links[link[0]] = link
+
+    def node_id(self, node):
+        return f"{self.prefix}{node['id']}"
+
+
+class Converter:
+    def __init__(self, document, node_classes):
+        self.document = document
+        self.classes = node_classes
+        self.subgraphs = {
+            sg["id"]: sg for sg in document.get("definitions", {}).get("subgraphs", [])
+        }
+        self.prompt = {}
+        self.root = _Scope(document, "")
+
+    # --- link resolution -------------------------------------------------------------
+    def _enter(self, scope, node):
+        definition = self.subgraphs[node["type"]]
+        return _Scope(definition, f"{scope.node_id(node)}:", (scope, node, definition))
+
+    def _source(self, scope, link_id):
+        """An API reference ``[node, slot]`` for a link, or ``None`` (keep the widget)."""
+        link = scope.links.get(link_id)
+        if link is None:
+            return None
+        origin, slot = link[1], link[2]
+        if origin == -10:  # the subgraph's input node
+            parent, instance, definition = scope.instance
+            name = definition.get("inputs", [])[slot].get("name")
+            for item in instance.get("inputs", []):
+                if item.get("name") == name and item.get("link") is not None:
+                    return self._source(parent, item["link"])
+            return None
+        node = scope.nodes.get(origin)
+        if node is None:
+            return None
+        if node.get("mode") in BYPASSED:
+            return self._bypass(scope, node, slot)
+        if node["type"] in self.subgraphs:
+            inner = self._enter(scope, node)
+            outputs = self.subgraphs[node["type"]].get("outputs", [])
+            link_ids = outputs[slot].get("linkIds") if slot < len(outputs) else None
+            return self._source(inner, link_ids[0]) if link_ids else None
+        if node["type"] == "Reroute":
+            first = (node.get("inputs") or [{}])[0].get("link")
+            return self._source(scope, first) if first is not None else None
+        self._emit(scope, node)
+        return [scope.node_id(node), slot]
+
+    def _bypass(self, scope, node, slot):
+        """A bypassed node passes its first input of the same type through."""
+        wanted = (node.get("outputs") or [{}])[slot].get("type") if node.get("outputs") else None
+        for item in node.get("inputs", []):
+            if item.get("link") is not None and item.get("type") == wanted:
+                return self._source(scope, item["link"])
+        return None
+
+    # --- node emission ---------------------------------------------------------------
+    def _emit(self, scope, node):
+        key = scope.node_id(node)
+        if key in self.prompt:
+            return
+        node_class = self.classes.get(node["type"])
+        if node_class is None:
+            raise TemplateError(f"node {node['type']} is not available in this ComfyUI")
+        self.prompt[key] = None  # cycle guard
+        raw = node.get("widgets_values")
+        inputs = {}
+        if isinstance(raw, dict):
+            inputs.update({k: v for k, v in raw.items() if not isinstance(v, (dict, list))})
+            raw = []
+        values = list(raw or [])
+        # Extra trailing values (upload buttons, frontend state) have no input.
+        for name, value in zip(widget_names(node_class, values), values, strict=False):
+            if name is not None:
+                inputs[name] = value
+        for item in node.get("inputs", []):
+            if item.get("link") is None:
+                continue
+            resolved = self._source(scope, item["link"])
+            if resolved is not None:
+                inputs[(item.get("widget") or {}).get("name") or item["name"]] = resolved
+        self.prompt[key] = {"class_type": node["type"], "inputs": inputs}
+
+    def _walk_outputs(self, scope, outputs):
+        for node in scope.graph.get("nodes", []):
+            if node.get("mode") in BYPASSED:
+                continue
+            if node["type"] in self.subgraphs:
+                self._walk_outputs(self._enter(scope, node), outputs)
+            elif node["type"] in IMAGE_OUTPUTS:
+                self._emit(scope, node)
+                outputs.append(scope.node_id(node))
+
+    # --- user-facing controls --------------------------------------------------------
+    def _controls(self):
+        """The top-level subgraph's inputs, each resolved to the widget it feeds."""
+        controls, seen = [], set()
+        for node in self.root.graph.get("nodes", []):
+            if node["type"] not in self.subgraphs or node.get("mode") in BYPASSED:
+                continue
+            definition = self.subgraphs[node["type"]]
+            scope = self._enter(self.root, node)
+            linked = {
+                item.get("name") for item in node.get("inputs", []) if item.get("link") is not None
+            }
+            for entry in definition.get("inputs", []):
+                name = entry.get("name")
+                if not name or name in seen or name in linked:
+                    continue
+                for link_id in entry.get("linkIds") or []:
+                    link = scope.links.get(link_id)
+                    target = scope.nodes.get(link[3]) if link else None
+                    if target is None or target["type"] in self.subgraphs:
+                        continue
+                    key = scope.node_id(target)
+                    slot = (
+                        target.get("inputs", [])[link[4]]
+                        if link[4] < len(target.get("inputs", []))
+                        else {}
+                    )
+                    widget = (slot.get("widget") or {}).get("name") or slot.get("name")
+                    if key in self.prompt and widget:
+                        seen.add(name)
+                        controls.append(
+                            Control(name, key, widget, self.prompt[key]["inputs"].get(widget))
+                        )
+                        break
+        return controls
+
+    def convert(self):
+        outputs = []
+        self._walk_outputs(self.root, outputs)
+        if not outputs:
+            raise TemplateError("the template has no image output")
+        self.prompt = {key: value for key, value in self.prompt.items() if value}
+        return Workflow(self.prompt, self._controls(), outputs)
+
+
+def convert(document, node_classes=None):
+    """Convert a saved ComfyUI workflow (dict) into an executable :class:`Workflow`."""
+    if node_classes is None:
+        import nodes
+
+        node_classes = nodes.NODE_CLASS_MAPPINGS
+    return Converter(document, node_classes).convert()
+
+
+def load(path, node_classes=None):
+    return convert(json.loads(Path(path).read_text(encoding="utf-8")), node_classes)
+
+
+SWITCHES = frozenset({"ComfySwitchNode", "ComfySoftSwitchNode"})
+PRIMITIVES = frozenset({"PrimitiveBoolean", "PrimitiveInt", "PrimitiveFloat", "PrimitiveString"})
+
+
+def _literal(prompt, value):
+    """A constant behind ``value``: itself, or a primitive node's value."""
+    if isinstance(value, list) and len(value) == 2 and str(value[0]) in prompt:
+        node = prompt[str(value[0])]
+        if node["class_type"] in PRIMITIVES and not isinstance(node["inputs"].get("value"), list):
+            return True, node["inputs"].get("value")
+        return False, None
+    return True, value
+
+
+def prune(prompt, outputs):
+    """Resolve switches with a constant choice and drop nodes no output reaches.
+
+    ComfyUI validates every node an output depends on, so an unused optional branch
+    (for example a turbo LoRA behind an off switch) would otherwise fail validation.
+    """
+    prompt = json.loads(json.dumps(prompt))
+
+    def chosen(reference):
+        while isinstance(reference, list) and str(reference[0]) in prompt:
+            node = prompt[str(reference[0])]
+            if node["class_type"] not in SWITCHES:
+                return reference
+            known, switch = _literal(prompt, node["inputs"].get("switch"))
+            if not known:
+                return reference
+            reference = node["inputs"].get("on_true" if switch else "on_false")
+        return reference
+
+    for node in prompt.values():
+        for name, value in list(node["inputs"].items()):
+            if isinstance(value, list) and len(value) == 2:
+                node["inputs"][name] = chosen(value)
+    keep, stack = set(), [str(output) for output in outputs]
+    while stack:
+        key = stack.pop()
+        if key in keep or key not in prompt:
+            continue
+        keep.add(key)
+        for value in prompt[key]["inputs"].values():
+            if isinstance(value, list) and len(value) == 2:
+                stack.append(str(value[0]))
+    return {key: value for key, value in prompt.items() if key in keep}
+
+
+def bind(workflow, values):
+    """Executable prompt with ``values`` ({control name: value}) applied and pruned."""
+    prompt = json.loads(json.dumps(workflow.prompt))
+    by_name = {control.name: control for control in workflow.controls}
+    for name, value in values.items():
+        control = by_name.get(name)
+        if control is not None and value is not None:
+            prompt[control.node]["inputs"][control.widget] = value
+    return prune(prompt, workflow.outputs)
+
+
+def templates_root():
+    """The installed official template JSON folder, or ``None``."""
+    try:
+        import comfyui_workflow_templates_json as package
+    except ImportError:
+        return None
+    root = Path(package.__file__).resolve().parent / "templates"
+    return root if root.is_dir() else None

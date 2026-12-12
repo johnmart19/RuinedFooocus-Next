@@ -36,6 +36,7 @@ Ordinary use belongs in the [user guides](../README.md).
 | Startup progress and bounded source updates                        | [Startup](startup.md)                                      |
 | Measured startup timings                                           | [Startup timings](startup-timings.md)                      |
 | Reusing ComfyUI runtime APIs and installation recipes              | [ComfyUI platforms](comfy-platforms.md)                    |
+| Run official ComfyUI templates through ComfyUI's executor          | [ComfyUI templates engine](comfy-templates.md)             |
 | Update channels: tested, latest stable or latest native components | [Native component updates](native-updates.md)              |
 | Pinned ComfyUI version, its packages and native families           | [ComfyUI adoption](comfy045-adoption.md)                   |
 | ROCm wheels, native attention and optional AMD tools               | [AMD runtime](amd-runtime.md)                              |
