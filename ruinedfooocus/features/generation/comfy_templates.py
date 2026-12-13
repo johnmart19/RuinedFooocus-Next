@@ -391,6 +391,57 @@ def _relink(prompt, old, new):
                 node["inputs"][name] = new
 
 
+# Classes without an official inpaint template that inpaint with ComfyUI's standard
+# graph inside their own checkpoint template (InpaintModelConditioning, which also
+# serves nine-channel inpaint checkpoints).
+ENCODED_INPAINT_CLASSES = ("SDXL", "SDXLRefiner", "SD15", "SD20")
+
+
+def _use_encoded_inpaint(prompt, source):
+    """ComfyUI's standard masked edit in a plain checkpoint template.
+
+    InpaintModelConditioning encodes the source with a noise mask (and gives a
+    nine-channel inpaint checkpoint its source/mask concat); differential diffusion
+    softens the transition; the source is copied back outside the painted area with
+    a softened seam. On SDXL base this drew the requested content where RF's earlier
+    grey-fill encode (VAEEncodeForInpaint) did not.
+    """
+    empty = [key for key, node in prompt.items() if _latent(node)]
+    decode = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    targets = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in CONDITIONED
+        and isinstance(node["inputs"].get("positive"), list)
+        and isinstance(node["inputs"].get("negative"), list)
+    ]
+    if len(empty) != 1 or not decode or not targets:
+        raise ValueError("the template has no single empty canvas and conditioning to inpaint")
+    vae = prompt[decode[0]]["inputs"]["vae"]
+    nodes, pixels, mask = _source_nodes(source)
+    nodes["rf:inpaint-condition"] = {
+        "class_type": "InpaintModelConditioning",
+        "inputs": {
+            "positive": targets[0]["inputs"]["positive"],
+            "negative": targets[0]["inputs"]["negative"],
+            "vae": vae,
+            "pixels": pixels,
+            "mask": mask,
+            "noise_mask": True,
+        },
+    }
+    for node in targets:
+        node["inputs"]["positive"] = ["rf:inpaint-condition", 0]
+        node["inputs"]["negative"] = ["rf:inpaint-condition", 1]
+    _relink(prompt, [empty[0], 0], ["rf:inpaint-condition", 2])
+    for node in prompt.values():
+        if not isinstance(node["inputs"].get("denoise", []), list):
+            node["inputs"]["denoise"] = float(source["denoise"])
+    _restore_unpainted(prompt, nodes, pixels, mask)
+    prompt.update(nodes)
+    _use_guidance(prompt, {"differential_diffusion": True}, None)
+
+
 def _use_inpaint(prompt, source):
     """Bind a masked source into an official inpaint template.
 
@@ -721,6 +772,14 @@ def _use_control(prompt, control):
         },
     }
     image = ["rf:control-image", 0]
+    control_net = ["rf:control-net", 0]
+    if control.get("union_type"):
+        # Union ControlNets take the guide's kind as ComfyUI's control type.
+        nodes["rf:control-union"] = {
+            "class_type": "SetUnionControlNetType",
+            "inputs": {"control_net": control_net, "type": control["union_type"]},
+        }
+        control_net = ["rf:control-union", 0]
     if control["kind"] == "depth" and control.get("depth_error"):
         raise ValueError(control["depth_error"])
     depth = control.get("depth")
@@ -834,7 +893,7 @@ def _use_control(prompt, control):
                 "inputs": {
                     "positive": node["inputs"]["positive"],
                     "negative": node["inputs"]["negative"],
-                    "control_net": ["rf:control-net", 0],
+                    "control_net": control_net,
                     "image": image,
                     "strength": control["strength"],
                     "start_percent": control["start"],
@@ -1931,10 +1990,14 @@ def compose(template_id, model_path, data, loras=(), components=None):
             _use_control_template(prompt, data[CONTROL_KEY])
         else:
             _use_control(prompt, data[CONTROL_KEY])
+    if data.get(ALIMAMA_KEY) is not None:
+        _use_alimama(prompt, data[ALIMAMA_KEY])
     guidance = _guidance(data)
     _use_guidance(prompt, guidance, _family(data))
     source = data.get(SOURCE_KEY)
-    if source is not None:
+    if source is not None and _masked(source) and not image_loaders(template_id):
+        _use_encoded_inpaint(prompt, source)
+    elif source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
     if data.get("hires_enabled", _settings().get("hires_enabled")):
         _use_hires(prompt, guidance, int(data.get("seed") or 0))
@@ -2134,6 +2197,148 @@ def _use_tiled_decode(prompt, values):
             )
 
 
+ALIMAMA_KEY = "_comfy_alimama"
+
+
+def _alimama(data):
+    """The captured AliMama inpaint/outpaint recipe, or None."""
+    from ruinedfooocus.features.image_editing import native_control_recipes
+
+    captured = data.get(native_control_recipes.KEY)
+    return captured if getattr(captured, "recipe", None) == "alimama-inpaint" else None
+
+
+def _staged_alimama(data, captured, stage):
+    """AliMama's own source (and mask) at whole latents, plus its ControlNet file."""
+    from PIL import Image
+
+    from ruinedfooocus.features.image_editing import controlnet, native_control_recipes
+    from ruinedfooocus.features.image_editing.inpaint_utils import outpaint_margins
+
+    image, mask, mode = native_control_recipes._source(data)
+    margins = (0, 0, 0, 0)
+    if mode == "outpaint":
+        margins = outpaint_margins(
+            {
+                key.removeprefix("control_"): data.get(key, 32 if key.endswith("feather") else 0)
+                for key in native_control_recipes.OUTPAINT_FIELDS
+            }
+        )
+    size, margins = _aligned(image.size, margins)
+    with controlnet.model_asset("control", data) as filename:
+        model = _relative(str(filename), "controlnet") if filename else None
+    if model is None:
+        raise ValueError("Select the AliMama inpaint ControlNet in Image tools.")
+    options = data.get("controlnet") or {}
+    return {
+        "mode": mode,
+        "image": stage(image.convert("RGB").resize(size, Image.Resampling.LANCZOS)),
+        "mask": stage(mask.convert("L").resize(size)) if mask is not None else None,
+        "margins": margins,
+        "feather": int(data.get("control_outpaint_feather", 32) or 0),
+        "denoise": float(data.get("control_inpaint_denoise", 1.0)),
+        "model": model,
+        "strength": float(options.get("strength", 1.0)),
+        "start": float(options.get("start", 0.0)),
+        "stop": float(options.get("stop", 1.0)),
+        "size": (size[0] + margins[0] + margins[2], size[1] + margins[1] + margins[3]),
+    }
+
+
+def _use_alimama(prompt, source):
+    """Qwen Image's AliMama inpaint ControlNet, as ComfyUI's own inpaint example does."""
+    empty = [key for key, node in prompt.items() if _latent(node)]
+    decode = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    targets = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in CONDITIONED
+        and isinstance(node["inputs"].get("positive"), list)
+        and isinstance(node["inputs"].get("negative"), list)
+    ]
+    if len(empty) != 1 or not decode or not targets:
+        raise ValueError("the template cannot take an AliMama source")
+    vae = prompt[decode[0]]["inputs"]["vae"]
+    nodes = {"rf:alimama-source": {"class_type": "LoadImage", "inputs": {"image": source["image"]}}}
+    if source["mode"] == "outpaint":
+        left, top, right, bottom = source["margins"]
+        nodes["rf:alimama-pad"] = {
+            "class_type": "ImagePadForOutpaint",
+            "inputs": {
+                "image": ["rf:alimama-source", 0],
+                "left": left,
+                "top": top,
+                "right": right,
+                "bottom": bottom,
+                "feathering": source["feather"],
+            },
+        }
+        pixels, mask = ["rf:alimama-pad", 0], ["rf:alimama-pad", 1]
+    else:
+        nodes["rf:alimama-mask"] = {
+            "class_type": "LoadImageMask",
+            "inputs": {"image": source["mask"], "channel": "red"},
+        }
+        pixels, mask = ["rf:alimama-source", 0], ["rf:alimama-mask", 0]
+    nodes["rf:alimama-encode"] = {
+        "class_type": "VAEEncode",
+        "inputs": {"pixels": pixels, "vae": vae},
+    }
+    latent = ["rf:alimama-encode", 0]
+    if source["mode"] == "mask":
+        # The masked edit keeps the unmasked latent; an outpaint encodes the whole canvas.
+        nodes["rf:alimama-noise"] = {
+            "class_type": "SetLatentNoiseMask",
+            "inputs": {"samples": latent, "mask": mask},
+        }
+        latent = ["rf:alimama-noise", 0]
+    _relink(prompt, [empty[0], 0], latent)
+    for node in prompt.values():
+        if not isinstance(node["inputs"].get("denoise", []), list):
+            node["inputs"]["denoise"] = source["denoise"]
+    nodes["rf:alimama-net"] = {
+        "class_type": "ControlNetLoader",
+        "inputs": {"control_net_name": source["model"]},
+    }
+    applied = {}
+    for node in targets:
+        pair = (tuple(node["inputs"]["positive"]), tuple(node["inputs"]["negative"]))
+        key = applied.get(pair)
+        if key is None:
+            key = applied[pair] = f"rf:alimama:{len(applied)}"
+            nodes[key] = {
+                "class_type": "ControlNetInpaintingAliMamaApply",
+                "inputs": {
+                    "positive": node["inputs"]["positive"],
+                    "negative": node["inputs"]["negative"],
+                    "control_net": ["rf:alimama-net", 0],
+                    "vae": vae,
+                    "image": pixels,
+                    "mask": mask,
+                    "strength": source["strength"],
+                    "start_percent": source["start"],
+                    "end_percent": source["stop"],
+                },
+            }
+        node["inputs"]["positive"] = [key, 0]
+        node["inputs"]["negative"] = [key, 1]
+    if source["mode"] == "outpaint":
+        # The source pixels stay exactly as they were; only the new canvas is generated.
+        nodes["rf:alimama-finish"] = {
+            "class_type": "ImageCompositeMasked",
+            "inputs": {
+                "destination": pixels,
+                "source": [decode[0], 0],
+                "x": 0,
+                "y": 0,
+                "resize_source": False,
+                "mask": mask,
+            },
+        }
+        _relink(prompt, [decode[0], 0], ["rf:alimama-finish", 0])
+    prompt.update(nodes)
+
+
 def eligible(data):
     """Why ``data`` needs the native pipeline, or None when a template can run it."""
     from ruinedfooocus.features.image_editing import controlnet
@@ -2146,6 +2351,7 @@ def eligible(data):
         and not edit_request(data)
         and not data.get("inpaint_toggle")
         and control_request(data) is None
+        and _alimama(data) is None
     ):
         return "an image tool is selected"
     from ruinedfooocus.features.generation import native_tensor_io
@@ -2235,15 +2441,25 @@ def _candidate(data, values=None):
             return f"no official ComfyUI edit template for {family or 'this model'}"
     elif data.get("inpaint_toggle"):
         template = inpaint_template_for(model_path) if model_path else None
+        if template is None and model_path and native_class(model_path) in ENCODED_INPAINT_CLASSES:
+            template = template_for(model_path)
         if template is None:
             return f"no official ComfyUI inpaint template for {family or 'this model'}"
     elif (layer_plan := _layered_plan(data)) is not None:
         template = layered_template_for(model_path) if model_path else None
         if template is None or layer_plan.source() is None:
             return f"no official ComfyUI layer template for {family or 'this model'}"
+    elif _alimama(data) is not None:
+        template = template_for(model_path) if model_path else None
     elif (control := control_request(data)) is not None:
         kind = control["type"]
-        template = control_template_for(model_path, kind) if model_path else None
+        from ruinedfooocus.features.image_editing import native_control_recipes
+
+        named = getattr(data.get(native_control_recipes.KEY), "recipe", None)
+        # Union mode applies the user's own Union ControlNet to the generic graph.
+        template = (
+            control_template_for(model_path, kind) if model_path and named != "union" else None
+        )
         if template is None and kind not in GENERIC_CONTROL_KINDS:
             return f"no official ComfyUI {kind} template for {family or 'this model'}"
         if template is None:
@@ -2366,10 +2582,15 @@ def _staged_control(data, control, stage):
     start, stop = float(control.get("start", 0)), float(control.get("stop", 1))
     if not 0 <= start < stop <= 1:
         raise ValueError("ControlNet requires 0 <= Start < Stop <= 1.")
+    from ruinedfooocus.features.image_editing import native_control_recipes
+
+    recipe = data.get(native_control_recipes.KEY)
+    union = recipe.union_type if getattr(recipe, "recipe", None) == "union" else None
     return {
         "kind": kind,
         "image": stage(data["input_image"].convert("RGB")),
         "model": model,
+        "union_type": union,
         "strength": float(control.get("strength", 1)),
         "start": start,
         "stop": stop,
@@ -2578,12 +2799,14 @@ def staged_sources(data):
     control = control_request(data)
     adapter = data.get(reference_adapters.KEY)
     layer_plan = _layered_plan(data)
+    alimama = _alimama(data)
     if (
         not edit_request(data)
         and source is None
         and control is None
         and adapter is None
         and layer_plan is None
+        and alimama is None
     ):
         yield data
         return
@@ -2605,6 +2828,11 @@ def staged_sources(data):
             data = {**data, ADAPTER_KEY: _staged_adapter(data, adapter, stage)}
         if layer_plan is not None and layer_plan.source() is not None:
             data = {**data, LAYERED_KEY: stage(layer_plan.source())}
+        if alimama is not None:
+            staged = _staged_alimama(data, alimama, stage)
+            width, height = staged["size"]
+            yield {**data, ALIMAMA_KEY: staged, "width": width, "height": height}
+            return
         if control is not None:
             yield {**data, CONTROL_KEY: _staged_control(data, control, stage)}
             return

@@ -369,7 +369,8 @@ def capture(data, manager, models, controls):
     result[KEY] = CapturedControlRecipe(
         recipe, selection, tuple(file_signature(checkpoint)), tuple(signature), kind, mode
     )
-    result["image_engine"] = "native"
+    # Both run in the model's ComfyUI template: Union mode through
+    # SetUnionControlNetType, AliMama through ControlNetInpaintingAliMamaApply.
     return result
 
 

@@ -554,3 +554,83 @@ class SourceRoutingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NamedControlRecipeTests(unittest.TestCase):
+    def control(self, **changes):
+        return {
+            "kind": "canny",
+            "image": "g.png",
+            "model": "union.safetensors",
+            "union_type": None,
+            "strength": 0.8,
+            "start": 0.0,
+            "stop": 0.8,
+            "low": 0.2,
+            "high": 0.8,
+            "depth": None,
+            "depth_error": None,
+            **changes,
+        }
+
+    def conditioned(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["2"]["inputs"].update(positive=["5", 0], negative=["6", 0])
+        return prompt
+
+    def test_union_type_sets_comfys_union_control_type(self):
+        prompt = self.conditioned()
+        ct._use_control(prompt, self.control(union_type="canny/lineart/anime_lineart/mlsd"))
+        union = prompt["rf:control-union"]
+        self.assertEqual(union["class_type"], "SetUnionControlNetType")
+        self.assertEqual(union["inputs"]["type"], "canny/lineart/anime_lineart/mlsd")
+        self.assertEqual(prompt["rf:control:0"]["inputs"]["control_net"], ["rf:control-union", 0])
+
+    def test_staged_control_reads_the_captured_union_type(self):
+        from types import SimpleNamespace
+        from PIL import Image
+
+        from ruinedfooocus.features.image_editing import native_control_recipes
+
+        data = {
+            "input_image": Image.new("RGB", (8, 8)),
+            native_control_recipes.KEY: SimpleNamespace(recipe="union", union_type="depth"),
+        }
+        from contextlib import nullcontext
+
+        from ruinedfooocus.features.image_editing import controlnet
+
+        with patch.object(controlnet, "model_asset", return_value=nullcontext(None)):
+            staged = ct._staged_control(data, {"type": "sketch"}, lambda image: "g.png")
+        self.assertEqual(staged["union_type"], "depth")
+
+    def alimama(self, mode):
+        return {
+            "mode": mode,
+            "image": "s.png",
+            "mask": "m.png" if mode == "mask" else None,
+            "margins": (0, 0, 128, 0),
+            "feather": 32,
+            "denoise": 0.9,
+            "model": "inpaint.safetensors",
+            "strength": 1.0,
+            "start": 0.0,
+            "stop": 1.0,
+        }
+
+    def test_alimama_mask_keeps_unmasked_latent_and_conditions_on_the_mask(self):
+        prompt = self.conditioned()
+        ct._use_alimama(prompt, self.alimama("mask"))
+        self.assertEqual(prompt["2"]["inputs"]["latent_image"], ["rf:alimama-noise", 0])
+        apply = prompt["rf:alimama:0"]
+        self.assertEqual(apply["class_type"], "ControlNetInpaintingAliMamaApply")
+        self.assertEqual(apply["inputs"]["mask"], ["rf:alimama-mask", 0])
+        self.assertEqual(prompt["2"]["inputs"]["denoise"], 0.9)
+
+    def test_alimama_outpaint_pads_and_keeps_the_source_pixels(self):
+        prompt = self.conditioned()
+        ct._use_alimama(prompt, self.alimama("outpaint"))
+        self.assertEqual(prompt["rf:alimama-pad"]["inputs"]["right"], 128)
+        self.assertEqual(prompt["2"]["inputs"]["latent_image"], ["rf:alimama-encode", 0])
+        self.assertEqual(prompt["4"]["inputs"]["images"], ["rf:alimama-finish", 0])
+        self.assertEqual(prompt["rf:alimama-finish"]["inputs"]["source"], ["3", 0])

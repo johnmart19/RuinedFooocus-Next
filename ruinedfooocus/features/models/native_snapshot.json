@@ -49507,6 +49507,39 @@
         "static_choice": null,
         "unresolved": []
       },
+      "SetUnionControlNetType": {
+        "class": "SetUnionControlNetType",
+        "contract_sha256": "08839d1cf7184c8e57e7e41470ec0d76e50ba963574245e9134020688fed3584",
+        "inputs": [
+          {
+            "dynamic_choices": false,
+            "name": "control_net",
+            "options": {},
+            "required": true,
+            "type": "CONTROL_NET",
+            "widget": false
+          },
+          {
+            "dynamic_choices": true,
+            "name": "type",
+            "options": {
+              "options": null
+            },
+            "required": true,
+            "type": "COMBO",
+            "widget": true
+          }
+        ],
+        "literal_passthrough": null,
+        "outputs": [
+          "CONTROL_NET"
+        ],
+        "owner": "SetUnionControlNetType",
+        "registration": "v3",
+        "source": "native/comfy_extras/nodes_controlnet.py",
+        "static_choice": null,
+        "unresolved": []
+      },
       "SkipLayerGuidanceDiTSimple": {
         "class": "SkipLayerGuidanceDiTSimple",
         "contract_sha256": "f08f7dd2c343eb76f6134d55f0fa15215424f8bf6e11b89c36624293e7f8d5ce",
@@ -51575,6 +51608,7 @@
         "CombineHooks8",
         "ConditioningSetProperties",
         "ControlNetApplyAdvanced",
+        "ControlNetInpaintingAliMamaApply",
         "ControlNetLoader",
         "CreateHookKeyframe",
         "CreateHookKeyframesFromFloats",
@@ -51602,6 +51636,7 @@
         "ImageScale",
         "ImageScaleBy",
         "ImageUpscaleWithModel",
+        "InpaintModelConditioning",
         "KSampler",
         "KSamplerAdvanced",
         "KSamplerSelect",
@@ -51628,6 +51663,8 @@
         "SetClipHooks",
         "SetFirstSigma",
         "SetHookKeyframes",
+        "SetLatentNoiseMask",
+        "SetUnionControlNetType",
         "SkipLayerGuidanceDiTSimple",
         "SplitSigmasDenoise",
         "StyleModelApply",
@@ -51644,8 +51681,8 @@
       ]
     },
     "schema_version": 1,
-    "snapshot_id": "7e3034e0cea76c7b09fbcdc8ee45c0c4c625348a19527b72522a828d3109b07c",
-    "snapshot_sha256": "0cf422acef6f0994087dae0b7889a526d7edd6b62171d0c9b4f0d04fd846b416",
+    "snapshot_id": "788b931ec3440e33a70e77c6132d5e3937ca7d4761413f677ff7efcfff69a406",
+    "snapshot_sha256": "486020140134ae2fa5b3d5dccfa3649563ac4e4adce5dd2d1e52538abb3f72e0",
     "source_manifest": {
       "blueprints": {
         "blueprints/Brightness and Contrast.json": "6594ce612b1931e645740712efa34928adfa14f7cfd57930eb97be1955dcc711",
