@@ -2532,5 +2532,7 @@
   "desktop.use_all_as_a_batch": "Alle als Stapel verwenden",
   "desktop.upload_failed": "Hochladen fehlgeschlagen",
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Gespeicherte PNG-Einstellungen sind aktiv. Entferne die Vorlage, um deine aktuellen Einstellungen zu verwenden.",
-  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus-Ordner wählen"
+  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus-Ordner wählen",
+  "desktop.needs_a_civitai_login": "Civitai-Anmeldung nötig",
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai liefert diese Datei nur an angemeldete Nutzer."
 }

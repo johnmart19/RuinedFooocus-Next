@@ -470,6 +470,34 @@ def get_model_catalogue(
     return {"items": items, "total": len(items)}
 
 
+_CLASSIFYING = set()
+
+
+def _classify_in_background(entries, cache_dir, source, category):
+    """Read listed files' headers once; the list refreshes when classes arrive."""
+    from ruinedfooocus.features.models import popular_models
+
+    key = (source, category)
+    with _ARTWORK_LOCK:
+        if key in _CLASSIFYING:
+            return
+        _CLASSIFYING.add(key)
+
+    def run():
+        try:
+            if popular_models.classify_files(entries, cache_dir):
+                ws_manager.broadcast_sync(
+                    "models.artwork_updated", {"source": source, "category": category}
+                )
+        except Exception:
+            pass
+        finally:
+            with _ARTWORK_LOCK:
+                _CLASSIFYING.discard(key)
+
+    threading.Thread(target=run, name="rf-civitai-classes", daemon=True).start()
+
+
 @router.get("/popular", dependencies=[Depends(require_owner_mode)])
 def get_popular_models(
     source: str = Query("ComfyUI"),
@@ -507,6 +535,14 @@ def get_popular_models(
             status = loaded.get("error") or (
                 f"Updated {loaded['fetched']}" if loaded.get("fetched") else ""
             )
+            if source == "Civitai":
+                # Each file's ComfyUI class (read from its header) replaces the label.
+                listed = raw_items
+                raw_items, hidden = popular_models.apply_file_classes(listed, cache_dir)
+                if hidden:
+                    status += f" · {hidden} hidden (no ComfyUI image workflow)"
+                if not shared.models.offline:
+                    _classify_in_background(listed, cache_dir, source, cat)
         except Exception as error:
             raw_items, status = [], str(error)
 
@@ -528,7 +564,7 @@ def get_popular_models(
                 thumb = media_file_url(tpath)
         else:
             tpath = popular_models.thumbnail_path(item, cache_dir)
-            if tpath.is_file():
+            if tpath is not None and tpath.is_file():
                 thumb = media_file_url(tpath)
             else:
                 from ruinedfooocus.core.paths import asset_path
@@ -554,7 +590,9 @@ def get_popular_models(
         missing_art = [
             it
             for it in raw_items[:36]
-            if not popular_models.thumbnail_path(it, cache_dir).is_file()
+            # An entry without a picture has nothing to fetch.
+            if (art := popular_models.thumbnail_path(it, cache_dir)) is not None
+            and not art.is_file()
         ]
         if missing_art:
             art_key = (source, cat, sort_name, period)

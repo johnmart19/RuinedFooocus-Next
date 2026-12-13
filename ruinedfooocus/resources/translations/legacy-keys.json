@@ -2470,5 +2470,7 @@
   "Use all as a batch": "desktop.use_all_as_a_batch",
   "Upload failed": "desktop.upload_failed",
   "Saved PNG settings are active. Clear the preset to use your current controls.": "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls",
-  "Choose RuinedFooocus folder": "desktop.choose_ruinedfooocus_folder"
+  "Choose RuinedFooocus folder": "desktop.choose_ruinedfooocus_folder",
+  "Civitai only serves this file to signed-in users.": "desktop.civitai_only_serves_this_file_to_signed_in_users",
+  "Needs a Civitai login": "desktop.needs_a_civitai_login"
 }

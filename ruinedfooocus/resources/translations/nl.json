@@ -2532,5 +2532,7 @@
   "desktop.use_all_as_a_batch": "Alles als batch gebruiken",
   "desktop.upload_failed": "Uploaden mislukt",
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Opgeslagen PNG-instellingen zijn actief. Wis de preset om je huidige instellingen te gebruiken.",
-  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus-map kiezen"
+  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus-map kiezen",
+  "desktop.needs_a_civitai_login": "Civitai-aanmelding nodig",
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai levert dit bestand alleen aan aangemelde gebruikers."
 }

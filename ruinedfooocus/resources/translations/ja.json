@@ -2532,5 +2532,7 @@
   "desktop.use_all_as_a_batch": "すべてをバッチとして使う",
   "desktop.upload_failed": "アップロードに失敗しました",
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "保存済みPNGの設定が有効です。現在の設定を使うにはプリセットを解除してください。",
-  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus のフォルダーを選択"
+  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus のフォルダーを選択",
+  "desktop.needs_a_civitai_login": "Civitai へのログインが必要",
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai はこのファイルをログインしたユーザーにのみ提供します。"
 }

@@ -665,6 +665,8 @@ export const ModelsPage: React.FC = () => {
                   const family = String(entry.family || entry.base || entry.category || "");
                   const preview = typeof entry.preview_url === "string" ? entry.preview_url : "";
                   const isInst = Boolean(entry.installed);
+                  // Civitai serves some files only to signed-in users; RF cannot download them.
+                  const needsLogin = Boolean(entry.needs_login);
                   const sizeVal =
                     typeof entry.bytes === "number"
                       ? entry.bytes
@@ -718,7 +720,8 @@ export const ModelsPage: React.FC = () => {
                           </div>
                         </div>
                         <button
-                          disabled={isInst}
+                          disabled={isInst || needsLogin}
+                          title={needsLogin ? t("Civitai only serves this file to signed-in users.") : undefined}
                           onClick={async () => {
                             try {
                               const res = await apiFetch<{ started?: string[] }>(
@@ -741,11 +744,13 @@ export const ModelsPage: React.FC = () => {
                             }
                           }}
                           className={`w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
-                            isInst ? "rf-btn-secondary opacity-60" : "rf-btn-primary"
+                            isInst || needsLogin ? "rf-btn-secondary opacity-60" : "rf-btn-primary"
                           }`}
                         >
                           <Download className="w-3.5 h-3.5" />
-                          <span>{isInst ? t("Installed") : t("Download")}</span>
+                          <span>
+                            {isInst ? t("Installed") : needsLogin ? t("Needs a Civitai login") : t("Download")}
+                          </span>
                         </button>
                       </div>
                     </div>

@@ -664,3 +664,78 @@ def download(entry, manager, *, progress=None, check_cancelled=None, service=Non
         except TimeoutError:
             if subscription.done():
                 raise
+
+
+# ComfyUI classes of listed Civitai files, read from each file's header and
+# cached by SHA-256: {"class": "SDXL"} or {"error": "login"|"unreadable"}.
+_CLASS_LOCK = threading.Lock()
+
+
+def _class_cache_file(cache_dir):
+    return Path(cache_dir) / "civitai-classes.json"
+
+
+def file_classes(cache_dir):
+    try:
+        data = json.loads(_class_cache_file(cache_dir).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def classify_files(entries, cache_dir, *, workers=4):
+    """Read each unknown listed file's header and store its ComfyUI class."""
+    import requests
+
+    from ruinedfooocus.backends.comfy.template_classes import classify, remote_header
+
+    known = file_classes(cache_dir)
+    todo = [
+        e
+        for e in entries
+        if e.get("sha256")
+        and e["sha256"] not in known
+        and str(e.get("file", "")).endswith(".safetensors")
+    ]
+
+    def one(entry):
+        try:
+            found = classify(remote_header(entry["url"], timeout=20))
+            return entry["sha256"], {"class": found} if found else {"error": "unreadable"}
+        except requests.HTTPError as error:
+            status = getattr(error.response, "status_code", None)
+            return entry["sha256"], {"error": "login" if status in (401, 403) else "unreadable"}
+        except Exception:
+            return entry["sha256"], None  # Network trouble: try again next time.
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = [r for r in pool.map(one, todo) if r[1] is not None]
+    if results:
+        with _CLASS_LOCK:
+            current = file_classes(cache_dir) | dict(results)
+            path = _class_cache_file(cache_dir)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(current, indent=1), encoding="utf-8")
+    return len(results)
+
+
+def apply_file_classes(entries, cache_dir):
+    """Entries with their file's ComfyUI class. Files whose class has no ComfyUI image
+    workflow are left out; files that need a Civitai login are marked. Returns
+    (entries, hidden)."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    known = file_classes(cache_dir)
+    runnable = {row.get("class") for row in template_classes.load().values()}
+    kept, hidden = [], 0
+    for entry in entries:
+        found = known.get(entry.get("sha256") or "")
+        if found and found.get("error") == "login":
+            entry = entry | {"needs_login": True}
+        if found and found.get("class"):
+            if found["class"] not in runnable:
+                hidden += 1
+                continue
+            entry = entry | {"family": found["class"], "family_source": "file"}
+        kept.append(entry)
+    return kept, hidden

@@ -2532,5 +2532,7 @@
   "desktop.use_all_as_a_batch": "Använd alla som en batch",
   "desktop.upload_failed": "Uppladdningen misslyckades",
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Sparade PNG-inställningar är aktiva. Rensa förinställningen för att använda dina nuvarande inställningar.",
-  "desktop.choose_ruinedfooocus_folder": "Välj RuinedFooocus-mappen"
+  "desktop.choose_ruinedfooocus_folder": "Välj RuinedFooocus-mappen",
+  "desktop.needs_a_civitai_login": "Kräver Civitai-inloggning",
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai ger bara inloggade användare den här filen."
 }

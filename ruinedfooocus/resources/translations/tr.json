@@ -2532,5 +2532,7 @@
   "desktop.use_all_as_a_batch": "Tümünü toplu olarak kullan",
   "desktop.upload_failed": "Yükleme başarısız",
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Kayıtlı PNG ayarları etkin. Mevcut ayarlarınızı kullanmak için ön ayarı temizleyin.",
-  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus klasörünü seç"
+  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus klasörünü seç",
+  "desktop.needs_a_civitai_login": "Civitai girişi gerekli",
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai bu dosyayı yalnızca oturum açmış kullanıcılara sunar."
 }

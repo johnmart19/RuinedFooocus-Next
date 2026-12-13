@@ -595,3 +595,33 @@ class WebSocketQueueTests(unittest.TestCase):
         self.assertIn("job.completed", kinds)
         self.assertIn("job.failed", kinds)
         self.assertLessEqual(len(client.pending), 3)
+
+
+class CivitaiClassTests(unittest.TestCase):
+    def test_file_classes_replace_labels_and_mark_login_files(self) -> None:
+        import json
+        import tempfile
+
+        from ruinedfooocus.features.models import popular_models
+
+        entries = [
+            {"sha256": "a", "family": "SDXL", "base": "Illustrious"},
+            {"sha256": "b", "family": "Krea2"},
+            {"sha256": "c", "family": "SDXL"},
+            {"sha256": "d", "family": "Anima"},
+        ]
+        classes = {
+            "a": {"class": "SDXL"},
+            "b": {"error": "login"},
+            "c": {"class": "NoSuchClass"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "civitai-classes.json").write_text(json.dumps(classes), encoding="utf-8")
+            rows = {"t": {"class": "SDXL"}}
+            with patch("ruinedfooocus.backends.comfy.template_classes.load", return_value=rows):
+                kept, hidden = popular_models.apply_file_classes(entries, tmp)
+        self.assertEqual(hidden, 1)
+        self.assertEqual([e["sha256"] for e in kept], ["a", "b", "d"])
+        self.assertEqual(kept[0]["family_source"], "file")
+        self.assertTrue(kept[1]["needs_login"])
+        self.assertNotIn("family_source", kept[2])

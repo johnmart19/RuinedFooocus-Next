@@ -2532,5 +2532,7 @@
   "desktop.use_all_as_a_batch": "Tout utiliser comme lot",
   "desktop.upload_failed": "Échec de l'envoi",
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Les réglages PNG enregistrés sont actifs. Retirez le préréglage pour utiliser vos réglages actuels.",
-  "desktop.choose_ruinedfooocus_folder": "Choisir le dossier RuinedFooocus"
+  "desktop.choose_ruinedfooocus_folder": "Choisir le dossier RuinedFooocus",
+  "desktop.needs_a_civitai_login": "Connexion Civitai requise",
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai ne fournit ce fichier qu'aux utilisateurs connectés."
 }

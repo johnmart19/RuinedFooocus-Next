@@ -2532,5 +2532,7 @@
   "desktop.use_all_as_a_batch": "Використати всі як пакет",
   "desktop.upload_failed": "Не вдалося завантажити",
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Діють збережені налаштування PNG. Скиньте пресет, щоб використати поточні налаштування.",
-  "desktop.choose_ruinedfooocus_folder": "Вибрати папку RuinedFooocus"
+  "desktop.choose_ruinedfooocus_folder": "Вибрати папку RuinedFooocus",
+  "desktop.needs_a_civitai_login": "Потрібен вхід у Civitai",
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai віддає цей файл лише користувачам, що увійшли."
 }

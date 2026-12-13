@@ -2532,5 +2532,7 @@
   "desktop.use_all_as_a_batch": "모두 배치로 사용",
   "desktop.upload_failed": "업로드 실패",
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "저장된 PNG 설정이 적용 중입니다. 현재 설정을 쓰려면 프리셋을 해제하세요.",
-  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus 폴더 선택"
+  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus 폴더 선택",
+  "desktop.needs_a_civitai_login": "Civitai 로그인 필요",
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai는 로그인한 사용자에게만 이 파일을 제공합니다."
 }
