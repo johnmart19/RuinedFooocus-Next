@@ -160,6 +160,10 @@ class Converter:
             outputs = self.subgraphs[node["type"]].get("outputs", [])
             link_ids = outputs[slot].get("linkIds") if slot < len(outputs) else None
             return self._source(inner, link_ids[0]) if link_ids else None
+        if node["type"] == "PrimitiveNode":
+            # The frontend's widget primitive mirrors its value into every widget it
+            # feeds, so each consumer keeps its own (equal) widget value.
+            return None
         if node["type"] == "Reroute":
             first = (node.get("inputs") or [{}])[0].get("link")
             return self._source(scope, first) if first is not None else None

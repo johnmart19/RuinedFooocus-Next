@@ -912,6 +912,86 @@ def _use_lora_hooks(prompt, plan):
     prompt.update(nodes)
 
 
+def _use_refiner(prompt, plan, cfg):
+    """SDXL base → refiner handoff, as in ComfyUI's official refiner example.
+
+    The template's sampler becomes the base pass (steps up to the switch step,
+    returning leftover noise); a refiner pass with the refiner checkpoint and its
+    own text encoding finishes the schedule.
+    """
+    samplers = [k for k, n in prompt.items() if n["class_type"] == "KSampler"]
+    if len(samplers) != 1:
+        raise ValueError("the SDXL refiner needs a template with one KSampler")
+    base = prompt[samplers[0]]
+    inputs = base["inputs"]
+    texts = {}
+    for role in ("positive", "negative"):
+        node = prompt.get(str(inputs[role][0]))
+        if node is None or node["class_type"] != "CLIPTextEncode":
+            raise ValueError("the SDXL refiner needs the template's prompts as CLIP text")
+        texts[role] = node["inputs"]["text"]
+    common = {
+        "noise_seed": inputs["seed"],
+        "steps": plan.steps,
+        "sampler_name": inputs["sampler_name"],
+        "scheduler": inputs["scheduler"],
+    }
+    prompt[samplers[0]] = {
+        "class_type": "KSamplerAdvanced",
+        "inputs": {
+            **common,
+            "add_noise": "enable",
+            "cfg": inputs["cfg"],
+            "start_at_step": 0,
+            "end_at_step": plan.switch_step,
+            "return_with_leftover_noise": "enable",
+            "model": inputs["model"],
+            "positive": inputs["positive"],
+            "negative": inputs["negative"],
+            "latent_image": inputs["latent_image"],
+        },
+    }
+    nodes = {
+        "rf:refiner": {
+            "class_type": "CheckpointLoaderSimple",
+            "inputs": {"ckpt_name": plan.model_name},
+        }
+    }
+    clip = ["rf:refiner", 1]
+    if plan.clip_name:
+        nodes["rf:refiner-clip"] = {
+            "class_type": "CLIPLoader",
+            "inputs": {"clip_name": plan.clip_name, "type": "stable_diffusion"},
+        }
+        clip = ["rf:refiner-clip", 0]
+    for role, text in texts.items():
+        nodes[f"rf:refiner-{role}"] = {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": text, "clip": clip},
+        }
+    nodes["rf:refiner-sample"] = {
+        "class_type": "KSamplerAdvanced",
+        "inputs": {
+            **common,
+            "add_noise": "disable",
+            "cfg": inputs["cfg"] if cfg is None else cfg,
+            "start_at_step": plan.switch_step,
+            "end_at_step": 10000,
+            "return_with_leftover_noise": "disable",
+            "model": ["rf:refiner", 0],
+            "positive": ["rf:refiner-positive", 0],
+            "negative": ["rf:refiner-negative", 0],
+            "latent_image": [samplers[0], 0],
+        },
+    }
+    for node in prompt.values():
+        if node["class_type"] in ("VAEDecode", "VAEDecodeTiled") and node["inputs"].get(
+            "samples"
+        ) == [samplers[0], 0]:
+            node["inputs"]["samples"] = ["rf:refiner-sample", 0]
+    prompt.update(nodes)
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -1353,8 +1433,12 @@ def compose(template_id, model_path, data, loras=(), components=None):
                     node["inputs"][widget] = file
     if checkpoint is not None:
         _use_checkpoint(prompt, model.node, checkpoint, components)
+    from ruinedfooocus.features.generation import sdxl_refiner
     from ruinedfooocus.features.image_editing import lora_hooks
 
+    if data.get(sdxl_refiner.KEY) is not None:
+        plan = data[sdxl_refiner.KEY]
+        _use_refiner(prompt, plan, plan.cfg)
     if data.get(lora_hooks.KEY) is not None:
         _use_lora_hooks(prompt, data[lora_hooks.KEY])
     if data.get(CONTROL_KEY) is not None:

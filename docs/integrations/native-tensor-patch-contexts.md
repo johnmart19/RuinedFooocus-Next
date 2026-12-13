@@ -50,7 +50,7 @@ no file capture or tensor copies.
 
 `python tools/check_cpu.py test_native_tensor_patch_contexts.py
 test_native_tensor_context.py test_native_auxiliary_callers.py test_native_auxiliary_guidance.py
-test_native_lora_hook_callers.py test_layered_generation.py test_sdxl_handoff.py`
+test_native_lora_hook_callers.py test_layered_generation.py`
 checks actual native attention math, GLIGEN rebuilding, numeric serializer round
 trips, scheduled CLIP encode bodies, model-hook rebuild identity, ASGI admission,
 primary/refiner sampling and the composed pipeline callers. Tiny CPU fixtures

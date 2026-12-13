@@ -288,6 +288,56 @@ class LoraHookGraphTests(unittest.TestCase):
         self.assertEqual(nodes["rf:hook:2:frames"]["inputs"]["floats_strength"], [1, 0.5, 0])
 
 
+class RefinerGraphTests(unittest.TestCase):
+    def plan(self, clip=None):
+        from ruinedfooocus.features.generation.sdxl_refiner import RefinerPlan
+
+        return RefinerPlan("base.safetensors", "refiner.safetensors", 20, 25, None, clip)
+
+    def graph(self):
+        return {
+            "4": {
+                "class_type": "CheckpointLoaderSimple",
+                "inputs": {"ckpt_name": "base.safetensors"},
+            },
+            "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "a fox", "clip": ["4", 1]}},
+            "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "blurry", "clip": ["4", 1]}},
+            "3": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "seed": 5,
+                    "steps": 25,
+                    "cfg": 7.0,
+                    "sampler_name": "euler",
+                    "scheduler": "normal",
+                    "denoise": 1.0,
+                    "model": ["4", 0],
+                    "positive": ["6", 0],
+                    "negative": ["7", 0],
+                    "latent_image": ["5", 0],
+                },
+            },
+            "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["4", 2]}},
+        }
+
+    def test_base_hands_its_noisy_latent_to_the_refiner_at_the_switch_step(self):
+        prompt = self.graph()
+        ct._use_refiner(prompt, self.plan(), cfg=4.0)
+        base, refiner = prompt["3"]["inputs"], prompt["rf:refiner-sample"]["inputs"]
+        self.assertEqual(prompt["3"]["class_type"], "KSamplerAdvanced")
+        self.assertEqual((base["end_at_step"], base["return_with_leftover_noise"]), (20, "enable"))
+        self.assertEqual((refiner["start_at_step"], refiner["add_noise"]), (20, "disable"))
+        self.assertEqual((refiner["latent_image"], refiner["cfg"]), (["3", 0], 4.0))
+        self.assertEqual(prompt["rf:refiner-positive"]["inputs"]["text"], "a fox")
+        self.assertEqual(prompt["8"]["inputs"]["samples"], ["rf:refiner-sample", 0])
+
+    def test_an_external_clip_g_encodes_the_refiner_prompts(self):
+        prompt = self.graph()
+        ct._use_refiner(prompt, self.plan(clip="clip_g.safetensors"), cfg=None)
+        self.assertEqual(prompt["rf:refiner-negative"]["inputs"]["clip"], ["rf:refiner-clip", 0])
+        self.assertEqual(prompt["rf:refiner-sample"]["inputs"]["cfg"], 7.0)
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:

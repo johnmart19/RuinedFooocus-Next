@@ -133,7 +133,7 @@ Source: pinned ComfyUI
 and the existing RF Layered/SDXL-refiner callers. No dependency changed.
 
 `python tools/check_cpu.py test_native_tensor_context.py test_native_tensor_io.py
-test_layered_generation.py test_sdxl_handoff.py
+test_layered_generation.py
 test_image_output_batches.py` exercises real native serializer/cut/sampler bodies
 on tiny weightless CPU fixtures and production capture, final conditioning,
 handoff, result-plan, UI/API and replay callers. These checks do not qualify

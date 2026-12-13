@@ -54,7 +54,6 @@
     "test_pending_image_callers.py",
     "test_prompt_lengths.py",
     "test_rembg_runtime.py",
-    "test_sdxl_handoff.py",
     "test_sdxl_step_capture.py",
     "test_vae_decode.py"
   ],

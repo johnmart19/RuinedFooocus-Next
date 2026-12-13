@@ -2139,29 +2139,10 @@ class pipeline:
             lambda: worker.check_interrupt(gen_data),
         ) as sampling_model:
             if gen_data.get("sdxl_refiner_model"):
-                from ruinedfooocus.features.generation.sdxl_refiner import sample_handoff
-
-                samples = sample_handoff(
-                    self,
-                    model=sampling_model,
-                    noise=noise,
-                    steps=gen_data["steps"],
-                    cfg=cfg,
-                    sampler_name=sampler_name,
-                    scheduler=scheduler,
-                    positive=positive_cond,
-                    negative=negative_conditioning,
-                    latent_image=latent_image,
-                    data=gen_data,
-                    manager=path_manager,
-                    check_cancelled=lambda: worker.check_interrupt(gen_data),
-                    denoise=denoise,
-                    noise_mask=noise_mask,
-                    noise_options=noise_options,
-                    prompts=(positive_prompt, negative_prompt),
-                    callback=callback_function,
-                    disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED,
-                    seed=seed,
+                raise ValueError(
+                    "The SDXL refiner runs through the SDXL ComfyUI template. This request "
+                    "stays on the native pipeline "
+                    f"({gen_data.get('image_engine_route') or 'see the console'})."
                 )
             elif native_plan is not None:
                 from ruinedfooocus.features.generation.native_sampling import (

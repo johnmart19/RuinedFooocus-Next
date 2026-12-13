@@ -162,57 +162,6 @@ class NumericPatchContextTests(unittest.TestCase):
         self.assertEqual(refused.status_code, 400)
         self.assertIn("executable position model", refused.text)
 
-    def test_hypernetwork_staged_sampling_patches_only_primary_and_keeps_refiner_schedule(self):
-        from test_sdxl_handoff import SDXLHandoffTests
-
-        files, attention_owner, _, _ = self.guidance()
-        harness = self.fixture(SDXLHandoffTests)
-        original_base = harness.base
-        original_base.model.model_config = type("SDXL", (), {"unet_config": {"in_channels": 4}})()
-
-        def configure(value):
-            value.model, value.load_device = original_base.model, "cpu"
-            value.get_model_object = lambda name: (
-                value.diffusion
-                if name == "diffusion_model"
-                else original_base.get_model_object(name)
-            )
-            value.clone = lambda: configure(guidance_fixtures.Model.clone(value))
-            return value
-
-        base = configure(attention_owner.xl_base_patched.unet)
-        harness.owner.xl_base_patched.unet = base
-        harness.owner.xl_base_patched.vae = attention_owner.xl_base_patched.vae
-        data = harness.captured() | dict(
-            hypernetwork_model=files.hyper_file.name,
-            hypernetwork_strength=-0.5,
-            native_export_latent=True,
-        )
-        data, extra = hyper.capture_assets(data, files.manager, harness.models, "SDXL")
-        data[prep.KEY] = prep.ImageAssets((*data[prep.KEY].artifacts, *extra), True)
-        with patch(
-            "ruinedfooocus.features.models.model_architecture.inspect_model_file",
-            return_value={"native_class": "SDXL"},
-        ):
-            data = native.capture_request(data, harness.manager, harness.models)
-        patched = hyper.patch(harness.owner, base, data, files.manager, Mock())
-        harness.base = patched
-        output = harness.sample(data)
-        self.assertEqual(len(harness.records), 2)
-        self.assertIn(
-            "attn1_patch",
-            harness.records[0]["model"].model_options["transformer_options"]["patches"],
-        )
-        self.assertNotIn("patches", harness.records[1]["model"].model_options)
-        self.assertEqual(harness.records[1]["sigmas"].tolist(), [0.5, 0.25, 0.0])
-        nodes = self.modules["nodes"]
-        with patch.dict(sys.modules, {"nodes": nodes}):
-            artifact = native.export_tensors(harness.owner, data, {"samples": output}, None, None)[
-                0
-            ]
-        self.assertEqual(artifact.family, "SDXL")
-        self.assertEqual(data["hypernetwork_guidance"]["sampling_target"], "primary-model")
-
     def clip_encoder(self, clip):
         tree = ast.parse((NATIVE / "comfy/sd.py").read_text(encoding="utf-8"))
         native_class = next(

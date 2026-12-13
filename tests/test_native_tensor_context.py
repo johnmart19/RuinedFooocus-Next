@@ -369,51 +369,6 @@ class SavedNativeWorkflowTests(unittest.TestCase):
         ):
             native.latent_input(self.owner, replay)
 
-    def test_actual_sdxl_noisy_export_resumes_only_refiner_with_original_schedule_and_seed(self):
-        from test_sdxl_handoff import SDXLHandoffTests
-
-        harness = SDXLHandoffTests(methodName="runTest")
-        harness.setUp()
-        self.addCleanup(harness.doCleanups)
-        harness.base.model.model_config = type("SDXL", (), {"unet_config": {"in_channels": 4}})()
-        harness.owner.xl_base_patched.vae = self.owner.xl_base_patched.vae
-        self.modules["nodes"].CLIPSetLastLayer = harness.modules["nodes"].CLIPSetLastLayer
-        self.enterContext(patch.dict("sys.modules", {"nodes": self.modules["nodes"]}))
-        with patch(
-            "ruinedfooocus.features.models.model_architecture.inspect_model_file",
-            return_value={"native_class": "SDXL"},
-        ):
-            data = harness.captured() | dict(
-                native_tensor_family="auto",
-                native_export_handoff=True,
-                base_model_hash="a" * 64,
-                seed=123,
-            )
-            data = native.capture_request(data, harness.manager, harness.models)
-            harness.sample(data, denoise=0.5)
-            output = data[native.EXPORT_KEY][0]
-            self.assertEqual(output.kind, "sdxl-handoff")
-            raw = Path(output.path).read_bytes()
-            replay = harness.captured() | dict(
-                native_tensor_family="auto",
-                native_latent_input=raw,
-                base_model_hash="a" * 64,
-                seed=123,
-            )
-            replay = native.capture_request(replay, harness.manager, harness.models)
-            loaded = native.latent_input(harness.owner, replay)
-        self.assertEqual(replay["native_latent_denoise"], 0.5)
-        self.assertEqual(len(harness.records), 2)
-        harness.records.clear()
-        harness.sample(replay, denoise=0.5, latent_image=loaded["samples"])
-        self.assertEqual(len(harness.records), 1)
-        self.assertEqual(type(harness.records[0]["model"].model).__name__, "SDXLRefiner")
-        self.assertFalse(torch.count_nonzero(harness.records[0]["noise"]))
-        self.assertEqual(harness.records[0]["sigmas"].tolist(), [0.25, 0.125, 0.0])
-        replay["positive_prompt"] = "different actual prompt"
-        with self.assertRaisesRegex(ValueError, "prompts"):
-            harness.sample(replay, denoise=0.5, latent_image=loaded["samples"])
-
 
 if __name__ == "__main__":
     unittest.main()
