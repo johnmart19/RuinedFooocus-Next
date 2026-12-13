@@ -60,6 +60,7 @@ export const CreatePage: React.FC = () => {
   const [aspectRatio, setAspectRatio] = useState("Custom...");
   // The size a model switch applies; a replayed image keeps its own size.
   const sizedFor = useRef<string | null>(null);
+  const [followSize, setFollowSize] = useState(true);
   // Sampling a reused image ran with; applied as Own settings once its model loads.
   const replaySampling = useRef<{ checkpoint: string; values: Record<string, unknown> } | null>(
     null
@@ -265,6 +266,7 @@ export const CreatePage: React.FC = () => {
     }
     if (typeof replay.width === "number" || typeof replay.height === "number") {
       setAspectRatio("Custom...");
+      setFollowSize(false);
       if (typeof replay.base_model_name === "string") sizedFor.current = replay.base_model_name;
     }
     if (typeof replay.base_model_name === "string" && replay.base_model_name) {
@@ -323,6 +325,18 @@ export const CreatePage: React.FC = () => {
     applyReplay(pendingReplay);
   }, [pendingReplay]);
 
+  const applyRecommendedSize = (cfg: ModelConfigPayload | null) => {
+    if (!cfg?.recommendedResolution) return;
+    setAspectRatio(cfg.recommendedResolution);
+    if (cfg.recommendedSize) {
+      setWidth(cfg.recommendedSize[0]);
+      setHeight(cfg.recommendedSize[1]);
+    }
+  };
+  const followRecommendedSize = useEffectEvent((cfg: ModelConfigPayload) => {
+    if (followSize) applyRecommendedSize(cfg);
+  });
+
   useEffect(() => {
     if (!checkpoint) return;
     let cancelled = false;
@@ -357,13 +371,9 @@ export const CreatePage: React.FC = () => {
           }
         }
         // A newly chosen model starts at the size it recommends.
-        if (sizedFor.current !== cfg.checkpoint && cfg.recommendedResolution) {
+        if (sizedFor.current !== cfg.checkpoint) {
           sizedFor.current = cfg.checkpoint;
-          setAspectRatio(cfg.recommendedResolution);
-          if (cfg.recommendedSize) {
-            setWidth(cfg.recommendedSize[0]);
-            setHeight(cfg.recommendedSize[1]);
-          }
+          followRecommendedSize(cfg);
         }
       })
       .catch(() => {});
@@ -560,6 +570,7 @@ export const CreatePage: React.FC = () => {
   };
 
   const handleResolutionPick = (choice: string) => {
+    setFollowSize(false);
     setAspectRatio(choice);
     const match = choice.match(/(\d+)\s*[×xX*]\s*(\d+)/);
     if (match) {
@@ -895,12 +906,16 @@ export const CreatePage: React.FC = () => {
                     max={8192}
                     step={8}
                     value={width}
-                    onChange={(e) => setWidth(Number(e.target.value))}
+                    onChange={(e) => {
+                      setFollowSize(false);
+                      setWidth(Number(e.target.value));
+                    }}
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                     aria-label="Width"
                   />
                   <button
                     onClick={() => {
+                      setFollowSize(false);
                       setWidth(height);
                       setHeight(width);
                     }}
@@ -915,11 +930,26 @@ export const CreatePage: React.FC = () => {
                     max={8192}
                     step={8}
                     value={height}
-                    onChange={(e) => setHeight(Number(e.target.value))}
+                    onChange={(e) => {
+                      setFollowSize(false);
+                      setHeight(Number(e.target.value));
+                    }}
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                     aria-label="Height"
                   />
                 </div>
+                <label className="flex items-center gap-2 text-[11px] text-[var(--rf-text-muted)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={followSize}
+                    onChange={(e) => {
+                      setFollowSize(e.target.checked);
+                      if (e.target.checked) applyRecommendedSize(modelConfig);
+                    }}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  {t("Follow model recommended size")}
+                </label>
               </div>
 
               {/* Upscale */}
