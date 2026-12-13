@@ -5,7 +5,7 @@ to upgrade it. Keep them that way: current state only, no history.
 
 | Area               | Guide                                                                                                                                                                                 |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Image generation   | [ComfyUI templates](comfy-templates.md): how Create, edits, inpaint, ControlNet and Hires fix run as ComfyUI workflows                                                                |
+| Image generation   | [ComfyUI-native design](../comfyui-native-design.md) · [ComfyUI templates](comfy-templates.md): how Create, Editor workflows, inpaint, ControlNet and Hires fix run                   |
 | Model families     | [Ideogram 4.6](ideogram46.md)                                                                                                                                                         |
 | GGUF models        | [ComfyUI-GGUF in templates](native-gguf-integration.md)                                                                                                                               |
 | Updates            | [Native component updates](native-updates.md) (ComfyUI, ComfyUI-GGUF, llama.cpp) · [Python dependency updates](dependency-updates.md)                                                 |

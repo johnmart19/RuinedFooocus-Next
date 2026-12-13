@@ -1,6 +1,6 @@
 # Choosing folders
 
-Open **Settings → Profiles & storage → Paths**. Each path row shows the host
+Open **Settings → Profiles & Storage → Paths**. Each path row shows the host
 filesystem used by RuinedFooocus. **Select folder** opens a host-folder browser:
 enter a path and choose **Open path**, or choose a subfolder and **Open subfolder**.
 **Parent folder** goes up one directory. **Use folder** updates the form;

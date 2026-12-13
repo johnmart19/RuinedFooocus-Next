@@ -11,8 +11,6 @@ All themes share CSS custom properties in [frontend/src/styles/index.css](../fro
 - **Soft** (`soft`): Muted slate charcoal surfaces (`#181a1f`–`#22262e`) with cyan sky accent (`#38bdf8`).
 - **Monochrome** (`monochrome`): High-contrast grayscale (`#0e0e0e`–`#1a1a1a`) with neutral light accent (`#e5e5e5`).
 
-*(Legacy Hugging Face Gradio Space theme downloads were retired when Gradio was replaced by the React + Tauri frontend.)*
-
 ## Validation
 
 ```powershell

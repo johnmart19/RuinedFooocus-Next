@@ -61,7 +61,7 @@ Models Refresh offers its validated index and keeps its eight shards together.
 
 ## Models and downloads
 
-**Settings → Models / downloads** is the shared acquisition view. **Create →
+****Models**** is the shared acquisition view. **Create →
 Models → Browse model catalogue** opens it without changing your prompt or selected
 checkpoint. **Discover** lists registered catalogue artifacts, including installed
 ones. **On device** lists installed files and custom local imports. Search and
@@ -165,7 +165,7 @@ remain governed by `core/model_folders.py` and the local model index.
 | `model_patches`                                           | Captured Qwen Image 2.1 Union assets loaded through the pinned ComfyUI model-patch registry                                              |
 | `background_removal`                                      | Native BiRefNet selection, preparation and foreground masks                                                                              |
 | `upscale_models`                                          | Shared image upscaling controls, captured preparation and native `UpscaleModelLoader`                                                    |
-| `vae_approx`                                              | Sampling previews; explicit full pairs use `features/models/approximate_codecs.py` and the native VAE loader                             |
+| `vae_approx`                                              | Sampling previews through ComfyUI's preview decoder                                                                                      |
 | `llm`, `vision`                                           | Chat local model/projector discovery and captured Chat preparation; source qualification remains separate                                |
 | `clip_vision`, `style_models`, `photomaker`               | Captured native still-image reference adapters; each reader validates its own dimensions and compatible base family                      |
 | `latent_upscale_models`                                   | Existing video pipelines; still-image native latent-upscaler contracts remain a separate review queue                                    |
@@ -220,7 +220,7 @@ documented folders. Use a model's own destination when you already know it.
 
 ## Profiles and priority
 
-**Settings → Profiles & storage → Paths** exposes Checkpoint folders, Diffusion
+**Settings → Profiles & Storage → Paths** exposes Checkpoint folders, Diffusion
 model folders, Text encoder folders, LoRA folders, Embedding folders and the other
 existing storage controls. Save and restart to apply path changes to model
 discovery and the initialized backend. A blank Diffusion model folders list
@@ -301,7 +301,7 @@ roles. **Built into checkpoint** means Automatic uses the native bundled compone
 external profile override is ignored for that bundled slot and is not counted as a used
 file. Existing saved overrides remain available to models that need external components.
 **Component choices for this checkpoint** edits one of the displayed roles. Automatic
-resets only that checkpoint/role to its recipe. Legacy profile-wide choices remain
+resets only that checkpoint/role: the workflow's own file when installed, else RF's automatic choice. Legacy profile-wide choices remain
 inherited by untouched roles. Saved choices are tied to the checkpoint's canonical path,
 size and timestamps, so replacing a file starts a fresh scope; two different checkpoints
 retain independent choices. Choices apply at the next model load, without an application
@@ -353,7 +353,7 @@ copied unchanged. The runtime has dedicated INT8 linear kernels for AMD (HIP)
 and NVIDIA devices, so the copy runs natively rather than being converted back.
 The conversion runs on the CPU and leaves the GPU to the image worker; Anima
 (3988 MB) took about 85 seconds and produced a 2216 MB file. UNet checkpoints
-(SD 1.5, SDXL) and files that are already quantized are refused with the reason.
+(SDXL) and files that are already quantized are refused with the reason.
 
 Quantization changes the numbers: the same seed gives a different image. To
 decide whether to keep a copy, **Benchmark pair** generates twice at
@@ -389,7 +389,7 @@ Embedding triggers use verified metadata or an unambiguous installed file stem;
 `embedding:filename` remains supported. Manual weighted references such as
 `(embedding:detail:0.8)` retain their native encoder behavior. Refresh rescans local
 resources without loading weights or downloading files. Configure roots in
-**Settings → Profiles & storage → Paths**.
+**Settings → Profiles & Storage → Paths**.
 
 The pinned backend also defines `configs`, `gligen`, `hypernetworks`, `detection` and
 other native node categories. A folder alone does not add an application workflow.
@@ -397,11 +397,6 @@ Existing `clip_vision`, `latent_upscale_models`, `latent_upscalers`, `faceswap` 
 `vision` folders are retained; their presence is not a new support claim. Local
 `style_models` and `photomaker` files have explicit image-prompt adapter consumers. No
 video model support is added or qualified by this layout.
-
-The cached **Flux.3 Klein** image family uses the existing FLUX 3 encoder/VAE
-slots. Its automatic distilled recipe is selected from a matching local header,
-not filename words; Base or ambiguous variants require explicit sampling choices.
-See FLUX 3 defaults and source limits.
 
 ## Download catalogue order and pictures
 
@@ -414,8 +409,8 @@ A card picture comes from the first source that has one:
 1. the installed model's own local preview;
 2. an image file in the pinned Hugging Face repository (RF reads its file list
    and one image, nothing else), or the Civitai listing's picture;
-3. for an image model, the thumbnail of the official ComfyUI template its recipe
-   cites, or of a template that loads that exact model file; the templates ship
+3. for an image model, the thumbnail of the official ComfyUI template that loads that
+   exact model file, else of its class's text-to-image template; the templates ship
    with ComfyUI, so this works offline and for gated repositories;
 4. the category artwork, dimmed, captioned with the model family, the upscale
    factor or the category.

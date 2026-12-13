@@ -1,7 +1,6 @@
 # Gallery editing and installed image tools
 
-`features/gallery/ui_workspace.py` and `ruinedfooocus/server/routes/editor.py`
-bind the [owned editor history](editor-history.md) to the React + Tauri UI
+`ruinedfooocus/server/routes/editor.py` binds the [owned editor history](editor-history.md) to the React + Tauri UI
 (`EditorPage.tsx`, `GalleryPage.tsx`). **Open in Editor** validates Gallery's
 selection fence, adopts the original through `editing_workflow.open_editor`, and
 updates the active Editor snapshot and source. Chat's deliberate Open action

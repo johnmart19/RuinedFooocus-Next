@@ -8,15 +8,15 @@ steps and options appear in RF without RF changes.
 
 ## Sources of truth
 
-| Question | Answered by | Updated by |
-| --- | --- | --- |
-| What models and tasks exist | `comfyui_workflow_templates` index (open-source image templates, their tags) | ComfyUI template package update |
-| Which files a task needs, where they go, their URLs and sizes | the template's model list (`properties.models`) and Hugging Face file sizes | template package update |
-| What class a model file is | ComfyUI's model detector (`comfy.model_detection`) on the file header: local files, Hugging Face and Civitai files via two range requests | ComfyUI update |
-| Which templates a model can run | the class map (`template_classes`): each template's model file classified by ComfyUI, regenerated when ComfyUI or the templates change | automatic |
-| Sizes, steps, CFG, sampler, scheduler | the template's own nodes (canvas, ResolutionSelector, sampler, scheduler) | template package update |
-| UI options for a model | the template's exposed inputs and its model-specific nodes, typed by ComfyUI's node schemas | template package / ComfyUI update |
-| Whether a model is supported | ComfyUI has a model class for it and ships an image template for that class | automatic |
+| Question                                                      | Answered by                                                                                                                               | Updated by                        |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| What models and tasks exist                                   | `comfyui_workflow_templates` index (open-source image templates, their tags)                                                              | ComfyUI template package update   |
+| Which files a task needs, where they go, their URLs and sizes | the template's model list (`properties.models`) and Hugging Face file sizes                                                               | template package update           |
+| What class a model file is                                    | ComfyUI's model detector (`comfy.model_detection`) on the file header: local files, Hugging Face and Civitai files via two range requests | ComfyUI update                    |
+| Which templates a model can run                               | the class map (`template_classes`): each template's model file classified by ComfyUI, regenerated when ComfyUI or the templates change    | automatic                         |
+| Sizes, steps, CFG, sampler, scheduler                         | the template's own nodes (canvas, ResolutionSelector, sampler, scheduler)                                                                 | template package update           |
+| UI options for a model                                        | the template's exposed inputs and its model-specific nodes, typed by ComfyUI's node schemas                                               | template package / ComfyUI update |
+| Whether a model is supported                                  | ComfyUI has a model class for it and ships an image template for that class                                                               | automatic                         |
 
 RF keeps no per-family tables of sizes, steps, encoders or options. Publisher
 sizes from a model's own Civitai or Hugging Face page are added after
@@ -39,7 +39,21 @@ segmentation...), each with its own options. Tool workflows run as ComfyUI
 ships them, with their own model files. A model with no Image edit template
 edits through its Style reference template.
 
-## Model browser (Models → Download → By task)
+In the Editor:
+
+- A painted mask reaches the workflow the way it reads masks: a mask file for
+  ComfyUI's Painter node, or transparency on the source image for workflows
+  that use the image loader's mask. Outside the painted area the result is the
+  source image (RF composites it back when the workflow does not), and the
+  result is scaled to the source image's size.
+- When a workflow saves several images (a raw sample and its composite), the
+  result is the one no other saved image is built from; previews of
+  intermediate images (Canny maps, masks) are not results.
+- A workflow that takes several images shows a slot for each extra one.
+- A workflow is "installed" when every file its default graph loads is present;
+  otherwise its missing files download on the first run.
+
+## Model browser (Models → By task)
 
 - Pick a task: the templates for it, with picture, title, total size and how
   much is still missing.
@@ -55,8 +69,7 @@ edits through its Style reference template.
   the Editor when the model is chosen.
 
 Civitai and Hugging Face models are classified by ComfyUI the same way and
-run on the templates of their class; a Civitai API key (Settings → Connections
-& API) lets RF download files Civitai serves only to signed-in users.
+run on the templates of their class; a Civitai API key (Settings → Connections & API) lets RF download files Civitai serves only to signed-in users.
 
 ## Running a job
 
@@ -74,7 +87,9 @@ run on the templates of their class; a Civitai API key (Settings → Connections
 
 ComfyUI, ComfyUI-GGUF and the template package follow the update channel set
 in Settings (latest stable release by default). After an update RF rebuilds
-the class map in the background; nothing else needs editing.
+the class map in the background when the backend starts; nothing else needs
+editing. `tools/update_template_classes.py` refreshes the bundled copy
+(`resources/comfy_template_classes.json`) for a release.
 
 ## Moving off RF's own data
 

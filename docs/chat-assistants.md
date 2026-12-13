@@ -63,7 +63,7 @@ unchanged. Unknown custom weights
 remain selectable; actual architecture, companion, and backend checks still run
 when loading.
 
-**Settings → Local Chat → Chat model diagnostics → Refresh sampling recommendations** inspects the
+**Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Chat model diagnostics → Refresh sampling recommendations** inspects the
 selected installed GGUF. Import and explicit Load also prepare this source cache.
 Selection, search and file-presence refresh never hash weights or fetch metadata.
 Source details show whether advice is verified, unverified, absent or retained
@@ -137,8 +137,8 @@ boolean-thinking profiles, Low effort for GPT-OSS, and the existing LFM3 policy.
 Explicit Auto adopts the initialized template default. Saving unrelated settings
 must not silently replace an absent legacy rewrite mode.
 
-Source owners are `features/chat/assistants.py` (catalogue/save), `ui.py`
-(session controls), and `llama_models.py` (weights). Save uses
+Source owners are `features/chat/assistants.py` (catalogue/save), the Chat page
+(`frontend/src/pages/ChatPage.tsx`, session controls), and `llama_models.py` (weights). Save uses
 `core.config_io.save_json`; startup selection uses the existing paired
 `SettingsManager.save_profile` transaction. Focused CPU checks:
 

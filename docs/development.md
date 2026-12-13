@@ -101,8 +101,24 @@ current work; an issue card does not close their gate or authorize continued res
 
 ## Commits
 
-Keep each commit cohesive and end it with the project's `Assisted-by` trailer.
-Run formatting and the smoke tests before pushing.
+Keep each commit to one feature and end it with the single trailer
+`Assisted-by: LLM (Coding - <model name>)`. Before pushing run
+`venv\Scripts\python.exe tools\check_cpu.py`, `tools\check_translations.py`,
+`tools\format_code.py --check`, and in `frontend\` `npm.cmd run lint` and
+`npm.cmd run build`. Push to the `tauri` branch; never force-push.
+
+## Testing on the GPU
+
+Run a private backend with its own settings profile and drive it with an
+automated or embedded browser, never the user's own browser session:
+
+```powershell
+venv\Scripts\python.exe launch.py --backend-only --nobrowser --skip-dependency-install --settings <your-profile> --port 7884
+```
+
+Ask before downloads over a few GB and long GPU runs. A run should not spill VRAM
+into system RAM: when a step is slow, check `\GPU Adapter Memory(*)\Shared Usage`.
+Delete your own profile folder afterwards and stop only the processes you started.
 
 ## Dependency updates
 
@@ -139,6 +155,7 @@ The desktop frontend lives in `frontend/` (React 19, TypeScript, Vite, Tailwind 
 
 ```powershell
 cd frontend
+npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd run build
 cd src-tauri
@@ -154,7 +171,7 @@ venv\Scripts\python.exe launch.py --cpu --offline --skip-dependency-install --ba
 
 Models artwork polling runs on demand and in the Download view (`ModelsPage.tsx`);
 tab changes in the React app unmount inactive views cleanly. Downloads stream progress
-over `/api/v1/ws` into Zustand (`useAppStore.ts`). See [Tauri migration & progress](tauri-migration.md).
+over `/api/v1/ws` into Zustand (`useAppStore.ts`). See [desktop app status](tauri-migration.md).
 
 Check Markdown links and the documented UI routes after label changes.
 

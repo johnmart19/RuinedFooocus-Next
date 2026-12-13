@@ -40,7 +40,7 @@ Known unsupported architectures are checked again on the worker using GGUF metad
 Search the Installed or Download model list by name, quantization or filename without replacing the selected model.
 Model sources and evidence distinguish published file/bundle sizes, unmeasured memory envelopes, licenses and attributed benchmarks from local validation.
 **Chat → Download** includes 25 additional source-reviewed language weights (Qwen 3.5/3.8, Gemma 4, LFM3-VL, MiniCPM-V, Granite, Ministral, Ling and Nemotron) with 19 paired projectors. Downloads are explicit; projectors are components, not Chat choices. Source support does not certify local speed, tool accuracy or image quality.
-Settings → Local Chat → Local chat and prompt runtime → Chat sampling exposes publisher-default opt-out and optional numeric overrides; blank means automatic and zero remains explicit.
+Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Chat sampling exposes publisher-default opt-out and optional numeric overrides; blank means automatic and zero remains explicit.
 Automatic projector pairing requires matching published weight and projector content; custom models can use an explicit pair.
 Text-only calls do not load a projector. Image input or enabled persistent vision selects the vision load, and temporary image review restores the prior mode.
 **Chat → Vision image detail** offers an optional 2048-pixel PNG for image references and review; Standard keeps the 1024-pixel transport.
@@ -116,7 +116,7 @@ CUDA 13.4 is a stable wheel channel; its experimental Rubin coverage still requi
 Legacy mode validates all selected GPUs, the driver and wheel tags before installation. Offline/frozen launches require an
 already installed compatible legacy bundle. Small VRAM still requires model-appropriate resolution and offloading; this
 profile does not make every large model fit 2–3 GB. AMD uses its separately qualified vendor bundle.
-**Settings → Image runtime → Image compute → Active image runtime** separates the active device/backend from compiled HIP/CUDA and wheel-SDK versions, and shows initialized Dynamic VRAM plus requested compute options. It does not run hardware probes or certify model quality/stability.
+**Settings → Hardware & Runtime → ComfyUI Compute & VRAM → Active image runtime** separates the active device/backend from compiled HIP/CUDA and wheel-SDK versions, and shows initialized Dynamic VRAM plus requested compute options. It does not run hardware probes or certify model quality/stability.
 
 If Dynamic VRAM reports no visible devices, check GPU selection and visibility settings.
 If AIMDO rejects visible device indices, check the preceding controller messages.
@@ -199,11 +199,11 @@ choose the image, Chat (`llama.cpp`) and background-removal backends in **Settin
 Hardware & backends** (see [Settings](settings.md)). Chat models run on the native
 llama.cpp server. Auto tries cached compatible vendor GPU builds first, then Vulkan
 independently of the image runtime. Select explicit ROCm, CUDA, SYCL or CPU under
-**Settings → Hardware & backends** where supported. When no compatible GPU is available,
+**Settings → Hardware & Runtime** where supported. When no compatible GPU is available,
 Auto logs the reasons and uses CPU. If a runtime fails during execution, the error stays
 visible for diagnosis. The alternative XLlamacpp runtime is installed only when
 selected; choose its wheel (CPU, Vulkan, CUDA 12.8 / 13.2, or ROCm 7.2 on Linux/WSL)
-under **Settings → Hardware & backends → Chat runtime xllamacpp**. No xllamacpp ROCm 10
+under **Settings → Hardware & Runtime → Chat runtime xllamacpp**. No xllamacpp ROCm 10
 wheel exists, and the ROCm 7.2 wheel crashes in the same process as ROCm 10 PyTorch, so
 it is offered only without ROCm 10 PyTorch; with ROCm 10 use native llama.cpp, whose
 official ROCm 10.0 build runs on Windows, Linux and WSL. On WSL the Vulkan builds need
@@ -392,7 +392,7 @@ apply system tuning. No device execution or real-model qualification is implied.
 - Ordinary background cutouts use native straight alpha to avoid darkening soft edges twice. Explicit cutout, matting and foreground-decontamination options keep their native behavior; existing transparency is retained unless removal is forced.
 - Image-to-image preserves source proportions by default. Explicit API output sizes use uniform fitting and neutral padding; cropping requires `image_resize_mode: "crop"`. Create's Image framing control also offers **Fit selected size (pad)**. Inpaint masks follow the same transform, with unpainted padding.
 - Native image edits can repaint fine details and lighting. For small refinements, choose **Image tools → Image to image** and a low denoise value. Exact object counts and lettering remain model-dependent; matching a prompt in metadata does not establish visual accuracy. Standalone API upscaling retains uploaded PNG text, EXIF and ICC metadata, using ComfyUI's native alpha handling.
-- **Settings → Image runtime → Image compute → Advanced native compute** exposes precision, attention/upcasting and native compiler/graph opt-outs. Auto follows ComfyUI; CLI choices take priority. Save and restart to apply. CPU ignores saved FP16/BF16 precision overrides.
+- **Settings → Hardware & Runtime → ComfyUI Compute & VRAM → Advanced native compute** exposes precision, attention/upcasting and native compiler/graph opt-outs. Auto follows ComfyUI; CLI choices take priority. Save and restart to apply. CPU ignores saved FP16/BF16 precision overrides.
 - **Text encoder after encoding** (same section) applies from the next image without a
   restart. Auto moves text encoders of 8 GB or more (for example Ideogram's 9.9 GB
   Qwen3-VL 8B) to system RAM once the prompt is encoded, so sampling has the GPU to

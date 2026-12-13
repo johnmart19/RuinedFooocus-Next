@@ -64,30 +64,19 @@ distinct `clip_qwen_image21` and `vae_qwen_image21` roles. Component inventory a
 preparation retain those roles instead of substituting the older Qwen Image/Edit or
 Anima companions.
 
-`features/generation/image_pipeline.py` accepts
-`load_base_model(..., component_overrides=None)`. The mapping contains resource
-slot keys (`clip_l`, `clip_g`, `vae_sdxl`, etc.) and local filenames or null.
-`get_clip_and_vae(unet, component_overrides)` resolves the initialized native
-architecture, returns its `clip_keys`/`vae_key` and effective filenames, and
-never mutates global Settings. The pure `backends/comfy/component_selection.py`
-contract is shared by image component inventory and explicit downloads.
+A ComfyUI template keeps its own text encoder and VAE files when they are installed.
+`features/generation/comfy_templates.py` replaces them only with:
 
-- A missing key retains its legacy profile-wide choice for migration.
-- A present empty/null key means Automatic: use the family recipe, even when a
-  legacy profile-wide override exists.
-- Bundled CLIP/VAE slots retain native precedence. Explicit nonempty replacement
-  choices are rejected with an actionable reset message. No patcher splicing or
-  partial replacement of a bundled multi-encoder CLIP is supported.
-- A choice for a slot outside the actual architecture is rejected. File presence
-  is checked by the loader; format/shape compatibility remains native validation.
-- Cache identity includes a copied explicit mapping, effective resource values,
-  checkpoint signature and signatures for external files. Recursive loading of a
-  partially bundled checkpoint preserves the mapping and bundled objects.
+- a file the user chose for the checkpoint (`models/component_profiles.py`), or
+- the checkpoint's built-in encoder/VAE (loaded through `CheckpointLoaderSimple`), or
+- RF's automatic choice (`models/image_components.py`) when the template's own file
+  is missing, so an equivalent installed file is used instead of a new download.
 
-The generation worker and startup preload carry the component mapping through this
-boundary. `models/component_profiles.py` captures checkpoint-scoped choices;
-`models/effective_image_plan.py` binds their selected roles and file identities before
-preparation. UI preferences and metadata replay use the same request contract.
+The pure `backends/comfy/component_selection.py` contract is shared by image component
+inventory and explicit downloads. A choice for a slot outside the actual architecture
+is rejected; format/shape compatibility remains native validation.
+`models/effective_image_plan.py` binds the selected roles and file identities before
+preparation; UI preferences and metadata replay use the same request contract.
 
 The upstream contract suite executes the checked-out changed functions, and separately
 imports the complete native CPU model manager in a fresh process with accelerator spies.

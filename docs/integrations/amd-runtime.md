@@ -199,7 +199,7 @@ bounded workload, output/retention policy, cancellation and power-state authorit
 
 ### Existing Settings diagnostic
 
-**Settings → Local Chat → Installed chat runtimes → Refresh** is an explicit
+**Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Installed chat runtimes → Refresh** is an explicit
 device query, not passive package discovery. It runs each installed native
 binary's `--version` and `--list-devices`, and queries xllamacpp device information
 in a child interpreter. Each query, including Windows SDK metadata for this

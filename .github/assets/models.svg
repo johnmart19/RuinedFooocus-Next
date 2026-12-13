@@ -27,7 +27,7 @@
     <text x="30" y="64" fill="#8f8577" font-size="12">ComfyUI detects each checkpoint; Models lists and downloads the text encoders and VAE it needs.</text>
   </g>
   <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="12" font-weight="600">
-    <rect x="30" y="78" width="60" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="60" y="96" fill="#fed7aa" text-anchor="middle">SD 1.5</text>
+    <rect x="30" y="78" width="60" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="60" y="96" fill="#fed7aa" text-anchor="middle">Chroma</text>
     <rect x="98" y="78" width="55" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="125.5" y="96" fill="#fed7aa" text-anchor="middle">SDXL</text>
     <rect x="161" y="78" width="195" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="258.5" y="96" fill="#fed7aa" text-anchor="middle">Pony · Illustrious · NoobAI</text>
     <rect x="364" y="78" width="48" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="388" y="96" fill="#fed7aa" text-anchor="middle">SD3</text>
@@ -46,10 +46,10 @@
     <rect x="614" y="116" width="86" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="657" y="134" fill="#fed7aa" text-anchor="middle">Mage Flow</text>
     <rect x="708" y="116" width="100" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="758" y="134" fill="#fed7aa" text-anchor="middle">Ernie Image</text>
     <rect x="30" y="154" width="107" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="83.5" y="172" fill="#fed7aa" text-anchor="middle">NewBie Image</text>
-    <rect x="145" y="154" width="67" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="178.5" y="172" fill="#fed7aa" text-anchor="middle">PixArt</text>
+    <rect x="145" y="154" width="67" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="178.5" y="172" fill="#fed7aa" text-anchor="middle">Qwen 2.1</text>
     <rect x="220" y="154" width="75" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="257.5" y="172" fill="#fed7aa" text-anchor="middle">PixelDiT</text>
-    <rect x="303" y="154" width="81" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="343.5" y="172" fill="#fed7aa" text-anchor="middle">AuraFlow</text>
-    <rect x="392" y="154" width="134" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="459" y="172" fill="#fed7aa" text-anchor="middle">Cosmos Predict 2</text>
+    <rect x="303" y="154" width="81" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="343.5" y="172" fill="#fed7aa" text-anchor="middle">Qwen Edit</text>
+    <rect x="392" y="154" width="134" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="459" y="172" fill="#fed7aa" text-anchor="middle">Ideogram 4.6 (4K)</text>
     <rect x="534" y="154" width="62" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="565" y="172" fill="#fed7aa" text-anchor="middle">Boogu</text>
     <rect x="604" y="154" width="150" height="28" rx="14" fill="#f97316" fill-opacity="0.10" stroke="#f97316" stroke-opacity="0.42"/><text x="679" y="172" fill="#fed7aa" text-anchor="middle">Ideogram 4 (limited)</text>
   </g>

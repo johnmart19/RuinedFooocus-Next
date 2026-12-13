@@ -7,9 +7,9 @@ Application code lives under `ruinedfooocus`; downloaded backends live under
 
 | Feature                                      | Source under `ruinedfooocus/`                           | UI entry                                    | Backend                                 |
 | -------------------------------------------- | ------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
-| Generation, batches, automatic settings      | `features/generation`, `features/models/performance.py` | Create → Generation                         | ComfyUI sampling and model loading      |
-| Image editing, masks, ControlNet, geometry   | `features/image_editing`                                | Create and Editor → Power-ups               | Native ComfyUI edit/ControlNet nodes    |
-| Models, LoRAs, components, checkpoint copies | `features/models`                                       | Models                                      | ComfyUI; local safetensors inspection   |
+| Generation, batches, automatic settings      | `features/generation` (`comfy_templates.py`)            | Create                                      | ComfyUI official workflow templates     |
+| Image editing, masks, ControlNet, geometry   | `features/image_editing`, `features/generation`         | Editor (ComfyUI workflow action, tools)     | ComfyUI templates; RF still-image tools |
+| Models, LoRAs, components, checkpoint copies | `features/models`, `backends/comfy/template_classes.py` | Models (By task, catalogue, installed)      | ComfyUI detector; Hugging Face/Civitai  |
 | Prompt transforms, styles, rewrite presets   | `features/prompting`                                    | Create → Prompt tools / Generation → Styles | Shared local chat; ComfyUI conditioning |
 | Random prompts and datasets                  | `features/prompting/one_button`                         | Prompt tools                                | One Button Prompt                       |
 | Local chat, assistants, image tools, vision  | `features/chat`                                         | Chat                                        | Shared llama runtime and image worker   |
@@ -22,11 +22,15 @@ configuration, process handling and common utilities. `server/` owns the FastAPI
 contains adaptations to the pinned ComfyUI revision in `app/bootstrap.py`; do not
 copy native model/sampler implementations into feature folders.
 
-`features/models/native_snapshot.py` reads bundled immutable native family, recipe and
-sampler facts for the active ComfyUI/GGUF revisions;
-`features/models/effective_image_plan.py` freezes operation, components, recipe, size,
-projector and per-prompt LoRA intent once for API/worker callers. Native loaders and the
-pipeline retain execution ownership.
+Image generation runs ComfyUI's official workflow templates; the design is in
+[ComfyUI-native design](comfyui-native-design.md).
+`backends/comfy/template_classes.py` maps each template to the ComfyUI model class its
+model file has (generated from ComfyUI's detector, rebuilt at backend start after an
+update). `features/generation/comfy_templates.py` picks a template for the selected
+model, binds prompt, size, sampling, sources, masks and options, and runs it through
+ComfyUI's executor (`backends/comfy/workflow_runner.py`).
+`features/models/effective_image_plan.py` freezes operation, components, size,
+projector and per-prompt LoRA intent once for API/worker callers.
 
 `features/generation/image_preparation.py` captures required asset requests and
 passive readiness. It stages an eligible trusted primary before final plan and
@@ -41,8 +45,8 @@ owns selection-mask purpose, frame and alpha handoff;
 existing native feature services. `app` retains worker/API execution and terminal
 publication ownership.
 
-`features/gallery/ui_workspace.py` owns the shared Create/Editor workspace
-binding over those editor services. The Tauri v2 + React frontend (`frontend/src/`)
+`ruinedfooocus/server/routes/editor.py` exposes those editor services; the Editor page
+(`frontend/src/pages/EditorPage.tsx`) drives them. The Tauri v2 + React frontend (`frontend/src/`)
 communicates exclusively over the FastAPI + WebSocket backend (`ruinedfooocus/server/`).
 Zustand store state (`stores/useAppStore.ts`) retains Create draft and active job
 state across page transitions. Chat exposes explicit Text/Preview/Run intent and
@@ -54,8 +58,7 @@ concise searchable image model picker (`RfSelect`).
 
 The frontend routes page actions to typed REST endpoints under `/api/v1/*` and receives
 live job/download updates via WebSocket `/api/v1/ws` (see
-[Tauri migration & progress](tauri-migration.md)). No Gradio UI remains outside
-optional vendored package compatibility in `ruinedfooocus/backends/vendor/`.
+[desktop app status](tauri-migration.md)).
 
 `features/chat/image_tool_requests.py` owns bounded tool requests and the frozen
 Text/Preview/Run context. `features/chat/llama_pipeline.py` yields a typed image
@@ -64,10 +67,9 @@ then resumes the same job through existing image services and terminal publicati
 `app/api_runtime.py` and `integrations/openai_api.py` share these capture and result
 contracts. They retain worker/API ownership rather than introducing another executor.
 
-`features/chat/ui_moe_cache.py` owns the saved MoE preference controls and passive
-form/saved/initialized status. It reuses `core/profile_store.py` for fresh-page
-restoration and `backends/llama/moe_cache.py` for capability/precedence policy;
-refreshing the status does not construct a Chat runtime.
+`backends/llama/moe_cache.py` owns the saved MoE cache preference and its
+capability/precedence policy; the Chat status route reports it without constructing
+a Chat runtime.
 
 The native image pin is ComfyUI v0.48.2, `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
 The image and optional Chat boundary owns
@@ -79,16 +81,11 @@ probe-free CPU import needed before worker threads; temporary discovery changes
 are restored before independent services start. CPU import evidence is separate
 from model output and hardware acceptance.
 
-`features/generation/image_pipeline.py` owns checkpoint/LoRA caches and request
-recovery. Its optional `component_overrides` mapping is request-local: absent keys
-retain legacy profile choices, empty/null keys select the family recipe, and
-bundled encoder/VAE slots cannot be replaced. Shared pure resolution lives in
-`backends/comfy/component_selection.py`, also consumed by component inventory and
-downloads. Cache identity includes explicit choices and external file signatures.
-The generation worker/preload callers and metadata replay must carry the same
-snapshot when wiring per-checkpoint UI preferences. See the
-[native caller contract](integrations/comfy-platforms.md#external-component-caller-contract)
-for APIs, upstream delta and validation limits.
+Text encoder and VAE: a template keeps its own files when they are installed. A file
+the user chose, or one built into the checkpoint, replaces them; RF's automatic choice
+(`features/models/image_components.py`) only stands in for a template file that is
+missing. Shared pure resolution lives in `backends/comfy/component_selection.py`, also
+consumed by component inventory and downloads.
 
 `features/image_editing/lora_hooks.py` owns optional scheduled LoRA capture and
 native hook scope. Its request clones and conditioning cache are restored after
@@ -187,18 +184,17 @@ disagreements fail explicitly, without substituting another file or downloading
 from the native loader. Pickle companion discovery is not inferred from weights.
 The existing serial compute and shared atomic publication policy remain in force.
 
-Source histogram analysis is owned by `features/image_processing/image_histogram.py`
-and `ui_image_histogram.py`. It freezes pixels before serial admission and returns
+Source histogram analysis is owned by `features/image_processing/image_histogram.py`.
+It freezes pixels before serial admission and returns
 typed histogram data through its own UI action and `/v1/images/histogram`, with no
 generation-model dependency. See native histograms.
 
 `features/image_processing/still_image_utilities.py` dispatches still operations
-to their feature helpers. Model-free filters live in `image_filters.py` and
-`ui_image_filters.py`; the serial utility pipeline, preparation, API, replay and
+to their feature helpers. Model-free filters live in `image_filters.py`; the serial utility pipeline, preparation, API, replay and
 metadata writer retain the shared output contract. See
 native filters.
 
-`image_shaders.py` and `ui_image_shaders.py` add bounded source curves and named
+`image_shaders.py` adds bounded source curves and named
 shader recipes to that dispatcher. Native `CurveEditor`/`CurveInput` own LUT
 interpolation; native `GLSLShader` or the finite CPU consumer applies those LUTs.
 `image_effect_cpu.py` reuses native inversion/blending and bounded CPU sampling
@@ -228,7 +224,7 @@ this compute resource. Resource-specific Settings verification is an explicit jo
 | Caller family                                           | Current coordination                                                                             |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Chat load/reply/vision/unload and API Chat/review       | Chat service cache, captured artifacts, same compute owner                                       |
-| Create/edit/inpaint/ControlNet/image batches            | Native image service, captured recipe/components, native cancellation only for its active owner  |
+| Create/edit/inpaint/ControlNet/image batches            | ComfyUI template run, captured components/size, cancellation only for its active owner           |
 | Upscale/caption                                         | Native allocation service transitions, shared compute admission                                  |
 | Still image grids / masked and Porter–Duff composition  | Immutable ordered pixel capture; pure pinned native bodies on CPU; same serialized image lane    |
 | Chat image tools/review                                 | Inline reentrant stages; no second queued job behind itself                                      |
@@ -405,4 +401,4 @@ checkout.
 
 Task controls are saved with **Create → Save current defaults**; Settings contains persistent app preferences and advanced defaults. Prompt rewrite previews before applying. Model preloading is optional; browsing alone does not require weights to be loaded.
 
-The maintained [documentation index](README.md) links user workflows, Settings, prompt data, localization, [Tauri migration & progress](tauri-migration.md) and [development checks](development.md). Catalogues live in `resources/translations` and are served through `/api/v1/i18n/{locale}` to `frontend/src/i18n/useI18n.ts`. Settings paired-file recovery and startup profile selection live in `core/profile_store.py`; native compute validation remains a lightweight shared schema with backend application in `backends/comfy/image_compute.py`.
+The maintained [documentation index](README.md) links user workflows, Settings, prompt data, localization, [desktop app status](tauri-migration.md) and [development checks](development.md). Catalogues live in `resources/translations` and are served through `/api/v1/i18n/{locale}` to `frontend/src/i18n/useI18n.ts`. Settings paired-file recovery and startup profile selection live in `core/profile_store.py`; native compute validation remains a lightweight shared schema with backend application in `backends/comfy/image_compute.py`.

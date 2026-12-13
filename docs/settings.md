@@ -14,35 +14,27 @@ Clear an active PNG preset before saving those defaults.
 
 ## Where to look
 
-| Section               | Controls and scope                                                                                                         |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Appearance & language | Browser text size/language, profile language default, local metadata, theme and UI limits                                  |
-| Profiles & storage    | Startup browser, port, offline mode, source updates, package policy, model/output folders and profile actions              |
-| Image runtime         | Visible active backend/device/build, collapsed runtime diagnostics, preload and native memory/precision/attention controls |
-| Local Chat            | Shared runtime choice, context, sampling, vision, prompt-rewrite preferences and collapsed Chat model diagnostics          |
-| Generation defaults   | Advanced startup defaults and PNG preset reuse policy; current generation stays in Create                                  |
-| Connections           | Live local API status, model IDs, copyable requests, and API/MCP/listen startup preferences                                |
-| Maintenance           | Cache sizes and targeted derived-cache cleanup; explicit package/Torch reinstall requests                                  |
+| Section               | Controls and scope                                                                                                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Appearance & Language | Theme and colour palette, UI language, text scale                                                                                                                                                               |
+| Profiles & Storage    | Settings profiles and next-launch profile, model and output folders                                                                                                                                             |
+| Hardware & Runtime    | Detected GPUs, Supported on this PC, Use CPU for everything, ComfyUI compute and VRAM (preload, precision, attention, reserve), Local Chat runtime (llama.cpp, MoE CPU share), native component update channels |
+| Connections & API     | Backend connection, startup port, offline mode, API access, Civitai API key                                                                                                                                     |
+| Maintenance           | Cache sizes and cleanup, PyTorch reinstall, unload all models                                                                                                                                                   |
 
-Installed checkpoints, components and LoRAs/embeddings are under **Models → Installed**.
-Available models and transfer status are under **Models → Download**.
+Installed checkpoints, components and LoRAs/embeddings are under **Models → Installed**;
+the catalogue and download status under **Models → Download**; every ComfyUI task with
+the models that can do it under **Models → By task**.
 
 Native advanced choices default to **Auto**. Unsupported choices are explained;
 selecting a label does not prove the installed hardware supports that operation.
-Refreshing/discovering providers is explicit.
-
-**Local Chat → Chat model diagnostics** shows the model and quantization selected
-in this browser. It separates the last Chat session's load and sampling messages
-from the currently initialized runtime evidence. Expand it to inspect the
-evidence; use **Refresh file presence** or **Refresh sampling
-recommendations** when needed. Opening Settings does not load a Chat model.
 
 Choosing **Image backend → CPU** affects ComfyUI after a restart and keeps Chat
 and background-removal choices independent. **Use CPU for everything** or the
 explicit `--cpu` launch option forces all three components onto CPU. Neither
 choice requires replacing an installed CUDA or ROCm PyTorch build to run on CPU.
 
-**Hardware & backends** lists only the options that suit the detected GPUs and
+**Hardware & Runtime** lists only the options that suit the detected GPUs and
 the operating system (Windows, WSL or Linux). **Supported on this PC** shows every
 option of each component with its state: _Installed_, _Available_ (supported here
 but not installed yet) or _Not available_ with the reason, for example
@@ -100,7 +92,7 @@ root; the default profile is `settings/settings.json`, named profiles are
 relative model folders keep their old resolution rules. Unknown custom settings
 are retained, and UTF-8 files with or without a byte-order mark are accepted.
 
-Named sizes saved in Create use `image_sizes.json` or `video_sizes.json` beside
+Named sizes saved in Create use `image_sizes.json` beside
 the current profile's `settings.json`, with separate entries for each model family.
 They are user choices, outside the bundled recommendation resources. Legacy
 `settings/resolutions.json` sizes remain readable; an existing profile's numeric
@@ -115,7 +107,7 @@ aliases. Diffusion model folders extends image-model discovery beyond Checkpoint
 folders; Text encoder folders keeps the `path_clip` profile key. New profiles use
 `models/text_encoders`, while existing `models/clip` values keep their priority.
 
-In **Profiles & storage → Paths**, **Select folder** opens an in-page browser for
+In **Profiles & Storage → Paths**, **Select folder** opens an in-page browser for
 the server's filesystem. Use **Open path**, **Parent folder** or **Open subfolder**,
 then **Use folder** to update the draft. Multiple-folder controls also offer
 **Add folder**, **Remove folder**, **Move up** and **Move down** to set discovery
@@ -157,7 +149,7 @@ restart and for Chat and background removal on their next load, while keeping yo
 individual component backend selections intact so turning it off restores them.
 Switching to a different GPU PyTorch build (`cuda` or `rocm`) only installs on an
 online restart after clicking **Install / switch on next start**. Native **Auto** follows
-the pinned ComfyUI policy. The Image runtime section shows the active image
+the pinned ComfyUI policy. The ComfyUI Compute & VRAM group in Hardware & Runtime shows the active image
 backend, device and PyTorch build above its editable preferences. **Runtime
 diagnostics** holds the remaining build details and requested policies separately;
 saved form changes do not rewrite these initialized-state facts.
@@ -190,7 +182,7 @@ Saving and reopening the page preserves blanks, explicit `0` context and `-1`
 output limits; new requests use the saved values. Existing loaded contexts are
 not resized while a request is running.
 
-**Local Chat → Local chat and prompt runtime → Enable MoE cache CPU share** sits
+**Hardware & Runtime → Local Chat Runtime (llama.cpp) → Enable MoE CPU cache sharing** sits
 beside Chat GPU layers. It starts enabled; **MoE cache share options** contains
 the numeric fraction from 0 to 1, initially 0.5. This default is RF policy.
 The status separates the form, saved profile and initialized Chat runtime.
@@ -203,11 +195,9 @@ preference saved but inactive. See the
 
 ## Reasoning preferences
 
-In **Local Chat → Reasoning preferences**, save separate Chat and prompt-rewrite
-defaults. Load a model in Chat first: available computation and effort choices
-come from its initialized runtime and verified embedded template. **Show
-reasoning** in Chat changes display only. Unsupported saved preferences remain
-visible but inactive; changing models does not silently erase them.
+Chat's **Sampling** panel sets the reasoning effort for the conversation (Auto by
+default). Saved Chat and prompt-rewrite reasoning defaults are kept in the profile
+and used by the backend, but Settings does not show controls for them yet.
 
 **Keep saved rewrite behavior** retains earlier profiles' model-specific policy
 and **Saved rewrite effort**. Selecting Auto explicitly adopts the initialized
@@ -220,7 +210,7 @@ See [assistants and reasoning](chat-assistants.md) for exact support limits.
 
 ## Local API workspace
 
-**Settings → Connections** shows whether the owner API is mounted for the
+**Settings → Connections & API** shows whether the owner API is mounted for the
 current launch, its local base URL, and whether requests require a bearer key.
 It lists the public Chat and image model IDs and shows the model selected by
 each default alias alongside any initialized runtime model. An initialized
@@ -260,7 +250,7 @@ cache ownership guide for exact categories.
 ## Offline and access
 
 Automatic application source updates are off by default. Enable **Automatically
-update RuinedFooocus** in **Profiles & storage → Startup preferences**, save the
+update RuinedFooocus** in **Profiles & Storage → Startup preferences**, save the
 profile, and restart to apply the preference. It stays enabled for that profile
 until you turn it off. Offline startup takes priority.
 
@@ -273,6 +263,22 @@ when the API is enabled. Set credentials using `RF_UI_AUTH` / `RF_API_KEY` or th
 CLI options; ordinary profiles have no password/key fields. Restricted guest mode
 and public-tunnel restrictions remain unchanged. Saving a connection preference
 does not open a port until restart.
+
+## Civitai API key
+
+Some Civitai files are given only to signed-in accounts. Paste a Civitai API key
+under **Connections & API → Civitai API key** to download them. The key is saved in
+the current profile's `secrets.json`, is never shown again in the UI or returned by
+the API, and is sent only to `civitai.com`. Files marked _needs login_ are checked
+again after you save a key. Early Access files still need to be unlocked on Civitai.
+
+## Repairing a failed install
+
+If the desktop app shows **Backend failed to start** after a package install,
+**Repair and restart** reinstalls every package and starts the backend again (the
+same as `launch.py --repair`); it takes several minutes. Problems reported by
+`pip check` for packages RF does not install (left over from older versions or
+added by hand) are listed in the log but do not stop startup.
 
 See [runtime support](runtime-and-troubleshooting.md) for platform-specific flags
 and [development](development.md) for private-profile validation.

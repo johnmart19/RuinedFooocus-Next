@@ -1,6 +1,6 @@
 # Private API activity
 
-Settings → Connections → Local API → **Recent API activity** shows actual local
+Settings → Connections & API → Local API → **Recent API activity** shows actual local
 API job states. **Refresh API activity** updates the bounded snapshot; opening
 Connections also refreshes it. There is no background poll, remote telemetry,
 disk log or model/device probe. Disabled API launches expose no activity snapshot.

@@ -25,8 +25,7 @@ workflow template.
 1. The template is chosen by ComfyUI's own model class, never by RF family names:
    the template that ships the selected file, else the most used Text to Image
    template whose model file has the same ComfyUI class (`SDXL`, `Anima`,
-   `Ideogram46`, ...), else, for a single-file checkpoint whose class has no template
-   (SD 1.5, SD 2.0, ...), ComfyUI's plain checkpoint graph (`image_sdxl_simple`).
+   `Ideogram46`, ...). A model whose class has no template is not supported.
    The selected file's class comes from ComfyUI's detector on its tensor header.
    Each template's class comes from `resources/comfy_template_classes.json`
    (`backends/comfy/template_classes.py`): the header of the file in the template's
@@ -34,8 +33,11 @@ workflow template.
    by the same detector.
 2. RF fills the template's controls: positive and negative prompt (found by tracing
    which input each encoder feeds), seed, size, steps, CFG, sampler, scheduler and the
-   model file. A checkpoint file replaces the template's separate model, text-encoder
-   and VAE loaders; component overrides replace the matching loader file.
+   model file. The selected file replaces the template's model only when that model is
+   the class's base (what its text-to-image templates load); a template built on a
+   dedicated variant (an edit or fill model) keeps it (`own_model`). The template keeps
+   its own text encoder and VAE when installed; a chosen or built-in component replaces
+   them, and RF's automatic choice only stands in for a missing file.
 3. Active LoRAs are inserted as `LoraLoaderModelOnly` nodes after the model loader.
 4. Progress, previews, cancel and the saved image go through the normal worker. The
    image metadata records `image_engine: comfy-template` and `comfy_template`.
@@ -57,13 +59,13 @@ executor stand-in) because some nodes report progress text through it.
 Masked edits and canvas extension (Create's Inpaint, the Editor's inpaint and
 outpaint, `/v1/images/edits` with a mask or `borders`) run the official inpaint
 template of the file's ComfyUI class: a template tagged Inpainting that loads one
-image (for example Anima's LLLite inpainting, FLUX.1 Fill). `_use_inpaint` binds the
+image (for example Anima's LLLite inpainting, Qwen Image InstantX inpainting). `_use_inpaint` binds the
 staged source to its `LoadImage` and replaces the template's mask (the `LoadImage`
 alpha output or its `Painter` node) with RF's painted mask, grown by Mask expansion,
 or with `ImagePadForOutpaint`'s padding mask. The unpainted pixels are copied back
 with `ImageCompositeMasked` through a mask blurred by 16 px, so the seam is soft.
-A model without an inpaint template uses RF's own inpainting (SDXL with its inpaint
-patch, FLUX.1 Fill, Qwen Image 2.1); the Editor offers inpainting only for those.
+The Editor's **ComfyUI workflow** action runs any inpainting template directly; its
+mask handling is described in [ComfyUI-native design](../comfyui-native-design.md#tasks).
 
 Image to image (Image tools → Img2Img) runs the model's own text-to-image template:
 `_use_source` VAE-encodes the source with the template's VAE in place of its empty
@@ -131,7 +133,7 @@ sampling panel is hidden because the template's own options replace it. Inputs a
 node of the right kind (sampler, scheduler, CFG guider, noise, empty latent, model
 loader, text encoder); a linked size such as a `ResolutionSelector` is replaced by
 RF's value. A template with two such nodes (Anima's turbo switch) keeps its own steps
-and CFG. For requests on RF's own pipeline, RF's own rules apply.
+and CFG.
 
 ### Model modes and options from the templates
 
@@ -185,8 +187,8 @@ updates, the class map is rebuilt (see Upgrading).
   read from the template's `ResolutionSelector` (aspect ratio, megapixels, size
   step) or its empty-latent node; the other orientations are ComfyUI's
   `ResolutionSelector` at the same pixel budget and step, followed by the model's
-  own extra canvases (for example Ideogram 4.6's 4K sizes). Models without a Text to
-  Image template keep RF's publisher and recipe sizes.
+  own extra canvases (for example Ideogram 4.6's 4K sizes), then publisher sizes from
+  the model's Civitai or Hugging Face page.
 - **Missing files:** before a job reaches the GPU, the preparation step downloads
   any file the bound template loads that is not installed, using the template's own
   `models` list (Hugging Face URL, folder); each file is pinned to its current

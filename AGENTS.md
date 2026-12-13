@@ -11,6 +11,8 @@ scope from the current conversation; do not infer it from this file.
 After resume, read global `CONTINUITY.md`, this file and the **current section of
 this chat's exact record** in `.codex/tasks/`. Read `.agents/continuity.md` if it
 exists. Revalidate the recorded revision and next action.
+Then read `docs/tauri-migration.md` (what the app is, what is verified, open work,
+working rules) and `docs/comfyui-native-design.md` (how models run on ComfyUI).
 Keep old evidence by reference instead of repeatedly loading checkpoint history.
 For a handoff, use a separate checkpoint for the receiving chat and cite the
 originating record. Verify tools, permissions and GPU scope in the current
@@ -18,16 +20,17 @@ client and conversation.
 
 ## Source owners
 
-| Need                                          | Start here                                                                             |
-| --------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Installation, device/Python/wheel eligibility | `ruinedfooocus/packaging/`, `app/bootstrap.py`                                         |
-| Native runtimes and ComfyUI adaptation        | `ruinedfooocus/backends/{comfy,llama,onnx}/`                                           |
-| Worker, APIs, runtime state                   | `ruinedfooocus/app/{async_worker,api_runtime,state}.py`                                |
-| Models, registry, components, resource cards  | `ruinedfooocus/features/models/`                                                       |
-| Chat, tools, vision, prompt enhancement       | `features/chat/`, `features/prompting/` under `ruinedfooocus/`                         |
-| Generation, editing, utilities, Library       | `features/{generation,image_editing,image_processing,gallery}/` under `ruinedfooocus/` |
+| Need                                          | Start here                                                                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Installation, device/Python/wheel eligibility | `ruinedfooocus/packaging/`, `app/bootstrap.py`                                                                                                  |
+| Native runtimes and ComfyUI adaptation        | `ruinedfooocus/backends/{comfy,llama,onnx}/`                                                                                                    |
+| Worker, APIs, runtime state                   | `ruinedfooocus/app/{async_worker,api_runtime,state}.py`                                                                                         |
+| Models, registry, components, resource cards  | `ruinedfooocus/features/models/`                                                                                                                |
+| Chat, tools, vision, prompt enhancement       | `features/chat/`, `features/prompting/` under `ruinedfooocus/`                                                                                  |
+| Generation, editing, utilities, Library       | `features/{generation,image_editing,image_processing,gallery}/` under `ruinedfooocus/`                                                          |
+| ComfyUI templates (Create and Editor runs)    | `features/generation/comfy_templates.py`, `backends/comfy/template_classes.py`                                                                  |
 | Shared UI, Hardware/Settings, assets          | `ruinedfooocus/server/`, `frontend/src/`, `frontend/src-tauri/`, `ruinedfooocus/resources/assets/`; current status in `docs/tauri-migration.md` |
-| Paths, downloads, settings/profiles           | `ruinedfooocus/core/`; ownership detail in `docs/architecture.md`                      |
+| Paths, downloads, settings/profiles           | `ruinedfooocus/core/`; ownership detail in `docs/architecture.md`                                                                               |
 
 Read `docs/development.md` or a specific workflow/runtime guide on demand. Use
 scoped `rg` searches. Do not recursively read weights, caches, outputs, venvs,
@@ -84,5 +87,5 @@ problem. Formatting uses the repository's existing `tools/format` dependencies.
 
 Before publication: inspect scoped diff, run formatting and the smoke tests
 (`python tools/check_cpu.py`). Keep commits cohesive; keep installers separate. End every commit message with the single trailer
-`Assisted-by: LLM` and verify remote publication. Do not force-push without current authority.
+`Assisted-by: LLM (Coding - <model name>)` and verify remote publication. Do not force-push without current authority.
 Remove only owned disposable fixtures/processes and retain useful evidence.

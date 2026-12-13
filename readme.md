@@ -4,14 +4,18 @@
 
 # RuinedFooocus
 
-RuinedFooocus is a local web app for making and editing images, with an optional
+RuinedFooocus is a local desktop app for making and editing images, with an optional
 local Chat. You pick a model, write a prompt and press **Generate**. Images are
-made on your own GPU by a pinned [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
-backend, and Chat runs GGUF models on [llama.cpp](https://github.com/ggml-org/llama.cpp).
-Everything runs on your machine, and your prompts stay there.
+made on your own GPU by [ComfyUI](https://github.com/comfyanonymous/ComfyUI), using
+ComfyUI's own official workflow for each model, so new models and their options
+arrive with ComfyUI updates. Chat runs GGUF models on
+[llama.cpp](https://github.com/ggml-org/llama.cpp). Everything runs on your machine,
+and your prompts stay there.
 
-The current stable release is **06.12.2026** on the `main` branch; see the
-[update log](update_log.md). RuinedFooocus-Next is a fork of
+This is the `tauri` branch: a Tauri desktop app with a React interface over a FastAPI
+backend. The current stable release of the older browser-based app is **06.12.2026**
+on the `main` branch; see the [update log](update_log.md). Development status and
+open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Next is a fork of
 [runew0lf/RuinedFooocus](https://github.com/runew0lf/RuinedFooocus), which builds on
 [Fooocus](https://github.com/lllyasviel/Fooocus).
 
@@ -33,21 +37,23 @@ The current stable release is **06.12.2026** on the `main` branch; see the
   <img src=".github/assets/workspace.svg" alt="Create, Editor, Gallery, Models, Chat and Settings" width="880" />
 </p>
 
-- **Create**: prompt, model and size, then Generate. Styles, LoRAs and
-  embeddings, image prompts and other Power-ups, and a 2× or 4× upscale switch
-  that shows the final size before you start. One Button Prompt and wildcards
-  write random prompts without an LLM.
-- **Editor**: inpaint a brushed or detected area, remove or replace the
-  background, compose a subject onto a new background, paint and crop on layers,
-  resize with AMD FSR, make depth maps and use them as guides. Each step is
-  recorded and **Undo** takes it back.
+- **Create**: prompt, model and size, then Generate. Each model runs its official
+  ComfyUI workflow with that workflow's own sizes, steps and options (turbo mode,
+  magic prompt...). Styles, LoRAs and embeddings, image prompts and other
+  Power-ups, and a 2× or 4× upscale switch. One Button Prompt and wildcards write
+  random prompts without an LLM.
+- **Editor**: run any ComfyUI workflow on the current image (edit, inpaint with a
+  painted mask, style reference, ControlNet, relight, upscale, background removal,
+  depth...), plus RF's own tools: compose onto a new background, paint and crop on
+  layers, resize with AMD FSR. Each step is recorded and **Undo** takes it back.
 - **Gallery**: every image with the settings that made it. Search it, reuse the
   settings, or open the image in the Editor.
-- **Models**: your installed checkpoints, LoRAs and embeddings, plus a download
-  catalogue with previews, licenses and the text encoders and VAE each model needs.
+- **Models**: **By task** lists every task ComfyUI's workflows cover with the models
+  that can do it and their size; plus your installed checkpoints, LoRAs and
+  embeddings, and a download catalogue with Civitai and Hugging Face models.
   Drop a file into `models/inbox` and it is sorted into the right folder.
-- **Chat**: local assistants with vision, file attachments and optional image
-  actions. The same model can rewrite your prompts for Create.
+- **Chat**: local assistants with vision, file attachments, Markdown replies and
+  optional image actions. The same model can rewrite your prompts for Create.
 - **Settings**: profiles, themes, interface languages, image and Chat runtimes,
   local connections and maintenance, all searchable.
 
@@ -77,14 +83,16 @@ Then start it:
 | Linux and WSL | `./RuinedFooocus.sh` |
 
 The launcher creates a `venv`, installs the PyTorch build for your GPU and opens
-the app in your browser. The first install downloads several GB. To use another
+the interface in your browser. For the desktop window, build the Tauri app once
+(`cd frontend`, `npm.cmd install`, `npx tauri build`) and start it; it runs the
+backend from this folder by itself. The first install downloads several GB. To use another
 interpreter, set `PYTHON` or activate a virtual environment first; on apt-based
 Linux the launcher can install missing Python, venv and OpenMP packages for you.
 
 Your first image:
 
-1. Open **Models**, pick an installed checkpoint or download the default SDXL
-   model (nothing downloads until you ask).
+1. Open **Models → By task → Text to image**, pick a model (Anima is the default)
+   and download it (nothing downloads until you ask).
 2. In **Create**, write a prompt under the preview and select **Generate**.
 3. The result and its settings appear in **Gallery**.
 
@@ -93,7 +101,7 @@ For Chat, open **Chat**, **Download** the default
 **Load** it.
 
 Source updates are off by default. To update on every start, turn on
-**Automatically update RuinedFooocus** under Settings → Profiles & storage →
+**Automatically update RuinedFooocus** under Settings → Profiles & Storage →
 Startup preferences and save the profile; otherwise run `git pull` yourself.
 
 ## Hardware
@@ -124,10 +132,10 @@ Exact versions, platform limits and troubleshooting are in the
 </p>
 
 Checkpoints can be Safetensors or GGUF, including UNet-only files. ComfyUI
-detects each model's configuration, and **Models** shows which text encoders and
-VAE it still needs, with their sizes, before anything downloads. Checkpoint tools
-check a file for damage, write a smaller FP16 copy, or write an INT8 copy of a
-transformer model for faster GPU kernels, always keeping the original.
+detects each model's configuration and RF runs it on ComfyUI's official workflow
+for that kind of model; a model ComfyUI has no workflow for (such as SD 1.5) is not
+offered. **Models** shows which text encoders and VAE a model still needs, with their
+sizes, before anything downloads. See [ComfyUI-native design](docs/comfyui-native-design.md).
 
 Folders and download sources are described in [model folders](docs/model-folders.md).
 
@@ -154,7 +162,7 @@ Pass these to the launcher, for example `RuinedFooocus.bat --listen --auth me/se
 
 `--api` adds an OpenAI-compatible API for Chat and images, plus an OpenAPI image
 tool. `--mcp` starts an MCP server that agents can connect to over Streamable
-HTTP. **Settings → Connections** shows the base URL, the model IDs and
+HTTP. **Settings → Connections & API** shows the base URL, the model IDs and
 copyable examples. Set `--api-key` (or `RF_API_KEY`) whenever the API listens
 beyond localhost.
 
@@ -172,10 +180,10 @@ folder holds.
 ## How it works
 
 <p align="center">
-  <img src=".github/assets/architecture.svg" alt="Launcher and bootstrap, then the web UI, API and MCP share one worker that drives ComfyUI and llama.cpp" width="880" />
+  <img src=".github/assets/architecture.svg" alt="Launcher and bootstrap, then the desktop app, API and MCP share one worker that drives ComfyUI and llama.cpp" width="880" />
 </p>
 
-The launcher prepares Python and installs pinned, hash-checked packages. The web UI, the
+The launcher prepares Python and installs pinned, hash-checked packages. The desktop app, the
 API and MCP all hand work to one worker, which owns GPU memory and model loading.
 
 ## Documentation
@@ -189,7 +197,8 @@ API and MCP all hand work to one worker, which owns GPU memory and model loading
 | Chat assistants                           | [Chat assistants](docs/chat-assistants.md)                      |
 | Themes and languages                      | [Themes](docs/themes.md) · [Localization](docs/localization.md) |
 | One Button lists, presets and wildcards   | [Prompt data](docs/prompt-data.md)                              |
-| Moving from an older install              | Legacy migration                                                |
+| How models run on ComfyUI workflows       | [ComfyUI-native design](docs/comfyui-native-design.md)          |
+| Development status and open work          | [Desktop app status](docs/tauri-migration.md)                   |
 | Everything else                           | [Documentation index](docs/README.md)                           |
 
 Changes are listed in the [update log](update_log.md).

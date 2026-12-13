@@ -55,9 +55,8 @@ The authoritative catalogues are in `ruinedfooocus/resources/translations/`:
 - `manifest.json` declares display names and review status.
 - `legacy-keys.json` maps older English-key calls to stable IDs. Existing custom
   `language/*.json` overrides in the writable data root remain read-only inputs.
-- `gradio-messages.json` maps legacy widget message IDs that remain in the shared
-  catalogues (including adapted phrases from Gradio 6.33.0's Apache-2.0 language packs).
-  [Gradio license](../ruinedfooocus/resources/translations/gradio-license.txt)
+- Some catalogue phrases are adapted from Gradio 6.33.0's Apache-2.0 language packs
+  ([Gradio license](../ruinedfooocus/resources/translations/gradio-license.txt)).
 
 There is no duplicate shipped `resources/language` catalogue. Catalogues are
 validated for string values, duplicate IDs and matching placeholders, conversions

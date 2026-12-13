@@ -219,7 +219,7 @@ Small files retain pinned revision/size identity, with SHA256 for the captured
 configuration files; the LFS weight retains the publisher's SHA256. Metadata
 availability is not real-model acceptance.
 
-The compact **Model** selector in **Settings → Local Chat → Documents and RAG**
+The compact **Model** selector in **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Documents and RAG**
 also offers these official, pinned alternatives:
 
 | Model                                                                                                                                                          | Pinned revision                            | Complete download |
@@ -253,7 +253,7 @@ still handles the default model's exact eight files when explicitly invoked idle
 Offline requests use a complete local closure or fail before acquisition and
 compute; a partial directory is insufficient. Model files are not Python package
 installs, so `--skip-dependency-install` alone does not disable their normal
-online preparation. **Settings → Local Chat → Documents and RAG** shows the
+online preparation. **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Documents and RAG** shows the
 selected pinned 384-dimension model, exact-size file presence, and the placement policy
 for new requests. **Prepare or verify embedding model** checks existing files
 and downloads any missing files when online. Cancellation detaches the current

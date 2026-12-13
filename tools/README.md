@@ -13,7 +13,7 @@ Run every tool with the app's own interpreter (`venv/Scripts/python.exe` on Wind
 | `split_model_registry.py`                              | Verify the model registry resources against their source digest                          |
 | `generate_style_previews.py`                           | Render the style preview thumbnails                                                      |
 | `build_source_archive.py`, `build_windows_portable.py` | Release archives (source ZIP, Windows portable ZIP)                                      |
-| `api_examples.py`, `api_search.py`, `api_*.sh`         | Examples for the app's Gradio API                                                        |
+| `api_examples.py`, `api_search.py`, `api_*.sh`         | Examples for the app's REST and OpenAI-compatible API                                    |
 
 `tools/format/` holds the pinned formatter dependencies; `tools/native/amd_fsr/` holds
 the AMD FSR node sources used by Hires fix.

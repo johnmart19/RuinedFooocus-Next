@@ -77,12 +77,15 @@ flow so their links remain usable without covering another control.
   and cancellation and do not activate a model. Use an installed checkpoint explicitly
   in Create, or keep selecting local models there. **Browse model catalogue** in Create
   opens this same view. See [model folders and acquisition](model-folders.md).
-- SD 1.5, SDXL (including Pony, Illustrious and NoobAI), SD3, Flux, Flux 2 and Flux 3, Qwen-Image, HiDream and
-  HiDream O1, Lumina 2, Z-Image, Anima, Krea 2, MOSS Image, Fibo 2, Mage Flow, Ernie Image, NewBie Image,
-  PixelDiT, Boogu, Ideogram 4 (limited) and Ideogram 4.6 (up to 4K; its weights need Hugging Face access).
-  RF runs models through ComfyUI's official templates; families without one (Stable Cascade, SD 2.1
-  unCLIP, InstructPix2Pix, AuraFlow, PixArt, Hunyuan-DiT, HunyuanImage 2.1, Cosmos Predict 2, PiD) are
-  not offered. See the [update log](../update_log.md).
+- A model is supported when ComfyUI recognises its file and ships an official image workflow
+  template for that kind of model, for example SDXL (including Pony, Illustrious and NoobAI),
+  Anima (the default), Qwen Image and Qwen Image 2.1, Qwen Image Edit and Layered, Flux 2, Krea 2,
+  Z-Image, Lumina 2, Chroma, HiDream, Ideogram 4.6 and MOSS Image. New ComfyUI templates add models
+  without an RF update. SD 1.5 and SD 2.x, and families without a ComfyUI template, are not offered.
+  See [ComfyUI-native design](comfyui-native-design.md).
+- **Models → By task** lists every task ComfyUI's templates cover (text to image, image edit,
+  inpaint, ControlNet, upscaling, background removal, depth and more). Each task shows the models
+  that can do it with their download size; pick one to download it or open it.
 - **Model options** in Create lists the selected model's own options from its official
   ComfyUI template (for example magic prompt, turbo mode, prompt enhancement). They
   apply when Create runs the template. Its **Workflow** list picks any official
@@ -97,13 +100,11 @@ flow so their links remain usable without covering another control.
   **Advanced** its Snapback settings); see [Ideogram 4.6](integrations/ideogram46.md).
 - Safetensors and GGUF checkpoints, including UNet-only files. **Models → Installed → Model → Image model components** lists
   and downloads the text encoders and VAE a checkpoint needs. The compact status view separates local/published sizes and reports unique required missing bytes; embedded components add no download. Paths and URLs are under **Component locations and sources**. Unknown/custom sizes keep totals unresolved; refresh does not download.
-  ComfyUI detects checkpoint configuration directly. An explicitly selected local YAML recipe can override prediction and CLIP-layer settings for ordinary native Stable Diffusion; filenames do not attach recipes automatically. Merge-recipe files are not used.
-- **Create → Models → Model → Checkpoint tools** reports a checkpoint's size and tensor types, checks its weights for
-  damage (NaN/Inf), and can create a smaller FP16 copy while keeping the original. For transformer models
-  (Anima, Flux, Qwen and similar) **Create INT8 copy** writes a quantized copy for the INT8 kernels of the
-  GPU, and **Benchmark pair** times the original against it on this machine. The copy is about half the
-  size; the same seed gives a different image with it. See [model folders](model-folders.md).
-  Existing destination files are never overwritten, including on drives without hard-link support.
+  ComfyUI detects checkpoint configuration directly. Each workflow uses its own text encoder and VAE
+  when you have them; a component you chose, or one built into the checkpoint, takes their place.
+- Checkpoint tools (size and tensor types, a damage check, FP16 and INT8 copies) are available through
+  the API (`/api/v1/models/checkpoints/{name}/inspect`, `.../quantize-plan`, `.../convert`); the
+  desktop UI does not show them yet. Existing destination files are never overwritten.
 - If a checkpoint cannot load, the error names the cause: a missing file, a missing text encoder or VAE, a
   damaged or incomplete download, or a file that is not an image checkpoint.
 - Drop a finished model file into `models/inbox` while RuinedFooocus is running.
@@ -155,24 +156,49 @@ flow so their links remain usable without covering another control.
 
 Open **Models → Installed → LoRAs & embeddings** for one preview-card list. Search by publisher name or filename; the optional All/LoRA/Embedding filter only narrows the list. LoRAs and embeddings can be active together.
 
-Double-click a card or drag it into the selected area to activate it. Select a LoRA card to change its weight or remove it. Each embedding has its own **Embedding target**: **Automatic** recognizes negative embeddings such as `lazyneg`, `lazyhand`, `EasyNegative` and `badhandv4`; other embeddings default to Positive. Choose a different target and press **Activate** to move an unchanged reference inserted by this session. Other resources and prompt text remain intact. Manually typed, edited or replayed references stay under your control; edit those directly in the prompt.
+Double-click a card or drag it into the selected area to activate it. Select a LoRA card to change its weight or remove it. Each embedding has its own **Embedding target** (API only for now; see [Not yet in the desktop UI](#not-yet-in-the-desktop-ui)): **Automatic** recognizes negative embeddings such as `lazyneg`, `lazyhand`, `EasyNegative` and `badhandv4`; other embeddings default to Positive. Choose a different target and press **Activate** to move an unchanged reference inserted by this session. Other resources and prompt text remain intact. Manually typed, edited or replayed references stay under your control; edit those directly in the prompt.
 
 You can also type an installed embedding's name, for example `lazypos, 1girl` and `lazyneg, lazyhand` in the negative prompt. Readable triggers go at the start of the chosen prompt. The native CLIP encoding path resolves installed, unambiguous triggers to ComfyUI references internally; explicit `embedding:name` syntax remains supported. Selected cards show active LoRA weights and Positive/Negative references. **Remove** undoes only an unchanged insertion owned by this session.
 
 Publisher artwork and names come from local sidecars or the metadata cache. Exact `<filename.ext>.preview.png` sidecars take priority. Missing artwork uses a local category image labelled **Default preview**, including image-model and download cards. Failed or rate-limited publisher requests retain usable cached artwork; Refresh respects the publisher cooldown. Full filenames remain in resource details and searchable; internal identities distinguish resources without displaying technical IDs or long filenames. Metadata lookup runs in the existing background model scan and respects offline/local-metadata preferences.
 
-Canonical embedding files belong in `models/embeddings`. Legacy folders remain readable when configured, but new installations do not create duplicate alias directories. Configure **Settings → Profiles & storage → Paths → Embedding Folders**, save and restart for custom roots.
+Canonical embedding files belong in `models/embeddings`. Legacy folders remain readable when configured, but new installations do not create duplicate alias directories. Configure **Settings → Profiles & Storage → Paths → Embedding Folders**, save and restart for custom roots.
 
 For the author's Lazy examples with compatible Illustrious/Noob/SDXL models, add `lazypos` to the positive prompt and `lazyneg` to the negative prompt (`embedding:lazypos` works the same). Pony examples use `lazyup`/`lazydn`; select only installed resources. These are prompt references, not substitutes for model compatibility or a guarantee of image quality.
 
-Textual inversion requires a compatible text encoder and matching embedding dimensions. Native SD 1.x, SD 2.x
-and SDXL tokenizers support matching embeddings; availability in the browser does not certify compatibility
+Textual inversion requires a compatible text encoder and matching embedding dimensions. SDXL
+tokenizers support matching embeddings; availability in the browser does not certify compatibility
 with every checkpoint or text encoder. Adding a reference edits prompt text only; Generate remains a separate action.
 
 ## Image tools
 
 The full tool panels are in **Power-ups**. The main **Image action** selector
 handles the common editing steps; the same source, mask and generation controls serve both.
+
+### ComfyUI workflows in the Editor
+
+**Image action → ComfyUI workflow** runs any official ComfyUI workflow on the current image:
+
+- **Model workflows** come from the selected image model (edit, style reference, inpaint,
+  ControlNet, relight, layers and more). A workflow built on the model's base checkpoint runs
+  your selected checkpoint, fine-tunes included; a workflow built on a dedicated model (for
+  example Qwen Image Edit) runs that model and names it in the panel.
+- **Tool workflows** (upscale, background removal, depth, segmentation...) run as ComfyUI ships them.
+- A workflow that is not fully installed says it **downloads its files on the first run**;
+  tool workflows are downloaded under Models.
+- Inpainting workflows switch the canvas to mask painting: paint the area to change. Only the
+  painted area changes, and the result keeps the source image's size.
+- Workflows that take several images show a slot for each extra image; choose them before Run.
+- Each workflow's own options (turbo mode, strengths, steps...) appear under it, with
+  rarely used ones under **Advanced**.
+
+### Not yet in the desktop UI
+
+The API still offers these; the desktop UI has no controls for them yet: checkpoint tools
+(inspect, FP16/INT8 copies, benchmark), WeVisOne detection and matting, PhotoMaker references,
+RGB curves, the local YAML checkpoint recipe and the per-embedding Positive/Negative target.
+The Chat model diagnostics, Documents and RAG settings and installed chat runtime refresh
+described below are likewise not shown in Settings yet.
 
 Use **Latest generated** to open a completed image, or **Choose from Gallery** and
 select its tile. Before anything is generated in this session, an empty Editor
@@ -243,17 +269,13 @@ strength with matching native attention dimensions. See the
 layout and attention guide for the
 JSON example, configured folders, compatibility checks and exact replay.
 
-- **WeVisOne detection** draws objects named one per line. **WeVisOne matting**
+- **WeVisOne detection** (API only for now; see [Not yet in the desktop UI](#not-yet-in-the-desktop-ui)) draws objects named one per line. **WeVisOne matting**
   accepts a subject description and returns a cutout, grayscale matte or overlay.
   Add one still source, explicitly select a WeVisOne image encoder, and press
   Generate. These tools preserve source size and require no diffusion checkpoint
   or generation prompt. See detection and matting.
 
-A ControlNet tool offers **Native ControlNet recipe** for ordinary Union modes or
-Qwen AliMama inpaint/canvas extension, each with its own images and mask; see
-native ControlNet recipes.
-
-- **RGB curves** edits normalized master/red/green/blue point tables. **GLSL image
+- **RGB curves** (API only for now; see [Not yet in the desktop UI](#not-yet-in-the-desktop-ui)) edits normalized master/red/green/blue point tables. **GLSL image
   effect** selects Invert RGB, BT.709 grayscale, Posterize, Auto contrast, Auto color, Levels (black point, white point and midtone gamma), Reduce noise,
   Sharpen (AMD RCAS) or Sepia with an amount slider,
   and the photo adjustments Saturation, Vibrance, Exposure, Midtones, Temperature, Tint,
@@ -374,19 +396,14 @@ native ControlNet recipes.
   Editing a value switches to **Own settings**. Use the reset button beside a
   changed value to restore its model default.
 - **Image tools → Image prompt adapter** adds a separate reference image: StyleAdapter for SD1,
-  Redux for Flux, or PhotoMaker for SDXL. Choose installed local adapter/vision files; no download
+  Redux for Flux, or PhotoMaker for SDXL (API only for now; see [Not yet in the desktop UI](#not-yet-in-the-desktop-ui)). Choose installed local adapter/vision files; no download
   starts here. PhotoMaker needs a prompt such as `portrait of person photomaker`. This reference
   does not select image-to-image or change your canvas. Library replay asks for a new reference.
   See the native adapter guide for supported files.
-- For ordinary native Stable Diffusion checkpoints, **Image tools → Local checkpoint recipe** selects
-  an optional YAML file from your configured checkpoint folders. **Current Clip Skip** remains the
-  default; **Selected recipe** explicitly delegates layer selection to the file. Editing Clip Skip or
-  choosing a PNG preset restores Current Clip Skip. Choose None, then select a deliberately edited
-  recipe again to accept its new contents; replay reports changed files rather than silently using them.
 
 - **Generation → More options → Saved settings (PNG)** reuses a RuinedFooocus PNG's model/LoRAs, sampling and/or size for each
   generation while keeping your current prompt. Clear the preset to return to your controls. Choose the
-  groups in **Settings → Generation defaults → Saved settings (PNG)**; **Save current defaults** instead remembers
+  groups in **Create → Saved settings (PNG)**; **Save current defaults** instead remembers
   your choices for the next launch.
 - Full generation settings are embedded in each PNG. Uploading one on the main image fills an
   empty prompt with its rendered prompt, falling back to its original prompt when needed; it
@@ -457,20 +474,18 @@ native ControlNet recipes.
 
 ## Chat
 
-- The conversation and model controls share an adjustable divider when there is room.
-  At narrower widths or larger text sizes, the model controls move below the conversation.
-  **Model library** is at the top of the Chat side panel. On narrow screens, use the
-  **Model library** link above the conversation to jump to it.
-- Choose an assistant; **New**, **Edit**, **Delete**, **Refresh** and **Use at startup** remain available.
-  Expand **Model library** for Installed/Download, search, Model, exact Quantization, **Load**, **Import GGUF**,
-  **Download**, **Cancel download** and **Unload**. Opening the library revalidates external files; ordinary
-  search reuses inventory and keeps your selected model when its row is filtered out. **Load**, **Loading…**
-  and **Loaded** follow the exact selected file and captured
-  initialized runtime, with visible acquisition/probe/load progress, **Cancel loading** and retry. Downloading
-  a candidate never activates it or replaces the conversation. Offline operation uses available local resources.
-- Local GGUF chat models on llama.cpp, using Vulkan, ROCm, CUDA or CPU (**Settings → Hardware & backends**).
+- The bar above the conversation holds the chat model, the vision projector (Auto), **Load**, the
+  assistant with **Edit** (pencil) and **New** (+), the image mode (**Text**, **Preview**, **Run**),
+  **New chat**, **Sampling** and **Unload**. Sending a message loads the selected model when it
+  is not loaded yet.
+- Replies render as Markdown: headings, lists, tables, code and links. HTML that models put in
+  replies (for example `<br>` in a table cell) is cleaned first, so a reply cannot run script.
+  Reasoning appears in a collapsed **Thinking process** box.
+- Attach images and documents with the two buttons beside the message box. Documents keep their
+  own file name, which the reply cites (`[D1] notes.md`).
+- Local GGUF chat models on llama.cpp, using Vulkan, ROCm, CUDA or CPU (**Settings → Hardware & Runtime**).
   Explicit CPU requests skip the device-enumeration preflight.
-- **Settings → Local Chat → Chat model diagnostics** retains file/source and sampling refresh, last-session
+- **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Chat model diagnostics** retains file/source and sampling refresh, last-session
   state and distinct current initialized identity, requested/effective configuration and observed placement.
   Unknown placement stays unavailable. File-presence refresh checks configured paths and sizes without loading
   or downloading weights. Text and automatic vision bundles keep separate missing payload totals; size mismatches
@@ -496,7 +511,7 @@ native ControlNet recipes.
   **Uploaded image**; image formats follow the installed decoder's input support.
 - Mandatory reasoning models show only supported Effort choices; their inapplicable computation selector is
   hidden. **Show reasoning** is display-only and never disables native reasoning.
-- **Settings → Local Chat → Local chat and prompt runtime** has **Enable MoE cache CPU share**
+- **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp)** has **Enable MoE cache CPU share**
   enabled by default with a saved share of **0.5**. Save and reload Chat to apply changes.
   The selected native executable must support the option; it does not move experts to RAM or choose a cache size.
   Full GPU loads keep the preference dormant. Passing a supported option does not prove CPU cache-miss execution;
@@ -509,7 +524,7 @@ native ControlNet recipes.
 - **Create → Save current defaults** stores the selected model, prompt, styles, LoRAs, size, seed and sampling
   choices for the next launch. It never stores uploads or a previous generated image. Clear an active generation
   preset before saving. Prompt rewrite offers Preview, Apply and Undo, protecting later edits to your prompt.
-- **Settings → Hardware & backends** lists detected GPUs, selects the compute backend for image generation, Chat (`llama.cpp`) and background removal, and provides a single **Use CPU for everything** switch.
+- **Settings → Hardware & Runtime** lists detected GPUs, selects the compute backend for image generation, Chat (`llama.cpp`) and background removal, and provides a single **Use CPU for everything** switch.
 - **Auto** follows the native device, memory and precision policy. Explicit CPU
   choices remain authoritative. Image adjustments, Face and MoGe report why an
   operation uses CPU; supported accelerator failures can retry once with fresh
@@ -519,7 +534,7 @@ native ControlNet recipes.
   image utility devices and CPU recovery.
   Captioning and Chat text embeddings explain their CPU route
   separately in auxiliary fallback reasons.
-- Model weights load on demand. **Settings → Image runtime → Image compute → Preload selected image model** optionally
+- Model weights load on demand. **Settings → Hardware & Runtime → ComfyUI Compute & VRAM → Preload image model** optionally
   loads the selected image model during startup.
 - `--listen` opens the UI on your network and requires `--auth user/password` (or `RF_UI_AUTH`). `--guest`
   starts a restricted, generation-only page for other people. `--nobrowser` skips opening a browser.
