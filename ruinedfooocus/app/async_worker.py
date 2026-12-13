@@ -73,10 +73,12 @@ def _image_progress(gen_data, index, step, steps, total_steps, image_number):
     """
     if gen_data.get("_progress_hires"):
         within = 0.5 + 0.5 * min(step / max(total_steps, 1), 1)
-    elif gen_data.get("hires_enabled"):
-        within = 0.5 * min(step / max(steps, 1), 1)
+    # The workflow reports its own step count, which need not match RF's Steps.
+    total = total_steps or steps
+    if gen_data.get("hires_enabled"):
+        within = 0.5 * min(step / max(total, 1), 1)
     else:
-        within = min(step / max(steps, 1), 1)
+        within = min(step / max(total, 1), 1)
     return (index + within) / max(image_number, 1)
 
 
@@ -764,7 +766,7 @@ def _process(gen_data):
         if (
             (not gen_data["generate_forever"])
             and shared.state["preview_total"] == 1
-            and steps == step
+            and step >= (total_steps or steps)
         ):
             return
 
