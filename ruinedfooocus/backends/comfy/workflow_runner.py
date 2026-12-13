@@ -152,6 +152,13 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None):
     ensure_builtin_nodes()
     # As ComfyUI's server does: retired node ids become their replacements first.
     _server.node_replace_manager.apply_replacements(prompt)
+    # RF removes the files it reads. A unique prefix makes the save nodes run again
+    # when everything else comes from ComfyUI's cache (the same request twice).
+    run_id = uuid.uuid4().hex[:12]
+    for node_id in outputs:
+        inputs = prompt.get(node_id, {}).get("inputs", {})
+        if "filename_prefix" in inputs:
+            inputs["filename_prefix"] = f"rf-{run_id}"
     problems = validation_errors(prompt, outputs)
     if problems:
         raise WorkflowError("; ".join(problems[:5]))
