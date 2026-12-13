@@ -1,0 +1,547 @@
+"""Generate the readme illustrations in .github/assets.
+
+    venv/Scripts/python.exe tools/generate_readme_art.py
+
+Edit the content here (pages, model examples, runtimes) when the app changes, then
+run it; it rewrites hero, workspace, models, runtimes and architecture SVGs.
+"""
+
+import sys
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+OUT = (
+    Path(sys.argv[1])
+    if len(sys.argv) > 1
+    else Path(__file__).resolve().parents[1] / ".github" / "assets"
+)
+FONT = "Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif"
+INK, BODY, DIM, FAINT = "#f8f3ea", "#c9bfb1", "#8f8577", "#6f665b"
+PANEL, EDGE = "#17130f", "#30281f"
+ORANGE, TEAL, RED, VIOLET, GOLD, GREEN, SKY = (
+    "#f97316",
+    "#2dd4bf",
+    "#ef4444",
+    "#a78bfa",
+    "#fbbf24",
+    "#4ade80",
+    "#38bdf8",
+)
+
+
+def t(x, y, s, size=12, fill=BODY, weight=None, anchor=None, extra=""):
+    w = f' font-weight="{weight}"' if weight else ""
+    a = f' text-anchor="{anchor}"' if anchor else ""
+    return f'<text x="{x}" y="{y}" fill="{fill}" font-size="{size}"{w}{a}{extra}>{escape(s)}</text>'
+
+
+def frame(w, h, title, label, glow=True):
+    g = f'<rect width="{w}" height="{h}" rx="12" fill="url(#glowL)"/>' if glow else ""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{escape(label)}">
+  <title>{escape(title)}</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0c0b0a"/><stop offset="55%" stop-color="#15120f"/><stop offset="100%" stop-color="#100e0c"/></linearGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b91c1c"/><stop offset="35%" stop-color="#ea580c"/><stop offset="70%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fde047"/></linearGradient>
+    <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#ea580c"/></linearGradient>
+    <radialGradient id="glowL" cx="8%" cy="40%" r="45%"><stop offset="0%" stop-color="#f97316" stop-opacity="0.16"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 L 0 0 0 24" fill="none" stroke="#241f1a" stroke-width="0.7" opacity="0.5"/></pattern>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a5a32"/></marker>
+  </defs>
+  <rect width="{w}" height="{h}" rx="12" fill="url(#bg)"/>
+  <rect width="{w}" height="{h}" rx="12" fill="url(#grid)"/>
+  {g}
+  <rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="11.25" fill="none" stroke="#2e2620" stroke-width="1.5"/>
+  <rect x="1" y="1" width="{w - 2}" height="3.5" rx="1.75" fill="url(#ember)"/>
+  <g font-family="{FONT}">
+'''
+
+
+END = "  </g>\n</svg>\n"
+
+
+def box(x, y, w, h, accent=None, fill=PANEL, rx=9):
+    s = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{EDGE}"/>'
+    if accent:
+        s += f'<rect x="{x}" y="{y + 12}" width="3" height="{h - 24}" rx="1.5" fill="{accent}"/>'
+    return s
+
+
+def pill(x, y, text, color=ORANGE, size=11.5, h=26):
+    w = round(len(text) * size * 0.53 + 20)
+    s = (
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="{color}" fill-opacity="0.10" '
+        f'stroke="{color}" stroke-opacity="0.45"/>'
+        + t(
+            x + w / 2,
+            y + h / 2 + size * 0.36,
+            text,
+            size,
+            "#fde7cf" if color == ORANGE else INK,
+            600,
+            "middle",
+        )
+    )
+    return s, w
+
+
+def pills(x, y, items, color, maxw, size=11.5, gap=8, line=34):
+    out, cx, cy = [], x, y
+    for item in items:
+        w = round(len(item) * size * 0.53 + 20)
+        if cx + w > x + maxw:
+            cx, cy = x, cy + line
+        s, w = pill(cx, cy, item, color, size)
+        out.append(s)
+        cx += w + gap
+    return "".join(out), cy + line
+
+
+def heading(x, y, title, sub=None, w=880):
+    s = t(x, y, title, 18, INK, 800)
+    if sub:
+        s += t(w - 30, y, sub, 12, DIM, None, "end")
+    return s
+
+
+# ---------------------------------------------------------------- hero
+def hero():
+    s = frame(
+        880,
+        210,
+        "RuinedFooocus",
+        "RuinedFooocus: a local desktop app for images and Chat on your own GPU, running ComfyUI's official workflows",
+    )
+    s += """<g transform="translate(30 32)">
+      <rect width="96" height="96" rx="8" fill="#16130f" stroke="#3b332b" stroke-width="2"/>
+      <g fill="#2a241e" stroke="#4a4037" stroke-width="1.2"><rect x="6" y="6" width="18" height="10" rx="2"/><rect x="72" y="6" width="18" height="10" rx="2"/><rect x="6" y="80" width="18" height="10" rx="2"/><rect x="72" y="80" width="18" height="10" rx="2"/></g>
+      <path d="M48 8 L88 48 L48 88 L8 48 Z" fill="#1d1915" stroke="#5a4d40" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M48 8 L56 20 M88 48 L74 52 M48 88 L42 76 M8 48 L22 44" stroke="#8a5a32" stroke-width="1.4" opacity="0.8"/>
+      <text x="48" y="58" text-anchor="middle" font-size="30" font-weight="900" fill="#f59e0b" filter="url(#blur)" opacity="0.75">RF</text>
+      <text x="48" y="58" text-anchor="middle" font-size="30" font-weight="900" fill="url(#glyph)">RF</text>
+    </g>"""
+    s += t(148, 72, "RuinedFooocus", 36, INK, 800, extra=' letter-spacing="-0.5"')
+    b, w = pill(446, 50, "DESKTOP APP · TAURI", GOLD, 11, 24)
+    s += b
+    b2, _ = pill(446 + w + 8, 50, "GPL-3.0", GREEN, 11, 24)
+    s += b2
+    s += t(
+        148,
+        100,
+        "Make and edit images, and chat, on your own GPU. Nothing leaves your machine.",
+        14.5,
+        BODY,
+    )
+    s += t(
+        148,
+        121,
+        "Every model runs its official ComfyUI workflow, so new models and their options arrive with ComfyUI.",
+        12.5,
+        DIM,
+    )
+    s += '<line x1="30" y1="146" x2="850" y2="146" stroke="#2a231d" stroke-width="1"/>'
+    chips = [
+        ("ComfyUI official workflows", ORANGE),
+        ("llama.cpp Chat", TEAL),
+        ("CUDA · ROCm · XPU · CPU", RED),
+        ("REST · OpenAI API · MCP", VIOLET),
+        ("Python 3.11–3.14", GOLD),
+    ]
+    x = 30
+    for label, color in chips:
+        w = round(len(label) * 11 * 0.53 + 32)
+        s += (
+            f'<rect x="{x}" y="160" width="{w}" height="30" rx="7" fill="{PANEL}" stroke="{EDGE}"/>'
+            f'<circle cx="{x + 15}" cy="175" r="4" fill="{color}"/>'
+            + t(x + 26, 179, label, 11, "#e8dfd2", 600)
+        )
+        x += w + 8
+    return s + END
+
+
+# ---------------------------------------------------------------- workspace
+def workspace():
+    W, H = 880, 440
+    s = frame(
+        W,
+        H,
+        "The desktop app",
+        "The desktop app: Create, Editor, Gallery, Models, Chat and Settings in one window",
+    )
+    s += heading(
+        30, 40, "One window, six pages", "Create and Editor keep one draft, preview and history"
+    )
+    # window mock
+    X, Y, WW, WH = 30, 60, 470, 352
+    s += f'<rect x="{X}" y="{Y}" width="{WW}" height="{WH}" rx="10" fill="#141414" stroke="#3a3a3a"/>'
+    s += f'<rect x="{X}" y="{Y}" width="{WW}" height="22" rx="10" fill="#1b1b1b"/><rect x="{X}" y="{Y + 12}" width="{WW}" height="10" fill="#1b1b1b"/>'
+    s += t(X + 12, Y + 15, "RuinedFooocus", 9.5, DIM, 600)
+    for i, c in enumerate(("#3a3a3a", "#3a3a3a", "#3a3a3a")):
+        s += f'<circle cx="{X + WW - 14 - i * 14}" cy="{Y + 11}" r="3.5" fill="{c}"/>'
+    # sidebar
+    SY = Y + 22
+    s += f'<rect x="{X}" y="{SY}" width="96" height="{WH - 22}" fill="#1b1b1b"/>'
+    s += f'<rect x="{X + 96}" y="{SY}" width="1" height="{WH - 22}" fill="#2e2e2e"/>'
+    s += t(X + 12, SY + 22, "RuinedFooocus", 9, INK, 700)
+    nav = ["Create", "Editor", "Gallery", "Models", "Chat", "Settings"]
+    for i, n in enumerate(nav):
+        yy = SY + 40 + i * 24
+        if i == 0:
+            s += f'<rect x="{X + 6}" y="{yy - 12}" width="84" height="20" rx="5" fill="#2e2e2e"/>'
+        s += f'<circle cx="{X + 16}" cy="{yy - 2}" r="3" fill="{"#e05a1b" if i == 0 else "#7a7a7a"}"/>'
+        s += t(X + 26, yy + 2, n, 9.5, INK if i == 0 else "#a8a8a8", 600 if i == 0 else None)
+    s += f'<rect x="{X + 10}" y="{Y + WH - 26}" width="34" height="14" rx="7" fill="#4ade80" fill-opacity="0.15" stroke="#4ade80" stroke-opacity="0.5"/>'
+    s += t(X + 27, Y + WH - 16, "Online", 7.5, GREEN, 600, "middle")
+    # preview
+    PX, PY = X + 108, SY + 12
+    s += (
+        f'<rect x="{PX}" y="{PY}" width="214" height="214" rx="8" fill="#1e1e1e" stroke="#2e2e2e"/>'
+    )
+    s += f"""<g transform="translate({PX + 107} {PY + 107})">
+      <circle r="62" fill="#e05a1b" fill-opacity="0.10"/><circle r="40" fill="#e05a1b" fill-opacity="0.16"/>
+      <path d="M-60 40 L-20 -8 L6 20 L26 0 L60 40 Z" fill="#3a2a20"/><circle cx="28" cy="-30" r="10" fill="#f59e0b" fill-opacity="0.8"/></g>"""
+    s += f'<rect x="{PX}" y="{PY + 224}" width="150" height="44" rx="7" fill="#262626" stroke="#2e2e2e"/>'
+    s += t(PX + 10, PY + 242, "a fox in a misty forest…", 9, "#a8a8a8")
+    s += f'<rect x="{PX + 158}" y="{PY + 224}" width="56" height="44" rx="7" fill="#e05a1b"/>'
+    s += t(PX + 186, PY + 250, "Generate", 9, "#ffffff", 700, "middle")
+    # inspector
+    IX = PX + 224
+    s += f'<rect x="{IX}" y="{SY}" width="{X + WW - IX}" height="{WH - 22}" fill="#1b1b1b"/>'
+    tabs = ["Main", "Models", "Power-ups", "Prompt tools", "Details"]
+    ty = SY + 12
+    for i, tab in enumerate(tabs[:3]):
+        s += f'<rect x="{IX + 8 + i * 44}" y="{ty}" width="40" height="16" rx="4" fill="{"#2e2e2e" if i == 0 else "#1b1b1b"}"/>'
+        s += t(IX + 28 + i * 44, ty + 11, tab, 7, INK if i == 0 else "#a8a8a8", 600, "middle")
+    rows = [
+        ("Image model", "Anima Base"),
+        ("Size", "1024×1024 · ComfyUI"),
+        ("Sampling", "Model defaults"),
+        ("Model options", "Workflow · Turbo mode"),
+        ("Styles", "3 selected"),
+        ("Seed", "random"),
+    ]
+    for i, (k, v) in enumerate(rows):
+        yy = ty + 32 + i * 40
+        s += t(IX + 10, yy, k, 7.5, "#a8a8a8")
+        s += f'<rect x="{IX + 10}" y="{yy + 5}" width="{X + WW - IX - 20}" height="18" rx="4" fill="#262626" stroke="#2e2e2e"/>'
+        s += t(IX + 16, yy + 17, v, 8, INK)
+    # captions
+    cards = [
+        (
+            "Create",
+            ORANGE,
+            "Prompt, model and size, then Generate.",
+            "Each model runs its ComfyUI workflow.",
+        ),
+        (
+            "Editor",
+            RED,
+            "Any ComfyUI workflow on the current image:",
+            "edit, inpaint a painted mask, relight, layers.",
+        ),
+        (
+            "Gallery",
+            GOLD,
+            "Every image with its settings.",
+            "Search, reuse the setup, open in Editor.",
+        ),
+        (
+            "Models",
+            VIOLET,
+            "By task: every ComfyUI task and the models",
+            "that do it, with size; Civitai and Hugging Face.",
+        ),
+        (
+            "Chat",
+            TEAL,
+            "Local GGUF models with vision, files,",
+            "Markdown replies and image actions.",
+        ),
+        (
+            "Settings",
+            "#94a3b8",
+            "Profiles, themes, 16 languages, runtimes,",
+            "API, Civitai key, Repair and restart.",
+        ),
+    ]
+    cx, cy = 516, 60
+    for i, (name, color, l1, l2) in enumerate(cards):
+        yy = cy + i * 59
+        s += box(cx, yy, 334, 52, color)
+        s += t(cx + 16, yy + 20, name, 13, INK, 700)
+        s += t(cx + 16, yy + 35, l1, 10, BODY)
+        s += t(cx + 16, yy + 47, l2, 10, DIM)
+    return s + END
+
+
+# ---------------------------------------------------------------- models
+def models():
+    W = 880
+    s = ""
+    s += heading(
+        30, 40, "Models come from ComfyUI", "New ComfyUI workflows add models without an RF update"
+    )
+    # flow
+    steps = [
+        ("ComfyUI workflows", "official template index", ORANGE),
+        ("ComfyUI detector", "reads each model's header", GOLD),
+        ("Your file's class", "SDXL, Anima, Qwen Image…", RED),
+        ("Its workflows", "sizes, steps, options, files", TEAL),
+    ]
+    x = 30
+    for i, (a, b, c) in enumerate(steps):
+        s += box(x, 58, 186, 52, c)
+        s += t(x + 16, 80, a, 12.5, INK, 700)
+        s += t(x + 16, 98, b, 10.5, DIM)
+        if i < 3:
+            s += f'<line x1="{x + 189}" y1="84" x2="{x + 209}" y2="84" stroke="#8a5a32" stroke-width="2" marker-end="url(#arrow)"/>'
+        x += 212
+    s += t(30, 140, "IMAGE MODELS (examples)", 11, DIM, 700, extra=' letter-spacing="0.6"')
+    img = [
+        "SDXL",
+        "Pony · Illustrious · NoobAI",
+        "Anima (default)",
+        "Qwen Image",
+        "Qwen Image 2.1",
+        "Qwen Image Edit",
+        "Qwen Image Layered",
+        "Flux 2",
+        "Krea 2",
+        "Z-Image",
+        "Lumina 2",
+        "Chroma",
+        "HiDream",
+        "Ideogram 4.6",
+        "MOSS Image",
+        "Your Civitai checkpoints",
+    ]
+    p, y = pills(30, 150, img, ORANGE, 820)
+    s += p
+    s += t(30, y + 14, "TASKS (Models → By task)", 11, DIM, 700, extra=' letter-spacing="0.6"')
+    tasks = [
+        "Text to image",
+        "Image edit",
+        "Inpaint",
+        "Outpaint",
+        "Style reference",
+        "ControlNet",
+        "Relight",
+        "Layer decompose",
+        "Upscale",
+        "Remove background",
+        "Depth",
+        "Segmentation",
+    ]
+    p, y = pills(30, y + 24, tasks, GOLD, 820)
+    s += p
+    s += t(
+        30, y + 14, "CHAT MODELS (GGUF on llama.cpp)", 11, DIM, 700, extra=' letter-spacing="0.6"'
+    )
+    chat = [
+        "LFM3 1.7B (default)",
+        "LFM3-VL",
+        "Qwen 3.5 · 3.8",
+        "Gemma 4",
+        "GPT-OSS",
+        "MiniCPM-V",
+        "Granite",
+        "Ministral",
+        "Nemotron",
+        "Your own GGUF",
+    ]
+    p, y = pills(30, y + 24, chat, TEAL, 820)
+    s += p
+    s += t(
+        30,
+        y + 14,
+        "Models ComfyUI has no workflow for (SD 1.5, SD 2.x) are not offered.",
+        11,
+        FAINT,
+    )
+    H = y + 34
+    head = frame(
+        W,
+        H,
+        "Models",
+        "Image models come from ComfyUI's official workflows; Chat runs GGUF models on llama.cpp",
+    )
+    return head + s + END, H
+
+
+# ---------------------------------------------------------------- runtimes
+def runtimes():
+    W, H = 880, 330
+    s = frame(
+        W,
+        H,
+        "Hardware and runtimes",
+        "NVIDIA CUDA, AMD ROCm 10.2, Intel XPU and CPU, with the image and Chat runtime each uses",
+    )
+    s += heading(30, 40, "Hardware and runtimes", "The launcher picks the build for your GPU")
+    cols = [
+        (38, "HARDWARE"),
+        (330, "IMAGE (COMFYUI · PYTORCH)"),
+        (556, "CHAT (LLAMA.CPP)"),
+        (720, "LAUNCH"),
+    ]
+    for x, c in cols:
+        s += t(x, 72, c, 10.5, DIM, 700, extra=' letter-spacing="0.6"')
+    rows = [
+        (
+            "NVIDIA",
+            "Turing (RTX 20) and newer",
+            "CUDA 13.4 · 13.2 · 13.0 · 12.8",
+            "CUDA · Vulkan",
+            "automatic",
+            GREEN,
+        ),
+        (
+            "NVIDIA",
+            "Maxwell and Pascal (GTX 750–10)",
+            "CUDA 12.6 · 12.4",
+            "CUDA · Vulkan",
+            "--legacy",
+            GOLD,
+        ),
+        (
+            "AMD",
+            "Radeon RX 5000–9000, RDNA 3.5 APUs",
+            "ROCm 10.2 · Torch 2.15",
+            "ROCm · Vulkan",
+            "automatic",
+            RED,
+        ),
+        (
+            "Intel",
+            "Arc A/B-series, Core Ultra iGPUs",
+            "XPU 2.15",
+            "SYCL · Vulkan",
+            "automatic",
+            SKY,
+        ),
+        ("CPU", "No supported GPU (slow)", "CPU", "CPU", "--cpu", "#94a3b8"),
+    ]
+    for i, (vendor, gen, img, chat, launch, color) in enumerate(rows):
+        y = 84 + i * 40
+        s += box(30, y, 820, 34, color, rx=7)
+        s += t(42, y + 22, vendor, 12, INK, 700)
+        s += t(100, y + 22, gen, 10.5, BODY)
+        s += t(330, y + 22, img, 11, INK)
+        s += t(556, y + 22, chat, 11, INK)
+        p, _ = pill(720, y + 6, launch, color, 10.5, 22)
+        s += p
+    s += t(
+        30,
+        306,
+        "Switch backends in Settings → Hardware & Runtime. If an install fails, the desktop app offers Repair and restart.",
+        11,
+        DIM,
+    )
+    return s + END
+
+
+# ---------------------------------------------------------------- architecture
+def architecture():
+    W, H = 880, 380
+    s = frame(
+        W,
+        H,
+        "How RuinedFooocus fits together",
+        "Launcher and bootstrap, then the desktop app, API and MCP share one worker that runs ComfyUI workflows and llama.cpp",
+    )
+    s += heading(
+        30, 40, "How it fits together", "ComfyUI's workflows and nodes do the work; RF adds the app"
+    )
+    cols = [
+        (30, "1 · START"),
+        (236, "2 · INTERFACES"),
+        (442, "3 · WORK"),
+        (648, "4 · NATIVE RUNTIMES"),
+    ]
+    for x, c in cols:
+        s += t(x, 70, c, 10.5, DIM, 700, extra=' letter-spacing="0.6"')
+
+    def card(x, y, h, title, lines, color):
+        out = box(x, y, 196, h, color)
+        out += t(x + 14, y + 22, title, 13, INK, 700)
+        for i, line in enumerate(lines):
+            out += t(x + 14, y + 40 + i * 15, line, 10.5, BODY if i == 0 else DIM)
+        return out
+
+    s += card(30, 82, 70, "Launcher", ["RuinedFooocus.bat · .sh", "or the desktop app"], ORANGE)
+    s += card(
+        30,
+        160,
+        100,
+        "Bootstrap",
+        [
+            "Python and venv",
+            "Pinned, hash-checked packages",
+            "PyTorch for your GPU",
+            "Pinned ComfyUI and GGUF",
+        ],
+        GOLD,
+    )
+    s += card(236, 82, 70, "Desktop app", ["Tauri + React", "REST and WebSocket /api/v1"], ORANGE)
+    s += card(236, 160, 48, "OpenAI-style API", ["--api"], VIOLET)
+    s += card(236, 216, 48, "MCP server", ["--mcp"], VIOLET)
+    s += card(
+        442,
+        82,
+        182,
+        "Worker",
+        [
+            "One queue for generation,",
+            "editing and Chat tools",
+            "Picks the model's workflow,",
+            "binds prompt, size, masks",
+            "Downloads missing files",
+            "Writes images with their",
+            "settings as metadata",
+        ],
+        RED,
+    )
+    s += card(
+        648, 82, 76, "ComfyUI", ["Official workflow templates", "and nodes; executor"], ORANGE
+    )
+    s += card(648, 166, 48, "ComfyUI-GGUF", ["GGUF image models"], GOLD)
+    s += card(648, 222, 48, "llama.cpp", ["Chat and prompt tools"], TEAL)
+    for x1, y1, x2, y2 in [
+        (226, 117, 236, 117),
+        (432, 117, 442, 117),
+        (432, 184, 442, 184),
+        (432, 240, 442, 240),
+        (638, 120, 648, 120),
+        (638, 190, 648, 190),
+        (638, 246, 648, 246),
+    ]:
+        s += f'<line x1="{x1 - 6}" y1="{y1}" x2="{x2 - 1}" y2="{y2}" stroke="#8a5a32" stroke-width="2" marker-end="url(#arrow)"/>'
+    # data row
+    s += box(30, 284, 820, 72, "#94a3b8")
+    s += t(44, 306, "Your data", 13, INK, 700)
+    data = [
+        ("models/", "weights"),
+        ("outputs/", "images"),
+        ("settings/", "profiles, Civitai key"),
+        ("cache/", "ComfyUI class map, previews"),
+    ]
+    x = 44
+    for path, what in data:
+        s += t(x, 330, path, 11, GOLD, 700) + t(x, 345, what, 10.5, DIM)
+        x += 200
+    s += t(836, 306, "RF_DATA_DIR keeps them elsewhere", 10.5, DIM, None, "end")
+    return s + END
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "hero.svg").write_text(hero(), encoding="utf-8", newline="\n")
+    (OUT / "workspace.svg").write_text(workspace(), encoding="utf-8", newline="\n")
+    body, _ = models()
+    (OUT / "models.svg").write_text(body, encoding="utf-8", newline="\n")
+    (OUT / "runtimes.svg").write_text(runtimes(), encoding="utf-8", newline="\n")
+    (OUT / "architecture.svg").write_text(architecture(), encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    main()

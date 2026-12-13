@@ -34,7 +34,7 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 ## What you get
 
 <p align="center">
-  <img src=".github/assets/workspace.svg" alt="Create, Editor, Gallery, Models, Chat and Settings" width="880" />
+  <img src=".github/assets/workspace.svg" alt="The desktop app: Create, Editor, Gallery, Models, Chat and Settings in one window" width="880" />
 </p>
 
 - **Create**: prompt, model and size, then Generate. Each model runs its official
@@ -128,7 +128,7 @@ Exact versions, platform limits and troubleshooting are in the
 ## Models
 
 <p align="center">
-  <img src=".github/assets/models.svg" alt="Supported image model families and Chat models" width="880" />
+  <img src=".github/assets/models.svg" alt="Image models and tasks come from ComfyUI's official workflows; Chat runs GGUF models on llama.cpp" width="880" />
 </p>
 
 Checkpoints can be Safetensors or GGUF, including UNet-only files. ComfyUI
