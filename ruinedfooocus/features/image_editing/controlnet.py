@@ -34,7 +34,6 @@ controlnet_models = {
     "image-grid": None,
     "image-composite": None,
     **dict.fromkeys(DEPTH_UTILITIES),
-    "latent-compose": None,
 }
 
 
@@ -64,6 +63,11 @@ def load_cnsettings():
         if updated and settings.get(key) == previous:
             settings[key] = dict(updated)
             settings_updated = True
+    # Drop saved presets for tools that no longer exist.
+    known = {value.get("type") for value in default_settings.values()} | {"img2img"}
+    for key in [key for key, value in settings.items() if value.get("type") not in known]:
+        del settings[key]
+        settings_updated = True
     for key, value in default_settings.items():
         if key not in settings:
             settings[key] = value
@@ -124,7 +128,6 @@ def get_settings(gen_data):
     if selected.get("type") in (
         "depth-map",
         "restore-seedvr2",
-        "latent-compose",
         *DEPTH_UTILITIES,
     ) or handles(selected.get("type")):
         return {"type": selected["type"]}

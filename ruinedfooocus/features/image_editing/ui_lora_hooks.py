@@ -68,7 +68,6 @@ def create_ui(base_model, selection, tool_type, model_refresh, kind_for):
                 "segment",
                 "depth-map",
                 "restore-seedvr2",
-                "latent-compose",
                 "image-to-prompt",
                 *KINDS,
             )

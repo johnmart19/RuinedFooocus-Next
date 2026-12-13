@@ -64,8 +64,7 @@ def control_types(features):
     return [
         name.capitalize()
         for name in controlnet.controlnet_models
-        if name
-        not in ("depth-map", "qwen-union", "restore-seedvr2", "latent-compose", *DEPTH_UTILITIES)
+        if name not in ("depth-map", "qwen-union", "restore-seedvr2", *DEPTH_UTILITIES)
         and not handles(name)
         and (features.get("native_edit") or name != "edit")
         and (not features.get("minimax_image") or name != "img2img")
@@ -129,7 +128,6 @@ def sd4x_output_info(
             "segment",
             "depth-map",
             "restore-seedvr2",
-            "latent-compose",
             "image-to-prompt",
             *DEPTH_UTILITIES,
         )
@@ -187,7 +185,7 @@ def input_context(
     composition = handles(kind)
     qwen_local = features.get("qwen_local")
     input_only = (
-        kind not in ("depth-map", "restore-seedvr2", "latent-compose", *DEPTH_UTILITIES)
+        kind not in ("depth-map", "restore-seedvr2", *DEPTH_UTILITIES)
         and not composition
         and upscale_scale != "Off"
         and upscale_target == "Input image only"
@@ -202,7 +200,6 @@ def input_context(
             "detect",
             "segment",
             "depth-map",
-            "latent-compose",
             "qwen-union",
             "restore-seedvr2",
             "image-to-prompt",
@@ -229,7 +226,6 @@ def input_context(
         "segment",
         "depth-map",
         "restore-seedvr2",
-        "latent-compose",
         *DEPTH_UTILITIES,
     ):
         label = "Input Image"
@@ -237,7 +233,7 @@ def input_context(
         gr.update(
             visible=bool(kind)
             and not composition
-            and kind not in ("qwen-union", "latent-compose")
+            and kind not in ("qwen-union",)
             and not input_only
             and (not active or not qwen_local and kind not in (None, "img2img")),
             label=t(label),
@@ -294,7 +290,6 @@ def powerup_choices(
         "Restore still image (SeedVR2)": t("Restore still image (SeedVR2)"),
         "Make image grid": t("Make image grid"),
         "Compose images": t("Compose images"),
-        "Compose saved latents": t("Compose saved latents"),
         "Adjust image": t("Adjust image"),
     }
     choices = [(t("None"), "None")]
@@ -331,7 +326,6 @@ def powerup_choices(
         "glsl-effect": 10,
         "image-grid": 11,
         "image-composite": 11,
-        "latent-compose": 11,
     }
     for name, options in sorted(
         controlnet.cn_options.items(),
@@ -923,7 +917,7 @@ def add_controlnet_tab(
             if not selection or selection == "None":
                 return gr.update(value="", visible=False)
             kind = tool_kind(selection, control_type)
-            if handles(kind) or kind in ("qwen-union", "latent-compose"):
+            if handles(kind) or kind in ("qwen-union",):
                 return gr.update(value="", visible=False)
             if image is None:
                 return gr.update(
@@ -1466,7 +1460,6 @@ def add_controlnet_tab(
                     "segment",
                     "depth-map",
                     "restore-seedvr2",
-                    "latent-compose",
                     "image-to-prompt",
                     *DEPTH_UTILITIES,
                 )

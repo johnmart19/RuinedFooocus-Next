@@ -10,13 +10,10 @@ from ruinedfooocus.features.image_processing import image_histogram
 from ruinedfooocus.core.translation_manager import localize, request_locale
 
 ANALYSIS_TIMEOUT = 1800
-NON_HISTOGRAM_KINDS = frozenset(
-    ("image-to-prompt", "latent-compose", "qwen-union", "image-grid", "image-composite")
-)
+NON_HISTOGRAM_KINDS = frozenset(("image-to-prompt", "qwen-union", "image-grid", "image-composite"))
 NON_HISTOGRAM_SELECTIONS = frozenset(
     (
         "Image to prompt",
-        "Compose saved latents",
         "Qwen Image 2.1 Union",
         "Make image grid",
         "Compose images",
