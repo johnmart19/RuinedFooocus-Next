@@ -1272,9 +1272,6 @@ def create_image_gallery():
                 run_request=run_request,
                 stop_request=stop_request,
                 run_controls=run_controls,
-                prompt_button=prompt_btn,
-                setup_button=setup_btn,
-                setup_values=reuse_setup,
             )
             if editor_workspace is not None:
                 editor_workspace.bind_chat_open(local_editor.open_result, local_editor.terminal)
@@ -1455,34 +1452,34 @@ def create_image_gallery():
                 + list(REFERENCE_RESETS)
             )
         )
-        if local_editor is None:
-            prompt_btn.click(
-                use_prompt,
-                inputs=[selected, metadata_json, prompt_version],
-                outputs=list(
-                    dict.fromkeys(
-                        [get_ctrl(name) for name in prompt_names]
-                        + [top_tabs, create_tabs, *navigation_outputs, *source_outputs]
-                    )
-                ),
-                api_visibility="undocumented",
-            )
-            setup_btn.click(
-                use_setup,
-                inputs=[
-                    selected,
-                    metadata_json,
-                    get_ctrl("aspect_ratios_selection"),
-                ],
-                outputs=list(
-                    dict.fromkeys(
-                        [get_ctrl(name) for name in setup_names]
-                        + reset_controls
-                        + [top_tabs, create_tabs, *navigation_outputs, *source_outputs]
-                    )
-                ),
-                api_visibility="undocumented",
-            )
+        # Use prompt and Reuse full setup fill Create and switch to it.
+        prompt_btn.click(
+            use_prompt,
+            inputs=[selected, metadata_json, prompt_version],
+            outputs=list(
+                dict.fromkeys(
+                    [get_ctrl(name) for name in prompt_names]
+                    + [top_tabs, create_tabs, *navigation_outputs, *source_outputs]
+                )
+            ),
+            api_visibility="undocumented",
+        )
+        setup_btn.click(
+            use_setup,
+            inputs=[
+                selected,
+                metadata_json,
+                get_ctrl("aspect_ratios_selection"),
+            ],
+            outputs=list(
+                dict.fromkeys(
+                    [get_ctrl(name) for name in setup_names]
+                    + reset_controls
+                    + [top_tabs, create_tabs, *navigation_outputs, *source_outputs]
+                )
+            ),
+            api_visibility="undocumented",
+        )
         paste_setup_btn.click(
             use_pasted_setup,
             inputs=[
