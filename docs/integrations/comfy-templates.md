@@ -1,0 +1,240 @@
+# ComfyUI templates engine
+
+RF runs the official ComfyUI workflow templates (package `comfyui-workflow-templates`,
+installed with ComfyUI) through ComfyUI's own executor. A model or feature that ships
+with an official template works in RF without model-specific code; RF adds only what
+a template cannot express.
+
+## What is implemented
+
+| Part      | Module                                 | Behaviour                                                                                                                                                                                                             |
+| --------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Converter | `backends/comfy/workflow_templates.py` | Saved (UI) workflow → executable prompt: inlines subgraphs (inputs matched by name), maps widget values with each node's schema (V3 dynamic combos, seed control entries), drops notes, reroutes and comparison nodes |
+| Controls  | `Workflow.controls`                    | The top-level subgraph's inputs (for example `text`, `text_1`, `seed`, `width`, `unet_name`), each resolved to the node widget it sets                                                                                |
+| Binding   | `bind(workflow, values)`               | Applies RF values to controls, then `prune` resolves switches with a constant choice and drops branches no output reaches                                                                                             |
+| Runner    | `backends/comfy/workflow_runner.py`    | `run(prompt, outputs, progress=, check_cancelled=)` validates with `execution.validate_prompt`, executes with one shared `PromptExecutor` (node cache kept between runs) and returns the written image files          |
+
+Model files resolve through ComfyUI's folder lists, which RF fills with its model roots
+(`backends/comfy/model_paths.py`), so a template finds RF's files by name.
+
+## Create through templates
+
+`features/generation/comfy_templates.py` runs every Create generation through a ComfyUI
+workflow template.
+
+1. The template is chosen by ComfyUI's own model class, never by RF family names:
+   the template that ships the selected file, else the most used Text to Image
+   template whose model file has the same ComfyUI class (`SDXL`, `Anima`,
+   `Ideogram46`, ...), else, for a single-file checkpoint whose class has no template
+   (SD 1.5, SD 2.0, ...), ComfyUI's plain checkpoint graph (`image_sdxl_simple`).
+   The selected file's class comes from ComfyUI's detector on its tensor header.
+   Each template's class comes from `resources/comfy_template_classes.json`
+   (`backends/comfy/template_classes.py`): the header of the file in the template's
+   main model loader, read from Hugging Face with two range requests and classified
+   by the same detector.
+2. RF fills the template's controls: positive and negative prompt (found by tracing
+   which input each encoder feeds), seed, size, steps, CFG, sampler, scheduler and the
+   model file. A checkpoint file replaces the template's separate model, text-encoder
+   and VAE loaders; component overrides replace the matching loader file.
+3. Active LoRAs are inserted as `LoraLoaderModelOnly` nodes after the model loader.
+4. Progress, previews, cancel and the saved image go through the normal worker. The
+   image metadata records `image_engine: comfy-template` and `comfy_template`.
+
+### Edits through edit templates
+
+A native image edit (Image tools → Edit with a source image, the Editor's prompt
+edits, or `/v1/images/edits`) without a mask or guide hand-off runs the model's
+official edit template: among the templates of the file's ComfyUI class tagged Image
+Edit, the one taking the most of the supplied images (source first, then references),
+then the most used. `staged_sources` writes the images into ComfyUI's input folder for
+the template's `LoadImage` nodes in graph order and removes them afterwards. Edits keep
+the size the template derives from the source; RF's width and height are not applied.
+Guided edits are not supported by templates. RF provides `PromptServer.instance` (its
+executor stand-in) because some nodes report progress text through it.
+
+### Inpaint, outpaint and image to image
+
+Masked edits and canvas extension (Create's Inpaint, the Editor's inpaint and
+outpaint, `/v1/images/edits` with a mask or `borders`) run the official inpaint
+template of the file's ComfyUI class: a template tagged Inpainting that loads one
+image (for example Anima's LLLite inpainting, FLUX.1 Fill). `_use_inpaint` binds the
+staged source to its `LoadImage` and replaces the template's mask (the `LoadImage`
+alpha output or its `Painter` node) with RF's painted mask, grown by Mask expansion,
+or with `ImagePadForOutpaint`'s padding mask. The unpainted pixels are copied back
+with `ImageCompositeMasked` through a mask blurred by 16 px, so the seam is soft.
+A model without an inpaint template uses RF's own inpainting (SDXL with its inpaint
+patch, FLUX.1 Fill, Qwen Image 2.1); the Editor offers inpainting only for those.
+
+Image to image (Image tools → Img2Img) runs the model's own text-to-image template:
+`_use_source` VAE-encodes the source with the template's VAE in place of its empty
+latent and sets the template's denoise (KSampler or scheduler `denoise`, or a
+`SplitSigmasDenoise` on custom samplers' sigmas). Masks are refused there: models not
+trained for inpainting ignore the surrounding image when they repaint a masked area.
+Sources are resized to a multiple of 16 pixels and Create's size becomes the source
+size (plus the outpaint margins).
+
+### ControlNet
+
+Image tools → Canny, Sketch, Recolour, Control (a chosen control model) and Depth
+first look for the model class's own control template (`control_template_for`):
+a template tagged ControlNet that edge-detects its single input with ComfyUI's
+`Canny` node, or for Depth a depth-control template that estimates depth itself
+(for example Anima's LLLite any-control and depth templates, Z-Image's and Qwen
+Image's union ControlNets). `_use_control_template` binds the staged guide to its
+`LoadImage`; Canny sets the template's thresholds, while sketches and other guides
+skip its edge detection and the inversion some templates apply to it. The template's
+own control weights and estimators download like any template file. A model with
+its own control template also skips RF's ControlNet and depth capture
+(`image_preparation._own_control_template`).
+
+Without one, Canny, Sketch, Recolour and Control run on the model's text-to-image
+template: `_use_control` loads the staged guide image (through `Canny` for Canny),
+loads the ControlNet from RF's downloads with `ControlNetLoader` and puts
+`ControlNetApplyAdvanced` between the template's positive and negative conditioning
+and its sampler or guider, with the tool's strength, start and stop. Depth estimates
+the guide's depth with ComfyUI's Depth Anything 3 nodes (`LoadDA3Model`,
+`DA3Inference`, `DA3Render`) using the tool's depth model, resolution, resize method,
+normalization and dtype, or uses the guide as a depth map when preprocessing is off.
+With the Lotus depth model the guide's depth comes from the official Lotus graph instead
+(`UNETLoader`, `LotusConditioning`, one `SamplerCustomAdvanced` step from sigma 999,
+`ImageInvert`). Templates with a single-conditioning guider (`BasicGuider`, for
+example Ideogram 4.6) cannot take a ControlNet. Previews of intermediate images
+(a Canny or depth map) are dropped from a template's results.
+
+### Layered output
+
+A Qwen Image Layered request with a source image runs the model class's layer
+template (tagged Layer Decompose, for example `image_qwen_image_layered`):
+`_use_layers` binds the staged source to its `LoadImage` and the requested layer
+count to its layered latent. The template's RGBA layers are kept with their alpha
+and returned as one ordered layer group (`layered.outputs`). A request without a
+source is refused.
+
+### Hires fix
+
+With Hires fix on, `_use_hires` adds ComfyUI's two-pass graph after the template's
+final sampler: the result is upscaled with `LatentUpscaleBy` (Latent) or decoded,
+run through the chosen upscale model and re-encoded with the template's VAE, then a
+copy of the final sampler refines it with the Hires steps, denoise and seed (for
+custom samplers, `SplitSigmasDenoise` on the template's schedule and a new
+`RandomNoise`). The settings come from the request with the saved defaults. AMD FSR upscalers run
+through RF's `RFAMDFSRUpscale` node. Templates whose result does not come straight from
+one sampler cannot take Hires fix.
+
+### Controls that follow the template
+
+When Create runs a model's template (`comfy_templates.template_roles`), Create shows
+only what the template takes: the Sampling table keeps the steps, CFG, sampler and
+scheduler rows the template has (Clip skip is never a template input), the negative
+prompt appears only when the template has a negative prompt, and RF's native
+sampling panel is hidden because the template's own options replace it. Inputs a template does not promote are found on its single
+node of the right kind (sampler, scheduler, CFG guider, noise, empty latent, model
+loader, text encoder); a linked size such as a `ResolutionSelector` is replaced by
+RF's value. A template with two such nodes (Anima's turbo switch) keeps its own steps
+and CFG. For requests on RF's own pipeline, RF's own rules apply.
+
+### Model modes and options from the templates
+
+Create's **Model options** panel (right after Sampling) is built from ComfyUI's
+template data for the selected file's ComfyUI class:
+
+- **Modes.** `comfy_templates.modes()` lists what the class's official templates do,
+  from their tags (`MODE_TAGS`): text to image, edit, inpaint, outpaint, ControlNet,
+  depth, style reference, upscale, background removal, layers, relight and so on.
+- **Options per mode.** For each mode RF runs through a template (text to image,
+  edit, inpaint: `mode_templates()`), the panel shows that template's own inputs
+  beyond the ones RF fills in itself (prompts, seed, size, sampling values, model
+  files): for example Ideogram 4.6's magic prompt in both generate and edit, Anima's
+  turbo mode and LLLite control strength, Qwen Image 2.1's prompt refinement, Krea 2's
+  prompt enhancement and LoRA strength. `comfy_templates.options()` reads them from
+  the template's promoted subgraph inputs and top-level primitive nodes, with the
+  author's label and ComfyUI's input schema (kind, range, choices) from the node's
+  `INPUT_TYPES`; choices whose default is a model file are left to RF's downloads.
+- **Advanced options.** The settings of the template's model-specific nodes (every
+  node that is not generic plumbing such as loaders, samplers, text encoders, VAE,
+  image I/O or latents, `PLUMBING`) are listed under **Advanced** in each mode: for
+  example Ideogram 4.6's Snapback (change threshold, blur, feather, shade match),
+  its magic prompt's sampling (temperature, top k, top p, max length) and its
+  scheduler's mu, std and alpha. Values the request fills in (seed, steps, size,
+  prompt text) are not listed.
+
+- **Workflow.** `comfy_templates.model_workflows()` lists every official template
+  of the class that converts and saves an image here, most used first, by its
+  title. **Automatic** lets the request pick (text to image, edit, inpaint, control,
+  layers). Any other choice (`comfy_workflow`) runs that template as is: the Image
+  tools source and references fill its `LoadImage` nodes in order, and the options
+  shown are that template's. Relight, style transfer, albedo or normal estimation,
+  upscale and any template ComfyUI adds later run this way with no RF change.
+
+**API.** `workflow` (a template id) and `model_options` (inputs by name or label)
+on `POST /v1/images/generations`; `GET /v1/rf/workflows?model=<checkpoint>` lists
+each runnable template's id, title, input image count and options.
+
+`ui_template_options.py` renders the panel with `gr.render` when the model or workflow changes.
+Choices go to the worker as `comfy_template_options`, kept per template id so each
+mode applies its own, are coerced to the schema (`option_value`) and bound into the
+graph of the template that runs. A flat dict (an API request) matches options by
+name, or by label ignoring case and parentheses. The image metadata records them. A new template's
+modes and options appear with no RF change; when ComfyUI or its template data
+updates, the class map is rebuilt (see Upgrading).
+
+### Sizes and missing files from the template
+
+- **Resolutions:** the template's canvas comes first in Create's size list. It is
+  read from the template's `ResolutionSelector` (aspect ratio, megapixels, size
+  step) or its empty-latent node; the other orientations are ComfyUI's
+  `ResolutionSelector` at the same pixel budget and step, followed by the model's
+  own extra canvases (for example Ideogram 4.6's 4K sizes). Models without a Text to
+  Image template keep RF's publisher and recipe sizes.
+- **Missing files:** before a job reaches the GPU, the preparation step downloads
+  any file the bound template loads that is not installed, using the template's own
+  `models` list (Hugging Face URL, folder); each file is pinned to its current
+  commit, size and SHA256 and verified (`comfy_templates.download_missing`). Files
+  RF replaces with the selected model or components are not fetched. Companions
+  that RF's model registry knows are fetched by the existing preparation first.
+
+Create runs only templates ComfyUI tags Text to Image that load no input image.
+
+Requests no template can run are refused with the reason, which the console also
+prints (`Create engine: no ComfyUI workflow (...)`): an image tool other than Edit,
+Img2Img, Canny, Sketch, Recolour, Control or Depth, inpainting for a model without an
+inpaint template, a model without a template, or a template that rejects the request.
+
+## Coverage
+
+With template data `0.1.157`, 96 of the 104 converted image templates validate except
+for model files or input images that are not installed. The other 8 take the image
+editor's state (`Painter`, `editor_state`) or a dynamic-group input; RF replaces the
+`Painter` of an inpaint template with its own mask, so Anima's inpaint template runs.
+`SaveImageAdvanced` outputs run as a plain `SaveImage`, since RF writes its own files
+and metadata. Templates whose only output is a mask, video or text are not image
+templates.
+
+Measured on an RX 7900 XTX: the official Anima template with `anima-base-v1.0` at
+1024×1024, 30 steps, takes 27 s cold and 19 s warm.
+
+## How to use
+
+```python
+from ruinedfooocus.backends.comfy import workflow_templates as wt, workflow_runner
+
+workflow = wt.load(wt.templates_root() / "image_anima_base_v1.json")
+prompt = wt.bind(workflow, {"text": "a red fox in snow", "seed": 42, "width": 1024, "height": 1024})
+files = workflow_runner.run(prompt, workflow.outputs)
+```
+
+ComfyUI must be initialised first (RF's startup does this).
+
+## How to test
+
+Run the smoke tests with `python tools/check_cpu.py`, then check the feature in the app.
+
+## Upgrading
+
+A new ComfyUI or template release needs no change when the test above still passes.
+When the installed template data has a different version than the class map, the app
+rebuilds the map once in the background on the first lookup (online; it is written to
+`cache/native-snapshots/`), and templates are used from then on. To refresh the
+bundled copy for a new pin, run `python tools/update_template_classes.py`.
+If its share of valid templates drops, the failing template names are listed: extend
+the converter for the new construct rather than adding per-template code.
