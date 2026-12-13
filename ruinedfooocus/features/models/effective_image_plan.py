@@ -893,17 +893,10 @@ def capture_effective_image_plan(
         from ruinedfooocus.features.models.model_architecture import inspect_model_file
 
         native = inspect_model_file(checkpoint)
-    from ruinedfooocus.features.models.image_components import ALIASES
 
+    # The file's own header (read by ComfyUI's detector) decides the family;
+    # downloaded metadata names families inconsistently ("Krea 2 Turbo").
     actual_family = native.get("architecture")
-    if (
-        actual_family
-        and family not in (None, "", "Unknown")
-        and ALIASES.get(actual_family, actual_family) != ALIASES.get(family, family)
-    ):
-        raise ValueError(
-            "The image checkpoint header differs from the selected family. Refresh its metadata."
-        )
     family = actual_family or family
     quantization, header_metadata = _storage_facts(str(checkpoint), signature)
     variants = {
