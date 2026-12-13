@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "캐릭터 교체",
   "generation.layout_mode": "레이아웃",
   "generation.comfyui_templates_for_this_model": "이 모델의 ComfyUI 템플릿: {modes}.",
-  "generation.advanced_template_options": "고급"
+  "generation.advanced_template_options": "고급",
+  "generation.title_count_input_images": "{title}, 입력 이미지 {count}개",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "자동은 요청에 맞는 ComfyUI 템플릿을 고릅니다. 다른 선택은 이미지 도구의 원본과 참조 이미지를 입력 이미지로 사용해 해당 템플릿을 실행합니다."
 }

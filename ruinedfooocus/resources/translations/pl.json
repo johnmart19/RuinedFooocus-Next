@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "Zamiana postaci",
   "generation.layout_mode": "Układ",
   "generation.comfyui_templates_for_this_model": "Szablony ComfyUI dla tego modelu: {modes}.",
-  "generation.advanced_template_options": "Zaawansowane"
+  "generation.advanced_template_options": "Zaawansowane",
+  "generation.title_count_input_images": "{title}, obrazy wejściowe: {count}",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "Automatycznie wybiera szablon ComfyUI na podstawie żądania. Inny wybór uruchamia ten szablon, używając źródła i obrazów referencyjnych z Narzędzi obrazu jako obrazów wejściowych."
 }

@@ -85,7 +85,9 @@ flow so their links remain usable without covering another control.
   not offered. See the [update log](../update_log.md).
 - **Model options** in Create lists the selected model's own options from its official
   ComfyUI template (for example magic prompt, turbo mode, prompt enhancement). They
-  apply when Create runs the template.
+  apply when Create runs the template. Its **Workflow** list picks any official
+  ComfyUI template for the model (for example relight or depth control); images come
+  from Image tools. Automatic picks one from the request.
 - Create and the Editor show only the controls the selected model uses. Models that
   sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
   CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`

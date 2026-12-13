@@ -878,6 +878,16 @@ class ImageRequest(_GenerationRequest):
         max_length=1024,
         description="Ignored: Ideogram 4's ComfyUI template loads its unconditional model itself.",
     )
+    workflow: str | None = Field(
+        default=None,
+        max_length=256,
+        description="Model options -> Workflow: the id of an official ComfyUI template for the selected model's class (input_image, then references, feed its LoadImage nodes in order). Omit for Automatic.",
+    )
+    model_options: dict[str, bool | int | float | str] | None = Field(
+        default=None,
+        max_length=64,
+        description='Model options: the ComfyUI template\'s own inputs by name or label (case and parenthesised notes ignored), e.g. {"magic prompt": true}.',
+    )
     ideogram_magic_prompt: bool | None = Field(
         default=None,
         description="Ideogram 4.6 only: rewrite the prompt with the native magic prompt (Qwen3-VL 8B with the gated magic prompt LoRA) before encoding.",
@@ -1743,6 +1753,24 @@ def create_apps(backend, key=None):
         payload = body.model_dump()
         payload["input_image"] = inline_image(payload["input_image"])
         return submit(backend.open_editor_session, payload, owner=editor_owner)
+
+    @api.get("/rf/workflows")
+    def model_workflows(model: str):
+        """The ComfyUI templates RF can run for a checkpoint, with their options."""
+        from ruinedfooocus.features.generation import comfy_templates
+
+        return {
+            "model": model,
+            "workflows": [
+                {
+                    "id": template,
+                    "title": title,
+                    "input_images": images,
+                    "options": comfy_templates.options(template),
+                }
+                for template, title, images in comfy_templates.model_workflows(model)
+            ],
+        }
 
     @api.get("/rf/editor/sessions/{session_id}")
     def editor_snapshot(session_id: str):

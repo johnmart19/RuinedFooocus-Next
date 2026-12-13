@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "角色替換",
   "generation.layout_mode": "佈局",
   "generation.comfyui_templates_for_this_model": "此模型的 ComfyUI 範本：{modes}。",
-  "generation.advanced_template_options": "進階"
+  "generation.advanced_template_options": "進階",
+  "generation.title_count_input_images": "{title}，{count} 張輸入影像",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "「自動」會依請求選擇 ComfyUI 範本。選擇其他項目會執行該範本，並以影像工具中的來源與參考影像作為輸入影像。"
 }

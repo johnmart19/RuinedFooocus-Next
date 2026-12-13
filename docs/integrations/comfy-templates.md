@@ -162,7 +162,19 @@ template data for the selected file's ComfyUI class:
   scheduler's mu, std and alpha. Values the request fills in (seed, steps, size,
   prompt text) are not listed.
 
-`ui_template_options.py` renders the panel with `gr.render` when the model changes.
+- **Workflow.** `comfy_templates.model_workflows()` lists every official template
+  of the class that converts and saves an image here, most used first, by its
+  title. **Automatic** lets the request pick (text to image, edit, inpaint, control,
+  layers). Any other choice (`comfy_workflow`) runs that template as is: the Image
+  tools source and references fill its `LoadImage` nodes in order, and the options
+  shown are that template's. Relight, style transfer, albedo or normal estimation,
+  upscale and any template ComfyUI adds later run this way with no RF change.
+
+**API.** `workflow` (a template id) and `model_options` (inputs by name or label)
+on `POST /v1/images/generations`; `GET /v1/rf/workflows?model=<checkpoint>` lists
+each runnable template's id, title, input image count and options.
+
+`ui_template_options.py` renders the panel with `gr.render` when the model or workflow changes.
 Choices go to the worker as `comfy_template_options`, kept per template id so each
 mode applies its own, are coerced to the schema (`option_value`) and bound into the
 graph of the template that runs. A flat dict (an API request) matches options by

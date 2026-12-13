@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "Karakter değiştirme",
   "generation.layout_mode": "Yerleşim",
   "generation.comfyui_templates_for_this_model": "Bu model için ComfyUI şablonları: {modes}.",
-  "generation.advanced_template_options": "Gelişmiş"
+  "generation.advanced_template_options": "Gelişmiş",
+  "generation.title_count_input_images": "{title}, {count} giriş görseli",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "Otomatik, ComfyUI şablonunu isteğe göre seçer. Başka bir seçim, Görsel araçlarındaki kaynak ve referansları giriş görselleri olarak kullanıp o şablonu çalıştırır."
 }

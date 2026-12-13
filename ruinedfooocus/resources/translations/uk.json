@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "Заміна персонажа",
   "generation.layout_mode": "Компонування",
   "generation.comfyui_templates_for_this_model": "Шаблони ComfyUI для цієї моделі: {modes}.",
-  "generation.advanced_template_options": "Додатково"
+  "generation.advanced_template_options": "Додатково",
+  "generation.title_count_input_images": "{title}, вхідних зображень: {count}",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "«Автоматично» вибирає шаблон ComfyUI за запитом. Інший варіант запускає цей шаблон, використовуючи вихідне зображення та референси з «Інструментів зображення» як вхідні."
 }

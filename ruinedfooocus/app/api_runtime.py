@@ -2083,6 +2083,10 @@ def _image_operation(
             values[prefix + "_model_signature"] = None
     if payload.get("gligen_layout") not in (None, "", "[]") and not values.get("gligen_model"):
         raise ValueError("Select gligen_model when supplying GLIGEN layout boxes.")
+    if payload.get("workflow"):
+        values["comfy_workflow"] = str(payload["workflow"])
+    if payload.get("model_options"):
+        values["comfy_template_options"] = dict(payload["model_options"])
     if "qwen_layer_count" in payload:
         values["qwen_layer_count"] = payload["qwen_layer_count"]
     elif layered and same_recipe_checkpoint and "qwen_layer_count" in defaults:

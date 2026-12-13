@@ -212,6 +212,7 @@ class MetadataBoundaryTests(unittest.TestCase):
                 "image_engine_details",
                 "comfy_template",
                 "comfy_template_options",
+                "comfy_workflow",
                 "control_guide",
             },
         )

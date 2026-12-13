@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "Character replacement",
   "generation.layout_mode": "Layout",
   "generation.comfyui_templates_for_this_model": "ComfyUI templates for this model: {modes}.",
-  "generation.advanced_template_options": "Advanced"
+  "generation.advanced_template_options": "Advanced",
+  "generation.title_count_input_images": "{title}, {count} input images",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "Automatic picks ComfyUI's template from the request. Another choice runs that template, with the Image tools source and references as its input images."
 }

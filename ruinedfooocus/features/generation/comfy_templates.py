@@ -866,6 +866,57 @@ def mode_templates(model):
     return [(mode, template) for mode, template in found if template]
 
 
+WORKFLOW_KEY = "comfy_workflow"
+
+
+@lru_cache(maxsize=64)
+def _class_workflows(model_class):
+    from ruinedfooocus.backends.comfy import template_classes
+
+    found = []
+    for template_id in template_classes.templates_for(model_class):
+        try:
+            workflow(template_id)
+        except Exception:  # Not runnable here (missing node, no image output).
+            continue
+        entry = template_index().get(template_id, {})
+        found.append(
+            (
+                -int(entry.get("usage") or 0),
+                template_id,
+                entry.get("title") or template_id,
+                len(image_loaders(template_id)),
+            )
+        )
+    return tuple((template_id, title, images) for _, template_id, title, images in sorted(found))
+
+
+def model_workflows(model):
+    """[(template id, title, input image count)] for every official template RF can run
+    for the model's ComfyUI class, most used first. New ComfyUI templates appear here
+    without RF changes."""
+    path = _resolve(model) if model else None
+    model_class = native_class(path) if path is not None else None
+    return list(_class_workflows(model_class)) if model_class else []
+
+
+def chosen_workflow(data, model_path):
+    """The template the user picked under Model options -> Workflow, or None for Automatic."""
+    chosen = str(data.get(WORKFLOW_KEY) or "")
+    if not chosen:
+        return None
+    workflows = {template_id: images for template_id, _, images in model_workflows(model_path)}
+    if chosen not in workflows:
+        raise ValueError(f"The workflow {chosen} is not a ComfyUI template for this model.")
+    images = len(edit_sources(data))
+    if images < workflows[chosen]:
+        raise ValueError(
+            f"The workflow {chosen} needs {workflows[chosen]} input image(s); "
+            f"{images} given. Add them under Image tools."
+        )
+    return chosen
+
+
 HOOK_COMBINERS = {2: ("CombineHooks2", 2), 4: ("CombineHooks4", 4), 8: ("CombineHooks8", 8)}
 TEXT_ENCODERS_WITH_CLIP = (
     "CLIPTextEncode",
@@ -2061,6 +2112,7 @@ def eligible(data):
     kind = str(controlnet.get_settings(data).get("type") or "").strip()
     if (
         kind
+        and not data.get(WORKFLOW_KEY)
         and kind != "img2img"
         and not edit_request(data)
         and not data.get("inpaint_toggle")
@@ -2146,6 +2198,8 @@ def _candidate(data, values=None):
     plan = get_effective_image_plan(data)
     model_path = _model_path(data, plan)
     family = getattr(plan, "family", None)
+    if model_path and (explicit := chosen_workflow(data, model_path)):
+        return explicit, model_path, _components(plan)
     if edit_request(data):
         template = edit_template_for(model_path, len(edit_sources(data))) if model_path else None
         if template is None:
@@ -2474,6 +2528,23 @@ def staged_sources(data):
 
     from ruinedfooocus.features.image_editing import reference_adapters
 
+    explicit = str(data.get(WORKFLOW_KEY) or "")
+    if explicit and image_loaders(explicit):
+        # A chosen workflow takes the source and references in its LoadImage order.
+        import folder_paths
+
+        folder = Path(folder_paths.get_input_directory())
+        folder.mkdir(parents=True, exist_ok=True)
+        names = []
+        try:
+            for image in edit_sources(data)[: len(image_loaders(explicit))]:
+                names.append(f"rf-edit-{uuid.uuid4().hex}.png")
+                image.save(folder / names[-1])
+            yield {**data, EDIT_KEY: list(names)}
+        finally:
+            for name in names:
+                (folder / name).unlink(missing_ok=True)
+        return
     source = None if edit_request(data) else image_request(data)
     control = control_request(data)
     adapter = data.get(reference_adapters.KEY)

@@ -1191,6 +1191,8 @@ def _process(gen_data):
                 prompt["comfy_template"] = gen_data["comfy_template"]
                 if gen_data.get("comfy_template_options"):
                     prompt["comfy_template_options"] = dict(gen_data["comfy_template_options"])
+                if gen_data.get("comfy_workflow"):
+                    prompt["comfy_workflow"] = gen_data["comfy_workflow"]
             if "upscale" in pipeline.pipeline_type:
                 prompt.update(
                     width=_pixel_size(x)[0],

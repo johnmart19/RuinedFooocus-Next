@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "Figur ersetzen",
   "generation.layout_mode": "Layout",
   "generation.comfyui_templates_for_this_model": "ComfyUI-Vorlagen für dieses Modell: {modes}.",
-  "generation.advanced_template_options": "Erweitert"
+  "generation.advanced_template_options": "Erweitert",
+  "generation.title_count_input_images": "{title}, {count} Eingabebilder",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "Automatisch wählt die ComfyUI-Vorlage anhand der Anfrage. Eine andere Auswahl führt diese Vorlage aus, mit Quelle und Referenzen aus den Bildwerkzeugen als Eingabebilder."
 }

@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "Byt karaktär",
   "generation.layout_mode": "Layout",
   "generation.comfyui_templates_for_this_model": "ComfyUI-mallar för den här modellen: {modes}.",
-  "generation.advanced_template_options": "Avancerat"
+  "generation.advanced_template_options": "Avancerat",
+  "generation.title_count_input_images": "{title}, {count} indatabilder",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "Automatiskt väljer ComfyUI-mallen utifrån begäran. Ett annat val kör den mallen med Bildverktygens källa och referenser som indatabilder."
 }

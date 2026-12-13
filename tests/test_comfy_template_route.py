@@ -381,3 +381,60 @@ class RunnerTests(unittest.TestCase):
         ):
             runner.run({"1": {"class_type": "OldNode", "inputs": {}}}, ["1"])
         self.assertEqual(seen, ["NewNode"])
+
+
+class WorkflowChoiceTests(unittest.TestCase):
+    def setUp(self):
+        listing = [("image_x_t2i", "X text to image", 0), ("image_x_relight", "X relight", 1)]
+        for item in (
+            patch.object(ct, "model_workflows", return_value=listing),
+            patch.object(
+                ct, "image_loaders", side_effect=lambda t: ("9",) if "relight" in t else ()
+            ),
+        ):
+            item.start()
+            self.addCleanup(item.stop)
+
+    def test_automatic_has_no_chosen_workflow(self):
+        self.assertIsNone(ct.chosen_workflow({}, "m.safetensors"))
+
+    def test_chosen_workflow_must_belong_to_the_model_and_have_its_images(self):
+        from PIL import Image
+
+        image = Image.new("RGB", (8, 8))
+        self.assertEqual(
+            ct.chosen_workflow(
+                {ct.WORKFLOW_KEY: "image_x_relight", "input_image": image}, "m.safetensors"
+            ),
+            "image_x_relight",
+        )
+        with self.assertRaisesRegex(ValueError, "needs 1 input image"):
+            ct.chosen_workflow({ct.WORKFLOW_KEY: "image_x_relight"}, "m.safetensors")
+        with self.assertRaisesRegex(ValueError, "not a ComfyUI template"):
+            ct.chosen_workflow({ct.WORKFLOW_KEY: "image_other"}, "m.safetensors")
+
+    def test_chosen_workflow_stages_images_for_its_loaders(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as folder:
+            data = {
+                ct.WORKFLOW_KEY: "image_x_relight",
+                "input_image": Image.new("RGB", (8, 8)),
+                "reference_images": [Image.new("RGB", (8, 8))],
+            }
+            with stand_in_module(
+                "folder_paths", SimpleNamespace(get_input_directory=lambda: folder)
+            ):
+                with ct.staged_sources(data) as staged:
+                    names = staged[ct.EDIT_KEY]
+                    self.assertEqual(len(names), 1)
+                    self.assertTrue((Path(folder) / names[0]).is_file())
+            self.assertFalse((Path(folder) / names[0]).exists())
+
+    def test_ui_lists_automatic_then_titles(self):
+        from ruinedfooocus.features.generation import ui_template_options as ui
+
+        choices = ui.workflow_choices("m.safetensors", "en")
+        self.assertEqual(choices[0][1], "")
+        self.assertEqual(choices[1], ("X text to image", "image_x_t2i"))
+        self.assertIn("1 input images", choices[2][0])

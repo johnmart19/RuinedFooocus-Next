@@ -8,6 +8,11 @@ ComfyUI's node schema (turbo mode, magic prompt, prompt refinement, LoRA strengt
 ...). A new model's modes and options appear without RF code. Choices travel with
 the request as ``comfy_template_options``, kept per template so each mode applies
 its own.
+
+**Workflow** lists every official template RF can run for the model's class
+(``comfy_templates.model_workflows``): Automatic picks one from the request, any
+other runs that template with the source and reference images in order. New
+ComfyUI templates appear after a ComfyUI update without RF changes.
 """
 
 import gradio as gr
@@ -60,6 +65,20 @@ def template_options(name):
 def model_modes(name):
     """The modes ComfyUI's templates offer for the model's class."""
     return _safe(comfy_templates.modes, name, default=[]) if name else []
+
+
+def workflow_choices(name, locale):
+    """Dropdown choices: Automatic, then the model's runnable templates by title."""
+    found = _safe(comfy_templates.model_workflows, name, default=[]) if name else []
+    choices = [(localize("Automatic", locale), "")]
+    for template, title, images in found:
+        label = (
+            localize("{title}, {count} input images", locale, title=title, count=images)
+            if images
+            else title
+        )
+        choices.append((label, template))
+    return choices
 
 
 def summary(name, locale):
@@ -124,15 +143,30 @@ def create_ui(model, model_refresh=None):
         visible=visible,
         elem_id="generation-template-options",
     ) as panel:
-        # Re-rendered on page load and model change; a new model starts from its
-        # templates' defaults (``changed`` clears the previous choices).
-        @gr.render(inputs=[model])
-        def render(name):
+        workflow = gr.Dropdown(
+            label=t("Workflow"),
+            choices=workflow_choices(model.value, None),
+            value="",
+            info=t(
+                "Automatic picks ComfyUI's template from the request. Another choice runs that template, with the Image tools source and references as its input images."
+            ),
+            elem_id="generation-template-workflow",
+        )
+        shared.add_ctrl(comfy_templates.WORKFLOW_KEY, workflow)
+
+        # Re-rendered on page load, model and workflow change; a new model starts
+        # from its templates' defaults (``changed`` clears the previous choices).
+        @gr.render(inputs=[model, workflow])
+        def render(name, picked):
             locale = request_locale()
             gr.Markdown(summary(name, locale))
-            groups = template_options(name)
+            if picked:
+                options = _safe(comfy_templates.options, picked, default=[])
+                groups = [("", picked, options)] if options else []
+            else:
+                groups = template_options(name)
             for mode, template, options in groups:
-                if len(groups) > 1:
+                if len(groups) > 1 and mode:
                     gr.Markdown(f"**{mode_label(mode, locale)}**")
                 main = [option for option in options if not option.get("advanced")]
                 advanced = [option for option in options if option.get("advanced")]
@@ -145,14 +179,18 @@ def create_ui(model, model_refresh=None):
 
     def changed(name):
         shown = bool(model_modes(name))
-        # A new model starts from its templates' own defaults.
-        return gr.update(visible=shown, open=shown), {}
+        # A new model starts from Automatic and its templates' own defaults.
+        return (
+            gr.update(visible=shown, open=shown),
+            {},
+            gr.update(choices=workflow_choices(name, request_locale()), value=""),
+        )
 
     gr.on(
         triggers=[model.change] + ([model_refresh.change] if model_refresh is not None else []),
         fn=changed,
         inputs=model,
-        outputs=[panel, chosen],
+        outputs=[panel, chosen, workflow],
         trigger_mode="always_last",
         show_progress="hidden",
         show_progress_on=[],

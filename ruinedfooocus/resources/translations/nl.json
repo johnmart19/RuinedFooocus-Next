@@ -2331,5 +2331,7 @@
   "generation.character_replacement_mode": "Personage vervangen",
   "generation.layout_mode": "Indeling",
   "generation.comfyui_templates_for_this_model": "ComfyUI-sjablonen voor dit model: {modes}.",
-  "generation.advanced_template_options": "Geavanceerd"
+  "generation.advanced_template_options": "Geavanceerd",
+  "generation.title_count_input_images": "{title}, {count} invoerafbeeldingen",
+  "generation.automatic_picks_comfyui_s_template_from_the_request_another_choice_runs_that_template_with_the_image_tools_source_and_references_as_its_input_images": "Automatisch kiest de ComfyUI-sjabloon op basis van de aanvraag. Een andere keuze voert die sjabloon uit met de bron en referenties uit Afbeeldingshulpmiddelen als invoerafbeeldingen."
 }
