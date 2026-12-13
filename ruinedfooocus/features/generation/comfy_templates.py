@@ -1068,6 +1068,22 @@ MODEL_USERS = (
 )
 
 
+def _use_krea_style(prompt, plan):
+    """RF's Krea style LoRA and strength on the style template's own LoRA loader."""
+    from ruinedfooocus.features.image_editing.krea_style import DEFAULT_LORA
+
+    loaders = [
+        node
+        for node in prompt.values()
+        if node["class_type"] == "LoraLoaderModelOnly"
+        and node["inputs"].get("lora_name") == DEFAULT_LORA
+    ]
+    if not loaders:
+        raise ValueError("the template has no Krea style LoRA loader")
+    for node in loaders:
+        node["inputs"].update(lora_name=plan.name, strength_model=plan.strength)
+
+
 def _use_hypernetwork(prompt, plan):
     """Patch the sampled model with ComfyUI's HypernetworkLoader."""
     wrapped = {}
@@ -1766,6 +1782,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_lora_hooks(prompt, data[lora_hooks.KEY])
     if data.get(ADAPTER_KEY) is not None:
         _use_reference_adapter(prompt, data[ADAPTER_KEY])
+    from ruinedfooocus.features.image_editing import krea_style
+
+    if data.get(krea_style.KEY) is not None:
+        _use_krea_style(prompt, data[krea_style.KEY])
     from ruinedfooocus.features.image_editing import gligen_layout, native_hypernetwork
     from ruinedfooocus.features.models import yaml_recipes
 
@@ -1781,14 +1801,17 @@ def compose(template_id, model_path, data, loras=(), components=None):
             _use_control_template(prompt, data[CONTROL_KEY])
         else:
             _use_control(prompt, data[CONTROL_KEY])
+    guidance = _guidance(data)
+    _use_guidance(prompt, guidance, _family(data))
     source = data.get(SOURCE_KEY)
     if source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
     if data.get("hires_enabled", _settings().get("hires_enabled")):
-        from ruinedfooocus.features.image_editing.image_guidance import resolve_guidance
-
-        guidance = resolve_guidance(data, _settings(), None)
         _use_hires(prompt, guidance, int(data.get("seed") or 0))
+    if str(data.get("sampler_name") or "") == "lcm":
+        _use_lcm_noise(prompt, data, guidance)
+    if guidance.get("vae_tiled"):
+        _use_tiled_decode(prompt, guidance)
     # Previews of intermediate images (a Canny map, a depth map) are not results.
     outputs = [
         key for key in flow.outputs if flow.prompt[key]["class_type"] != "PreviewImage"
@@ -1797,6 +1820,188 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if loras:
         add_loras(prompt, model.node, loras)
     return prompt, outputs
+
+
+def _family(data):
+    from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
+
+    try:
+        return getattr(get_effective_image_plan(data), "family", None)
+    except Exception:
+        return None
+
+
+def _guidance(data):
+    from ruinedfooocus.features.image_editing.image_guidance import resolve_guidance
+
+    return resolve_guidance(data, _settings(), _family(data))
+
+
+SHIFT_NODES = {"AuraFlow": "ModelSamplingAuraFlow", "SD3": "ModelSamplingSD3"}
+CFG_MODE_NODES = {
+    "CFG-Zero*": ("CFGZeroStar", {}),
+    "TCFG": ("TCFG", {}),
+    "Mahiro": ("Mahiro", {}),
+    "APG": ("APG", {"eta": 1.0, "norm_threshold": 5.0, "momentum": 0.0}),
+    "FreSca": ("FreSca", {"scale_low": 1.0, "scale_high": 1.25, "freq_cutoff": 20}),
+    "RescaleCFG": ("RescaleCFG", {"multiplier": 0.7}),
+}
+FREEU_FAMILIES = ("SDXL", "SD15", "SD20", "SDXLRefiner")
+
+
+def _guidance_patches(prompt, values, family):
+    """ComfyUI model-patch nodes for Power-ups -> Image guidance, in RF's order."""
+    from ruinedfooocus.features.image_editing.image_guidance import ALIASES, SHIFT_FAMILIES
+
+    family = ALIASES.get(family, family)
+    patches = []
+    if family == "HiDreamO1":
+        noise = values.get("hidream_o1_noise_scale")
+        existing = [n for n in prompt.values() if n["class_type"] == "ModelNoiseScale"]
+        if noise is not None:
+            for node in existing:
+                node["inputs"]["noise_scale"] = noise
+            if not existing:
+                patches.append(("ModelNoiseScale", {"noise_scale": noise}))
+        if values.get("hidream_o1_seam_smoothing"):
+            patches.append(
+                (
+                    "HiDreamO1PatchSeamSmoothing",
+                    {
+                        arg: values["hidream_o1_seam_" + field]
+                        for arg, field in (
+                            ("start_percent", "start"),
+                            ("end_percent", "end"),
+                            ("pattern", "pattern"),
+                            ("passes", "passes"),
+                            ("blend", "blend"),
+                            ("strength", "strength"),
+                        )
+                    },
+                )
+            )
+    shift = values.get("sampling_shift")
+    shift_node = SHIFT_NODES.get(SHIFT_FAMILIES.get(family))
+    if shift is not None and shift_node:
+        # The template's own sampling node keeps its place; only its shift changes.
+        existing = [n for n in prompt.values() if n["class_type"] in SHIFT_NODES.values()]
+        for node in existing:
+            node["inputs"]["shift"] = shift
+        if not existing:
+            patches.append((shift_node, {"shift": shift}))
+    if values.get("moss_image_slg"):
+        patches.append(
+            (
+                "SkipLayerGuidanceDiTSimple",
+                {
+                    "double_layers": values["moss_image_slg_double_layers"],
+                    "single_layers": values["moss_image_slg_single_layers"],
+                    "start_percent": values["moss_image_slg_start"],
+                    "end_percent": values["moss_image_slg_end"],
+                },
+            )
+        )
+    if values.get("cfg_norm_strength") is not None:
+        patches.append(
+            (
+                "CFGNorm",
+                {
+                    "strength": values["cfg_norm_strength"],
+                    "pre_cfg": bool(values.get("cfg_norm_pre_cfg")),
+                },
+            )
+        )
+    mode = CFG_MODE_NODES.get(values.get("cfg_guidance_mode") or "Off")
+    if mode:
+        patches.append(mode)
+    pag = values.get("pag_scale")
+    if pag is not None and pag > 0:
+        patches.append(("PerturbedAttentionGuidance", {"scale": pag}))
+    if values.get("differential_diffusion") and not any(
+        n["class_type"] == "DifferentialDiffusion" for n in prompt.values()
+    ):
+        patches.append(("DifferentialDiffusion", {"strength": 1.0}))
+    if values.get("freeu_v2") and family in FREEU_FAMILIES:
+        patches.append(("FreeU_V2", {"b1": 1.3, "b2": 1.4, "s1": 0.9, "s2": 0.2}))
+    return patches
+
+
+def _use_guidance(prompt, values, family):
+    """Chain the guidance patches between each sampled model and everything using it."""
+    patches = _guidance_patches(prompt, values, family)
+    if not patches:
+        return
+    sources = {
+        tuple(node["inputs"]["model"])
+        for node in prompt.values()
+        if node["class_type"] in MODEL_USERS and isinstance(node["inputs"].get("model"), list)
+    }
+    users = [
+        node
+        for node in prompt.values()
+        if isinstance(node["inputs"].get("model"), list)
+        and tuple(node["inputs"]["model"]) in sources
+    ]
+    for index, source in enumerate(sorted(sources)):
+        link = list(source)
+        for step, (class_type, inputs) in enumerate(patches):
+            key = f"rf:guidance:{index}:{step}"
+            prompt[key] = {"class_type": class_type, "inputs": {"model": link, **inputs}}
+            link = [key, 0]
+        for node in users:
+            if tuple(node["inputs"]["model"]) == source:
+                node["inputs"]["model"] = link
+
+
+def _use_lcm_noise(prompt, data, values):
+    """LCM's noise settings through ComfyUI's SamplerLCM."""
+    from ruinedfooocus.features.generation.image_sampling import lcm_options
+
+    options = lcm_options(values, _family(data))
+    if options == {"s_noise": 1.0, "s_noise_end": 1.0, "noise_clip_std": 0.0}:
+        return
+    for key, node in list(prompt.items()):
+        inputs = node["inputs"]
+        if node["class_type"] == "KSamplerSelect" and inputs.get("sampler_name") == "lcm":
+            prompt[key] = {"class_type": "SamplerLCM", "inputs": dict(options)}
+        elif node["class_type"] == "KSampler" and inputs.get("sampler_name") == "lcm":
+            prompt[f"{key}:sampler"] = {"class_type": "SamplerLCM", "inputs": dict(options)}
+            prompt[f"{key}:sigmas"] = {
+                "class_type": "BasicScheduler",
+                "inputs": {
+                    "model": inputs["model"],
+                    "scheduler": inputs["scheduler"],
+                    "steps": inputs["steps"],
+                    "denoise": inputs.get("denoise", 1.0),
+                },
+            }
+            prompt[key] = {
+                "class_type": "SamplerCustom",
+                "inputs": {
+                    "model": inputs["model"],
+                    "add_noise": True,
+                    "noise_seed": inputs["seed"],
+                    "cfg": inputs["cfg"],
+                    "positive": inputs["positive"],
+                    "negative": inputs["negative"],
+                    "sampler": [f"{key}:sampler", 0],
+                    "sigmas": [f"{key}:sigmas", 0],
+                    "latent_image": inputs["latent_image"],
+                },
+            }
+
+
+def _use_tiled_decode(prompt, values):
+    """Tiled VAE decoding through ComfyUI's VAEDecodeTiled."""
+    for node in prompt.values():
+        if node["class_type"] == "VAEDecode":
+            node["class_type"] = "VAEDecodeTiled"
+            node["inputs"].update(
+                tile_size=int(values.get("vae_tile_size") or 512),
+                overlap=int(64 if values.get("vae_overlap") is None else values["vae_overlap"]),
+                temporal_size=64,
+                temporal_overlap=8,
+            )
 
 
 def eligible(data):
@@ -1812,7 +2017,26 @@ def eligible(data):
         and control_request(data) is None
     ):
         return "an image tool is selected"
+    from ruinedfooocus.features.generation import native_tensor_io
+    from ruinedfooocus.features.models import approximate_codecs
+
+    if native_tensor_io.enabled(data):
+        return "latent or conditioning files are requested"
+    if data.get(approximate_codecs.KEY) is not None:
+        return "an approximate VAE is selected"
+    guidance = _guidance(data)
+    for key, default, reason in NATIVE_GUIDANCE:
+        if guidance.get(key, default) != default:
+            return reason
     return None
+
+
+# Image guidance choices only RF's own pipeline applies; templates sample their own way.
+NATIVE_GUIDANCE = (
+    ("qwen_image21_schedule", "auto", "a Qwen Image 2.1 schedule is selected"),
+    ("moss_image_edit_format", "Disabled", "a MOSS Image edit format is selected"),
+    ("image_resize_mode", "preserve", "a reference resize mode is selected"),
+)
 
 
 _last_route = [None]
