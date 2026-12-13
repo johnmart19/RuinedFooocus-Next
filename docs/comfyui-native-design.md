@@ -31,9 +31,12 @@ Text to image · Image edit · Style reference · Character reference ·
 Inpainting · Outpainting · ControlNet · Relight · Layer decompose ·
 Image upscale · Remove background · and any new tag ComfyUI adds.
 
-Create runs the Text to image task. The Editor offers every other task the
-chosen model's class has a template for, plus the model-independent tool
-templates (upscale, background removal). A model with no Image edit template
+Create runs the Text to image task. The Editor's **ComfyUI workflow** action
+offers every workflow the chosen model's class has that takes the current
+image (edit, style reference, inpainting, ControlNet, background removal...)
+plus every image tool workflow (upscale, background removal, depth,
+segmentation...), each with its own options. Tool workflows run as ComfyUI
+ships them, with their own model files. A model with no Image edit template
 edits through its Style reference template.
 
 ## Model browser (Models → Download → By task)
