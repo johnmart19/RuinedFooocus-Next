@@ -440,7 +440,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         # The upscale tool reads its model from the control entry.
         api_payload["controlnet"] = {"type": "upscale", "upscaler": payload.tool_resource or ""}
     elif action == "rembg":
-        api_payload["controlnet"] = {"type": "rembg"}
+        api_payload["controlnet"] = {"type": "rembg", "force": bool(opts.get("force"))}
         if payload.tool_resource:
             api_payload["rembg_native_model"] = payload.tool_resource
     elif action in ("depth-map", "detect", "segment"):

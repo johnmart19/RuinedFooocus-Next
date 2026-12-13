@@ -108,6 +108,7 @@ export const EditorPage: React.FC = () => {
   const [upscaleWidth, setUpscaleWidth] = useState(0);
   const [upscaleHeight, setUpscaleHeight] = useState(0);
   const [rembgModel, setRembgModel] = useState("");
+  const [rembgForce, setRembgForce] = useState(false);
   const [depthModel, setDepthModel] = useState("");
   const [visionModel, setVisionModel] = useState("");
   const [seedvr2Model, setSeedvr2Model] = useState("");
@@ -329,6 +330,7 @@ export const EditorPage: React.FC = () => {
       toolResource = upscaler || undefined;
     } else if (action === "rembg") {
       toolResource = rembgModel || undefined;
+      options = { force: rembgForce };
     } else if (action === "depth-map") {
       toolResource = depthModel || undefined;
     } else if (action === "restore-seedvr2") {
@@ -1014,6 +1016,18 @@ export const EditorPage: React.FC = () => {
               options={capabilities?.rembg_models || []}
               className="w-full"
             />
+            <label
+              className="flex items-center gap-2 text-[11px] text-[var(--rf-text-muted)] cursor-pointer"
+              title={t("Run removal even when the image already has alpha.")}
+            >
+              <input
+                type="checkbox"
+                checked={rembgForce}
+                onChange={(e) => setRembgForce(e.target.checked)}
+                className="accent-[var(--rf-accent)]"
+              />
+              {t("Reprocess transparent images")}
+            </label>
           </div>
         )}
 
