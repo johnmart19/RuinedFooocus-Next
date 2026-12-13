@@ -122,10 +122,29 @@ class StyleTextRequest(BaseModel):
 
 
 class OneButtonRequest(BaseModel):
+    """One Button Prompt; options left out take the chosen preset's values."""
+
     preset: str = "Standard"
-    subject: str = ""
-    insanity_level: int = Field(default=5, ge=1, le=10)
+    subject: str = ""  # optional free-text subject
     checkpoint: Optional[str] = None
+    model_type: Optional[str] = None  # prompt format; default matches the checkpoint
+    insanity_level: Optional[int] = Field(default=None, ge=1, le=10)
+    subject_type: Optional[str] = None
+    artist: Optional[str] = None
+    image_type: Optional[str] = None
+    image_mode_chance: Optional[int] = Field(default=None, ge=1, le=100)
+    gender: Optional[str] = None
+    subtype_object: Optional[str] = None
+    subtype_humanoid: Optional[str] = None
+    subtype_concept: Optional[str] = None
+    given_subject: Optional[str] = None
+    smart_subject: Optional[bool] = None
+    given_outfit: Optional[str] = None
+    given_type_of_image: Optional[str] = None
+    prefix: Optional[str] = None
+    suffix: Optional[str] = None
+    antistring: Optional[str] = None
+    prompt_enhance: Optional[str] = None
 
 
 class VariationsRequest(BaseModel):

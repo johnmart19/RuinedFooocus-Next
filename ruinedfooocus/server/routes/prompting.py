@@ -76,18 +76,79 @@ def get_prompting_presets():
     }
 
 
+@router.get("/one-button/options", dependencies=[Depends(require_auth)])
+def one_button_options():
+    from ruinedfooocus.features.prompting.one_button.choices import options
+
+    return options()
+
+
 @router.post("/one-button", dependencies=[Depends(require_owner_mode)])
 def generate_one_button_prompt(payload: OneButtonRequest):
+    import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import (
         build_dynamic_prompt,
     )
-
-    prompt = build_dynamic_prompt(
-        insanitylevel=payload.insanity_level,
-        subject=payload.subject or "all",
-        preset=payload.preset,
+    from ruinedfooocus.features.prompting.one_button.one_button_presets import OneButtonPresets
+    from ruinedfooocus.features.prompting.one_button.prompt_formats import (
+        AUTO,
+        engine_mode,
+        finalize,
+        format_for,
     )
-    return {"prompt": prompt}
+
+    presets = OneButtonPresets()
+    preset = presets.get_obp_preset(payload.preset)
+    # A named preset applies its own values inside the generator; a changed option
+    # therefore builds as Custom on top of the preset's values, as the options panel did.
+    option_fields = set(OneButtonRequest.model_fields) - {
+        "preset",
+        "subject",
+        "checkpoint",
+        "model_type",
+        "prompt_enhance",
+    }
+    changed = any(getattr(payload, field) is not None for field in option_fields)
+    builder_preset = presets.CUSTOM_OBP if changed else payload.preset
+
+    def value(field, key):
+        given = getattr(payload, field)
+        return preset.get(key) if given is None else given
+
+    fmt = format_for(payload.model_type or AUTO, payload.checkpoint)
+    enhance = payload.prompt_enhance or shared.settings.default_settings.get(
+        "OBP_promptenhance", "none"
+    )
+    prompt = build_dynamic_prompt(
+        value("insanity_level", "insanitylevel"),
+        value("subject_type", "subject"),
+        value("artist", "artist"),
+        value("image_type", "imagetype"),
+        False,
+        value("antistring", "antistring"),
+        value("prefix", "prefixprompt"),
+        value("suffix", "suffixprompt"),
+        1,
+        "comma",
+        value("given_subject", "givensubject"),
+        value("smart_subject", "smartsubject"),
+        value("given_type_of_image", "giventypeofimage"),
+        value("image_mode_chance", "imagemodechance"),
+        value("gender", "chosengender"),
+        value("subtype_object", "chosensubjectsubtypeobject"),
+        value("subtype_humanoid", "chosensubjectsubtypehumanoid"),
+        value("subtype_concept", "chosensubjectsubtypeconcept"),
+        False,
+        False,
+        -1,
+        value("given_outfit", "givenoutfit"),
+        False,
+        engine_mode(fmt),
+        builder_preset,
+        enhance,
+        subject_override=payload.subject.strip() or None,
+    )
+    return {"prompt": finalize(prompt, fmt)}
 
 
 @router.post("/variations", dependencies=[Depends(require_owner_mode)])

@@ -525,6 +525,20 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertIn("blend", caps.get("color_operations", []))
         self.assertIn("grow", caps.get("mask_operations", []))
 
+    def test_one_button_options_and_changed_options_apply(self) -> None:
+        options = self.client.get("/api/v1/prompting/one-button/options", headers=self.headers)
+        self.assertEqual(options.status_code, 200)
+        self.assertIn("Standard", options.json()["presets"])
+        made = self.client.post(
+            "/api/v1/prompting/one-button",
+            json={"preset": "Standard", "prefix": "TESTPREFIX", "suffix": "TESTSUFFIX"},
+            headers=self.headers,
+        )
+        self.assertEqual(made.status_code, 200)
+        prompt = made.json()["prompt"]
+        self.assertTrue(prompt.startswith("TESTPREFIX"))
+        self.assertIn("TESTSUFFIX", prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

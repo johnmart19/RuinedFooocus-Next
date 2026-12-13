@@ -133,6 +133,22 @@ export const CreatePage: React.FC = () => {
   const [obpPreset, setObpPreset] = useState("Standard");
   const [obpSubject, setObpSubject] = useState("");
   const [obpInsanity, setObpInsanity] = useState(5);
+  // One Button options: lists and preset values from the server; only changed values are sent.
+  const [obpOptions, setObpOptions] = useState<{
+    subjects: string[];
+    subtypes_object: string[];
+    subtypes_humanoid: string[];
+    subtypes_concept: string[];
+    artists: string[];
+    image_types: string[];
+    genders: string[];
+    prompt_enhancements: string[];
+    formats: Array<{ label: string; value: string }>;
+    presets: string[];
+    preset_values: Record<string, Record<string, unknown>>;
+  } | null>(null);
+  const [obpOverrides, setObpOverrides] = useState<Record<string, unknown>>({});
+  const [obpMoreOpen, setObpMoreOpen] = useState(false);
   const [variations, setVariations] = useState<string[]>([]);
   const [wildcards, setWildcards] = useState<string[]>([]);
   const [rewritePresets, setRewritePresets] = useState<Array<{ name: string; path: string }>>([]);
@@ -2208,6 +2224,13 @@ export const CreatePage: React.FC = () => {
 
           {inspectorTab === "prompt" && (
             <div className="space-y-3">
+              <ObpOptionsLoader
+                loaded={!!obpOptions}
+                onLoad={(opts) => {
+                  setObpOptions(opts);
+                  if (opts.presets?.length) setObpPresets(opts.presets);
+                }}
+              />
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("One Button Prompt")}
@@ -2215,7 +2238,10 @@ export const CreatePage: React.FC = () => {
                 <RfSelect
                   size="sm"
                   value={obpPreset}
-                  onChange={(val) => setObpPreset(val)}
+                  onChange={(val) => {
+                    setObpPreset(val);
+                    setObpOverrides({});
+                  }}
                   options={obpPresets}
                   className="w-full"
                 />
@@ -2233,11 +2259,41 @@ export const CreatePage: React.FC = () => {
                     min={1}
                     max={10}
                     value={obpInsanity}
-                    onChange={(e) => setObpInsanity(Number(e.target.value))}
+                    onChange={(e) => {
+                      setObpInsanity(Number(e.target.value));
+                      setObpOverrides((prev) => ({ ...prev, insanity_level: Number(e.target.value) }));
+                    }}
                     className="flex-1"
                   />
                   <span className="w-6 text-right font-mono">{obpInsanity}</span>
                 </div>
+                {obpOptions && (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setObpMoreOpen((open) => !open)}
+                      className="flex items-center gap-1 text-[11px] text-[var(--rf-text-muted)] cursor-pointer"
+                    >
+                      {obpMoreOpen ? (
+                        <ChevronDown className="w-3 h-3" />
+                      ) : (
+                        <ChevronRight className="w-3 h-3" />
+                      )}
+                      {t("One Button Prompt options")}
+                    </button>
+                    {obpMoreOpen && (
+                      <ObpOptionsForm
+                        options={obpOptions}
+                        presetValues={obpOptions.preset_values[obpPreset] || {}}
+                        overrides={obpOverrides}
+                        onChange={(field, val) =>
+                          setObpOverrides((prev) => ({ ...prev, [field]: val }))
+                        }
+                        t={t}
+                      />
+                    )}
+                  </div>
+                )}
                 <button
                   disabled={promptToolBusy}
                   onClick={async () => {
@@ -2250,8 +2306,8 @@ export const CreatePage: React.FC = () => {
                           body: JSON.stringify({
                             preset: obpPreset,
                             subject: obpSubject,
-                            insanity_level: obpInsanity,
                             checkpoint,
+                            ...obpOverrides,
                           }),
                         }
                       );
@@ -2564,6 +2620,123 @@ const TemplateOptionControl: React.FC<{
         className="rf-input w-full px-2.5 py-1.5 text-xs"
       />
       {opt.info && <div className="text-[10px] text-[var(--rf-text-dim)]">{opt.info}</div>}
+    </div>
+  );
+};
+
+type ObpOptions = {
+  subjects: string[];
+  subtypes_object: string[];
+  subtypes_humanoid: string[];
+  subtypes_concept: string[];
+  artists: string[];
+  image_types: string[];
+  genders: string[];
+  prompt_enhancements: string[];
+  formats: Array<{ label: string; value: string }>;
+  presets: string[];
+  preset_values: Record<string, Record<string, unknown>>;
+};
+
+/** Loads the One Button lists once, when the Prompt tools tab is first shown. */
+const ObpOptionsLoader: React.FC<{ loaded: boolean; onLoad: (opts: ObpOptions) => void }> = ({
+  loaded,
+  onLoad,
+}) => {
+  useEffect(() => {
+    if (loaded) return;
+    apiFetch<ObpOptions>("/api/v1/prompting/one-button/options")
+      .then(onLoad)
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+  return null;
+};
+
+/** One Button's own options: each field shows the preset's value until changed. */
+const ObpOptionsForm: React.FC<{
+  options: ObpOptions;
+  presetValues: Record<string, unknown>;
+  overrides: Record<string, unknown>;
+  onChange: (field: string, value: unknown) => void;
+  t: (text: string) => string;
+}> = ({ options, presetValues, overrides, onChange, t }) => {
+  const current = (field: string, presetKey: string, fallback: unknown) =>
+    overrides[field] ?? presetValues[presetKey] ?? fallback;
+  const selects: Array<[string, string, string, string[]]> = [
+    ["subject_type", "subject", "Subject Types", options.subjects],
+    ["subtype_object", "chosensubjectsubtypeobject", "Type of object", options.subtypes_object],
+    ["subtype_humanoid", "chosensubjectsubtypehumanoid", "Type of humanoids", options.subtypes_humanoid],
+    ["subtype_concept", "chosensubjectsubtypeconcept", "Type of concept", options.subtypes_concept],
+    ["gender", "chosengender", "gender", options.genders],
+    ["artist", "artist", "Artists", options.artists],
+    ["image_type", "imagetype", "type of image", options.image_types],
+    ["prompt_enhance", "-", "Prompt enhancement", options.prompt_enhancements],
+  ];
+  const texts: Array<[string, string, string]> = [
+    ["given_subject", "givensubject", "Overwrite subject: "],
+    ["given_outfit", "givenoutfit", "Overwrite outfit: "],
+    ["given_type_of_image", "giventypeofimage", "Overwrite type of image: "],
+    ["prefix", "prefixprompt", "Place this in front of generated prompt (prefix)"],
+    ["suffix", "suffixprompt", "Place this at back of generated prompt (suffix)"],
+    ["antistring", "antistring", "Filter out following properties (comma seperated). Example film grain, purple, cat "],
+  ];
+  return (
+    <div className="space-y-2 text-xs">
+      <label className="block space-y-1">
+        <span className="text-[var(--rf-text-muted)]">{t("Prompt format")}</span>
+        <RfSelect
+          size="sm"
+          value={String(overrides.model_type ?? options.formats[0]?.value ?? "")}
+          onChange={(val) => onChange("model_type", val)}
+          options={options.formats.map((f) => ({ value: f.value, label: t(f.label) }))}
+          className="w-full"
+        />
+      </label>
+      {selects.map(([field, key, label, choices]) => (
+        <label key={field} className="block space-y-1">
+          <span className="text-[var(--rf-text-muted)]">{t(label)}</span>
+          <RfSelect
+            size="sm"
+            value={String(current(field, key, choices[0] ?? ""))}
+            onChange={(val) => onChange(field, val)}
+            options={choices}
+            className="w-full"
+          />
+        </label>
+      ))}
+      <label className="block space-y-1">
+        <span className="text-[var(--rf-text-muted)]">
+          {t("One in X chance to use special image type mode")}
+        </span>
+        <input
+          type="number"
+          min={1}
+          max={100}
+          value={Number(current("image_mode_chance", "imagemodechance", 20))}
+          onChange={(e) => onChange("image_mode_chance", Number(e.target.value))}
+          className="rf-input w-full px-2.5 py-1.5 text-xs"
+        />
+      </label>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={Boolean(current("smart_subject", "smartsubject", true))}
+          onChange={(e) => onChange("smart_subject", e.target.checked)}
+        />
+        <span>{t("Smart subject")}</span>
+      </label>
+      {texts.map(([field, key, label]) => (
+        <label key={field} className="block space-y-1">
+          <span className="text-[var(--rf-text-muted)]">{t(label)}</span>
+          <input
+            type="text"
+            value={String(current(field, key, ""))}
+            onChange={(e) => onChange(field, e.target.value)}
+            className="rf-input w-full px-2.5 py-1.5 text-xs"
+          />
+        </label>
+      ))}
     </div>
   );
 };
