@@ -106,11 +106,10 @@ class ResolutionSettings:
                 data.setdefault(ratio, res)
 
         self.profile_custom = {}
-        self.custom_errors = []
         try:
             entries = self._custom_entries()
         except (OSError, ValueError) as error:
-            self.custom_errors.append(str(error))
+            print(f"Saved custom sizes could not be read: {error}")
             entries = []
         from ruinedfooocus.features.models.image_scope import retired_family
 
@@ -399,79 +398,6 @@ class ResolutionSettings:
                 else:
                     current = choices[0]
         return choices, current, automatic
-
-    def recommendation_text(
-        self,
-        family,
-        locale=None,
-        *,
-        checkpoint=None,
-        performance=None,
-        selection=None,
-        width=None,
-        height=None,
-        automatic=None,
-        source_size=None,
-        framing="preserve",
-    ):
-        from ruinedfooocus.core.translation_manager import localize
-
-        sizes, source = self.recommendation(family, checkpoint, performance)
-        text = (
-            localize(
-                "Recommended: {sizes} ({source}).",
-                locale,
-                sizes=", ".join(f"{w} × {h}" for w, h in sizes),
-                source=source,
-            )
-            if sizes
-            else localize("No recommended size published in the local family recipe.", locale)
-        )
-        if self.custom_errors:
-            text += "  \n" + " ".join(self.custom_errors)
-        details = getattr(
-            getattr(performance, "model_recommendations", None), "family_details", None
-        )
-        recipe = details(checkpoint, family=family) if checkpoint and callable(details) else {}
-        working = recipe.get("working_recipe", {}) if isinstance(recipe, dict) else {}
-        if working.get("default_size"):
-            width_working, height_working = working["default_size"]
-            text += "  \n" + localize(
-                "Working recipe: {width} × {height} ({source}).",
-                locale,
-                width=width_working,
-                height=height_working,
-                source=working.get("provenance", {}).get("label", "local working recipe"),
-            )
-        effective = self.aspect_ratios.get(selection, (width, height)) if selection else None
-        if effective and all(value is not None for value in effective):
-            text += "  \n" + localize(
-                "Selected size: {width} × {height}.",
-                locale,
-                width=effective[0],
-                height=effective[1],
-            )
-            if automatic is False or selection == self.CUSTOM_RESOLUTION:
-                text += " " + localize("Your size override is preserved.", locale)
-            if source_size:
-                from ruinedfooocus.features.image_editing.image_geometry import reference_plan
-
-                frame = reference_plan(
-                    source_size, effective, framing, multiple=32 if family == "HiDreamO1" else 16
-                )
-                text += "  \n" + localize(
-                    "Planned source frame: {width} × {height} ({framing}). Native canvas alignment is applied separately.",
-                    locale,
-                    width=frame["width"],
-                    height=frame["height"],
-                    framing=framing,
-                )
-                if framing == "preserve":
-                    text += " " + localize(
-                        "The selected size controls the working pixel budget; source proportions are preserved.",
-                        locale,
-                    )
-        return text
 
     def is_custom(self, selection):
         return any(

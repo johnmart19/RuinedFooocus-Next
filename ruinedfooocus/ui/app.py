@@ -1975,22 +1975,6 @@ with shared.gradio_root as block:
                         value=initial_resolution,
                     )
                     add_ctrl("aspect_ratios_selection", aspect_ratios_selection)
-                    # The checkbox above already restores the recommended size.
-                    restore_recommended_size = gr.Button(
-                        t("Use model recommended size"), size="sm", visible=False
-                    )
-                    resolution_recommendation = gr.Markdown(
-                        resolution_settings.recommendation_text(
-                            initial_model_base,
-                            checkpoint=initial_checkpoint,
-                            performance=performance_settings,
-                            selection=initial_resolution,
-                            width=ui_defaults.get("custom_width", 1024),
-                            height=ui_defaults.get("custom_height", 1024),
-                            automatic=initial_resolution_auto,
-                        ),
-                        visible=False,
-                    )
                     ratio_delete = gr.Button(
                         t("Remove saved custom size"),
                         variant="stop",
@@ -2506,17 +2490,6 @@ with shared.gradio_root as block:
                         show_progress="hidden",
                         show_progress_on=[],
                     )
-                    restore_recommended_size.click(
-                        lambda family, checkpoint, current: (
-                            *model_resolution(family, checkpoint, current, True, force=True),
-                            "legacy_base",
-                        ),
-                        inputs=[model_family, base_model, aspect_ratios_selection],
-                        outputs=[aspect_ratios_selection, resolution_auto, size_mode],
-                        api_visibility="undocumented",
-                        show_progress="hidden",
-                        show_progress_on=[],
-                    )
                     for size_control in (aspect_ratios_selection, custom_width, custom_height):
                         size_control.input(
                             lambda: (False, "legacy_base"),
@@ -2788,125 +2761,6 @@ with shared.gradio_root as block:
                 create_layered_ui(effective_image_checkpoint, model_metadata_refresh)
             regroup_generation_options(generation_tab, image_number, save_defaults_btn)
             upscale_input = upscale_upload
-
-            def describe_resolution(
-                locale,
-                family,
-                checkpoint,
-                selection,
-                width,
-                height,
-                automatic,
-                source_info,
-                tool_selection,
-                tool_type,
-                framing,
-                inpainting,
-            ):
-                kind = ui_controlnet.tool_kind(tool_selection, tool_type)
-                from ruinedfooocus.features.image_processing.still_image_utilities import is_utility
-
-                if kind == "image-transform":
-                    return localize("Transform size follows its operation controls.", locale)
-                if is_utility(kind):
-                    return localize("This image tool keeps the source image size.", locale)
-                if kind == "depth-map":
-                    return localize("Depth map keeps the source image size.", locale)
-                source_size = None
-                if (
-                    not inpainting
-                    and isinstance(source_info, dict)
-                    and kind
-                    in (
-                        "img2img",
-                        "edit",
-                        "canny",
-                        "depth",
-                        "sketch",
-                        "recolour",
-                    )
-                ):
-                    from ruinedfooocus.features.image_processing.native_image_formats import (
-                        MAX_PIXELS,
-                    )
-
-                    frame = source_info.get("width"), source_info.get("height")
-                    if (
-                        all(type(value) is int and value > 0 for value in frame)
-                        and frame[0] * frame[1] <= MAX_PIXELS
-                    ):
-                        source_size = frame
-                return resolution_settings.recommendation_text(
-                    family,
-                    locale=locale,
-                    checkpoint=checkpoint,
-                    performance=performance_settings,
-                    selection=selection,
-                    width=width,
-                    height=height,
-                    automatic=automatic,
-                    source_size=source_size,
-                    framing=framing,
-                )
-
-            def resolution_recommendation_text(
-                family,
-                checkpoint,
-                selection,
-                width,
-                height,
-                automatic,
-                source_info,
-                tool_selection,
-                tool_type,
-                framing,
-                inpainting,
-                request: gr.Request = None,
-            ):
-                return describe_resolution(
-                    resolve_locale(request=request),
-                    family,
-                    checkpoint,
-                    selection,
-                    width,
-                    height,
-                    automatic,
-                    source_info,
-                    tool_selection,
-                    tool_type,
-                    framing,
-                    inpainting,
-                )
-
-            # Display dimensions come from the captured frame, not a pixel
-            # decode that could race Gradio's derived-image cache population.
-            resolution_description_inputs = [
-                model_family,
-                base_model,
-                aspect_ratios_selection,
-                custom_width,
-                custom_height,
-                resolution_auto,
-                shared.get_ctrl("image_source"),
-                shared.get_ctrl("cn_selection"),
-                shared.get_ctrl("cn_type"),
-                shared.get_ctrl("image_resize_mode"),
-                inpaint_toggle,
-            ]
-            localized_output(
-                describe_resolution, resolution_description_inputs, [resolution_recommendation]
-            )
-            gr.on(
-                triggers=[control.change for control in resolution_description_inputs]
-                + [model_metadata_refresh.change],
-                fn=resolution_recommendation_text,
-                inputs=resolution_description_inputs,
-                outputs=resolution_recommendation,
-                api_visibility="undocumented",
-                trigger_mode="always_last",
-                show_progress="hidden",
-                show_progress_on=[],
-            )
 
             def update_upscale_size(
                 scale,
@@ -3282,13 +3136,6 @@ with shared.gradio_root as block:
                 trigger_mode="always_last",
                 show_progress="hidden",
                 show_progress_on=[],
-            ).then(
-                resolution_recommendation_text,
-                inputs=resolution_description_inputs,
-                outputs=resolution_recommendation,
-                api_visibility="undocumented",
-                show_progress="hidden",
-                show_progress_on=[],
             )
             block.load(
                 refresh_recommendation,
@@ -3312,13 +3159,6 @@ with shared.gradio_root as block:
                 outputs=[aspect_ratios_selection, resolution_auto],
                 api_visibility="undocumented",
                 trigger_mode="always_last",
-                show_progress="hidden",
-                show_progress_on=[],
-            ).then(
-                resolution_recommendation_text,
-                inputs=resolution_description_inputs,
-                outputs=resolution_recommendation,
-                api_visibility="undocumented",
                 show_progress="hidden",
                 show_progress_on=[],
             )
