@@ -1705,8 +1705,10 @@ def layered_template_for(model):
     return min(candidates)[1] if candidates else None
 
 
-def _use_layers(prompt, source, layers):
-    """Bind a layered request's source image and layer count."""
+def _use_layers(prompt, source, layers, source_size=None):
+    """Bind a layered request's source image and layer count. The layers keep the
+    template's own size: the source's aspect, longest side capped where the template
+    scales its source (ImageScaleToMaxDimension), not RF's Create size."""
     loads = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
     counts = [node for node in prompt.values() if "layers" in node["inputs"]]
     if len(loads) != 1 or not counts:
@@ -1714,6 +1716,20 @@ def _use_layers(prompt, source, layers):
     prompt[loads[0]]["inputs"]["image"] = source
     for node in counts:
         node["inputs"]["layers"] = layers
+    caps = [
+        node["inputs"].get("largest_size")
+        for node in prompt.values()
+        if node["class_type"] == "ImageScaleToMaxDimension"
+    ]
+    if not source_size or not caps or not isinstance(caps[0], int):
+        return
+    scale = caps[0] / max(source_size)
+    width, height = (max(16, round(side * scale / 16) * 16) for side in source_size)
+    for node in counts:
+        if isinstance(node["inputs"].get("width"), int):
+            node["inputs"]["width"] = width
+        if isinstance(node["inputs"].get("height"), int):
+            node["inputs"]["height"] = height
 
 
 def inpaint_template_for(model):
@@ -2383,7 +2399,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
     from ruinedfooocus.features.image_editing import lora_hooks
 
     if data.get(LAYERED_KEY) is not None:
-        _use_layers(prompt, data[LAYERED_KEY], data[layered.KEY].layers)
+        plan = data[layered.KEY]
+        _use_layers(prompt, data[LAYERED_KEY], plan.layers, plan.source_size)
 
     if data.get(sdxl_refiner.KEY) is not None:
         plan = data[sdxl_refiner.KEY]

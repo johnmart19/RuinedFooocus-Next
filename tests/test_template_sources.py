@@ -510,6 +510,21 @@ class LayeredGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "layer count"):
             ct._use_layers({"12": prompt["12"]}, "s.png", 5)
 
+    def test_layers_take_the_templates_size_from_the_source(self):
+        prompt = {
+            "12": {"class_type": "LoadImage", "inputs": {"image": "x.png"}},
+            "13": {"class_type": "ImageScaleToMaxDimension", "inputs": {"largest_size": 640}},
+            "118": {
+                "class_type": "EmptyQwenImageLayeredLatentImage",
+                "inputs": {"width": 1024, "height": 1024, "layers": 2, "batch_size": 1},
+            },
+        }
+        # RF's Create size (1024) gives way to the template's 640 cap, keeping the aspect.
+        ct._use_layers(prompt, "s.png", 3, (1536, 1024))
+        self.assertEqual(
+            (prompt["118"]["inputs"]["width"], prompt["118"]["inputs"]["height"]), (640, 432)
+        )
+
 
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
