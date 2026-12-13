@@ -1,0 +1,10 @@
+{
+  "id": "layout-test-after-family-removal",
+  "subject": "Drop the removed PixArt family from the component layout test",
+  "requires": [
+    "drop-template-less-families"
+  ],
+  "tests": [
+    "test_recipe_component_layout.py"
+  ]
+}
