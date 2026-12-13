@@ -1452,6 +1452,37 @@ def create_image_gallery():
                 + list(REFERENCE_RESETS)
             )
         )
+        setup_controls = list(
+            dict.fromkeys([get_ctrl(name) for name in setup_names] + reset_controls)
+        )
+        # Layouts (accordions) can be updated but carry no value to compare.
+        setup_values = [
+            control for control in setup_controls if isinstance(control, gr.components.Component)
+        ]
+
+        def skip_unchanged(updates, current):
+            """Leave controls that already hold the value alone: each update re-renders."""
+            for control, update in list(updates.items()):
+                if control not in current:
+                    continue
+                if isinstance(update, dict):
+                    if set(update) - {"value", "__type__"}:
+                        continue
+                    value = update.get("value")
+                else:
+                    value = update
+                try:
+                    same = value == current[control]
+                except Exception:  # Arrays and images compare element-wise.
+                    same = False
+                if same is True:
+                    updates[control] = gr.skip()
+            return updates
+
+        def use_setup_changes(record, metadata, resolution, *current, request: gr.Request = None):
+            updates = use_setup(record, metadata, resolution, request=request)
+            return skip_unchanged(updates, dict(zip(setup_values, current, strict=False)))
+
         # Use prompt and Reuse full setup fill Create and switch to it.
         prompt_btn.click(
             use_prompt,
@@ -1465,19 +1496,22 @@ def create_image_gallery():
             api_visibility="undocumented",
         )
         setup_btn.click(
-            use_setup,
+            use_setup_changes,
             inputs=[
                 selected,
                 metadata_json,
                 get_ctrl("aspect_ratios_selection"),
+                *setup_values,
             ],
             outputs=list(
                 dict.fromkeys(
-                    [get_ctrl(name) for name in setup_names]
-                    + reset_controls
-                    + [top_tabs, create_tabs, *navigation_outputs, *source_outputs]
+                    setup_controls + [top_tabs, create_tabs, *navigation_outputs, *source_outputs]
                 )
             ),
+            # Progress on the button only: a full overlay on every Create control it
+            # updates makes the page look frozen.
+            show_progress="minimal",
+            show_progress_on=setup_btn,
             api_visibility="undocumented",
         )
         paste_setup_btn.click(
