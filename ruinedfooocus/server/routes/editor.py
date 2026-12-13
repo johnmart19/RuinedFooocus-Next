@@ -460,7 +460,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload["controlnet"] = {"type": "edit"}
         if payload.strength is not None:
             api_payload["cn_strength"] = payload.strength
-        for k in ("image_resize_mode",):
+        # Krea 2 edits take a style LoRA and its strength.
+        for k in ("image_resize_mode", "krea_style_lora", "krea_style_strength"):
             if k in opts:
                 api_payload[k] = opts[k]
     elif action == "outpaint":

@@ -102,6 +102,25 @@ export const EditorPage: React.FC = () => {
   const [inpaintDenoise, setInpaintDenoise] = useState(1.0);
   const [inpaintMaskGrow, setInpaintMaskGrow] = useState(20);
   const [imageResizeMode, setImageResizeMode] = useState("preserve");
+  const [kreaStyleLora, setKreaStyleLora] = useState("krea2_style_reference.safetensors");
+  const [kreaStyleStrength, setKreaStyleStrength] = useState(1);
+  const [checkpointFamily, setCheckpointFamily] = useState("");
+  // Model-specific edit options (Krea 2's style LoRA) need the model's family.
+  useEffect(() => {
+    if (!checkpoint) return;
+    let cancelled = false;
+    apiFetch<{ family: string }>(
+      `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}`
+    )
+      .then((cfg) => {
+        if (!cancelled) setCheckpointFamily(cfg.family);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [checkpoint]);
+  const isKrea2 = checkpointFamily === "Krea2";
 
   // Upscale & SeedVR2 options
   const [upscaler, setUpscaler] = useState("");
@@ -320,6 +339,13 @@ export const EditorPage: React.FC = () => {
 
     if (action === "edit") {
       options = { image_resize_mode: imageResizeMode };
+      if (isKrea2) {
+        options = {
+          ...options,
+          krea_style_lora: kreaStyleLora,
+          krea_style_strength: kreaStyleStrength,
+        };
+      }
     } else if (action === "inpaint") {
       options = {
         inpaint_denoise: inpaintDenoise,
@@ -791,6 +817,41 @@ export const EditorPage: React.FC = () => {
                 className="w-full"
               />
             </div>
+            {action === "edit" && isKrea2 && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
+                  {t("Krea2 style LoRA")}
+                </label>
+                <RfSelect
+                  size="sm"
+                  value={kreaStyleLora}
+                  onChange={(val) => setKreaStyleLora(val)}
+                  searchable
+                  options={[
+                    ...new Set([
+                      "krea2_style_reference.safetensors",
+                      ...(bootstrap?.loras || []).filter((l) => l.toLowerCase().includes("krea")),
+                    ]),
+                  ]}
+                  className="w-full"
+                />
+                <p className="text-[11px] text-[var(--rf-text-muted)]">
+                  {t("Required model-only style adapter. Missing registered files are prepared on Run.")}
+                </p>
+                <label className="text-[11px] text-[var(--rf-text-muted)] block">
+                  {t("Krea2 style strength")} ({kreaStyleStrength.toFixed(2)})
+                  <input
+                    type="range"
+                    min={-10}
+                    max={10}
+                    step={0.05}
+                    value={kreaStyleStrength}
+                    onChange={(e) => setKreaStyleStrength(Number(e.target.value))}
+                    className="w-full accent-[var(--rf-accent)]"
+                  />
+                </label>
+              </div>
+            )}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                 {t("Prompt")}
