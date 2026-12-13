@@ -458,7 +458,7 @@ class NativeTensorIOTests(unittest.TestCase):
         patch_index, patch_scope = next(
             (index, node)
             for index, node in enumerate(process.body)
-            if isinstance(node, ast.With) and "model_patches.apply_scope" in ast.unparse(node)
+            if isinstance(node, ast.With) and "nullcontext(sampling_model)" in ast.unparse(node)
         )
         start = next(
             index

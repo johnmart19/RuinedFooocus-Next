@@ -127,9 +127,20 @@ class PreparedControlSource:
     frame: dict
 
 
-def _source(data):
-    from ruinedfooocus.features.image_editing.model_patches import _image
+def _image(value, label, *, mask=False):
+    from PIL import Image, ImageOps
 
+    if value is None:
+        return None
+    if not isinstance(value, Image.Image) or not 0 < value.width * value.height <= 16_777_216:
+        raise ValueError(f"Add a {label} image of at most 16 megapixels.")
+    result = ImageOps.exif_transpose(value).convert("L" if mask else "RGB").copy()
+    if mask and result.getextrema()[1] == 0:
+        raise ValueError("The mask must mark the edit area in white.")
+    return result
+
+
+def _source(data):
     image = _image(data.get("control_inpaint_image"), "AliMama source")
     mode = data.get("control_inpaint_mode", "mask")
     if mode not in ("mask", "outpaint"):
@@ -180,7 +191,6 @@ def capture_source_size(data, controls=None):
         # These controls are hidden by the selected ordinary ControlNet context.
         # Keep their UI/profile choices; omit them only from this request.
         result.update(
-            model_patch_recipe="none",
             reference_adapter="none",
             native_edit_recipe="auto",
             reference_images=None,
@@ -190,7 +200,6 @@ def capture_source_size(data, controls=None):
     if (
         result.get("inpaint_toggle")
         or result.get("reference_images")
-        or result.get("model_patch_recipe") not in (None, "", "none")
         or result.get("reference_adapter") not in (None, "", "none")
     ):
         raise ValueError(
@@ -313,7 +322,6 @@ def capture(data, manager, models, controls):
         raise ValueError("Named ControlNet recipes require the native image engine.")
     if (
         result.get("inpaint_toggle")
-        or result.get("model_patch_recipe") not in (None, "", "none")
         or result.get("reference_images")
         or result.get("reference_adapter") not in (None, "", "none")
         or result.get("native_edit_recipe") not in (None, "", "auto")

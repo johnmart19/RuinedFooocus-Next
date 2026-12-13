@@ -143,7 +143,7 @@ ROLE_CONTRACTS = {
         "ModelPatchLoader",
         "model_patches",
         "P",
-        "Typed Qwen 2.1 Union, Qwen DiffSynth, Z-Image Fun, Anima LLLite and USO source routes; exact-artifact runtime acceptance stays separate.",
+        "Qwen 2.1 Union in RF; Qwen DiffSynth, Z-Image Fun and Anima LLLite patches load through their official ComfyUI templates.",
     ),
     "audio_encoders": (
         "native audio encoder readers",

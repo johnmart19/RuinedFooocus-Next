@@ -21,8 +21,8 @@ utility roots. Marigold albedo uses task-specific saved conditioning in
 `embeddings`, distinct from textual inversion. See
 [still geometry utilities](integrations/native-still-geometry-utilities.md).
 
-Native image [patches](integrations/native-model-patches.md) include Anima LLLite,
-Qwen DiffSynth, Z-Image Fun and Flux USO, alongside Qwen Image 2.1 Union.
+`model_patches` holds the patches ComfyUI templates load (Anima LLLite, Z-Image Fun,
+Qwen DiffSynth) and Qwen Image 2.1 Union.
 
 Local GLIGEN weights use `models/gligen`; native nested Torch hypernetworks use
 `models/hypernetworks`. Their ordered custom roots are configured under Settings

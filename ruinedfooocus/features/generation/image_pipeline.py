@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 import numpy as np
 import torch
 import traceback
@@ -1090,11 +1091,9 @@ class pipeline:
         hidream_edit = architecture == "HiDreamO1"
         controlnet = control_tools.get_settings(gen_data)
         control_type = controlnet.get("type", "")
-        from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+        from ruinedfooocus.features.image_editing import native_control_recipes
 
-        named_source = model_patches.has_source(gen_data) or native_control_recipes.has_source(
-            gen_data
-        )
+        named_source = native_control_recipes.has_source(gen_data)
         qwen_union = control_type == "qwen-union"
         joy_reference_edit = architecture == "JoyImage" and control_type == "edit"
         image_edit = image_edit or joy_reference_edit
@@ -1281,12 +1280,7 @@ class pipeline:
                 "_image_requested_size", (gen_data["width"], gen_data["height"])
             )
             check_cancelled = lambda: worker.check_interrupt(gen_data)
-            source_recipe = (
-                native_control_recipes
-                if native_control_recipes.has_source(gen_data)
-                else model_patches
-            )
-            named_source_latent = source_recipe.source_latent(
+            named_source_latent = native_control_recipes.source_latent(
                 self.xl_base_patched.vae,
                 gen_data,
                 requested_size,
@@ -1761,12 +1755,7 @@ class pipeline:
             denoise = gen_data["native_latent_denoise"]
         elif named_source_latent is not None:
             latent = edit_latent
-            denoise_key = (
-                "control_inpaint_denoise"
-                if native_control_recipes.has_source(gen_data)
-                else "model_patch_denoise"
-            )
-            denoise = float(gen_data.get(denoise_key, 1.0))
+            denoise = float(gen_data.get("control_inpaint_denoise", 1.0))
         elif edit_latent is not None and not img2img_mode:
             # Native edit references and target must share the encoder's size.
             latent = edit_latent
@@ -2105,13 +2094,17 @@ class pipeline:
             gen_data["image_guidance"].update(
                 {"effective_" + key: noise_options[native] for key, native in LCM_FIELDS.items()}
             )
-        with (patch_scope or model_patches.apply_scope)(
-            self,
-            sampling_model,
-            self.xl_base_patched.vae,
-            gen_data,
-            path_manager,
-            lambda: worker.check_interrupt(gen_data),
+        with (
+            patch_scope(
+                self,
+                sampling_model,
+                self.xl_base_patched.vae,
+                gen_data,
+                path_manager,
+                lambda: worker.check_interrupt(gen_data),
+            )
+            if patch_scope is not None
+            else nullcontext(sampling_model)
         ) as sampling_model:
             if gen_data.get("sdxl_refiner_model"):
                 raise ValueError(

@@ -247,12 +247,9 @@ JSON example, configured folders, compatibility checks and exact replay.
   Generate. These tools preserve source size and require no diffusion checkpoint
   or generation prompt. See [detection and matting](integrations/native-wevisone.md).
 
-Compatible Anima, Qwen Image, Z-Image and Flux checkpoints expose **Native model
-patch** for local LLLite, DiffSynth, Fun and USO weights. A ControlNet tool also
-offers **Native ControlNet recipe** for ordinary Union modes or Qwen AliMama
-inpaint/canvas extension. Each named recipe uses its own images and mask.
-See [native model patches](integrations/native-model-patches.md) for compatible
-files, dedicated inputs, source denoise and Library/API behavior.
+A ControlNet tool offers **Native ControlNet recipe** for ordinary Union modes or
+Qwen AliMama inpaint/canvas extension, each with its own images and mask; see
+[native ControlNet recipes](integrations/native-control-recipes.md).
 
 - **RGB curves** edits normalized master/red/green/blue point tables. **GLSL image
   effect** selects Invert RGB, BT.709 grayscale, Posterize, Auto contrast, Auto color, Levels (black point, white point and midtone gamma), Reduce noise,

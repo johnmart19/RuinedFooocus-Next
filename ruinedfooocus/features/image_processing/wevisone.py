@@ -461,6 +461,5 @@ def replay_values(data):
         native_export_latent=False,
         native_export_conditioning=False,
         native_export_handoff=False,
-        model_patch_recipe="none",
         control_recipe="ordinary",
     )

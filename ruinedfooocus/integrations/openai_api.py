@@ -930,22 +930,6 @@ class ImageRequest(_GenerationRequest):
     krea_style_lora: str | None = Field(default=None, max_length=512)
     krea_style_strength: float | None = Field(default=None, ge=-10, le=10, allow_inf_nan=False)
 
-    model_patch_recipe: Literal[
-        "none", "anima-lllite", "qwen-diffsynth", "zimage-fun", "uso-style"
-    ] = "none"
-    model_patch_model: str | None = Field(default=None, max_length=512)
-    model_patch_vision: str | None = Field(default=None, max_length=512)
-    model_patch_strength: float = Field(default=1.0, ge=-10, le=10, allow_inf_nan=False)
-    model_patch_start: float = Field(default=0.0, ge=0, le=1, allow_inf_nan=False)
-    model_patch_stop: float = Field(default=1.0, ge=0, le=1, allow_inf_nan=False)
-    model_patch_denoise: float = Field(default=1.0, gt=0, le=1, allow_inf_nan=False)
-    model_patch_image: str | None = Field(default=None, max_length=MAX_INLINE_IMAGE_CHARS)
-    model_patch_inpaint_image: str | None = Field(default=None, max_length=MAX_INLINE_IMAGE_CHARS)
-    model_patch_mask: str | None = Field(
-        default=None,
-        max_length=MAX_INLINE_IMAGE_CHARS,
-        description="Patch mask in the source image frame: white changes, black preserves.",
-    )
     control_recipe: Literal["ordinary", "union", "alimama-inpaint"] = "ordinary"
     control_union_type: Literal[
         "auto",
@@ -998,48 +982,19 @@ class ImageRequest(_GenerationRequest):
 
     @model_validator(mode="after")
     def validate_native_patches(self):
-        from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+        from ruinedfooocus.features.image_editing import native_control_recipes
 
-        model_patches.settings(self.model_dump(include=set(model_patches.FIELDS)))
-        patch = self.model_patch_recipe != "none"
         control = self.control_recipe != "ordinary"
-        if patch or control:
-            if (
-                patch
-                and control
-                or self.mask is not None
-                or self.borders is not None
-                or self.reference_images
-                or self.reference_adapter not in (None, "none")
-                or self.native_edit_recipe != "auto"
-            ):
-                raise ValueError(
-                    "Named patch/control recipes use their own inputs without another source recipe."
-                )
-        if patch:
-            if self.controlnet is not None and self.controlnet.type != "img2img":
-                raise ValueError("Native model patches require no Image tool or ordinary img2img.")
-            if self.model_patch_recipe != "zimage-fun" and not self.model_patch_image:
-                raise ValueError("Add this model patch's own guide or style reference.")
-            if self.model_patch_recipe == "uso-style" and (
-                self.model_patch_inpaint_image or self.model_patch_mask
-            ):
-                raise ValueError("USO uses only its own style reference image.")
-            if self.model_patch_recipe != "zimage-fun" and self.model_patch_inpaint_image:
-                raise ValueError("This model patch has no separate inpaint source.")
-            if self.model_patch_recipe == "zimage-fun":
-                if bool(self.model_patch_inpaint_image) != bool(self.model_patch_mask):
-                    raise ValueError("Add both the Fun inpaint source and its white-edit mask.")
-                if not (self.model_patch_image or self.model_patch_inpaint_image):
-                    raise ValueError("Add a Fun guide or inpaint source and mask.")
-                if self.model_patch_inpaint_image and (
-                    self.input_image or self.controlnet is not None
-                ):
-                    raise ValueError(
-                        "Use the Fun patch's own source without a separate input_image or Image tool."
-                    )
-        elif any(getattr(self, key) for key in model_patches.IMAGE_FIELDS):
-            raise ValueError("Patch images require an explicit model_patch_recipe.")
+        if control and (
+            self.mask is not None
+            or self.borders is not None
+            or self.reference_images
+            or self.reference_adapter not in (None, "none")
+            or self.native_edit_recipe != "auto"
+        ):
+            raise ValueError(
+                "Named control recipes use their own inputs without another source recipe."
+            )
         if control:
             from ruinedfooocus.features.image_editing.control_candidates import CONTROL_KINDS
 
@@ -1622,9 +1577,6 @@ def create_apps(backend, key=None):
             "qwen_union_guide",
             "qwen_union_source",
             "qwen_union_mask",
-            "model_patch_image",
-            "model_patch_inpaint_image",
-            "model_patch_mask",
             "control_inpaint_image",
             "control_inpaint_mask",
         ):

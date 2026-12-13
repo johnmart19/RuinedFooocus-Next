@@ -243,12 +243,10 @@ class DepthUtilities(unittest.TestCase):
             "moge-depth",
             base_model_name="absent-layered.safetensors",
             qwen_layer_count=7,
-            model_patch_recipe="uso-style",
             control_recipe="alimama-inpaint",
         )
         with (
             patch("ruinedfooocus.features.generation.layered.capture", forbidden),
-            patch("ruinedfooocus.features.image_editing.model_patches.capture_assets", forbidden),
             patch("ruinedfooocus.features.image_editing.native_control_recipes.capture", forbidden),
         ):
             result = assets.capture_image_assets(

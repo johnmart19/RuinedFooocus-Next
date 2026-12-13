@@ -252,7 +252,7 @@ def build_library_request(
 ):
     """Build one explicit operation; no cached source, reference or brush is reused."""
     from ruinedfooocus.features.image_editing.tool_activation import activation_values
-    from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+    from ruinedfooocus.features.image_editing import native_control_recipes
     from ruinedfooocus.features.image_processing import still_image_utilities as utilities
 
     if not isinstance(prompt, str) or not isinstance(negative, str):
@@ -266,7 +266,6 @@ def build_library_request(
     source_path(record)
     data = deepcopy(controls)
     data.update(deepcopy(resets))
-    data.update(model_patches.reset_values())
     from ruinedfooocus.features.image_editing import lora_hooks
 
     data.update(lora_hooks.DEFAULTS)

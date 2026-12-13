@@ -24,7 +24,6 @@ CASES = (
     ("image_editing/ui_native_workflows.py", "context", 5, (0,)),
     ("image_editing/ui_reference_adapters.py", "context", 5, (0,)),
     ("image_editing/ui_ordered_references.py", "context", 2, (0,)),
-    ("image_editing/ui_model_patches.py", "context", 10, (0, 4, 5)),
     ("image_editing/ui_lora_hooks.py", "context", 9, (0, 1, 3, 4, 5, 7, 8)),
     ("image_processing/ui_native_vision.py", "context", 6, (0, 1, 2)),
     ("image_processing/ui_depth_utilities.py", "utility_context", 9, (0, 6, 7, 8)),

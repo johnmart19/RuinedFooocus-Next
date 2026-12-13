@@ -90,7 +90,7 @@ Ordinary use belongs in the [user guides](../README.md).
 | Special image workflows                                   | [Special workflows](native-special-image-workflows.md)                              |
 | Krea 2 style references                                   | [Krea style](native-krea-style.md)                                                  |
 | Image-prompt adapters                                     | [Reference adapters](native-reference-adapters.md)                                  |
-| Named model patches and control recipes                   | [Model patches](native-model-patches.md)                                            |
+| Named ControlNet recipes (Union, AliMama)                 | [Control recipes](native-control-recipes.md)                                        |
 | Scheduled LoRA strengths                                  | [LoRA hooks](native-lora-hooks.md)                                                  |
 | Hook CLIP conditioning and combined hook sources          | [Conditioning](native-hook-clip-conditioning.md), [sources](native-hook-sources.md) |
 | GLIGEN text boxes and hypernetwork attention              | [Layout and attention](native-layout-attention.md)                                  |

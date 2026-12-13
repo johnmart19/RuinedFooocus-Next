@@ -431,7 +431,6 @@ def capabilities():
         capabilities as image_guidance_capabilities,
     )
     from ruinedfooocus.features.image_editing import (
-        model_patches,
         native_control_recipes,
         lora_hooks,
     )
@@ -493,9 +492,6 @@ def capabilities():
                         **(
                             {
                                 "image_guidance": image_guidance_capabilities(info["family"]),
-                                "model_patch_recipes": model_patches.recipes_for_family(
-                                    info["family"]
-                                ),
                                 "control_recipes": native_control_recipes.recipes_for_family(
                                     info["family"]
                                 ),
@@ -1168,9 +1164,6 @@ def _preflight_pending_image(payload, selected, pending, *, owner=None):
         "qwen_union_guide",
         "qwen_union_source",
         "qwen_union_mask",
-        "model_patch_image",
-        "model_patch_inpaint_image",
-        "model_patch_mask",
         "control_inpaint_image",
         "control_inpaint_mask",
     ):
@@ -1751,13 +1744,10 @@ def _image_operation(
             raise ValueError(
                 "Turn off inpainting, generation recipes and reference adapters for this utility."
             )
-        if (
-            payload.get("model_patch_recipe", "none") != "none"
-            or payload.get("control_recipe", "ordinary") != "ordinary"
-        ):
-            raise ValueError("Named patch and control recipes require their own image operation.")
+        if payload.get("control_recipe", "ordinary") != "ordinary":
+            raise ValueError("Named control recipes require their own image operation.")
         return _native_vision_operation(payload, control, owner=owner)
-    from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+    from ruinedfooocus.features.image_editing import native_control_recipes
 
     # Freeze defaults before decoding/capture so another UI session cannot change them.
     defaults = copy.deepcopy(image_defaults if defaults is None else defaults)
@@ -1798,19 +1788,17 @@ def _image_operation(
         control is None or isinstance(control, dict) and control.get("type") == "edit"
     )
     painting = payload.get("mask") is not None or payload.get("borders") is not None
-    named_patch = payload.get("model_patch_recipe", "none") != "none"
     named_control = payload.get("control_recipe", "ordinary") != "ordinary"
     alimama = payload.get("control_recipe") == "alimama-inpaint"
-    if (named_patch or named_control) and (
+    if named_control and (
         painting
         or native_utility
         or isinstance(control, dict)
         and control.get("type") in ("rembg", "upscale")
     ):
-        raise ValueError("Named patch and control recipes require their own image operation.")
+        raise ValueError("Named control recipes require their own image operation.")
     recipe_defaults = defaults if defaults.get("base_model_name") == selected.get("name") else {}
-    native_inputs = model_patches.api_values(payload, decode_image, recipe_defaults)
-    native_inputs.update(native_control_recipes.api_values(payload, decode_image, recipe_defaults))
+    native_inputs = native_control_recipes.api_values(payload, decode_image, recipe_defaults)
     from ruinedfooocus.features.image_editing import lora_hooks
 
     native_inputs.update(
@@ -1942,10 +1930,7 @@ def _image_operation(
         not painting
         and input_image is None
         and not payload.get("prompt", "").strip()
-        and not (
-            native_inputs.get("control_inpaint_image")
-            or native_inputs.get("model_patch_inpaint_image")
-        )
+        and not native_inputs.get("control_inpaint_image")
     ):
         raise ValueError("A prompt is required for text-to-image generation.")
     # Without an explicit tool, an uploaded image is edited: natively when the

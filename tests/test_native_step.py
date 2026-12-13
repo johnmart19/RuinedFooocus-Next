@@ -223,7 +223,6 @@ class NativeStepTests(unittest.TestCase):
             depth_model_signature=("sig", "fp16"),
             depth_model_name="depth_anything_3_base.safetensors",
             _lotus_depth=("sig", "lotus", "vae"),
-            native_model_patch_cache=("id", ("patch", "vision")),
         )
         image_model_lifecycle.reset_image_models(owner)
         for attr in (
@@ -231,7 +230,6 @@ class NativeStepTests(unittest.TestCase):
             "depth_model_signature",
             "depth_model_name",
             "_lotus_depth",
-            "native_model_patch_cache",
         ):
             self.assertIsNone(getattr(owner, attr))
 

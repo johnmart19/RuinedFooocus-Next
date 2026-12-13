@@ -1,7 +1,7 @@
 """Read saved rendering settings without importing worker state or image handles."""
 
 import json
-from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+from ruinedfooocus.features.image_editing import native_control_recipes
 from ruinedfooocus.features.image_editing import lora_hooks
 
 from ruinedfooocus.features.image_processing.still_image_utilities import ADJUSTMENT_DEFAULTS
@@ -47,11 +47,9 @@ RENDER_FIELDS = frozenset(
         "reference_adapter_info",
         *ADJUSTMENT_DEFAULTS,
         *EXTRA_UTILITY_DEFAULTS,
-        *model_patches.FIELDS,
         *native_control_recipes.FIELDS,
         *lora_hooks.FIELDS,
         "native_lora_hooks",
-        "native_model_patch",
         "native_control_recipe",
         "sdxl_refiner_model",
         "sdxl_refiner_switch_step",

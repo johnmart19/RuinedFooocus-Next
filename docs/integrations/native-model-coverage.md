@@ -457,9 +457,9 @@ Each row of `finite_inventory` has a disposition and owner, with source, UI/API,
 runtime and visual-quality evidence kept separate. A planned review or an existing
 import is unfinished work, not a support claim. Audio, video, 3D, training and
 hosted-partner recipes are excluded; unregistered frontend or custom node IDs stay in
-the review queue. The [named patch/control routes](native-model-patches.md) cover
-Qwen DiffSynth, Z-Image Fun, Anima LLLite, Flux USO, ControlNet Union modes and Qwen
-AliMama68 inpaint/outpaint.
+the review queue. The [named control routes](native-control-recipes.md) cover ControlNet Union modes
+and Qwen AliMama68 inpaint/outpaint; Qwen DiffSynth, Z-Image Fun and Anima LLLite run
+through their ComfyUI templates.
 
 Blueprint bytes are checked against their pinned Git blobs. Template data is read
 without importing its package, with per-recipe SHA-256 compared to the core manifest;

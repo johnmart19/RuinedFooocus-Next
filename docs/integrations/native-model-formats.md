@@ -68,13 +68,10 @@ expand generic index/JSON admission or the native Diffusers directory contract.
 
 ## Image API and component roles
 
-Named image patch files use the [native model-patch contract](native-model-patches.md).
-Safe tensor headers select Anima LLLite, ordinary Qwen DiffSynth, Z-Image Fun or
-Flux USO by native keys and shapes. Native Torch containers remain explicit
-candidates requiring type validation during Run; a suffix alone proves no role.
-USO also validates its separate SigLIP vision encoder. Ordinary Union mode and
-AliMama68 use the ControlNet reader and `controlnet` folder, independently of the
-`model_patches` recipes and Qwen Image 2.1 Union.
+Model patch files (Anima LLLite, Z-Image Fun, Qwen DiffSynth) load through their
+ComfyUI templates.
+Ordinary Union mode and AliMama68 use the ControlNet reader and `controlnet`
+folder, independently of `model_patches` and Qwen Image 2.1 Union.
 
 `GET /v1/models` lists image candidates from the same local checkpoint and
 diffusion-model inventory as the image picker. Single-file IDs keep the

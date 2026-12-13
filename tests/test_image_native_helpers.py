@@ -157,9 +157,7 @@ class NativeImageHelperTests(unittest.TestCase):
             positive_prompt="",
             negative_prompt="",
             path_manager=SimpleNamespace(),
-            model_patches=SimpleNamespace(
-                apply_scope=lambda owner, model, *args: nullcontext(model)
-            ),
+            nullcontext=nullcontext,
             comfy=SimpleNamespace(
                 sample=SimpleNamespace(sample=sample),
                 utils=SimpleNamespace(

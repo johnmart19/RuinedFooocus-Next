@@ -1,5 +1,6 @@
 """OmniGen2 uses pinned native guidance/scheduling with fake weights and CPU tensors."""
 
+from contextlib import nullcontext
 import ast
 from concurrent.futures import CancelledError
 import json
@@ -338,6 +339,7 @@ class OmniGen2NativeTests(unittest.TestCase):
             # No reference adapter is active, so apply_reference never reads folders.
             path_manager=SimpleNamespace(),
             reference_tensor=lambda image, *size: image,
+            nullcontext=nullcontext,
         )
         process = method(PIPELINE, "process", scope)
         request = dict(

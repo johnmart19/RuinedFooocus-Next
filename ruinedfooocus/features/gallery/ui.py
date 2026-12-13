@@ -252,10 +252,6 @@ REFERENCE_RESETS = {
     "native_edit_recipe": "auto",
     "krea_style_lora": "krea2_style_reference.safetensors",
     "krea_style_strength": 1.0,
-    "model_patch_recipe": "none",
-    "model_patch_image": None,
-    "model_patch_inpaint_image": None,
-    "model_patch_mask": None,
     "control_recipe": "ordinary",
     "control_inpaint_image": None,
     "control_inpaint_mask": None,
@@ -401,14 +397,13 @@ def reuse_setup(metadata, *, tensor_inputs=None):
     updates.update(
         {get_ctrl(key): gr.update(value=value) for key, value in replay_union(data).items()}
     )
-    from ruinedfooocus.features.image_editing.model_patches import replay_values as replay_patch
     from ruinedfooocus.features.image_editing.native_control_recipes import (
         replay_values as replay_control_recipe,
     )
     from ruinedfooocus.features.image_editing.lora_hooks import replay_values as replay_lora_hooks
 
     try:
-        for replay in (replay_patch, replay_control_recipe, replay_lora_hooks):
+        for replay in (replay_control_recipe, replay_lora_hooks):
             updates.update(
                 {get_ctrl(key): gr.update(value=value) for key, value in replay(data).items()}
             )
@@ -1447,7 +1442,6 @@ def create_image_gallery():
             FIELDS as COMPOSITION_FIELDS,
             IMAGE_FIELDS as COMPOSITION_IMAGES,
         )
-        from ruinedfooocus.features.image_editing.model_patches import FIELDS as PATCH_FIELDS
         from ruinedfooocus.features.image_editing.lora_hooks import FIELDS as LORA_HOOK_FIELDS
         from ruinedfooocus.features.image_editing.native_control_recipes import (
             FIELDS as CONTROL_RECIPE_FIELDS,
@@ -1458,7 +1452,6 @@ def create_image_gallery():
             + list(COMPOSITION_IMAGES)
             + list(METADATA_CONTROLS.values())
             + list(FIELD_SCHEMA)
-            + list(PATCH_FIELDS)
             + list(LORA_HOOK_FIELDS)
             + list(CONTROL_RECIPE_FIELDS)
             + [

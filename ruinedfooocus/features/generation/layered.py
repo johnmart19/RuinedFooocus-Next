@@ -105,7 +105,6 @@ def capture(data, manager, models, *, family=None):
         or controls.get("type", "").lower() not in ("", "img2img", "edit")
         or result.get("reference_images")
         or result.get("reference_adapter") not in (None, "", "none")
-        or result.get("model_patch_recipe") not in (None, "", "none")
     ):
         raise ValueError(
             "Layered generation uses one optional source image; clear other image tools and masks."

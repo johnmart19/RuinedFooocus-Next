@@ -230,7 +230,7 @@ class DepthUtilitiesUI(unittest.TestCase):
                 }
             ),
             "ruinedfooocus.features.image_editing.ui_native_workflows": NS(create_ui=noop),
-            "ruinedfooocus.features.image_editing.ui_model_patches": NS(create_ui=noop),
+            "ruinedfooocus.features.image_editing.ui_control_recipes": NS(create_ui=noop),
             "ruinedfooocus.features.image_editing.ui_lora_hooks": NS(create_ui=noop),
             "ruinedfooocus.features.image_processing.ui_image_composition": NS(create_ui=noop),
             "ruinedfooocus.features.image_editing.ui_reference_adapters": NS(

@@ -666,11 +666,11 @@ def add_controlnet_tab(
             )
 
             create_ordered_reference_ui(base_model, cn_selection, cn_type, model_refresh, tool_kind)
-        from ruinedfooocus.features.image_editing.ui_model_patches import (
-            create_ui as create_patch_ui,
+        from ruinedfooocus.features.image_editing.ui_control_recipes import (
+            create_ui as create_control_recipe_ui,
         )
 
-        create_patch_ui(base_model, cn_selection, cn_type, model_refresh, tool_kind)
+        create_control_recipe_ui(base_model, cn_selection, cn_type, model_refresh, tool_kind)
         from ruinedfooocus.features.image_editing.ui_lora_hooks import create_ui as create_hook_ui
 
         create_hook_ui(base_model, cn_selection, cn_type, model_refresh, tool_kind)

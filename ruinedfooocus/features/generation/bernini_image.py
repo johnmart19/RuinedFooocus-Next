@@ -210,11 +210,10 @@ def capture(data, path):
         or result.get("native_edit_recipe") not in (None, "", "auto")
     ):
         raise ValueError(
-            "Clear alternate image conditioning, model patches and automatic upscaling for Bernini-R."
+            "Clear alternate image conditioning and automatic upscaling for Bernini-R."
         )
     if (
-        result.get("model_patch_recipe", "none") != "none"
-        or result.get("lora_hook_mode", "off") != "off"
+        result.get("lora_hook_mode", "off") != "off"
         or result.get("control_recipe", "ordinary") != "ordinary"
     ):
         raise ValueError("Clear alternate native patches/hooks before Bernini-R image editing.")

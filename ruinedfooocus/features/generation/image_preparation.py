@@ -714,10 +714,9 @@ def image_control_data(data):
         )
 
         result.update(replay_union(imported))
-        from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+        from ruinedfooocus.features.image_editing import native_control_recipes
 
-        for feature in (model_patches, native_control_recipes):
-            result.update(feature.replay_values(imported, clear_images=False))
+        result.update(native_control_recipes.replay_values(imported, clear_images=False))
         from ruinedfooocus.features.image_editing import lora_hooks
 
         result.update(lora_hooks.replay_values(imported))
@@ -791,12 +790,11 @@ def omit_generation_conditioning(data):
         "_native_bernini_image",
     ):
         result.pop(key, None)
-    from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+    from ruinedfooocus.features.image_editing import native_control_recipes
 
-    for feature in (model_patches, native_control_recipes):
-        for key in (*feature.FIELDS, *feature.IMAGE_FIELDS, feature.KEY, feature.SOURCE_KEY):
-            result.pop(key, None)
-    result.pop("native_model_patch", None)
+    feature = native_control_recipes
+    for key in (*feature.FIELDS, *feature.IMAGE_FIELDS, feature.KEY, feature.SOURCE_KEY):
+        result.pop(key, None)
     result.pop("native_control_recipe", None)
     from ruinedfooocus.features.image_editing import lora_hooks
 
@@ -1115,10 +1113,10 @@ def capture_image_assets(
             _control_checkpoint_family(models, result.get("base_model_name")),
         )
         auxiliary_assets.extend(captured_auxiliary)
-    from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+    from ruinedfooocus.features.image_editing import native_control_recipes
 
     result = native_control_recipes.capture(result, manager, models, controls)
-    result, patch_assets = model_patches.capture_assets(result, manager, models, controls)
+    patch_assets = ()
     from ruinedfooocus.features.generation.native_tensor_io import enabled as tensor_io_enabled
 
     if (

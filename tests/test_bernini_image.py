@@ -179,7 +179,6 @@ class BerniniImageTests(unittest.TestCase):
             dict(bernini_ref_max_size=17),
             dict(reference_images=[Image.new("RGB", (16, 16))] * 9),
             dict(image_engine="sdcpp-vulkan"),
-            dict(model_patch_recipe="anima-lllite"),
         ):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 image.capture(self.data(**values), self.files["high"])

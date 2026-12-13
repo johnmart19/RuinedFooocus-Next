@@ -1129,7 +1129,6 @@ def _process(gen_data):
                 "native_schedule_beta",
                 "native_schedule_mu",
                 "native_schedule_std",
-                "native_model_patch",
                 "native_control_recipe",
             ):
                 if key in gen_data:
@@ -1142,9 +1141,9 @@ def _process(gen_data):
                 from ruinedfooocus.features.image_editing.native_hypernetwork import FIELDS
 
                 prompt.update((key, deepcopy(gen_data[key])) for key in FIELDS if key in gen_data)
-            from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+            from ruinedfooocus.features.image_editing import native_control_recipes
 
-            for key in (*model_patches.FIELDS, *native_control_recipes.FIELDS):
+            for key in native_control_recipes.FIELDS:
                 if key in gen_data:
                     prompt[key] = deepcopy(gen_data[key])
             from ruinedfooocus.features.image_editing import lora_hooks

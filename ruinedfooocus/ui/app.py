@@ -561,9 +561,9 @@ def launch_app(args):
         "reference_adapter_strength",
         "comfy_template_options",
     }
-    from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+    from ruinedfooocus.features.image_editing import native_control_recipes
 
-    image_keys.update((*model_patches.FIELDS, *native_control_recipes.FIELDS))
+    image_keys.update(native_control_recipes.FIELDS)
     from ruinedfooocus.features.image_editing import lora_hooks
 
     image_keys.update(lora_hooks.FIELDS)

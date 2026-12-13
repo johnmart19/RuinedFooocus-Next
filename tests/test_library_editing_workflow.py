@@ -19,28 +19,19 @@ from ruinedfooocus.features.generation.ui_request import build_ui_request
 class LibraryRequestTests(unittest.TestCase):
     def test_plain_library_requests_do_not_reuse_create_patch_or_control_recipe_uploads(self):
         self.controls.update(
-            model_patch_recipe="uso-style",
-            model_patch_image=Image.new("RGB", (8, 8)),
-            model_patch_inpaint_image=Image.new("RGB", (8, 8)),
-            model_patch_mask=Image.new("L", (8, 8)),
             control_recipe="alimama-inpaint",
             control_inpaint_image=Image.new("RGB", (8, 8)),
             control_inpaint_mask=Image.new("L", (8, 8)),
         )
         for action in ("generate", "edit"):
             request = self.build(action)
-            self.assertEqual(request["model_patch_recipe"], "none")
             self.assertEqual(request["control_recipe"], "ordinary")
             for key in (
-                "model_patch_image",
-                "model_patch_inpaint_image",
-                "model_patch_mask",
                 "control_inpaint_image",
                 "control_inpaint_mask",
             ):
                 self.assertIsNone(request[key])
             self.assertEqual(request["loras"], self.controls["loras"])
-        self.assertEqual(self.controls["model_patch_recipe"], "uso-style")
         self.assertEqual(self.controls["control_recipe"], "alimama-inpaint")
 
     def setUp(self):

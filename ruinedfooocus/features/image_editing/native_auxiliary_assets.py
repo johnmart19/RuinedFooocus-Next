@@ -284,11 +284,6 @@ def sampling_scope(owner, data, manager):
 
 @contextmanager
 def apply_scope(owner, model, vae, data, manager, check_cancelled):
-    """Keep auxiliary leases around the request-local native patch scope."""
-    from ruinedfooocus.features.image_editing import model_patches
-
-    with (
-        sampling_scope(owner, data, manager),
-        model_patches.apply_scope(owner, model, vae, data, manager, check_cancelled) as patched,
-    ):
-        yield patched
+    """Keep auxiliary leases around the request's sampling."""
+    with sampling_scope(owner, data, manager):
+        yield model

@@ -1,5 +1,6 @@
 """Pinned native SD4x geometry and required-source helpers without model loading."""
 
+from contextlib import nullcontext
 import ast
 import os
 from pathlib import Path
@@ -409,6 +410,7 @@ class SD4xConditioningTests(unittest.TestCase):
         scope = dict(
             torch=torch,
             np=np,
+            nullcontext=nullcontext,
             path_manager=SimpleNamespace(),
             settings=SimpleNamespace(default_settings={}),
             resolve_guidance=lambda *args: guidance,

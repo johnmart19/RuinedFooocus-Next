@@ -281,12 +281,12 @@ def validate_known(values):
             result[key] = int(number) if key in INTEGER_RANGES else number
         if key == "language" and (not isinstance(value, str) or not value.strip()):
             raise ValueError("language: choose a supported language.")
-    from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+    from ruinedfooocus.features.image_editing import native_control_recipes
 
-    for feature in (model_patches, native_control_recipes):
-        if any(key in result for key in feature.FIELDS):
-            validated = feature.replay_values(result, clear_images=False)
-            result.update((key, validated[key]) for key in feature.FIELDS if key in result)
+    feature = native_control_recipes
+    if any(key in result for key in feature.FIELDS):
+        validated = feature.replay_values(result, clear_images=False)
+        result.update((key, validated[key]) for key in feature.FIELDS if key in result)
     from ruinedfooocus.features.image_editing import krea_style, lora_hooks
 
     if any(key in result for key in krea_style.FIELDS):

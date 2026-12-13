@@ -22,7 +22,6 @@ from ruinedfooocus.features.image_editing.image_guidance import (
     resolve_guidance,
     restore_guidance_metadata,
 )
-from ruinedfooocus.features.image_editing.model_patches import FIELDS as PATCH_FIELDS
 from ruinedfooocus.features.image_editing.native_control_recipes import FIELDS as CONTROL_FIELDS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,7 +50,6 @@ def setup_fixture(random_seed=True, *, progress_owner="gallery"):
     names.update(constants["METADATA_CONTROLS"].values())
     names.update(constants["REFERENCE_RESETS"])
     names.update(FIELD_SCHEMA)
-    names.update(PATCH_FIELDS)
     names.update(CONTROL_FIELDS)
 
     def make_control(name):
@@ -305,8 +303,6 @@ class GallerySetupOutputTests(unittest.TestCase):
                 samples += [{"controlnet": {"type": module.KIND}}]
             elif module_name.endswith("qwen_image21_local_edit"):
                 samples += [{"qwen_local_edit_mode": mode} for mode in module.LOCAL_EDIT_MODES]
-            elif module_name.endswith("model_patches"):
-                samples += [{"model_patch_recipe": recipe} for recipe in module.RECIPES]
             elif module_name.endswith("native_control_recipes"):
                 samples += [{"control_recipe": recipe} for recipe in ("union", "alimama-inpaint")]
             elif module_name.endswith("native_tensor_io"):

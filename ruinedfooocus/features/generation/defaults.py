@@ -6,7 +6,7 @@ import math
 from ruinedfooocus.features.image_processing.depth_utilities import EXTRA_UTILITY_DEFAULTS
 from ruinedfooocus.features.image_processing import latent_composition
 from ruinedfooocus.features.generation.bernini_image import DEFAULTS as BERNINI_DEFAULTS
-from ruinedfooocus.features.image_editing import model_patches, native_control_recipes
+from ruinedfooocus.features.image_editing import native_control_recipes
 from ruinedfooocus.features.image_editing import lora_hooks
 from ruinedfooocus.features.image_editing import krea_style
 from ruinedfooocus.features.image_processing import wevisone
@@ -43,7 +43,6 @@ STARTUP_DEFAULTS = {
     "hypernetwork_model": None,
     "hypernetwork_model_signature": None,
     "hypernetwork_strength": 1.0,
-    **model_patches.DEFAULTS,
     **native_control_recipes.DEFAULTS,
     **lora_hooks.DEFAULTS,
     **wevisone.DEFAULTS,
@@ -151,7 +150,7 @@ DEFAULT_CONTROLS = {
     "reference_adapter_strength": "reference_adapter_strength",
     **{key: key for key in ADJUSTMENT_DEFAULTS},
     **{key: key for key in EXTRA_UTILITY_DEFAULTS},
-    **{key: key for key in (*model_patches.FIELDS, *native_control_recipes.FIELDS)},
+    **{key: key for key in native_control_recipes.FIELDS},
     **{key: key for key in lora_hooks.FIELDS},
     **{key: key for key in wevisone.DEFAULTS},
     **{key: key for key in BERNINI_DEFAULTS},

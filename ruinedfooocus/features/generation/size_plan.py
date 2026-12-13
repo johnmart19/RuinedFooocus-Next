@@ -230,9 +230,6 @@ def capture_size_plan(data, resolutions, *, family=None, controls=None):
         or (
             (
                 result.get("input_image") is not None
-                or kind in ("", "none")
-                and result.get("model_patch_recipe") == "zimage-fun"
-                and result.get("model_patch_inpaint_image") is not None
                 or kind == "control"
                 and result.get("control_recipe") == "alimama-inpaint"
                 and result.get("control_inpaint_mode", "mask") == "mask"

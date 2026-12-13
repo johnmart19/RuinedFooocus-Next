@@ -189,7 +189,6 @@ class NativeControlRecipeTests(unittest.TestCase):
             for fields in (
                 {"inpaint_toggle": True},
                 {"reference_images": [self.image]},
-                {"model_patch_recipe": "qwen-diffsynth"},
             ):
                 with self.subTest(fields=fields), self.assertRaises(ValueError):
                     self.capture("alimama-inpaint", _api_job=object(), **fields)
