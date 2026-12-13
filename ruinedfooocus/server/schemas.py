@@ -162,6 +162,14 @@ class RewriteRequest(BaseModel):
     model_type: str = ""
 
 
+class QwenRewriteRequest(BaseModel):
+    """Qwen Image 2.1's official prompt rewriter; images make it an edit rewrite."""
+
+    prompt: str
+    image_paths: list[str] = Field(default_factory=list)  # first is the primary
+    max_tokens: int = Field(default=4096, ge=512, le=24000)
+
+
 class CaptionRequest(BaseModel):
     image_path: str
     style: str = "Descriptive"

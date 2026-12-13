@@ -9,6 +9,7 @@ from ruinedfooocus.server.auth import require_auth, require_owner_mode
 from ruinedfooocus.server.schemas import (
     CaptionRequest,
     OneButtonRequest,
+    QwenRewriteRequest,
     RewriteRequest,
     StyleTextRequest,
     VariationsRequest,
@@ -178,6 +179,37 @@ def rewrite_prompt(payload: RewriteRequest):
         return {"prompt": rewrite(payload.prompt, payload.preset)}
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
+
+
+@router.post("/qwen-rewrite", dependencies=[Depends(require_owner_mode)])
+def qwen_rewrite(payload: QwenRewriteRequest):
+    """Rewrite for Qwen Image 2.1 (the first use downloads its 9.47 GB rewriter)."""
+    from PIL import Image
+
+    from ruinedfooocus.features.prompting.qwen_image21_enhancement import (
+        reference_images,
+        rewrite_prompt,
+    )
+
+    try:
+        images = []
+        for raw in payload.image_paths:
+            path = Path(raw).expanduser().resolve()
+            if not path.is_file():
+                raise ValueError(f"Reference image not found: {path.name}")
+            with Image.open(path) as image:
+                images.append(image.copy())
+        references = reference_images(images[0], images[1:]) if images else ()
+        result = rewrite_prompt(payload.prompt, references, max_tokens=payload.max_tokens)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(500, str(error)) from error
+    return {
+        "prompt": result.prompt,
+        "aspect_ratio": result.ratio,
+        "follow_reference": result.follow_reference,
+    }
 
 
 @router.post("/caption", dependencies=[Depends(require_owner_mode)])
