@@ -2049,6 +2049,13 @@ def _staged_depth(data, control):
         ):
             with prepared_asset(data, role, name, shared.path_manager, category) as path:
                 files[folder] = _relative(str(path), folder)
+                if files[folder] is None and folder == "diffusion_models":
+                    # RF keeps Lotus with the depth estimators; let ComfyUI's
+                    # diffusion-model loader read that folder too.
+                    import folder_paths
+
+                    folder_paths.add_model_folder_path(folder, str(Path(path).parent))
+                    files[folder] = _relative(str(path), folder)
             if files[folder] is None:
                 raise ValueError(f"Lotus depth needs its file in ComfyUI's {folder} folder")
         return {"kind": "lotus", "model": files["diffusion_models"], "vae": files["vae"]}

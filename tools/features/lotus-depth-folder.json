@@ -1,0 +1,40 @@
+{
+  "id": "lotus-depth-folder",
+  "subject": "Let the template's Lotus loader read RF's depth-estimator folder",
+  "requires": [
+    "comfy-edit-templates",
+    "comfy-inpaint-templates",
+    "comfy-model-control-templates",
+    "comfy-native-template-classes",
+    "comfy-template-advanced-options",
+    "comfy-template-controlnet",
+    "comfy-template-depth-control",
+    "comfy-template-gligen",
+    "comfy-template-hires",
+    "comfy-template-hypernetworks",
+    "comfy-template-layered",
+    "comfy-template-lora-hooks",
+    "comfy-template-lotus-depth",
+    "comfy-template-model-options",
+    "comfy-template-modes",
+    "comfy-template-reference-adapters",
+    "comfy-template-sdxl-refiner",
+    "comfy-template-yaml-recipes",
+    "create-comfy-templates",
+    "create-text-to-image-templates",
+    "drop-template-less-families",
+    "remove-native-ideogram46",
+    "template-driven-controls",
+    "template-family-names",
+    "template-sizes-and-files",
+    "templates-always-win"
+  ],
+  "tests": [
+    "test_template_sources.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
+  "native_trees": true
+}
