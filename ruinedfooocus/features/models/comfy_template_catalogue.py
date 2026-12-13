@@ -13,6 +13,8 @@ from __future__ import annotations
 import functools
 import importlib.util
 import json
+
+from ruinedfooocus.backends.comfy.template_classes import local_template
 from pathlib import Path
 import re
 
@@ -131,7 +133,7 @@ def _entries(root: str, stamp: float) -> tuple:
                 continue
             for template in group.get("templates") or []:
                 name = template.get("name")
-                if not isinstance(name, str) or not template.get("openSource"):
+                if not isinstance(name, str) or not local_template(template):
                     continue
                 files = required_files(name, root_path)
                 if not files:

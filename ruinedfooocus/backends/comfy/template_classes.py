@@ -21,6 +21,8 @@ import struct
 import threading
 
 MODEL_LOADERS = ("UNETLoader", "CheckpointLoaderSimple")
+# Raised when RF changes which templates it maps, so the map is rebuilt.
+RULES = 2
 MAX_HEADER = 64 * 1024 * 1024
 
 
@@ -46,7 +48,13 @@ def versions() -> dict:
             comfy = native_sources._head(Path(repo_dir("ComfyUI")))
         except Exception:
             comfy = None
-    return {"templates": templates, "comfy": comfy}
+    return {"templates": templates, "comfy": comfy, "rules": RULES}
+
+
+def local_template(template) -> bool:
+    """A workflow that runs on this PC: not a cloud API workflow. Many local
+    templates carry no openSource field, so only an explicit False excludes one."""
+    return template.get("openSource") is not False and "API" not in (template.get("tags") or [])
 
 
 def model_file(document) -> dict | None:
@@ -106,7 +114,7 @@ def generate(templates_root: Path, *, fetch=remote_header, classify=classify, lo
     for group in index:
         for template in group.get("templates") or []:
             name = template.get("name")
-            if template.get("mediaType") != "image" or not template.get("openSource"):
+            if template.get("mediaType") != "image" or not local_template(template):
                 continue
             try:
                 document = json.loads((Path(templates_root) / f"{name}.json").read_text("utf-8"))
@@ -135,7 +143,9 @@ def bundled_path() -> Path:
 def cache_path(current: dict) -> Path:
     from ruinedfooocus.core.paths import data_path
 
-    key = f"{current.get('templates')}-{str(current.get('comfy') or '')[:12]}"
+    key = (
+        f"{current.get('templates')}-{str(current.get('comfy') or '')[:12]}-r{current.get('rules')}"
+    )
     return Path(data_path("cache", "native-snapshots")) / f"template-classes-{key}.json"
 
 
@@ -161,7 +171,9 @@ def _loaded() -> tuple[dict, str]:
         rows = document.get("templates", {})
         if not rows:
             continue
-        if found.get("templates") == current.get("templates"):
+        if found.get("templates") == current.get("templates") and found.get("rules") == current.get(
+            "rules"
+        ):
             if found.get("comfy") == current.get("comfy") or current.get("comfy") is None:
                 return rows, "current"
             best = (rows, "comfy")
