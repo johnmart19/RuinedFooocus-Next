@@ -224,32 +224,6 @@ class SpecializedClipHookTests(unittest.TestCase):
         self.assertTrue(torch.equal(positive[0][0], torch.zeros_like(positive[0][0])))
         self.assertTrue(all(value.clean_count == 1 for value in self.clones))
 
-    def test_request_scope_tracks_direct_clones_and_restores_owner_after_photo_failure(self):
-        data = self.hooks.capture(
-            lora_hook_clip_strength=0.5,
-            lora_hook_schedule_clip=True,
-            reference_adapter="photomaker",
-        )
-        owner, original = self.hooks.owner()
-        original.clip = self.clip
-        original_group = self.clip.patcher.forced_hooks
-        with (
-            self.assertRaisesRegex(RuntimeError, "direct failure"),
-            lora_hooks.request_scope(owner, data, self.hooks.manager, Mock()),
-        ):
-
-            def fail(clip):
-                self.direct(clip)
-                raise RuntimeError("direct failure")
-
-            intervals.direct_conditioning(owner.xl_base_patched.clip, fail)
-        self.assertIs(owner.xl_base_patched, original)
-        self.assertIs(original.clip.patcher.forced_hooks, original_group)
-        self.assertFalse(hasattr(owner, "_request_lora_hooks"))
-        self.assertTrue(
-            all(not clone.callbacks and clone.clean_count >= 1 for clone in self.clones)
-        )
-
     def test_every_reviewed_external_clip_family_captures_constant_and_scheduled_targets(self):
         # Bernini applies its own fixed LoRA pair and MiniMax's graph rejects
         # LoRAs, so neither goes through the shared CLIP hooks.

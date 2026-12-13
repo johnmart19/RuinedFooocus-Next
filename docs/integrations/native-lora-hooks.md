@@ -52,41 +52,32 @@ interval. Before a delayed first interpolated start, the model uses its first
 multiplier while CLIP uses its base strength. The last multiplier continues to
 the end. Prompt intervals, masks and existing ControlNet metadata are retained.
 
-## Capture, native calls and cleanup
+## How it runs
 
-`features/image_editing/lora_hooks.py` owns pure bounded settings, immutable
-`HookPlan` capture and request scope; `ui_lora_hooks.py` mounts the controls.
-`generation/image_preparation.py` captures the exact checkpoint and local LoRA
-file identity before enqueueing. Only configured local native state dictionaries
-are admitted. Native Torch containers use `safe_load=True`; GGUF adapter files
-need a separate scheduled reader and are not admitted here.
+Scheduled LoRAs run inside the model's ComfyUI template (see
+[ComfyUI templates engine](comfy-templates.md)). `features/image_editing/lora_hooks.py`
+owns the bounded settings and the immutable `HookPlan` capture;
+`generation/image_preparation.py` captures the exact checkpoint and local source
+files before enqueueing, and `ui_lora_hooks.py` mounts the controls.
+`comfy_templates._use_lora_hooks` turns the plan into ComfyUI's hook nodes in the
+template's graph:
 
-At pinned ComfyUI `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, execution calls
-`CreateHookLora` or `CreateHookLoraModelOnly`, `CreateHookKeyframe` or
-`CreateHookKeyframesInterpolated`, `SetHookKeyframes`, optional `SetClipHooks`,
-and `SetModelHooksOnCond`. Native `HookGroup`/`HookKeyframeGroup` own keyframe and
-sigma behavior. This route does not interpolate static LoRA weights itself.
-The native sampler supplies its own non-dynamic delegate when conditioning uses
-hooks. Exact native registered patch counts must be nonzero for each requested
-nonzero target; an unmodified model is an error.
+- one `CreateHookLora` / `CreateHookLoraModelOnly` (or `CreateHookModelAsLora` /
+  `CreateHookModelAsLoraModelOnly` for a checkpoint source) per source, its
+  keyframes from `CreateHookKeyframe` (manual), `CreateHookKeyframesInterpolated`
+  or `CreateHookKeyframesFromFloats`, joined with `SetHookKeyframes`;
+- two to eight sources combined with `CombineHooks2`, `CombineHooks4` or
+  `CombineHooks8`;
+- model-only schedules attach the hooks to the sampler's or guider's conditioning
+  with `ConditioningSetProperties`; a schedule with a CLIP strength puts
+  `SetClipHooks` (with **Apply keyframes to CLIP encoding** as `schedule_clip`) on
+  the CLIP that feeds the template's text encoders.
 
-The request holds its prepared LoRA read lease through encoding, sampling and
-decode. It temporarily exposes a cloned primary UNet and optional native CLIP
-clone through `pipeline.xl_base_patched`, isolates prompt-conditioning caches,
-tracks descendant patchers through native clone callbacks, and cleans hooks in
-`finally` before restoring the original model and cache. Stop, encode failure and
-retry use the same cleanup path. A changed file or checkpoint is rejected.
-Hooks target the primary checkpoint, matching the existing static LoRA boundary;
-they do not automatically patch a separate negative model.
-
-The pinned GGUF patcher implements static packed-weight patches but has no packed
-hook update adapter. Actual matched packed GGML/custom ConvRot weights without a
-native setter/converter are rejected before encoding or sampling. Floating-point
-GGUF targets are not excluded by filename. Packed scheduled weights remain an
-unsupported by that pinned native patcher, rather than a hardware incompatibility.
-Static GGUF LoRAs remain available. Combined sources and float-list/model-as-LoRA
-variants use the same request boundary; specialized CLIP composition remains
-separately qualified.
+ComfyUI's `HookGroup` and keyframe scheduling own the strength changes over the
+denoising schedule. The native pipeline refuses scheduled LoRAs
+(`lora_hooks.template_only`), so a request whose model has no template, or that
+another option keeps on the native pipeline, reports why instead of running
+without its schedule.
 
 ## API, saved settings and Library
 
@@ -105,12 +96,12 @@ preserving selected source pixels, alpha, denoise, size and ordinary LoRAs.
 captures the current local file identities again. Settings saves and full setup
 replay never attach native hooks themselves.
 
-## Validation scope
+## How to test
 
-Guarded CPU tests execute the pinned native node/keyframe and scheduled-CLIP
-method bodies, actual registered Gradio callbacks, public ASGI requests, Library
-callers and request cleanup/cancel/retry behavior. Source signatures and the
-declared prerequisite replay receipt bind that evidence to the tested commit.
-No model inference, rendered-browser behavior, image quality or device/GPU
-qualification is established by these CPU fixtures. The tests need no dependency
-installation or downloads.
+`python tools/check_cpu.py test_template_sources.py` covers the hook graph
+(model-only and CLIP schedules, manual, interpolated and float keyframes, combined
+sources); `test_native_lora_hooks.py`, `test_native_lora_hook_sources.py`,
+`test_native_lora_hook_callers.py` and `test_native_lora_hooks_ui.py` cover
+settings, capture, the API and the panel. On the GPU, the same seed with and
+without a schedule (Anima with its turbo LoRA scheduled 1 → 0) gives clearly
+different images.

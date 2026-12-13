@@ -758,6 +758,160 @@ def mode_templates(model):
     return [(mode, template) for mode, template in found if template]
 
 
+HOOK_COMBINERS = {2: ("CombineHooks2", 2), 4: ("CombineHooks4", 4), 8: ("CombineHooks8", 8)}
+TEXT_ENCODERS_WITH_CLIP = (
+    "CLIPTextEncode",
+    "TextEncodeQwenImageEdit",
+    "TextEncodeQwenImageEditPlus",
+)
+
+
+def _hook_nodes(plan):
+    """ComfyUI hook nodes for RF's scheduled LoRA plan: (nodes, hooks link, any CLIP)."""
+    nodes, groups, clip = {}, [], False
+    for index, source in enumerate(plan.sources or (plan,)):
+        values = source.settings()
+        kind = getattr(getattr(source, "spec", None), "kind", "lora")
+        model_strength = values["lora_hook_model_strength"]
+        clip_strength = values["lora_hook_clip_strength"]
+        clip = clip or bool(clip_strength)
+        name = source.artifact.name
+        if kind == "checkpoint":
+            loader, file_input = "CreateHookModelAsLora", "ckpt_name"
+        else:
+            loader, file_input = "CreateHookLora", "lora_name"
+        inputs = {file_input: name, "strength_model": model_strength}
+        if clip_strength:
+            inputs["strength_clip"] = clip_strength
+        else:
+            loader += "ModelOnly"
+        prefix = f"rf:hook:{index}"
+        nodes[prefix] = {"class_type": loader, "inputs": inputs}
+        mode = values["lora_hook_mode"]
+        if mode == "keyframes":
+            previous = None
+            for frame, (start, strength) in enumerate(source.keyframes):
+                key = f"{prefix}:frame:{frame}"
+                nodes[key] = {
+                    "class_type": "CreateHookKeyframe",
+                    "inputs": {
+                        "strength_mult": strength,
+                        "start_percent": start,
+                        **({"prev_hook_kf": [previous, 0]} if previous else {}),
+                    },
+                }
+                previous = key
+            frames = previous
+        elif mode == "interpolated":
+            frames = f"{prefix}:frames"
+            nodes[frames] = {
+                "class_type": "CreateHookKeyframesInterpolated",
+                "inputs": {
+                    "strength_start": values["lora_hook_strength_start"],
+                    "strength_end": values["lora_hook_strength_end"],
+                    "interpolation": values["lora_hook_interpolation"],
+                    "start_percent": values["lora_hook_start"],
+                    "end_percent": values["lora_hook_end"],
+                    "keyframes_count": values["lora_hook_keyframe_count"],
+                    "print_keyframes": False,
+                },
+            }
+        else:
+            frames = f"{prefix}:frames"
+            nodes[frames] = {
+                "class_type": "CreateHookKeyframesFromFloats",
+                "inputs": {
+                    "floats_strength": json.loads(values["lora_hook_strengths"]),
+                    "start_percent": values["lora_hook_start"],
+                    "end_percent": values["lora_hook_end"],
+                    "print_keyframes": False,
+                },
+            }
+        nodes[f"{prefix}:scheduled"] = {
+            "class_type": "SetHookKeyframes",
+            "inputs": {"hooks": [prefix, 0], "hook_kf": [frames, 0]},
+        }
+        groups.append([f"{prefix}:scheduled", 0])
+    if len(groups) == 1:
+        return nodes, groups[0], clip
+    if len(groups) > max(HOOK_COMBINERS):
+        raise ValueError("at most eight scheduled sources can be combined")
+    size = min(size for size in HOOK_COMBINERS if size >= len(groups))
+    kind, count = HOOK_COMBINERS[size]
+    letters = "ABCDEFGH"[:count]
+    nodes["rf:hooks"] = {
+        "class_type": kind,
+        "inputs": {
+            f"hooks_{letter}": group for letter, group in zip(letters, groups, strict=False)
+        },
+    }
+    return nodes, ["rf:hooks", 0], clip
+
+
+def _use_lora_hooks(prompt, plan):
+    """Schedule RF's LoRA hook plan with ComfyUI's hook nodes inside the template.
+
+    Model-only schedules attach the hooks to the sampler's conditioning; schedules
+    with a CLIP strength set them on the CLIP feeding the text encoders, which
+    attaches them to the conditioning it produces.
+    """
+    nodes, hooks, clip = _hook_nodes(plan)
+    if clip:
+        schedule = any(
+            source.settings().get("lora_hook_schedule_clip") for source in plan.sources or (plan,)
+        )
+        links = {
+            tuple(node["inputs"]["clip"])
+            for node in prompt.values()
+            if node["class_type"] in TEXT_ENCODERS_WITH_CLIP
+            and isinstance(node["inputs"].get("clip"), list)
+        }
+        if not links:
+            raise ValueError("the template has no CLIP text encoder to schedule")
+        for index, link in enumerate(sorted(links)):
+            key = f"rf:clip-hooks:{index}"
+            nodes[key] = {
+                "class_type": "SetClipHooks",
+                "inputs": {
+                    "clip": list(link),
+                    "apply_to_conds": True,
+                    "schedule_clip": schedule,
+                    "hooks": hooks,
+                },
+            }
+            for node in prompt.values():
+                if node["class_type"] in TEXT_ENCODERS_WITH_CLIP and node["inputs"].get(
+                    "clip"
+                ) == list(link):
+                    node["inputs"]["clip"] = [key, 0]
+        prompt.update(nodes)
+        return
+    attached = {}
+    for node in list(prompt.values()):
+        if node["class_type"] not in CONDITIONED + ("BasicGuider",):
+            continue
+        for name in ("positive", "negative", "conditioning"):
+            link = node["inputs"].get(name)
+            if not isinstance(link, list):
+                continue
+            key = attached.get(tuple(link))
+            if key is None:
+                key = attached[tuple(link)] = f"rf:cond-hooks:{len(attached)}"
+                nodes[key] = {
+                    "class_type": "ConditioningSetProperties",
+                    "inputs": {
+                        "cond_NEW": link,
+                        "strength": 1.0,
+                        "set_cond_area": "default",
+                        "hooks": hooks,
+                    },
+                }
+            node["inputs"][name] = [key, 0]
+    if not attached:
+        raise ValueError("the template has no conditioning to attach scheduled LoRAs to")
+    prompt.update(nodes)
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -1199,6 +1353,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
                     node["inputs"][widget] = file
     if checkpoint is not None:
         _use_checkpoint(prompt, model.node, checkpoint, components)
+    from ruinedfooocus.features.image_editing import lora_hooks
+
+    if data.get(lora_hooks.KEY) is not None:
+        _use_lora_hooks(prompt, data[lora_hooks.KEY])
     if data.get(CONTROL_KEY) is not None:
         if image_loaders(template_id):
             _use_control_template(prompt, data[CONTROL_KEY])

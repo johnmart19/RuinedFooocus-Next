@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from ruinedfooocus.core.settings_schema import validate_known
 from ruinedfooocus.features.generation import image_preparation
@@ -17,7 +17,6 @@ from ruinedfooocus.integrations.openai_api import ImageRequest
 import test_api_native_inpaint as api_fixture
 import test_gallery_actions as gallery_fixture
 import test_library_editing_workflow as library_fixture
-import test_native_lora_hooks as hook_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,7 +61,8 @@ class LoraHookCallerTests(unittest.TestCase):
         self.assertEqual(plan.artifact.name, "schedule.safetensors")
         self.assertIn(plan.artifact, data[image_preparation.KEY].artifacts)
         self.assertEqual(data["prompt"], "unchanged literal prompt")
-        self.assertEqual(data["image_engine"], "native")
+        # The plan runs through the model's ComfyUI template, so the engine is kept.
+        self.assertNotEqual(data["image_engine"], "native")
 
     def test_public_api_malformed_schedule_is_rejected_before_job_submission(self):
         api = self.api()
@@ -197,69 +197,6 @@ class LoraHookCallerTests(unittest.TestCase):
         )
         self.assertEqual(captured["lora_hook_keyframe_count"], 8)
         self.assertNotIn(lora_hooks.KEY, captured)
-
-    def test_actual_process_decorator_and_final_conditioning_call_use_request_scope(self):
-        files = self.fixture(hook_fixture.NativeLoraHookTests)
-        data = files.capture(lora_hook_clip_strength=0.4, lora_hook_schedule_clip=True)
-        owner, original = files.owner()
-        tree = ast.parse(
-            (ROOT / "ruinedfooocus/features/generation/image_pipeline.py").read_text(
-                encoding="utf-8"
-            )
-        )
-        process = next(
-            n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "process"
-        )
-        self.assertTrue(
-            any(isinstance(n, ast.Attribute) and n.attr == "scoped" for n in process.decorator_list)
-        )
-        attach = next(
-            n
-            for n in process.body
-            if isinstance(n, ast.Assign)
-            and isinstance(n.value, ast.Call)
-            and isinstance(n.value.func, ast.Attribute)
-            and n.value.func.attr == "conditioning"
-        )
-        positive, negative = [["positive", {"start_percent": 0.3}]], [["negative", {}]]
-
-        def encode_and_sample(request_owner, gen_data=None, callback=None):
-            self.assertIsNot(request_owner.xl_base_patched, original)
-            self.assertTrue(request_owner.xl_base_patched.clip.use_clip_schedule)
-            scope = dict(
-                self=request_owner,
-                positive_cond=positive,
-                negative_conditioning=negative,
-                lora_hooks=lora_hooks,
-            )
-            exec(
-                compile(
-                    ast.Module(body=[attach], type_ignores=[]),
-                    "production conditioning hook call",
-                    "exec",
-                ),
-                scope,
-            )
-            self.assertIn("hooks", scope["positive_cond"][0][1])
-            self.assertIn("hooks", scope["negative_conditioning"][0][1])
-            self.assertEqual(scope["positive_cond"][0][1]["start_percent"], 0.3)
-            return "owned-sampler-result"
-
-        worker = NS(check_interrupt=Mock())
-        with (
-            patch.dict(
-                sys.modules,
-                {
-                    "ruinedfooocus.app.async_worker": worker,
-                    "ruinedfooocus.app.state": NS(path_manager=files.manager),
-                },
-            ),
-            patch.object(sys.modules["ruinedfooocus.app"], "async_worker", worker, create=True),
-        ):
-            self.assertEqual(
-                lora_hooks.scoped(encode_and_sample)(owner, data), "owned-sampler-result"
-            )
-        self.assertIs(owner.xl_base_patched, original)
 
 
 if __name__ == "__main__":

@@ -236,6 +236,58 @@ class ControlTemplateTests(unittest.TestCase):
             ct._use_control(copy.deepcopy(GRAPH), {**CONTROL, "model": None})
 
 
+def hook_source(kind="lora", clip=0.0, mode="interpolated", keyframes=((0.0, 1.0), (0.5, 0.0))):
+    from types import SimpleNamespace
+
+    from ruinedfooocus.features.image_editing import lora_hooks
+    from ruinedfooocus.features.image_editing.lora_hook_sources import CapturedSource, SourceSpec
+
+    values = dict(
+        lora_hooks.DEFAULTS,
+        lora_hook_mode=mode,
+        lora_hook_clip_strength=clip,
+        lora_hook_strengths="[1, 0.5, 0]",
+    )
+    spec = SourceSpec(kind, f"{kind}.safetensors", tuple(values.items()), keyframes)
+    return CapturedSource(spec, SimpleNamespace(name=f"{kind}.safetensors"))
+
+
+class LoraHookGraphTests(unittest.TestCase):
+    def plan(self, *sources):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(sources=sources)
+
+    def test_model_only_schedules_attach_hooks_to_the_conditioning(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["2"]["inputs"].update(positive=["7", 0], negative=["8", 0])
+        ct._use_lora_hooks(prompt, self.plan(hook_source()))
+        self.assertEqual(prompt["2"]["inputs"]["positive"], ["rf:cond-hooks:0", 0])
+        self.assertEqual(prompt["rf:cond-hooks:0"]["inputs"]["hooks"], ["rf:hook:0:scheduled", 0])
+        self.assertEqual(prompt["rf:hook:0"]["class_type"], "CreateHookLoraModelOnly")
+        self.assertEqual(
+            prompt["rf:hook:0:frames"]["class_type"], "CreateHookKeyframesInterpolated"
+        )
+
+    def test_clip_schedules_set_hooks_on_the_text_encoders_clip(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["7"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["9", 1]}}
+        ct._use_lora_hooks(prompt, self.plan(hook_source(kind="checkpoint", clip=0.5)))
+        self.assertEqual(prompt["7"]["inputs"]["clip"], ["rf:clip-hooks:0", 0])
+        self.assertEqual(prompt["rf:hook:0"]["class_type"], "CreateHookModelAsLora")
+
+    def test_manual_keyframes_chain_and_sources_combine(self):
+        nodes, hooks, _ = ct._hook_nodes(
+            self.plan(hook_source(mode="keyframes"), hook_source(), hook_source(mode="floats"))
+        )
+        self.assertEqual(
+            nodes["rf:hook:0:frame:1"]["inputs"]["prev_hook_kf"], ["rf:hook:0:frame:0", 0]
+        )
+        self.assertEqual(nodes["rf:hooks"]["class_type"], "CombineHooks4")
+        self.assertEqual(hooks, ["rf:hooks", 0])
+        self.assertEqual(nodes["rf:hook:2:frames"]["inputs"]["floats_strength"], [1, 0.5, 0])
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:

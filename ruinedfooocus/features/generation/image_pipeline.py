@@ -964,7 +964,7 @@ class pipeline:
         return decode_image_vae(self.xl_base_patched, samples, **options)
 
     @torch.inference_mode()
-    @lora_hooks.scoped
+    @lora_hooks.template_only
     @krea_style.scoped
     def process(
         self,
@@ -2072,9 +2072,6 @@ class pipeline:
                 negative_conditioning,
                 frame=reference_frame,
             )
-        positive_cond, negative_conditioning = lora_hooks.conditioning(
-            self, positive_cond, negative_conditioning
-        )
         latent_image = latent["samples"]
         latent_image = fix_empty_latent_channels(
             sampling_model,

@@ -16,10 +16,8 @@ from ruinedfooocus.features.generation import native_tensor_context as context
 from ruinedfooocus.features.generation import image_preparation as prep
 from ruinedfooocus.features.image_editing import gligen_layout as gligen
 from ruinedfooocus.features.image_editing import native_hypernetwork as hyper
-from ruinedfooocus.features.image_editing import lora_hooks
 import test_native_tensor_context as workflow_fixtures
 import test_native_auxiliary_guidance as guidance_fixtures
-import test_native_lora_hooks as hook_fixtures
 import test_api_native_inpaint as api_fixtures
 from test_native_variant_defaults import NATIVE
 
@@ -256,124 +254,6 @@ class NumericPatchContextTests(unittest.TestCase):
         return lambda: scope["encode_from_tokens_scheduled"](
             clip, {"literal": [1]}, add_dict={"width": 64}, show_pbar=False
         )
-
-    def test_native_clip_only_hook_intervals_remain_numeric_with_exact_source_context(self):
-        files = self.fixture(hook_fixtures.NativeLoraHookTests)
-        files.manager.model_paths = {"cache_path": files.root}
-        data = files.capture(
-            lora_hook_mode="interpolated",
-            lora_hook_model_strength=0,
-            lora_hook_clip_strength=0.4,
-            lora_hook_schedule_clip=True,
-            lora_hook_start=0.2,
-            lora_hook_end=0.8,
-            lora_hook_keyframe_count=3,
-        )
-        owner, original = files.owner()
-        original.vae = self.owner.xl_base_patched.vae
-        original.unet.model = NS(
-            model_config=type("SDXL", (), {"unet_config": {"in_channels": 4}})()
-        )
-        values = dict(
-            width=64,
-            height=48,
-            base_model_hash="a" * 64,
-            native_tensor_family="auto",
-            native_export_conditioning=True,
-        )
-        with patch(
-            "ruinedfooocus.features.models.model_architecture.inspect_model_file",
-            return_value={"native_class": "SDXL"},
-        ):
-            data = native.capture_request(data | values, files.manager, files.models)
-            with lora_hooks.request_scope(owner, data, files.manager, Mock()):
-                encoded = self.clip_encoder(owner.xl_base_patched.clip)()
-                self.assertIsNone(owner._request_lora_hooks)
-                self.assertFalse(any("hooks" in row[1] for row in encoded))
-                output = native.export_tensors(
-                    owner, data, {"samples": torch.zeros(1, 4, 6, 8)}, encoded, encoded
-                )[0]
-            self.assertGreater(len(encoded), 1)
-            raw = Path(output.path).read_bytes()
-            replay = files.capture(
-                lora_hook_mode="interpolated",
-                lora_hook_model_strength=0,
-                lora_hook_clip_strength=0.4,
-                lora_hook_schedule_clip=True,
-                lora_hook_start=0.2,
-                lora_hook_end=0.8,
-                lora_hook_keyframe_count=3,
-            )
-            replay = native.capture_request(
-                replay | values | dict(native_positive_input=raw), files.manager, files.models
-            )
-            with lora_hooks.request_scope(owner, replay, files.manager, Mock()):
-                self.clip_encoder(owner.xl_base_patched.clip)
-                actual, _ = native.apply_conditioning_inputs(owner, replay, [], [])
-                self.assertEqual(
-                    [(row[1]["clip_start_percent"], row[1]["clip_end_percent"]) for row in actual],
-                    [(row[1]["clip_start_percent"], row[1]["clip_end_percent"]) for row in encoded],
-                )
-                self.assertEqual(actual[0][0].dtype, torch.float16)
-                self.assertEqual(actual[0][1]["pooled_output"].dtype, torch.bfloat16)
-                self.assertIs(lora_hooks.conditioning(owner, actual, [])[0], actual)
-
-    def test_model_hook_objects_remain_refused_while_latent_receipts_bind_resolved_sources(self):
-        files = self.fixture(hook_fixtures.NativeLoraHookTests)
-        files.manager.model_paths = {"cache_path": files.root}
-        data = files.capture()
-        with patch(
-            "ruinedfooocus.features.models.model_architecture.inspect_model_file",
-            return_value={"native_class": "SDXL"},
-        ):
-            with self.assertRaisesRegex(ValueError, "executable GLIGEN or hook"):
-                native.capture_request(
-                    data | dict(native_export_conditioning=True), files.manager, files.models
-                )
-            captured = native.capture_request(
-                data | dict(width=64, height=48, native_export_latent=True),
-                files.manager,
-                files.models,
-            )
-        saved = json.loads(captured[native.KEY].context)["settings"]["resolved_hook_sources"][0]
-        self.assertEqual(saved["settings"]["lora_hook_model_strength"], 1.0)
-        self.assertNotIn(str(files.root), json.dumps(saved))
-        stale = context.capture_context(
-            dict(
-                base_model_name="checkpoint.safetensors",
-                lora_hook_mode="off",
-                lora_hook_sources="invalid stale source",
-            ),
-            files.models,
-        )
-        self.assertNotIn("resolved_hook_sources", stale["settings"])
-        owner, original = files.owner()
-        original.vae = self.owner.xl_base_patched.vae
-        original.unet.model = NS(
-            model_config=type("SDXL", (), {"unet_config": {"in_channels": 4}})()
-        )
-        with lora_hooks.request_scope(owner, captured, files.manager, Mock()):
-            condition = [[torch.ones(1, 2, 2048), {"pooled_output": torch.ones(1, 1280)}]]
-            hooked, negative = lora_hooks.conditioning(owner, condition, condition)
-            self.assertIn("hooks", hooked[0][1])
-            original_group = owner._request_lora_hooks
-            output = native.export_tensors(
-                owner, captured, {"samples": torch.zeros(1, 4, 6, 8)}, hooked, negative
-            )[0]
-        raw = Path(output.path).read_bytes()
-        self.assertNotIn(b"HookGroup", raw)
-        replay = files.capture()
-        with patch(
-            "ruinedfooocus.features.models.model_architecture.inspect_model_file",
-            return_value={"native_class": "SDXL"},
-        ):
-            replay = native.capture_request(
-                replay | dict(native_latent_input=raw), files.manager, files.models
-            )
-        with lora_hooks.request_scope(owner, replay, files.manager, Mock()):
-            loaded = native.latent_input(owner, replay)
-            self.assertEqual(tuple(loaded["samples"].shape), (1, 4, 6, 8))
-            self.assertIsNot(owner._request_lora_hooks, original_group)
 
     def test_runtime_identity_keeps_loaded_stamps_and_disambiguates_equal_basename_roots(self):
         component = self.root / "encoder.safetensors"
