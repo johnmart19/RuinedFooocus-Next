@@ -539,6 +539,18 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertTrue(prompt.startswith("TESTPREFIX"))
         self.assertIn("TESTSUFFIX", prompt)
 
+    def test_variations_keep_prompt_syntax_and_offer_a_batch(self) -> None:
+        made = self.client.post(
+            "/api/v1/prompting/variations",
+            json={"prompt": "a fox in a {snowy|misty} forest", "mode": "words", "count": 2},
+            headers=self.headers,
+        )
+        self.assertEqual(made.status_code, 200)
+        body = made.json()
+        self.assertEqual(len(body["candidates"]), 2)
+        self.assertTrue(all("{snowy|misty}" in text for text in body["candidates"]))
+        self.assertEqual(body["batch_prompt"].count("\n---\n"), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

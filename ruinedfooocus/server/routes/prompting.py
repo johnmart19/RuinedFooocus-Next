@@ -1,7 +1,6 @@
 """Prompt styles, wildcards, One Button Prompt, variations, rewrite, and captioning routes."""
 
 from pathlib import Path
-import random
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -152,23 +151,26 @@ def generate_one_button_prompt(payload: OneButtonRequest):
 
 @router.post("/variations", dependencies=[Depends(require_owner_mode)])
 def generate_prompt_variations(payload: VariationsRequest):
-    from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import createpromptvariant
-    from ruinedfooocus.features.prompting.token_variation import cached_tokenizer, randomize_tokens
+    """Variants that keep the prompt's syntax; batch_prompt makes one image per variant."""
+    from ruinedfooocus.features.prompting.evolve import prompt_variants
+    from ruinedfooocus.features.prompting.prompt_batches import join_prompt_batch
+    from ruinedfooocus.features.prompting.token_variation import cached_tokenizer
 
-    candidates = []
-    if payload.mode == "tokens":
+    mode = {"words": "Words", "tokens": "Tokens", "one_button": "One Button"}.get(payload.mode)
+    if mode is None:
+        raise HTTPException(400, "Choose words, tokens or one_button variation.")
+    tokenizer = None
+    if mode == "Tokens":
         if not payload.checkpoint:
             raise HTTPException(400, "Select a checkpoint for token variations.")
-        tok = cached_tokenizer(payload.checkpoint)
-        if tok is None:
-            raise HTTPException(400, "Compatible tokenizer is not cached in RAM yet.")
-        rng = random.Random()
-        for _ in range(payload.count):
-            candidates.append(randomize_tokens(payload.prompt, 0.25, tok, rng=rng))
-    else:
-        for _ in range(payload.count):
-            candidates.append(createpromptvariant(payload.prompt))
-    return {"candidates": candidates}
+        tokenizer = cached_tokenizer(payload.checkpoint)
+    try:
+        variants = prompt_variants(
+            payload.prompt, mode, payload.strength, payload.count + 1, tokenizer=tokenizer
+        )
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return {"candidates": variants[1:], "batch_prompt": join_prompt_batch(variants)}
 
 
 @router.post("/rewrite", dependencies=[Depends(require_owner_mode)])

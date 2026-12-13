@@ -152,7 +152,8 @@ class OneButtonRequest(BaseModel):
 class VariationsRequest(BaseModel):
     prompt: str
     mode: str = "words"  # words | one_button | tokens
-    count: int = Field(default=3, ge=1, le=9)
+    count: int = Field(default=3, ge=1, le=8)  # variants besides the prompt itself
+    strength: float = Field(default=10, ge=0, le=100)  # percent of words that may change
     checkpoint: Optional[str] = None
 
 
