@@ -301,7 +301,7 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
     try:
         if payload.model:
             model_id = payload.model if "/" in payload.model else f"chat/{payload.model}"
-            selected = api_runtime.resolve_model(model_id, "chat")
+            model_id, selected = api_runtime.resolve_model(model_id, "chat")
         else:
             model_id, selected = api_runtime.configured_chat_model()
     except ValueError as error:
