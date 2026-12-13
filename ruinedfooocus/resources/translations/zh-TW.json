@@ -2555,5 +2555,11 @@
   "desktop.choose_a_comfyui_workflow": "請選擇一個 ComfyUI 工作流程。",
   "desktop.comfyui_workflow": "ComfyUI 工作流程",
   "desktop.paint_the_area_to_change_on_the_image": "在影像上塗抹要變更的區域。",
-  "desktop.downloads_on_first_run": "首次執行時下載所需檔案"
+  "desktop.downloads_on_first_run": "首次執行時下載所需檔案",
+  "desktop.workflow_takes_these_images": "此工作流程還需要以下圖片：",
+  "desktop.change": "變更",
+  "desktop.choose_a_file": "選擇檔案",
+  "desktop.choose_workflow_other_images": "請先選擇工作流程的其他圖片。",
+  "desktop.repair_and_restart": "修復並重新啟動",
+  "desktop.repair_reinstalls_every_package": "重新安裝所有套件，然後啟動後端。需要幾分鐘。"
 }

@@ -30,7 +30,6 @@
     "ftfy",
     "clip-interrogator",
     "opencv-python-headless",
-    "spandrel-extra-arches",
     "imageio",
     "beautifulsoup4",
     "protobuf",

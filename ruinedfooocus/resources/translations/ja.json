@@ -2555,5 +2555,11 @@
   "desktop.choose_a_comfyui_workflow": "ComfyUI ワークフローを選んでください。",
   "desktop.comfyui_workflow": "ComfyUI ワークフロー",
   "desktop.paint_the_area_to_change_on_the_image": "画像上で変更したい部分を塗ってください。",
-  "desktop.downloads_on_first_run": "初回実行時にファイルをダウンロードします"
+  "desktop.downloads_on_first_run": "初回実行時にファイルをダウンロードします",
+  "desktop.workflow_takes_these_images": "このワークフローは次の画像も使います:",
+  "desktop.change": "変更",
+  "desktop.choose_a_file": "ファイルを選択",
+  "desktop.choose_workflow_other_images": "先にワークフローの他の画像を選んでください。",
+  "desktop.repair_and_restart": "修復して再起動",
+  "desktop.repair_reinstalls_every_package": "すべてのパッケージを再インストールしてからバックエンドを起動します。数分かかります。"
 }

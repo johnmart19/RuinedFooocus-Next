@@ -85,6 +85,11 @@ parser.add_argument(
     help="Use installed packages without pip or native-runtime installation.",
 )
 parser.add_argument(
+    "--repair",
+    action="store_true",
+    help="Reinstall every package and native runtime to repair a broken environment.",
+)
+parser.add_argument(
     "--native-channel",
     choices=("pinned", "stable", "latest"),
     default=None,

@@ -2555,5 +2555,11 @@
   "desktop.choose_a_comfyui_workflow": "Bir ComfyUI iş akışı seçin.",
   "desktop.comfyui_workflow": "ComfyUI iş akışı",
   "desktop.paint_the_area_to_change_on_the_image": "Görüntüde değişecek alanı boyayın.",
-  "desktop.downloads_on_first_run": "dosyalarını ilk çalıştırmada indirir"
+  "desktop.downloads_on_first_run": "dosyalarını ilk çalıştırmada indirir",
+  "desktop.workflow_takes_these_images": "Bu iş akışı şu görselleri de kullanır:",
+  "desktop.change": "Değiştir",
+  "desktop.choose_a_file": "Dosya seç",
+  "desktop.choose_workflow_other_images": "Önce iş akışının diğer görsellerini seçin.",
+  "desktop.repair_and_restart": "Onar ve yeniden başlat",
+  "desktop.repair_reinstalls_every_package": "Tüm paketleri yeniden kurar, ardından arka ucu başlatır. Birkaç dakika sürer."
 }

@@ -2555,5 +2555,11 @@
   "desktop.choose_a_comfyui_workflow": "Scegli un workflow ComfyUI.",
   "desktop.comfyui_workflow": "Workflow ComfyUI",
   "desktop.paint_the_area_to_change_on_the_image": "Dipingi sull'immagine l'area da cambiare.",
-  "desktop.downloads_on_first_run": "scarica i suoi file alla prima esecuzione"
+  "desktop.downloads_on_first_run": "scarica i suoi file alla prima esecuzione",
+  "desktop.workflow_takes_these_images": "Questo workflow usa anche queste immagini:",
+  "desktop.change": "Cambia",
+  "desktop.choose_a_file": "Scegli un file",
+  "desktop.choose_workflow_other_images": "Scegli prima le altre immagini del workflow.",
+  "desktop.repair_and_restart": "Ripara e riavvia",
+  "desktop.repair_reinstalls_every_package": "Reinstalla tutti i pacchetti e poi avvia il backend. Richiede alcuni minuti."
 }

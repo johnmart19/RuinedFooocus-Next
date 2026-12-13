@@ -2555,5 +2555,11 @@
   "desktop.choose_a_comfyui_workflow": "Выберите процесс ComfyUI.",
   "desktop.comfyui_workflow": "Процесс ComfyUI",
   "desktop.paint_the_area_to_change_on_the_image": "Закрасьте на изображении область для изменения.",
-  "desktop.downloads_on_first_run": "загрузит свои файлы при первом запуске"
+  "desktop.downloads_on_first_run": "загрузит свои файлы при первом запуске",
+  "desktop.workflow_takes_these_images": "Этот workflow также использует эти изображения:",
+  "desktop.change": "Изменить",
+  "desktop.choose_a_file": "Выбрать файл",
+  "desktop.choose_workflow_other_images": "Сначала выберите остальные изображения workflow.",
+  "desktop.repair_and_restart": "Восстановить и перезапустить",
+  "desktop.repair_reinstalls_every_package": "Переустанавливает все пакеты, затем запускает бэкенд. Займёт несколько минут."
 }

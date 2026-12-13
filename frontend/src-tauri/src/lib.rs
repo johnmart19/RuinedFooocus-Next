@@ -94,6 +94,11 @@ impl BackendProcessManager {
     }
 
     fn start_local(&self, app: AppHandle) {
+        self.start_backend(app, false);
+    }
+
+    /// Start the local backend; `repair` reinstalls every package first.
+    fn start_backend(&self, app: AppHandle, repair: bool) {
         self.kill_child();
 
         if let Ok(remote_url) = std::env::var("RF_BACKEND_URL") {
@@ -167,6 +172,7 @@ impl BackendProcessManager {
                     .unwrap_or_default()
                     .split_whitespace(),
             )
+            .args(if repair { vec!["--repair"] } else { vec![] })
             .env("RF_SESSION_TOKEN", &token)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -369,6 +375,13 @@ fn restart_backend(app: AppHandle, state: tauri::State<BackendProcessManager>) -
     state.snapshot()
 }
 
+/// Restart the backend after reinstalling every package (a failed or broken install).
+#[tauri::command]
+fn repair_backend(app: AppHandle, state: tauri::State<BackendProcessManager>) -> BackendInfo {
+    state.start_backend(app, true);
+    state.snapshot()
+}
+
 #[tauri::command]
 fn reveal_in_folder(path: String) -> Result<(), String> {
     let target = PathBuf::from(&path);
@@ -423,6 +436,7 @@ pub fn run() {
             get_backend_info,
             connect_remote_backend,
             restart_backend,
+            repair_backend,
             set_app_root,
             reveal_in_folder,
         ])

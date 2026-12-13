@@ -18,6 +18,7 @@ import {
   Wifi,
   WifiOff,
   FolderOpen,
+  Wrench,
 } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo } from "@/api/types";
@@ -104,6 +105,17 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       useAppStore.setState({ backend: updated });
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Restart failed");
+    }
+  };
+
+  // Reinstalls every package, then starts the backend (after a failed install).
+  const handleRepairBackend = async () => {
+    if (!isTauri()) return;
+    try {
+      const updated = await invokeTauri<BackendInfo>("repair_backend");
+      useAppStore.setState({ backend: updated });
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Repair failed");
     }
   };
 
@@ -310,6 +322,16 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   >
                     <FolderOpen className="w-3.5 h-3.5" />
                     {t("Choose RuinedFooocus folder")}
+                  </button>
+                )}
+                {isTauri() && backend.status === "error" && (
+                  <button
+                    onClick={() => void handleRepairBackend()}
+                    title={t("Reinstalls every package, then starts the backend. Takes several minutes.")}
+                    className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Wrench className="w-3.5 h-3.5" />
+                    {t("Repair and restart")}
                   </button>
                 )}
                 {isTauri() && (

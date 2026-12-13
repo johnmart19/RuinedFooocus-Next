@@ -121,9 +121,10 @@ def prepare_environment(skip_install=False):
             install_bootstrap(script_path, force=REINSTALL_ALL)
         if maintenance_needed:
             run(
-                # Modules RF no longer uses. spandrel_extra_arches (ComfyUI's optional
-                # non-commercial upscale architectures) uses the deprecated torch.jit.script.
-                f'"{python}" -m pip uninstall --quiet -y llama-cpp-python spandrel_extra_arches',
+                # Modules RF no longer uses: spandrel_extra_arches (ComfyUI's optional
+                # non-commercial upscale architectures, which call the deprecated
+                # torch.jit.script) and Gradio from the old UI.
+                f'"{python}" -m pip uninstall --quiet -y llama-cpp-python spandrel_extra_arches gradio gradio_client',
                 "Check for old modules",
                 "Couldn't check old modules",
                 live=False,
@@ -477,7 +478,7 @@ from ruinedfooocus.packaging.startup_options import skip_dependency_install
 
 REINSTALL_ALL_PATH = startup_marker("reinstall")
 REINSTALL_TORCH_PATH = startup_marker("reinstalltorch")
-REINSTALL_ALL = REINSTALL_ALL_PATH.exists()
+REINSTALL_ALL = REINSTALL_ALL_PATH.exists() or bool(getattr(args, "repair", False))
 REINSTALL_TORCH = REINSTALL_TORCH_PATH.exists()
 TORCH_FROZEN = startup_marker("freezetorch").exists() and not (REINSTALL_ALL or REINSTALL_TORCH)
 

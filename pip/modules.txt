@@ -29,7 +29,6 @@ kornia==0.8.2; python_version < "3.11"
 kornia>=0.8.3,<=0.9.2; python_version >= "3.11"
 sentencepiece==0.2.3
 spandrel==0.4.2
-spandrel_extra_arches==0.2.0
 # Required by the retained scikit-image image-processing closure.
 imageio==2.38.0; python_version < "3.11"
 imageio==2.38.2; python_version >= "3.11"

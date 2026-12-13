@@ -470,7 +470,7 @@ def execute_plan(plan, digest, *, runner=None, force=False, interpreter=None):
         check_imports()
         try:
             runner(command, check=True)
-            runner([interpreter, "-m", "pip", "check"], check=True)
+            check_consistency(interpreter, plan, runner)
             if main_environment:
                 for artifact in plan.artifacts:
                     if importlib.metadata.version(artifact.name) != artifact.version:
@@ -495,6 +495,31 @@ def execute_plan(plan, digest, *, runner=None, force=False, interpreter=None):
                 "Automatic in-place rollback is unavailable."
             ) from error
     return replace(plan, restart_required=True)
+
+
+def unrelated_problems(report, planned):
+    """The `pip check` lines about packages RF does not install (a module left over
+    from an older version, a user's own addition). They must not block startup."""
+    own = {canonicalize_name(name) for name in planned}
+    lines = [line.strip() for line in report.splitlines() if line.strip()]
+    return [line for line in lines if canonicalize_name(line.split()[0]) not in own]
+
+
+def check_consistency(interpreter, plan, runner):
+    """Fail on a broken requirement of an installed RF package; report the rest."""
+    result = runner(
+        [interpreter, "-m", "pip", "check"], check=False, capture_output=True, text=True
+    )
+    if result.returncode == 0:
+        return
+    report = (result.stdout or "") + (result.stderr or "")
+    ignored = unrelated_problems(report, [item.name for item in plan.artifacts])
+    lines = [line.strip() for line in report.splitlines() if line.strip()]
+    blocking = [line for line in lines if line not in ignored]
+    for line in ignored:
+        print(f"Package check (not an RF package, ignored): {line}", flush=True)
+    if blocking:
+        raise subprocess.CalledProcessError(result.returncode, result.args, report)
 
 
 def save_plan(plan, path):
