@@ -831,7 +831,8 @@ export const EditorPage: React.FC = () => {
       </div>
 
       {/* Right Edit Panel */}
-      <aside className="rf-elevated w-full lg:w-[24.375rem] border-t lg:border-t-0 lg:border-l p-4 space-y-4 overflow-y-auto shrink-0">
+      {/* Stacked below lg: the panel takes half the height and scrolls under the canvas. */}
+      <aside className="rf-elevated w-full h-1/2 lg:h-auto min-h-0 lg:w-[24.375rem] border-t lg:border-t-0 lg:border-l p-4 space-y-4 overflow-y-auto lg:shrink-0">
         <div>
           <h2 className="text-sm font-semibold mb-1">{t("Edit images")}</h2>
           <p className="text-xs text-[var(--rf-text-muted)]">

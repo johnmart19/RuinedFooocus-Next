@@ -68,7 +68,7 @@ export const CreatePage: React.FC = () => {
   const [followSize, setFollowSize] = useState(true);
   // Sampling a reused image ran with; applied as Own settings once its model loads.
   const replaySampling = useRef<{ checkpoint: string; values: Record<string, unknown> } | null>(
-    null
+    null,
   );
   const [width, setWidth] = useState(1024);
   const [height, setHeight] = useState(1024);
@@ -106,7 +106,7 @@ export const CreatePage: React.FC = () => {
   const [loraSearch, setLoraSearch] = useState("");
   const [embeddingSearch, setEmbeddingSearch] = useState("");
   const [embeddingTargets, setEmbeddingTargets] = useState<Record<string, EmbeddingTargetChoice>>(
-    {}
+    {},
   );
   const [sessionEmbeddings, setSessionEmbeddings] = useState<
     Record<string, { target: "positive" | "negative"; token: string }>
@@ -186,7 +186,7 @@ export const CreatePage: React.FC = () => {
   const [lastMeta, setLastMeta] = useState<Record<string, unknown> | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [livePreview, setLivePreview] = useState<{ jobId: number | undefined; url: string } | null>(
-    null
+    null,
   );
   // Fallback chosen after the stage image failed to load, for the URL it failed on.
   const [stageFallbackFor, setStageFallbackFor] = useState<{
@@ -224,9 +224,10 @@ export const CreatePage: React.FC = () => {
   // Prompt tool lists are reloaded with each bootstrap payload.
   useEffect(() => {
     if (!bootstrap) return;
-    apiFetch<{ one_button_presets: string[]; rewrite_presets: Array<{ name: string; path: string }> }>(
-      "/api/v1/prompting/presets"
-    )
+    apiFetch<{
+      one_button_presets: string[];
+      rewrite_presets: Array<{ name: string; path: string }>;
+    }>("/api/v1/prompting/presets")
       .then((res) => {
         if (res.one_button_presets?.length) setObpPresets(res.one_button_presets);
         if (res.rewrite_presets?.length) {
@@ -324,16 +325,14 @@ export const CreatePage: React.FC = () => {
     if (typeof replay.hires_denoise === "number") setHiresDenoise(replay.hires_denoise);
     if (typeof replay.img2img_path === "string" && replay.img2img_path) {
       setImg2imgPath(replay.img2img_path);
-      setImg2imgUrl(
-        typeof replay.img2img_url === "string" ? replay.img2img_url : null
-      );
+      setImg2imgUrl(typeof replay.img2img_url === "string" ? replay.img2img_url : null);
       setCnSelection("Img2Img");
       setInspectorTab("powerups");
     }
     clearPendingReplay();
     pushToast(
       "success",
-      replay.from_browser ? t("Model selected.") : t("Loaded generation settings from image.")
+      replay.from_browser ? t("Model selected.") : t("Loaded generation settings from image."),
     );
   });
   useEffect(() => {
@@ -358,7 +357,7 @@ export const CreatePage: React.FC = () => {
     if (!checkpoint) return;
     let cancelled = false;
     apiFetch<ModelConfigPayload>(
-      `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}&workflow=${encodeURIComponent(selectedWorkflow)}&performance=${encodeURIComponent(performancePreset)}`
+      `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}&workflow=${encodeURIComponent(selectedWorkflow)}&performance=${encodeURIComponent(performancePreset)}`,
     )
       .then(async (cfg) => {
         if (cancelled) return;
@@ -412,7 +411,7 @@ export const CreatePage: React.FC = () => {
   useEffect(() => {
     if (!completedFirstPath) return;
     apiFetch<{ metadata: Record<string, unknown> }>(
-      `/api/v1/gallery/item?path=${encodeURIComponent(completedFirstPath)}`
+      `/api/v1/gallery/item?path=${encodeURIComponent(completedFirstPath)}`,
     )
       .then((res) => setLastMeta(res.metadata))
       .catch(() => {});
@@ -477,8 +476,7 @@ export const CreatePage: React.FC = () => {
               ...(refAdapterMode !== "photomaker"
                 ? { reference_adapter_vision: refAdapterVision }
                 : {}),
-              reference_adapter_strength:
-                refAdapterMode === "photomaker" ? 1 : refAdapterStrength,
+              reference_adapter_strength: refAdapterMode === "photomaker" ? 1 : refAdapterStrength,
               reference_adapter_image: refAdapterImg?.path || "",
             }
           : undefined;
@@ -493,13 +491,15 @@ export const CreatePage: React.FC = () => {
           width,
           height,
           aspect_ratio: aspectRatio,
-          steps: typeof samplingVals.custom_steps === "number" ? samplingVals.custom_steps : undefined,
+          steps:
+            typeof samplingVals.custom_steps === "number" ? samplingVals.custom_steps : undefined,
           cfg: typeof samplingVals.cfg === "number" ? samplingVals.cfg : undefined,
           sampler_name:
             typeof samplingVals.sampler_name === "string" ? samplingVals.sampler_name : undefined,
           scheduler:
             typeof samplingVals.scheduler === "string" ? samplingVals.scheduler : undefined,
-          clip_skip: typeof samplingVals.clip_skip === "number" ? samplingVals.clip_skip : undefined,
+          clip_skip:
+            typeof samplingVals.clip_skip === "number" ? samplingVals.clip_skip : undefined,
           seed: randomSeed ? -1 : seed,
           preset_selection: savedSettings?.path,
           random_seed: randomSeed,
@@ -669,15 +669,20 @@ export const CreatePage: React.FC = () => {
 
   const filteredEmbeddings = useMemo(() => {
     const q = embeddingSearch.trim().toLowerCase();
-    return (bootstrap?.embeddings || []).filter((e) => !q || e.toLowerCase().includes(q)).slice(0, 80);
+    return (bootstrap?.embeddings || [])
+      .filter((e) => !q || e.toLowerCase().includes(q))
+      .slice(0, 80);
   }, [bootstrap?.embeddings, embeddingSearch]);
 
   const embeddingStem = (name: string) =>
-    name.split(/[\\/]/).pop()?.replace(/\.[^/.]+$/, "") || name;
+    name
+      .split(/[\\/]/)
+      .pop()
+      ?.replace(/\.[^/.]+$/, "") || name;
 
   const resolveEmbeddingTarget = (
     name: string,
-    choice: EmbeddingTargetChoice = "auto"
+    choice: EmbeddingTargetChoice = "auto",
   ): "positive" | "negative" => {
     if (choice === "positive" || choice === "negative") return choice;
     return NEGATIVE_EMBEDDING_RE.test(embeddingStem(name)) ? "negative" : "positive";
@@ -878,7 +883,7 @@ export const CreatePage: React.FC = () => {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder={t(
-                  "Type prompt here... (Use --- on its own line for batch prompts, or Ctrl+Enter to generate)"
+                  "Type prompt here... (Use --- on its own line for batch prompts, or Ctrl+Enter to generate)",
                 )}
                 className="rf-input w-full px-3 py-2 text-sm resize-y min-h-[68px]"
               />
@@ -917,7 +922,9 @@ export const CreatePage: React.FC = () => {
       </div>
 
       {/* Right Inspector */}
-      <aside className="rf-elevated w-full lg:w-[25.625rem] xl:w-[27.5rem] border-t lg:border-t-0 lg:border-l flex flex-col shrink-0 min-h-0">
+      {/* Stacked below lg: the inspector takes half the height and scrolls, so the preview,
+          prompt and Generate stay visible. */}
+      <aside className="rf-elevated w-full h-1/2 lg:h-auto lg:w-[25.625rem] xl:w-[27.5rem] border-t lg:border-t-0 lg:border-l flex flex-col lg:shrink-0 min-h-0">
         <div className="px-3 pt-2.5 pb-1 shrink-0 overflow-x-auto">
           <div className="rf-segmented w-full justify-between">
             {(
@@ -941,7 +948,7 @@ export const CreatePage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4">
           {inspectorTab === "main" && (
             <>
               <div className="space-y-1.5">
@@ -1078,11 +1085,12 @@ export const CreatePage: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  {typeof modelConfig.sampling.notice === "string" && modelConfig.sampling.notice && (
-                    <p className="text-[0.6875rem] text-[var(--rf-warning)]">
-                      {modelConfig.sampling.notice}
-                    </p>
-                  )}
+                  {typeof modelConfig.sampling.notice === "string" &&
+                    modelConfig.sampling.notice && (
+                      <p className="text-[0.6875rem] text-[var(--rf-warning)]">
+                        {modelConfig.sampling.notice}
+                      </p>
+                    )}
                   <div className="space-y-2">
                     {modelConfig.sampling.rows.map((row: SamplingRow) => {
                       const isSelect = row.kind === "select" || row.kind === "combo";
@@ -1093,10 +1101,12 @@ export const CreatePage: React.FC = () => {
                           ...(isSelect && row.value !== undefined && row.value !== ""
                             ? [String(row.value)]
                             : []),
-                        ])
+                        ]),
                       );
                       const canReset = Boolean(
-                        row.canReset || row.sourceKind === "override" || row.sourceKind === "custom"
+                        row.canReset ||
+                        row.sourceKind === "override" ||
+                        row.sourceKind === "custom",
                       );
                       return (
                         <div key={row.key} className="grid grid-cols-12 items-center gap-2 text-xs">
@@ -1246,17 +1256,17 @@ export const CreatePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={async () => {
-                            const baked = await apiFetch<{ prompt: string; negative_prompt: string }>(
-                              "/api/v1/prompting/styles/bake",
-                              {
-                                method: "POST",
-                                body: JSON.stringify({
-                                  prompt,
-                                  negative_prompt: negativePrompt,
-                                  styles: selectedStyles,
-                                }),
-                              }
-                            );
+                            const baked = await apiFetch<{
+                              prompt: string;
+                              negative_prompt: string;
+                            }>("/api/v1/prompting/styles/bake", {
+                              method: "POST",
+                              body: JSON.stringify({
+                                prompt,
+                                negative_prompt: negativePrompt,
+                                styles: selectedStyles,
+                              }),
+                            });
                             setPrompt(baked.prompt);
                             setNegativePrompt(baked.negative_prompt);
                             setSelectedStyles([]);
@@ -1298,7 +1308,8 @@ export const CreatePage: React.FC = () => {
                             const active = selectedStyles.includes(s);
                             const info = styleCatalog[s];
                             const short =
-                              info?.label || (s.includes(": ") ? s.split(": ").slice(1).join(": ") : s);
+                              info?.label ||
+                              (s.includes(": ") ? s.split(": ").slice(1).join(": ") : s);
                             const preview = info?.preview_url ? mediaUrl(info.preview_url) : "";
                             return (
                               <button
@@ -1306,7 +1317,7 @@ export const CreatePage: React.FC = () => {
                                 type="button"
                                 onClick={() =>
                                   setSelectedStyles((prev) =>
-                                    active ? prev.filter((x) => x !== s) : [...prev, s]
+                                    active ? prev.filter((x) => x !== s) : [...prev, s],
                                   )
                                 }
                                 title={s}
@@ -1347,7 +1358,7 @@ export const CreatePage: React.FC = () => {
                                 type="button"
                                 onClick={() =>
                                   setSelectedStyles((prev) =>
-                                    active ? prev.filter((x) => x !== s) : [...prev, s]
+                                    active ? prev.filter((x) => x !== s) : [...prev, s],
                                   )
                                 }
                                 className={`px-2 py-0.5 rounded text-[0.6875rem] border cursor-pointer ${
@@ -1765,12 +1776,16 @@ export const CreatePage: React.FC = () => {
                           onChange={(e) => {
                             const val = Number(e.target.value);
                             setSelectedLoras((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, strength: val } : item))
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, strength: val } : item,
+                              ),
                             );
                           }}
                           className="flex-1"
                         />
-                        <span className="w-10 text-right font-mono">{lora.strength.toFixed(2)}</span>
+                        <span className="w-10 text-right font-mono">
+                          {lora.strength.toFixed(2)}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -1868,7 +1883,11 @@ export const CreatePage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => activateEmbedding(name)}
-                              title={effectiveTarget === "negative" ? t("Add to negative prompt") : t("Add to positive prompt")}
+                              title={
+                                effectiveTarget === "negative"
+                                  ? t("Add to negative prompt")
+                                  : t("Add to positive prompt")
+                              }
                               className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer shrink-0"
                             >
                               {t("Activate")}
@@ -1902,7 +1921,7 @@ export const CreatePage: React.FC = () => {
                         onClick={async () => {
                           await apiFetch(
                             `/api/v1/models/checkpoints/${encodeURIComponent(checkpoint)}/components/download`,
-                            { method: "POST" }
+                            { method: "POST" },
                           );
                           pushToast("info", t("Queued missing component downloads."));
                         }}
@@ -1935,7 +1954,9 @@ export const CreatePage: React.FC = () => {
                     {t("Local YAML checkpoint recipe")}
                   </div>
                   <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Optional local .yaml file overriding prediction type or CLIP layer for SDXL checkpoints.")}
+                    {t(
+                      "Optional local .yaml file overriding prediction type or CLIP layer for SDXL checkpoints.",
+                    )}
                   </p>
                   <div className="flex items-center gap-1.5">
                     <input
@@ -1950,7 +1971,7 @@ export const CreatePage: React.FC = () => {
                       onClick={async () => {
                         const chosen = await pickFile(
                           [{ name: "YAML", extensions: ["yaml", "yml"] }],
-                          modelRecipePath || undefined
+                          modelRecipePath || undefined,
                         );
                         if (chosen) setModelRecipePath(chosen);
                       }}
@@ -2265,14 +2286,16 @@ export const CreatePage: React.FC = () => {
                         options={[
                           { value: "", label: t("Select adapter model...") },
                           ...(modelConfig!.reference_adapter!.models[refAdapterMode] || []).map(
-                            (m) => ({ value: m, label: m })
+                            (m) => ({ value: m, label: m }),
                           ),
                         ]}
                         className="w-full"
                       />
                       {refAdapterMode === "photomaker" ? (
                         <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                          {t("PhotoMaker uses its native identity encoding. Include photomaker in your prompt.")}
+                          {t(
+                            "PhotoMaker uses its native identity encoding. Include photomaker in your prompt.",
+                          )}
                         </p>
                       ) : (
                         <>
@@ -2282,9 +2305,9 @@ export const CreatePage: React.FC = () => {
                             onChange={(val) => setRefAdapterVision(val)}
                             options={[
                               { value: "", label: t("Select vision encoder...") },
-                              ...(modelConfig!.reference_adapter!.visions[refAdapterMode] || []).map(
-                                (v) => ({ value: v, label: v })
-                              ),
+                              ...(
+                                modelConfig!.reference_adapter!.visions[refAdapterMode] || []
+                              ).map((v) => ({ value: v, label: v })),
                             ]}
                             className="w-full"
                           />
@@ -2350,7 +2373,9 @@ export const CreatePage: React.FC = () => {
                         onChange={(e) => setSchedLoraWeight(Number(e.target.value))}
                         className="flex-1"
                       />
-                      <span className="w-10 text-right font-mono">{schedLoraWeight.toFixed(2)}</span>
+                      <span className="w-10 text-right font-mono">
+                        {schedLoraWeight.toFixed(2)}
+                      </span>
                     </div>
                   </>
                 )}
@@ -2430,7 +2455,9 @@ export const CreatePage: React.FC = () => {
                                 placeholder="Subject phrase"
                                 onChange={(e) =>
                                   setGligenBoxes((prev) =>
-                                    prev.map((b, i) => (i === idx ? { ...b, text: e.target.value } : b))
+                                    prev.map((b, i) =>
+                                      i === idx ? { ...b, text: e.target.value } : b,
+                                    ),
                                   )
                                 }
                                 className="rf-input flex-1 px-2 py-1 text-[0.6875rem]"
@@ -2457,8 +2484,8 @@ export const CreatePage: React.FC = () => {
                                   onChange={(e) =>
                                     setGligenBoxes((prev) =>
                                       prev.map((b, i) =>
-                                        i === idx ? { ...b, [dim]: Number(e.target.value) } : b
-                                      )
+                                        i === idx ? { ...b, [dim]: Number(e.target.value) } : b,
+                                      ),
                                     )
                                   }
                                   className="rf-input px-1.5 py-0.5"
@@ -2526,7 +2553,10 @@ export const CreatePage: React.FC = () => {
                     value={obpInsanity}
                     onChange={(e) => {
                       setObpInsanity(Number(e.target.value));
-                      setObpOverrides((prev) => ({ ...prev, insanity_level: Number(e.target.value) }));
+                      setObpOverrides((prev) => ({
+                        ...prev,
+                        insanity_level: Number(e.target.value),
+                      }));
                     }}
                     className="flex-1"
                   />
@@ -2574,7 +2604,7 @@ export const CreatePage: React.FC = () => {
                             checkpoint,
                             ...obpOverrides,
                           }),
-                        }
+                        },
                       );
                       setPrompt(res.prompt);
                     } catch (err) {
@@ -2683,7 +2713,7 @@ export const CreatePage: React.FC = () => {
                               image_path: up.path,
                               style: captionStyle,
                             }),
-                          }
+                          },
                         );
                         setCaptionResult(res.caption);
                       } catch (err) {
@@ -2717,10 +2747,11 @@ export const CreatePage: React.FC = () => {
                 ) : (
                   <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
                     {wildcards.map((wc) => {
-                      const clean = wc
-                        .split(/[\\/]/)
-                        .pop()
-                        ?.replace(/\.txt$/i, "") || wc;
+                      const clean =
+                        wc
+                          .split(/[\\/]/)
+                          .pop()
+                          ?.replace(/\.txt$/i, "") || wc;
                       const token = `__${clean}__`;
                       return (
                         <button
@@ -2760,9 +2791,7 @@ export const CreatePage: React.FC = () => {
               )}
               {changelogText && (
                 <div className="rf-panel rounded-xl p-3 space-y-1.5">
-                  <div className="font-semibold text-[var(--rf-text-muted)]">
-                    {t("Changelog")}
-                  </div>
+                  <div className="font-semibold text-[var(--rf-text-muted)]">{t("Changelog")}</div>
                   <pre className="text-[0.6875rem] max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-[var(--rf-text-muted)] font-sans leading-relaxed">
                     {changelogText}
                   </pre>
@@ -2778,7 +2807,11 @@ export const CreatePage: React.FC = () => {
           onClick={() => setLightboxUrl(null)}
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-6 cursor-zoom-out"
         >
-          <img src={lightboxUrl} alt="Full preview" className="max-h-full max-w-full object-contain" />
+          <img
+            src={lightboxUrl}
+            alt="Full preview"
+            className="max-h-full max-w-full object-contain"
+          />
         </div>
       )}
     </div>
@@ -2894,7 +2927,12 @@ const ObpOptionsForm: React.FC<{
   const selects: Array<[string, string, string, string[]]> = [
     ["subject_type", "subject", "Subject Types", options.subjects],
     ["subtype_object", "chosensubjectsubtypeobject", "Type of object", options.subtypes_object],
-    ["subtype_humanoid", "chosensubjectsubtypehumanoid", "Type of humanoids", options.subtypes_humanoid],
+    [
+      "subtype_humanoid",
+      "chosensubjectsubtypehumanoid",
+      "Type of humanoids",
+      options.subtypes_humanoid,
+    ],
     ["subtype_concept", "chosensubjectsubtypeconcept", "Type of concept", options.subtypes_concept],
     ["gender", "chosengender", "gender", options.genders],
     ["artist", "artist", "Artists", options.artists],
@@ -2907,7 +2945,11 @@ const ObpOptionsForm: React.FC<{
     ["given_type_of_image", "giventypeofimage", "Overwrite type of image: "],
     ["prefix", "prefixprompt", "Place this in front of generated prompt (prefix)"],
     ["suffix", "suffixprompt", "Place this at back of generated prompt (suffix)"],
-    ["antistring", "antistring", "Filter out following properties (comma seperated). Example film grain, purple, cat "],
+    [
+      "antistring",
+      "antistring",
+      "Filter out following properties (comma seperated). Example film grain, purple, cat ",
+    ],
   ];
   return (
     <div className="space-y-2 text-xs">
