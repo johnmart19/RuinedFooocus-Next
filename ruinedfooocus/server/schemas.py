@@ -68,6 +68,7 @@ class GenerationJobRequest(BaseModel):
     gligen: Optional[dict[str, Any]] = None
     hypernetwork: Optional[dict[str, Any]] = None
     qwen_layer_count: Optional[int] = None
+    qwen_layer_source: Optional[str] = None  # image path to split into layers
     image_component_overrides: Optional[dict[str, Optional[str]]] = None
     model_recipe_path: Optional[str] = None
     extra: dict[str, Any] = Field(default_factory=dict)

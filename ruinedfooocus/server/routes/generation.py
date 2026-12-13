@@ -446,9 +446,10 @@ def save_generation_defaults(payload: GenerationDefaultsUpdate):
 def _load_pil(path_str: str):
     from PIL import Image
 
-    p = Path(path_str).expanduser().resolve()
-    if not p.is_file():
-        raise HTTPException(404, f"Input image not found: {path_str}")
+    from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+    # Only app media (outputs, uploads, model previews) can be read.
+    p = _resolve_allowed_file(path_str)
     with Image.open(p) as img:
         img.load()
         return img.copy()
@@ -529,6 +530,14 @@ def job_settings(payload: GenerationJobRequest):
         gen_data["model_recipe_path"] = payload.model_recipe_path
     if payload.qwen_layer_count is not None:
         gen_data["qwen_layer_count"] = payload.qwen_layer_count
+    if payload.qwen_layer_source:
+        from PIL import Image
+
+        from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+        # Layers keep transparency, so the source keeps its alpha.
+        with Image.open(_resolve_allowed_file(payload.qwen_layer_source)) as image:
+            gen_data["qwen_layer_source"] = image.convert("RGBA")
     if payload.scheduled_lora:
         gen_data.update(payload.scheduled_lora)
 

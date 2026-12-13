@@ -23,6 +23,7 @@ import {
 import { apiFetch, mediaUrl, revealInFolder, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { EvolvePanel } from "@/components/create/EvolvePanel";
+import { LayeredPanel, type LayerSource } from "@/components/create/LayeredPanel";
 import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
 import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
 import type {
@@ -91,6 +92,7 @@ export const CreatePage: React.FC = () => {
   const [vaeTiled, setVaeTiled] = useState(false);
   const [imageResizeMode, setImageResizeMode] = useState("preserve");
   const [qwenLayerCount, setQwenLayerCount] = useState(4);
+  const [layerSource, setLayerSource] = useState<LayerSource | null>(null);
   const [refinerModel, setRefinerModel] = useState("");
   const [refinerSwitch, setRefinerSwitch] = useState(0.8);
 
@@ -509,6 +511,7 @@ export const CreatePage: React.FC = () => {
           guidance,
           reference_adapter: refAdapterPayload,
           qwen_layer_count: modelConfig?.is_layered ? qwenLayerCount : undefined,
+          qwen_layer_source: modelConfig?.is_layered ? layerSource?.path : undefined,
           sdxl_refiner:
             modelConfig?.is_sdxl && refinerModel
               ? { sdxl_refiner_model: refinerModel, sdxl_refiner_switch_step: refinerSwitch }
@@ -1527,19 +1530,12 @@ export const CreatePage: React.FC = () => {
                       </label>
                     </div>
                     {modelConfig?.is_layered && (
-                      <div>
-                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
-                          Qwen layer count ({qwenLayerCount})
-                        </label>
-                        <input
-                          type="range"
-                          min={1}
-                          max={16}
-                          value={qwenLayerCount}
-                          onChange={(e) => setQwenLayerCount(Number(e.target.value))}
-                          className="w-full"
-                        />
-                      </div>
+                      <LayeredPanel
+                        layers={qwenLayerCount}
+                        onLayers={setQwenLayerCount}
+                        source={layerSource}
+                        onSource={setLayerSource}
+                      />
                     )}
                     {modelConfig?.is_sdxl && (
                       <div className="grid grid-cols-2 gap-2">
