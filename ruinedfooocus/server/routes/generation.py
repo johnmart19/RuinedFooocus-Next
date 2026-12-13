@@ -454,14 +454,11 @@ def _load_pil(path_str: str):
         return img.copy()
 
 
-@router.post("/jobs", dependencies=[Depends(require_auth)])
-def submit_generation_job(payload: GenerationJobRequest, request: Request):
+def job_settings(payload: GenerationJobRequest):
+    """A Create job's settings from the request and the saved defaults."""
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.app import async_worker as worker
     from ruinedfooocus.features.generation import comfy_templates
 
-    _ensure_ws_listener()
-    owner = current_request_owner(request)
     defaults = dict(shared.settings.default_settings)
     checkpoint = payload.checkpoint or defaults.get("base_model") or ""
     if not checkpoint:
@@ -596,7 +593,18 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
         for k, v in payload.extra.items():
             if not k.startswith("_"):
                 gen_data[k] = v
+    return gen_data
 
+
+@router.post("/jobs", dependencies=[Depends(require_auth)])
+def submit_generation_job(payload: GenerationJobRequest, request: Request):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.app import async_worker as worker
+
+    _ensure_ws_listener()
+    owner = current_request_owner(request)
+    gen_data = job_settings(payload)
+    checkpoint, width, height = gen_data["base_model_name"], gen_data["width"], gen_data["height"]
     if payload.preset_selection:
         from ruinedfooocus.features.generation import png_preset
 

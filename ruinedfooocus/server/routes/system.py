@@ -119,7 +119,6 @@ def get_bootstrap(request: Request):
     from ruinedfooocus.core.translation_manager import catalogue, request_locale
     from ruinedfooocus.features.models.selection import (
         checkpoint_choices,
-        primary_checkpoint_selection,
     )
     from ruinedfooocus.features.prompting.sdxl_styles import load_styles
     from ruinedfooocus.integrations.media_paths import media_file_url
@@ -144,13 +143,7 @@ def get_bootstrap(request: Request):
     meta_lookup = lambda name: (
         shared.models.get_models_by_path("checkpoints", name, fetch=False) or {}
     )
-    selected_ckpt = primary_checkpoint_selection(
-        defaults.get("base_model"),
-        meta_lookup,
-        names=checkpoints,
-    )
-    if not selected_ckpt and checkpoints:
-        selected_ckpt = checkpoints[0]
+    selected_ckpt = _default_checkpoint(shared, defaults, checkpoints)
 
     try:
         samplers, schedulers = shared.performance_settings.sampling_choices()
@@ -798,3 +791,17 @@ def unload_models():
     except Exception:
         pass
     return {"unloaded": unloaded}
+
+
+def _default_checkpoint(shared, defaults, checkpoints=None):
+    """The image model Create starts with: the saved default, else the first installed."""
+    from ruinedfooocus.features.models.selection import primary_checkpoint_selection
+
+    if checkpoints is None:
+        checkpoints = list(shared.models.get_names("checkpoints"))
+    selected = primary_checkpoint_selection(
+        defaults.get("base_model"),
+        lambda name: shared.models.get_models_by_path("checkpoints", name, fetch=False) or {},
+        names=checkpoints,
+    )
+    return selected or (checkpoints[0] if checkpoints else None)
