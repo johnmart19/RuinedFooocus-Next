@@ -151,6 +151,38 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(prompt["sample"]["inputs"]["seed"], 9)
         self.assertEqual(prompt["clip"]["inputs"]["clip_name"], "mine.safetensors")
 
+    def test_gguf_files_use_comfyui_ggufs_loaders(self):
+        prompt, _ = ct.build(
+            "t",
+            "/m/diffusion_models/base-Q4_K_M.gguf",
+            {"positive_prompt": "x"},
+            components={"clip": (False, "/m/te/te-Q5.gguf")},
+        )
+        self.assertEqual(
+            prompt["unet"],
+            {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "base-Q4_K_M.gguf"}},
+        )
+        self.assertEqual(prompt["clip"]["class_type"], "CLIPLoaderGGUF")
+        self.assertEqual(prompt["clip"]["inputs"], {"clip_name": "te-Q5.gguf", "type": "x"})
+
+    def test_a_promoted_prompt_input_is_the_positive_prompt(self):
+        flow_ = wt.Workflow(
+            {
+                "switch": {"class_type": "ComfySwitchNode", "inputs": {"switch": False}},
+                "encode": {
+                    "class_type": "TextEncodeQwenImage21",
+                    "inputs": {"prompt": ["switch", 0], "negative_prompt": ""},
+                },
+                "sample": {
+                    "class_type": "KSampler",
+                    "inputs": {"positive": ["encode", 0], "negative": ["encode", 1]},
+                },
+            },
+            [wt.Control("prompt", "switch", "on_false", "")],
+            ["sample"],
+        )
+        self.assertEqual(ct.roles(flow_)["positive"].widget, "on_false")
+
     def test_a_checkpoint_replaces_the_loader_and_supplies_embedded_parts(self):
         prompt, _ = ct.build(
             "t",

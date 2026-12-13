@@ -26,6 +26,8 @@ MODEL_LOADERS = {
     "CheckpointLoaderSimple": "checkpoints",
 }
 TEXT_WIDGETS = ("text", "prompt", "negative_prompt")
+# Names template authors give a promoted subgraph input that carries the prompt.
+PROMPT_INPUTS = ("prompt", "positive_prompt", "text")
 # ComfyUI class whose official template is the plain checkpoint graph (checkpoint ->
 # text encode -> KSampler -> VAE decode). A single-file checkpoint whose own class has
 # no official template (SD 1.5, SD 2.0, SSD-1B, ...) runs this graph.
@@ -1537,6 +1539,10 @@ def roles(flow):
             role = "negative"
         elif widget in TEXT_WIDGETS:
             role = polarity(control.node) or "positive"
+        elif control.name in PROMPT_INPUTS and polarity(control.node) != "negative":
+            # A promoted prompt input, e.g. Qwen Image 2.1's prompt on the
+            # refine-prompt switch (used as is unless the switch is on).
+            role = "positive"
         elif kind.startswith("PrimitiveString") and widget == "value":
             # A string primitive is a prompt only when it reaches a text conditioning.
             role = polarity(control.node)
