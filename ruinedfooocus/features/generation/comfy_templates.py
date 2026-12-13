@@ -1168,6 +1168,37 @@ def _use_yaml_recipe(prompt, captured):
     prompt.update(nodes)
 
 
+LAYERED_KEY = "_comfy_layered_source"
+
+
+def layered_template_for(model):
+    """The model class's layer-decompose template that takes one source image."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return None
+    candidates = [
+        (-int(template_index().get(t, {}).get("usage") or 0), t)
+        for t in template_classes.templates_for(model_class)
+        if "Layer Decompose" in (template_index().get(t, {}).get("tags") or [])
+        and len(image_loaders(t)) == 1
+    ]
+    return min(candidates)[1] if candidates else None
+
+
+def _use_layers(prompt, source, layers):
+    """Bind a layered request's source image and layer count."""
+    loads = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
+    counts = [node for node in prompt.values() if "layers" in node["inputs"]]
+    if len(loads) != 1 or not counts:
+        raise ValueError("the layer template needs one source image and a layer count")
+    prompt[loads[0]]["inputs"]["image"] = source
+    for node in counts:
+        node["inputs"]["layers"] = layers
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -1722,8 +1753,11 @@ def compose(template_id, model_path, data, loras=(), components=None):
                     node["inputs"][widget] = file
     if checkpoint is not None:
         _use_checkpoint(prompt, model.node, checkpoint, components)
-    from ruinedfooocus.features.generation import sdxl_refiner
+    from ruinedfooocus.features.generation import layered, sdxl_refiner
     from ruinedfooocus.features.image_editing import lora_hooks
+
+    if data.get(LAYERED_KEY) is not None:
+        _use_layers(prompt, data[LAYERED_KEY], data[layered.KEY].layers)
 
     if data.get(sdxl_refiner.KEY) is not None:
         plan = data[sdxl_refiner.KEY]
@@ -1810,6 +1844,13 @@ def _settings():
     return getattr(getattr(shared, "settings", None), "default_settings", {}) or {}
 
 
+def _layered_plan(data):
+    from ruinedfooocus.features.generation import layered
+
+    plan = data.get(layered.KEY)
+    return plan if isinstance(plan, layered.LayeredPlan) else None
+
+
 def _candidate(data, values=None):
     """(template, model path, components) when a template would run ``data``.
 
@@ -1840,6 +1881,10 @@ def _candidate(data, values=None):
         template = inpaint_template_for(model_path) if model_path else None
         if template is None:
             return f"no official ComfyUI inpaint template for {family or 'this model'}"
+    elif (layer_plan := _layered_plan(data)) is not None:
+        template = layered_template_for(model_path) if model_path else None
+        if template is None or layer_plan.source() is None:
+            return f"no official ComfyUI layer template for {family or 'this model'}"
     elif (control := control_request(data)) is not None:
         kind = control["type"]
         template = control_template_for(model_path, kind) if model_path else None
@@ -2152,7 +2197,14 @@ def staged_sources(data):
     source = None if edit_request(data) else image_request(data)
     control = control_request(data)
     adapter = data.get(reference_adapters.KEY)
-    if not edit_request(data) and source is None and control is None and adapter is None:
+    layer_plan = _layered_plan(data)
+    if (
+        not edit_request(data)
+        and source is None
+        and control is None
+        and adapter is None
+        and layer_plan is None
+    ):
         yield data
         return
     import folder_paths
@@ -2171,6 +2223,8 @@ def staged_sources(data):
     try:
         if adapter is not None:
             data = {**data, ADAPTER_KEY: _staged_adapter(data, adapter, stage)}
+        if layer_plan is not None and layer_plan.source() is not None:
+            data = {**data, LAYERED_KEY: stage(layer_plan.source())}
         if control is not None:
             yield {**data, CONTROL_KEY: _staged_control(data, control, stage)}
             return
@@ -2223,6 +2277,9 @@ class pipeline:
             return self._run(gen_data, callback, prompt, outputs)
 
     def _run(self, gen_data, callback, prompt, outputs):
+        from ruinedfooocus.features.generation import layered
+
+        layered_plan = gen_data.get(layered.KEY)
         from PIL import Image
 
         steps = int(gen_data.get("steps") or 1)
@@ -2248,8 +2305,14 @@ class pipeline:
         images = []
         for path in files:
             with Image.open(path) as image:
-                images.append(np.asarray(image.convert("RGB")).copy())
+                # Layered output keeps its alpha; everything else is RGB.
+                mode = "RGBA" if layered_plan is not None and "A" in image.getbands() else "RGB"
+                images.append(np.asarray(image.convert(mode)).copy())
             Path(path).unlink(missing_ok=True)
         gen_data["image_engine"] = "comfy-template"
+        if layered_plan is not None:
+            from ruinedfooocus.features.generation import layered
+
+            return layered.outputs(gen_data, images)
         gen_data["comfy_template"] = self.template_id
         return images

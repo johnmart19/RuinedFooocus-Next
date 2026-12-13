@@ -105,6 +105,15 @@ With the Lotus depth model the guide's depth comes from the official Lotus graph
 example Ideogram 4.6) stay on the native pipeline. Previews of intermediate images
 (a Canny or depth map) are dropped from a template's results.
 
+### Layered output
+
+A Qwen Image Layered request with a source image runs the model class's layer
+template (tagged Layer Decompose, for example `image_qwen_image_layered`):
+`_use_layers` binds the staged source to its `LoadImage` and the requested layer
+count to its layered latent. The template's RGBA layers are kept with their alpha
+and returned as one ordered layer group (`layered.outputs`). A request without a
+source stays on the native pipeline.
+
 ### Hires fix
 
 With Hires fix on, `_use_hires` adds ComfyUI's two-pass graph after the template's
