@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "artifacts": {
+    "existing:loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors": {
+      "id": "existing:loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+      "catalogue_key": "loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+      "state": "existing",
+      "profile_id": "generation:reviewed_modern_ideogram46",
+      "label": "Ideogram 4.6 magic prompt LoRA",
+      "role": "image_lora",
+      "chat_weight": false,
+      "uses_chat_runtime": false,
+      "architecture": "Ideogram46",
+      "download_identity": "e741ca278a8ccc52389f364e5d4ffcb403d0ef735bfc1a3f9e49f92a4456d855",
+      "format": "safetensors",
+      "quantization": {
+        "label": "BF16 (publisher filename)",
+        "source": "publisher_filename_header_unread",
+        "aggressive_low_bit": false
+      },
+      "artifact": {
+        "bytes": 840052936,
+        "sha256": "6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0",
+        "hash_evidence": "publisher_hf_lfs_manifest",
+        "full_file_hash_recomputed": false,
+        "pinned_url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/d93b2476272e07ca999f8931ed950b7d8691c2ac/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+        "availability": "publisher_access_gated",
+        "checked_date_utc": "2026-12-12",
+        "evidence_scope": "Hugging Face LFS manifest from the gated repository's public API; downloading requires the publisher's license acceptance and a Hugging Face login or HF_TOKEN."
+      },
+      "hardware": {
+        "standalone_vram_status": "unqualified_workload_and_components_dependent"
+      },
+      "evidence": {
+        "source_url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy",
+        "source_revision": "d93b2476272e07ca999f8931ed950b7d8691c2ac",
+        "native_loader": "Applied to the Qwen3-VL 8B text encoder only (strength_model 0, strength_clip 1) for the Ideogram46MagicPrompt node, as in the official template."
+      },
+      "companions": {
+        "text": [],
+        "image": []
+      },
+      "runtime": {
+        "native_llama_cpp": {
+          "status": "not_applicable"
+        },
+        "xllamacpp": {
+          "status": "not_applicable"
+        },
+        "comfy": {
+          "status": "native_workflow_source_supported",
+          "pin": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca"
+        }
+      }
+    }
+  }
+}

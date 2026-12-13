@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "generation:reviewed_modern_ideogram46": {
+      "title": "Ideogram 4.6",
+      "consumers": ["Ideogram46"],
+      "native_class": "Ideogram46",
+      "license": {
+        "value": "ideogram-4.6-non-commercial",
+        "status": "publisher_metadata",
+        "source_url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/tree/d93b2476272e07ca999f8931ed950b7d8691c2ac"
+      },
+      "settings": {
+        "default_recipe_id": "native-ideogram46",
+        "auto_recipe_supported": true,
+        "source_recipe": "image_ideogram_4_6_text_to_image.json",
+        "source_template_package": "comfyui_workflow_templates_json==0.1.157"
+      },
+      "evidence_scope": "Publisher LFS manifest identity only; the repository is gated, so no header or weights were read. Runtime requirements and hardware qualification remain separate."
+    }
+  }
+}

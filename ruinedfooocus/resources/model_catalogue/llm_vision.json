@@ -1,0 +1,62 @@
+{
+  "vision/SmolVLM-256M-Instruct-Q8_0.gguf": {
+    "url": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/SmolVLM-256M-Instruct-Q8_0.gguf",
+    "path": "path_vision",
+    "filename": "SmolVLM-256M-Instruct-Q8_0.gguf",
+    "mmproj": "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf"
+  },
+  "vision/mmproj-SmolVLM-256M-Instruct-Q8_0.gguf": {
+    "url": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-256M-Instruct-Q8_0.gguf",
+    "path": "path_vision",
+    "filename": "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf"
+  },
+  "vision/Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf": {
+    "url": "https://huggingface.co/ggml-org/Qwen2.5-VL-3B-Instruct-GGUF/resolve/main/Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
+    "path": "path_vision",
+    "filename": "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
+    "mmproj": "mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf"
+  },
+  "vision/mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf": {
+    "url": "https://huggingface.co/ggml-org/Qwen2.5-VL-3B-Instruct-GGUF/resolve/main/mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf",
+    "path": "path_vision",
+    "filename": "mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf"
+  },
+  "vision/gemma-3-4b-it-Q4_K_M.gguf": {
+    "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
+    "path": "path_vision",
+    "filename": "gemma-3-4b-it-Q4_K_M.gguf",
+    "mmproj": "mmproj-gemma-3-4b-it-f16.gguf"
+  },
+  "vision/mmproj-gemma-3-4b-it-f16.gguf": {
+    "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/mmproj-model-f16.gguf",
+    "path": "path_vision",
+    "filename": "mmproj-gemma-3-4b-it-f16.gguf"
+  },
+  "vision/mmproj-Qwen3.5-9B-BF16.gguf": {
+    "url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/56152d16c9f4656a71e42cf3ad8af9273b9238bb/Qwen3.5-9B-mmproj-BF16.gguf",
+    "path": "path_vision",
+    "filename": "mmproj-Qwen3.5-9B-BF16.gguf"
+  },
+  "vision/mmproj-Inkling-2-Mini-BF16.gguf": {
+    "url": "https://huggingface.co/lmstudio-community/Inkling-2-Mini-GGUF/resolve/23c938b028945d4b0fa9f71fb603b5cd1a683e71/mmproj-Inkling-2-Mini-BF16.gguf",
+    "path": "path_vision",
+    "filename": "mmproj-Inkling-2-Mini-BF16.gguf",
+    "size": 641805888,
+    "sha256": "45fc9cdc581dbf1adfe908ad936bcade13c53a5a47c27caaae83322902c87a6e"
+  },
+  "vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf": {
+    "url": "https://huggingface.co/concedo/llama-joycaption-beta-one-hf-llava-mmproj-gguf/resolve/acfe6bf78ae4e411cd5c7c8f4a71ba01f26a5b97/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+    "path": "path_vision",
+    "filename": "Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
+    "mmproj": "llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+    "size": 4920735936,
+    "sha256": "e8ae55dd07e61d541ab741d6ed63e7810192cea65d7ef8cda69b2a99fb06dc15"
+  },
+  "vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf": {
+    "url": "https://huggingface.co/concedo/llama-joycaption-beta-one-hf-llava-mmproj-gguf/resolve/acfe6bf78ae4e411cd5c7c8f4a71ba01f26a5b97/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+    "path": "path_vision",
+    "filename": "llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+    "size": 877771808,
+    "sha256": "94002cb5c354c7c9e538e64f37d593db9eceeca2e94573bae6cd3b2bd8bb1952"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "source": {
+    "native_pin": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+    "gguf_pin": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
+    "scope_revision": "6b1edc68e804c60abd9256f734456daddeebade8",
+    "scope": "Reviewed RF image and utility consumers only; native registrations do not automatically become product capabilities."
+  },
+  "shards": {
+    "configurations-utility.json": {
+      "sha256": "559b3ca34a72832e44043df6077baf03312940f5e4488d8fea0e49c79a08b877",
+      "kind": "configurations",
+      "rows": 6,
+      "media": "utility"
+    },
+    "configurations-image.json": {
+      "sha256": "c675806fc77e1bf9ec2eb3310003acaa443fba8193713041466479ce476ca910",
+      "kind": "configurations",
+      "rows": 41,
+      "media": "image"
+    },
+    "folder-roles.json": {
+      "sha256": "c8127b48c6613e0615a7b3db70e09b37bab44d58d8ecf0f8d3ba424ae727f2ff",
+      "kind": "roles",
+      "rows": 23
+    },
+    "text-encoder-types.json": {
+      "sha256": "644278784b760fdc8a106292f8717317f7c24ea1f0868d92aa1209abec93735c",
+      "kind": "clip_types",
+      "rows": 28
+    },
+    "text-encoder-models.json": {
+      "kind": "te_models",
+      "sha256": "1770f0eda7700f9aa5d7b116157f9000ea6022b45a25ec9300170043fabe6761",
+      "rows": 26
+    }
+  },
+  "groups": {
+    "configurations": ["configurations-utility.json", "configurations-image.json"],
+    "roles": ["folder-roles.json"],
+    "clip_types": ["text-encoder-types.json"],
+    "te_models": ["text-encoder-models.json"]
+  },
+  "counts": {
+    "configurations": 47,
+    "roles": 23,
+    "clip_types": 28,
+    "te_models": 26,
+    "configurations_by_media": {
+      "utility": 6,
+      "image": 41
+    }
+  }
+}
