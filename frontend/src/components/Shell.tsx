@@ -17,6 +17,7 @@ import {
   Lock,
   Wifi,
   WifiOff,
+  FolderOpen,
 } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo } from "@/api/types";
@@ -103,6 +104,18 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       useAppStore.setState({ backend: updated });
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Restart failed");
+    }
+  };
+
+  const handleChooseFolder = async () => {
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const folder = await open({ directory: true, title: t("Choose RuinedFooocus folder") });
+      if (typeof folder !== "string") return;
+      const updated = await invokeTauri<BackendInfo>("set_app_root", { path: folder });
+      useAppStore.setState({ backend: updated });
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -290,6 +303,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   <Plug className="w-3.5 h-3.5" />
                   {t("Connect to remote backend")}
                 </button>
+                {isTauri() && backend.status === "error" && (
+                  <button
+                    onClick={() => void handleChooseFolder()}
+                    className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FolderOpen className="w-3.5 h-3.5" />
+                    {t("Choose RuinedFooocus folder")}
+                  </button>
+                )}
                 {isTauri() && (
                   <button
                     onClick={handleRestartBackend}

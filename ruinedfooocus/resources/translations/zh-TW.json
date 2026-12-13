@@ -2531,5 +2531,6 @@
   "desktop.each_variation_becomes_one_image_when_you_generate": "產生時，每個變體會產生一張影像。",
   "desktop.use_all_as_a_batch": "全部作為批次使用",
   "desktop.upload_failed": "上傳失敗",
-  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "已儲存的 PNG 設定正在生效。清除預設即可使用目前設定。"
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "已儲存的 PNG 設定正在生效。清除預設即可使用目前設定。",
+  "desktop.choose_ruinedfooocus_folder": "選擇 RuinedFooocus 資料夾"
 }

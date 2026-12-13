@@ -2531,5 +2531,6 @@
   "desktop.each_variation_becomes_one_image_when_you_generate": "Oluşturduğunuzda her varyasyon bir görsel olur.",
   "desktop.use_all_as_a_batch": "Tümünü toplu olarak kullan",
   "desktop.upload_failed": "Yükleme başarısız",
-  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Kayıtlı PNG ayarları etkin. Mevcut ayarlarınızı kullanmak için ön ayarı temizleyin."
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Kayıtlı PNG ayarları etkin. Mevcut ayarlarınızı kullanmak için ön ayarı temizleyin.",
+  "desktop.choose_ruinedfooocus_folder": "RuinedFooocus klasörünü seç"
 }

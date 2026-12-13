@@ -2531,5 +2531,6 @@
   "desktop.each_variation_becomes_one_image_when_you_generate": "Під час генерації кожен варіант стане окремим зображенням.",
   "desktop.use_all_as_a_batch": "Використати всі як пакет",
   "desktop.upload_failed": "Не вдалося завантажити",
-  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Діють збережені налаштування PNG. Скиньте пресет, щоб використати поточні налаштування."
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Діють збережені налаштування PNG. Скиньте пресет, щоб використати поточні налаштування.",
+  "desktop.choose_ruinedfooocus_folder": "Вибрати папку RuinedFooocus"
 }

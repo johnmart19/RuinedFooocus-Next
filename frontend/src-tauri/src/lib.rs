@@ -5,7 +5,7 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, RunEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use uuid::Uuid;
 
 const MAX_LOG_LINES: usize = 500;
@@ -116,8 +116,8 @@ impl BackendProcessManager {
             }
         }
 
-        let Some(root) = find_repo_root() else {
-            let msg = "Could not locate RuinedFooocus launch.py from application directory.".to_string();
+        let Some(root) = find_repo_root(&app) else {
+            let msg = "Could not find the RuinedFooocus folder. Choose the folder that contains launch.py.".to_string();
             {
                 let mut state = self.inner.lock().unwrap();
                 state.info.status = "error".into();
@@ -250,9 +250,20 @@ impl BackendProcessManager {
     }
 }
 
-fn find_repo_root() -> Option<PathBuf> {
+/// Where the folder chosen with "Choose RuinedFooocus folder" is remembered.
+fn saved_root_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_config_dir().ok().map(|dir| dir.join("app_root.txt"))
+}
+
+fn find_repo_root(app: &AppHandle) -> Option<PathBuf> {
     if let Ok(explicit) = std::env::var("RF_APP_ROOT") {
         let p = PathBuf::from(explicit);
+        if p.join("launch.py").is_file() {
+            return Some(p);
+        }
+    }
+    if let Some(saved) = saved_root_file(app).and_then(|f| std::fs::read_to_string(f).ok()) {
+        let p = PathBuf::from(saved.trim());
         if p.join("launch.py").is_file() {
             return Some(p);
         }
@@ -334,6 +345,25 @@ fn connect_remote_backend(
 }
 
 #[tauri::command]
+fn set_app_root(
+    app: AppHandle,
+    state: tauri::State<BackendProcessManager>,
+    path: String,
+) -> Result<BackendInfo, String> {
+    let root = PathBuf::from(path.trim());
+    if !root.join("launch.py").is_file() {
+        return Err("This folder has no launch.py. Choose the RuinedFooocus folder.".into());
+    }
+    let file = saved_root_file(&app).ok_or("Could not resolve the app settings folder.")?;
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&file, root.display().to_string()).map_err(|e| e.to_string())?;
+    state.start_local(app);
+    Ok(state.snapshot())
+}
+
+#[tauri::command]
 fn restart_backend(app: AppHandle, state: tauri::State<BackendProcessManager>) -> BackendInfo {
     state.start_local(app);
     state.snapshot()
@@ -393,6 +423,7 @@ pub fn run() {
             get_backend_info,
             connect_remote_backend,
             restart_backend,
+            set_app_root,
             reveal_in_folder,
         ])
         .setup(move |app| {

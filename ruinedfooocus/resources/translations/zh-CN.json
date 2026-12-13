@@ -2531,5 +2531,6 @@
   "desktop.each_variation_becomes_one_image_when_you_generate": "生成时，每个变体会生成一张图像。",
   "desktop.use_all_as_a_batch": "全部作为批次使用",
   "desktop.upload_failed": "上传失败",
-  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "已保存的 PNG 设置正在生效。清除预设即可使用当前设置。"
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "已保存的 PNG 设置正在生效。清除预设即可使用当前设置。",
+  "desktop.choose_ruinedfooocus_folder": "选择 RuinedFooocus 文件夹"
 }

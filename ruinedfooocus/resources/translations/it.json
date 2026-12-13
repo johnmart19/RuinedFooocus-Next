@@ -2531,5 +2531,6 @@
   "desktop.each_variation_becomes_one_image_when_you_generate": "Durante la generazione ogni variante diventa un'immagine.",
   "desktop.use_all_as_a_batch": "Usa tutte come lotto",
   "desktop.upload_failed": "Caricamento non riuscito",
-  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Le impostazioni PNG salvate sono attive. Rimuovi il preset per usare i controlli attuali."
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Le impostazioni PNG salvate sono attive. Rimuovi il preset per usare i controlli attuali.",
+  "desktop.choose_ruinedfooocus_folder": "Scegli la cartella di RuinedFooocus"
 }
