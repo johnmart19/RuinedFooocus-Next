@@ -1,3 +1,15 @@
+### 13.12.2026
+
+- Images are now made by ComfyUI's own official workflow templates, run inside RF. RF picks the template for the selected model's class, fills in the prompt, size, seed and your options, and downloads any file the template needs. New models and features arrive with ComfyUI updates. RF's own image pipeline is gone.
+- Models without an official ComfyUI template are no longer offered: Stable Cascade, SD 2.1 unCLIP, InstructPix2Pix, AuraFlow, PixArt, Hunyuan-DiT, HunyuanImage 2.1, Cosmos Predict2, PiD and the stable-diffusion.cpp engine. SDXL derivatives (Illustrious, Pony, NoobAI) run on ComfyUI's SDXL template.
+- Background removal uses ComfyUI's BiRefNet instead of ONNX models.
+- Create's **Model options** come from the model's workflows: each option (for example Ideogram's magic prompt or Anima's turbo mode) appears once and applies to every mode that has it, with the model's own settings under Advanced.
+- **Model defaults** runs the workflow's own sampling; **Own settings** applies yours. The buttons for saving, refreshing and removing per-model sampling recommendations are gone, because workflows never used them.
+- The progress bar follows the workflow's own steps. A magic prompt shows "Writing the prompt · N tokens" while it writes, instead of a bar crawling against its token limit.
+- Saved images record the sampling the workflow actually ran, so **Reuse full setup** reproduces the image. Gallery's **Use prompt** and **Reuse full setup** fill Create, which settles in about 3 seconds.
+- Chat loads the selected model when you send the first message; there is no separate Load step.
+- More options: **Native layout and attention** is now **Layout boxes and hypernetwork**. Saved power-up presets for tools that no longer exist are removed when the app starts.
+
 ### 06.12.2026
 
 - This is the first stable release, published on the `main` branch, which replaces `development`. A checkout still on `development` with automatic updates turned on keeps updating from `main`; to switch by hand, run `git fetch` then `git switch main`.
