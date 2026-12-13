@@ -11,6 +11,7 @@ hires fix) keep the native pipeline.
 
 from contextlib import contextmanager
 from functools import lru_cache
+import copy
 import json
 import re
 from pathlib import Path
@@ -1552,6 +1553,19 @@ def template_size(model_name):
 def workflow(template_id):
     workflow_runner.ensure_builtin_nodes()
     return wt.load(wt.templates_root() / f"{template_id}.json")
+
+
+def loaded_names(template_id) -> set:
+    """File names the workflow loads with its default settings (bypassed nodes and
+    switched-off branches, e.g. an unused Lightning LoRA, are left out)."""
+    flow = workflow(template_id)
+    prompt = wt.prune(copy.deepcopy(flow.prompt), result_outputs(flow.prompt, flow.outputs))
+    return {
+        value
+        for node in prompt.values()
+        for value in node["inputs"].values()
+        if isinstance(value, str)
+    }
 
 
 LATENT_NODES = ("EmptyLatentImage",)

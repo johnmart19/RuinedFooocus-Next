@@ -127,15 +127,17 @@ def get_editor_workflows(checkpoint: str = ""):
     workflows (upscale, background removal, depth, segmentation...)."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.backends.comfy import template_classes
     from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
 
-    def row(template, title, tags, installed, source):
+    def row(template, title, tags, installed, source, missing=()):
         return dict(
             template=template,
             title=title,
             tasks=[tag for tag in tags if tag not in model_tasks.DESCRIPTIVE_TAGS],
             images=len(comfy_templates.image_loaders(template)),
             installed=installed,
+            missing=list(missing),
             source=source,
             mask=bool(comfy_templates.mask_inputs(template)),
             options=comfy_templates.options(template),
@@ -147,7 +149,18 @@ def get_editor_workflows(checkpoint: str = ""):
         for template, title, images in comfy_templates.model_workflows(checkpoint):
             tags = (index.get(template) or {}).get("tags") or []
             if images >= 1:
-                model_rows.append(row(template, title, tags, True, "model"))
+                # The workflow's own model file is replaced by the selected checkpoint;
+                # its other files (ControlNet, LoRA, encoder) download on the first run.
+                own = (template_classes.load().get(template) or {}).get("file")
+                loaded = comfy_templates.loaded_names(template)
+                missing = [
+                    item["name"]
+                    for item in comfy_template_catalogue.required_files(template) or []
+                    if item["name"] != own
+                    and item["name"] in loaded
+                    and comfy_template_catalogue.installed_file(item, shared.path_manager) is None
+                ]
+                model_rows.append(row(template, title, tags, not missing, "model", missing))
     tool_rows = []
     for entry in comfy_template_catalogue.entries(category="Image tool templates"):
         tags = entry.get("tags") or []

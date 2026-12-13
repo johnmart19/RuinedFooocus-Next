@@ -22,6 +22,7 @@ interface WorkflowRow {
   tasks: string[];
   images: number;
   installed: boolean;
+  missing?: string[];
   source: "model" | "tool";
   mask: boolean;
   options: WorkflowOption[];
@@ -48,6 +49,9 @@ export function WorkflowPanel({
   const [template, setTemplate] = useState("");
   const [values, setValues] = useState<Record<string, unknown>>({});
 
+  // Model workflows fetch their missing files when they run; tools are downloaded in Models.
+  const runnable = (row: WorkflowRow) => row.installed || row.source === "model";
+
   const load = useEffectEvent(async () => {
     try {
       const res = await apiFetch<{ model: WorkflowRow[]; tools: WorkflowRow[] }>(
@@ -56,8 +60,8 @@ export function WorkflowPanel({
       // Workflows that need more images than the Editor holds are left out.
       const next = [...res.model, ...res.tools].filter((row) => row.images === 1);
       setRows(next);
-      if (!next.some((row) => row.template === template && row.installed)) {
-        const first = next.find((row) => row.installed);
+      if (!next.some((row) => row.template === template && runnable(row))) {
+        const first = next.find(runnable);
         setTemplate(first?.template || "");
         setValues({});
       }
@@ -142,7 +146,11 @@ export function WorkflowPanel({
 
   const label = (item: WorkflowRow) =>
     `${item.source === "model" ? t("Model") : t("Tool")}: ${item.title}${
-      item.installed ? "" : ` (${t("download in Models")})`
+      item.installed
+        ? ""
+        : item.source === "model"
+          ? ` (${t("downloads its files on the first run")})`
+          : ` (${t("download in Models")})`
     }`;
 
   return (
@@ -152,7 +160,8 @@ export function WorkflowPanel({
         size="sm"
         value={template}
         onChange={(next) => {
-          if (rows.find((item) => item.template === next)?.installed) {
+          const picked = rows.find((item) => item.template === next);
+          if (picked && runnable(picked)) {
             setTemplate(next);
             setValues({});
           }
