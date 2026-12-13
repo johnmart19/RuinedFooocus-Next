@@ -1,0 +1,10 @@
+{
+  "id": "modern-catalogue-counts-after-family-removal",
+  "subject": "Count the modern catalogue after the template-less families were dropped",
+  "requires": [
+    "drop-template-less-families"
+  ],
+  "tests": [
+    "test_native_modern_catalogue.py"
+  ]
+}

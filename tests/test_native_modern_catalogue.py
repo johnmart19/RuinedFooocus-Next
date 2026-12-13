@@ -31,9 +31,9 @@ class ModernCatalogueTests(unittest.TestCase):
                     recipe = load_family_recipe(recipe_id)
                     self.assertEqual(recipe["id"], recipe_id)
                     self.assertTrue(recipe["applicability"]["quantization_independent"])
-        self.assertEqual(len(rows), 35)
-        self.assertEqual(len({row.get("native_class") for row in rows} - {None}), 17)
-        self.assertEqual(sum(row["role"] == "image_diffusion_checkpoint" for row in rows), 33)
+        self.assertEqual(len(rows), 34)
+        self.assertEqual(len({row.get("native_class") for row in rows} - {None}), 16)
+        self.assertEqual(sum(row["role"] == "image_diffusion_checkpoint" for row in rows), 32)
         self.assertEqual(sum(row["role"] == "image_diffusion_companion" for row in rows), 1)
         self.assertEqual(sum(row["role"] == "image_codec" for row in rows), 1)
 
