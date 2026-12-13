@@ -2114,13 +2114,44 @@ def compose(template_id, model_path, data, loras=(), components=None):
     ):
         _use_automatic_upscale(prompt, data["automatic_upscale"])
     # Previews of intermediate images (a Canny map, a depth map) are not results.
-    outputs = [
-        key for key in flow.outputs if flow.prompt[key]["class_type"] != "PreviewImage"
-    ] or list(flow.outputs)
+    outputs = result_outputs(flow.prompt, flow.outputs)
     prompt = wt.prune(prompt, outputs)
     if loras:
         add_loras(prompt, model.node, loras)
     return prompt, outputs
+
+
+PREVIEW_NODES = ("PreviewImage", "MaskPreview")
+
+
+def _upstream(prompt, key) -> set:
+    """Every node whose output feeds `key`."""
+    seen, stack = set(), [key]
+    while stack:
+        node = prompt.get(stack.pop()) or {}
+        for value in node.get("inputs", {}).values():
+            if isinstance(value, list) and len(value) == 2 and value[0] in prompt:
+                if value[0] not in seen:
+                    seen.add(value[0])
+                    stack.append(value[0])
+    return seen
+
+
+def result_outputs(prompt, outputs) -> list:
+    """The workflow's results: previews of intermediate images (a Canny map, a mask)
+    are left out, and so is a saved image that another saved image is built from
+    (an inpaint workflow saves the raw sample and its composite)."""
+    kept = [key for key in outputs if prompt[key]["class_type"] not in PREVIEW_NODES]
+    kept = kept or list(outputs)
+    sources = {key: _upstream(prompt, key) for key in kept}
+    final = [
+        key
+        for key in kept
+        if not any(
+            other != key and sources[key] and sources[key] < sources[other] for other in kept
+        )
+    ]
+    return final or kept
 
 
 def _family(data):
@@ -3124,9 +3155,7 @@ def compose_as_is(template_id, data):
     for key, image in zip(image_loaders(template_id), data.get(EDIT_KEY) or (), strict=False):
         prompt[key]["inputs"]["image"] = image
     _use_painted_mask(prompt, data)
-    outputs = [
-        key for key in flow.outputs if flow.prompt[key]["class_type"] != "PreviewImage"
-    ] or list(flow.outputs)
+    outputs = result_outputs(flow.prompt, flow.outputs)
     prompt = wt.prune(prompt, outputs)
     problems = workflow_runner.validation_errors(prompt, outputs)
     if problems:
