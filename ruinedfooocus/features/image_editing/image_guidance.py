@@ -314,10 +314,6 @@ def resolve_guidance(request, defaults, family, checkpoint=None):
         values["hidream_o1_seam_smoothing"] = False
     values = validate_guidance(values)
     recipe = request.get("_model_default_guidance") or {}
-    if family == "Krea2" and request.get("_native_krea_style") is not None:
-        values["_model_sampling_flux"] = dict(
-            max_shift=1.15, base_shift=0.5, width=request["width"], height=request["height"]
-        )
     if family == "Lens" and values["cfg_norm_auto"] and values["cfg_norm_strength"] is None:
         strength = recipe.get("cfg_norm_strength")
         if strength is not None:

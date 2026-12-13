@@ -585,8 +585,11 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         result = api_runtime.wait_for_result(job, timeout=1800)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
-    except RuntimeError as error:
-        raise HTTPException(500, str(error)) from error
+    except HTTPException:
+        raise
+    except Exception as error:
+        # Any job failure is reported with its reason, not a bare 500.
+        raise HTTPException(500, str(error) or type(error).__name__) from error
 
     images = _result_images(result)
     if compose_manual_record and images:

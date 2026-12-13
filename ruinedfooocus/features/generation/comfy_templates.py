@@ -1466,8 +1466,8 @@ def edit_sources(data):
 def edit_template_for(model, count=1):
     """The model's official edit template, by ComfyUI class, for ``count`` images.
 
-    Among the class's templates tagged Image Edit that take between one and
-    ``count`` images, the one using the most of them, then the most used.
+    Among the class's templates tagged Image Edit (else Style Reference) that
+    take between one and ``count`` images, the one using the most, then the most used.
     """
     from ruinedfooocus.backends.comfy import template_classes
 
@@ -1475,15 +1475,20 @@ def edit_template_for(model, count=1):
     model_class = native_class(path) if path is not None else None
     if not model_class:
         return None
-    candidates = []
-    for template_id in template_classes.templates_for(model_class):
-        entry = template_index().get(template_id, {})
-        if "Image Edit" not in (entry.get("tags") or []):
-            continue
-        loaders = len(image_loaders(template_id))
-        if 1 <= loaders <= count:
-            candidates.append((-loaders, -int(entry.get("usage") or 0), template_id))
-    return min(candidates)[2] if candidates else None
+    # An Image Edit template first; a model without one (Krea 2) edits through
+    # its Style Reference template, which redraws the prompt in the source's style.
+    for tag in ("Image Edit", "Style Reference"):
+        candidates = []
+        for template_id in template_classes.templates_for(model_class):
+            entry = template_index().get(template_id, {})
+            if tag not in (entry.get("tags") or []):
+                continue
+            loaders = len(image_loaders(template_id))
+            if 1 <= loaders <= count:
+                candidates.append((-loaders, -int(entry.get("usage") or 0), template_id))
+        if candidates:
+            return min(candidates)[2]
+    return None
 
 
 def template_size(model_name):
@@ -2614,6 +2619,9 @@ def select(data, values):
         with staged_sources(data) as staged:
             build(template, model_path, staged, components=components)
     except (wt.TemplateError, KeyError) as error:
+        import traceback
+
+        traceback.print_exc()  # Where in the template graph it failed.
         _route(f"template {template} cannot run this request: {error}")
         raise ValueError(f"ComfyUI workflow {template} cannot run this request: {error}") from error
     _route(f"ComfyUI template {template}")
