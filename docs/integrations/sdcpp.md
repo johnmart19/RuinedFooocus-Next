@@ -203,9 +203,9 @@ not a claim that ComfyUI-specific sampler or CLIP semantics apply. It validates
 the queued model identity, refuses LoRAs/replacement components, passes only the
 bounded backend request and returns copied NumPy image arrays to that writer.
 
-Preferences owned by Settings are `image_engine` (`auto`, `native`,
-`sdcpp-vulkan`, `sdcpp-cpu`) and `sdcpp_vulkan_device` (an exact `VulkanN`).
-`native` explicitly retains ComfyUI. Global CLI CPU, saved global CPU, explicit
+Preferences owned by Settings are `image_engine` (`auto`, `sdcpp-vulkan`,
+`sdcpp-cpu`; saved `native` or `comfy` read as `auto`) and `sdcpp_vulkan_device`
+(an exact `VulkanN`). Global CLI CPU, saved global CPU, explicit
 `image_backend: cpu` and legacy `image_device: CPU` prevent Vulkan admission.
 Automatic native CPU fallback does not become an explicit CPU preference.
 `auto` retains an initialized compatible native GPU first, seeks a qualified

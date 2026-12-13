@@ -1986,6 +1986,7 @@ def refresh_support_table(request: gr.Request):
 
 
 def create_optional_image_controls(saved, cpu_everywhere, image_backend):
+    from ruinedfooocus.features.generation.comfy_templates import user_engine
     from ruinedfooocus.ui.optional_image_runtime import (
         ENGINE_CHOICES,
         RuntimeActionSession,
@@ -1998,7 +1999,9 @@ def create_optional_image_controls(saved, cpu_everywhere, image_backend):
         engine = gr.Dropdown(
             label=t("Image engine"),
             choices=[(t(label), value) for label, value in ENGINE_CHOICES],
-            value=saved.get("image_engine", "auto"),
+            # Models with a ComfyUI template always run through it; older saved
+            # "native" or "comfy" choices are Automatic now.
+            value=user_engine(saved.get("image_engine", "auto")),
             info=t("Automatic tries native GPU first, then qualified optional Vulkan, then CPU."),
             interactive=True,
         )

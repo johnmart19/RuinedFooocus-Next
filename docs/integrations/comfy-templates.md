@@ -19,9 +19,12 @@ Model files resolve through ComfyUI's folder lists, which RF fills with its mode
 
 ## Create through templates
 
-`features/generation/comfy_templates.py` routes Create generations to a template when
-**Settings → Hardware & backends → Optional image engine** is Automatic or ComfyUI
-templates:
+`features/generation/comfy_templates.py` routes every Create generation whose model
+has a ComfyUI template to it (with **Settings → Hardware & backends → Optional image
+engine** on Automatic; the stable-diffusion.cpp choices bypass it). RF's own
+pipeline runs only models without a template and features not yet expressed as a
+graph, which set `image_engine: native` on the request. Saved settings from the
+retired Native and ComfyUI-only choices read as Automatic (`user_engine`):
 
 1. The template is chosen by ComfyUI's own model class, never by RF family names:
    the template that ships the selected file, else the most used Text to Image
@@ -122,7 +125,7 @@ own options replace it. Inputs a template does not promote are found on its sing
 node of the right kind (sampler, scheduler, CFG guider, noise, empty latent, model
 loader, text encoder); a linked size such as a `ResolutionSelector` is replaced by
 RF's value. A template with two such nodes (Anima's turbo switch) keeps its own steps
-and CFG. With the native engine selected, RF's own rules apply.
+and CFG. For requests on RF's own pipeline, RF's own rules apply.
 
 ### Model modes and options from the templates
 

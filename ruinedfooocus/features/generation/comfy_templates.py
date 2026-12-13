@@ -272,8 +272,13 @@ def image_request(data):
     return None
 
 
+def user_engine(value):
+    """The saved image engine; the retired Native and ComfyUI-only choices are Automatic."""
+    return "auto" if value in (None, "", "native", "comfy") else str(value)
+
+
 def comfy_engine_off():
-    return str(_settings().get(ENGINE_SETTING, "auto")) not in ("auto", "comfy")
+    return user_engine(_settings().get(ENGINE_SETTING, "auto")).startswith("sdcpp-")
 
 
 def _aligned(size, margins):
@@ -1554,9 +1559,14 @@ def _candidate(data, values=None):
     Otherwise a string saying why the native pipeline keeps it.
     """
     values = _settings() if values is None else values
-    engine = str(data.get(ENGINE_SETTING) or (values or {}).get(ENGINE_SETTING, "auto"))
-    if engine not in ("auto", "comfy"):
+    engine = str(
+        data.get(ENGINE_SETTING) or user_engine((values or {}).get(ENGINE_SETTING, "auto"))
+    )
+    if engine == "native":
+        # Set by a feature only RF's own pipeline runs (see image_engine_route).
         return "the native engine is selected"
+    if engine.startswith("sdcpp-"):
+        return "stable-diffusion.cpp is selected"
     reason = eligible(data)
     if reason is not None:
         return reason

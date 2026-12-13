@@ -87,7 +87,7 @@ def _engine(data, values, forced):
         engine = "native"
     if forced and engine == "sdcpp-vulkan":
         raise ValueError(
-            "Explicit CPU selection prevents Vulkan image execution; select native or stable-diffusion.cpp CPU"
+            "Explicit CPU selection prevents Vulkan image execution; select Automatic or stable-diffusion.cpp CPU"
         )
     return "native" if forced and engine == "auto" else engine
 
