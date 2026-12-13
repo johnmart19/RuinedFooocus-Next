@@ -319,7 +319,6 @@
   "image_editing.last_keyframe_multiplier": "Vermenigvuldigingsfactor laatste keyframe",
   "image_editing.lora_keyframe_count": "Aantal LoRA-keyframes",
   "image_editing.hypernetworks_use_matching_sd_attention_dimensions_on_the_primary_checkpoint_a_handoff_refiner_keeps_its_own_attention_signed_strength_controls_the_native_attention_transform": "Hypernetwerken gebruiken overeenkomende SD-attentiedimensies op het primaire checkpoint. Een overdrachtsrefiner behoudt zijn eigen aandacht. Sterkte met teken bepaalt de native aandachtstransformatie.",
-  "image_editing.native_layout_and_attention": "Native lay-out en aandacht",
   "image_editing.refresh_guidance_files": "Begeleidingsbestanden vernieuwen",
   "image_editing.describe_each_box_literally_with_text_x_y_width_and_height_use_ordered_boxes_and_multiples_of_eight_on_a_fresh_image_canvas": "Beschrijf elk kader letterlijk met text, x, y, width en height. Gebruik geordende kaders en veelvouden van acht op een nieuw afbeeldingscanvas.",
   "image_editing.gligen_layout_uses_its_matching_sd_checkpoint_and_clip_keep_image_tools_staged_refiners_and_automatic_upscaling_off": "GLIGEN-lay-out gebruikt het bijpassende SD-checkpoint en CLIP. Houd beeldhulpmiddelen, gefaseerde refiners en automatisch opschalen uitgeschakeld.",
@@ -2259,5 +2258,6 @@
   "gallery.cuts_the_subject_out_onto_a_transparent_background_the_cut_out_model_is_chosen_in_power_ups_under_rembg_if_the_subject_is_already_cut_out_skip_this_step": "Stelt het onderwerp vrij op een transparante achtergrond. Het vrijstellingsmodel kies je in Power-ups onder RemBG. Is het onderwerp al vrijgesteld, sla deze stap dan over.",
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image gebruikt zijn PDD-schema, 32B-conditioneringsencoder en afbeeldings-VAE. Gebruik Geen voor tekst naar afbeelding of Native beeldbewerking met maximaal vier geordende afbeeldingen. Verwijs ernaar als <Picture 1>, <Picture 2>. Transparante invoer gebruikt een neutrale achtergrond; uitvoer is ondoorzichtig RGB.",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Typ een bericht om te beginnen. Het gekozen model wordt bij verzenden geladen.",
-  "generation.writing_the_prompt_count_tokens": "Prompt wordt geschreven · {count} tokens"
+  "generation.writing_the_prompt_count_tokens": "Prompt wordt geschreven · {count} tokens",
+  "image_editing.layout_boxes_and_hypernetwork": "Lay-outvakken en hypernetwerk"
 }

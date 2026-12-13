@@ -319,7 +319,6 @@
   "image_editing.last_keyframe_multiplier": "最後一個關鍵幀倍率",
   "image_editing.lora_keyframe_count": "LoRA 關鍵幀數量",
   "image_editing.hypernetworks_use_matching_sd_attention_dimensions_on_the_primary_checkpoint_a_handoff_refiner_keeps_its_own_attention_signed_strength_controls_the_native_attention_transform": "超網路使用主檢查點中相符的 SD 注意力維度。交接後的精煉模型保留自身的注意力。帶正負號的強度控制原生注意力變換。",
-  "image_editing.native_layout_and_attention": "原生版面設定與注意力",
   "image_editing.refresh_guidance_files": "重新整理引導檔案",
   "image_editing.describe_each_box_literally_with_text_x_y_width_and_height_use_ordered_boxes_and_multiples_of_eight_on_a_fresh_image_canvas": "使用 text、x、y、width 和 height 明確描述每個框。在新影像畫布上使用有序框，座標和尺寸為八的倍數。",
   "image_editing.gligen_layout_uses_its_matching_sd_checkpoint_and_clip_keep_image_tools_staged_refiners_and_automatic_upscaling_off": "GLIGEN 版面設定使用相符的 SD 檢查點和 CLIP。請關閉影像工具、分階段精煉模型和自動放大。",
@@ -2259,5 +2258,6 @@
   "gallery.cuts_the_subject_out_onto_a_transparent_background_the_cut_out_model_is_chosen_in_power_ups_under_rembg_if_the_subject_is_already_cut_out_skip_this_step": "將主體去背到透明背景上。去背模型在「強化功能」的 RemBG 中選擇。若主體已去背，請略過此步驟。",
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image 使用其 PDD 排程、32B 條件編碼器和影像 VAE。文生圖請選擇「無」；原生影像編輯最多支援四張有序圖片。使用 <Picture 1>、<Picture 2> 引用圖片。透明輸入使用中性背景；輸出為不透明 RGB。",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "輸入訊息即可開始。傳送時會載入所選模型。",
-  "generation.writing_the_prompt_count_tokens": "正在撰寫提示詞 · {count} 個詞元"
+  "generation.writing_the_prompt_count_tokens": "正在撰寫提示詞 · {count} 個詞元",
+  "image_editing.layout_boxes_and_hypernetwork": "版面框與超網路"
 }

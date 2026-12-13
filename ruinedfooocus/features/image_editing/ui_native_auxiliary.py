@@ -48,7 +48,7 @@ def create_ui(base_model, model_refresh, inpaint_toggle):
         value = initial_names[role]
         return [(t("Off"), None)] + ([(value, value)] if value else [])
 
-    with gr.Accordion(t("Native layout and attention"), open=False, visible=active) as panel:
+    with gr.Accordion(t("Layout boxes and hypernetwork"), open=False, visible=active) as panel:
         with gr.Group(visible=layout_active) as layout_group:
             gligen = gr.Dropdown(
                 label=t("GLIGEN model"),

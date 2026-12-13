@@ -236,7 +236,7 @@ See adjustments and precision.
   browsing operations does not change the saved choices. See
   color operations and precision.
 
-Ordinary Stable Diffusion checkpoints expose **Native layout and attention**.
+Ordinary Stable Diffusion checkpoints show **Layout boxes and hypernetwork** under More options.
 Both selectors start Off. Expand the section to list local GLIGEN/hypernetwork
 files, then use ordered text boxes on a fresh canvas or signed hypernetwork
 strength with matching native attention dimensions. See the

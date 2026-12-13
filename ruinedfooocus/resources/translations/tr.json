@@ -319,7 +319,6 @@
   "image_editing.last_keyframe_multiplier": "Son anahtar kare çarpanı",
   "image_editing.lora_keyframe_count": "LoRA anahtar kare sayısı",
   "image_editing.hypernetworks_use_matching_sd_attention_dimensions_on_the_primary_checkpoint_a_handoff_refiner_keeps_its_own_attention_signed_strength_controls_the_native_attention_transform": "Hiper ağlar, birincil kontrol noktasında eşleşen SD dikkat boyutlarını kullanır. Aktarım iyileştiricisi kendi dikkatini korur. İşaretli güç, yerel dikkat dönüşümünü kontrol eder.",
-  "image_editing.native_layout_and_attention": "Yerel yerleşim ve dikkat",
   "image_editing.refresh_guidance_files": "Yönlendirme dosyalarını yenile",
   "image_editing.describe_each_box_literally_with_text_x_y_width_and_height_use_ordered_boxes_and_multiples_of_eight_on_a_fresh_image_canvas": "Her kutuyu text, x, y, width ve height ile açıkça tanımlayın. Yeni bir görüntü tuvalinde sıralı kutular ve sekizin katlarını kullanın.",
   "image_editing.gligen_layout_uses_its_matching_sd_checkpoint_and_clip_keep_image_tools_staged_refiners_and_automatic_upscaling_off": "GLIGEN yerleşimi, uyumlu SD kontrol noktası ve CLIP kullanır. Görüntü araçlarını, aşamalı iyileştiricileri ve otomatik büyütmeyi kapalı tutun.",
@@ -2259,5 +2258,6 @@
   "gallery.cuts_the_subject_out_onto_a_transparent_background_the_cut_out_model_is_chosen_in_power_ups_under_rembg_if_the_subject_is_already_cut_out_skip_this_step": "Konuyu saydam bir arka plana keser. Kesme modeli Güçlendirmeler içinde RemBG altında seçilir. Konu zaten kesilmişse bu adımı atlayın.",
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image, PDD zamanlamasını, 32B koşullandırma kodlayıcısını ve görüntü VAE'sini kullanır. Metinden görüntüye için None, Yerel görüntü düzenleme için en fazla dört sıralı resim kullanın. Bunlara <Picture 1>, <Picture 2> olarak başvurun. Saydam girdiler nötr arka plan kullanır; çıktılar opak RGB'dir.",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Başlamak için bir mesaj yazın. Seçili model gönderdiğinizde yüklenir.",
-  "generation.writing_the_prompt_count_tokens": "İstem yazılıyor · {count} belirteç"
+  "generation.writing_the_prompt_count_tokens": "İstem yazılıyor · {count} belirteç",
+  "image_editing.layout_boxes_and_hypernetwork": "Yerleşim kutuları ve hiper ağ"
 }

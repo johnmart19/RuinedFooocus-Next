@@ -319,7 +319,6 @@
   "image_editing.last_keyframe_multiplier": "Moltiplicatore ultimo fotogramma chiave",
   "image_editing.lora_keyframe_count": "Numero fotogrammi chiave LoRA",
   "image_editing.hypernetworks_use_matching_sd_attention_dimensions_on_the_primary_checkpoint_a_handoff_refiner_keeps_its_own_attention_signed_strength_controls_the_native_attention_transform": "Le hypernetwork usano dimensioni di attenzione SD corrispondenti sul checkpoint principale. Il refiner di passaggio mantiene la propria attenzione. L'intensità con segno controlla la trasformazione nativa dell'attenzione.",
-  "image_editing.native_layout_and_attention": "Layout e attenzione nativi",
   "image_editing.refresh_guidance_files": "Aggiorna file di guida",
   "image_editing.describe_each_box_literally_with_text_x_y_width_and_height_use_ordered_boxes_and_multiples_of_eight_on_a_fresh_image_canvas": "Descrivi ogni riquadro letteralmente con text, x, y, width e height. Usa riquadri ordinati e multipli di otto su una tela nuova.",
   "image_editing.gligen_layout_uses_its_matching_sd_checkpoint_and_clip_keep_image_tools_staged_refiners_and_automatic_upscaling_off": "Il layout GLIGEN usa il checkpoint SD e CLIP corrispondenti. Lascia disattivati strumenti immagine, refiner a stadi e ingrandimento automatico.",
@@ -2259,5 +2258,6 @@
   "gallery.cuts_the_subject_out_onto_a_transparent_background_the_cut_out_model_is_chosen_in_power_ups_under_rembg_if_the_subject_is_already_cut_out_skip_this_step": "Scontorna il soggetto su uno sfondo trasparente. Il modello di scontorno si sceglie in Potenziamenti, sotto RemBG. Se il soggetto è già scontornato, salta questo passaggio.",
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image usa la pianificazione PDD, il codificatore di condizionamento 32B e il VAE immagine. Usa None per testo in immagine o Modifica immagine nativa con fino a quattro immagini ordinate. Indicale come <Picture 1>, <Picture 2>. Gli input trasparenti usano uno sfondo neutro; gli output sono RGB opachi.",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Scrivi un messaggio per iniziare. Il modello selezionato si carica all’invio.",
-  "generation.writing_the_prompt_count_tokens": "Scrittura del prompt · {count} token"
+  "generation.writing_the_prompt_count_tokens": "Scrittura del prompt · {count} token",
+  "image_editing.layout_boxes_and_hypernetwork": "Riquadri di layout e hypernetwork"
 }
