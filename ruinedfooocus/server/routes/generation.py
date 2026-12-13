@@ -401,6 +401,22 @@ def update_model_overrides(payload: ModelOverrideRequest):
     )
 
 
+@router.get("/png-presets", dependencies=[Depends(require_auth)])
+def list_png_presets():
+    """Saved-settings PNGs: name, path and thumbnail."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation import png_preset
+    from ruinedfooocus.integrations.media_paths import media_file_url
+
+    return {
+        "presets": [
+            {"name": name, "path": path, "thumbnail_url": media_file_url(path, thumb=True)}
+            for name, path in png_preset.presets(shared.path_manager)
+        ],
+        "preset_mode": int(shared.settings.default_settings.get("preset_mode", 7)),
+    }
+
+
 @router.get("/defaults", dependencies=[Depends(require_owner_mode)])
 def get_generation_defaults():
     import ruinedfooocus.app.state as shared
@@ -580,6 +596,21 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
         for k, v in payload.extra.items():
             if not k.startswith("_"):
                 gen_data[k] = v
+
+    if payload.preset_selection:
+        from ruinedfooocus.features.generation import png_preset
+
+        try:
+            gen_data = png_preset.apply(
+                gen_data,
+                payload.preset_selection,
+                models=shared.models,
+                settings=shared.settings.default_settings,
+                preset_mode=int(shared.settings.default_settings.get("preset_mode", 7)),
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        gen_data["preset_selection"] = payload.preset_selection
 
     from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
 

@@ -13,6 +13,8 @@ class GenerationJobRequest(BaseModel):
     prompt: str = ""
     negative_prompt: str = ""
     checkpoint: Optional[str] = None
+    # Saved settings (PNG): reuse that image's model, sampling and size groups.
+    preset_selection: Optional[str] = None
     width: Optional[int] = None
     height: Optional[int] = None
     aspect_ratio: Optional[str] = None
