@@ -34,10 +34,12 @@ def _available_locales():
 def get_settings():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args
+    from ruinedfooocus.core.profile_store import selected_profile
     from ruinedfooocus.core.settings_schema import COMPUTE_CHOICES, XLLAMACPP_BACKENDS
 
     return {
         "active_profile": getattr(args, "settings", None) or "default",
+        "next_launch_profile": selected_profile(None) or "default",
         "profiles": _available_profiles(),
         "values": dict(shared.settings.default_settings),
         "locales": _available_locales(),
@@ -124,6 +126,18 @@ def manage_profile(payload: ProfileActionRequest):
         except OSError:
             pass
         return {"profiles": _available_profiles()}
+
+    if payload.action == "use_next_launch":
+        from ruinedfooocus.core.profile_store import selected_profile, use_next_launch
+
+        try:
+            use_next_launch(None if name == "default" else name)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return {
+            "next_launch_profile": selected_profile(None) or "default",
+            "profiles": _available_profiles(),
+        }
 
     raise HTTPException(400, f"Unknown profile action: {payload.action}")
 

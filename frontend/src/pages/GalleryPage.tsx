@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Play,
+  Pause,
   X,
   Download,
   Copy,
@@ -41,6 +42,8 @@ export const GalleryPage: React.FC = () => {
   const [detailMeta, setDetailMeta] = useState<Record<string, unknown> | null>(null);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowIdx, setSlideshowIdx] = useState(0);
+  const [slideshowPaused, setSlideshowPaused] = useState(false);
+  const [slideshowIntervalMs, setSlideshowIntervalMs] = useState(5000);
 
   const loadFolders = async () => {
     try {
@@ -107,12 +110,12 @@ export const GalleryPage: React.FC = () => {
   }, [selected?.path]);
 
   useEffect(() => {
-    if (!slideshowOpen || items.length === 0) return;
+    if (!slideshowOpen || slideshowPaused || items.length === 0) return;
     const timer = window.setInterval(() => {
       setSlideshowIdx((i) => (i + 1) % items.length);
-    }, 5000);
+    }, slideshowIntervalMs);
     return () => window.clearInterval(timer);
-  }, [slideshowOpen, items.length]);
+  }, [slideshowOpen, slideshowPaused, slideshowIntervalMs, items.length]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -120,7 +123,10 @@ export const GalleryPage: React.FC = () => {
       if (slideshowOpen && items.length > 0) {
         if (e.key === "ArrowRight") setSlideshowIdx((i) => (i + 1) % items.length);
         else if (e.key === "ArrowLeft") setSlideshowIdx((i) => (i - 1 + items.length) % items.length);
-        else if (e.key === "Escape") setSlideshowOpen(false);
+        else if (e.key === " ") {
+          e.preventDefault();
+          setSlideshowPaused((p) => !p);
+        } else if (e.key === "Escape") setSlideshowOpen(false);
       } else if (selected && items.length > 0) {
         const idx = items.findIndex((i) => i.path === selected.path);
         if (e.key === "ArrowRight" && idx >= 0 && idx + 1 < items.length) {
@@ -435,13 +441,44 @@ export const GalleryPage: React.FC = () => {
           onClick={() => setSlideshowOpen(false)}
           className="fixed inset-0 z-50 bg-black flex items-center justify-center p-4 cursor-pointer"
         >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute top-4 right-4 flex items-center gap-2 bg-[var(--rf-bg-panel)]/90 border border-[var(--rf-border)] rounded-xl px-2.5 py-1.5 cursor-default"
+          >
+            <button
+              type="button"
+              onClick={() => setSlideshowPaused((p) => !p)}
+              className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer"
+            >
+              {slideshowPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              <span>{slideshowPaused ? t("Resume") : t("Pause")}</span>
+            </button>
+            <RfSelect
+              size="sm"
+              value={String(slideshowIntervalMs)}
+              onChange={(val) => setSlideshowIntervalMs(Number(val) || 5000)}
+              options={[
+                { value: "3000", label: "3s" },
+                { value: "5000", label: "5s" },
+                { value: "10000", label: "10s" },
+              ]}
+              className="min-w-[68px]"
+            />
+            <button
+              type="button"
+              onClick={() => setSlideshowOpen(false)}
+              className="p-1 text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
           <img
             src={mediaUrl(items[slideshowIdx].image_url)}
             alt={items[slideshowIdx].filename}
             className="max-h-full max-w-full object-contain"
           />
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs px-3 py-1 rounded-full">
-            {slideshowIdx + 1} / {items.length} · Arrow keys / Click anywhere to exit
+            {slideshowIdx + 1} / {items.length} · Arrow keys / Space to {slideshowPaused ? "resume" : "pause"} / Click to exit
           </div>
         </div>
       )}

@@ -425,10 +425,10 @@ matches. A gated repository (401/403) counts as having no artwork and is not
 asked again. Pictures above the decode limit are read at reduced size.
 
 Card pictures in the served cache folders (`catalogue-previews`,
-`default-previews`, `card-previews` and the checkpoint, LoRA and embedding
-caches) are sent to the page as addresses, so Gradio does not check and copy
-each picture on every update. A preview stored beside a model file still goes
-through Gradio's file checks. Create's model and LoRA cards work the same way.
+`default-previews`, `card-previews`, ComfyUI template media directories, and
+the checkpoint, LoRA and embedding caches) are served through
+`/api/v1/media/file` with allowlist root validation, without duplicating each picture
+on every update. Create's model and LoRA cards work the same way.
 
 A page of cards reads `model_paths` once (each read re-checks that the cache and outputs
 folders exist and costs about 20 ms). With 36 cards a page turns in about 1.1–1.4 s; the

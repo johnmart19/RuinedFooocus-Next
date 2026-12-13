@@ -505,7 +505,7 @@ native ControlNet recipes.
 ## Settings and access
 
 - Defaults for the UI in `settings/settings.json`, custom resolutions in `settings/resolutions.json`, custom
-  performance presets, Gradio themes and [UI translations](localization.md).
+  performance presets, UI themes and [UI translations](localization.md).
 - **Create → Save current defaults** stores the selected model, prompt, styles, LoRAs, size, seed and sampling
   choices for the next launch. It never stores uploads or a previous generated image. Clear an active generation
   preset before saving. Prompt rewrite offers Preview, Apply and Undo, protecting later edits to your prompt.
@@ -524,9 +524,7 @@ native ControlNet recipes.
 - `--listen` opens the UI on your network and requires `--auth user/password` (or `RF_UI_AUTH`). `--guest`
   starts a restricted, generation-only page for other people. `--nobrowser` skips opening a browser.
 - `--api` enables an OpenAI-compatible API; set `--api-key` (or `RF_API_KEY`), which is required when listening
-  beyond localhost. `--mcp` starts an MCP server at `/gradio_api/mcp/` with four tools: `api_llama`
-  (local chat), `api_generate_image`, `api_search` (saved image prompts; start the text with `max:N`
-  for more than 10 results) and `api_version`. A prompt filter matches saved positive prompts,
+  beyond localhost. Native REST endpoints live under `/api/v1/*` alongside `/api/openapi.json` and `/api/docs`. A prompt filter matches saved positive prompts,
   including plain-text PNG metadata. Use an empty filter to browse outputs without prompt metadata.
   Invalid `/v1` and `/tools` requests return one
   `field — problem` message without echoing the request.

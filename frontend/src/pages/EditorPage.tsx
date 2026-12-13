@@ -41,7 +41,10 @@ type EditorAction =
   | "restore-seedvr2"
   | "adjust-image"
   | "compose"
-  | "image-grid";
+  | "image-grid"
+  | "image-transform"
+  | "image-color"
+  | "image-mask";
 
 interface HistogramData {
   bins?: {
@@ -159,6 +162,43 @@ export const EditorPage: React.FC = () => {
   const [gridCellWidth, setGridCellWidth] = useState(512);
   const [gridCellHeight, setGridCellHeight] = useState(512);
   const [gridPadding, setGridPadding] = useState(8);
+
+  // Transform / FSR / Color / Mask Utilities
+  const [transformOp, setTransformOp] = useState("resize");
+  const [transformWidth, setTransformWidth] = useState(1024);
+  const [transformHeight, setTransformHeight] = useState(1024);
+  const [transformFit, setTransformFit] = useState("contain");
+  const [transformInterp, setTransformInterp] = useState("bicubic");
+  const [transformFsrVer, setTransformFsrVer] = useState("fsr4");
+  const [transformRotation, setTransformRotation] = useState("90 degrees");
+  const [transformFlip, setTransformFlip] = useState("horizontal");
+  const [transformAngle, setTransformAngle] = useState(0);
+  const [transformPaddingStyle, setTransformPaddingStyle] = useState("transparent");
+  const [transformPaddingColor, setTransformPaddingColor] = useState("#000000");
+
+  const [colorOp, setColorOp] = useState("blend");
+  const [colorBlendMode, setColorBlendMode] = useState("normal");
+  const [colorBlendFactor, setColorBlendFactor] = useState(0.5);
+  const [colorTransferMethod, setColorTransferMethod] = useState("reinhard_lab");
+  const [colorTransferStrength, setColorTransferStrength] = useState(1.0);
+  const [colorRefPath, setColorRefPath] = useState("");
+  const [colorQuantizeColors, setColorQuantizeColors] = useState(64);
+  const [colorQuantizeDither, setColorQuantizeDither] = useState("none");
+  const [colorText, setColorText] = useState("");
+  const [colorTextPos, setColorTextPos] = useState("bottom");
+  const [colorTextAlign, setColorTextAlign] = useState("center");
+  const [colorTextHex, setColorTextHex] = useState("#FFFFFF");
+  const [colorMorphOp, setColorMorphOp] = useState("erode");
+  const [colorMorphKernel, setColorMorphKernel] = useState(3);
+  const [colorHdrLum, setColorHdrLum] = useState(650);
+
+  const [maskOp, setMaskOp] = useState("grow");
+  const [maskExpand, setMaskExpand] = useState(16);
+  const [maskChannel, setMaskChannel] = useState("alpha");
+  const [maskColorHex, setMaskColorHex] = useState("#000000");
+  const [maskColorTol, setMaskColorTol] = useState(32);
+  const [maskThreshold, setMaskThreshold] = useState(0.5);
+  const [maskInvert, setMaskInvert] = useState(false);
 
   // Gallery modal
   const [galleryPickerTarget, setGalleryPickerTarget] = useState<
@@ -370,6 +410,57 @@ export const EditorPage: React.FC = () => {
         grid_cell_width: gridCellWidth,
         grid_cell_height: gridCellHeight,
         grid_padding: gridPadding,
+      };
+    } else if (action === "image-transform") {
+      options = {
+        transform_operation: transformOp,
+        transform_width: transformWidth,
+        transform_height: transformHeight,
+        transform_fit: transformFit,
+        transform_interpolation: transformInterp,
+        transform_fsr_version: transformFsrVer,
+        transform_rotation: transformRotation,
+        transform_flip: transformFlip,
+        transform_angle: transformAngle,
+        transform_padding_style: transformPaddingStyle,
+        transform_padding_color: transformPaddingColor,
+        transform_left: outpaintLeft,
+        transform_top: outpaintTop,
+        transform_right: outpaintRight,
+        transform_bottom: outpaintBottom,
+        transform_feather: outpaintFeather,
+      };
+    } else if (action === "image-color") {
+      if ((colorOp === "blend" || colorOp === "transfer") && !colorRefPath) {
+        pushToast("warning", t("Upload a reference image for blend or color transfer."));
+        return;
+      }
+      options = {
+        color_operation: colorOp,
+        color_blend_mode: colorBlendMode,
+        color_blend_factor: colorBlendFactor,
+        color_transfer_method: colorTransferMethod,
+        color_transfer_strength: colorTransferStrength,
+        ...(colorRefPath ? { color_reference: colorRefPath } : {}),
+        color_quantize_colors: colorQuantizeColors,
+        color_quantize_dither: colorQuantizeDither,
+        color_text: colorText,
+        color_text_position: colorTextPos,
+        color_text_align: colorTextAlign,
+        color_text_color: colorTextHex,
+        color_morphology_operation: colorMorphOp,
+        color_morphology_kernel: colorMorphKernel,
+        color_hdr_luminance: colorHdrLum,
+      };
+    } else if (action === "image-mask") {
+      options = {
+        mask_operation: maskOp,
+        mask_expand: maskExpand,
+        mask_channel: maskChannel,
+        mask_color: maskColorHex,
+        mask_color_tolerance: maskColorTol,
+        mask_threshold: maskThreshold,
+        mask_invert: maskInvert,
       };
     }
 
@@ -653,6 +744,9 @@ export const EditorPage: React.FC = () => {
               { value: "depth-utility", label: t("Geometry / Pose / Albedo") },
               { value: "restore-seedvr2", label: t("Restore (SeedVR2)") },
               { value: "adjust-image", label: t("Adjust image (Filters & Shaders)") },
+              { value: "image-transform", label: t("Transform / Straighten / FSR Resize") },
+              { value: "image-color", label: t("Color grading / Blend / Text overlay") },
+              { value: "image-mask", label: t("Mask tools (Grow / Threshold / Color key)") },
               { value: "compose", label: t("Compose foreground & background") },
               { value: "image-grid", label: t("Image grid") },
             ]}
@@ -1499,6 +1593,382 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
             </div>
+          </div>
+        )}
+
+        {action === "image-transform" && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                {t("Transform operation")}
+              </label>
+              <RfSelect
+                size="sm"
+                value={transformOp}
+                onChange={setTransformOp}
+                options={capabilities?.transform_operations || ["resize", "crop", "pad", "rotate", "flip", "straighten"]}
+                className="w-full"
+              />
+            </div>
+            {(transformOp === "resize" || transformOp === "crop") && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-0.5">
+                  <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Width")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={16384}
+                    value={transformWidth}
+                    onChange={(e) => setTransformWidth(Number(e.target.value))}
+                    className="rf-input w-full px-2 py-1"
+                  />
+                </label>
+                <label className="space-y-0.5">
+                  <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Height")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={16384}
+                    value={transformHeight}
+                    onChange={(e) => setTransformHeight(Number(e.target.value))}
+                    className="rf-input w-full px-2 py-1"
+                  />
+                </label>
+              </div>
+            )}
+            {transformOp === "resize" && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] text-[var(--rf-text-dim)] block mb-1">{t("Fit")}</label>
+                    <RfSelect
+                      size="sm"
+                      value={transformFit}
+                      onChange={setTransformFit}
+                      options={capabilities?.transform_fits || ["contain", "stretch", "center-crop"]}
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[var(--rf-text-dim)] block mb-1">{t("Interpolation")}</label>
+                    <RfSelect
+                      size="sm"
+                      value={transformInterp}
+                      onChange={setTransformInterp}
+                      options={capabilities?.transform_interpolations || ["bicubic", "bilinear", "nearest-exact", "area", "amd-fsr"]}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+                {transformInterp === "amd-fsr" && (
+                  <div>
+                    <label className="text-[11px] text-[var(--rf-text-dim)] block mb-1">{t("AMD FSR version")}</label>
+                    <RfSelect
+                      size="sm"
+                      value={transformFsrVer}
+                      onChange={setTransformFsrVer}
+                      options={capabilities?.transform_fsr_versions || ["fsr4", "fsr3", "fsr2", "fsr1"]}
+                      className="w-full"
+                    />
+                  </div>
+                )}
+              </>
+            )}
+            {transformOp === "rotate" && (
+              <div>
+                <label className="text-[11px] text-[var(--rf-text-dim)] block mb-1">{t("Rotation")}</label>
+                <RfSelect
+                  size="sm"
+                  value={transformRotation}
+                  onChange={setTransformRotation}
+                  options={capabilities?.transform_rotations || ["none", "90 degrees", "180 degrees", "270 degrees"]}
+                  className="w-full"
+                />
+              </div>
+            )}
+            {transformOp === "flip" && (
+              <div>
+                <label className="text-[11px] text-[var(--rf-text-dim)] block mb-1">{t("Direction")}</label>
+                <RfSelect
+                  size="sm"
+                  value={transformFlip}
+                  onChange={setTransformFlip}
+                  options={capabilities?.transform_flips || ["horizontal", "vertical"]}
+                  className="w-full"
+                />
+              </div>
+            )}
+            {transformOp === "straighten" && (
+              <label className="flex items-center gap-2">
+                <span className="w-16 text-[11px] text-[var(--rf-text-dim)]">{t("Angle")}</span>
+                <input
+                  type="range"
+                  min={-45}
+                  max={45}
+                  step={0.5}
+                  value={transformAngle}
+                  onChange={(e) => setTransformAngle(Number(e.target.value))}
+                  className="flex-1"
+                />
+                <span className="w-12 text-right font-mono">{transformAngle}°</span>
+              </label>
+            )}
+            {transformOp === "pad" && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] text-[var(--rf-text-dim)] block mb-1">{t("Padding style")}</label>
+                    <RfSelect
+                      size="sm"
+                      value={transformPaddingStyle}
+                      onChange={setTransformPaddingStyle}
+                      options={capabilities?.transform_padding_styles || ["transparent", "color", "mirror"]}
+                      className="w-full"
+                    />
+                  </div>
+                  {transformPaddingStyle === "color" && (
+                    <label className="space-y-0.5">
+                      <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Color")}</span>
+                      <input
+                        type="text"
+                        value={transformPaddingColor}
+                        onChange={(e) => setTransformPaddingColor(e.target.value)}
+                        className="rf-input w-full px-2 py-1"
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {action === "image-color" && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                {t("Color operation")}
+              </label>
+              <RfSelect
+                size="sm"
+                value={colorOp}
+                onChange={setColorOp}
+                options={capabilities?.color_operations || ["blend", "transfer", "quantize", "text-overlay", "morphology", "sdr-to-hdr"]}
+                className="w-full"
+              />
+            </div>
+            {(colorOp === "blend" || colorOp === "transfer") && (
+              <div className="space-y-2">
+                <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{colorRefPath ? t("Change reference image") : t("Upload reference image")}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const up = await uploadMedia(f);
+                      setColorRefPath(up.path);
+                    }}
+                  />
+                </label>
+                {colorOp === "blend" ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <RfSelect
+                      size="sm"
+                      value={colorBlendMode}
+                      onChange={setColorBlendMode}
+                      options={capabilities?.color_blend_modes || ["normal", "multiply", "screen", "overlay"]}
+                      className="w-full"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={colorBlendFactor}
+                      onChange={(e) => setColorBlendFactor(Number(e.target.value))}
+                      className="rf-input w-full px-2 py-1"
+                    />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <RfSelect
+                      size="sm"
+                      value={colorTransferMethod}
+                      onChange={setColorTransferMethod}
+                      options={capabilities?.color_transfer_methods || ["reinhard_lab", "mkl_lab", "histogram"]}
+                      className="w-full"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={colorTransferStrength}
+                      onChange={(e) => setColorTransferStrength(Number(e.target.value))}
+                      className="rf-input w-full px-2 py-1"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+            {colorOp === "quantize" && (
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  min={2}
+                  max={256}
+                  value={colorQuantizeColors}
+                  onChange={(e) => setColorQuantizeColors(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+                <RfSelect
+                  size="sm"
+                  value={colorQuantizeDither}
+                  onChange={setColorQuantizeDither}
+                  options={capabilities?.color_dithers || ["none", "floyd-steinberg"]}
+                  className="w-full"
+                />
+              </div>
+            )}
+            {colorOp === "text-overlay" && (
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  value={colorText}
+                  onChange={(e) => setColorText(e.target.value)}
+                  placeholder={t("Overlay caption text")}
+                  className="rf-input w-full px-2 py-1"
+                />
+                <div className="grid grid-cols-3 gap-1.5">
+                  <RfSelect size="sm" value={colorTextPos} onChange={setColorTextPos} options={["top", "bottom"]} />
+                  <RfSelect size="sm" value={colorTextAlign} onChange={setColorTextAlign} options={["left", "center", "right"]} />
+                  <input
+                    type="text"
+                    value={colorTextHex}
+                    onChange={(e) => setColorTextHex(e.target.value)}
+                    className="rf-input px-2 py-1"
+                  />
+                </div>
+              </div>
+            )}
+            {colorOp === "morphology" && (
+              <div className="grid grid-cols-2 gap-2">
+                <RfSelect
+                  size="sm"
+                  value={colorMorphOp}
+                  onChange={setColorMorphOp}
+                  options={capabilities?.color_morphology_operations || ["erode", "dilate", "open", "close"]}
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={31}
+                  step={2}
+                  value={colorMorphKernel}
+                  onChange={(e) => setColorMorphKernel(Number(e.target.value))}
+                  className="rf-input px-2 py-1"
+                />
+              </div>
+            )}
+            {colorOp === "sdr-to-hdr" && (
+              <label className="flex items-center gap-2">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Luminance")}</span>
+                <input
+                  type="number"
+                  min={100}
+                  max={4000}
+                  step={50}
+                  value={colorHdrLum}
+                  onChange={(e) => setColorHdrLum(Number(e.target.value))}
+                  className="rf-input flex-1 px-2 py-1"
+                />
+              </label>
+            )}
+          </div>
+        )}
+
+        {action === "image-mask" && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                {t("Mask operation")}
+              </label>
+              <RfSelect
+                size="sm"
+                value={maskOp}
+                onChange={setMaskOp}
+                options={(capabilities?.mask_operations || ["grow", "feather", "channel", "color", "threshold", "invert"]).filter((m) => m !== "composite")}
+                className="w-full"
+              />
+            </div>
+            {maskOp === "grow" && (
+              <label className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Expand (px)")}</span>
+                <input
+                  type="number"
+                  min={-256}
+                  max={256}
+                  value={maskExpand}
+                  onChange={(e) => setMaskExpand(Number(e.target.value))}
+                  className="rf-input w-24 px-2 py-1"
+                />
+              </label>
+            )}
+            {maskOp === "channel" && (
+              <RfSelect
+                size="sm"
+                value={maskChannel}
+                onChange={setMaskChannel}
+                options={capabilities?.mask_channels || ["red", "green", "blue", "alpha"]}
+                className="w-full"
+              />
+            )}
+            {maskOp === "color" && (
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={maskColorHex}
+                  onChange={(e) => setMaskColorHex(e.target.value)}
+                  placeholder="#000000"
+                  className="rf-input px-2 py-1"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  max={255}
+                  value={maskColorTol}
+                  onChange={(e) => setMaskColorTol(Number(e.target.value))}
+                  className="rf-input px-2 py-1"
+                />
+              </div>
+            )}
+            {maskOp === "threshold" && (
+              <label className="flex items-center gap-2">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Threshold")}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={maskThreshold}
+                  onChange={(e) => setMaskThreshold(Number(e.target.value))}
+                  className="flex-1"
+                />
+                <span className="w-10 text-right font-mono">{maskThreshold.toFixed(2)}</span>
+              </label>
+            )}
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={maskInvert}
+                onChange={(e) => setMaskInvert(e.target.checked)}
+              />
+              <span>{t("Invert mask")}</span>
+            </label>
           </div>
         )}
 

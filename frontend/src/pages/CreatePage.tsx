@@ -143,6 +143,11 @@ export const CreatePage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [livePreviewUrl, setLivePreviewUrl] = useState<string | null>(null);
   const [stageFallback, setStageFallback] = useState<"primary" | "default" | "empty">("primary");
+  const [styleViewMode, setStyleViewMode] = useState<"cards" | "compact">("cards");
+  const [styleCatalog, setStyleCatalog] = useState<
+    Record<string, { name: string; label: string; category: string; preview_url: string }>
+  >({});
+  const [changelogText, setChangelogText] = useState("");
 
   useEffect(() => {
     if (!bootstrap) return;
@@ -176,7 +181,31 @@ export const CreatePage: React.FC = () => {
     apiFetch<{ wildcards: string[] }>("/api/v1/prompting/wildcards")
       .then((res) => setWildcards(res.wildcards || []))
       .catch(() => {});
+
+    apiFetch<{
+      styles: Array<{ name: string; label: string; category: string; preview_url: string }>;
+    }>("/api/v1/prompting/styles")
+      .then((res) => {
+        const next: Record<
+          string,
+          { name: string; label: string; category: string; preview_url: string }
+        > = {};
+        for (const item of res.styles || []) {
+          next[item.name] = item;
+        }
+        setStyleCatalog(next);
+      })
+      .catch(() => {});
   }, [bootstrap]);
+
+  useEffect(() => {
+    if (inspectorTab !== "details" || changelogText) return;
+    apiFetch<{ markdown: string }>("/api/v1/changelog")
+      .then((res) => {
+        if (res.markdown) setChangelogText(res.markdown);
+      })
+      .catch(() => {});
+  }, [inspectorTab, changelogText]);
 
   useEffect(() => {
     if (!pendingReplay) return;
@@ -971,33 +1000,58 @@ export const CreatePage: React.FC = () => {
 
               {/* Styles */}
               <div className="rf-panel rounded-xl p-3 space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--rf-text-muted)]">
                     {t("Styles")} ({selectedStyles.length})
                   </span>
-                  {selectedStyles.length > 0 && (
-                    <button
-                      onClick={async () => {
-                        const baked = await apiFetch<{ prompt: string; negative_prompt: string }>(
-                          "/api/v1/prompting/styles/bake",
-                          {
-                            method: "POST",
-                            body: JSON.stringify({
-                              prompt,
-                              negative_prompt: negativePrompt,
-                              styles: selectedStyles,
-                            }),
-                          }
-                        );
-                        setPrompt(baked.prompt);
-                        setNegativePrompt(baked.negative_prompt);
-                        setSelectedStyles([]);
-                      }}
-                      className="text-[11px] text-[var(--rf-accent)] hover:underline cursor-pointer"
-                    >
-                      {t("Bake into prompt")}
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <div className="rf-segmented !p-0.5 text-[10px]">
+                      {(["cards", "compact"] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setStyleViewMode(mode)}
+                          data-active={styleViewMode === mode ? "true" : "false"}
+                          className="rf-segmented-btn !min-h-[22px] !px-2 !text-[10px] capitalize"
+                        >
+                          {t(mode === "cards" ? "Cards" : "Compact")}
+                        </button>
+                      ))}
+                    </div>
+                    {selectedStyles.length > 0 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const baked = await apiFetch<{ prompt: string; negative_prompt: string }>(
+                              "/api/v1/prompting/styles/bake",
+                              {
+                                method: "POST",
+                                body: JSON.stringify({
+                                  prompt,
+                                  negative_prompt: negativePrompt,
+                                  styles: selectedStyles,
+                                }),
+                              }
+                            );
+                            setPrompt(baked.prompt);
+                            setNegativePrompt(baked.negative_prompt);
+                            setSelectedStyles([]);
+                          }}
+                          className="text-[11px] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                        >
+                          {t("Bake into prompt")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedStyles([])}
+                          className="text-[11px] text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
+                        >
+                          {t("Clear")}
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
@@ -1009,35 +1063,82 @@ export const CreatePage: React.FC = () => {
                     className="rf-input w-full pl-8 pr-2.5 py-1 text-xs"
                   />
                 </div>
-                <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
+                <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
                   {Object.entries(groupedStyles).map(([cat, list]) => (
                     <div key={cat}>
                       <div className="text-[10px] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
                         {cat}
                       </div>
-                      <div className="flex flex-wrap gap-1">
-                        {list.slice(0, 30).map((s) => {
-                          const active = selectedStyles.includes(s);
-                          const short = s.includes(": ") ? s.split(": ").slice(1).join(": ") : s;
-                          return (
-                            <button
-                              key={s}
-                              onClick={() =>
-                                setSelectedStyles((prev) =>
-                                  active ? prev.filter((x) => x !== s) : [...prev, s]
-                                )
-                              }
-                              className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
-                                active
-                                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
-                                  : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
-                              }`}
-                            >
-                              {short}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      {styleViewMode === "cards" ? (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {list.slice(0, 30).map((s) => {
+                            const active = selectedStyles.includes(s);
+                            const info = styleCatalog[s];
+                            const short =
+                              info?.label || (s.includes(": ") ? s.split(": ").slice(1).join(": ") : s);
+                            const preview = info?.preview_url ? mediaUrl(info.preview_url) : "";
+                            return (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() =>
+                                  setSelectedStyles((prev) =>
+                                    active ? prev.filter((x) => x !== s) : [...prev, s]
+                                  )
+                                }
+                                title={s}
+                                className={`group rounded-lg overflow-hidden border text-left transition-colors cursor-pointer ${
+                                  active
+                                    ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-text)]"
+                                    : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:border-[var(--rf-border-strong)] hover:text-[var(--rf-text)]"
+                                }`}
+                              >
+                                {preview && (
+                                  <div className="aspect-[4/3] w-full bg-[var(--rf-bg-sidebar)] overflow-hidden">
+                                    <img
+                                      src={preview}
+                                      alt={short}
+                                      loading="lazy"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                      }}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                )}
+                                <div className="px-1.5 py-1 text-[10px] leading-tight truncate font-medium">
+                                  {short}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {list.slice(0, 30).map((s) => {
+                            const active = selectedStyles.includes(s);
+                            const short = s.includes(": ") ? s.split(": ").slice(1).join(": ") : s;
+                            return (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() =>
+                                  setSelectedStyles((prev) =>
+                                    active ? prev.filter((x) => x !== s) : [...prev, s]
+                                  )
+                                }
+                                className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
+                                  active
+                                    ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                                    : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
+                                }`}
+                              >
+                                {short}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -2318,6 +2419,16 @@ export const CreatePage: React.FC = () => {
                   </div>
                   <pre className="text-[11px] whitespace-pre-wrap break-all text-[var(--rf-text-muted)]">
                     {JSON.stringify(lastMeta, null, 2)}
+                  </pre>
+                </div>
+              )}
+              {changelogText && (
+                <div className="rf-panel rounded-xl p-3 space-y-1.5">
+                  <div className="font-semibold text-[var(--rf-text-muted)]">
+                    {t("Changelog")}
+                  </div>
+                  <pre className="text-[11px] max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-[var(--rf-text-muted)] font-sans leading-relaxed">
+                    {changelogText}
                   </pre>
                 </div>
               )}

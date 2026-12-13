@@ -99,8 +99,8 @@ and path or URL references are rejected. Text that mentions a path or URL is
 handled as ordinary document text. A restored PDF-named source is inline text;
 it is never parsed as a binary document. Original PDF page metadata is omitted
 from version 1 manifests, so restored sources cite extracted lines only.
-Export creates a download in the browser
-without creating a server file or publishing a Gradio file link.
+Export creates a download in the browser or desktop shell
+without publishing a public server file link.
 
 ### Chat API attachments
 
@@ -160,9 +160,9 @@ selection explanation. Device execution errors still stop the load explicitly.
 `features/chat/model_preparation.py` captures immutable catalogue tuples,
 canonical destinations, projector choices and settings before admission. Its
 session state keeps selection revision, download subscriptions and active model
-separate. `features/chat/ui.py` uses independent Gradio event groups for Download,
-Load and messages; cancellation and selection callbacks bypass their queues.
-Only the application worker admits compute, so these UI queues grant no extra
+separate. `/api/v1/chat/*` and `/api/v1/ws` handle downloads, loading, and
+messages via explicit REST and WebSocket events; cancellation and selection callbacks
+never grant extra compute admission. Only the application worker admits compute.
 GPU concurrency.
 
 Explicit Chat loads enter the existing I/O preparation lane even when weights
@@ -273,11 +273,9 @@ Failed or cancelled index construction closes the candidate and preserves the
 previous completed index; replacement/context removal/Chat unload release its
 owned index and file leases.
 
-`features/chat/{attachments,attachment_ui,attachment_retrieval}.py` owns WebUI
-document capture. The native file picker sends bounded encoded bytes through a
-private Gradio event. It bypasses the Gradio file upload cache. The server accepts
-plain filenames and text bytes, with no path or URL resolution. A random tab
-capability augments the authenticated login and Gradio session identity. The
+`features/chat/{attachments,attachment_retrieval}.py` owns document capture
+for Chat requests over `/api/v1/media/upload` and `/api/v1/chat/completions`.
+A session/owner capability governs upload visibility and access. The
 memory-only store retains at most 64 tab entries and expires entries after an
 hour of inactivity when the store is accessed. Removing a file or resetting the
 conversation invalidates the captured revision and signals its queued or running

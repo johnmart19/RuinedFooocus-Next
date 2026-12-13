@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, FolderOpen, Trash2, Power, Plug, Terminal, Plus, X, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight, FolderOpen, Trash2, Power, Plug, Terminal, Plus, X, RefreshCw, Search } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, pickFolder, setApiConnection } from "@/api/client";
 import type { BackendInfo, ThemeId } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
@@ -35,6 +35,7 @@ interface SupportMatrixPayload {
 
 interface SettingsPayload {
   active_profile: string;
+  next_launch_profile?: string;
   profiles: string[];
   values: Record<string, unknown>;
   locales: Array<{ code: string; name: string }>;
@@ -42,6 +43,34 @@ interface SettingsPayload {
   compute_choices: Record<string, string[]>;
   xllamacpp_backends?: string[];
 }
+
+interface CacheCategoryItem {
+  id: string;
+  label: string;
+  bytes: number;
+  files: number;
+  protected: boolean;
+  reason: string;
+}
+
+const SETTINGS_SEARCH_INDEX: Array<{
+  label: string;
+  section: "appearance" | "profiles" | "hardware" | "connections" | "maintenance";
+  keywords: string;
+}> = [
+  { label: "Theme & Color Palette", section: "appearance", keywords: "theme dark light soft monochrome" },
+  { label: "Language / Localization", section: "appearance", keywords: "language locale translation" },
+  { label: "Text Scale", section: "appearance", keywords: "font size text scale zoom" },
+  { label: "Settings Profiles & Next Launch", section: "profiles", keywords: "profile next launch create delete" },
+  { label: "Model & Output Folders", section: "profiles", keywords: "paths models outputs checkpoints loras archive" },
+  { label: "Detected GPUs & Supported on this PC", section: "hardware", keywords: "gpu rocm cuda xpu cpu vulkan hardware matrix" },
+  { label: "Use CPU for everything", section: "hardware", keywords: "cpu everywhere force" },
+  { label: "ComfyUI Compute & VRAM", section: "hardware", keywords: "vram precision attention reserve headroom" },
+  { label: "Local Chat Runtime (llama.cpp)", section: "hardware", keywords: "llama.cpp xllamacpp moe context batch gpu layers" },
+  { label: "Native Component Updates", section: "hardware", keywords: "comfyui llama updates channel pinned stable latest" },
+  { label: "Backend Connection & Startup Port", section: "connections", keywords: "url token port api offline startup console" },
+  { label: "Cache Storage & PyTorch Reinstall", section: "maintenance", keywords: "cache clean storage reinstall torch unload models" },
+];
 
 export const SettingsPage: React.FC = () => {
   const { t } = useI18n();
@@ -97,12 +126,24 @@ export const SettingsPage: React.FC = () => {
     torch_platform?: string;
     os_label?: string;
     cpu_everywhere?: boolean;
+    native_update_channel?: string;
+    native_sources?: {
+      repos?: Array<{ name: string; label: string; current?: string | null; rejected?: Array<[string, string]> }>;
+      last_result?: string;
+    };
+    reinstall_torch_pending?: boolean;
     support_matrix?: SupportMatrixPayload;
     [key: string]: unknown;
   } | null>(null);
   const [supportOpen, setSupportOpen] = useState(true);
   const [showUnavailable, setShowUnavailable] = useState(true);
   const [hwBusyId, setHwBusyId] = useState<string | null>(null);
+  const [settingsSearch, setSettingsSearch] = useState("");
+  const [cacheStats, setCacheStats] = useState<{
+    roots: string[];
+    categories: CacheCategoryItem[];
+  } | null>(null);
+  const [cacheBusy, setCacheBusy] = useState(false);
   const [newProfileName, setNewProfileName] = useState("");
   const [newArchiveFolder, setNewArchiveFolder] = useState("");
   const [remoteUrl, setRemoteUrl] = useState(backend.url || "http://127.0.0.1:7860");
@@ -114,6 +155,20 @@ export const SettingsPage: React.FC = () => {
     );
     setHardwareData(h);
     return h;
+  };
+
+  const loadCacheStats = async () => {
+    setCacheBusy(true);
+    try {
+      const data = await apiFetch<{ roots: string[]; categories: CacheCategoryItem[] }>(
+        "/api/v1/maintenance/cache-stats"
+      );
+      setCacheStats(data);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Could not inspect cache.");
+    } finally {
+      setCacheBusy(false);
+    }
   };
 
   const loadAll = async (includeUnavail = showUnavailable) => {
@@ -214,6 +269,38 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
       <aside className="bg-[var(--rf-bg-sidebar)] border-b md:border-b-0 md:border-r border-[var(--rf-border)] w-full md:w-56 p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0">
+        <div className="relative mb-1.5 hidden md:block">
+          <Search className="w-3.5 h-3.5 text-[var(--rf-text-dim)] absolute left-2.5 top-2 pointer-events-none" />
+          <input
+            type="text"
+            value={settingsSearch}
+            onChange={(e) => setSettingsSearch(e.target.value)}
+            placeholder={t("Search settings...")}
+            className="rf-input w-full pl-8 pr-2.5 py-1 text-xs"
+          />
+          {settingsSearch.trim() && (
+            <div className="mt-1 space-y-0.5 max-h-48 overflow-y-auto">
+              {SETTINGS_SEARCH_INDEX.filter((item) => {
+                const q = settingsSearch.trim().toLowerCase();
+                return (
+                  item.label.toLowerCase().includes(q) || item.keywords.includes(q)
+                );
+              }).map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setSection(item.section);
+                    setSettingsSearch("");
+                  }}
+                  className="w-full text-left px-2 py-1 rounded text-[11px] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer truncate"
+                >
+                  {t(item.label)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {(
           [
             ["appearance", "Appearance & Language"],
@@ -300,6 +387,7 @@ export const SettingsPage: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {(settingsData?.profiles || []).map((p) => {
                   const isActive = settingsData?.active_profile === p;
+                  const isNextLaunch = (settingsData?.next_launch_profile || "default") === p;
                   const canDelete = p !== "default" && !isActive;
                   return (
                     <div
@@ -319,10 +407,44 @@ export const SettingsPage: React.FC = () => {
                           await loadAll();
                           await refreshBootstrap();
                         }}
-                        className="px-3 py-1.5 cursor-pointer"
+                        className="px-3 py-1.5 cursor-pointer flex items-center gap-1.5"
                       >
-                        {p}
+                        <span>{p}</span>
+                        {isNextLaunch && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400">
+                            {t("Next")}
+                          </span>
+                        )}
                       </button>
+                      {!isNextLaunch && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const res = await apiFetch<{ next_launch_profile: string }>(
+                                "/api/v1/settings/profiles",
+                                {
+                                  method: "POST",
+                                  body: JSON.stringify({ action: "use_next_launch", name: p }),
+                                }
+                              );
+                              setSettingsData((prev) =>
+                                prev ? { ...prev, next_launch_profile: res.next_launch_profile } : prev
+                              );
+                              pushToast("info", `Next launch profile: ${res.next_launch_profile}`);
+                            } catch (err) {
+                              pushToast(
+                                "error",
+                                err instanceof Error ? err.message : "Could not set next launch profile."
+                              );
+                            }
+                          }}
+                          title={t("Use on next launch")}
+                          className="px-2 py-1.5 text-[10px] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] border-l border-[var(--rf-border)] cursor-pointer"
+                        >
+                          {t("Use next")}
+                        </button>
+                      )}
                       {canDelete && (
                         <button
                           onClick={async () => {
@@ -861,6 +983,50 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             {hardwareData && (
+              <div className="rf-panel rounded-xl p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold">{t("Native Component Updates")}</h2>
+                    <div className="text-[11px] text-[var(--rf-text-dim)]">
+                      {t("ComfyUI, ComfyUI-GGUF, and llama.cpp release channel (applies next online start).")}
+                    </div>
+                  </div>
+                  <div className="w-56">
+                    <RfSelect
+                      size="sm"
+                      value={String(vals.native_update_channel ?? hardwareData.native_update_channel ?? "stable")}
+                      onChange={async (val) => {
+                        await updateSettingValues({ native_update_channel: val });
+                        await loadHardware();
+                      }}
+                      options={[
+                        { value: "pinned", label: t("Tested versions") },
+                        { value: "stable", label: t("Latest stable releases") },
+                        { value: "latest", label: t("Latest from GitHub") },
+                      ]}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+                {(hardwareData.native_sources?.repos || []).length > 0 && (
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {hardwareData.native_sources!.repos!.map((repo) => (
+                      <div
+                        key={repo.name}
+                        className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 flex items-center justify-between gap-2"
+                      >
+                        <span className="font-medium truncate">{repo.name}</span>
+                        <span className="text-[11px] font-mono text-[var(--rf-text-muted)] shrink-0">
+                          {repo.label} ({repo.current ? repo.current.slice(0, 10) : "not installed"})
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {hardwareData && (
               <details className="rf-panel rounded-xl p-4">
                 <summary className="text-xs font-semibold cursor-pointer text-[var(--rf-text-muted)]">
                   {t("Raw hardware diagnostics")}
@@ -971,29 +1137,118 @@ export const SettingsPage: React.FC = () => {
         )}
 
         {section === "maintenance" && (
-          <div className="rf-panel rounded-xl p-5 space-y-3 text-xs">
-            <h2 className="text-sm font-semibold">{t("Maintenance")}</h2>
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={async () => {
-                  await apiFetch("/api/v1/maintenance/clean-cache", { method: "POST" });
-                  pushToast("success", t("Cleared temporary upload and thumbnail caches."));
-                }}
-                className="rf-btn-secondary px-4 py-2 flex items-center gap-2 cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>{t("Clean cache")}</span>
-              </button>
-              <button
-                onClick={async () => {
-                  await apiFetch("/api/v1/maintenance/unload-models", { method: "POST" });
-                  pushToast("success", t("Unloaded active ComfyUI and Chat models from memory."));
-                }}
-                className="rf-btn-secondary px-4 py-2 flex items-center gap-2 cursor-pointer"
-              >
-                <Power className="w-4 h-4" />
-                <span>{t("Unload all models")}</span>
-              </button>
+          <div className="space-y-4 text-xs">
+            <div className="rf-panel rounded-xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold">{t("Cache Storage & Actions")}</h2>
+                  <div className="text-[11px] text-[var(--rf-text-dim)]">
+                    {t("Inspect derived cache sizes or clear temporary caches without touching models or outputs.")}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={cacheBusy}
+                  onClick={loadCacheStats}
+                  className="rf-btn-secondary px-3 py-1.5 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${cacheBusy ? "animate-spin" : ""}`} />
+                  <span>{t("Refresh cache sizes")}</span>
+                </button>
+              </div>
+
+              {cacheStats && (
+                <div className="rounded-lg border border-[var(--rf-border)] overflow-hidden">
+                  <div className="divide-y divide-[var(--rf-border)]">
+                    {cacheStats.categories.map((cat) => (
+                      <div
+                        key={cat.id}
+                        className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[var(--rf-bg-sidebar)]"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium">{t(cat.label)}</div>
+                          <div className="text-[10px] text-[var(--rf-text-dim)]">{cat.reason}</div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-mono text-[11px] text-[var(--rf-text-muted)]">
+                            {cat.files} files · {(cat.bytes / (1024 * 1024)).toFixed(2)} MiB
+                          </span>
+                          {!cat.protected ? (
+                            <button
+                              type="button"
+                              disabled={cacheBusy}
+                              onClick={async () => {
+                                await apiFetch("/api/v1/maintenance/clean-cache", {
+                                  method: "POST",
+                                  body: JSON.stringify({ category: cat.id }),
+                                });
+                                await loadCacheStats();
+                                pushToast("success", `Cleared ${cat.label}`);
+                              }}
+                              className="rf-btn-secondary px-2.5 py-1 text-[11px] cursor-pointer"
+                            >
+                              {t("Clear")}
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-[var(--rf-text-dim)]">{t("Retained")}</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <button
+                  onClick={async () => {
+                    await apiFetch("/api/v1/maintenance/clean-cache", { method: "POST" });
+                    if (cacheStats) await loadCacheStats();
+                    pushToast("success", t("Cleared temporary upload and thumbnail caches."));
+                  }}
+                  className="rf-btn-secondary px-4 py-2 flex items-center gap-2 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>{t("Clean temporary caches")}</span>
+                </button>
+                <button
+                  onClick={async () => {
+                    await apiFetch("/api/v1/maintenance/unload-models", { method: "POST" });
+                    pushToast("success", t("Unloaded active ComfyUI and Chat models from memory."));
+                  }}
+                  className="rf-btn-secondary px-4 py-2 flex items-center gap-2 cursor-pointer"
+                >
+                  <Power className="w-4 h-4" />
+                  <span>{t("Unload all models")}</span>
+                </button>
+                <button
+                  onClick={async () => {
+                    const nextPending = !hardwareData?.reinstall_torch_pending;
+                    const res = await apiFetch<{ pending: boolean }>(
+                      "/api/v1/maintenance/reinstall-torch",
+                      {
+                        method: "POST",
+                        body: JSON.stringify({ pending: nextPending }),
+                      }
+                    );
+                    await loadHardware();
+                    pushToast(
+                      "info",
+                      res.pending
+                        ? t("PyTorch reinstall scheduled for next online launch.")
+                        : t("Cancelled pending PyTorch reinstall.")
+                    );
+                  }}
+                  className="rf-btn-secondary px-4 py-2 flex items-center gap-2 cursor-pointer"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>
+                    {hardwareData?.reinstall_torch_pending
+                      ? t("Cancel pending PyTorch reinstall")
+                      : t("Reinstall PyTorch on next online launch")}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         )}

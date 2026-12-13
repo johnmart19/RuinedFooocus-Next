@@ -188,8 +188,8 @@ preflight no-op can skip capture/completion and retain the revision.
 
 Atomic JSON writes use `core.config_io.save_json`, existing preparation artifact
 leases and a process lock. Default private storage is configured cache's
-`editor-sessions` leaf. It is not a public media root and needs no Gradio path
-allowlist. Artifacts stay in existing trusted input/output/export locations and
+`editor-sessions` leaf, exposed to authenticated owners only via `/api/v1/media/file`
+and `/api/v1/editor/*`. Artifacts stay in existing trusted input/output/export locations and
 their approved media routes. Leases serialize cooperating callers inside one
 RF process; sharing a writable history root across RF processes is unsupported.
 
@@ -213,7 +213,7 @@ changed or expired artifacts fail admission instead of substituting another imag
 python tools/check_cpu.py
 ```
 
-It measures Python/Gradio fixture work; queue wait, transfer, browser presentation and
+It measures Python/FastAPI fixture work; queue wait, transfer, browser presentation and
 actual model execution are outside that receipt. A measured reduction in
 preparation/output count alone does not certify improved production latency.
 

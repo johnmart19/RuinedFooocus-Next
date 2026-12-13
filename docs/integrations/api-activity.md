@@ -35,5 +35,5 @@ python tools/check_cpu.py
 
 These use actual Job state transitions with inert callbacks, bounded history,
 running/failed/cancelled states, measured synthetic clocks, disabled API behavior
-and private Gradio wiring. They certify source/CPU contracts. Real UI rendering,
+and FastAPI/HTTP wiring. They certify source/CPU contracts. Real UI rendering,
 copied example payloads and actual model performance remain separate acceptance.

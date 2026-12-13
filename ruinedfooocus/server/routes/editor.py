@@ -58,8 +58,11 @@ def get_editor_capabilities():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.image_processing import (
         depth_utilities,
+        image_color_tools,
         image_composition,
         image_filters,
+        image_geometry_tools,
+        image_mask_tools,
         image_shaders,
         native_background,
         native_seedvr2,
@@ -113,6 +116,20 @@ def get_editor_capabilities():
         ],
         "shader_effects": list(image_shaders.EFFECTS.keys()),
         "composition_modes": list(image_composition.KINDS),
+        "transform_operations": ["resize", "crop", "crop-to-mask", "pad", "rotate", "flip", "straighten"],
+        "transform_fits": ["contain", "stretch", "center-crop"],
+        "transform_interpolations": list(image_geometry_tools.INTERPOLATIONS),
+        "transform_fsr_versions": ["fsr4", "fsr3", "fsr2", "fsr1"],
+        "transform_rotations": ["none", "90 degrees", "180 degrees", "270 degrees"],
+        "transform_flips": ["horizontal", "vertical"],
+        "transform_padding_styles": ["transparent", "color", "mirror"],
+        "color_operations": list(image_color_tools.OPERATIONS),
+        "color_blend_modes": list(image_color_tools.BLEND_MODES),
+        "color_transfer_methods": list(image_color_tools.TRANSFER_METHODS),
+        "color_dithers": list(image_color_tools.DITHERS),
+        "color_morphology_operations": list(image_color_tools.MORPHOLOGY_OPERATIONS),
+        "mask_operations": list(image_mask_tools.OPERATIONS),
+        "mask_channels": list(image_mask_tools.CHANNELS),
     }
 
 
@@ -385,6 +402,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             "glsl-effect" if action == "adjust-image" else action
         )
         api_payload["controlnet"] = {"type": utility_type}
+        api_payload.update(opts)
+    elif action in ("image-transform", "image-color", "image-mask"):
+        api_payload["controlnet"] = {"type": action}
         api_payload.update(opts)
     elif action in ("compose", "image-composite"):
         bg_raw = opts.pop("background_path", None)

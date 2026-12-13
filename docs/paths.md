@@ -81,29 +81,27 @@ Loopback forwarding can resemble a local connection; normal **Select folder**
 and **Add folder** always use the host browser, and the desktop dialog requires
 its separate explicit action.
 
-Remote browsing requires the configured owner's authenticated Gradio request
-identity. A submitted username or client-side field does not authorize it.
-Guest mode cannot enumerate host folders. Cross-origin requests are rejected.
+Remote path edits require authenticated owner mode (`require_owner_mode`).
+A submitted username or client-side field does not authorize it.
+Guest mode cannot read or modify `/api/v1/settings/paths`. Cross-origin requests are rejected.
 The host browser is a full owner operation, not a filesystem sandbox for guests.
 
 ## Implementation and validation
 
-`ui/path_picker.py` owns reusable Gradio controls, request checks, shallow
-enumeration, native dialog adaptation and path syntax validation. It returns one
-editable Textbox per setting; summary controls, browsing state and queue state
-are not persisted. `ui/ui_settings.py` registers those fields with the existing
-Settings save transaction. The save hook checks edited path syntax without
-creating directories or changing existing consumer precedence.
+`ruinedfooocus/server/routes/settings.py` (`/api/v1/settings/paths`) owns path
+inspection, resolved project-folder path reporting (`resolved_paths`,
+`editable_paths`, `archive_folders`), and syntax validation through
+`shared.path_manager`. On desktop, `frontend/src/api/client.ts:pickFolder` opens
+Tauri's native directory dialog (`@tauri-apps/plugin-dialog`); web sessions prompt
+for an explicit path. Settings saves write atomically via `SettingsPage.tsx`.
 
 Resolution reuses `core.paths.legacy_model_path` for model paths and matches
 `features.prompting.wildcards.wildcard_roots` and Library's `Path(...).resolve()`
 rules. Duplicate selection uses filesystem identity (`Path.samefile`) so Windows
 long names, 8.3 names, symlinks and junction aliases are handled correctly.
 
-This uses the installed Gradio 6.33.0 `Request` injection and `Blocks.process_api`. Draft edits, browsing and order changes use
-unqueued events with hidden progress. Only explicit native dialog events use
-the bounded `host-folder-dialog` concurrency group; they do not occupy the
-normal application queue. Per-session Gradio State tracks add versus replace.
+FastAPI's `/api/v1/settings/paths` validates directory edits against `path_manager`
+and saves changes cleanly into the active profile's `paths.json`.
 
 Focused CPU checks use private data and mocked native chooser calls:
 
@@ -111,7 +109,7 @@ Focused CPU checks use private data and mocked native chooser calls:
 venv/Scripts/python.exe tools/check_cpu.py
 ```
 
-Coverage includes real Gradio callback processing, request authorization,
+Coverage includes HTTP endpoint authorization, path resolution,
 choose/cancel, append/replace/order, Unicode and spaces, duplicate directory
 identity, permission failures, wrong namespaces, profile save/reload/failure,
 and model/output/wildcard/Library consumers. Windows junction identity is tested

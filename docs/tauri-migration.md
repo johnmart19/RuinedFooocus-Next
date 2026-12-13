@@ -26,15 +26,15 @@ Gradio has been removed from all application source modules (zero `import gradio
 | `ruinedfooocus/server/auth.py` | Owner/session token auth (`X-RF-Token`, Bearer, `token` query param, cookie) and guest-mode enforcement |
 | `ruinedfooocus/server/schemas.py` | Pydantic request/response contracts (generation, editor, chat, prompting, downloads, settings, `HardwareTargetRequest`) |
 | `ruinedfooocus/server/ws.py` | Per-owner WebSocket broadcast manager (`job.progress`, `job.completed`, `job.failed`, `system.offline_changed`, `download.*`) |
-| `ruinedfooocus/server/routes/system.py` | `/health`, `/system/offline`, `/bootstrap`, `/i18n`, `/hardware` (`_build_support_matrix`), `/hardware/select`, `/hardware/install`, `/maintenance/*` |
+| `ruinedfooocus/server/routes/system.py` | `/health`, `/system/offline`, `/bootstrap`, `/changelog`, `/i18n`, `/hardware` (`_build_support_matrix`, `native_sources`), `/hardware/select`, `/hardware/install`, `/maintenance/*` (`cache-stats`, targeted `clean-cache`, `reinstall-torch`, `unload-models`) |
 | `ruinedfooocus/server/routes/media.py` | `/media/file` (allowlisted roots + ComfyUI `comfyui_workflow_templates_media_*/templates` + on-demand thumbnails) and `/media/upload` |
 | `ruinedfooocus/server/routes/generation.py` | `/generation/model-config`, `/generation/sampling-override`, `/generation/defaults`, `/generation/replay`, job submission/cancel, preview `is_file()` + cache-busting |
-| `ruinedfooocus/server/routes/editor.py` | Editor sessions (`latest`/`gallery`/`upload`), capabilities, paint/crop, inpaint/outpaint/ControlNet/rembg/detect/SAM/depth/SeedVR2/shaders/compose/image-grid, guided workflows |
+| `ruinedfooocus/server/routes/editor.py` | Editor sessions (`latest`/`gallery`/`upload`), capabilities, paint/crop, inpaint/outpaint/ControlNet/rembg/detect/SAM/depth/SeedVR2/shaders/`image-transform` (FSR resize, straighten)/`image-color`/`image-mask`/compose/image-grid, guided workflows |
 | `ruinedfooocus/server/routes/gallery.py` | SQLite gallery indexing & auto-scan (`needs_initial_scan()`), Windows-normalized folder filtering, sorting (`newest`/`oldest`/`name`), metadata extraction, `outputs_root` |
 | `ruinedfooocus/server/routes/models.py` | Installed model scanner, checkpoint inspection & component overrides, quantize/FP8/INT8 conversion, ComfyUI/Civitai/HF popular feeds, bundled catalogue, URL & catalogue downloads, artwork preview resolution |
-| `ruinedfooocus/server/routes/prompting.py` | Style formatting, One Button Prompt, variations, LLM rewrite presets, image captioning, wildcards |
+| `ruinedfooocus/server/routes/prompting.py` | Style catalogue (`style_label`, `.webp` previews, preview/bake), One Button Prompt, variations, LLM rewrite presets, image captioning, wildcards |
 | `ruinedfooocus/server/routes/chat.py` | Local GGUF chat model & `mmproj` projector discovery/catalogue, assistant CRUD, completions/streaming, document attachments |
-| `ruinedfooocus/server/routes/settings.py` | Settings profiles (`default` + named profiles), resolved paths (`app_root`, `data_root`, `resolved_paths`), compute choices |
+| `ruinedfooocus/server/routes/settings.py` | Settings profiles (`default` + named profiles + `use_next_launch`), resolved paths (`app_root`, `data_root`, `resolved_paths`), compute choices |
 
 ### Tauri v2 + React Frontend (`frontend/`)
 
@@ -45,12 +45,12 @@ Gradio has been removed from all application source modules (zero `import gradio
 | `frontend/src/styles/index.css` | Original RuinedFooocus themes (`dark` warm charcoal `#141414`/`#1b1b1b`/`#1e1e1e`/`#262626` + `#e05a1b` accent, `light` warm stone, `soft`, `monochrome`), `color-scheme`, `.rf-segmented`, `.rf-hw-*` matrix classes |
 | `frontend/src/components/Shell.tsx` | Left sidebar navigation with `/logo.png`, accelerator status pill (`ROCM`/`CUDA`/`XPU`/`CPU`), Online/Offline toggle, backend console drawer, toasts, download tray |
 | `frontend/src/components/RfSelect.tsx` | Portal-based dark combobox/listbox (`role="combobox"`, `role="listbox"`, filter bar, keyboard navigation, viewport flip); replaces all native `<select>` elements across all 6 pages |
-| `frontend/src/pages/CreatePage.tsx` | Resilient preview stage (preloads step previews + `/init_image.png` & empty-state fallback), segmented inspector (`Main`, `Models`, `Power-ups`, `Prompt tools`, `Details`), sampling table, templates |
-| `frontend/src/pages/EditorPage.tsx` | `EditorCanvas`, mask paint/erase, SAM point segmentation, inpaint/outpaint/upscale/rembg/detect/depth/SeedVR2/shaders/compose/image-grid, guided workflows |
-| `frontend/src/pages/GalleryPage.tsx` | `Outputs` root banner, folder/sort controls, auto-refresh on job completion, lightbox, metadata replay, download, prompt copy |
+| `frontend/src/pages/CreatePage.tsx` | Resilient preview stage (preloads step previews + `/init_image.png` & empty-state fallback), segmented inspector (`Main`, `Models`, `Power-ups`, `Prompt tools`, `Details`), sampling table, visual `.webp` style cards + bake/clear, templates, Details Changelog |
+| `frontend/src/pages/EditorPage.tsx` | `EditorCanvas`, mask paint/erase, SAM point segmentation, inpaint/outpaint/upscale/rembg/detect/depth/SeedVR2/shaders/`image-transform` (Straighten, FSR 1–4 resize, crop, pad, rotate, flip)/`image-color`/`image-mask`/compose/image-grid, guided workflows |
+| `frontend/src/pages/GalleryPage.tsx` | `Outputs` root banner, folder/sort controls, auto-refresh on job completion, lightbox, Slideshow mode (Play/Pause, 3s/5s/10s interval, Space key), metadata replay, download, prompt copy |
 | `frontend/src/pages/ModelsPage.tsx` | Installed browser (`checkpoint`, `lora`, `upscaler`, `embedding`, `controlnet`, `vae`, `clip`, `chat`, etc.), component overrides, quantize tools, ComfyUI/Civitai/HF/Catalogue downloads, artwork fallbacks |
 | `frontend/src/pages/ChatPage.tsx` | `llama.cpp` GGUF + catalogue loading, vision projectors (`mmproj`), file/image attachments, assistant editor, streaming completions |
-| `frontend/src/pages/SettingsPage.tsx` | Appearance/Theme/16 locales, Profiles & resolved project-folder storage paths, `"Supported on this PC"` interactive hardware matrix (`Image generation`, `Chat & prompt LLM`, `Background removal`), Connections & API, Maintenance |
+| `frontend/src/pages/SettingsPage.tsx` | Search bar, Appearance/Theme/16 locales, Profiles (`Next` launch badge & selector) & resolved project-folder storage paths, `"Supported on this PC"` interactive hardware matrix (`Image generation`, `Chat & prompt LLM`, `Background removal`), Native Component Updates channel/revisions, Connections & Startup Defaults, Maintenance (`Cache Storage` breakdown & targeted Clear + PyTorch reinstall toggle + Unload models) |
 
 ## Completed & Verified So Far
 
@@ -83,10 +83,8 @@ These areas have **not yet been tested end-to-end** on physical hardware or in t
    - Launch via Tauri (`npm.cmd run tauri dev` / bundled `cargo tauri build`), verify Rust-managed backend sidecar spawn/restart/shutdown, native folder picker (`pickFolder`), `reveal_in_folder`, auth/session token wiring in Tauri IPC, and `tools/build_windows_portable.py` compatibility.
 4. **Online Mode Flows**:
    - Test toggling Online mode (`POST /api/v1/system/offline`), live Civitai & Hugging Face popular feeds, live model/catalogue downloads with WS progress & cancel, and runtime install actions (`/api/v1/hardware/install`).
-5. **UI / UX Polish & Coverage**:
-   - Surface visual style preview thumbnails (`ruinedfooocus/resources/assets/style_previews/*.webp`) inside Create style chips or hover previews.
-   - Add Settings search filtering and missing Setting controls parity checks.
-   - Exercise responsive/mobile widths, Editor brush/mask/crop ergonomics, and keyboard accessibility across all 6 pages.
+5. **Remaining UI / UX Verification & Mobile Polish**:
+   - Newly added feature parity (visual `.webp` style cards + bake/clear, Details Changelog, Gallery Slideshow pause/interval, Editor `image-transform`/FSR/`image-color`/`image-mask` tools, Settings search, Next Launch profile, Cache Storage breakdown + targeted Clear, Native Component Updates channel, and PyTorch reinstall toggle) verified in desktop CPU mode; responsive/mobile viewport checks and Editor brush/mask ergonomics polish remain open for follow-up.
 
 ## Quick-Start & Rules for Continuing
 

@@ -58,8 +58,8 @@ outside a named group arrive as separate pull requests.
   torchruntime. Dependabot rewrites the wheel hashes from PyPI (source archive
   hashes may be added; `--only-binary=:all:` still installs wheels only). Check
   that the closure is complete before merging.
-- `interface`: Gradio and the FastAPI, multipart, Pydantic and websockets
-  releases it runs on.
+- `interface`: FastAPI, Uvicorn, python-multipart, Pydantic and websockets
+  releases the backend server runs on.
 - `huggingface`: Transformers, tokenizers, safetensors, Accelerate, Diffusers
   and timm.
 - `http`: Requests, urllib3 and charset-normalizer.
@@ -67,8 +67,7 @@ outside a named group arrive as separate pull requests.
 Packages that ComfyUI's `requirements.txt` pins exactly (`comfy-kitchen`,
 `comfy-aimdo`, the frontend and template packages) are not listed in
 `pip/modules.txt`; they move with the ComfyUI revision, and the package plan lets
-ComfyUI's exact pins win if both name one. Pydantic stays at or below 2.12.5 while
-Gradio's MCP extra caps it.
+ComfyUI's exact pins win if both name one. Keep `pydantic` aligned with `pyproject.toml`.
 
 Ruff's `required-version` in `pyproject.toml` is a floor, so a Ruff update from
 Dependabot stays valid; reformat in the same pull request when its output changes.

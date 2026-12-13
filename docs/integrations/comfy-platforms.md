@@ -191,7 +191,7 @@ existing versions, hash/size/tag-verified, followed by `pip check`.
   DynamicVRAM eligibility, failed load/cancel/unload and exact prompt geometry.
 - Fixture matrix for current/legacy CUDA, ROCm, XPU, CPU, multiple vendors and
   incompatible Python/transitive wheels. Installer/UI decisions must agree.
-- Combined-layer conflicts: Gradio/Pillow, MCP/Pydantic,
+- Combined-layer conflicts: FastAPI/Pillow, MCP/Pydantic,
   old Torch with Transformers/Kornia, and matching
   Torch/vision/audio/ROCm extras. Include free-threaded ABI, glibc, architecture,
   wrong index, offline identity, parallel install locks and failed-stage rollback.

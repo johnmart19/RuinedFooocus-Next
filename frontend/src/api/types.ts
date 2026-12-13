@@ -209,6 +209,20 @@ export interface EditorCapabilities {
   filter_modes: Array<{ id: string; label: string }>;
   shader_effects: string[];
   composition_modes: string[];
+  transform_operations?: string[];
+  transform_fits?: string[];
+  transform_interpolations?: string[];
+  transform_fsr_versions?: string[];
+  transform_rotations?: string[];
+  transform_flips?: string[];
+  transform_padding_styles?: string[];
+  color_operations?: string[];
+  color_blend_modes?: string[];
+  color_transfer_methods?: string[];
+  color_dithers?: string[];
+  color_morphology_operations?: string[];
+  mask_operations?: string[];
+  mask_channels?: string[];
 }
 
 export interface GalleryItem {

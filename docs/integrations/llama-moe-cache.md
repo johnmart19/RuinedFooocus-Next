@@ -77,18 +77,12 @@ full-cache CPU miss execution unobserved. `active` is false until such execution
 has evidence; no startup-only claim or hidden tuning workload supplies it.
 The load evidence contract describes placement provenance.
 
-The Settings controls are owned by
-[`ui_moe_cache.py`](../../ruinedfooocus/features/chat/ui_moe_cache.py), immediately
-after Chat GPU layers. A native checkbox preserves the requested enabled state;
-an advanced native number field stores the 0–1 share. The status-only callback
-shows form versus saved values, native argument/environment precedence and the
-existing service pipeline's initialized public state. Navigation, form edits and
-**Refresh MoE status** perform no runtime construction, binary scan, model load
-or device probe. Saving updates the profile; Chat reload applies the preference.
-An unsupported preference remains editable and saved, with its inactive reason.
-A native page-load callback restores only these two fields from the saved
-profile when a fresh browser opens the existing app. Tab selection, status
-refresh and saving a profile update status without replacing current form drafts.
+The Settings controls live in
+[`SettingsPage.tsx`](../../frontend/src/pages/SettingsPage.tsx) (**Hardware & Runtime → Local Chat Runtime**)
+and read active status via [`chat.py`](../../ruinedfooocus/server/routes/chat.py) (`GET /api/v1/chat/models`).
+A checkbox preserves `llama_moe_cache_cpu_share_enabled` and a numeric field stores
+`llama_moe_cache_cpu_share` (`0–1`), saving via `PUT /api/v1/settings` without loading a model or probing devices.
+Chat reload applies the preference. An unsupported preference remains editable and saved, with its inactive reason.
 
 ## Official source evidence
 

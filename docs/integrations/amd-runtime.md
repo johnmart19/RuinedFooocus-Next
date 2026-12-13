@@ -208,9 +208,9 @@ this action. A Linux staged-SDK path mismatch is fixed so the query uses the sam
 active SDK as native serving. Malformed SDK metadata reports an unavailable build
 instead of aborting the complete refresh.
 
-**Cancel runtime refresh** removes this browser's queued Gradio event through the
-native cancel route and signals its running child through the session event. An
-actual inert `/queue/join` → `/cancel` test verifies that another session's queued
+**Cancel / refresh hardware** routes `/api/v1/hardware` requests safely with
+owner-mode authorization without probing or mutating GPU driver state during
+ordinary UI reads.
 refresh remains. The complete
 refresh, including discovery and SDK metadata, runs inside one owned child with a
 45-second deadline and 64 KiB output limit. At most eight cached builds and 1,024

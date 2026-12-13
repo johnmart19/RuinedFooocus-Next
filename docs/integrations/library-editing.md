@@ -1,9 +1,10 @@
 # Gallery editing and installed image tools
 
-`gallery/ui_workspace.py` binds the [owned editor history](editor-history.md) to
-the existing image widgets. **Open in Editor** validates Gallery's
+`features/gallery/ui_workspace.py` and `ruinedfooocus/server/routes/editor.py`
+bind the [owned editor history](editor-history.md) to the React + Tauri UI
+(`EditorPage.tsx`, `GalleryPage.tsx`). **Open in Editor** validates Gallery's
 selection fence, adopts the original through `editing_workflow.open_editor`, and
-updates the native Editor destination and source. Chat's deliberate Open action
+updates the active Editor snapshot and source. Chat's deliberate Open action
 uses this same controller and owned history. Prompt, negative and available saved
 model are published through the existing browser draft fence. Ordinary edits
 adopt source dimensions only when the existing size-auto flag permits it;
@@ -13,41 +14,29 @@ serves utilities.
 There is one opaque `editor_context`; it stores no prompt, model or raster copy.
 P3 retains original/current/revision/history and the widgets retain current drafts.
 
-`ui/app.py:create_navigation_shell` renders each existing Blocks app once, then
-uses Gradio 6.31's public `unrender()`/`render()` to move the original model
-containers into Models. The six top IDs are `create`, `editor`, `library`,
-`models`, `chat`, `settings`; legacy Create/Chat/Library/Settings IDs stay valid.
-One shared image surface is visible for Create and Editor. A destination State
-belongs to the existing workspace; it holds no copied image/model/draft. Create
-projects source-free intent at submission without clearing Editor's widgets.
+`ruinedfooocus/server/app.py` serves all SPA pages via the Tauri v2 + React
+shell (`frontend/src/`) backed by REST + WebSocket routes under `/api/v1/*`.
+The six top destinations are `create`, `editor`, `gallery`, `models`, `chat`,
+and `settings`. Create and Editor keep independent local views backed by shared
+Zustand state (`useAppStore.ts`) so drafts and jobs survive navigation. Create
+projects source-free intent at submission without clearing Editor's state.
 Saved-tensor generation inputs remain available. Editor's primary action selector
-and the existing `image-tools` tab (labelled **Power-ups**) share the same worker;
-using a legacy tool resets a preceding explicit action. Gallery source handoffs
-clear the previous opaque context before preparing the new source.
+and tool options share the same worker via `/api/v1/editor/sessions/{id}/run`.
+Gallery source handoffs clear the previous opaque context before preparing the new source.
 
-Settings is constructed with `models_in_settings=False`, excluding the moved
-Models subtree from Settings search before navigation is bound. Its acquisition
-object is constructed once. Create's model picker, card browser, components,
-LoRAs and acquisition activation retain the original objects and listeners.
-The native move follows the documented
-[Gradio layout API](https://github.com/gradio-app/gradio/blob/main/guides/03_building-with-blocks/02_controlling-layout.md). Native tests check unique
-layout IDs, preserved dependency references and actual route events. These are
-CPU/configuration proofs, separate from rendered-browser and zoom checks.
-The shared image surface is a sibling of the top tabs, so `ui.css` applies its
-tokens, action/prompt layout and accessibility rules to both `#app-tabs` and
-`#image-stage` through one native `:is()` scope. Neither root receives a CSS
-visibility override. The primary action's `.change` listener updates presentation;
-only user `.input` changes its inpaint toggle. Programmatic Gallery inpaint and
-setup replay retain the toggle and mask restored by their own callbacks.
+Settings organizes appearance, profiles/paths, hardware/runtime matrix,
+connections, and maintenance categories (`SettingsPage.tsx`) with built-in search.
+Its controls follow existing `/api/v1/settings` and `/api/v1/hardware` endpoints.
+These FastAPI + React checks are covered by CPU API tests, separate from rendered
+browser and zoom checks. Both `#root` and per-page panels inherit one theme token
+contract from `frontend/src/styles/index.css`. The primary action selector updates
+its visible tool options immediately. Programmatic Gallery inpaint and setup
+replay restore settings cleanly through Zustand replay state.
 
-Gallery construction leaves its image values and records empty, without opening
-originals, preparing thumbnails or copying a page to Gradio's cache. Opening the Gallery
-tab acknowledges a current view request. An uninitialized or reset index completes its
-initial incremental scan in the bounded preparation pool before the first page is
-published. An existing index supplies its cached page immediately; the bounded
-`prepare_view` callback then checks for changed files. Both paths use the same
-owner/version fence as later paging and search, and the initial path does not schedule a
-second scan. Action buttons remain disabled until a current image is selected.
+Gallery opens on cached `images.db` rows and refreshes uninitialized or empty
+indexes on a bounded background scan (`rf-gallery-initial-scan` or `/api/v1/gallery`).
+Paging reads the SQLite index and serves on-demand WebP thumbnails via `/api/v1/media/file`.
+Action buttons operate directly on the selected gallery record.
 
 Grid and enlarged Gallery previews retain their 1024-pixel bound and WebP quality 82. New thumbnails use the faster encoder method 0; existing cache keys and copies
 remain valid. In a private 100-entry CPU fixture, cold preparation fell from 9.92s
@@ -117,16 +106,9 @@ validates its record before and after work. Run rejects an old source or a chang
 missing file before compute admission. The copied pixels and brush belong to the
 submission, so later UI/file mutations cannot change the captured request. References
 absent from PNG metadata stay required; no previous upload is borrowed. Full setup
-declares every restored native field and reference reset in its Gradio event outputs.
-The settings and destination update are processed in the same response. The saved seed
-also uses Create's canonical visibility update in that response, so it is editable when
-Random seed is cleared. Metadata without a seed preserves the current seed, random
-choice and visibility; toggling Random seed changes visibility without choosing a
-different seed. Opening metadata is a deliberate native event;
-`capture_draft`/`publish_draft` recheck its serial, text and widget contexts before
-replacing those controls. Ordinary completion, history navigation and status events do
-not replace text, models, LoRAs, components or user-selected targets. Stop uses the task
-ID held in that Gradio session and the authenticated job-registry owner check.
+replay populates every restored field and clears stale references via `replayInCreate`.
+The settings and destination update apply atomically. Stop uses the explicit job ID
+held by the UI store and owner check.
 
 Library inpainting uses `checkpoint_features()['inpaint']`, including current
 SDXL aliases, Flux Fill, Qwen Image 2.1 and inspected native nine-channel SD1/2
@@ -156,11 +138,9 @@ Focused CPU checks:
 python tools/check_cpu.py
 ```
 
-These checks cover helper behavior, installed Gradio construction/signature
-injection, exact source/alpha/mask preservation, two independent source records,
+These checks cover helper behavior, FastAPI API endpoints,
+exact source/alpha/mask preservation, two independent source records,
 changed/deleted sources, repeat selection, native-original state invalidation and
-atomic tool resources. Actual Gradio session-state checks and a delayed-source
-barrier run the registered publication JavaScript in Node, preserving prompt and
-negative-prompt typing; session-local Stop rejects another session's task. They
-do not certify rendered browser layout, real model
+atomic tool resources. Editor UI actions and Stop controls enforce per-owner request
+isolation. They do not certify rendered browser layout, real model
 execution, visual quality, GPU performance or sustained stability.

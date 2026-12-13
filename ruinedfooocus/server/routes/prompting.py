@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/v1/prompting", tags=["prompting"])
 @router.get("/styles", dependencies=[Depends(require_auth)])
 def get_styles():
     from ruinedfooocus.features.prompting.sdxl_styles import load_styles
-    from ruinedfooocus.features.prompting.style_catalog import style_preview_url
+    from ruinedfooocus.features.prompting.style_catalog import style_label, style_preview_url
 
     items = []
     for name in load_styles():
@@ -30,6 +30,7 @@ def get_styles():
         items.append(
             {
                 "name": name,
+                "label": style_label(name),
                 "category": category,
                 "preview_url": style_preview_url(name),
             }

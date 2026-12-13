@@ -485,6 +485,40 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertEqual(sel_resp.status_code, 200)
         self.assertEqual(sel_resp.json().get("support_matrix", {}).get("groups", [{}])[0].get("id"), "image")
 
+    def test_styles_changelog_cache_stats_and_editor_transform_capabilities(self) -> None:
+        styles_resp = self.client.get("/api/v1/prompting/styles", headers=self.headers)
+        self.assertEqual(styles_resp.status_code, 200)
+        styles = styles_resp.json().get("styles", [])
+        self.assertTrue(styles)
+        first = styles[0]
+        self.assertTrue(first.get("name"))
+        self.assertTrue(first.get("label"))
+
+        bake_resp = self.client.post(
+            "/api/v1/prompting/styles/bake",
+            json={"prompt": "a cat", "negative_prompt": "", "styles": [first["name"]]},
+            headers=self.headers,
+        )
+        self.assertEqual(bake_resp.status_code, 200)
+        self.assertIn("a cat", bake_resp.json().get("prompt", ""))
+
+        log_resp = self.client.get("/api/v1/changelog", headers=self.headers)
+        self.assertEqual(log_resp.status_code, 200)
+        self.assertTrue(log_resp.json().get("markdown"))
+
+        cache_resp = self.client.get("/api/v1/maintenance/cache-stats", headers=self.headers)
+        self.assertEqual(cache_resp.status_code, 200)
+        cdata = cache_resp.json()
+        self.assertTrue(cdata.get("roots"))
+        self.assertTrue(cdata.get("categories"))
+
+        caps_resp = self.client.get("/api/v1/editor/capabilities", headers=self.headers)
+        self.assertEqual(caps_resp.status_code, 200)
+        caps = caps_resp.json()
+        self.assertIn("resize", caps.get("transform_operations", []))
+        self.assertIn("blend", caps.get("color_operations", []))
+        self.assertIn("grow", caps.get("mask_operations", []))
+
 
 if __name__ == "__main__":
     unittest.main()

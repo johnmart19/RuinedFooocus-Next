@@ -170,7 +170,8 @@ template data for the selected file's ComfyUI class:
 on `POST /v1/images/generations`; `GET /v1/rf/workflows?model=<checkpoint>` lists
 each runnable template's id, title, input image count and options.
 
-`ui_template_options.py` renders the panel with `gr.render` when the model or workflow changes.
+`CreatePage.tsx` renders dynamic template options from `/api/v1/generation/model-config`
+whenever the model, workflow, or performance preset changes.
 Choices go to the worker as `comfy_template_options`, kept per template id so each
 mode applies its own, are coerced to the schema (`option_value`) and bound into the
 graph of the template that runs. A flat dict (an API request) matches options by

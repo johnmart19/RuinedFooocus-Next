@@ -6,57 +6,33 @@ use an existing project interpreter; help and audit commands never install a
 runtime. Windows and WSL have separate environments. Calling a Windows source
 file from WSL does not qualify the other checkout or its model runtime.
 
-## Gradio examples
+## REST API examples (`tools/api_examples.py`)
 
-Run the app with its owner API enabled (`--api`). The examples use the app root
-URL, including a reverse-proxy prefix if applicable, and the installed
-`gradio_client.Client`. Installed contracts: Gradio
-**6.33.0**, gradio_client **2.7.2**. Primary sources are
-[`app/api.py`](../../ruinedfooocus/app/api.py) and the installed client's
-`Client.submit`, `Job.result`, `Job.cancel` and `Client.close` implementations.
-The framework owns JSON escaping, login, endpoint discovery and queue transport.
-There is no separate shell SSE parser.
+Run the app with `--backend-only` or the full server (`--api` enables OpenAI `/v1`
+routes). The Python helper in `tools/api_examples.py` sends HTTP requests directly
+to `/api/v1/gallery`, `/api/v1/chat/completions`, and `/v1/images/generations`
+with optional `RF_SESSION_TOKEN` / `RF_API_KEY` header authentication (`X-RF-Token`):
 
 ```powershell
-venv/Scripts/python.exe tools/api_search.py "all: mountains" --max-results 5 --base-url http://127.0.0.1:7860
+venv/Scripts/python.exe tools/api_examples.py search "all: mountains" --max-results 5 --base-url http://127.0.0.1:7860
 venv/Scripts/python.exe tools/api_examples.py llama 'Reply with "hello"' --base-url http://127.0.0.1:7860
+venv/Scripts/python.exe tools/api_examples.py image "A small robot tending a garden" --base-url http://127.0.0.1:7860
 ```
 
-The first command searches existing Library metadata. The second executes the
-configured Chat model. `tools/api_generate_image.sh` or the Python `image`
-subcommand executes image generation with the server's current settings and
-creates a server output. They are explicit workload examples, not read-only
-connectivity checks. Inspect `--help` without contacting an app:
+Inspect `--help` without contacting a server:
 
 ```sh
 RF_PYTHON=/absolute/path/to/venv/bin/python sh tools/api_llama.sh --help
 RF_PYTHON=/absolute/path/to/venv/bin/python sh tools/api_search.sh 'all: blue sky' --max-results 5
 ```
 
-For an authenticated UI, set both `RF_GRADIO_USERNAME` and
-`RF_GRADIO_PASSWORD` in the caller's environment. The client uses Gradio's
-normal login; do not put credentials in a URL or command arguments. Owner
-OpenAI-compatible `/v1` bearer authentication is a separate API contract and
-does not replace this UI login. Guest mode does not expose the owner API.
-Login failures return nonzero without printing credentials or internal errors.
+For authenticated servers, set `RF_SESSION_TOKEN` or `RF_API_KEY` in the caller's
+environment; never put credentials in URLs or command arguments. Guest mode does not
+expose owner endpoints.
 
-`/search` returns a list of already absolute, percent-encoded
-`/gradio_api/file=` URLs. Print each unchanged, including filenames containing
-spaces or Unicode; do not prepend an app/file prefix. `/llama` returns text.
-`/generate_image` returns Gradio FileData; the helper preserves its server URL
-or encodes its remote path using the actual `file=` route. `download_files=False`
-prevents creation of the client's default media cache and automatic downloads.
-An authenticated file URL still requires the server's login cookie when opened.
-
-`--timeout` bounds the wait (default 300 seconds). Timeout or Ctrl+C requests
-Gradio cancellation and closes the client. Gradio cancellation is best effort:
-queued work can be removed, while an already running ordinary function may
-continue. These examples do not claim that client cancellation stops an active
-model job; use the app's owned Stop controls for that workflow.
-
-The model service boundary is inert. It verifies login rejection, exact
-multiline/Unicode/ quoted Chat input, returned search URLs and FileData, without model
-execution. Fixture transport proof does not qualify model quality or a full app runtime.
+`search` prints `/api/v1/media/file?path=...` URLs for matching gallery images;
+`llama` prints the assistant reply string; `image` triggers image generation and
+prints the returned URL(s). `--timeout` bounds the HTTP request wait (default 300 s).
 
 ## Registry, links and native pins
 
@@ -89,7 +65,7 @@ source hashes with each receipt rather than changing a pin to satisfy a check.
 
 It also checks local documentation links and the formatting dependency lock. Shell
 syntax/help and literal argument forwarding are separately checked with WSL `sh`; their
-installed Gradio closure is not inferred from Windows.
+installed Linux package closure is not inferred from Windows.
 
 Read-only source commands include the action inventory, offline download audit,
 registry verification, translation check and asset listing. Report-producing

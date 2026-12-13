@@ -64,9 +64,8 @@ beside the component inventory. **Save this component choice** saves it for that
 checkpoint in the current profile and applies it on the checkpoint's next load.
 Built-in components remain fixed; no restart is required for a saved component choice.
 
-[Gradio 6.33.0](https://github.com/gradio-app/gradio/releases/tag/gradio%406.33.0)
-supports Pillow 13 and explicitly retains integer PNG output through 16-bit
-clipping. RF selects [Pillow 13.0.0](https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html)
+RuinedFooocus selects [Pillow 13.0.0](https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html)
+and explicitly retains integer PNG output through 16-bit clipping.
 on Python 3.11+; Python 3.10 retains its latest compatible Pillow 12.3.0.
 The frontend contract records the
 exact guarded native assets and focused CPU checks. Package compatibility and
@@ -410,11 +409,9 @@ require separate qualification.
 
 ### Repeated and cancelled uploads
 
-Gradio keeps each upload in `cache/uploads/<SHA-256 of the bytes>/<name>`. The image
-editor can send the same picture several times at once (for example a blank layer as
-`layer_0.png` and `image.png`). Because the folder name is the content hash,
-`ruinedfooocus/integrations/gradio_uploads.py` keeps the stored file and deletes the
-duplicate, so Windows does not fail with `WinError 183`/`WinError 32`.
+`/api/v1/media/upload` stores each upload with a unique ID under `cache/uploads/`
+(`upload_folder`). Duplicate submissions create distinct bounded files under the
+configured 64 MiB limit so Windows does not fail with `WinError 183`/`WinError 32`.
 
 When a browser cancels an upload, the request ends without a log entry and the partial
 file is removed. Both launchers install this through the `UploadGuard` middleware.

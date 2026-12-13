@@ -216,3 +216,11 @@ class OfflineModeRequest(BaseModel):
 
 class HardwareTargetRequest(BaseModel):
     target_id: str
+
+
+class CacheCleanRequest(BaseModel):
+    category: Optional[str] = None
+
+
+class TorchReinstallRequest(BaseModel):
+    pending: bool = True

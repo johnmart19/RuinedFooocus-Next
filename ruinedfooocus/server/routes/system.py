@@ -4,11 +4,17 @@ import os
 from pathlib import Path
 import platform
 import shutil
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 
 from ruinedfooocus.server.auth import require_auth, require_owner_mode
-from ruinedfooocus.server.schemas import HardwareTargetRequest, OfflineModeRequest
+from ruinedfooocus.server.schemas import (
+    CacheCleanRequest,
+    HardwareTargetRequest,
+    OfflineModeRequest,
+    TorchReinstallRequest,
+)
 from ruinedfooocus.server.ws import ws_manager
 
 router = APIRouter(prefix="/api/v1", tags=["system"])
@@ -538,6 +544,8 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
         "xllamacpp_selected": shared.settings.default_settings.get("xllamacpp_backend", "Auto"),
     }
 
+    from ruinedfooocus.core.paths import startup_marker
+
     os_label = f"{platform.system()} {platform.release()} ({platform.machine()})"
     try:
         if is_wsl():
@@ -545,9 +553,21 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
     except Exception:
         pass
 
+    try:
+        from ruinedfooocus.packaging import native_sources
+
+        native_src_status = native_sources.status()
+    except Exception:
+        native_src_status = {"repos": [], "last_result": ""}
+
     return {
         "os_label": os_label,
         "cpu_everywhere": bool(shared.settings.default_settings.get("cpu_everywhere", False)),
+        "native_update_channel": str(
+            shared.settings.default_settings.get("native_update_channel", "stable")
+        ),
+        "native_sources": native_src_status,
+        "reinstall_torch_pending": bool(startup_marker("reinstalltorch").exists()),
         "gpus": gpus,
         "adapters": adapters,
         "runtimes": runtimes,
@@ -678,11 +698,62 @@ def install_hardware_target(
     raise HTTPException(400, f"Install is not supported for target: {target}")
 
 
+@router.get("/changelog", dependencies=[Depends(require_auth)])
+def get_changelog():
+    from ruinedfooocus.core.paths import APP_ROOT
+
+    log_path = APP_ROOT / "update_log.md"
+    if not log_path.is_file():
+        return {"markdown": ""}
+    try:
+        with log_path.open("r", encoding="utf-8", errors="replace") as handle:
+            text = handle.read(32 * 1024)
+    except OSError:
+        text = ""
+    return {"markdown": text}
+
+
+@router.get("/maintenance/cache-stats", dependencies=[Depends(require_owner_mode)])
+def get_cache_stats():
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_maintenance import cache_roots, maintenance_categories
+
+    roots = cache_roots(shared.path_manager)
+    categories = maintenance_categories(shared.path_manager)
+    return {
+        "roots": [str(r) for r in roots],
+        "categories": categories,
+    }
+
+
+@router.post("/maintenance/reinstall-torch", dependencies=[Depends(require_owner_mode)])
+def toggle_reinstall_torch(payload: TorchReinstallRequest):
+    from ruinedfooocus.core.paths import data_path, startup_marker
+
+    marker = startup_marker("reinstalltorch")
+    writable = data_path("reinstalltorch")
+    if payload.pending:
+        writable.parent.mkdir(parents=True, exist_ok=True)
+        writable.touch()
+    else:
+        marker.unlink(missing_ok=True)
+        writable.unlink(missing_ok=True)
+    return {"pending": bool(startup_marker("reinstalltorch").exists())}
+
+
 @router.post("/maintenance/clean-cache", dependencies=[Depends(require_owner_mode)])
-def clean_cache():
+def clean_cache(payload: Optional[CacheCleanRequest] = Body(default=None)):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.core.cache_maintenance import clear_category
     from ruinedfooocus.integrations.media_paths import upload_folder
+
+    if payload is not None and payload.category:
+        try:
+            result = clear_category(payload.category, shared.path_manager)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return {"category": payload.category, **result}
 
     cache_root = configured_cache_root(shared.path_manager)
     removed = []
