@@ -246,6 +246,9 @@ def stage_editor_result(data, result):
                 == "inpaint-selection"
             ):
                 execution["alpha_policy"] = "explicit grayscale selection mask extraction"
+            elif data.get("comfy_workflow"):
+                # A ComfyUI workflow decides its output (a depth map has no alpha).
+                execution["alpha_policy"] = "ComfyUI workflow output"
             elif not _source_has_opaque_alpha(ticket.source):
                 raise ValueError("This image operation did not preserve its source alpha.")
             else:

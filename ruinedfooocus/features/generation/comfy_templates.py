@@ -2610,6 +2610,10 @@ def download_missing(data, *, check_cancelled, progress=None, values=None, manag
 
 def select(data, values):
     """The ComfyUI template pipeline for ``data``; ValueError says why none can run it."""
+    chosen = str(data.get(WORKFLOW_KEY) or "")
+    if chosen and data.get(AS_IS_KEY):
+        _route(f"ComfyUI template {chosen} (as shipped)")
+        return pipeline_as_is(chosen)
     route = _candidate(data, values)
     if isinstance(route, str):
         _route(f"no ComfyUI workflow ({route})")
@@ -3037,8 +3041,9 @@ class pipeline:
         images = []
         for path in files:
             with Image.open(path) as image:
-                # Layered output keeps its alpha; everything else is RGB.
-                mode = "RGBA" if layered_plan is not None and "A" in image.getbands() else "RGB"
+                # A workflow that outputs transparency (layers, background removal)
+                # keeps it; generation workflows save RGB.
+                mode = "RGBA" if "A" in image.getbands() else "RGB"
                 images.append(np.asarray(image.convert(mode)).copy())
             Path(path).unlink(missing_ok=True)
         gen_data["image_engine"] = "comfy-template"
@@ -3048,3 +3053,63 @@ class pipeline:
             return layered.outputs(gen_data, images)
         gen_data["comfy_template"] = self.template_id
         return images
+
+
+AS_IS_KEY = "comfy_as_is"
+
+
+def compose_as_is(template_id, data):
+    """The template's own graph with the image(s), prompt, seed and chosen options."""
+    flow = workflow(template_id)
+    found = roles(flow)
+    values = {}
+    for role, key in (("positive", "positive_prompt"), ("negative", "negative_prompt")):
+        if role in found and data.get(key):
+            values[found[role].name] = data[key]
+    if "seed" in found:
+        seed = int(data.get("seed") if data.get("seed") is not None else -1)
+        if seed < 0:
+            import random
+
+            seed = random.randint(0, 2**32)
+        values[found["seed"].name] = seed
+    chosen = data.get(OPTIONS_KEY) or {}
+    if any(isinstance(value, dict) for value in chosen.values()):
+        chosen = chosen.get(template_id) or {}
+    keyed = {_option_key(key): value for key, value in chosen.items()}
+    advanced = {}
+    for option in options(template_id) if chosen else ():
+        found_value = chosen.get(
+            option["name"], keyed.get(_option_key(option["label"]), keyed.get(option["name"]))
+        )
+        if found_value is None and option["name"] not in chosen:
+            continue
+        target = advanced if option.get("advanced") else values
+        target[option["name"]] = option_value(option, found_value)
+    prompt = json.loads(json.dumps(flow.prompt))
+    for name, value in advanced.items():
+        node, widget = name.rsplit(".", 1)
+        prompt[node]["inputs"][widget] = value
+    by_name = {control.name: control for control in (*flow.controls, *found.values())}
+    for control_name, value in values.items():
+        control = by_name[control_name]
+        prompt[control.node]["inputs"][control.widget] = value
+    for key, image in zip(image_loaders(template_id), data.get(EDIT_KEY) or (), strict=False):
+        prompt[key]["inputs"]["image"] = image
+    outputs = [
+        key for key in flow.outputs if flow.prompt[key]["class_type"] != "PreviewImage"
+    ] or list(flow.outputs)
+    prompt = wt.prune(prompt, outputs)
+    problems = workflow_runner.validation_errors(prompt, outputs)
+    if problems:
+        raise ValueError("; ".join(problems[:3]))
+    return prompt, outputs
+
+
+class pipeline_as_is(pipeline):
+    """A tool workflow (no main model) run as ComfyUI ships it on the source image."""
+
+    def process(self, gen_data=None, callback=None):
+        with staged_sources(gen_data) as data:
+            prompt, outputs = compose_as_is(self.template_id, data)
+            return self._run(gen_data, callback, prompt, outputs)

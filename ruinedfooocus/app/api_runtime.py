@@ -1939,6 +1939,8 @@ def _image_operation(
         values["comfy_workflow"] = str(payload["workflow"])
     if payload.get("model_options"):
         values["comfy_template_options"] = dict(payload["model_options"])
+    if payload.get("as_is"):
+        values["comfy_as_is"] = True  # A tool workflow run as ComfyUI ships it.
     if "qwen_layer_count" in payload:
         values["qwen_layer_count"] = payload["qwen_layer_count"]
     elif layered and same_recipe_checkpoint and "qwen_layer_count" in defaults:
