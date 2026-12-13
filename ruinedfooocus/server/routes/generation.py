@@ -320,7 +320,16 @@ def _model_config_payload(
         "hires_upscalers": hires_upscalers,
         "gligen_models": gligen_models,
         "hypernetwork_models": hypernetwork_models,
-        "refiner_models": list(shared.models.get_names("checkpoints")) if is_sdxl else [],
+        "refiner_models": [
+            name
+            for name in shared.models.get_names("checkpoints")
+            if shared.models.get_model_base(
+                shared.models.get_models_by_path("checkpoints", name, fetch=False)
+            )
+            == "SDXLRefiner"
+        ]
+        if is_sdxl
+        else [],
         "components": components,
     }
 

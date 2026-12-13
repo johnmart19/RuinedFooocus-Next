@@ -65,6 +65,8 @@ def checkpoint_records(names, metadata=None, query=""):
         info = metadata(name) if metadata else {}
         if retired_family(info.get("baseModel")) or is_image_utility(info):
             continue
+        if info.get("baseModel") == "SDXLRefiner":
+            continue  # Only finishes an SDXL image; chosen under SDXL base -> refiner.
         records.append(
             {"name": name, "label": model_label(name, info), "family": info.get("baseModel")}
         )
