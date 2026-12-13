@@ -94,15 +94,56 @@ class TemplateClassTests(unittest.TestCase):
 
         tc._refresh["started"] = False
         try:
-            with patch.object(tc, "load", return_value={}):
+            with patch.object(tc, "freshness", return_value="stale"):
                 self.assertFalse(tc.ensure_current(offline=True, start=Thread))
                 self.assertTrue(tc.ensure_current(offline=False, start=Thread))
                 self.assertFalse(tc.ensure_current(offline=False, start=Thread))
-            with patch.object(tc, "load", return_value={"t": {"class": "SDXL"}}):
+            with patch.object(tc, "freshness", return_value="current"):
                 self.assertFalse(tc.ensure_current(offline=False, start=Thread))
         finally:
             tc._refresh["started"] = False
         self.assertEqual(started, ["template-classes"])
+
+    def test_an_update_keeps_the_closest_earlier_map_until_the_rebuild(self):
+        import tempfile
+
+        def write(folder, name, templates, comfy, rows):
+            path = Path(folder) / name
+            path.write_text(
+                json.dumps(
+                    {"versions": {"templates": templates, "comfy": comfy}, "templates": rows}
+                ),
+                encoding="utf-8",
+            )
+            return path
+
+        with tempfile.TemporaryDirectory() as folder:
+            old = write(folder, "template-classes-1.json", "1", "aaa", {"t": {"class": "SDXL"}})
+            bundled = Path(folder) / "missing.json"
+            cases = (
+                ({"templates": "1", "comfy": "aaa"}, "current"),
+                ({"templates": "1", "comfy": "bbb"}, "comfy"),
+                ({"templates": "2", "comfy": "bbb"}, "stale"),
+            )
+            for current, expected in cases:
+                with (
+                    self.subTest(current=current),
+                    patch.object(tc, "versions", return_value=current),
+                    patch.object(tc, "bundled_path", return_value=bundled),
+                    patch.object(tc, "cache_path", return_value=Path(folder) / "new.json"),
+                ):
+                    tc.load.cache_clear()
+                    self.assertEqual(tc.load(), {"t": {"class": "SDXL"}})
+                    self.assertEqual(tc.freshness(), expected)
+            old.unlink()
+            with (
+                patch.object(tc, "versions", return_value={"templates": "2", "comfy": "b"}),
+                patch.object(tc, "bundled_path", return_value=bundled),
+                patch.object(tc, "cache_path", return_value=Path(folder) / "new.json"),
+            ):
+                tc.load.cache_clear()
+                self.assertEqual((tc.load(), tc.freshness()), ({}, "missing"))
+        tc.load.cache_clear()
 
     def test_bundled_map_covers_the_installed_template_data(self):
         document = json.loads(tc.bundled_path().read_text(encoding="utf-8"))

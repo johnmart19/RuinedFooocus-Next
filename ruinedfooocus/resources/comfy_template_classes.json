@@ -2,7 +2,7 @@
   "schema_version": 1,
   "versions": {
     "templates": "0.1.157",
-    "comfy": null
+    "comfy": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca"
   },
   "templates": {
     "3d_idol_image_to_gaussian_splat": {

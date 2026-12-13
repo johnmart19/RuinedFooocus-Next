@@ -38,6 +38,14 @@ def versions() -> dict:
         comfy = next((row["current"] for row in rows if row["name"] == "ComfyUI"), None)
     except Exception:  # Status reads git state; an unusual checkout only loses the label.
         comfy = None
+    if comfy is None:
+        # Before bootstrap registers the repositories (tools, tests): the checkout itself.
+        try:
+            from ruinedfooocus.packaging.launch_util import repo_dir
+
+            comfy = native_sources._head(Path(repo_dir("ComfyUI")))
+        except Exception:
+            comfy = None
     return {"templates": templates, "comfy": comfy}
 
 
@@ -122,17 +130,49 @@ def cache_path(current: dict) -> Path:
 
 
 @lru_cache(maxsize=1)
-def load() -> dict:
-    """{template id: {"class", "file"}} for the installed versions, or {} when unknown."""
+def _loaded() -> tuple[dict, str]:
+    """(map, freshness): "current" for the installed versions, "comfy" when only the
+    ComfyUI revision differs, "stale" for an earlier template version, "missing"."""
     current = versions()
-    for path in (bundled_path(), cache_path(current)):
+    paths = [cache_path(current), bundled_path()]
+    folder = cache_path(current).parent
+    if folder.is_dir():
+        earlier = sorted(
+            folder.glob("template-classes-*.json"), key=lambda p: p.stat().st_mtime, reverse=True
+        )
+        paths += [path for path in earlier if path not in paths]
+    best = None
+    for path in paths:
         try:
             document = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if document.get("versions", {}).get("templates") == current.get("templates"):
-            return document.get("templates", {})
-    return {}
+        found = document.get("versions", {})
+        rows = document.get("templates", {})
+        if not rows:
+            continue
+        if found.get("templates") == current.get("templates"):
+            if found.get("comfy") == current.get("comfy") or current.get("comfy") is None:
+                return rows, "current"
+            best = (rows, "comfy")
+        elif best is None:
+            # An earlier map keeps models on their templates until the rebuild;
+            # templates it lists that ComfyUI no longer ships are simply not found.
+            best = (rows, "stale")
+    return best or ({}, "missing")
+
+
+def load() -> dict:
+    """{template id: {"class", "file"}} for the installed versions, else the closest
+    earlier map; {} when none exists."""
+    return _loaded()[0]
+
+
+def freshness() -> str:
+    return _loaded()[1]
+
+
+load.cache_clear = _loaded.cache_clear
 
 
 def regenerate(templates_root: Path, destination: Path | None = None, **options) -> Path:
@@ -154,8 +194,9 @@ _refresh_lock = threading.Lock()
 
 
 def ensure_current(*, offline=None, start=threading.Thread):
-    """After a template-data update, rebuild the map once in the background (online)."""
-    if load():
+    """After a ComfyUI or template-data update, rebuild the map once in the background
+    (online). Until then the closest earlier map stays in use."""
+    if freshness() == "current":
         return False
     if offline is None:
         from ruinedfooocus.app.arguments import args
