@@ -669,8 +669,9 @@ class PaintedMaskResultTests(unittest.TestCase):
         self.assertEqual(prompt["rf:keep-source"]["inputs"]["image"], "src.png")
         self.assertEqual(prompt["rf:keep-mask-image"]["inputs"]["mask"], ["rf:keep-source", 1])
 
-    def test_workflow_that_composites_itself_is_left_alone(self):
+    def test_workflow_that_composites_itself_is_only_scaled_to_the_source(self):
         prompt = self.graph(composite=True)
-        before = copy.deepcopy(prompt["final"])
         ct._keep_unpainted(prompt, self.painted())
-        self.assertEqual(prompt["final"], before)
+        self.assertEqual(prompt["final"]["inputs"]["images"], ["rf:keep-scale:final", 0])
+        self.assertEqual(prompt["rf:keep-scale:final"]["inputs"]["image"], ["c", 0])
+        self.assertNotIn("rf:keep:final", prompt)

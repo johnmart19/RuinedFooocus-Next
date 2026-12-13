@@ -3233,9 +3233,10 @@ def _use_painted_mask(prompt, data):
 
 
 def _keep_unpainted(prompt, data):
-    """Outside the painted area the result is the source image, for workflows that do
-    not composite it back themselves (Anima's LLLite inpaint redraws the whole frame).
-    The result is scaled to the source size and blended in with a softened seam."""
+    """A masked edit returns the source image at its own size, changed only where
+    painted. Workflows that do not composite the source back themselves (Anima's LLLite
+    inpaint redraws the whole frame) get it blended in with a softened seam; workflows
+    that do (Qwen's InstantX inpaint works at 1536 px) are scaled back to the source size."""
     sources = data.get(EDIT_KEY) or []
     if not sources or painted_mask(data) is None:
         return
@@ -3247,9 +3248,28 @@ def _keep_unpainted(prompt, data):
             prompt[up]["class_type"] == "ImageCompositeMasked" for up in _upstream(prompt, key)
         )
     ]
-    if not pending:
-        return
     nodes = {"rf:keep-source": {"class_type": "LoadImage", "inputs": {"image": sources[0]}}}
+    nodes["rf:keep-size"] = {
+        "class_type": "GetImageSize",
+        "inputs": {"image": ["rf:keep-source", 0]},
+    }
+    for key in saves:
+        if key in pending:
+            continue
+        nodes[f"rf:keep-scale:{key}"] = {
+            "class_type": "ImageScale",
+            "inputs": {
+                "image": prompt[key]["inputs"]["images"],
+                "upscale_method": "lanczos",
+                "width": ["rf:keep-size", 0],
+                "height": ["rf:keep-size", 1],
+                "crop": "disabled",
+            },
+        }
+        prompt[key]["inputs"]["images"] = [f"rf:keep-scale:{key}", 0]
+    if not pending:
+        prompt.update(nodes)
+        return
     if data.get(MASK_FILE_KEY):
         # The staged Painter mask is opaque where painted; LoadImage masks transparency.
         nodes["rf:keep-mask-file"] = {
@@ -3275,10 +3295,6 @@ def _keep_unpainted(prompt, data):
     nodes["rf:keep-soft-mask"] = {
         "class_type": "ImageToMask",
         "inputs": {"image": ["rf:keep-mask-blur", 0], "channel": "red"},
-    }
-    nodes["rf:keep-size"] = {
-        "class_type": "GetImageSize",
-        "inputs": {"image": ["rf:keep-source", 0]},
     }
     for key in pending:
         nodes[f"rf:keep-scale:{key}"] = {
