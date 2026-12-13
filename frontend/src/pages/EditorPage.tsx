@@ -23,6 +23,7 @@ import {
   type CanvasMode,
   type SegmentPoint,
 } from "@/components/editor/EditorCanvas";
+import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -635,26 +636,28 @@ export const EditorPage: React.FC = () => {
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {t("Image action")}
           </label>
-          <select
+          <RfSelect
             value={action}
-            onChange={(e) => setAction(e.target.value as EditorAction)}
-            className="rf-input w-full px-3 py-2 text-sm"
-          >
-            <option value="edit">{t("Prompt edit / Img2Img")}</option>
-            <option value="inpaint">{t("Inpaint selected area (Mask brush)")}</option>
-            <option value="outpaint">{t("Outpaint borders (Extend canvas)")}</option>
-            <option value="paint">{t("Paint and crop")}</option>
-            <option value="upscale">{t("Upscale selected image")}</option>
-            <option value="rembg">{t("Remove background")}</option>
-            <option value="detect">{t("Detect objects (RT-DETR)")}</option>
-            <option value="segment">{t("Segment by points (SAM)")}</option>
-            <option value="depth-map">{t("Depth map")}</option>
-            <option value="depth-utility">{t("Geometry / Pose / Albedo")}</option>
-            <option value="restore-seedvr2">{t("Restore (SeedVR2)")}</option>
-            <option value="adjust-image">{t("Adjust image (Filters & Shaders)")}</option>
-            <option value="compose">{t("Compose foreground & background")}</option>
-            <option value="image-grid">{t("Image grid")}</option>
-          </select>
+            onChange={(val) => setAction(val as EditorAction)}
+            searchable={false}
+            options={[
+              { value: "edit", label: t("Prompt edit / Img2Img") },
+              { value: "inpaint", label: t("Inpaint selected area (Mask brush)") },
+              { value: "outpaint", label: t("Outpaint borders (Extend canvas)") },
+              { value: "paint", label: t("Paint and crop") },
+              { value: "upscale", label: t("Upscale selected image") },
+              { value: "rembg", label: t("Remove background") },
+              { value: "detect", label: t("Detect objects (RT-DETR)") },
+              { value: "segment", label: t("Segment by points (SAM)") },
+              { value: "depth-map", label: t("Depth map") },
+              { value: "depth-utility", label: t("Geometry / Pose / Albedo") },
+              { value: "restore-seedvr2", label: t("Restore (SeedVR2)") },
+              { value: "adjust-image", label: t("Adjust image (Filters & Shaders)") },
+              { value: "compose", label: t("Compose foreground & background") },
+              { value: "image-grid", label: t("Image grid") },
+            ]}
+            className="w-full"
+          />
         </div>
 
         {(action === "edit" || action === "inpaint" || action === "outpaint") && (
@@ -663,17 +666,17 @@ export const EditorPage: React.FC = () => {
               <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                 {t("Image model")}
               </label>
-              <select
+              <RfSelect
+                size="sm"
                 value={checkpoint}
-                onChange={(e) => setCheckpoint(e.target.value)}
-                className="rf-input w-full px-3 py-2 text-xs"
-              >
-                {(bootstrap?.checkpoints || []).map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setCheckpoint(val)}
+                searchable
+                options={(bootstrap?.checkpoints || []).map((c) => ({
+                  value: c.value,
+                  label: c.label,
+                }))}
+                className="w-full"
+              />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
@@ -739,15 +742,17 @@ export const EditorPage: React.FC = () => {
                 </label>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Resize mode")}</span>
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={imageResizeMode}
-                    onChange={(e) => setImageResizeMode(e.target.value)}
-                    className="rf-input px-2 py-1 text-xs"
-                  >
-                    <option value="preserve">Preserve</option>
-                    <option value="pad">Pad</option>
-                    <option value="crop">Crop</option>
-                  </select>
+                    onChange={(val) => setImageResizeMode(val)}
+                    options={[
+                      { value: "preserve", label: "Preserve" },
+                      { value: "pad", label: "Pad" },
+                      { value: "crop", label: "Crop" },
+                    ]}
+                    className="min-w-[110px]"
+                  />
                 </div>
                 <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
@@ -847,19 +852,15 @@ export const EditorPage: React.FC = () => {
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
               <label className="font-semibold text-[var(--rf-text-muted)]">{t("Upscaler")}</label>
-              <select
+              <RfSelect
+                size="sm"
                 value={upscaler}
-                onChange={(e) => setUpscaler(e.target.value)}
-                className="rf-input w-full px-3 py-2 text-xs"
-              >
-                {(capabilities?.upscalers || bootstrap?.upscalers || [])
-                  .filter((u) => u !== "Off")
-                  .map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-              </select>
+                onChange={(val) => setUpscaler(val)}
+                options={(capabilities?.upscalers || bootstrap?.upscalers || []).filter(
+                  (u) => u !== "Off"
+                )}
+                className="w-full"
+              />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-1">
@@ -895,34 +896,29 @@ export const EditorPage: React.FC = () => {
             <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
               {t("Background model")}
             </label>
-            <select
+            <RfSelect
+              size="sm"
               value={rembgModel}
-              onChange={(e) => setRembgModel(e.target.value)}
-              className="rf-input w-full px-3 py-2 text-xs"
-            >
-              {(capabilities?.rembg_models || []).map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setRembgModel(val)}
+              options={capabilities?.rembg_models || []}
+              className="w-full"
+            />
           </div>
         )}
 
         {action === "depth-map" && (capabilities?.depth_models?.length ?? 0) > 0 && (
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Depth model")}</label>
-            <select
+            <RfSelect
+              size="sm"
               value={depthModel}
-              onChange={(e) => setDepthModel(e.target.value)}
-              className="rf-input w-full px-3 py-2 text-xs"
-            >
-              {(capabilities?.depth_models || []).map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setDepthModel(val)}
+              options={(capabilities?.depth_models || []).map((m) => ({
+                value: m.value,
+                label: m.label,
+              }))}
+              className="w-full"
+            />
           </div>
         )}
 
@@ -930,17 +926,16 @@ export const EditorPage: React.FC = () => {
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
               <label className="font-semibold text-[var(--rf-text-muted)]">{t("Utility mode")}</label>
-              <select
+              <RfSelect
+                size="sm"
                 value={depthUtilityKind}
-                onChange={(e) => setDepthUtilityKind(e.target.value)}
-                className="rf-input w-full px-2.5 py-1.5"
-              >
-                {(capabilities?.depth_utilities || []).map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setDepthUtilityKind(val)}
+                options={(capabilities?.depth_utilities || []).map((u) => ({
+                  value: u.id,
+                  label: u.label,
+                }))}
+                className="w-full"
+              />
             </div>
             {depthUtilityKind === "moge-depth" && (
               <div className="grid grid-cols-2 gap-2">
@@ -1020,17 +1015,16 @@ export const EditorPage: React.FC = () => {
                 <label className="font-semibold text-[var(--rf-text-muted)]">
                   {t("SeedVR2 model")}
                 </label>
-                <select
+                <RfSelect
+                  size="sm"
                   value={seedvr2Model}
-                  onChange={(e) => setSeedvr2Model(e.target.value)}
-                  className="rf-input w-full px-2.5 py-1.5"
-                >
-                  {(capabilities?.seedvr2_models || []).map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setSeedvr2Model(val)}
+                  options={(capabilities?.seedvr2_models || []).map((m) => ({
+                    value: m.value,
+                    label: m.label,
+                  }))}
+                  className="w-full"
+                />
               </div>
             )}
             <label className="flex items-center justify-between gap-2">
@@ -1052,17 +1046,16 @@ export const EditorPage: React.FC = () => {
                 <label className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
                   {t("Vision model")}
                 </label>
-                <select
+                <RfSelect
+                  size="sm"
                   value={visionModel}
-                  onChange={(e) => setVisionModel(e.target.value)}
-                  className="rf-input w-full px-2.5 py-1.5"
-                >
-                  {(capabilities?.vision_models || []).map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setVisionModel(val)}
+                  options={(capabilities?.vision_models || []).map((m) => ({
+                    value: m.value,
+                    label: m.label,
+                  }))}
+                  className="w-full"
+                />
               </div>
             )}
 
@@ -1070,18 +1063,14 @@ export const EditorPage: React.FC = () => {
               <>
                 <div className="space-y-1">
                   <label className="text-[11px] text-[var(--rf-text-muted)]">{t("Class filter")}</label>
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={detectClass}
-                    onChange={(e) => setDetectClass(e.target.value)}
-                    className="rf-input w-full px-2.5 py-1.5"
-                  >
-                    <option value="all">all</option>
-                    {(capabilities?.coco_classes || []).map((cls) => (
-                      <option key={cls} value={cls}>
-                        {cls}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setDetectClass(val)}
+                    searchable
+                    options={["all", ...(capabilities?.coco_classes || [])]}
+                    className="w-full"
+                  />
                 </div>
                 <label className="flex items-center justify-between gap-2">
                   <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Max objects")}</span>
@@ -1166,35 +1155,32 @@ export const EditorPage: React.FC = () => {
               <label className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
                 {t("Adjustment mode")}
               </label>
-              <select
+              <RfSelect
+                size="sm"
                 value={utilityType}
-                onChange={(e) => setUtilityType(e.target.value)}
-                className="rf-input w-full px-2.5 py-1.5"
-              >
-                <option value="glsl-effect">{t("GLSL Shader effect")}</option>
-                {(capabilities?.filter_modes || []).map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setUtilityType(val)}
+                options={[
+                  { value: "glsl-effect", label: t("GLSL Shader effect") },
+                  ...(capabilities?.filter_modes || []).map((m) => ({
+                    value: m.id,
+                    label: m.label,
+                  })),
+                ]}
+                className="w-full"
+              />
             </div>
 
             {utilityType === "glsl-effect" ? (
               <>
                 <div className="space-y-1">
                   <label className="text-[11px] text-[var(--rf-text-dim)]">{t("Shader preset")}</label>
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={shaderEffect}
-                    onChange={(e) => setShaderEffect(e.target.value)}
-                    className="rf-input w-full px-2.5 py-1.5"
-                  >
-                    {(capabilities?.shader_effects || []).map((eff) => (
-                      <option key={eff} value={eff}>
-                        {eff}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setShaderEffect(val)}
+                    options={capabilities?.shader_effects || []}
+                    className="w-full"
+                  />
                 </div>
                 <label className="flex items-center gap-2">
                   <span className="w-16 text-[11px] text-[var(--rf-text-dim)]">{t("Amount")}</span>
@@ -1366,17 +1352,13 @@ export const EditorPage: React.FC = () => {
             )}
             <div className="space-y-1">
               <label className="text-[11px] text-[var(--rf-text-dim)]">{t("Blend mode")}</label>
-              <select
+              <RfSelect
+                size="sm"
                 value={composeMode}
-                onChange={(e) => setComposeMode(e.target.value)}
-                className="rf-input w-full px-2.5 py-1.5"
-              >
-                {(capabilities?.composition_modes || ["SRC_OVER"]).map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setComposeMode(val)}
+                options={capabilities?.composition_modes || ["SRC_OVER"]}
+                className="w-full"
+              />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-0.5">

@@ -112,11 +112,13 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   return (
     <div className="flex h-screen w-screen overflow-hidden flex-col md:flex-row">
       {/* Navigation Rail */}
-      <aside className="rf-elevated flex md:flex-col items-center md:items-stretch justify-between border-b md:border-b-0 md:border-r md:w-52 shrink-0 px-3 py-2 md:py-4 gap-2 z-20">
+      <aside className="bg-[var(--rf-bg-sidebar)] flex md:flex-col items-center md:items-stretch justify-between border-b md:border-b-0 md:border-r border-[var(--rf-border)] md:w-52 shrink-0 px-3 py-2 md:py-4 gap-2 z-20">
         <div className="flex items-center gap-2.5 px-1.5">
-          <div className="w-8 h-8 rounded-lg bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/40 flex items-center justify-center text-[var(--rf-accent)] font-bold">
-            RF
-          </div>
+          <img
+            src="/logo.png"
+            alt="RuinedFooocus"
+            className="w-8 h-8 rounded-md object-contain shrink-0"
+          />
           <div className="hidden md:block leading-tight">
             <div className="font-semibold text-sm tracking-tight">RuinedFooocus</div>
             <div className="text-[11px] text-[var(--rf-text-dim)]">
@@ -135,8 +137,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 onClick={() => setTab(item.id)}
                 className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] border border-[var(--rf-accent)]/30"
-                    : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] border border-transparent"
+                    ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
+                    : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />

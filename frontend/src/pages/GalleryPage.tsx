@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { apiFetch, mediaUrl, revealInFolder } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
+import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -202,35 +203,33 @@ export const GalleryPage: React.FC = () => {
               className="rf-input pl-8 pr-3 py-1.5 text-xs w-56"
             />
           </div>
-          <select
+          <RfSelect
+            size="sm"
             value={folder}
-            onChange={(e) => {
-              const nextFolder = e.target.value;
+            onChange={(nextFolder) => {
               setFolder(nextFolder);
               loadGallery(1, { folder: nextFolder });
             }}
-            className="rf-input px-2.5 py-1.5 text-xs"
-          >
-            <option value="">{t("All folders")}</option>
-            {folders.map((f) => (
-              <option key={f.path} value={f.path}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-          <select
+            options={[
+              { value: "", label: t("All folders") },
+              ...folders.map((f) => ({ value: f.path, label: f.label })),
+            ]}
+            className="min-w-[140px]"
+          />
+          <RfSelect
+            size="sm"
             value={sort}
-            onChange={(e) => {
-              const nextSort = e.target.value;
+            onChange={(nextSort) => {
               setSort(nextSort);
               loadGallery(1, { sort: nextSort });
             }}
-            className="rf-input px-2.5 py-1.5 text-xs"
-          >
-            <option value="newest">{t("Newest")}</option>
-            <option value="oldest">{t("Oldest")}</option>
-            <option value="name">{t("Filename")}</option>
-          </select>
+            options={[
+              { value: "newest", label: t("Newest") },
+              { value: "oldest", label: t("Oldest") },
+              { value: "name", label: t("Filename") },
+            ]}
+            className="min-w-[110px]"
+          />
           <button
             onClick={handleRefresh}
             disabled={loading}

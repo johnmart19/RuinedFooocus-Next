@@ -462,6 +462,29 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertIn("page", gdata)
         self.assertIn("pages", gdata)
 
+    def test_bootstrap_default_preview_and_hardware_support_matrix(self) -> None:
+        boot_resp = self.client.get("/api/v1/bootstrap", headers=self.headers)
+        self.assertEqual(boot_resp.status_code, 200)
+        default_img_url = boot_resp.json().get("default_image_url")
+        self.assertTrue(default_img_url)
+        img_resp = self.client.get(default_img_url, headers=self.headers)
+        self.assertEqual(img_resp.status_code, 200)
+        self.assertIn("image/png", img_resp.headers.get("content-type", ""))
+
+        hw_resp = self.client.get("/api/v1/hardware", headers=self.headers)
+        self.assertEqual(hw_resp.status_code, 200)
+        matrix = hw_resp.json().get("support_matrix", {})
+        group_ids = {g.get("id") for g in matrix.get("groups", [])}
+        self.assertEqual(group_ids, {"image", "chat", "rembg"})
+
+        sel_resp = self.client.post(
+            "/api/v1/hardware/select",
+            json={"target_id": "image:auto"},
+            headers=self.headers,
+        )
+        self.assertEqual(sel_resp.status_code, 200)
+        self.assertEqual(sel_resp.json().get("support_matrix", {}).get("groups", [{}])[0].get("id"), "image")
+
 
 if __name__ == "__main__":
     unittest.main()

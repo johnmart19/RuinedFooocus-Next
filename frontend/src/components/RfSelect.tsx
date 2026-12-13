@@ -1,0 +1,314 @@
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, ChevronDown, Search } from "lucide-react";
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  group?: string;
+}
+
+export interface RfSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<string | SelectOption>;
+  disabled?: boolean;
+  className?: string;
+  placeholder?: string;
+  searchable?: boolean;
+  ariaLabel?: string;
+  size?: "sm" | "md";
+}
+
+interface MenuPosition {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+  openUp: boolean;
+}
+
+export const RfSelect: React.FC<RfSelectProps> = ({
+  value,
+  onChange,
+  options,
+  disabled = false,
+  className = "",
+  placeholder = "Select...",
+  searchable,
+  ariaLabel,
+  size = "md",
+}) => {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const listboxId = useId();
+
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [highlightIdx, setHighlightIdx] = useState(-1);
+  const [pos, setPos] = useState<MenuPosition | null>(null);
+
+  const normalized = useMemo<SelectOption[]>(
+    () =>
+      options.map((item) =>
+        typeof item === "string" ? { value: item, label: item } : item
+      ),
+    [options]
+  );
+
+  const showSearch = searchable ?? normalized.length >= 12;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return normalized;
+    return normalized.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q)
+    );
+  }, [normalized, query]);
+
+  const selectedOption = useMemo(
+    () => normalized.find((opt) => opt.value === value) || null,
+    [normalized, value]
+  );
+
+  const updatePosition = () => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(140, Math.min(288, openUp ? spaceAbove : spaceBelow));
+    const width = Math.max(rect.width, 160);
+    const maxLeft = Math.max(8, window.innerWidth - width - 8);
+    const left = Math.min(rect.left, maxLeft);
+    const top = openUp ? rect.top - 4 : rect.bottom + 4;
+    setPos({ top, left, width, maxHeight, openUp });
+  };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+  }, [open, filtered.length]);
+
+  useEffect(() => {
+    if (!open) {
+      setQuery("");
+      return;
+    }
+    const idx = filtered.findIndex((opt) => opt.value === value && !opt.disabled);
+    setHighlightIdx(idx >= 0 ? idx : 0);
+
+    if (showSearch) {
+      window.setTimeout(() => searchInputRef.current?.focus(), 0);
+    }
+
+    const onDocMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
+    const onScrollOrResize = (e: Event) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) {
+        return;
+      }
+      updatePosition();
+    };
+
+    document.addEventListener("mousedown", onDocMouseDown);
+    window.addEventListener("scroll", onScrollOrResize, true);
+    window.addEventListener("resize", onScrollOrResize);
+    return () => {
+      document.removeEventListener("mousedown", onDocMouseDown);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
+  }, [open]);
+
+  const commitOption = (opt: SelectOption | undefined) => {
+    if (!opt || opt.disabled) return;
+    onChange(opt.value);
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const moveHighlight = (delta: number) => {
+    if (filtered.length === 0) return;
+    let next = highlightIdx;
+    for (let i = 0; i < filtered.length; i += 1) {
+      next = (next + delta + filtered.length) % filtered.length;
+      if (!filtered[next].disabled) {
+        setHighlightIdx(next);
+        return;
+      }
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled) return;
+    if (!open) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setOpen(true);
+      }
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      moveHighlight(1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      moveHighlight(-1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      const first = filtered.findIndex((o) => !o.disabled);
+      if (first >= 0) setHighlightIdx(first);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      for (let i = filtered.length - 1; i >= 0; i -= 1) {
+        if (!filtered[i].disabled) {
+          setHighlightIdx(i);
+          break;
+        }
+      }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (highlightIdx >= 0 && highlightIdx < filtered.length) {
+        commitOption(filtered[highlightIdx]);
+      }
+    }
+  };
+
+  const sizeClass =
+    size === "sm"
+      ? "px-2.5 py-1.5 text-xs min-h-[32px]"
+      : "px-3 py-2 text-sm min-h-[38px]";
+
+  const menu =
+    open && pos
+      ? createPortal(
+          <div
+            ref={menuRef}
+            id={listboxId}
+            role="listbox"
+            onKeyDown={handleKeyDown}
+            style={{
+              position: "fixed",
+              top: pos.openUp ? undefined : pos.top,
+              bottom: pos.openUp ? window.innerHeight - pos.top : undefined,
+              left: pos.left,
+              width: pos.width,
+              zIndex: 9999,
+            }}
+            className="bg-[var(--rf-bg-panel)] border border-[var(--rf-border-strong)] rounded-lg shadow-2xl overflow-hidden text-[var(--rf-text)]"
+          >
+            {showSearch && (
+              <div className="p-1.5 border-b border-[var(--rf-border)] bg-[var(--rf-bg-sidebar)]">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-[var(--rf-text-dim)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setHighlightIdx(0);
+                    }}
+                    placeholder="Filter..."
+                    className="rf-input w-full pl-7 pr-2 py-1 text-xs"
+                  />
+                </div>
+              </div>
+            )}
+            <div
+              style={{ maxHeight: pos.maxHeight }}
+              className="overflow-y-auto p-1 space-y-0.5"
+            >
+              {filtered.length === 0 ? (
+                <div className="px-2.5 py-2 text-xs text-[var(--rf-text-dim)]">
+                  No matches
+                </div>
+              ) : (
+                filtered.map((opt, idx) => {
+                  const isSelected = opt.value === value;
+                  const isHighlighted = idx === highlightIdx;
+                  const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
+                  const showGroup = Boolean(opt.group && opt.group !== prevGroup);
+                  return (
+                    <React.Fragment key={`${opt.value}-${idx}`}>
+                      {showGroup && (
+                        <div className="px-2 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                          {opt.group}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        disabled={opt.disabled}
+                        onMouseEnter={() => !opt.disabled && setHighlightIdx(idx)}
+                        onClick={() => commitOption(opt)}
+                        className={`w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors ${
+                          opt.disabled
+                            ? "opacity-45 cursor-not-allowed text-[var(--rf-text-dim)]"
+                            : isSelected
+                              ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)] font-medium cursor-pointer"
+                              : isHighlighted
+                                ? "bg-[var(--rf-bg-hover)] text-[var(--rf-text)] cursor-pointer"
+                                : "text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+                        }`}
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+                        )}
+                      </button>
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listboxId}
+        aria-label={ariaLabel}
+        data-open={open ? "true" : "false"}
+        disabled={disabled}
+        onClick={() => !disabled && setOpen((v) => !v)}
+        onKeyDown={handleKeyDown}
+        className={`rf-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${className}`}
+      >
+        <span className={`truncate ${selectedOption ? "" : "text-[var(--rf-text-dim)]"}`}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-[var(--rf-text-muted)] shrink-0 transition-transform duration-150 ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+      {menu}
+    </>
+  );
+};

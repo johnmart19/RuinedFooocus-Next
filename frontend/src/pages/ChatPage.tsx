@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
 import type { AssistantItem, ChatModelItem } from "@/api/types";
+import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -475,51 +476,43 @@ export const ChatPage: React.FC = () => {
       {/* Top Bar */}
       <div className="rf-elevated border-b px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <RfSelect
+            size="sm"
             value={selectedModel}
-            onChange={(e) => setSelectedModel(e.target.value)}
-            className="rf-input px-2.5 py-1.5 text-xs max-w-[230px]"
-            title={t("GGUF Chat Model (llama.cpp)")}
-          >
-            {models.length === 0 && catalogue.length === 0 && (
-              <option value="">{t("No local GGUF chat models")}</option>
-            )}
-            {models.length > 0 && (
-              <optgroup label={t("Installed local GGUF")}>
-                {models.map((m) => (
-                  <option key={`local-${m.name}`} value={m.name}>
-                    {m.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {catalogue.length > 0 && (
-              <optgroup label={t("Chat GGUF Catalogue")}>
-                {catalogue.flatMap((group) =>
-                  group.variants.map((v) => (
-                    <option key={`cat-${group.name}-${v.value}`} value={v.value}>
-                      {group.label} ({v.label})
-                    </option>
-                  ))
-                )}
-              </optgroup>
-            )}
-          </select>
+            onChange={(val) => setSelectedModel(val)}
+            placeholder={t("No local GGUF chat models")}
+            searchable
+            options={[
+              ...(models.length === 0 && catalogue.length === 0
+                ? [{ value: "", label: t("No local GGUF chat models") }]
+                : []),
+              ...models.map((m) => ({
+                value: m.name,
+                label: m.name,
+                group: t("Installed local GGUF"),
+              })),
+              ...catalogue.flatMap((group) =>
+                group.variants.map((v) => ({
+                  value: v.value,
+                  label: `${group.label} (${v.label})`,
+                  group: t("Chat GGUF Catalogue"),
+                }))
+              ),
+            ]}
+            className="max-w-[230px] min-w-[180px]"
+          />
 
-          <select
+          <RfSelect
+            size="sm"
             value={selectedProjector}
-            onChange={(e) => setSelectedProjector(e.target.value)}
-            className="rf-input px-2.5 py-1.5 text-xs max-w-[160px]"
-            title={t("Vision projector (mmproj)")}
-          >
-            <option value="Auto">{t("Projector: Auto")}</option>
-            <option value="None">{t("No vision projector")}</option>
-            {projectors.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setSelectedProjector(val)}
+            options={[
+              { value: "Auto", label: t("Projector: Auto") },
+              { value: "None", label: t("No vision projector") },
+              ...projectors.map((p) => ({ value: p, label: p })),
+            ]}
+            className="max-w-[160px] min-w-[130px]"
+          />
 
           <button
             onClick={handleLoadModel}
@@ -535,17 +528,13 @@ export const ChatPage: React.FC = () => {
           </button>
 
           <div className="flex items-center gap-1">
-            <select
+            <RfSelect
+              size="sm"
               value={selectedAssistant}
-              onChange={(e) => setSelectedAssistant(e.target.value)}
-              className="rf-input px-2.5 py-1.5 text-xs"
-            >
-              {assistants.map((a) => (
-                <option key={a.identity} value={a.identity}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedAssistant(val)}
+              options={assistants.map((a) => ({ value: a.identity, label: a.name }))}
+              className="min-w-[130px]"
+            />
             {currentAssistantObj?.editable && (
               <button
                 type="button"
@@ -712,16 +701,18 @@ export const ChatPage: React.FC = () => {
           </label>
           <label className="space-y-1">
             <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Reasoning")}</span>
-            <select
+            <RfSelect
+              size="sm"
               value={reasoningEffort}
-              onChange={(e) => setReasoningEffort(e.target.value)}
-              className="rf-input w-full px-2 py-1"
-            >
-              <option value="auto">Auto</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
+              onChange={(val) => setReasoningEffort(val)}
+              options={[
+                { value: "auto", label: "Auto" },
+                { value: "low", label: "Low" },
+                { value: "medium", label: "Medium" },
+                { value: "high", label: "High" },
+              ]}
+              className="w-full"
+            />
           </label>
         </div>
       )}

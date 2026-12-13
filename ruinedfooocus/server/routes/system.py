@@ -2,12 +2,13 @@
 
 import os
 from pathlib import Path
+import platform
 import shutil
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from ruinedfooocus.server.auth import require_auth, require_owner_mode
-from ruinedfooocus.server.schemas import OfflineModeRequest
+from ruinedfooocus.server.schemas import HardwareTargetRequest, OfflineModeRequest
 from ruinedfooocus.server.ws import ws_manager
 
 router = APIRouter(prefix="/api/v1", tags=["system"])
@@ -201,8 +202,252 @@ def get_bootstrap(request: Request):
     }
 
 
-@router.get("/hardware", dependencies=[Depends(require_owner_mode)])
-def get_hardware():
+def _status_pair(raw_status: str) -> tuple[str, str]:
+    if raw_status in ("Installed", "Installed (unverified)"):
+        return "installed", "Installed"
+    if raw_status in ("Available", "Usable (workload unverified)", "Qualified", "Installable"):
+        return "available", "Not installed"
+    return "unavailable", "Not available"
+
+
+def _build_support_matrix(
+    raw_adapters,
+    runtimes: dict,
+    settings_values: dict,
+    *,
+    include_unavailable: bool = True,
+) -> dict:
+    from ruinedfooocus.packaging import hardware_inventory as inventory
+    from ruinedfooocus.packaging import support_matrix as matrix
+    from ruinedfooocus.packaging.backend_preferences import (
+        effective_backends,
+        saved_image_backend,
+    )
+
+    system = platform.system()
+    machine = platform.machine()
+    os_name = "WSL" if system == "Linux" and inventory.is_wsl() else system
+    eff = effective_backends(settings_values)
+    cpu_forced = bool(eff.get("forced_cpu", False))
+    image_choice = saved_image_backend(settings_values)
+    llm_runtime_choice = str(settings_values.get("llm_runtime") or "llama.cpp")
+    llama_choice = str(settings_values.get("llama_backend") or "Auto")
+    xllama_choice = str(settings_values.get("xllamacpp_backend") or "Auto")
+
+    image_choices = set(inventory.image_backend_choices(raw_adapters, system, runtimes, machine))
+    installed_kind = runtimes.get("kind")
+    installed_torch = runtimes.get("torch") or ""
+    hidden_unsupported = 0
+
+    image_rows = [
+        {
+            "id": "image:auto",
+            "label": "Automatic (recommended)",
+            "runtimeLabel": "ComfyUI / PyTorch",
+            "detail": "Uses your detected GPU automatically",
+            "status": "installed",
+            "statusLabel": "Ready",
+            "isMain": image_choice == "auto",
+            "canSetMain": True,
+            "canInstall": False,
+            "requiresGpu": False,
+        }
+    ]
+    for value in ("cuda", "rocm", "xpu", "cpu"):
+        label = matrix.IMAGE_LABELS[value]
+        supported = value in image_choices
+        if not supported:
+            if not include_unavailable:
+                hidden_unsupported += 1
+                continue
+            note = matrix._unavailable_note(
+                raw_adapters,
+                matrix.IMAGE_VENDORS[value],
+                os_name,
+                ("Windows", "Linux", "WSL"),
+            )
+            image_rows.append(
+                {
+                    "id": f"image:{value}",
+                    "label": label,
+                    "runtimeLabel": "ComfyUI / PyTorch",
+                    "detail": note,
+                    "status": "unavailable",
+                    "statusLabel": "Not available",
+                    "isMain": False,
+                    "canSetMain": False,
+                    "canInstall": False,
+                    "requiresGpu": True,
+                }
+            )
+            continue
+        is_installed = installed_kind == value
+        if value == "cpu":
+            status_code = "installed"
+            status_label = "Ready"
+            detail = installed_torch if is_installed else "Any installed build runs on CPU"
+            can_install = False
+        else:
+            status_code = "installed" if is_installed else "available"
+            status_label = "Installed" if is_installed else "Not installed"
+            detail = installed_torch if is_installed else ""
+            can_install = not is_installed
+        image_rows.append(
+            {
+                "id": f"image:{value}",
+                "label": label,
+                "runtimeLabel": "ComfyUI / PyTorch",
+                "detail": detail,
+                "status": status_code,
+                "statusLabel": status_label,
+                "isMain": image_choice == value,
+                "canSetMain": True,
+                "canInstall": can_install,
+                "installLabel": "Install on restart",
+                "requiresGpu": value != "cpu",
+            }
+        )
+
+    image_summary_name = (
+        "CPU"
+        if cpu_forced
+        else (
+            "Automatic (recommended)"
+            if image_choice == "auto"
+            else matrix.IMAGE_LABELS.get(image_choice, image_choice)
+        )
+    )
+
+    chat_rows = [
+        {
+            "id": "llama:Auto",
+            "label": "Automatic (recommended)",
+            "runtimeLabel": "llama.cpp",
+            "detail": "Uses your detected GPU automatically",
+            "status": "installed",
+            "statusLabel": "Ready",
+            "isMain": llm_runtime_choice == "llama.cpp" and llama_choice == "Auto",
+            "canSetMain": True,
+            "canInstall": False,
+            "requiresGpu": False,
+        }
+    ]
+    try:
+        llama_entries = matrix.llama_rows(raw_adapters, system, os_name, machine)
+    except Exception:
+        llama_entries = []
+    for row in llama_entries:
+        status_code, status_label = _status_pair(row["status"])
+        if status_code == "unavailable" and not include_unavailable:
+            hidden_unsupported += 1
+            continue
+        option = row["option"]
+        chat_rows.append(
+            {
+                "id": f"llama:{option}",
+                "label": option,
+                "runtimeLabel": "llama.cpp",
+                "detail": row.get("note", ""),
+                "status": status_code,
+                "statusLabel": status_label,
+                "isMain": llm_runtime_choice == "llama.cpp" and llama_choice == option,
+                "canSetMain": status_code != "unavailable",
+                "canInstall": status_code == "available",
+                "installLabel": "Install",
+                "requiresGpu": option != "CPU",
+            }
+        )
+
+    try:
+        xllama_entries = matrix.xllama_rows(raw_adapters, system, os_name, machine)
+    except Exception:
+        xllama_entries = []
+    for row in xllama_entries:
+        status_code, status_label = _status_pair(row["status"])
+        if status_code == "unavailable" and not include_unavailable:
+            hidden_unsupported += 1
+            continue
+        option = row["option"]
+        chat_rows.append(
+            {
+                "id": f"xllama:{option}",
+                "label": option,
+                "runtimeLabel": "xllamacpp",
+                "detail": row.get("note", ""),
+                "status": status_code,
+                "statusLabel": status_label,
+                "isMain": llm_runtime_choice == "xllamacpp" and xllama_choice == option,
+                "canSetMain": status_code != "unavailable",
+                "canInstall": status_code == "available",
+                "installLabel": "Install",
+                "requiresGpu": option != "CPU",
+            }
+        )
+
+    if cpu_forced:
+        chat_summary_name = f"{llm_runtime_choice} · CPU"
+    elif llm_runtime_choice == "xllamacpp":
+        chat_label = "Automatic (recommended)" if xllama_choice == "Auto" else xllama_choice
+        chat_summary_name = f"xllamacpp · {chat_label}"
+    else:
+        chat_label = "Automatic (recommended)" if llama_choice == "Auto" else llama_choice
+        chat_summary_name = f"llama.cpp · {chat_label}"
+
+    rembg_summary_name = "CPU" if cpu_forced else "Automatic (recommended)"
+    rembg_rows = [
+        {
+            "id": "rembg:auto",
+            "label": "Automatic (recommended)",
+            "runtimeLabel": "ONNX Runtime",
+            "detail": "Uses your detected GPU automatically",
+            "status": "installed",
+            "statusLabel": "Ready",
+            "isMain": not cpu_forced,
+            "canSetMain": True,
+            "canInstall": False,
+            "requiresGpu": False,
+        },
+        {
+            "id": "rembg:cpu",
+            "label": "CPU",
+            "runtimeLabel": "ONNX Runtime",
+            "detail": "Runs background removal on CPU",
+            "status": "installed",
+            "statusLabel": "Ready",
+            "isMain": cpu_forced,
+            "canSetMain": False,
+            "canInstall": False,
+            "requiresGpu": False,
+        },
+    ]
+
+    return {
+        "groups": [
+            {
+                "id": "image",
+                "title": "Image generation",
+                "summary": f"Active default: {image_summary_name}",
+                "rows": image_rows,
+            },
+            {
+                "id": "chat",
+                "title": "Chat & prompt LLM",
+                "summary": f"Active default: {chat_summary_name}",
+                "rows": chat_rows,
+            },
+            {
+                "id": "rembg",
+                "title": "Background removal",
+                "summary": f"Active default: {rembg_summary_name}",
+                "rows": rembg_rows,
+            },
+        ],
+        "cpuForced": cpu_forced,
+        "hiddenUnsupportedCount": hidden_unsupported,
+    }
+
+
+def _hardware_payload(*, include_unavailable: bool = True) -> dict:
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args
     from ruinedfooocus.packaging.hardware_inventory import (
@@ -211,6 +456,7 @@ def get_hardware():
         gpu_inventory,
         image_backend_choices,
         installed_runtimes,
+        is_wsl,
         llm_backend_choices,
         xllamacpp_backend_choices,
         xllamacpp_installed,
@@ -292,18 +538,144 @@ def get_hardware():
         "xllamacpp_selected": shared.settings.default_settings.get("xllamacpp_backend", "Auto"),
     }
 
+    os_label = f"{platform.system()} {platform.release()} ({platform.machine()})"
+    try:
+        if is_wsl():
+            os_label += " · WSL"
+    except Exception:
+        pass
+
     return {
+        "os_label": os_label,
+        "cpu_everywhere": bool(shared.settings.default_settings.get("cpu_everywhere", False)),
         "gpus": gpus,
         "adapters": adapters,
         "runtimes": runtimes,
         "components": components,
         "image_backends": image_backends,
         "llm_backends": llm_backends,
+        "support_matrix": _build_support_matrix(
+            raw_adapters,
+            runtimes,
+            shared.settings.default_settings,
+            include_unavailable=include_unavailable,
+        ),
         "vram": vram_info,
         "llama": llama_info,
         "torch_platform": os.environ.get("TORCH_PLATFORM")
         or ("cpu" if args.cpu else (installed_kind or "auto")),
     }
+
+
+@router.get("/hardware", dependencies=[Depends(require_owner_mode)])
+def get_hardware(include_unavailable: bool = Query(True)):
+    return _hardware_payload(include_unavailable=include_unavailable)
+
+
+@router.post("/hardware/select", dependencies=[Depends(require_owner_mode)])
+def select_hardware_target(
+    payload: HardwareTargetRequest,
+    include_unavailable: bool = Query(True),
+):
+    import ruinedfooocus.app.state as shared
+
+    target = (payload.target_id or "").strip()
+    kind, sep, option = target.partition(":")
+    if not sep or not option:
+        raise HTTPException(400, f"Invalid hardware target: {target}")
+
+    if kind == "image":
+        if option not in ("auto", "cuda", "rocm", "xpu", "cpu"):
+            raise HTTPException(400, f"Unknown image backend: {option}")
+        shared.settings.default_settings["image_backend"] = option
+        message = f"Saved image backend: {option}. Restart if switching GPU runtimes."
+    elif kind == "llama":
+        shared.settings.default_settings["llm_runtime"] = "llama.cpp"
+        shared.settings.default_settings["llama_backend"] = option
+        message = f"Saved llama.cpp backend: {option}."
+    elif kind == "xllama":
+        shared.settings.default_settings["llm_runtime"] = "xllamacpp"
+        shared.settings.default_settings["xllamacpp_backend"] = option
+        message = f"Saved xllamacpp backend: {option}."
+    elif kind == "rembg":
+        if option == "cpu":
+            shared.settings.default_settings["cpu_everywhere"] = True
+        else:
+            shared.settings.default_settings["cpu_everywhere"] = False
+        message = f"Saved background removal backend: {option}."
+    else:
+        raise HTTPException(400, f"Unknown hardware component: {kind}")
+
+    shared.settings.save_settings()
+    data = _hardware_payload(include_unavailable=include_unavailable)
+    data["message"] = message
+    return data
+
+
+@router.post("/hardware/install", dependencies=[Depends(require_owner_mode)])
+def install_hardware_target(
+    payload: HardwareTargetRequest,
+    include_unavailable: bool = Query(True),
+):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.app.arguments import args
+    from ruinedfooocus.core.paths import data_path
+    from ruinedfooocus.packaging.startup_options import skip_dependency_install
+
+    is_offline = bool(
+        args.offline
+        or os.environ.get("RF_OFFLINE") == "1"
+        or getattr(shared.models, "offline", False)
+    )
+    if is_offline or skip_dependency_install():
+        raise HTTPException(
+            400,
+            "Installation is disabled while offline or with --skip-dependency-install. Restart online to install.",
+        )
+
+    target = (payload.target_id or "").strip()
+    kind, sep, option = target.partition(":")
+    if not sep or not option:
+        raise HTTPException(400, f"Invalid hardware target: {target}")
+
+    if kind == "image":
+        if option not in ("cuda", "rocm", "xpu"):
+            raise HTTPException(400, f"No installation needed for image backend: {option}")
+        shared.settings.default_settings["image_backend"] = option
+        shared.settings.save_settings()
+        marker = data_path("reinstalltorch")
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        data = _hardware_payload(include_unavailable=include_unavailable)
+        data["status"] = "scheduled"
+        data["message"] = (
+            f"Switch to {option} scheduled. Restart online to install the selected PyTorch runtime."
+        )
+        return data
+
+    if kind == "llama":
+        shared.settings.default_settings["llm_runtime"] = "llama.cpp"
+        shared.settings.default_settings["llama_backend"] = option
+        shared.settings.save_settings()
+        data = _hardware_payload(include_unavailable=include_unavailable)
+        data["status"] = "selected"
+        data["message"] = (
+            f"Selected llama.cpp ({option}). It will download automatically when needed or on online startup."
+        )
+        return data
+
+    if kind == "xllama":
+        shared.settings.default_settings["llm_runtime"] = "xllamacpp"
+        shared.settings.default_settings["xllamacpp_backend"] = option
+        shared.settings.save_settings()
+        data = _hardware_payload(include_unavailable=include_unavailable)
+        data["status"] = "selected"
+        data["message"] = (
+            f"Selected xllamacpp ({option}). Install or restart online to provision the selected runtime."
+        )
+        return data
+
+    raise HTTPException(400, f"Install is not supported for target: {target}")
 
 
 @router.post("/maintenance/clean-cache", dependencies=[Depends(require_owner_mode)])

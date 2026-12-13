@@ -21,6 +21,7 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { apiFetch, mediaUrl, revealInFolder, uploadMedia } from "@/api/client";
+import { RfSelect } from "@/components/RfSelect";
 import type {
   GeneratedImageItem,
   GenerationJob,
@@ -140,6 +141,8 @@ export const CreatePage: React.FC = () => {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [lastMeta, setLastMeta] = useState<Record<string, unknown> | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [livePreviewUrl, setLivePreviewUrl] = useState<string | null>(null);
+  const [stageFallback, setStageFallback] = useState<"primary" | "default" | "empty">("primary");
 
   useEffect(() => {
     if (!bootstrap) return;
@@ -258,6 +261,28 @@ export const CreatePage: React.FC = () => {
   }, [activeJob?.job_id, activeJob?.status]);
 
   const isRunning = activeJob?.status === "running" || activeJob?.status === "queued";
+
+  useEffect(() => {
+    if (!isRunning) {
+      setLivePreviewUrl(null);
+      return;
+    }
+    const raw = activeJob?.preview_url;
+    if (!raw) return;
+    const candidate = mediaUrl(raw);
+    let cancelled = false;
+    const preloader = new Image();
+    preloader.onload = () => {
+      if (!cancelled) {
+        setLivePreviewUrl(candidate);
+        setStageFallback("primary");
+      }
+    };
+    preloader.src = candidate;
+    return () => {
+      cancelled = true;
+    };
+  }, [isRunning, activeJob?.preview_url]);
 
   const handleGenerate = async () => {
     if (submitting || isRunning) return;
@@ -477,15 +502,25 @@ export const CreatePage: React.FC = () => {
 
   const currentImages: GeneratedImageItem[] = activeJob?.images || [];
   const activeImage: GeneratedImageItem | null = currentImages[selectedResultIdx] || null;
+  const idleDefaultUrl = bootstrap?.default_image_url
+    ? mediaUrl(bootstrap.default_image_url)
+    : "/init_image.png";
   const stageImageUrl = isRunning
-    ? activeJob?.preview_url
-      ? mediaUrl(activeJob.preview_url)
-      : null
+    ? livePreviewUrl || idleDefaultUrl
     : activeImage
       ? mediaUrl(activeImage.url || activeImage.path)
-      : bootstrap?.default_image_url
-        ? mediaUrl(bootstrap.default_image_url)
-        : null;
+      : idleDefaultUrl;
+
+  useEffect(() => {
+    setStageFallback("primary");
+  }, [stageImageUrl]);
+
+  const resolvedStageUrl =
+    stageFallback === "empty"
+      ? null
+      : stageFallback === "default"
+        ? "/init_image.png"
+        : stageImageUrl;
 
   const usesCfg = modelConfig?.uses_cfg ?? true;
   const resolutions = modelConfig?.resolutions || bootstrap?.resolutions || [];
@@ -500,11 +535,18 @@ export const CreatePage: React.FC = () => {
       {/* Left / Center Stage & Prompt */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col p-3 md:p-4 gap-3 overflow-y-auto lg:overflow-hidden">
         <div className="rf-panel rounded-xl flex-1 min-h-[280px] relative flex flex-col items-center justify-center overflow-hidden p-3">
-          {stageImageUrl ? (
+          {resolvedStageUrl ? (
             <img
-              src={stageImageUrl}
+              src={resolvedStageUrl}
               alt="Preview"
-              onClick={() => !isRunning && setLightboxUrl(stageImageUrl)}
+              onClick={() => !isRunning && setLightboxUrl(resolvedStageUrl)}
+              onError={() => {
+                setStageFallback((prev) =>
+                  prev === "primary" && resolvedStageUrl !== "/init_image.png"
+                    ? "default"
+                    : "empty"
+                );
+              }}
               className={`max-h-full max-w-full object-contain rounded-lg select-none ${
                 isRunning ? "opacity-90" : "cursor-zoom-in"
               }`}
@@ -563,7 +605,7 @@ export const CreatePage: React.FC = () => {
                 <Copy className="w-3.5 h-3.5" />
               </button>
               <button
-                onClick={() => setLightboxUrl(stageImageUrl)}
+                onClick={() => setLightboxUrl(resolvedStageUrl)}
                 className="rf-btn-secondary p-1.5 cursor-pointer"
                 title={t("Expand")}
               >
@@ -621,7 +663,7 @@ export const CreatePage: React.FC = () => {
               {isRunning ? (
                 <button
                   onClick={handleStop}
-                  className="flex-1 bg-[var(--rf-danger)] text-white font-semibold rounded-lg px-4 py-3 text-sm flex items-center justify-center gap-2 cursor-pointer hover:opacity-90"
+                  className="flex-1 min-h-[44px] bg-[var(--rf-danger)] text-[#141414] font-semibold rounded-lg px-4 py-3 text-sm flex items-center justify-center gap-2 cursor-pointer hover:opacity-90"
                 >
                   <Square className="w-4 h-4 fill-current" />
                   <span>{t("Stop")}</span>
@@ -630,7 +672,7 @@ export const CreatePage: React.FC = () => {
                 <button
                   onClick={handleGenerate}
                   disabled={submitting || !checkpoint}
-                  className="flex-1 rf-btn-primary px-4 py-3 text-sm flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-[44px] rf-btn-primary px-4 py-3 text-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>{t("Generate")}</span>
@@ -643,28 +685,27 @@ export const CreatePage: React.FC = () => {
 
       {/* Right Inspector */}
       <aside className="rf-elevated w-full lg:w-[410px] xl:w-[440px] border-t lg:border-t-0 lg:border-l flex flex-col shrink-0 min-h-0">
-        <div className="flex border-b border-[var(--rf-border)] px-2 pt-2 gap-1 overflow-x-auto shrink-0">
-          {(
-            [
-              ["main", "Main"],
-              ["models", "Models"],
-              ["powerups", "Power-ups"],
-              ["prompt", "Prompt tools"],
-              ["details", "Details"],
-            ] as Array<[InspectorTab, string]>
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => setInspectorTab(id)}
-              className={`px-3 py-2 text-xs font-medium rounded-t-lg border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                inspectorTab === id
-                  ? "border-[var(--rf-accent)] text-[var(--rf-accent)] bg-[var(--rf-bg-panel)]"
-                  : "border-transparent text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
-              }`}
-            >
-              {t(label)}
-            </button>
-          ))}
+        <div className="px-3 pt-2.5 pb-1 shrink-0 overflow-x-auto">
+          <div className="rf-segmented w-full justify-between">
+            {(
+              [
+                ["main", "Main"],
+                ["models", "Models"],
+                ["powerups", "Power-ups"],
+                ["prompt", "Prompt tools"],
+                ["details", "Details"],
+              ] as Array<[InspectorTab, string]>
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setInspectorTab(id)}
+                data-active={inspectorTab === id ? "true" : "false"}
+                className="rf-segmented-btn flex-1 whitespace-nowrap"
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
@@ -681,40 +722,37 @@ export const CreatePage: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <select
+                <RfSelect
                   value={checkpoint}
-                  onChange={(e) => {
-                    setCheckpoint(e.target.value);
+                  onChange={(val) => {
+                    setCheckpoint(val);
                     setSelectedWorkflow("");
                     setTemplateValues({});
                   }}
-                  className="rf-input w-full px-3 py-2 text-sm"
-                >
-                  {(bootstrap?.checkpoints || []).length === 0 && (
-                    <option value="">{t("No image models installed")}</option>
-                  )}
-                  {(bootstrap?.checkpoints || []).map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+                  searchable
+                  placeholder={t("No image models installed")}
+                  options={
+                    (bootstrap?.checkpoints || []).length === 0
+                      ? [{ value: "", label: t("No image models installed") }]
+                      : (bootstrap?.checkpoints || []).map((c) => ({
+                          value: c.value,
+                          label: c.label,
+                        }))
+                  }
+                  className="w-full"
+                />
               </div>
 
               {/* Size & Aspect Ratio */}
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Size")}</div>
-                <select
+                <RfSelect
+                  size="sm"
                   value={aspectRatio}
-                  onChange={(e) => handleResolutionPick(e.target.value)}
-                  className="rf-input w-full px-2.5 py-1.5 text-xs"
-                >
-                  {resolutions.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => handleResolutionPick(val)}
+                  options={resolutions}
+                  className="w-full"
+                />
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -754,17 +792,13 @@ export const CreatePage: React.FC = () => {
                 <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
                   {t("Upscale")}
                 </label>
-                <select
+                <RfSelect
+                  size="sm"
                   value={upscaler}
-                  onChange={(e) => setUpscaler(e.target.value)}
-                  className="rf-input w-full px-2.5 py-1.5 text-xs"
-                >
-                  {(bootstrap?.upscalers || ["Off"]).map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setUpscaler(val)}
+                  options={bootstrap?.upscalers || ["Off"]}
+                  className="w-full"
+                />
               </div>
 
               {/* Performance Preset + Unified Sampling Table */}
@@ -775,17 +809,13 @@ export const CreatePage: React.FC = () => {
                       {t("Sampling")}
                     </span>
                     <div className="flex items-center gap-2">
-                      <select
+                      <RfSelect
+                        size="sm"
                         value={performancePreset}
-                        onChange={(e) => setPerformancePreset(e.target.value)}
-                        className="rf-input px-2 py-1 text-[11px]"
-                      >
-                        {(modelConfig.performance_choices || ["Model Defaults"]).map((p) => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setPerformancePreset(val)}
+                        options={modelConfig.performance_choices || ["Model Defaults"]}
+                        className="min-w-[130px]"
+                      />
                       {modelConfig.sampling.hasOverrides && (
                         <button
                           onClick={() => handleSamplingChange("reset_all")}
@@ -826,17 +856,13 @@ export const CreatePage: React.FC = () => {
                           </div>
                           <div className="col-span-7 flex items-center gap-1">
                             {isSelect ? (
-                              <select
+                              <RfSelect
+                                size="sm"
                                 value={String(row.value ?? "")}
-                                onChange={(e) => handleSamplingChange("edit", row.key, e.target.value)}
-                                className="rf-input w-full px-2 py-1 text-xs"
-                              >
-                                {choices.map((c) => (
-                                  <option key={c} value={c}>
-                                    {c}
-                                  </option>
-                                ))}
-                              </select>
+                                onChange={(val) => handleSamplingChange("edit", row.key, val)}
+                                options={choices}
+                                className="w-full"
+                              />
                             ) : isText ? (
                               <span className="rf-input w-full px-2 py-1 text-xs text-[var(--rf-text-muted)]">
                                 {String(row.value ?? "")}
@@ -892,17 +918,16 @@ export const CreatePage: React.FC = () => {
                       <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                         {t("Workflow")}
                       </label>
-                      <select
+                      <RfSelect
+                        size="sm"
                         value={selectedWorkflow}
-                        onChange={(e) => setSelectedWorkflow(e.target.value)}
-                        className="rf-input w-full px-2.5 py-1.5 text-xs"
-                      >
-                        {modelConfig.templates.workflows.map((wf) => (
-                          <option key={wf.value} value={wf.value}>
-                            {wf.label}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setSelectedWorkflow(val)}
+                        options={modelConfig.templates.workflows.map((wf) => ({
+                          value: wf.value,
+                          label: wf.label,
+                        }))}
+                        className="w-full"
+                      />
                     </div>
 
                     {primaryTemplateOpts.map((opt) => (
@@ -1148,17 +1173,13 @@ export const CreatePage: React.FC = () => {
                         <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                           Upscaler
                         </label>
-                        <select
+                        <RfSelect
+                          size="sm"
                           value={hiresUpscaler}
-                          onChange={(e) => setHiresUpscaler(e.target.value)}
-                          className="rf-input w-full px-2 py-1"
-                        >
-                          {hiresChoices.map((u) => (
-                            <option key={u} value={u}>
-                              {u}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setHiresUpscaler(val)}
+                          options={hiresChoices}
+                          className="w-full"
+                        />
                       </div>
                     </div>
                   </div>
@@ -1186,17 +1207,13 @@ export const CreatePage: React.FC = () => {
                           <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                             CFG guidance mode
                           </label>
-                          <select
+                          <RfSelect
+                            size="sm"
                             value={cfgGuidanceMode}
-                            onChange={(e) => setCfgGuidanceMode(e.target.value)}
-                            className="rf-input w-full px-2 py-1"
-                          >
-                            {cfgModes.map((m) => (
-                              <option key={m} value={m}>
-                                {m}
-                              </option>
-                            ))}
-                          </select>
+                            onChange={(val) => setCfgGuidanceMode(val)}
+                            options={cfgModes}
+                            className="w-full"
+                          />
                         </div>
                         <div>
                           <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
@@ -1231,15 +1248,17 @@ export const CreatePage: React.FC = () => {
                         <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                           Resize mode
                         </label>
-                        <select
+                        <RfSelect
+                          size="sm"
                           value={imageResizeMode}
-                          onChange={(e) => setImageResizeMode(e.target.value)}
-                          className="rf-input w-full px-2 py-1"
-                        >
-                          <option value="preserve">Preserve</option>
-                          <option value="pad">Pad</option>
-                          <option value="crop">Crop</option>
-                        </select>
+                          onChange={(val) => setImageResizeMode(val)}
+                          options={[
+                            { value: "preserve", label: "Preserve" },
+                            { value: "pad", label: "Pad" },
+                            { value: "crop", label: "Crop" },
+                          ]}
+                          className="w-full"
+                        />
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-3">
@@ -1289,18 +1308,19 @@ export const CreatePage: React.FC = () => {
                           <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                             SDXL Refiner
                           </label>
-                          <select
+                          <RfSelect
+                            size="sm"
                             value={refinerModel}
-                            onChange={(e) => setRefinerModel(e.target.value)}
-                            className="rf-input w-full px-2 py-1"
-                          >
-                            <option value="">Off</option>
-                            {(modelConfig.refiner_models || []).map((r) => (
-                              <option key={r} value={r}>
-                                {r}
-                              </option>
-                            ))}
-                          </select>
+                            onChange={(val) => setRefinerModel(val)}
+                            options={[
+                              { value: "", label: "Off" },
+                              ...(modelConfig.refiner_models || []).map((r) => ({
+                                value: r,
+                                label: r,
+                              })),
+                            ]}
+                            className="w-full"
+                          />
                         </div>
                         <div>
                           <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
@@ -1349,15 +1369,17 @@ export const CreatePage: React.FC = () => {
                       <label className="block text-[11px] text-[var(--rf-text-muted)] mb-1">
                         {t("Output format")}
                       </label>
-                      <select
+                      <RfSelect
+                        size="sm"
                         value={outputFormat}
-                        onChange={(e) => setOutputFormat(e.target.value)}
-                        className="rf-input w-full px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="png">PNG (with metadata)</option>
-                        <option value="webp">WebP</option>
-                        <option value="jpeg">JPEG</option>
-                      </select>
+                        onChange={(val) => setOutputFormat(val)}
+                        options={[
+                          { value: "png", label: "PNG (with metadata)" },
+                          { value: "webp", label: "WebP" },
+                          { value: "jpeg", label: "JPEG" },
+                        ]}
+                        className="w-full"
+                      />
                     </div>
                   </div>
                 )}
@@ -1668,37 +1690,36 @@ export const CreatePage: React.FC = () => {
                     <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                       Tool preset
                     </label>
-                    <select
+                    <RfSelect
+                      size="sm"
                       value={cnSelection}
-                      onChange={(e) => setCnSelection(e.target.value)}
-                      className="rf-input w-full px-2 py-1"
-                    >
-                      <option value="None">None</option>
-                      {(modelConfig?.controlnet_presets || bootstrap?.controlnet_presets || [])
-                        .filter((p) => p !== "None")
-                        .map((p) => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                    </select>
+                      onChange={(val) => setCnSelection(val)}
+                      options={[
+                        { value: "None", label: "None" },
+                        ...(modelConfig?.controlnet_presets || bootstrap?.controlnet_presets || [])
+                          .filter((p) => p !== "None")
+                          .map((p) => ({ value: p, label: p })),
+                      ]}
+                      className="w-full"
+                    />
                   </div>
                   <div>
                     <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                       Control recipe
                     </label>
-                    <select
+                    <RfSelect
+                      size="sm"
                       value={controlRecipe}
-                      onChange={(e) => setControlRecipe(e.target.value)}
-                      className="rf-input w-full px-2 py-1"
-                    >
-                      <option value="ordinary">Ordinary</option>
-                      {(modelConfig?.control_recipes || []).map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setControlRecipe(val)}
+                      options={[
+                        { value: "ordinary", label: "Ordinary" },
+                        ...(modelConfig?.control_recipes || []).map((r) => ({
+                          value: r,
+                          label: r,
+                        })),
+                      ]}
+                      className="w-full"
+                    />
                   </div>
                 </div>
                 {(modelConfig?.controlnet_models || []).length > 0 && (
@@ -1706,18 +1727,19 @@ export const CreatePage: React.FC = () => {
                     <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                       ControlNet model
                     </label>
-                    <select
+                    <RfSelect
+                      size="sm"
                       value={cnModel}
-                      onChange={(e) => setCnModel(e.target.value)}
-                      className="rf-input w-full px-2 py-1"
-                    >
-                      <option value="">Auto</option>
-                      {(modelConfig?.controlnet_models || []).map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setCnModel(val)}
+                      options={[
+                        { value: "", label: "Auto" },
+                        ...(modelConfig?.controlnet_models || []).map((m) => ({
+                          value: m,
+                          label: m,
+                        })),
+                      ]}
+                      className="w-full"
+                    />
                   </div>
                 )}
                 <div className="flex items-center gap-2">
@@ -1779,17 +1801,13 @@ export const CreatePage: React.FC = () => {
                   <div className="font-semibold text-[var(--rf-text-muted)]">
                     {t("Reference adapter")}
                   </div>
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={refAdapterMode}
-                    onChange={(e) => setRefAdapterMode(e.target.value)}
-                    className="rf-input w-full px-2 py-1"
-                  >
-                    {modelConfig!.reference_adapter!.modes.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setRefAdapterMode(val)}
+                    options={modelConfig!.reference_adapter!.modes}
+                    className="w-full"
+                  />
                   {refAdapterMode !== "none" && (
                     <>
                       <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
@@ -1814,30 +1832,30 @@ export const CreatePage: React.FC = () => {
                           className="w-full h-24 object-contain rounded bg-[var(--rf-bg-input)]"
                         />
                       )}
-                      <select
+                      <RfSelect
+                        size="sm"
                         value={refAdapterModel}
-                        onChange={(e) => setRefAdapterModel(e.target.value)}
-                        className="rf-input w-full px-2 py-1"
-                      >
-                        <option value="">Select adapter model...</option>
-                        {(modelConfig!.reference_adapter!.models[refAdapterMode] || []).map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                      <select
+                        onChange={(val) => setRefAdapterModel(val)}
+                        options={[
+                          { value: "", label: "Select adapter model..." },
+                          ...(modelConfig!.reference_adapter!.models[refAdapterMode] || []).map(
+                            (m) => ({ value: m, label: m })
+                          ),
+                        ]}
+                        className="w-full"
+                      />
+                      <RfSelect
+                        size="sm"
                         value={refAdapterVision}
-                        onChange={(e) => setRefAdapterVision(e.target.value)}
-                        className="rf-input w-full px-2 py-1"
-                      >
-                        <option value="">Select vision encoder...</option>
-                        {(modelConfig!.reference_adapter!.visions[refAdapterMode] || []).map((v) => (
-                          <option key={v} value={v}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setRefAdapterVision(val)}
+                        options={[
+                          { value: "", label: "Select vision encoder..." },
+                          ...(modelConfig!.reference_adapter!.visions[refAdapterMode] || []).map(
+                            (v) => ({ value: v, label: v })
+                          ),
+                        ]}
+                        className="w-full"
+                      />
                       <div className="flex items-center gap-2">
                         <span className="text-[var(--rf-text-muted)]">Strength</span>
                         <input
@@ -1863,29 +1881,30 @@ export const CreatePage: React.FC = () => {
                 <div className="font-semibold text-[var(--rf-text-muted)]">
                   {t("Scheduled LoRA")}
                 </div>
-                <select
+                <RfSelect
+                  size="sm"
                   value={schedLoraMode}
-                  onChange={(e) => setSchedLoraMode(e.target.value)}
-                  className="rf-input w-full px-2 py-1"
-                >
-                  <option value="off">Off</option>
-                  <option value="keyframes">Keyframes</option>
-                  <option value="interpolated">Interpolated</option>
-                </select>
+                  onChange={(val) => setSchedLoraMode(val)}
+                  options={[
+                    { value: "off", label: "Off" },
+                    { value: "keyframes", label: "Keyframes" },
+                    { value: "interpolated", label: "Interpolated" },
+                  ]}
+                  className="w-full"
+                />
                 {schedLoraMode !== "off" && (
                   <>
-                    <select
+                    <RfSelect
+                      size="sm"
                       value={schedLoraName}
-                      onChange={(e) => setSchedLoraName(e.target.value)}
-                      className="rf-input w-full px-2 py-1"
-                    >
-                      <option value="">Select LoRA...</option>
-                      {(bootstrap?.loras || []).map((l) => (
-                        <option key={l} value={l}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setSchedLoraName(val)}
+                      searchable
+                      options={[
+                        { value: "", label: "Select LoRA..." },
+                        ...(bootstrap?.loras || []).map((l) => ({ value: l, label: l })),
+                      ]}
+                      className="w-full"
+                    />
                     <div className="flex items-center gap-2">
                       <span className="text-[var(--rf-text-muted)]">Strength</span>
                       <input
@@ -1910,18 +1929,19 @@ export const CreatePage: React.FC = () => {
                     <div className="font-semibold text-[var(--rf-text-muted)]">
                       {t("Hypernetwork")}
                     </div>
-                    <select
+                    <RfSelect
+                      size="sm"
                       value={hypernetworkModel}
-                      onChange={(e) => setHypernetworkModel(e.target.value)}
-                      className="rf-input w-full px-2 py-1"
-                    >
-                      <option value="">Off</option>
-                      {(modelConfig.hypernetwork_models || []).map((h) => (
-                        <option key={h} value={h}>
-                          {h}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setHypernetworkModel(val)}
+                      options={[
+                        { value: "", label: "Off" },
+                        ...(modelConfig.hypernetwork_models || []).map((h) => ({
+                          value: h,
+                          label: h,
+                        })),
+                      ]}
+                      className="w-full"
+                    />
                     {hypernetworkModel && (
                       <div className="flex items-center gap-2">
                         <span className="text-[var(--rf-text-muted)]">Strength</span>
@@ -1949,18 +1969,19 @@ export const CreatePage: React.FC = () => {
                     <div className="font-semibold text-[var(--rf-text-muted)]">
                       {t("GLIGEN Grounded Layout")}
                     </div>
-                    <select
+                    <RfSelect
+                      size="sm"
                       value={gligenModel}
-                      onChange={(e) => setGligenModel(e.target.value)}
-                      className="rf-input w-full px-2 py-1"
-                    >
-                      <option value="">Off</option>
-                      {(modelConfig.gligen_models || []).map((g) => (
-                        <option key={g} value={g}>
-                          {g}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setGligenModel(val)}
+                      options={[
+                        { value: "", label: "Off" },
+                        ...(modelConfig.gligen_models || []).map((g) => ({
+                          value: g,
+                          label: g,
+                        })),
+                      ]}
+                      className="w-full"
+                    />
                     {gligenModel && (
                       <div className="space-y-2">
                         {gligenBoxes.map((box, idx) => (
@@ -2038,17 +2059,13 @@ export const CreatePage: React.FC = () => {
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("One Button Prompt")}
                 </div>
-                <select
+                <RfSelect
+                  size="sm"
                   value={obpPreset}
-                  onChange={(e) => setObpPreset(e.target.value)}
-                  className="rf-input w-full px-2.5 py-1.5 text-xs"
-                >
-                  {obpPresets.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setObpPreset(val)}
+                  options={obpPresets}
+                  className="w-full"
+                />
                 <input
                   type="text"
                   value={obpSubject}
@@ -2147,17 +2164,13 @@ export const CreatePage: React.FC = () => {
                   {t("Rewrite with chat model")}
                 </div>
                 {rewritePresets.length > 0 && (
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={rewritePreset}
-                    onChange={(e) => setRewritePreset(e.target.value)}
-                    className="rf-input w-full px-2.5 py-1.5 text-xs"
-                  >
-                    {rewritePresets.map((rp) => (
-                      <option key={rp.path} value={rp.name}>
-                        {rp.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setRewritePreset(val)}
+                    options={rewritePresets.map((rp) => ({ value: rp.name, label: rp.name }))}
+                    className="w-full"
+                  />
                 )}
                 <button
                   disabled={promptToolBusy || !prompt.trim()}
@@ -2205,15 +2218,13 @@ export const CreatePage: React.FC = () => {
                 <div className="font-semibold text-[var(--rf-text-muted)]">
                   {t("Image to prompt")}
                 </div>
-                <select
+                <RfSelect
+                  size="sm"
                   value={captionStyle}
-                  onChange={(e) => setCaptionStyle(e.target.value)}
-                  className="rf-input w-full px-2.5 py-1.5 text-xs"
-                >
-                  <option value="Descriptive">Descriptive</option>
-                  <option value="Tags">Tags</option>
-                  <option value="Anime">Anime</option>
-                </select>
+                  onChange={(val) => setCaptionStyle(val)}
+                  options={["Descriptive", "Tags", "Anime"]}
+                  className="w-full"
+                />
                 <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{t("Caption uploaded image")}</span>
@@ -2352,17 +2363,13 @@ const TemplateOptionControl: React.FC<{
     return (
       <div className="space-y-1 text-xs">
         <label className="block text-[var(--rf-text-muted)]">{opt.label}</label>
-        <select
+        <RfSelect
+          size="sm"
           value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-          className="rf-input w-full px-2.5 py-1.5 text-xs"
-        >
-          {opt.choices.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => onChange(val)}
+          options={opt.choices}
+          className="w-full"
+        />
         {opt.info && <div className="text-[10px] text-[var(--rf-text-dim)]">{opt.info}</div>}
       </div>
     );

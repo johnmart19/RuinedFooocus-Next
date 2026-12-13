@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
+import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -336,17 +337,13 @@ export const ModelsPage: React.FC = () => {
             />
           </div>
           {subTab === "installed" && (
-            <select
+            <RfSelect
+              size="sm"
               value={kind}
-              onChange={(e) => setKind(e.target.value)}
-              className="rf-input px-2.5 py-1.5 text-xs"
-            >
-              {INSTALLED_KINDS.map((k) => (
-                <option key={k.value} value={k.value}>
-                  {t(k.label)}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setKind(val)}
+              options={INSTALLED_KINDS.map((k) => ({ value: k.value, label: t(k.label) }))}
+              className="min-w-[140px]"
+            />
           )}
           <button
             onClick={refreshCurrent}
@@ -410,53 +407,38 @@ export const ModelsPage: React.FC = () => {
           </button>
           {downloadSource !== "Catalogue" && popular && (
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <RfSelect
+                size="sm"
                 value={popularCategory}
-                onChange={(e) => {
-                  const val = e.target.value;
+                onChange={(val) => {
                   setPopularCategory(val);
                   loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
                 }}
-                className="rf-input px-2 py-1 text-xs"
-              >
-                {(popular.categories[downloadSource] || []).map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <select
+                options={popular.categories[downloadSource] || []}
+                className="min-w-[120px]"
+              />
+              <RfSelect
+                size="sm"
                 value={popularSort}
-                onChange={(e) => {
-                  const val = e.target.value;
+                onChange={(val) => {
                   setPopularSort(val);
                   loadPopular(downloadSource, popularCategory, val, popularPeriod, includeMature);
                 }}
-                className="rf-input px-2 py-1 text-xs"
-              >
-                {(popular.sorts[downloadSource] || []).map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+                options={popular.sorts[downloadSource] || []}
+                className="min-w-[120px]"
+              />
               {downloadSource === "Civitai" && (
                 <>
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={popularPeriod}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onChange={(val) => {
                       setPopularPeriod(val);
                       loadPopular(downloadSource, popularCategory, popularSort, val, includeMature);
                     }}
-                    className="rf-input px-2 py-1 text-xs"
-                  >
-                    {(popular.periods || []).map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
+                    options={popular.periods || []}
+                    className="min-w-[110px]"
+                  />
                   <label className="flex items-center gap-1 cursor-pointer select-none">
                     <input
                       type="checkbox"
@@ -855,21 +837,19 @@ export const ModelsPage: React.FC = () => {
                               <span className="shrink-0">{String(row.status || "")}</span>
                             </div>
                             {!row.locked && cands.length > 0 && (
-                              <select
+                              <RfSelect
+                                size="sm"
                                 value={currentVal || ""}
-                                onChange={(e) => {
-                                  const val = e.target.value || null;
+                                onChange={(raw) => {
+                                  const val = raw || null;
                                   handleSaveOverrides({ ...componentOverrides, [key]: val });
                                 }}
-                                className="rf-input w-full px-2 py-1 text-[11px]"
-                              >
-                                <option value="">{t("Automatic (default)")}</option>
-                                {cands.map((c) => (
-                                  <option key={c} value={c}>
-                                    {c}
-                                  </option>
-                                ))}
-                              </select>
+                                options={[
+                                  { value: "", label: t("Automatic (default)") },
+                                  ...cands.map((c) => ({ value: c, label: c })),
+                                ]}
+                                className="w-full"
+                              />
                             )}
                           </div>
                         );
@@ -916,22 +896,24 @@ export const ModelsPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1">{t("Save folder")}</label>
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={customPathKey}
-                    onChange={(e) => setCustomPathKey(e.target.value)}
-                    className="rf-input w-full px-2.5 py-2"
-                  >
-                    <option value="checkpoints">{t("Checkpoints")}</option>
-                    <option value="diffusion_models">{t("Diffusion Models / UNET")}</option>
-                    <option value="loras">{t("LoRAs")}</option>
-                    <option value="controlnet">{t("ControlNets")}</option>
-                    <option value="vae">{t("VAE")}</option>
-                    <option value="clip">{t("Text Encoders (CLIP)")}</option>
-                    <option value="upscalers">{t("Upscalers")}</option>
-                    <option value="embeddings">{t("Embeddings")}</option>
-                    <option value="llm">{t("Chat Models (GGUF)")}</option>
-                    <option value="vision">{t("Vision Projectors (GGUF)")}</option>
-                  </select>
+                    onChange={(val) => setCustomPathKey(val)}
+                    options={[
+                      { value: "checkpoints", label: t("Checkpoints") },
+                      { value: "diffusion_models", label: t("Diffusion Models / UNET") },
+                      { value: "loras", label: t("LoRAs") },
+                      { value: "controlnet", label: t("ControlNets") },
+                      { value: "vae", label: t("VAE") },
+                      { value: "clip", label: t("Text Encoders (CLIP)") },
+                      { value: "upscalers", label: t("Upscalers") },
+                      { value: "embeddings", label: t("Embeddings") },
+                      { value: "llm", label: t("Chat Models (GGUF)") },
+                      { value: "vision", label: t("Vision Projectors (GGUF)") },
+                    ]}
+                    className="w-full"
+                  />
                 </div>
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1">

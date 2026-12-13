@@ -212,3 +212,7 @@ class PathsUpdateRequest(BaseModel):
 
 class OfflineModeRequest(BaseModel):
     offline: bool
+
+
+class HardwareTargetRequest(BaseModel):
+    target_id: str

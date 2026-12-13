@@ -1,9 +1,37 @@
 import React, { useEffect, useState } from "react";
-import { FolderOpen, Trash2, Power, Plug, Terminal, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FolderOpen, Trash2, Power, Plug, Terminal, Plus, X, RefreshCw } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, pickFolder, setApiConnection } from "@/api/client";
 import type { BackendInfo, ThemeId } from "@/api/types";
+import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+
+interface SupportMatrixRow {
+  id: string;
+  label: string;
+  runtimeLabel: string;
+  detail: string;
+  status: "installed" | "available" | "unavailable";
+  statusLabel: string;
+  isMain: boolean;
+  canSetMain: boolean;
+  canInstall: boolean;
+  installLabel?: string;
+  requiresGpu?: boolean;
+}
+
+interface SupportMatrixGroup {
+  id: string;
+  title: string;
+  summary: string;
+  rows: SupportMatrixRow[];
+}
+
+interface SupportMatrixPayload {
+  groups: SupportMatrixGroup[];
+  cpuForced: boolean;
+  hiddenUnsupportedCount: number;
+}
 
 interface SettingsPayload {
   active_profile: string;
@@ -67,19 +95,35 @@ export const SettingsPage: React.FC = () => {
       xllamacpp_selected?: string;
     };
     torch_platform?: string;
+    os_label?: string;
+    cpu_everywhere?: boolean;
+    support_matrix?: SupportMatrixPayload;
     [key: string]: unknown;
   } | null>(null);
+  const [supportOpen, setSupportOpen] = useState(true);
+  const [showUnavailable, setShowUnavailable] = useState(true);
+  const [hwBusyId, setHwBusyId] = useState<string | null>(null);
   const [newProfileName, setNewProfileName] = useState("");
   const [newArchiveFolder, setNewArchiveFolder] = useState("");
   const [remoteUrl, setRemoteUrl] = useState(backend.url || "http://127.0.0.1:7860");
   const [remoteToken, setRemoteToken] = useState(backend.token || "");
 
-  const loadAll = async () => {
+  const loadHardware = async (includeUnavail = showUnavailable) => {
+    const h = await apiFetch<NonNullable<typeof hardwareData>>(
+      `/api/v1/hardware?include_unavailable=${includeUnavail}`
+    );
+    setHardwareData(h);
+    return h;
+  };
+
+  const loadAll = async (includeUnavail = showUnavailable) => {
     try {
       const [s, p, h] = await Promise.all([
         apiFetch<SettingsPayload>("/api/v1/settings"),
         apiFetch<typeof pathsData>("/api/v1/settings/paths"),
-        apiFetch<NonNullable<typeof hardwareData>>("/api/v1/hardware"),
+        apiFetch<NonNullable<typeof hardwareData>>(
+          `/api/v1/hardware?include_unavailable=${includeUnavail}`
+        ),
       ]);
       setSettingsData(s);
       setPathsData(p);
@@ -119,11 +163,57 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  const handleHardwareSelect = async (targetId: string) => {
+    setHwBusyId(targetId);
+    try {
+      const updated = await apiFetch<NonNullable<typeof hardwareData> & { message?: string }>(
+        `/api/v1/hardware/select?include_unavailable=${showUnavailable}`,
+        {
+          method: "POST",
+          body: JSON.stringify({ target_id: targetId }),
+        }
+      );
+      setHardwareData(updated);
+      const s = await apiFetch<SettingsPayload>("/api/v1/settings");
+      setSettingsData(s);
+      if (updated.message) {
+        pushToast("success", updated.message);
+      }
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Could not select backend.");
+    } finally {
+      setHwBusyId(null);
+    }
+  };
+
+  const handleHardwareInstall = async (targetId: string) => {
+    setHwBusyId(targetId);
+    try {
+      const updated = await apiFetch<NonNullable<typeof hardwareData> & { message?: string }>(
+        `/api/v1/hardware/install?include_unavailable=${showUnavailable}`,
+        {
+          method: "POST",
+          body: JSON.stringify({ target_id: targetId }),
+        }
+      );
+      setHardwareData(updated);
+      const s = await apiFetch<SettingsPayload>("/api/v1/settings");
+      setSettingsData(s);
+      if (updated.message) {
+        pushToast("info", updated.message);
+      }
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Installation request failed.");
+    } finally {
+      setHwBusyId(null);
+    }
+  };
+
   const vals = settingsData?.values || {};
 
   return (
     <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-      <aside className="rf-elevated w-full md:w-56 border-b md:border-b-0 md:border-r p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0">
+      <aside className="bg-[var(--rf-bg-sidebar)] border-b md:border-b-0 md:border-r border-[var(--rf-border)] w-full md:w-56 p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0">
         {(
           [
             ["appearance", "Appearance & Language"],
@@ -136,10 +226,10 @@ export const SettingsPage: React.FC = () => {
           <button
             key={id}
             onClick={() => setSection(id)}
-            className={`px-3 py-2 rounded-lg text-xs font-medium text-left whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 rounded-lg text-xs font-medium text-left whitespace-nowrap cursor-pointer transition-colors ${
               section === id
-                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
-                : "text-[var(--rf-text-muted)] hover:bg-[var(--rf-bg-hover)]"
+                ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
+                : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
             }`}
           >
             {t(label)}
@@ -154,35 +244,36 @@ export const SettingsPage: React.FC = () => {
             <div className="grid sm:grid-cols-2 gap-4 text-xs">
               <div>
                 <label className="block text-[var(--rf-text-muted)] mb-1">{t("Theme")}</label>
-                <select
+                <RfSelect
+                  size="sm"
                   value={theme}
-                  onChange={(e) => {
-                    const next = e.target.value as ThemeId;
+                  onChange={(raw) => {
+                    const next = raw as ThemeId;
                     setTheme(next);
                     updateSettingValues({ theme: next });
                   }}
-                  className="rf-input w-full px-3 py-2"
-                >
-                  {(settingsData?.themes || []).map((th) => (
-                    <option key={th.id} value={th.id}>
-                      {th.name}
-                    </option>
-                  ))}
-                </select>
+                  options={(settingsData?.themes || []).map((th) => ({
+                    value: th.id,
+                    label: th.name,
+                  }))}
+                  className="w-full"
+                />
               </div>
               <div>
                 <label className="block text-[var(--rf-text-muted)] mb-1">{t("Language")}</label>
-                <select
+                <RfSelect
+                  size="sm"
                   value={locale}
-                  onChange={(e) => changeLocale(e.target.value)}
-                  className="rf-input w-full px-3 py-2"
-                >
-                  {(settingsData?.locales || [{ code: "en", name: "English" }]).map((loc) => (
-                    <option key={loc.code} value={loc.code}>
-                      {loc.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => changeLocale(val)}
+                  searchable
+                  options={(settingsData?.locales || [{ code: "en", name: "English" }]).map(
+                    (loc) => ({
+                      value: loc.code,
+                      label: loc.name,
+                    })
+                  )}
+                  className="w-full"
+                />
               </div>
               <div>
                 <label className="block text-[var(--rf-text-muted)] mb-1">
@@ -396,14 +487,28 @@ export const SettingsPage: React.FC = () => {
 
         {section === "hardware" && settingsData && (
           <div className="space-y-4 text-xs">
-            <div className="rf-panel rounded-xl p-5 space-y-4">
+            {/* Top summary & Use CPU for everything (matching original RuinedFooocus Hardware tab) */}
+            <div className="rf-panel rounded-xl p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">{t("Detected GPUs & Accelerators")}</h2>
-                {hardwareData?.runtimes?.torch && (
-                  <span className="px-2 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[11px]">
-                    PyTorch {hardwareData.runtimes.torch} ({hardwareData.torch_platform || hardwareData.runtimes.kind})
-                  </span>
-                )}
+                <div className="space-y-0.5">
+                  <h2 className="text-sm font-semibold">{t("Detected GPUs & Accelerators")}</h2>
+                  {hardwareData?.os_label && (
+                    <div className="text-[11px] text-[var(--rf-text-dim)]">
+                      {hardwareData.os_label}
+                      {hardwareData.runtimes?.torch
+                        ? ` · PyTorch ${hardwareData.runtimes.torch} (${hardwareData.torch_platform || hardwareData.runtimes.kind})`
+                        : ""}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => loadHardware()}
+                  className="rf-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{t("Refresh hardware")}</span>
+                </button>
               </div>
 
               {hardwareData?.adapters && hardwareData.adapters.length > 0 ? (
@@ -411,19 +516,15 @@ export const SettingsPage: React.FC = () => {
                   {hardwareData.adapters.map((gpu, i) => (
                     <div
                       key={`${gpu.pci_id || i}-${i}`}
-                      className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] p-3 space-y-1"
+                      className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 flex items-center justify-between gap-2"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold text-[10px]">
+                      <div className="min-w-0">
+                        <div className="font-medium text-xs truncate">{gpu.name}</div>
+                        <div className="text-[10px] text-[var(--rf-text-dim)]">
                           {gpu.vendor_label || gpu.vendor?.toUpperCase() || "GPU"}
-                        </span>
-                        {gpu.pci_id && (
-                          <span className="text-[10px] font-mono text-[var(--rf-text-dim)]">
-                            {gpu.pci_id}
-                          </span>
-                        )}
+                          {gpu.pci_id ? ` · ${gpu.pci_id}` : ""}
+                        </div>
                       </div>
-                      <div className="font-medium text-xs">{gpu.name}</div>
                     </div>
                   ))}
                 </div>
@@ -433,52 +534,136 @@ export const SettingsPage: React.FC = () => {
                 </div>
               )}
 
-              {hardwareData?.image_backends && (
-                <div className="space-y-2">
-                  <div className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
-                    {t("Image Generation Backend (ROCm / CUDA / Intel XPU / CPU)")}
-                  </div>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                    {hardwareData.image_backends.map((b) => {
-                      const active = String(vals.image_backend ?? "auto").toLowerCase() === b.id;
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={async () => {
-                            await updateSettingValues({ image_backend: b.id });
-                            await loadAll();
-                          }}
-                          className={`rounded-lg p-2.5 text-left border transition-colors cursor-pointer space-y-1 ${
-                            active
-                              ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)]"
-                              : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] hover:border-[var(--rf-border-strong)]"
-                          }`}
-                        >
-                          <div className="font-semibold text-xs">{b.label}</div>
-                          <div className="flex flex-wrap gap-1 text-[10px]">
-                            {b.installed && (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">
-                                Installed
-                              </span>
-                            )}
-                            {b.supported ? (
-                              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-panel)] text-[var(--rf-text-muted)]">
-                                Supported
-                              </span>
-                            ) : (
-                              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-panel)] text-[var(--rf-text-dim)]">
-                                Unavailable
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
+              <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={Boolean(vals.cpu_everywhere)}
+                  onChange={async (e) => {
+                    await updateSettingValues({ cpu_everywhere: e.target.checked });
+                    await loadHardware();
+                  }}
+                  className="mt-0.5"
+                />
+                <div>
+                  <div className="font-medium">{t("Use CPU for everything")}</div>
+                  <div className="text-[11px] text-[var(--rf-text-dim)]">
+                    {t(
+                      "Runs image generation, Chat and background removal on the CPU. Your individual choices are kept."
+                    )}
                   </div>
                 </div>
-              )}
+              </label>
             </div>
+
+            {/* Supported on this PC matrix (matching original RuinedFooocus hardware_matrix) */}
+            {hardwareData?.support_matrix && (
+              <div className="rf-panel rounded-xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setSupportOpen((o) => !o)}
+                  className="w-full px-4 py-3 flex items-center justify-between text-left bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] cursor-pointer"
+                >
+                  <span className="text-sm font-semibold">{t("Supported on this PC")}</span>
+                  {supportOpen ? (
+                    <ChevronDown className="w-4 h-4 text-[var(--rf-text-muted)]" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-[var(--rf-text-muted)]" />
+                  )}
+                </button>
+
+                {supportOpen && (
+                  <div className="p-4 space-y-3">
+                    <div className="rf-hw-matrix">
+                      {hardwareData.support_matrix.cpuForced && (
+                        <div className="rf-hw-banner">
+                          {t("Use CPU for everything is enabled — individual GPU selections are paused.")}
+                        </div>
+                      )}
+                      <div className="rf-hw-groups">
+                        {hardwareData.support_matrix.groups.map((group) => (
+                          <div key={group.id} className="rf-hw-group">
+                            <div className="rf-hw-group-head">
+                              <h3 className="rf-hw-group-title">{t(group.title)}</h3>
+                              <span className="rf-hw-group-summary">{group.summary}</span>
+                            </div>
+                            <div className="rf-hw-rows">
+                              {group.rows.map((row) => (
+                                <div
+                                  key={row.id}
+                                  className="rf-hw-row"
+                                  data-main={row.isMain ? "true" : "false"}
+                                  data-status={row.status}
+                                >
+                                  <div className="rf-hw-info">
+                                    <div className="rf-hw-title-line">
+                                      <span className="rf-hw-name">{row.label}</span>
+                                      <span className="rf-hw-runtime-tag">{row.runtimeLabel}</span>
+                                    </div>
+                                    {row.detail && (
+                                      <div className="rf-hw-detail">{row.detail}</div>
+                                    )}
+                                  </div>
+                                  <div className="rf-hw-right">
+                                    <span
+                                      className={`rf-hw-badge ${
+                                        row.status === "installed"
+                                          ? "rf-hw-badge-installed"
+                                          : row.status === "available"
+                                            ? "rf-hw-badge-available"
+                                            : "rf-hw-badge-unavailable"
+                                      }`}
+                                    >
+                                      {t(row.statusLabel)}
+                                    </span>
+                                    {row.canInstall && (
+                                      <button
+                                        type="button"
+                                        disabled={hwBusyId !== null}
+                                        onClick={() => handleHardwareInstall(row.id)}
+                                        className="rf-hw-btn rf-hw-btn-primary"
+                                      >
+                                        {t(row.installLabel || "Install")}
+                                      </button>
+                                    )}
+                                    {row.isMain ? (
+                                      <span className="rf-hw-badge rf-hw-badge-main">
+                                        {t("Main")}
+                                      </span>
+                                    ) : row.canSetMain ? (
+                                      <button
+                                        type="button"
+                                        disabled={hwBusyId !== null}
+                                        onClick={() => handleHardwareSelect(row.id)}
+                                        className="rf-hw-btn rf-hw-btn-secondary"
+                                      >
+                                        {t("Set as main")}
+                                      </button>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 pt-1 cursor-pointer text-[11px] text-[var(--rf-text-muted)]">
+                      <input
+                        type="checkbox"
+                        checked={showUnavailable}
+                        onChange={async (e) => {
+                          const next = e.target.checked;
+                          setShowUnavailable(next);
+                          await loadHardware(next);
+                        }}
+                      />
+                      <span>{t("Show unsupported options for other GPUs/OS")}</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="rf-panel rounded-xl p-5 space-y-4">
               <h2 className="text-sm font-semibold">{t("ComfyUI Compute & Memory Settings")}</h2>
@@ -486,17 +671,13 @@ export const SettingsPage: React.FC = () => {
                 {Object.entries(settingsData.compute_choices).map(([key, choices]) => (
                   <div key={key}>
                     <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">{key}</label>
-                    <select
+                    <RfSelect
+                      size="sm"
                       value={String(vals[key] ?? choices[0] ?? "Auto")}
-                      onChange={(e) => updateSettingValues({ [key]: e.target.value })}
-                      className="rf-input w-full px-2.5 py-1.5 text-xs"
-                    >
-                      {choices.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => updateSettingValues({ [key]: val })}
+                      options={choices}
+                      className="w-full"
+                    />
                   </div>
                 ))}
                 <div>
@@ -561,40 +742,43 @@ export const SettingsPage: React.FC = () => {
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
                     {t("llama.cpp server backend")}
                   </label>
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={String(vals.llama_backend ?? "Auto")}
-                    onChange={(e) => updateSettingValues({ llama_backend: e.target.value })}
-                    className="rf-input w-full px-2.5 py-1.5 text-xs"
-                  >
-                    {(hardwareData?.llm_backends?.choices || ["Auto", "Vulkan", "ROCm", "CUDA", "SYCL", "CPU"]).map(
-                      (b) => (
-                        <option key={b} value={b}>
-                          {b}
-                          {hardwareData?.llm_backends?.installed?.includes(b) ? " (Installed)" : ""}
-                        </option>
-                      )
-                    )}
-                  </select>
+                    onChange={(val) => updateSettingValues({ llama_backend: val })}
+                    options={(
+                      hardwareData?.llm_backends?.choices || [
+                        "Auto",
+                        "Vulkan",
+                        "ROCm",
+                        "CUDA",
+                        "SYCL",
+                        "CPU",
+                      ]
+                    ).map((b) => ({
+                      value: b,
+                      label: hardwareData?.llm_backends?.installed?.includes(b)
+                        ? `${b} (Installed)`
+                        : b,
+                    }))}
+                    className="w-full"
+                  />
                 </div>
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
                     {t("xllamacpp backend")}
                   </label>
-                  <select
+                  <RfSelect
+                    size="sm"
                     value={String(vals.xllamacpp_backend ?? "Auto")}
-                    onChange={(e) => updateSettingValues({ xllamacpp_backend: e.target.value })}
-                    className="rf-input w-full px-2.5 py-1.5 text-xs"
-                  >
-                    {(
+                    onChange={(val) => updateSettingValues({ xllamacpp_backend: val })}
+                    options={
                       hardwareData?.llm_backends?.xllamacpp_choices ||
                       settingsData.xllamacpp_backends ||
                       ["Auto", "CPU", "Vulkan"]
-                    ).map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </select>
+                    }
+                    className="w-full"
+                  />
                 </div>
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">

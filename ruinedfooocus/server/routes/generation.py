@@ -38,7 +38,11 @@ def _ensure_ws_listener():
             preview_url = None
             if preview_file:
                 try:
-                    preview_url = media_file_url(preview_file)
+                    preview_path = Path(preview_file)
+                    if preview_path.is_file():
+                        base_preview = media_file_url(preview_path)
+                        sep = "&" if "?" in base_preview else "?"
+                        preview_url = f"{base_preview}{sep}v={int(time.time() * 1000)}"
                 except Exception:
                     preview_url = None
             if job_rec is not None:
