@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Output type",
   "desktop.max_answer_length": "Max answer length",
   "desktop.clear": "Clear",
-  "desktop.copied_message": "Copied message"
+  "desktop.copied_message": "Copied message",
+  "desktop.text_chat_only_without_automatic_image_generation": "Text chat only without automatic image generation",
+  "desktop.text_only": "Text only",
+  "desktop.draft_image_prompts_without_running_generation": "Draft image prompts without running generation",
+  "desktop.preview_image": "Preview image",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Let Chat generate or edit images when requested",
+  "desktop.auto_images": "Auto images",
+  "desktop.vision_fallback": "Vision fallback",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Auto (Built-in vision / Vision LLM / Florence-2)",
+  "desktop.image_detail": "Image detail",
+  "desktop.allow_create_prompt_updates": "Allow Create prompt updates",
+  "desktop.selected_chat_model_supports_built_in_vision": "Selected chat model supports built-in vision.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Text-only chat model: image attachments use your Vision fallback.",
+  "desktop.apply_prompt_to_create": "Apply prompt to Create",
+  "desktop.attach_latest_generated_image": "Attach latest generated image",
+  "desktop.attach_image_from_gallery": "Attach image from Gallery"
 }

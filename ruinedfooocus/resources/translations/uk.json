@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Тип виводу",
   "desktop.max_answer_length": "Макс. довжина відповіді",
   "desktop.clear": "Очистити",
-  "desktop.copied_message": "Повідомлення скопійовано"
+  "desktop.copied_message": "Повідомлення скопійовано",
+  "desktop.text_chat_only_without_automatic_image_generation": "Лише текстовий чат без автоматичного створення зображень",
+  "desktop.text_only": "Лише текст",
+  "desktop.draft_image_prompts_without_running_generation": "Складати промпти зображень без запуску генерації",
+  "desktop.preview_image": "Попередній перегляд",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Дозволити чату створювати або редагувати зображення за запитом",
+  "desktop.auto_images": "Авто-зображення",
+  "desktop.vision_fallback": "Резервний зір",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Авто (Вбудований зір / Vision LLM / Florence-2)",
+  "desktop.image_detail": "Деталізація",
+  "desktop.allow_create_prompt_updates": "Дозволити оновлення промпту в Створити",
+  "desktop.selected_chat_model_supports_built_in_vision": "Вибрана модель чату підтримує вбудований зір.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Лише текстова модель: прикріплені зображення використовують резервний зір.",
+  "desktop.apply_prompt_to_create": "Застосувати промпт у Створити",
+  "desktop.attach_latest_generated_image": "Прикріпити останнє зображення",
+  "desktop.attach_image_from_gallery": "Прикріпити з Галереї"
 }

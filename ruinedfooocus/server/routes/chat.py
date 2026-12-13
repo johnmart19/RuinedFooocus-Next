@@ -153,16 +153,25 @@ def get_chat_models():
     except Exception:
         runtime_info = {}
 
+    selected_name = shared.settings.default_settings.get("llama_localfile", "")
+    selected_path = models_map.get(selected_name) or selected_name
+    from ruinedfooocus.features.chat import llama_vision
+
+    has_vision = bool(
+        vision_projector or (selected_path and llama_vision.model_has_vision(selected_path))
+    )
     return {
         "models": items,
         "catalogue": catalogue_groups,
         "projectors": projectors,
-        "selected": shared.settings.default_settings.get("llama_localfile", ""),
+        "selected": selected_name,
         "selected_projector": shared.settings.default_settings.get("llama_mmproj", "Auto"),
         "active_model": runtime.get("active_model"),
         "runtime_snapshot": runtime.get("runtime_snapshot"),
         "load_state": runtime.get("load_state"),
         "vision_projector": str(vision_projector) if vision_projector else None,
+        "model_has_vision": has_vision,
+        "vision_reviewers": _available_vision_reviewers(models_map, shared.path_manager),
         "moe_cache": moe,
         "runtime_info": runtime_info,
         "xllamacpp_backend": shared.settings.default_settings.get("xllamacpp_backend", "Auto"),
@@ -292,11 +301,107 @@ def unload_chat_model(request: Request):
     return {"task_id": task_id, "status": "unloading"}
 
 
+_CAPTION_REVIEWERS = (
+    ("florence", "Florence-2"),
+    ("florence-large", "Florence-2 Large"),
+    ("brainblip", "BrainBLIP"),
+    ("anime", "Anime tagger (PixAI)"),
+    ("clip", "CLIP"),
+)
+_CAPTION_KEYS = {key for key, _ in _CAPTION_REVIEWERS}
+
+
+def _available_vision_reviewers(models_map: dict, path_manager) -> list[dict]:
+    from ruinedfooocus.features.chat import llama_vision
+
+    reviewers = [
+        {
+            "value": "auto",
+            "label": "Auto (Built-in vision / Vision LLM / Florence-2)",
+            "kind": "auto",
+        }
+    ]
+    for name, path in sorted(models_map.items(), key=lambda item: item[0].casefold()):
+        if llama_vision.model_has_vision(path):
+            reviewers.append(
+                {
+                    "value": name,
+                    "label": f"{name} (Vision LLM)",
+                    "kind": "vlm",
+                    "path": str(path),
+                }
+            )
+    for key, label in _CAPTION_REVIEWERS:
+        reviewers.append({"value": key, "label": label, "kind": "captioner"})
+    return reviewers
+
+
+def _local_vlm_with_projector(models_map: dict, path_manager) -> str | None:
+    """Return an installed Vision GGUF whose matching mmproj is also on disk."""
+    from ruinedfooocus.features.chat import llama_vision
+
+    for _name, path in sorted(models_map.items(), key=lambda item: item[0].casefold()):
+        entry = llama_vision.vision_entry(path_manager, path)
+        mmproj = entry.get("mmproj")
+        if not mmproj:
+            continue
+        mm_path = Path(str(mmproj)).expanduser()
+        if not mm_path.is_file():
+            mm_path = path_manager.get_folder_file_path("vision", str(mmproj))
+        if mm_path is not None and Path(mm_path).is_file():
+            return str(path)
+    return None
+
+
+def _resolve_vision_strategy(
+    selected_path: str,
+    settings_values: dict,
+    reviewer_choice: str | None,
+    models_map: dict,
+    path_manager,
+) -> tuple[str, str | None]:
+    from ruinedfooocus.features.chat import llama_vision
+
+    if llama_vision.requested_vision(selected_path, settings_values, True):
+        return ("native", None)
+
+    choice = (reviewer_choice or "auto").strip()
+    if choice in _CAPTION_KEYS:
+        return ("captioner", choice)
+    if choice and choice != "auto":
+        if choice in models_map:
+            return ("vlm", str(models_map[choice]))
+        for _name, path in models_map.items():
+            if str(path) == choice or Path(str(path)).name == Path(choice).name:
+                return ("vlm", str(path))
+        if Path(choice).is_file():
+            return ("vlm", choice)
+        raise HTTPException(400, f"Selected vision reviewer '{choice}' is not installed.")
+
+    installed_vlm = _local_vlm_with_projector(models_map, path_manager)
+    if installed_vlm:
+        return ("vlm", installed_vlm)
+    return ("captioner", "florence")
+
+
+def _caption_image_fallback(image_path: Path, engine: str) -> str:
+    from PIL import Image, ImageOps
+    from ruinedfooocus.features.image_processing import interrogate, transparency
+
+    kind = engine if engine in _CAPTION_KEYS else "florence"
+    with Image.open(image_path) as img:
+        prepared = transparency.flatten(ImageOps.exif_transpose(img))
+        text = interrogate.queued_caption(prepared, kind, style="descriptive")
+    return (text or "").strip()
+
+
 def _start_chat(payload, owner, request):
     """Resolve the model, read attached files and submit the chat (blocking work)."""
     import ruinedfooocus.app.api_runtime as api_runtime
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat import llama_vision
     from ruinedfooocus.features.chat.assistants import assistant_info
+    from ruinedfooocus.features.chat.llama_models import local_models
 
     try:
         if payload.model:
@@ -314,27 +419,76 @@ def _start_chat(payload, owner, request):
         if sys_prompt and not any(m.get("role") == "system" for m in messages):
             messages.insert(0, {"role": "system", "content": sys_prompt})
 
-    if payload.images:
-        last_user = next((m for m in reversed(messages) if m.get("role") == "user"), None)
-        if last_user is not None:
-            text_part = last_user.get("content", "")
-            parts = (
-                list(text_part)
-                if isinstance(text_part, list)
-                else [{"type": "text", "text": str(text_part)}]
-            )
-            for img_path in payload.images:
-                # Only app media (outputs, uploads, model previews) can be attached.
-                p = _resolve_allowed_file(str(img_path))
-                if p.is_file():
-                    b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-                    parts.append(
-                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}
-                    )
-            last_user["content"] = parts
+    image_paths = []
+    for img_path in payload.images or ():
+        if not img_path:
+            continue
+        p = _resolve_allowed_file(str(img_path))
+        if p.is_file():
+            image_paths.append(p)
 
-    if payload.image_tool_mode in ("preview", "run") and payload.stream and not payload.attachments:
-        return _image_chat_stream(payload, messages, selected, request, owner)
+    strategy, reviewer_target = ("native", None)
+    if image_paths:
+        selected_path = str(selected["path"] if isinstance(selected, dict) else selected)
+        strategy, reviewer_target = _resolve_vision_strategy(
+            selected_path,
+            shared.settings.default_settings,
+            payload.vision_reviewer,
+            local_models(),
+            shared.path_manager,
+        )
+
+    use_image_worker = (
+        payload.stream
+        and not payload.attachments
+        and (
+            payload.image_tool_mode in ("preview", "run")
+            or bool(payload.update_create_prompt)
+            or (bool(image_paths) and strategy == "vlm")
+        )
+    )
+
+    if image_paths:
+        if strategy == "captioner":
+            observations = []
+            for p in image_paths:
+                obs = _caption_image_fallback(p, reviewer_target or "florence")
+                if obs:
+                    observations.append(f"[{p.name}] {obs}" if len(image_paths) > 1 else obs)
+            if not observations:
+                raise HTTPException(
+                    500, f"Vision fallback ({reviewer_target}) returned no image description."
+                )
+            llama_vision.attach_reviewer_observation(messages, "\n\n".join(observations))
+        elif strategy == "native" and not use_image_worker:
+            last_user = next((m for m in reversed(messages) if m.get("role") == "user"), None)
+            if last_user is not None:
+                text_part = last_user.get("content", "")
+                parts = (
+                    list(text_part)
+                    if isinstance(text_part, list)
+                    else [{"type": "text", "text": str(text_part)}]
+                )
+                detail = (
+                    payload.image_detail
+                    if payload.image_detail in ("standard", "high")
+                    else "standard"
+                )
+                for p in image_paths:
+                    parts.append(llama_vision.image_content(p, detail=detail))
+                last_user["content"] = parts
+
+    if use_image_worker:
+        return _image_chat_stream(
+            payload,
+            messages,
+            selected,
+            request,
+            owner,
+            image_paths=image_paths,
+            vision_strategy=strategy,
+            vision_reviewer=reviewer_target,
+        )
 
     req_body = {
         "model": model_id,
@@ -469,8 +623,19 @@ def _create_image_settings(shared):
     )
 
 
-def _image_chat_stream(payload, messages, selected, request, owner):
-    """Chat that may run one image action: the worker's chat loop with image tools.
+def _image_chat_stream(
+    payload,
+    messages,
+    selected,
+    request,
+    owner,
+    *,
+    image_paths: list[Path] | None = None,
+    vision_strategy: str = "native",
+    vision_reviewer: str | None = None,
+):
+    """Chat that may run an image action or external vision review: the worker's
+    chat loop with image tools and reviewer preparation.
 
     Image settings are the saved Create defaults; the reply streams in the same
     chunk format as plain chat, with any generated image as a Markdown image.
@@ -482,22 +647,43 @@ def _image_chat_stream(payload, messages, selected, request, owner):
 
     system = next((m.get("content", "") for m in messages if m.get("role") == "system"), "")
     history = [m for m in messages if m.get("role") in ("user", "assistant")]
+    enable_generation = payload.image_tool_mode in ("preview", "run")
+    detail = payload.image_detail if payload.image_detail in ("standard", "high") else "standard"
     gen_data = {
         "task_type": "llama",
         "model": str(selected["path"] if isinstance(selected, dict) else selected),
         "system": system,
         "history": history,
         "image_tool_intent": payload.image_tool_mode,
-        "force_image": payload.image_tool_mode == "run",
+        "force_image": bool(payload.force_image),
+        "image_detail": detail,
+        "enable_image_generation": enable_generation,
+        "update_create_prompt": bool(payload.update_create_prompt),
         "image_settings": _create_image_settings(shared),
     }
+    if image_paths:
+        from PIL import Image
+
+        with Image.open(image_paths[0]) as ref_img:
+            ref_img.load()
+            gen_data["image_source"] = "Uploaded image"
+            gen_data["image_reference"] = ref_img.copy()
+        if vision_strategy == "native":
+            gen_data["vision_enabled"] = True
+        elif vision_strategy == "vlm" and vision_reviewer:
+            gen_data["vision_enabled"] = True
+            gen_data["vision_model"] = vision_reviewer
     if payload.max_tokens:
         gen_data["max_tokens"] = payload.max_tokens
+    if payload.reasoning_effort:
+        gen_data["reasoning"] = payload.reasoning_effort
     token = _REQUEST_OWNER.set(owner)
     try:
-        # This turn may run one image action with the Create defaults.
+        # Capture explicit permissions from this browser request.
         gen_data["_chat_tool_permissions"] = ChatPermissionSession().capture(
-            owner, enable_image_generation=True
+            owner,
+            enable_image_generation=enable_generation,
+            update_create_prompt=bool(payload.update_create_prompt),
         )
         task_id = worker.add_task(gen_data)
     except ValueError as error:
@@ -533,6 +719,10 @@ def _image_chat_stream(payload, messages, selected, request, owner):
                 if text.startswith(sent) and len(text) > len(sent):
                     delta, sent = text[len(sent) :], text
                     yield f"data: {json.dumps({'choices': [{'delta': {'content': delta}}]})}\n\n"
+            elif flag == "chat_prompt_proposal":
+                yield f"data: {json.dumps({'prompt_proposal': product})}\n\n"
+            elif flag == "image_tool_result":
+                yield f"data: {json.dumps({'image_tool_result': product})}\n\n"
             elif flag == "results":
                 if isinstance(product, dict) and product.get("error"):
                     yield f"data: {json.dumps({'error': str(product['error'])})}\n\n"

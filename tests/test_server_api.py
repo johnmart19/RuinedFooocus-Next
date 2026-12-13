@@ -648,6 +648,123 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertEqual(captured[1]["wevisone_max_length"], 2048)
         self.assertEqual(captured[1]["wevisone_output"], "mask")
 
+    def test_chat_vision_reviewers_fallback_and_image_tools_routing(self) -> None:
+        models_resp = self.client.get("/api/v1/chat/models", headers=self.headers)
+        self.assertEqual(models_resp.status_code, 200)
+        mbody = models_resp.json()
+        self.assertIn("model_has_vision", mbody)
+        reviewer_ids = [r["value"] for r in mbody.get("vision_reviewers", [])]
+        self.assertIn("auto", reviewer_ids)
+        self.assertIn("florence", reviewer_ids)
+
+        buf = io.BytesIO()
+        Image.new("RGB", (32, 32), (200, 100, 50)).save(buf, format="PNG")
+        up = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("cat.png", buf.getvalue(), "image/png")},
+            headers=self.headers,
+        )
+        self.assertEqual(up.status_code, 200)
+        up_path = up.json()["path"]
+
+        captured_chat = []
+
+        def fake_chat(req_body, selected):
+            captured_chat.append(req_body)
+            return {"fake": True}
+
+        with (
+            patch(
+                "ruinedfooocus.app.api_runtime.configured_chat_model",
+                return_value=("chat/text-only.gguf", {"path": "C:/models/text-only.gguf"}),
+            ),
+            patch(
+                "ruinedfooocus.features.chat.llama_vision.requested_vision",
+                return_value=False,
+            ),
+            patch(
+                "ruinedfooocus.server.routes.chat._caption_image_fallback",
+                return_value="A warm orange square.",
+            ) as mock_caption,
+            patch("ruinedfooocus.app.api_runtime.chat", side_effect=fake_chat),
+            patch(
+                "ruinedfooocus.app.api_runtime.wait_for_result",
+                return_value={"choices": [{"message": {"content": "I see an orange square."}}]},
+            ),
+        ):
+            chat_resp = self.client.post(
+                "/api/v1/chat/completions",
+                json={
+                    "messages": [{"role": "user", "content": "What is in this image?"}],
+                    "images": [up_path],
+                    "vision_reviewer": "florence",
+                    "stream": False,
+                },
+                headers=self.headers,
+            )
+            self.assertEqual(chat_resp.status_code, 200)
+            mock_caption.assert_called_once()
+            self.assertEqual(len(captured_chat), 1)
+            msg_text = captured_chat[0]["messages"][-1]["content"]
+            self.assertIn("A warm orange square.", msg_text)
+
+        submitted_tasks = []
+
+        def fake_add_task(gen_data):
+            submitted_tasks.append(dict(gen_data))
+            return 999
+
+        def fake_result(tid):
+            return ("results", [{"role": "assistant", "content": "Done."}])
+
+        import sys
+
+        fake_worker = SimpleNamespace(
+            add_task=fake_add_task,
+            registry=SimpleNamespace(result=fake_result),
+            interrupt_processing=lambda _tid: None,
+        )
+
+        with (
+            patch(
+                "ruinedfooocus.app.api_runtime.configured_chat_model",
+                return_value=("chat/text-only.gguf", {"path": "C:/models/text-only.gguf"}),
+            ),
+            patch(
+                "ruinedfooocus.features.chat.llama_vision.requested_vision",
+                return_value=False,
+            ),
+            patch(
+                "ruinedfooocus.features.chat.llama_models.local_models",
+                return_value={"qwen-vl.gguf": "C:/models/qwen-vl.gguf"},
+            ),
+            patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": fake_worker}),
+        ):
+            stream_resp = self.client.post(
+                "/api/v1/chat/completions",
+                json={
+                    "messages": [{"role": "user", "content": "Draw a red balloon"}],
+                    "image_tool_mode": "run",
+                    "force_image": False,
+                    "update_create_prompt": True,
+                    "vision_reviewer": "qwen-vl.gguf",
+                    "image_detail": "high",
+                    "images": [up_path],
+                    "stream": True,
+                },
+                headers=self.headers,
+            )
+            self.assertEqual(stream_resp.status_code, 200)
+            self.assertEqual(len(submitted_tasks), 1)
+            task = submitted_tasks[0]
+            self.assertFalse(task["force_image"])
+            self.assertTrue(task["enable_image_generation"])
+            self.assertTrue(task["update_create_prompt"])
+            self.assertEqual(task["image_detail"], "high")
+            self.assertEqual(task["image_source"], "Uploaded image")
+            self.assertTrue(task["vision_enabled"])
+            self.assertEqual(task["vision_model"], "C:/models/qwen-vl.gguf")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Тип вывода",
   "desktop.max_answer_length": "Макс. длина ответа",
   "desktop.clear": "Очистить",
-  "desktop.copied_message": "Сообщение скопировано"
+  "desktop.copied_message": "Сообщение скопировано",
+  "desktop.text_chat_only_without_automatic_image_generation": "Только текстовый чат без автоматической генерации изображений",
+  "desktop.text_only": "Только текст",
+  "desktop.draft_image_prompts_without_running_generation": "Составлять промпты изображений без запуска генерации",
+  "desktop.preview_image": "Предпросмотр",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Разрешить чату создавать или изменять изображения по запросу",
+  "desktop.auto_images": "Авто-картинки",
+  "desktop.vision_fallback": "Резервное зрение",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Авто (Встроенное зрение / Vision LLM / Florence-2)",
+  "desktop.image_detail": "Детализация",
+  "desktop.allow_create_prompt_updates": "Разрешить обновление промпта в Создать",
+  "desktop.selected_chat_model_supports_built_in_vision": "Выбранная модель чата поддерживает встроенное зрение.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Текстовая модель: вложенные изображения используют резервное зрение.",
+  "desktop.apply_prompt_to_create": "Применить промпт в Создать",
+  "desktop.attach_latest_generated_image": "Прикрепить последнее изображение",
+  "desktop.attach_image_from_gallery": "Прикрепить из Галереи"
 }

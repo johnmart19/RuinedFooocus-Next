@@ -2552,5 +2552,20 @@
   "desktop.output_type": "輸出類型",
   "desktop.max_answer_length": "最大回答長度",
   "desktop.clear": "清除",
-  "desktop.copied_message": "訊息已複製"
+  "desktop.copied_message": "訊息已複製",
+  "desktop.text_chat_only_without_automatic_image_generation": "僅文字對話，不自動產生圖像",
+  "desktop.text_only": "僅文字",
+  "desktop.draft_image_prompts_without_running_generation": "僅草擬圖像提示詞而不執行生成",
+  "desktop.preview_image": "預覽圖像",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "允許對話在請求時產生或編輯圖像",
+  "desktop.auto_images": "自動圖像",
+  "desktop.vision_fallback": "視覺備援",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "自動 (內建視覺 / 視覺 LLM / Florence-2)",
+  "desktop.image_detail": "圖像細節",
+  "desktop.allow_create_prompt_updates": "允許更新創作提示詞",
+  "desktop.selected_chat_model_supports_built_in_vision": "所選對話模型支援內建視覺。",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "純文字模型：附帶的圖像將使用您的視覺備援方案。",
+  "desktop.apply_prompt_to_create": "套用提示詞到創作",
+  "desktop.attach_latest_generated_image": "附加最新產生的圖像",
+  "desktop.attach_image_from_gallery": "從圖庫附加圖像"
 }

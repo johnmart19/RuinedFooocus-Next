@@ -17,9 +17,12 @@ import {
   Copy,
   RotateCcw,
   MessageSquarePlus,
+  Sparkles,
+  FolderOpen,
+  Wand2,
 } from "lucide-react";
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
-import type { AssistantItem, ChatModelItem } from "@/api/types";
+import type { AssistantItem, ChatModelItem, GalleryItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { useI18n } from "@/i18n/useI18n";
@@ -36,8 +39,16 @@ interface AttachmentSourceRef {
 interface ChatMsg {
   role: "user" | "assistant";
   content: string;
+  images?: string[];
   reasoning?: string;
   sources?: AttachmentSourceRef[];
+  promptProposal?: { prompt: string };
+}
+
+interface VisionReviewerOption {
+  value: string;
+  label: string;
+  kind: string;
 }
 
 interface CatalogueVariant {
@@ -62,6 +73,8 @@ interface ChatModelsResponse {
   runtime_snapshot?: Record<string, unknown> | null;
   load_state?: Record<string, unknown> | null;
   vision_projector: string | null;
+  model_has_vision?: boolean;
+  vision_reviewers?: VisionReviewerOption[];
   moe_cache?: Record<string, unknown>;
   runtime_info?: Record<string, unknown>;
   xllamacpp_backend?: string;
@@ -70,7 +83,7 @@ interface ChatModelsResponse {
 const renderMessageContent = (
   content: string,
   reasoning: string | undefined,
-  onOpenEditor: (pathOrUrl: string) => void
+  onOpenEditor: (pathOrUrl: string) => void,
 ): React.ReactNode => {
   // Split <think>...</think> reasoning sections (also handles unclosed streaming <think>)
   const segments: Array<{ kind: "text" | "think"; body: string }> = [];
@@ -105,7 +118,9 @@ const renderMessageContent = (
           className="my-1.5 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] px-2.5 py-1.5 text-xs text-[var(--rf-text-muted)]"
         >
           <summary className="cursor-pointer font-medium select-none">Thinking process</summary>
-          <div className="mt-1.5 whitespace-pre-wrap text-[0.6875rem] leading-relaxed">{seg.body.trim()}</div>
+          <div className="mt-1.5 whitespace-pre-wrap text-[0.6875rem] leading-relaxed">
+            {seg.body.trim()}
+          </div>
         </details>
       );
     }
@@ -119,6 +134,7 @@ export const ChatPage: React.FC = () => {
   const pushToast = useAppStore((s) => s.pushToast);
   const bootstrap = useAppStore((s) => s.bootstrap);
   const openInEditor = useAppStore((s) => s.openInEditor);
+  const replayInCreate = useAppStore((s) => s.replayInCreate);
   const chatStatusTick = useAppStore((s) => s.chatStatusTick);
 
   const [models, setModels] = useState<ChatModelItem[]>([]);
@@ -128,6 +144,11 @@ export const ChatPage: React.FC = () => {
   const [selectedProjector, setSelectedProjector] = useState("Auto");
   const [activeModel, setActiveModel] = useState<string | null>(null);
   const [activeProjector, setActiveProjector] = useState<string | null>(null);
+  const [modelHasVision, setModelHasVision] = useState(false);
+  const [visionReviewers, setVisionReviewers] = useState<VisionReviewerOption[]>([]);
+  const [visionReviewer, setVisionReviewer] = useState("auto");
+  const [imageDetail, setImageDetail] = useState<"standard" | "high">("standard");
+  const [updateCreatePrompt, setUpdateCreatePrompt] = useState(false);
   const [moeCache, setMoeCache] = useState<Record<string, unknown> | null>(null);
   const [llamaBackend, setLlamaBackend] = useState("Auto");
   // A load or unload is busy until it fails, finishes, or the next chat status event arrives.
@@ -148,7 +169,7 @@ export const ChatPage: React.FC = () => {
   const [repeatPenalty, setRepeatPenalty] = useState(1.1);
   const [minP, setMinP] = useState(0.05);
   const defaultReasoningEffort = String(
-    bootstrap?.defaults?.llm_chat_reasoning_effort || "Auto"
+    bootstrap?.defaults?.llm_chat_reasoning_effort || "Auto",
   ).toLowerCase();
   const [reasoningEffortOverride, setReasoningEffortOverride] = useState<string | null>(null);
   const reasoningEffort = reasoningEffortOverride ?? defaultReasoningEffort;
@@ -167,6 +188,9 @@ export const ChatPage: React.FC = () => {
   // Uploaded documents: the stored path and the file's own name (shown and cited).
   const [attachedDocs, setAttachedDocs] = useState<Array<{ path: string; name: string }>>([]);
   const [streaming, setStreaming] = useState(false);
+  const [galleryPickerOpen, setGalleryPickerOpen] = useState(false);
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [galleryLoading, setGalleryLoading] = useState(false);
 
   const threadEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -178,6 +202,8 @@ export const ChatPage: React.FC = () => {
       setProjectors(res.projectors || []);
       setActiveModel(res.active_model || null);
       setActiveProjector(res.vision_projector || null);
+      setModelHasVision(Boolean(res.model_has_vision));
+      setVisionReviewers(res.vision_reviewers || []);
       setMoeCache(res.moe_cache || null);
       if (res.xllamacpp_backend) setLlamaBackend(res.xllamacpp_backend);
       if (res.selected_projector) setSelectedProjector(res.selected_projector);
@@ -243,7 +269,7 @@ export const ChatPage: React.FC = () => {
         "info",
         selectedIsInstalled
           ? `${t("Loading chat model")}: ${selectedModel}`
-          : `${t("Preparing & loading GGUF")}: ${selectedModel}`
+          : `${t("Preparing & loading GGUF")}: ${selectedModel}`,
       );
       setTimeout(refreshModels, 2000);
     } catch (err) {
@@ -333,10 +359,40 @@ export const ChatPage: React.FC = () => {
     openInEditor(src);
   };
 
+  const handleAttachLatestImage = async () => {
+    try {
+      const res = await apiFetch<{ items: GalleryItem[] }>("/api/v1/gallery?limit=1");
+      const first = res.items?.[0];
+      if (!first?.path) {
+        pushToast("warning", t("No generated images in Gallery yet."));
+        return;
+      }
+      setAttachedImages((prev) => (prev.includes(first.path) ? prev : [...prev, first.path]));
+    } catch (err) {
+      pushToast(
+        "error",
+        err instanceof Error ? err.message : "Could not load latest Gallery image.",
+      );
+    }
+  };
+
+  const openGalleryPicker = async () => {
+    setGalleryPickerOpen(true);
+    setGalleryLoading(true);
+    try {
+      const res = await apiFetch<{ items: GalleryItem[] }>("/api/v1/gallery?limit=48");
+      setGalleryItems(res.items || []);
+    } catch {
+      setGalleryItems([]);
+    } finally {
+      setGalleryLoading(false);
+    }
+  };
+
   const streamCompletion = async (
     historyForApi: ChatMsg[],
     imgs: string[],
-    docs: Array<{ path: string; name: string }>
+    docs: Array<{ path: string; name: string }>,
   ) => {
     setMessages([...historyForApi, { role: "assistant", content: "" }]);
     setStreaming(true);
@@ -355,6 +411,10 @@ export const ChatPage: React.FC = () => {
           messages: historyForApi.map((m) => ({ role: m.role, content: m.content })),
           assistant: selectedAssistant,
           image_tool_mode: imageToolMode,
+          vision_reviewer: visionReviewer,
+          image_detail: imageDetail,
+          force_image: false,
+          update_create_prompt: updateCreatePrompt,
           images: imgs,
           attachments: docs.map((doc) => doc.path),
           attachment_names: docs.map((doc) => doc.name),
@@ -385,6 +445,7 @@ export const ChatPage: React.FC = () => {
       let accumulated = "";
       let accumulatedReasoning = "";
       let sources: AttachmentSourceRef[] | undefined;
+      let promptProposal: { prompt: string } | undefined;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -405,6 +466,9 @@ export const ChatPage: React.FC = () => {
             if (Array.isArray(parsed.rf_attachment_sources)) {
               sources = parsed.rf_attachment_sources;
             }
+            if (parsed.prompt_proposal && typeof parsed.prompt_proposal.prompt === "string") {
+              promptProposal = { prompt: parsed.prompt_proposal.prompt };
+            }
             const deltaObj = parsed?.choices?.[0]?.delta;
             if (typeof deltaObj?.reasoning_content === "string") {
               accumulatedReasoning += deltaObj.reasoning_content;
@@ -423,6 +487,7 @@ export const ChatPage: React.FC = () => {
                 content: accumulated,
                 reasoning: accumulatedReasoning || undefined,
                 sources,
+                promptProposal,
               };
               return copy;
             });
@@ -443,11 +508,15 @@ export const ChatPage: React.FC = () => {
 
   const handleSend = async () => {
     if (!input.trim() || streaming) return;
-    const userMsg: ChatMsg = { role: "user", content: input.trim() };
-    const nextHistory = [...messages, userMsg];
-    setInput("");
     const imgs = [...attachedImages];
     const docs = [...attachedDocs];
+    const userMsg: ChatMsg = {
+      role: "user",
+      content: input.trim(),
+      ...(imgs.length ? { images: imgs } : {}),
+    };
+    const nextHistory = [...messages, userMsg];
+    setInput("");
     setAttachedImages([]);
     setAttachedDocs([]);
     await streamCompletion(nextHistory, imgs, docs);
@@ -495,7 +564,7 @@ export const ChatPage: React.FC = () => {
                     value: v.value,
                     label: `${group.label} (${v.label})`,
                     group: t("Chat GGUF Catalogue"),
-                  }))
+                  })),
               ),
             ]}
             className="max-w-[14.375rem] min-w-[11.25rem]"
@@ -555,19 +624,42 @@ export const ChatPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs">
-            {(["text", "preview", "run"] as const).map((mode) => (
-              <button
-                key={mode}
-                onClick={() => setImageToolMode(mode)}
-                className={`px-2 py-1 rounded capitalize cursor-pointer ${
-                  imageToolMode === mode
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
-                    : "text-[var(--rf-text-muted)]"
-                }`}
-              >
-                {t(mode === "text" ? "Text" : mode === "preview" ? "Preview" : "Run")}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => setImageToolMode("text")}
+              title={t("Text chat only without automatic image generation")}
+              className={`px-2 py-1 rounded cursor-pointer ${
+                imageToolMode === "text"
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                  : "text-[var(--rf-text-muted)]"
+              }`}
+            >
+              {t("Text only")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setImageToolMode("preview")}
+              title={t("Draft image prompts without running generation")}
+              className={`px-2 py-1 rounded cursor-pointer ${
+                imageToolMode === "preview"
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                  : "text-[var(--rf-text-muted)]"
+              }`}
+            >
+              {t("Preview image")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setImageToolMode("run")}
+              title={t("Let Chat generate or edit images when requested")}
+              className={`px-2 py-1 rounded cursor-pointer ${
+                imageToolMode === "run"
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                  : "text-[var(--rf-text-muted)]"
+              }`}
+            >
+              {t("Auto images")}
+            </button>
           </div>
         </div>
 
@@ -606,7 +698,9 @@ export const ChatPage: React.FC = () => {
             type="button"
             onClick={() => setSamplingOpen((v) => !v)}
             className={`px-2.5 py-1.5 rounded flex items-center gap-1 cursor-pointer ${
-              samplingOpen ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]" : "rf-btn-secondary"
+              samplingOpen
+                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                : "rf-btn-secondary"
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -623,96 +717,151 @@ export const ChatPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Collapsible Sampling & Reasoning Bar */}
+      {/* Collapsible Sampling, Vision & Reasoning Bar */}
       {samplingOpen && (
-        <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-3 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3 text-xs shrink-0">
-          <label className="space-y-1">
-            <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Temp")}</span>
-            <input
-              type="number"
-              min={0}
-              max={2}
-              step={0.05}
-              value={temperature}
-              onChange={(e) => setTemperature(Number(e.target.value))}
-              className="rf-input w-full px-2 py-1"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Max tokens")}</span>
-            <input
-              type="number"
-              min={64}
-              max={32768}
-              step={128}
-              value={maxTokens}
-              onChange={(e) => setMaxTokens(Number(e.target.value))}
-              className="rf-input w-full px-2 py-1"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Top P</span>
-            <input
-              type="number"
-              min={0}
-              max={1}
-              step={0.05}
-              value={topP}
-              onChange={(e) => setTopP(Number(e.target.value))}
-              className="rf-input w-full px-2 py-1"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Top K</span>
-            <input
-              type="number"
-              min={0}
-              max={200}
-              step={1}
-              value={topK}
-              onChange={(e) => setTopK(Number(e.target.value))}
-              className="rf-input w-full px-2 py-1"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Repeat pen.")}</span>
-            <input
-              type="number"
-              min={0.8}
-              max={2}
-              step={0.05}
-              value={repeatPenalty}
-              onChange={(e) => setRepeatPenalty(Number(e.target.value))}
-              className="rf-input w-full px-2 py-1"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Min P</span>
-            <input
-              type="number"
-              min={0}
-              max={1}
-              step={0.01}
-              value={minP}
-              onChange={(e) => setMinP(Number(e.target.value))}
-              className="rf-input w-full px-2 py-1"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Reasoning")}</span>
-            <RfSelect
-              size="sm"
-              value={reasoningEffort}
-              onChange={(val) => setReasoningEffortOverride(val)}
-              options={[
-                { value: "auto", label: "Auto" },
-                { value: "low", label: "Low" },
-                { value: "medium", label: "Medium" },
-                { value: "high", label: "High" },
-              ]}
-              className="w-full"
-            />
-          </label>
+        <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-3 space-y-3 text-xs shrink-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
+            <label className="space-y-1">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Temp")}</span>
+              <input
+                type="number"
+                min={0}
+                max={2}
+                step={0.05}
+                value={temperature}
+                onChange={(e) => setTemperature(Number(e.target.value))}
+                className="rf-input w-full px-2 py-1"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Max tokens")}</span>
+              <input
+                type="number"
+                min={64}
+                max={32768}
+                step={128}
+                value={maxTokens}
+                onChange={(e) => setMaxTokens(Number(e.target.value))}
+                className="rf-input w-full px-2 py-1"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Top P</span>
+              <input
+                type="number"
+                min={0}
+                max={1}
+                step={0.05}
+                value={topP}
+                onChange={(e) => setTopP(Number(e.target.value))}
+                className="rf-input w-full px-2 py-1"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Top K</span>
+              <input
+                type="number"
+                min={0}
+                max={200}
+                step={1}
+                value={topK}
+                onChange={(e) => setTopK(Number(e.target.value))}
+                className="rf-input w-full px-2 py-1"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Repeat pen.")}</span>
+              <input
+                type="number"
+                min={0.8}
+                max={2}
+                step={0.05}
+                value={repeatPenalty}
+                onChange={(e) => setRepeatPenalty(Number(e.target.value))}
+                className="rf-input w-full px-2 py-1"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Min P</span>
+              <input
+                type="number"
+                min={0}
+                max={1}
+                step={0.01}
+                value={minP}
+                onChange={(e) => setMinP(Number(e.target.value))}
+                className="rf-input w-full px-2 py-1"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Reasoning")}</span>
+              <RfSelect
+                size="sm"
+                value={reasoningEffort}
+                onChange={(val) => setReasoningEffortOverride(val)}
+                options={[
+                  { value: "auto", label: "Auto" },
+                  { value: "low", label: "Low" },
+                  { value: "medium", label: "Medium" },
+                  { value: "high", label: "High" },
+                ]}
+                className="w-full"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--rf-border)]">
+            <div className="flex items-center gap-2 min-w-[16rem]">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)] shrink-0">
+                {t("Vision fallback")}
+              </span>
+              <RfSelect
+                size="sm"
+                value={visionReviewer}
+                onChange={(val) => setVisionReviewer(val)}
+                searchable={false}
+                options={
+                  visionReviewers.length > 0
+                    ? visionReviewers.map((r) => ({ value: r.value, label: r.label }))
+                    : [
+                        {
+                          value: "auto",
+                          label: t("Auto (Built-in vision / Vision LLM / Florence-2)"),
+                        },
+                      ]
+                }
+                className="flex-1"
+              />
+            </div>
+            <div className="flex items-center gap-2 min-w-[11rem]">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)] shrink-0">
+                {t("Image detail")}
+              </span>
+              <RfSelect
+                size="sm"
+                value={imageDetail}
+                onChange={(val) => setImageDetail(val as "standard" | "high")}
+                searchable={false}
+                options={[
+                  { value: "standard", label: t("Standard (1024 px)") },
+                  { value: "high", label: t("High detail (2048 px)") },
+                ]}
+                className="flex-1"
+              />
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={updateCreatePrompt}
+                onChange={(e) => setUpdateCreatePrompt(e.target.checked)}
+              />
+              <span>{t("Allow Create prompt updates")}</span>
+            </label>
+            <span className="text-[0.6875rem] text-[var(--rf-text-muted)] ml-auto">
+              {modelHasVision
+                ? t("Selected chat model supports built-in vision.")
+                : t("Text-only chat model: image attachments use your Vision fallback.")}
+            </span>
+          </div>
         </div>
       )}
 
@@ -744,16 +893,39 @@ export const ChatPage: React.FC = () => {
                     : "rf-panel"
                 }`}
               >
-                {m.content || m.reasoning ? (
-                  m.role === "assistant" ? (
-                    renderMessageContent(m.content, m.reasoning, handleOpenImageInEditor)
-                  ) : (
-                    m.content
-                  )
-                ) : (
-                  streaming && idx === messages.length - 1 && (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  )
+                {m.role === "user" && m.images && m.images.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {m.images.map((imgPath) => (
+                      <img
+                        key={imgPath}
+                        src={mediaUrl(imgPath)}
+                        alt=""
+                        onClick={() => handleOpenImageInEditor(imgPath)}
+                        className="w-20 h-20 object-cover rounded-lg border border-[var(--rf-border)] cursor-pointer"
+                      />
+                    ))}
+                  </div>
+                )}
+                {m.content || m.reasoning
+                  ? m.role === "assistant"
+                    ? renderMessageContent(m.content, m.reasoning, handleOpenImageInEditor)
+                    : m.content
+                  : streaming &&
+                    idx === messages.length - 1 && <Loader2 className="w-4 h-4 animate-spin" />}
+                {m.promptProposal && (
+                  <div className="mt-2 pt-2 border-t border-[var(--rf-border)] flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate text-[var(--rf-text-muted)]">
+                      {m.promptProposal.prompt}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => replayInCreate({ prompt: m.promptProposal!.prompt })}
+                      className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      <Wand2 className="w-3 h-3" />
+                      <span>{t("Apply prompt to Create")}</span>
+                    </button>
+                  </div>
                 )}
               </div>
               {m.sources && m.sources.length > 0 && (
@@ -834,6 +1006,22 @@ export const ChatPage: React.FC = () => {
           </div>
         )}
         <div className="flex items-end gap-2">
+          <button
+            type="button"
+            onClick={handleAttachLatestImage}
+            className="rf-btn-secondary p-2.5 cursor-pointer"
+            title={t("Attach latest generated image")}
+          >
+            <Sparkles className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={openGalleryPicker}
+            className="rf-btn-secondary p-2.5 cursor-pointer"
+            title={t("Attach image from Gallery")}
+          >
+            <FolderOpen className="w-4 h-4" />
+          </button>
           <label className="rf-btn-secondary p-2.5 cursor-pointer" title={t("Attach image")}>
             <ImageIcon className="w-4 h-4" />
             <input
@@ -893,6 +1081,61 @@ export const ChatPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Gallery Picker Modal */}
+      {galleryPickerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setGalleryPickerOpen(false)}
+        >
+          <div
+            className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border overflow-hidden text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b flex items-center justify-between">
+              <span className="font-semibold text-sm">{t("Choose image from Gallery")}</span>
+              <button
+                type="button"
+                onClick={() => setGalleryPickerOpen(false)}
+                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+              {galleryLoading ? (
+                <div className="col-span-full py-10 text-center text-[var(--rf-text-muted)]">
+                  <Loader2 className="w-5 h-5 animate-spin mx-auto" />
+                </div>
+              ) : galleryItems.length === 0 ? (
+                <div className="col-span-full py-10 text-center text-[var(--rf-text-muted)]">
+                  {t("No generated images in Gallery yet.")}
+                </div>
+              ) : (
+                galleryItems.map((item) => (
+                  <button
+                    key={item.path}
+                    type="button"
+                    onClick={() => {
+                      setAttachedImages((prev) =>
+                        prev.includes(item.path) ? prev : [...prev, item.path],
+                      );
+                      setGalleryPickerOpen(false);
+                    }}
+                    className="aspect-square rounded-lg overflow-hidden border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer bg-[var(--rf-surface)]"
+                  >
+                    <img
+                      src={mediaUrl(item.thumbnail_url || item.image_url)}
+                      alt={item.filename}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Assistant Editor Modal */}
       {assistantModalOpen && (

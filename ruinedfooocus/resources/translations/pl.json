@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Typ wyjścia",
   "desktop.max_answer_length": "Maksymalna długość odpowiedzi",
   "desktop.clear": "Wyczyść",
-  "desktop.copied_message": "Wiadomość skopiowana"
+  "desktop.copied_message": "Wiadomość skopiowana",
+  "desktop.text_chat_only_without_automatic_image_generation": "Tylko czat tekstowy bez automatycznego generowania obrazów",
+  "desktop.text_only": "Tylko tekst",
+  "desktop.draft_image_prompts_without_running_generation": "Twórz szkice promptów obrazu bez uruchamiania generacji",
+  "desktop.preview_image": "Podgląd obrazu",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Pozwól czatowi generować lub edytować obrazy na żądanie",
+  "desktop.auto_images": "Auto obrazy",
+  "desktop.vision_fallback": "Zapasowa wizja",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Automatycznie (Wbudowana wizja / LLM Vision / Florence-2)",
+  "desktop.image_detail": "Szczegółowość obrazu",
+  "desktop.allow_create_prompt_updates": "Zezwalaj na aktualizację promptu Tworzenia",
+  "desktop.selected_chat_model_supports_built_in_vision": "Wybrany model czatu obsługuje wbudowaną wizję.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Model tylko tekstowy: załączone obrazy używają zapasowej wizji.",
+  "desktop.apply_prompt_to_create": "Zastosuj prompt w Tworzeniu",
+  "desktop.attach_latest_generated_image": "Dołącz ostatnio wygenerowany obraz",
+  "desktop.attach_image_from_gallery": "Dołącz obraz z Galerii"
 }

@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Uitvoertype",
   "desktop.max_answer_length": "Maximale antwoordlengte",
   "desktop.clear": "Wissen",
-  "desktop.copied_message": "Bericht gekopieerd"
+  "desktop.copied_message": "Bericht gekopieerd",
+  "desktop.text_chat_only_without_automatic_image_generation": "Alleen tekstchat zonder automatische beeldgeneratie",
+  "desktop.text_only": "Alleen tekst",
+  "desktop.draft_image_prompts_without_running_generation": "Afbeeldingsprompts opstellen zonder generatie te starten",
+  "desktop.preview_image": "Voorbeeldafbeelding",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Laat Chat afbeeldingen genereren of bewerken wanneer gevraagd",
+  "desktop.auto_images": "Auto afbeeldingen",
+  "desktop.vision_fallback": "Vision-alternatief",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Automatisch (Ingebouwde vision / Vision-LLM / Florence-2)",
+  "desktop.image_detail": "Afbeeldingsdetail",
+  "desktop.allow_create_prompt_updates": "Prompt-updates voor Maken toestaan",
+  "desktop.selected_chat_model_supports_built_in_vision": "Het geselecteerde chatmodel ondersteunt ingebouwde vision.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Alleen-tekstmodel: afbeeldingsbijlagen gebruiken je vision-alternatief.",
+  "desktop.apply_prompt_to_create": "Prompt toepassen op Maken",
+  "desktop.attach_latest_generated_image": "Laatst gegenereerde afbeelding bijvoegen",
+  "desktop.attach_image_from_gallery": "Afbeelding uit Galerij bijvoegen"
 }

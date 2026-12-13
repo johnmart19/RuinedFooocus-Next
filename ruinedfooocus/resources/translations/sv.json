@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Utdatatyp",
   "desktop.max_answer_length": "Maximal svarslängd",
   "desktop.clear": "Rensa",
-  "desktop.copied_message": "Meddelandet kopierades"
+  "desktop.copied_message": "Meddelandet kopierades",
+  "desktop.text_chat_only_without_automatic_image_generation": "Endast textchatt utan automatisk bildgenerering",
+  "desktop.text_only": "Endast text",
+  "desktop.draft_image_prompts_without_running_generation": "Skriv utkast till bildprompter utan att köra generering",
+  "desktop.preview_image": "Förhandsgranska",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Låt chatten generera eller redigera bilder vid begäran",
+  "desktop.auto_images": "Autobilder",
+  "desktop.vision_fallback": "Visionsreserv",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Auto (Inbyggd vision / Vision-LLM / Florence-2)",
+  "desktop.image_detail": "Bilddetalj",
+  "desktop.allow_create_prompt_updates": "Tillåt uppdateringar av Skapa-prompt",
+  "desktop.selected_chat_model_supports_built_in_vision": "Vald chattmodell stöder inbyggd vision.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Endast textmodell: bifogade bilder använder din visionsreserv.",
+  "desktop.apply_prompt_to_create": "Använd prompt i Skapa",
+  "desktop.attach_latest_generated_image": "Bifoga senast genererade bild",
+  "desktop.attach_image_from_gallery": "Bifoga bild från Galleriet"
 }

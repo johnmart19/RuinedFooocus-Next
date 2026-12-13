@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Çıktı türü",
   "desktop.max_answer_length": "Maksimum yanıt uzunluğu",
   "desktop.clear": "Temizle",
-  "desktop.copied_message": "Mesaj kopyalandı"
+  "desktop.copied_message": "Mesaj kopyalandı",
+  "desktop.text_chat_only_without_automatic_image_generation": "Otomatik görsel üretimi olmadan yalnızca metin sohbeti",
+  "desktop.text_only": "Yalnızca metin",
+  "desktop.draft_image_prompts_without_running_generation": "Üretim çalıştırmadan görsel istemleri tasarla",
+  "desktop.preview_image": "Önizleme",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "İstendiğinde sohbetin görsel üretmesine veya düzenlemesine izin ver",
+  "desktop.auto_images": "Oto görseller",
+  "desktop.vision_fallback": "Yedek görme",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Otomatik (Yerleşik görme / Görme LLM / Florence-2)",
+  "desktop.image_detail": "Görsel detayı",
+  "desktop.allow_create_prompt_updates": "Oluştur istem güncellemelerine izin ver",
+  "desktop.selected_chat_model_supports_built_in_vision": "Seçilen sohbet modeli yerleşik görmeyi destekliyor.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Yalnızca metin modeli: görsel ekleri yedek görme modelinizi kullanır.",
+  "desktop.apply_prompt_to_create": "İstemi Oluştur'a uygula",
+  "desktop.attach_latest_generated_image": "Son üretilen görseli ekle",
+  "desktop.attach_image_from_gallery": "Galeriden görsel ekle"
 }

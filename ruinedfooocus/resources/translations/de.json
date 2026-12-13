@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Ausgabetyp",
   "desktop.max_answer_length": "Maximale Antwortlänge",
   "desktop.clear": "Löschen",
-  "desktop.copied_message": "Nachricht kopiert"
+  "desktop.copied_message": "Nachricht kopiert",
+  "desktop.text_chat_only_without_automatic_image_generation": "Nur Textchat ohne automatische Bilderzeugung",
+  "desktop.text_only": "Nur Text",
+  "desktop.draft_image_prompts_without_running_generation": "Bild-Prompts entwerfen, ohne Bilder zu erzeugen",
+  "desktop.preview_image": "Bildvorschau",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Chat auf Anfrage Bilder erzeugen oder bearbeiten lassen",
+  "desktop.auto_images": "Auto-Bilder",
+  "desktop.vision_fallback": "Vision-Ausweichmodell",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Automatisch (Integrierte Vision / Vision-LLM / Florence-2)",
+  "desktop.image_detail": "Bilddetail",
+  "desktop.allow_create_prompt_updates": "Änderungen am Erstellen-Prompt erlauben",
+  "desktop.selected_chat_model_supports_built_in_vision": "Das gewählte Chat-Modell unterstützt integrierte Bildverarbeitung.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Reines Text-Chat-Modell: Bildanhänge nutzen Ihr Vision-Ausweichmodell.",
+  "desktop.apply_prompt_to_create": "Prompt auf Erstellen anwenden",
+  "desktop.attach_latest_generated_image": "Zuletzt erzeugtes Bild anhängen",
+  "desktop.attach_image_from_gallery": "Bild aus der Galerie anhängen"
 }

@@ -2552,5 +2552,20 @@
   "desktop.output_type": "输出类型",
   "desktop.max_answer_length": "最大回答长度",
   "desktop.clear": "清除",
-  "desktop.copied_message": "消息已复制"
+  "desktop.copied_message": "消息已复制",
+  "desktop.text_chat_only_without_automatic_image_generation": "仅文本对话，不自动生成图像",
+  "desktop.text_only": "仅文本",
+  "desktop.draft_image_prompts_without_running_generation": "仅草拟图像提示词而不运行生成",
+  "desktop.preview_image": "预览图像",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "允许对话在请求时生成或编辑图像",
+  "desktop.auto_images": "自动图像",
+  "desktop.vision_fallback": "视觉回退",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "自动 (内置视觉 / 视觉 LLM / Florence-2)",
+  "desktop.image_detail": "图像细节",
+  "desktop.allow_create_prompt_updates": "允许更新创作提示词",
+  "desktop.selected_chat_model_supports_built_in_vision": "所选对话模型支持内置视觉。",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "纯文本模型：附带的图像将使用您的视觉回退方案。",
+  "desktop.apply_prompt_to_create": "应用提示词到创作",
+  "desktop.attach_latest_generated_image": "附加最新生成的图像",
+  "desktop.attach_image_from_gallery": "从图库附加图像"
 }

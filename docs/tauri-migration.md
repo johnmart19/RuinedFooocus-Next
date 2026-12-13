@@ -63,9 +63,12 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   downloads that need login (with an API key), checkpoint inspect & quantization/FP16/BF16
   conversion drawer.
 - **Chat:** GPT-OSS 20B and LFM3 load on send and stream; Markdown tables, lists, code
-  and `<br>` render; attachments are cited by their file names; vision questions work;
-  Settings **Local Chat Runtime** exposes **Refresh chat runtime**, **Reasoning defaults**
-  (synced to Chat), **Chat model diagnostics**, and **Documents and RAG** settings.
+  and `<br>` render; attachments are cited by their file names; vision questions work
+  with built-in GGUF vision projectors or fallback Vision LLMs / Florence-2 / BLIP /
+  tagger captioners, plus Latest generated / Gallery image attachment, **Auto images**
+  generation, and Create prompt proposals; Settings **Local Chat Runtime** exposes
+  **Refresh chat runtime**, **Reasoning defaults** (synced to Chat), **Chat model diagnostics**,
+  and **Documents and RAG** settings.
 - **Desktop shell:** starts its own backend, restarts, stops on close; MSI and NSIS
   builds (`npx tauri build`); no CSP violations.
 - **Startup install:** old packages (Gradio, `spandrel_extra_arches`) are removed at

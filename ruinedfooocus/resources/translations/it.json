@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Tipo di output",
   "desktop.max_answer_length": "Lunghezza massima della risposta",
   "desktop.clear": "Cancella",
-  "desktop.copied_message": "Messaggio copiato"
+  "desktop.copied_message": "Messaggio copiato",
+  "desktop.text_chat_only_without_automatic_image_generation": "Solo chat di testo senza generazione automatica di immagini",
+  "desktop.text_only": "Solo testo",
+  "desktop.draft_image_prompts_without_running_generation": "Prepara prompt immagine senza avviare la generazione",
+  "desktop.preview_image": "Anteprima immagine",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Consenti alla chat di generare o modificare immagini su richiesta",
+  "desktop.auto_images": "Immagini auto",
+  "desktop.vision_fallback": "Visione alternativa",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Automatico (Visione integrata / LLM Vision / Florence-2)",
+  "desktop.image_detail": "Dettaglio immagine",
+  "desktop.allow_create_prompt_updates": "Consenti aggiornamenti al prompt di Crea",
+  "desktop.selected_chat_model_supports_built_in_vision": "Il modello di chat selezionato supporta la visione integrata.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Modello solo testo: gli allegati immagine usano la visione alternativa.",
+  "desktop.apply_prompt_to_create": "Applica prompt a Crea",
+  "desktop.attach_latest_generated_image": "Allega l'ultima immagine generata",
+  "desktop.attach_image_from_gallery": "Allega immagine dalla Galleria"
 }

@@ -503,17 +503,17 @@ JSON example, configured folders, compatibility checks and exact replay.
   SillyTavern character cards remain available; bundled assistants live under `ruinedfooocus/resources/assistants`.
   Select **General chat** for a conversation without a character persona. See [saved assistants](chat-assistants.md)
   for Save as, startup selection and conflict handling.
-- **Image generation**, **Rewrite image prompts** and **Update Create prompt** start Off and are independent.
-  Generation permits one image action for the message and resets after submission; **Check image readiness**
-  previews resources. Optional **Image prompt to preserve** is an explicit supplied visual prompt; rewriting Off
-  preserves it exactly. Empty means a new visual request, without importing Chat prose or an unrelated Create draft.
-  Authorized Create updates use the draft guard with pending **Apply result**, **Dismiss result** and safe **Undo**;
-  cancellation, changed authority and newer drafts cannot be overwritten. New conversation/assistant clears the
-  supplied prompt and source. Code blocks remain readable Chat content.
+- **Chat image actions and vision:** Choose **Text only**, **Preview image** (prompt drafting only) or
+  **Auto images** in the top bar so Chat generates or updates Create prompts when asked; check
+  **Allow Create prompt updates** under **Sampling** to enable inline **Apply prompt to Create** proposals.
+  Attach images with **Attach latest generated image**, **Attach image from Gallery** or **Attach image**.
+  Models with a matching GGUF vision projector inspect images directly; text-only models use the selected
+  **Vision fallback** under **Sampling** (**Auto**, an installed Vision LLM GGUF, or **Florence-2**,
+  **Florence-2 Large**, **BrainBLIP**, **Anime tagger (PixAI)** or **CLIP**). Choose **Standard (1024 px)**
+  or **High detail (2048 px)** under **Image detail**.
 - **Attach files** displays accepted extensions (`.txt`, `.md`, `.csv`, `.json`, `.pdf`, `.docx` and `.rag` when
   the configured parser supports them), up to four files of 256 KiB each, and `.rag` alone. Ready files keep
-  Remove/export. Image references appear for an enabled image action or model vision, with upload only for
-  **Uploaded image**; image formats follow the installed decoder's input support.
+  Remove/export.
 - Mandatory reasoning models show only supported Effort choices; their inapplicable computation selector is
   hidden. **Show reasoning** is display-only and never disables native reasoning.
 - **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp)** has **Enable MoE cache CPU share**

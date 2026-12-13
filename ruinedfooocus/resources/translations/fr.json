@@ -2552,5 +2552,20 @@
   "desktop.output_type": "Type de sortie",
   "desktop.max_answer_length": "Longueur maximale de réponse",
   "desktop.clear": "Effacer",
-  "desktop.copied_message": "Message copié"
+  "desktop.copied_message": "Message copié",
+  "desktop.text_chat_only_without_automatic_image_generation": "Chat texte uniquement, sans génération automatique d'images",
+  "desktop.text_only": "Texte seul",
+  "desktop.draft_image_prompts_without_running_generation": "Préparer des prompts d'image sans lancer la génération",
+  "desktop.preview_image": "Aperçu d'image",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "Autoriser le chat à générer ou modifier des images sur demande",
+  "desktop.auto_images": "Images auto",
+  "desktop.vision_fallback": "Vision de secours",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "Automatique (Vision intégrée / LLM Vision / Florence-2)",
+  "desktop.image_detail": "Détail d'image",
+  "desktop.allow_create_prompt_updates": "Autoriser la mise à jour du prompt Créer",
+  "desktop.selected_chat_model_supports_built_in_vision": "Le modèle de chat sélectionné prend en charge la vision intégrée.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Modèle texte seul : les images jointes utilisent la vision de secours.",
+  "desktop.apply_prompt_to_create": "Appliquer le prompt à Créer",
+  "desktop.attach_latest_generated_image": "Joindre la dernière image générée",
+  "desktop.attach_image_from_gallery": "Joindre une image de la galerie"
 }

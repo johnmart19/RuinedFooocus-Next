@@ -2552,5 +2552,20 @@
   "desktop.output_type": "출력 유형",
   "desktop.max_answer_length": "최대 응답 길이",
   "desktop.clear": "지우기",
-  "desktop.copied_message": "메시지가 복사되었습니다"
+  "desktop.copied_message": "메시지가 복사되었습니다",
+  "desktop.text_chat_only_without_automatic_image_generation": "자동 이미지 생성 없이 텍스트 채팅만 사용",
+  "desktop.text_only": "텍스트만",
+  "desktop.draft_image_prompts_without_running_generation": "이미지를 생성하지 않고 이미지 프롬프트 초안 작성",
+  "desktop.preview_image": "이미지 미리보기",
+  "desktop.let_chat_generate_or_edit_images_when_requested": "요청 시 채팅이 이미지를 생성하거나 편집하도록 허용",
+  "desktop.auto_images": "자동 이미지",
+  "desktop.vision_fallback": "비전 대체 모델",
+  "desktop.auto_built_in_vision_vision_llm_florence_2": "자동 (내장 비전 / 비전 LLM / Florence-2)",
+  "desktop.image_detail": "이미지 세부 수준",
+  "desktop.allow_create_prompt_updates": "만들기 프롬프트 업데이트 허용",
+  "desktop.selected_chat_model_supports_built_in_vision": "선택한 채팅 모델이 내장 비전을 지원합니다.",
+  "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "텍스트 전용 모델: 이미지 첨부 시 비전 대체 모델을 사용합니다.",
+  "desktop.apply_prompt_to_create": "만들기에 프롬프트 적용",
+  "desktop.attach_latest_generated_image": "최근 생성 이미지 첨부",
+  "desktop.attach_image_from_gallery": "갤러리에서 이미지 첨부"
 }
