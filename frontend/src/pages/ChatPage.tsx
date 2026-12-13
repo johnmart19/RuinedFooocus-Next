@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Send,
   Square,
@@ -163,7 +163,10 @@ export const ChatPage: React.FC = () => {
   const [activeProjector, setActiveProjector] = useState<string | null>(null);
   const [moeCache, setMoeCache] = useState<Record<string, unknown> | null>(null);
   const [llamaBackend, setLlamaBackend] = useState("Auto");
-  const [modelBusy, setModelBusy] = useState(false);
+  // A load or unload is busy until it fails, finishes, or the next chat status event arrives.
+  const [busyAtTick, setBusyAtTick] = useState<number | null>(null);
+  const modelBusy = busyAtTick === chatStatusTick;
+  const setModelBusy = (busy: boolean) => setBusyAtTick(busy ? chatStatusTick : null);
 
   const [assistants, setAssistants] = useState<AssistantItem[]>([]);
   const [selectedAssistant, setSelectedAssistant] = useState("__normal__");
@@ -222,15 +225,25 @@ export const ChatPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
+  // Effects call the refreshers through Effect Events, so they always see current state.
+  const loadOnOpen = useEffectEvent(() => {
     refreshModels();
     refreshAssistants();
-  }, []);
+  });
+  const onChatStatus = useEffectEvent(() => {
+    refreshModels();
+  });
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- false positive: the refreshers only set state after their await
+    loadOnOpen();
+  }, []);
+
+  // A chat status event refreshes the model state.
+  useEffect(() => {
     if (chatStatusTick > 0) {
-      setModelBusy(false);
-      refreshModels();
+      // oxlint-disable-next-line react/set-state-in-effect -- false positive: refreshModels only sets state after its await
+      onChatStatus();
     }
   }, [chatStatusTick]);
 

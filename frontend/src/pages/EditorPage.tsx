@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import {
   Undo2,
   Redo2,
@@ -231,11 +231,15 @@ export const EditorPage: React.FC = () => {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (!checkpoint && bootstrap?.selected_checkpoint) {
+  // Start from the profile's checkpoint when a bootstrap payload arrives and none is chosen
+  // (adjusted during render instead of in an Effect).
+  const [checkpointFrom, setCheckpointFrom] = useState<typeof bootstrap>(null);
+  if (bootstrap && bootstrap !== checkpointFrom) {
+    setCheckpointFrom(bootstrap);
+    if (!checkpoint && bootstrap.selected_checkpoint) {
       setCheckpoint(bootstrap.selected_checkpoint);
     }
-  }, [bootstrap]);
+  }
 
   const syncActionWithWorkflow = (wfState: EditorSnapshot["guided_workflow"]) => {
     if (wfState?.active && wfState.steps[wfState.current_step]) {
@@ -265,14 +269,19 @@ export const EditorPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (pendingEditorPath) {
-      const target = pendingEditorPath;
+  // Open the image sent from another page, or else the latest output once the app is ready.
+  const openInitialSession = useEffectEvent((target: string | null, ready: boolean) => {
+    if (target) {
       clearPendingEditorPath();
       openSession("gallery", target);
-    } else if (!snapshot && bootstrap) {
+    } else if (!snapshot && ready) {
       openSession("latest", undefined, true);
     }
+  });
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- false positive: openSession only sets state after its await
+    openInitialSession(pendingEditorPath, Boolean(bootstrap));
   }, [pendingEditorPath, bootstrap]);
 
   const openGalleryPicker = async (target: "source" | "compose-bg" | "grid-add") => {

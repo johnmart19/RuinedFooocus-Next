@@ -95,12 +95,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   }, [open, filtered.length]);
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      return;
-    }
-    const idx = filtered.findIndex((opt) => opt.value === value && !opt.disabled);
-    setHighlightIdx(idx >= 0 ? idx : 0);
+    if (!open) return;
 
     if (showSearch) {
       window.setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -114,6 +109,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
       ) {
         return;
       }
+      setQuery("");
       setOpen(false);
     };
     const onScrollOrResize = (e: Event) => {
@@ -131,12 +127,23 @@ export const RfSelect: React.FC<RfSelectProps> = ({
       window.removeEventListener("scroll", onScrollOrResize, true);
       window.removeEventListener("resize", onScrollOrResize);
     };
-  }, [open]);
+  }, [open, showSearch]);
+
+  // Opening highlights the current value; closing clears the filter text.
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      const idx = filtered.findIndex((opt) => opt.value === value && !opt.disabled);
+      setHighlightIdx(idx >= 0 ? idx : 0);
+    } else {
+      setQuery("");
+    }
+    setOpen(next);
+  };
 
   const commitOption = (opt: SelectOption | undefined) => {
     if (!opt || opt.disabled) return;
     onChange(opt.value);
-    setOpen(false);
+    changeOpen(false);
     triggerRef.current?.focus();
   };
 
@@ -157,13 +164,13 @@ export const RfSelect: React.FC<RfSelectProps> = ({
     if (!open) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        setOpen(true);
+        changeOpen(true);
       }
       return;
     }
     if (e.key === "Escape") {
       e.preventDefault();
-      setOpen(false);
+      changeOpen(false);
       triggerRef.current?.focus();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -295,7 +302,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
         aria-label={ariaLabel}
         data-open={open ? "true" : "false"}
         disabled={disabled}
-        onClick={() => !disabled && setOpen((v) => !v)}
+        onClick={() => !disabled && changeOpen(!open)}
         onKeyDown={handleKeyDown}
         className={`rf-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${className}`}
       >

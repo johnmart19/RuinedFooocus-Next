@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import {
   Search,
   RefreshCw,
@@ -39,7 +39,7 @@ export const GalleryPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const [selected, setSelected] = useState<GalleryItem | null>(null);
-  const [detailMeta, setDetailMeta] = useState<Record<string, unknown> | null>(null);
+  const [loadedMeta, setLoadedMeta] = useState<Record<string, unknown> | null>(null);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowIdx, setSlideshowIdx] = useState(0);
   const [slideshowPaused, setSlideshowPaused] = useState(false);
@@ -86,28 +86,39 @@ export const GalleryPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
+  // Loaders read the current filters, so the Effects call them as Effect Events.
+  const loadOnOpen = useEffectEvent(() => {
     loadFolders();
     loadGallery(1);
-  }, []);
+  });
+  const reloadFirstPage = useEffectEvent(() => {
+    loadGallery(1);
+  });
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- loadGallery raises its loading flag before fetching
+    loadOnOpen();
+  }, []);
+
+  // New finished jobs refresh the first page.
+  useEffect(() => {
     if (recentJobsCount > 0) {
-      loadGallery(1);
+      // oxlint-disable-next-line react/set-state-in-effect -- loadGallery raises its loading flag before fetching
+      reloadFirstPage();
     }
   }, [recentJobsCount]);
 
+  const selectedPath = selected?.path;
+  // Metadata is only shown while an image is selected.
+  const detailMeta = selectedPath ? loadedMeta : null;
   useEffect(() => {
-    if (!selected) {
-      setDetailMeta(null);
-      return;
-    }
+    if (!selectedPath) return;
     apiFetch<{ metadata: Record<string, unknown> }>(
-      `/api/v1/gallery/item?path=${encodeURIComponent(selected.path)}`
+      `/api/v1/gallery/item?path=${encodeURIComponent(selectedPath)}`
     )
-      .then((res) => setDetailMeta(res.metadata))
-      .catch(() => setDetailMeta(null));
-  }, [selected?.path]);
+      .then((res) => setLoadedMeta(res.metadata))
+      .catch(() => setLoadedMeta(null));
+  }, [selectedPath]);
 
   useEffect(() => {
     if (!slideshowOpen || slideshowPaused || items.length === 0) return;

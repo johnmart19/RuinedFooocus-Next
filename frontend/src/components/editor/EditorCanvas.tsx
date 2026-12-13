@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Crosshair,
   Eraser,
@@ -57,6 +57,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
   const activeUrl = compareBefore && originalUrl ? originalUrl : imageUrl;
 
+  // Reports the cleared mask without making the parent's callback an effect trigger.
+  const exportMask = useEffectEvent((dataUrl: string | null) => onExportMask(dataUrl));
+
   useEffect(() => {
     if (!activeUrl) return;
     let cancelled = false;
@@ -82,7 +85,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
         draw.height = h;
         draw.getContext("2d")?.clearRect(0, 0, w, h);
         setHasStrokes(false);
-        onExportMask(null);
+        exportMask(null);
       }
     };
     img.src = activeUrl;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   Play,
   Square,
@@ -163,16 +163,26 @@ export const CreatePage: React.FC = () => {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [lastMeta, setLastMeta] = useState<Record<string, unknown> | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [livePreviewUrl, setLivePreviewUrl] = useState<string | null>(null);
-  const [stageFallback, setStageFallback] = useState<"primary" | "default" | "empty">("primary");
+  const [livePreview, setLivePreview] = useState<{ jobId: number | undefined; url: string } | null>(
+    null
+  );
+  // Fallback chosen after the stage image failed to load, for the URL it failed on.
+  const [stageFallbackFor, setStageFallbackFor] = useState<{
+    url: string;
+    mode: "primary" | "default" | "empty";
+  }>({ url: "", mode: "primary" });
   const [styleViewMode, setStyleViewMode] = useState<"cards" | "compact">("cards");
   const [styleCatalog, setStyleCatalog] = useState<
     Record<string, { name: string; label: string; category: string; preview_url: string }>
   >({});
   const [changelogText, setChangelogText] = useState("");
 
-  useEffect(() => {
-    if (!bootstrap) return;
+  // Apply the profile defaults whenever a new bootstrap payload arrives. This
+  // adjusts state during render (React's pattern for reacting to a changed
+  // value) instead of in an Effect, so the first paint already has them.
+  const [defaultsFrom, setDefaultsFrom] = useState<typeof bootstrap>(null);
+  if (bootstrap && bootstrap !== defaultsFrom) {
+    setDefaultsFrom(bootstrap);
     const defs = bootstrap.defaults || {};
     if (!checkpoint && bootstrap.selected_checkpoint) {
       setCheckpoint(bootstrap.selected_checkpoint);
@@ -187,7 +197,11 @@ export const CreatePage: React.FC = () => {
     if (typeof defs.seed === "number") setSeed(defs.seed);
     if (typeof defs.auto_negative_prompt === "boolean") setAutoNegative(defs.auto_negative_prompt);
     if (typeof defs.output_format === "string") setOutputFormat(defs.output_format);
+  }
 
+  // Prompt tool lists are reloaded with each bootstrap payload.
+  useEffect(() => {
+    if (!bootstrap) return;
     apiFetch<{ one_button_presets: string[]; rewrite_presets: Array<{ name: string; path: string }> }>(
       "/api/v1/prompting/presets"
     )
@@ -229,43 +243,43 @@ export const CreatePage: React.FC = () => {
       .catch(() => {});
   }, [inspectorTab, changelogText]);
 
-  useEffect(() => {
-    if (!pendingReplay) return;
-    if (typeof pendingReplay.prompt === "string") setPrompt(pendingReplay.prompt);
-    if (typeof pendingReplay.negative === "string") setNegativePrompt(pendingReplay.negative);
-    if (typeof pendingReplay.base_model_name === "string" && pendingReplay.base_model_name) {
-      setCheckpoint(pendingReplay.base_model_name);
+  // Reuse setup: apply a replay handed over through the app store, then clear it.
+  const applyReplay = useEffectEvent((replay: NonNullable<typeof pendingReplay>) => {
+    if (typeof replay.prompt === "string") setPrompt(replay.prompt);
+    if (typeof replay.negative === "string") setNegativePrompt(replay.negative);
+    if (typeof replay.base_model_name === "string" && replay.base_model_name) {
+      setCheckpoint(replay.base_model_name);
     }
-    if (typeof pendingReplay.performance_selection === "string" && pendingReplay.performance_selection) {
-      setPerformancePreset(pendingReplay.performance_selection);
+    if (typeof replay.performance_selection === "string" && replay.performance_selection) {
+      setPerformancePreset(replay.performance_selection);
     }
-    if (typeof pendingReplay.comfy_template === "string") {
-      setSelectedWorkflow(pendingReplay.comfy_template);
+    if (typeof replay.comfy_template === "string") {
+      setSelectedWorkflow(replay.comfy_template);
     }
-    if (typeof pendingReplay.width === "number" || typeof pendingReplay.height === "number") {
+    if (typeof replay.width === "number" || typeof replay.height === "number") {
       setAspectRatio("Custom...");
-      if (typeof pendingReplay.base_model_name === "string") sizedFor.current = pendingReplay.base_model_name;
+      if (typeof replay.base_model_name === "string") sizedFor.current = replay.base_model_name;
     }
-    if (typeof pendingReplay.base_model_name === "string" && pendingReplay.base_model_name) {
+    if (typeof replay.base_model_name === "string" && replay.base_model_name) {
       const values: Record<string, unknown> = {};
       for (const key of ["custom_steps", "cfg", "sampler_name", "scheduler"]) {
-        const value = (pendingReplay as Record<string, unknown>)[key];
+        const value = (replay as Record<string, unknown>)[key];
         if (typeof value === "number" || typeof value === "string") values[key] = value;
       }
-      replaySampling.current = { checkpoint: pendingReplay.base_model_name, values };
+      replaySampling.current = { checkpoint: replay.base_model_name, values };
     }
-    if (typeof pendingReplay.width === "number") setWidth(pendingReplay.width);
-    if (typeof pendingReplay.height === "number") setHeight(pendingReplay.height);
-    if (typeof pendingReplay.seed === "number") {
-      setSeed(pendingReplay.seed);
+    if (typeof replay.width === "number") setWidth(replay.width);
+    if (typeof replay.height === "number") setHeight(replay.height);
+    if (typeof replay.seed === "number") {
+      setSeed(replay.seed);
       setRandomSeed(false);
     }
-    if (Array.isArray(pendingReplay.style_selection)) {
-      setSelectedStyles(pendingReplay.style_selection.map(String));
+    if (Array.isArray(replay.style_selection)) {
+      setSelectedStyles(replay.style_selection.map(String));
     }
-    if (Array.isArray(pendingReplay.loras)) {
+    if (Array.isArray(replay.loras)) {
       const parsed: Array<{ name: string; strength: number }> = [];
-      for (const item of pendingReplay.loras) {
+      for (const item of replay.loras) {
         if (Array.isArray(item) && item.length >= 2 && typeof item[1] === "string") {
           const [wStr, ...rest] = item[1].split(" - ");
           const name = rest.join(" - ");
@@ -277,21 +291,26 @@ export const CreatePage: React.FC = () => {
       }
       if (parsed.length > 0) setSelectedLoras(parsed);
     }
-    if (typeof pendingReplay.hires_enabled === "boolean") setHiresEnabled(pendingReplay.hires_enabled);
-    if (typeof pendingReplay.hires_scale === "number") setHiresScale(pendingReplay.hires_scale);
-    if (typeof pendingReplay.hires_upscaler === "string") setHiresUpscaler(pendingReplay.hires_upscaler);
-    if (typeof pendingReplay.hires_steps === "number") setHiresSteps(pendingReplay.hires_steps);
-    if (typeof pendingReplay.hires_denoise === "number") setHiresDenoise(pendingReplay.hires_denoise);
-    if (typeof pendingReplay.img2img_path === "string" && pendingReplay.img2img_path) {
-      setImg2imgPath(pendingReplay.img2img_path);
+    if (typeof replay.hires_enabled === "boolean") setHiresEnabled(replay.hires_enabled);
+    if (typeof replay.hires_scale === "number") setHiresScale(replay.hires_scale);
+    if (typeof replay.hires_upscaler === "string") setHiresUpscaler(replay.hires_upscaler);
+    if (typeof replay.hires_steps === "number") setHiresSteps(replay.hires_steps);
+    if (typeof replay.hires_denoise === "number") setHiresDenoise(replay.hires_denoise);
+    if (typeof replay.img2img_path === "string" && replay.img2img_path) {
+      setImg2imgPath(replay.img2img_path);
       setImg2imgUrl(
-        typeof pendingReplay.img2img_url === "string" ? pendingReplay.img2img_url : null
+        typeof replay.img2img_url === "string" ? replay.img2img_url : null
       );
       setCnSelection("Img2Img");
       setInspectorTab("powerups");
     }
     clearPendingReplay();
     pushToast("success", t("Loaded generation settings from image."));
+  });
+  useEffect(() => {
+    if (!pendingReplay) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- consumes a one-shot store message; it writes refs, clears the store and toasts, so it cannot run during render
+    applyReplay(pendingReplay);
   }, [pendingReplay]);
 
   useEffect(() => {
@@ -343,43 +362,47 @@ export const CreatePage: React.FC = () => {
     };
   }, [checkpoint, selectedWorkflow, performancePreset]);
 
+  // A newly completed job shows its first result (adjusted during render).
+  const completedJobId = activeJob?.status === "completed" ? activeJob.job_id : null;
+  const [resultsShownFor, setResultsShownFor] = useState<number | null>(null);
+  if (completedJobId !== null && completedJobId !== resultsShownFor) {
+    setResultsShownFor(completedJobId);
+    setSelectedResultIdx(0);
+  }
+
+  // Load the metadata of a completed job's first image.
+  const completedFirstPath = completedJobId !== null ? activeJob?.images?.[0]?.path : undefined;
   useEffect(() => {
-    if (activeJob?.status === "completed") {
-      setSelectedResultIdx(0);
-      const first = activeJob.images?.[0];
-      if (first?.path) {
-        apiFetch<{ metadata: Record<string, unknown> }>(
-          `/api/v1/gallery/item?path=${encodeURIComponent(first.path)}`
-        )
-          .then((res) => setLastMeta(res.metadata))
-          .catch(() => {});
-      }
-    }
-  }, [activeJob?.job_id, activeJob?.status]);
+    if (!completedFirstPath) return;
+    apiFetch<{ metadata: Record<string, unknown> }>(
+      `/api/v1/gallery/item?path=${encodeURIComponent(completedFirstPath)}`
+    )
+      .then((res) => setLastMeta(res.metadata))
+      .catch(() => {});
+  }, [completedFirstPath]);
 
   const isRunning = activeJob?.status === "running" || activeJob?.status === "queued";
+  const activeJobId = activeJob?.job_id;
+  const activePreviewRaw = activeJob?.preview_url;
+  // The live preview belongs to the running job; anything else shows none.
+  const livePreviewUrl =
+    isRunning && livePreview && livePreview.jobId === activeJobId ? livePreview.url : null;
 
   useEffect(() => {
-    if (!isRunning) {
-      setLivePreviewUrl(null);
-      return;
-    }
-    const raw = activeJob?.preview_url;
-    if (!raw) return;
-    const candidate = mediaUrl(raw);
+    if (!isRunning || !activePreviewRaw) return;
+    const candidate = mediaUrl(activePreviewRaw);
     let cancelled = false;
     const preloader = new Image();
     preloader.onload = () => {
       if (!cancelled) {
-        setLivePreviewUrl(candidate);
-        setStageFallback("primary");
+        setLivePreview({ jobId: activeJobId, url: candidate });
       }
     };
     preloader.src = candidate;
     return () => {
       cancelled = true;
     };
-  }, [isRunning, activeJob?.preview_url]);
+  }, [isRunning, activePreviewRaw, activeJobId]);
 
   const handleGenerate = async () => {
     if (submitting || isRunning) return;
@@ -608,9 +631,8 @@ export const CreatePage: React.FC = () => {
       ? mediaUrl(activeImage.url || activeImage.path)
       : idleDefaultUrl;
 
-  useEffect(() => {
-    setStageFallback("primary");
-  }, [stageImageUrl]);
+  // A new stage URL starts again from the primary image.
+  const stageFallback = stageFallbackFor.url === stageImageUrl ? stageFallbackFor.mode : "primary";
 
   const resolvedStageUrl =
     stageFallback === "empty"
@@ -638,11 +660,16 @@ export const CreatePage: React.FC = () => {
               alt="Preview"
               onClick={() => !isRunning && setLightboxUrl(resolvedStageUrl)}
               onError={() => {
-                setStageFallback((prev) =>
-                  prev === "primary" && resolvedStageUrl !== "/init_image.png"
-                    ? "default"
-                    : "empty"
-                );
+                setStageFallbackFor((prev) => {
+                  const current = prev.url === stageImageUrl ? prev.mode : "primary";
+                  return {
+                    url: stageImageUrl,
+                    mode:
+                      current === "primary" && resolvedStageUrl !== "/init_image.png"
+                        ? "default"
+                        : "empty",
+                  };
+                });
               }}
               className={`max-h-full max-w-full object-contain rounded-lg select-none ${
                 isRunning ? "opacity-90" : "cursor-zoom-in"

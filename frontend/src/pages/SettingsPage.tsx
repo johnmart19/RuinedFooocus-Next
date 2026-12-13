@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import { ChevronDown, ChevronRight, FolderOpen, Trash2, Power, Plug, Terminal, Plus, X, RefreshCw, Search } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, pickFolder, setApiConnection } from "@/api/client";
 import type { BackendInfo, ThemeId } from "@/api/types";
@@ -188,8 +188,14 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
+  // Load once on mount. The loader reads current state, so call it through an
+  // Effect Event instead of making it a dependency.
+  const loadOnMount = useEffectEvent(() => {
     loadAll();
+  });
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- false positive: loadAll only sets state after its await
+    loadOnMount();
   }, []);
 
   const updateSettingValues = async (patch: Record<string, unknown>) => {

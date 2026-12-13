@@ -201,7 +201,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     backendWs.subscribe((event) => {
       const { type, payload } = event;
       if (type === "job.queued") {
-        set((s) => ({
+        set(() => ({
           activeJob: {
             job_id: Number(payload.job_id),
             status: "queued",

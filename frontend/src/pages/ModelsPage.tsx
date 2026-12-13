@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import {
   Search,
   Download,
@@ -159,19 +159,35 @@ export const ModelsPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (subTab === "installed") {
-      loadInstalled();
-    } else if (downloadSource === "Catalogue") {
-      loadCatalogue(catalogueCategory);
-    } else {
-      loadPopular(downloadSource, "", "", popularPeriod, includeMature);
+  // The loaders read the current filters; the Effects below decide when to run them.
+  const loadView = useEffectEvent(
+    (tab: typeof subTab, source: typeof downloadSource, category: typeof catalogueCategory) => {
+      if (tab === "installed") {
+        loadInstalled();
+      } else if (source === "Catalogue") {
+        loadCatalogue(category);
+      } else {
+        loadPopular(source, "", "", popularPeriod, includeMature);
+      }
     }
+  );
+  const refreshPopular = useEffectEvent(() => {
+    if (subTab === "download" && downloadSource !== "Catalogue") {
+      loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, includeMature);
+    }
+  });
+
+  // Reload when the view changes; `kind` filters the installed list inside loadInstalled.
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the loaders raise their loading flag before fetching
+    loadView(subTab, downloadSource, catalogueCategory);
   }, [subTab, kind, downloadSource, catalogueCategory]);
 
+  // Fresh artwork from the server refreshes the popular list.
   useEffect(() => {
-    if (artworkTick > 0 && subTab === "download" && downloadSource !== "Catalogue") {
-      loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, includeMature);
+    if (artworkTick > 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- loadPopular raises its loading flag before fetching
+      refreshPopular();
     }
   }, [artworkTick]);
 
@@ -192,16 +208,19 @@ export const ModelsPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (!selectedModel || selectedModel.kind !== "checkpoints") {
+  // Selecting a different model resets its details and loads a checkpoint's components.
+  const selectModel = (item: InstalledModelItem | null) => {
+    const sameName = item?.name === selectedModel?.name;
+    setSelectedModel(item);
+    if (sameName) return;
+    setInspectSummary(null);
+    if (!item || item.kind !== "checkpoints") {
       setComponentsData(null);
       setQuantizePlan(null);
-      setInspectSummary(null);
       return;
     }
-    setInspectSummary(null);
-    loadCheckpointDetails(selectedModel.name);
-  }, [selectedModel?.name]);
+    loadCheckpointDetails(item.name);
+  };
 
   const handleSaveOverrides = async (nextOverrides: Record<string, string | null>) => {
     if (!selectedModel) return;
@@ -524,7 +543,7 @@ export const ModelsPage: React.FC = () => {
                 {installed.map((item) => (
                   <button
                     key={`${item.kind}-${item.name}-${item.path}`}
-                    onClick={() => setSelectedModel(item)}
+                    onClick={() => selectModel(item)}
                     className={`rf-panel rounded-xl overflow-hidden text-left transition-all cursor-pointer ${
                       selectedModel?.name === item.name && selectedModel?.kind === item.kind
                         ? "ring-2 ring-[var(--rf-accent)]"
@@ -717,7 +736,7 @@ export const ModelsPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <h2 className="font-semibold truncate">{selectedModel.display_name}</h2>
               <button
-                onClick={() => setSelectedModel(null)}
+                onClick={() => selectModel(null)}
                 className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
