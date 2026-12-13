@@ -225,11 +225,13 @@ def has_xllamacpp_device(prefix):
                 "-c",
                 # Linux CUDA wheels use the libraries bundled with PyTorch. Load
                 # them as the application does before probing xllamacpp's devices.
-                "import sys\n"
-                "if sys.platform == 'linux':\n"
-                "    import torch\n"
-                "import xllamacpp as x\n"
-                f"print('RF_DEVICE=' + str(int(any(d['name'].startswith({prefix!r}) for d in x.get_device_info()))))",
+                (
+                    "import sys\n"
+                    "if sys.platform == 'linux':\n"
+                    "    import torch\n"
+                    "import xllamacpp as x\n"
+                    f"print('RF_DEVICE=' + str(int(any(d['name'].startswith({prefix!r}) for d in x.get_device_info()))))"
+                ),
             ],
             capture_output=True,
             text=True,

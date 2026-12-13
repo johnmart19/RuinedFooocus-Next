@@ -163,11 +163,13 @@ def model_evidence(value, downloads, runtime, *, roots=None, projector="Auto"):
         result.append(
             [
                 "Published evidence (not reproduced)",
-                f"{benchmark.get('dataset', 'unknown dataset')}: {benchmark.get('metric', 'unknown metric')} = {benchmark.get('value', 'unknown')}; "
-                f"unit {benchmark.get('unit', 'unknown')}; precision {benchmark.get('precision', 'unknown')}; "
-                f"protocol {benchmark.get('protocol', {}).get('protocol_id', 'not stated')}; "
-                f"evaluator {evidence.get('evaluator', 'unknown')}; quantized artifact tested: {evidence.get('quantized_artifact_tested', 'unknown')}; "
-                f"source {evidence.get('source_url', 'not stated')}. No universal or cross-protocol ranking.",
+                (
+                    f"{benchmark.get('dataset', 'unknown dataset')}: {benchmark.get('metric', 'unknown metric')} = {benchmark.get('value', 'unknown')}; "
+                    f"unit {benchmark.get('unit', 'unknown')}; precision {benchmark.get('precision', 'unknown')}; "
+                    f"protocol {benchmark.get('protocol', {}).get('protocol_id', 'not stated')}; "
+                    f"evaluator {evidence.get('evaluator', 'unknown')}; quantized artifact tested: {evidence.get('quantized_artifact_tested', 'unknown')}; "
+                    f"source {evidence.get('source_url', 'not stated')}. No universal or cross-protocol ranking."
+                ),
             ]
         )
     return result

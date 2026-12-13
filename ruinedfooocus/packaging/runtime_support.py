@@ -636,8 +636,10 @@ def _run_torch_probe(backend):
             [
                 sys.executable,
                 "-c",
-                "import json; from ruinedfooocus.packaging.runtime_support import _read_installed_torch; "
-                f"print(json.dumps(_read_installed_torch({backend!r})))",
+                (
+                    "import json; from ruinedfooocus.packaging.runtime_support import _read_installed_torch; "
+                    f"print(json.dumps(_read_installed_torch({backend!r})))"
+                ),
             ],
             capture_output=True,
             text=True,

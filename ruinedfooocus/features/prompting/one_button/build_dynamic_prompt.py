@@ -5078,9 +5078,7 @@ def createpromptvariant(
     hairvomitlist = csv_to_list("hairvomit", antilist, "./csvfiles/", 0, "?", False, False)
     humanoidlist = csv_to_list("humanoids", antilist)
     imagetypelist = csv_to_list("imagetypes", antilist)
-    joblist = joblist = csv_to_list(
-        csvfilename="jobs", antilist=antilist, skipheader=True, gender=gender
-    )
+    joblist = csv_to_list(csvfilename="jobs", antilist=antilist, skipheader=True, gender=gender)
     lenslist = csv_to_list("lenses", antilist)
     lightinglist = csv_to_list("lighting", antilist)
     malefemalelist = csv_to_list(

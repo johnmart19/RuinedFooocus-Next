@@ -100,10 +100,14 @@ _SIGNATURE_INDEX = (
 # images. Additive, like the index above; the refresh keeps it current and a
 # search uses it only while it matches the latest refresh.
 _SEARCH_TABLES = (
-    "CREATE TABLE IF NOT EXISTS image_search(image INTEGER PRIMARY KEY, identity text, "
-    "size integer, mtime_ns integer, ctime_ns integer, path text, text text NOT NULL)",
-    "CREATE TABLE IF NOT EXISTS image_search_state(id integer PRIMARY KEY CHECK(id=1), "
-    "revision integer NOT NULL)",
+    (
+        "CREATE TABLE IF NOT EXISTS image_search(image INTEGER PRIMARY KEY, identity text, "
+        "size integer, mtime_ns integer, ctime_ns integer, path text, text text NOT NULL)"
+    ),
+    (
+        "CREATE TABLE IF NOT EXISTS image_search_state(id integer PRIMARY KEY CHECK(id=1), "
+        "revision integer NOT NULL)"
+    ),
 )
 _HASH = re.compile(r"[0-9a-fA-F]{32,}")
 
