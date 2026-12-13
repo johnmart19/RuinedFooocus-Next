@@ -23,6 +23,7 @@ import {
 import { apiFetch, mediaUrl, revealInFolder, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { EvolvePanel } from "@/components/create/EvolvePanel";
+import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
 import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
 import type {
   GeneratedImageItem,
@@ -2362,6 +2363,10 @@ export const CreatePage: React.FC = () => {
               </div>
 
               <EvolvePanel prompt={prompt} checkpoint={checkpoint} onPrompt={setPrompt} />
+
+              {modelConfig?.family === "QwenImage21" && (
+                <QwenRewritePanel prompt={prompt} onPrompt={setPrompt} />
+              )}
 
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
