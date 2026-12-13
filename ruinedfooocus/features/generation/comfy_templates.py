@@ -657,6 +657,56 @@ def _use_hires(prompt, guidance, seed):
     prompt.update(nodes)
 
 
+def _use_automatic_upscale(prompt, selection):
+    """Upscale every saved result after decoding: AMD FSR or an upscale model."""
+    from ruinedfooocus.features.generation import automatic_upscale
+
+    name, scale = automatic_upscale.resolve(selection)
+    if name is None:
+        return
+    fsr = automatic_upscale.fsr_version_for(name)
+    if fsr is None:
+        import ruinedfooocus.app.state as shared
+
+        # A registered model downloads on first use.
+        if shared.path_manager.get_file_path(f"upscalers/{name}") is None:
+            raise ValueError(f"The upscale model {name} is not installed.")
+    nodes = {}
+    for key, node in list(prompt.items()):
+        if node["class_type"] != "SaveImage":
+            continue
+        image = node["inputs"]["images"]
+        if fsr is not None:
+            nodes[f"rf:upscale-fit:{key}"] = {
+                "class_type": "ImageScaleBy",
+                "inputs": {"image": image, "upscale_method": "lanczos", "scale_by": scale},
+            }
+            nodes[f"rf:upscale-size:{key}"] = {
+                "class_type": "GetImageSize",
+                "inputs": {"image": [f"rf:upscale-fit:{key}", 0]},
+            }
+            nodes[f"rf:upscale:{key}"] = {
+                "class_type": "RFAMDFSRUpscale",
+                "inputs": {
+                    "image": image,
+                    "version": fsr,
+                    "width": [f"rf:upscale-size:{key}", 0],
+                    "height": [f"rf:upscale-size:{key}", 1],
+                },
+            }
+        else:
+            nodes["rf:upscale-loader"] = {
+                "class_type": "UpscaleModelLoader",
+                "inputs": {"model_name": name},
+            }
+            nodes[f"rf:upscale:{key}"] = {
+                "class_type": "ImageUpscaleWithModel",
+                "inputs": {"upscale_model": ["rf:upscale-loader", 0], "image": image},
+            }
+        node["inputs"]["images"] = [f"rf:upscale:{key}", 0]
+    prompt.update(nodes)
+
+
 CONTROL_KEY = "_comfy_control"
 CONTROL_KINDS = ("canny", "sketch", "recolour", "control", "depth")
 # The tools the generic ControlNet graph handles (depth through ComfyUI's Depth
@@ -2045,6 +2095,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_lcm_noise(prompt, data, guidance)
     if guidance.get("vae_tiled"):
         _use_tiled_decode(prompt, guidance)
+    if data.get("automatic_upscale") not in (None, "", "Off") and (
+        data.get("automatic_upscale_target") != "Input image only"
+    ):
+        _use_automatic_upscale(prompt, data["automatic_upscale"])
     # Previews of intermediate images (a Canny map, a depth map) are not results.
     outputs = [
         key for key in flow.outputs if flow.prompt[key]["class_type"] != "PreviewImage"

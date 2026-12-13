@@ -748,4 +748,7 @@ def replay_image_metadata(payload: ReplayRequest):
     setup["loras"] = [["", f"{weight} - {name}"] for name, weight in loras]
     if setup.get("steps") is not None:
         setup["custom_steps"] = setup["steps"]
+    # An upscaled or Hires image was generated smaller; Create needs that size.
+    if setup.get("generation_width") and setup.get("generation_height"):
+        setup["width"], setup["height"] = setup["generation_width"], setup["generation_height"]
     return {"setup": setup}

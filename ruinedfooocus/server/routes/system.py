@@ -131,7 +131,14 @@ def get_bootstrap(request: Request):
     checkpoints = list(shared.models.get_names("checkpoints"))
     loras = list(shared.models.get_names("loras"))
     embeddings = list(shared.models.get_names("embeddings"))
-    upscalers = list(shared.path_manager.upscaler_filenames)
+    try:
+        from ruinedfooocus.features.generation.automatic_upscale import choices as upscale_choices
+
+        # Create's automatic upscale: the app's presets (AMD FSR, anime and general
+        # models) plus 2x/4x models, downloaded on first use when registered.
+        upscalers = [name for name in upscale_choices(advanced=False) if name != "Off"]
+    except Exception:
+        upscalers = list(shared.path_manager.upscaler_filenames)
 
     defaults = dict(shared.settings.default_settings)
     meta_lookup = lambda name: (

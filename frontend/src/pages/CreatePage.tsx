@@ -275,6 +275,9 @@ export const CreatePage: React.FC = () => {
       }
       replaySampling.current = { checkpoint: replay.base_model_name, values };
     }
+    if (typeof replay.automatic_upscale === "string") {
+      setUpscaler(replay.automatic_upscale || "Off");
+    }
     if (typeof replay.width === "number") setWidth(replay.width);
     if (typeof replay.height === "number") setHeight(replay.height);
     if (typeof replay.seed === "number") {

@@ -129,3 +129,32 @@ class RouteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AutomaticUpscaleTests(unittest.TestCase):
+    def graph(self):
+        g = copy.deepcopy(GRAPH)
+        g["5"] = {"class_type": "SaveImage", "inputs": {"images": ["4", 0]}}
+        return g
+
+    def test_fsr_upscale_reaches_the_scaled_size_before_saving(self):
+        g = self.graph()
+        ct._use_automatic_upscale(g, "2× AMD FSR 4")
+        upscale = g[g["5"]["inputs"]["images"][0]]
+        self.assertEqual(upscale["class_type"], "RFAMDFSRUpscale")
+        self.assertEqual(upscale["inputs"]["image"], ["4", 0])
+        self.assertEqual(g["rf:upscale-fit:5"]["inputs"]["scale_by"], 2)
+
+    def test_a_model_upscale_uses_comfyuis_upscale_nodes(self):
+        g = self.graph()
+        manager = SimpleNamespace(get_file_path=lambda key: "x.pth")
+        with patch("ruinedfooocus.app.state.path_manager", manager, create=True):
+            ct._use_automatic_upscale(g, "2× General (RealESRGAN)")
+        upscale = g[g["5"]["inputs"]["images"][0]]
+        self.assertEqual(upscale["class_type"], "ImageUpscaleWithModel")
+        self.assertEqual(g["rf:upscale-loader"]["inputs"]["model_name"], "RealESRGAN_x2plus.pth")
+
+    def test_off_changes_nothing(self):
+        g = self.graph()
+        ct._use_automatic_upscale(g, "Off")
+        self.assertEqual(g, self.graph())

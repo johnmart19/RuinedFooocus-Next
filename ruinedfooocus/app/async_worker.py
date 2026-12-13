@@ -1163,14 +1163,17 @@ def _process(gen_data):
                     height=_pixel_size(x)[1],
                     upscaler=control_tools.get_settings(gen_data)["upscaler"],
                 )
-            elif gen_data.get("automatic_upscale_model"):
+            elif gen_data.get("automatic_upscale") not in (None, "", "Off"):
+                from ruinedfooocus.features.generation.automatic_upscale import model_for
+
+                # The saved size is the upscaled image; replay needs the generated one.
                 prompt.update(
                     generation_width=prompt["width"],
                     generation_height=prompt["height"],
                     width=_pixel_size(x)[0],
                     height=_pixel_size(x)[1],
                     automatic_upscale=gen_data["automatic_upscale"],
-                    upscaler=gen_data["automatic_upscale_model"],
+                    upscaler=model_for(gen_data["automatic_upscale"]),
                 )
             if gen_data.get("size_plan"):
                 prompt["size_plan"] = dict(gen_data["size_plan"])
