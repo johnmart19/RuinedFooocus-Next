@@ -83,9 +83,10 @@ All of the following were verified after commit `77d9cff8` (isolated CPU test ha
 - **Failures:** a failing job ends as `failed` with its reason, shown as a toast (errors stay 10 s).
 - **Gallery:** new images appear first under Newest as soon as they are saved; thumbnails are served as WebP.
 - **Editor:** inpaint with a painted mask, outpaint, prompt edit (image-to-image for SDXL), upscale, remove background (with Reprocess transparent images), Compose on a Gallery background, Undo, history thumbnails (original plus each step), and the three guided workflows, including background from a prompt. When 64 histories are saved the least recently used is dropped.
-- **Chat:** choosing LFM3 and sending loads it and streams the reply; the model list shows each installed model once; vision image questions and document attachments answer.
+- **Chat:** choosing LFM3 and sending loads it and streams the reply; the model list shows each installed model once; vision image questions and document attachments answer. With the image switch on Run, Chat generates the picture with the Create defaults (at the model's recommended size) and shows it with Open in Editor.
+- **Models:** search filters as you type; a catalogue download shows progress and flips the card to Installed when done; Cancel stops it and leaves no partial file.
 - **Describe image:** `/api/v1/prompting/caption` captions with the installed vision model.
-- **Desktop shell:** the debug build opens its window and works against a running backend (`RF_BACKEND_URL`). With the CSP, images, API calls and the WebSocket work and the console shows no violations (checked through WebView2 remote debugging).
+- **Desktop shell:** the debug build opens its window and works against a running backend (`RF_BACKEND_URL`). It also starts its own backend (about 9 s to ready), Restart backend moves it to a new port and the page follows, and closing the window stops the backend. `RF_BACKEND_ARGS` adds `launch.py` options (for example `--settings dev --skip-dependency-install`). An installed copy that cannot find `launch.py` offers Choose RuinedFooocus folder and remembers the folder. `npx tauri build` produces an MSI and an NSIS setup (about 4 MB each). With the CSP, images, API calls and the WebSocket work and the console shows no violations (checked through WebView2 remote debugging).
 
 ## Remaining / Unverified Work for Next Chats
 
@@ -94,13 +95,11 @@ These areas have **not yet been tested end-to-end** on physical hardware or in t
 1. **Remaining image checks**:
    - Partial-mask SDXL inpainting gives poor results with the SDXL base model; an SDXL inpaint model or the Fooocus inpaint patch would be needed. SeedVR2, NVIDIA CUDA and Intel XPU are untested.
    - Not in the desktop UI yet, for models that are not installed here: the Krea 2 style LoRA controls and the Qwen Layered layer source image (layer count is present).
-2. **Remaining Chat checks**:
-   - Chat -> image generation handoff.
-3. **Native Tauri v2 Desktop App & Packaging**:
-   - The shell's own backend start (it runs `launch.py --backend-only` with the default profile and without `--skip-dependency-install`), restart and shutdown, a release build (`cargo tauri build`), the native folder picker, `reveal_in_folder`, and `tools/build_windows_portable.py` compatibility.
-4. **Online Mode Flows**:
-   - Test toggling Online mode (`POST /api/v1/system/offline`), live Civitai & Hugging Face popular feeds, live model/catalogue downloads with WS progress & cancel, and runtime install actions (`/api/v1/hardware/install`).
-5. **Remaining UI / UX Verification & Mobile Polish**:
+2. **Desktop packaging**:
+   - Installing the MSI or setup on another PC, and `tools/build_windows_portable.py`, which does not include the desktop app yet.
+3. **Online mode**:
+   - Live Civitai and Hugging Face popular feeds and the runtime install actions (`/api/v1/hardware/install`).
+4. **Remaining UI / UX Verification & Mobile Polish**:
    - Newly added feature parity (visual `.webp` style cards + bake/clear, Details Changelog, Gallery Slideshow pause/interval, Editor `image-transform`/FSR/`image-color`/`image-mask` tools, Settings search, Next Launch profile, Cache Storage breakdown + targeted Clear, Native Component Updates channel, and PyTorch reinstall toggle) verified in desktop CPU mode; responsive/mobile viewport checks and Editor brush/mask ergonomics polish remain open for follow-up.
 
 ## Quick-Start & Rules for Continuing
