@@ -388,7 +388,7 @@ export const ModelsPage: React.FC = () => {
               value={kind}
               onChange={(val) => setKind(val)}
               options={INSTALLED_KINDS.map((k) => ({ value: k.value, label: t(k.label) }))}
-              className="min-w-[140px]"
+              className="min-w-[8.75rem]"
             />
           )}
           <button
@@ -461,7 +461,7 @@ export const ModelsPage: React.FC = () => {
                   loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
                 }}
                 options={popular.categories[downloadSource] || []}
-                className="min-w-[120px]"
+                className="min-w-[7.5rem]"
               />
               <RfSelect
                 size="sm"
@@ -471,7 +471,7 @@ export const ModelsPage: React.FC = () => {
                   loadPopular(downloadSource, popularCategory, val, popularPeriod, includeMature);
                 }}
                 options={popular.sorts[downloadSource] || []}
-                className="min-w-[120px]"
+                className="min-w-[7.5rem]"
               />
               {downloadSource === "Civitai" && (
                 <>
@@ -483,7 +483,7 @@ export const ModelsPage: React.FC = () => {
                       loadPopular(downloadSource, popularCategory, popularSort, val, includeMature);
                     }}
                     options={popular.periods || []}
-                    className="min-w-[110px]"
+                    className="min-w-[6.875rem]"
                   />
                   <label className="flex items-center gap-1 cursor-pointer select-none">
                     <input
@@ -517,7 +517,7 @@ export const ModelsPage: React.FC = () => {
                   style={{ width: `${Math.round(dl.progress * 100)}%` }}
                 />
               </div>
-              <span className="font-mono text-[11px] w-24 text-right">
+              <span className="font-mono text-[0.6875rem] w-24 text-right">
                 {Math.round(dl.progress * 100)}% · {(dl.bytes_per_sec / (1024 * 1024)).toFixed(1)} MB/s
               </span>
               <button
@@ -588,13 +588,13 @@ export const ModelsPage: React.FC = () => {
                           className="w-full h-full object-cover"
                         />
                       )}
-                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white uppercase">
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
                         {item.family || item.kind}
                       </span>
                     </div>
                     <div className="p-2.5 space-y-0.5">
                       <div className="text-xs font-medium truncate">{item.display_name}</div>
-                      <div className="text-[11px] text-[var(--rf-text-dim)] truncate">
+                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
                         {formatBytes(item.size_bytes) || item.kind}
                       </div>
                     </div>
@@ -619,14 +619,14 @@ export const ModelsPage: React.FC = () => {
                         className="w-full h-full object-cover"
                       />
                     )}
-                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white uppercase">
+                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
                       {entry.category}
                     </span>
                   </div>
                   <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
                     <div>
                       <div className="text-xs font-medium line-clamp-2">{entry.name}</div>
-                      <div className="text-[11px] text-[var(--rf-text-dim)]">
+                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                         {formatBytes(entry.size_bytes)}
                       </div>
                     </div>
@@ -694,7 +694,7 @@ export const ModelsPage: React.FC = () => {
                           />
                         )}
                         {family && (
-                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white uppercase">
+                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
                             {family}
                           </span>
                         )}
@@ -703,11 +703,11 @@ export const ModelsPage: React.FC = () => {
                         <div className="space-y-0.5">
                           <div className="text-xs font-medium line-clamp-2">{title}</div>
                           {typeof entry.description === "string" && entry.description && (
-                            <p className="text-[11px] text-[var(--rf-text-dim)] line-clamp-2">
+                            <p className="text-[0.6875rem] text-[var(--rf-text-dim)] line-clamp-2">
                               {entry.description}
                             </p>
                           )}
-                          <div className="flex items-center justify-between text-[11px] text-[var(--rf-text-dim)]">
+                          <div className="flex items-center justify-between text-[0.6875rem] text-[var(--rf-text-dim)]">
                             <span>{formatBytes(sizeVal)}</span>
                             {pageUrl && (
                               <a
@@ -776,7 +776,7 @@ export const ModelsPage: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-[11px] text-[var(--rf-text-muted)] break-all">
+            <div className="text-[0.6875rem] text-[var(--rf-text-muted)] break-all">
               {selectedModel.name}
             </div>
             {selectedModel.trigger_words.length > 0 && (
@@ -786,7 +786,7 @@ export const ModelsPage: React.FC = () => {
                   {selectedModel.trigger_words.map((w) => (
                     <span
                       key={w}
-                      className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[11px]"
+                      className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[0.6875rem]"
                     >
                       {w}
                     </span>
@@ -843,7 +843,7 @@ export const ModelsPage: React.FC = () => {
                       })}
                     </div>
                     {quantizePlan?.reason && (
-                      <div className="text-[11px] text-[var(--rf-text-dim)]">
+                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                         {quantizePlan.reason}
                       </div>
                     )}
@@ -851,7 +851,7 @@ export const ModelsPage: React.FC = () => {
                 </div>
 
                 {inspectSummary && (
-                  <pre className="rf-panel rounded-lg p-2.5 text-[11px] whitespace-pre-wrap">
+                  <pre className="rf-panel rounded-lg p-2.5 text-[0.6875rem] whitespace-pre-wrap">
                     {inspectSummary}
                   </pre>
                 )}
@@ -871,12 +871,12 @@ export const ModelsPage: React.FC = () => {
                           );
                           pushToast("info", t("Queued missing components."));
                         }}
-                        className="text-[11px] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                        className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
                       >
                         {t("Download missing")}
                       </button>
                     </div>
-                    <div className="space-y-2 text-[11px]">
+                    <div className="space-y-2 text-[0.6875rem]">
                       {(componentsData.inventory?.rows || []).map((row, idx) => {
                         const key = row.key;
                         const cands = componentsData.candidates?.[key] || [];

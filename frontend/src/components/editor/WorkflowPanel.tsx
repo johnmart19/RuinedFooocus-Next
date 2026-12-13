@@ -96,7 +96,7 @@ export function WorkflowPanel({
     const current = value(option);
     if (option.kind === "BOOLEAN") {
       return (
-        <label key={option.name} className="flex items-center gap-2 text-[11px] cursor-pointer" title={option.info}>
+        <label key={option.name} className="flex items-center gap-2 text-[0.6875rem] cursor-pointer" title={option.info}>
           <input
             type="checkbox"
             checked={Boolean(current)}
@@ -110,7 +110,7 @@ export function WorkflowPanel({
     if (option.kind === "COMBO") {
       return (
         <div key={option.name} className="space-y-1" title={option.info}>
-          <label className="text-[11px] text-[var(--rf-text-muted)]">{option.label}</label>
+          <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">{option.label}</label>
           <RfSelect
             size="sm"
             value={String(current ?? "")}
@@ -124,7 +124,7 @@ export function WorkflowPanel({
     const numeric = option.kind === "INT" || option.kind === "FLOAT";
     return (
       <div key={option.name} className="space-y-1" title={option.info}>
-        <label className="text-[11px] text-[var(--rf-text-muted)]">{option.label}</label>
+        <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">{option.label}</label>
         <input
           type={numeric ? "number" : "text"}
           value={String(current ?? "")}
@@ -162,12 +162,12 @@ export function WorkflowPanel({
         className="w-full"
       />
       {row?.mask && (
-        <p className="text-[11px] text-[var(--rf-text-muted)]">
+        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
           {t("Paint the area to change on the image.")}
         </p>
       )}
       {row && row.tasks.length > 0 && (
-        <div className="flex flex-wrap gap-1 text-[10px]">
+        <div className="flex flex-wrap gap-1 text-[0.625rem]">
           {row.tasks.map((task) => (
             <span key={task} className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)]">
               {t(task)}
@@ -177,7 +177,7 @@ export function WorkflowPanel({
       )}
       {row && row.options.filter((option) => !option.advanced).map(control)}
       {row && row.options.some((option) => option.advanced) && (
-        <details className="text-[11px]">
+        <details className="text-[0.6875rem]">
           <summary className="cursor-pointer text-[var(--rf-text-muted)]">{t("Advanced")}</summary>
           <div className="space-y-2 pt-2">
             {row.options.filter((option) => option.advanced).map(control)}

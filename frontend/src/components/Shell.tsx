@@ -134,7 +134,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           />
           <div className="hidden md:block leading-tight">
             <div className="font-semibold text-sm tracking-tight">RuinedFooocus</div>
-            <div className="text-[11px] text-[var(--rf-text-dim)]">
+            <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
               {bootstrap?.health?.version ? `v${bootstrap.health.version}` : "ComfyUI + Tauri"}
             </div>
           </div>
@@ -226,7 +226,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       ? t("Offline mode (click to go Online)")
                       : t("Online mode (click to go Offline)")
                   }
-                  className={`px-1.5 py-0.5 rounded flex items-center gap-1 text-[10px] border cursor-pointer ${
+                  className={`px-1.5 py-0.5 rounded flex items-center gap-1 text-[0.625rem] border cursor-pointer ${
                     bootstrap.health?.offline
                       ? "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-dim)]"
                       : "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
@@ -283,7 +283,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 </div>
               </div>
 
-              <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-48 overflow-y-auto font-mono text-[11px] text-[var(--rf-text-muted)] space-y-0.5">
+              <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-48 overflow-y-auto font-mono text-[0.6875rem] text-[var(--rf-text-muted)] space-y-0.5">
                 {backend.logs.length === 0 ? (
                   <div>Waiting for process output...</div>
                 ) : (
@@ -349,7 +349,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 {isTauri() && (
                   <button
                     onClick={handleRestartBackend}
-                    className="rf-btn-secondary px-2 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
+                    className="rf-btn-secondary px-2 py-1 text-[0.6875rem] flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className="w-3 h-3" />
                     {t("Restart")}
@@ -363,7 +363,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 </button>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-3 font-mono text-[11px] text-[var(--rf-text-muted)] bg-[var(--rf-bg-input)] space-y-0.5">
+            <div className="flex-1 overflow-y-auto p-3 font-mono text-[0.6875rem] text-[var(--rf-text-muted)] bg-[var(--rf-bg-input)] space-y-0.5">
               {backend.logs.length === 0 ? (
                 <div className="text-[var(--rf-text-dim)]">
                   {isTauri() ? "No backend logs captured yet." : "Logs are shown in the server terminal in browser mode."}

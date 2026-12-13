@@ -231,7 +231,7 @@ export const GalleryPage: React.FC = () => {
               { value: "", label: t("All folders") },
               ...folders.map((f) => ({ value: f.path, label: f.label })),
             ]}
-            className="min-w-[140px]"
+            className="min-w-[8.75rem]"
           />
           <RfSelect
             size="sm"
@@ -245,7 +245,7 @@ export const GalleryPage: React.FC = () => {
               { value: "oldest", label: t("Oldest") },
               { value: "name", label: t("Filename") },
             ]}
-            className="min-w-[110px]"
+            className="min-w-[6.875rem]"
           />
           <button
             onClick={handleRefresh}
@@ -312,8 +312,8 @@ export const GalleryPage: React.FC = () => {
                     />
                   </div>
                   <div className="p-2">
-                    <div className="text-[11px] font-medium truncate">{item.filename}</div>
-                    <div className="text-[10px] text-[var(--rf-text-dim)] truncate">
+                    <div className="text-[0.6875rem] font-medium truncate">{item.filename}</div>
+                    <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate">
                       {item.model || `${item.width || "?"}×${item.height || "?"}`}
                     </div>
                   </div>
@@ -408,7 +408,7 @@ export const GalleryPage: React.FC = () => {
                 {Boolean(detailMeta.Prompt) && (
                   <div>
                     <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                      <span className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
                         Prompt
                       </span>
                       <button
@@ -416,28 +416,28 @@ export const GalleryPage: React.FC = () => {
                           navigator.clipboard.writeText(String(detailMeta.Prompt));
                           pushToast("info", t("Copied prompt"));
                         }}
-                        className="text-[11px] text-[var(--rf-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
                         <span>{t("Copy")}</span>
                       </button>
                     </div>
-                    <div className="text-[11px] break-words whitespace-pre-wrap">
+                    <div className="text-[0.6875rem] break-words whitespace-pre-wrap">
                       {String(detailMeta.Prompt)}
                     </div>
                   </div>
                 )}
                 {Boolean(detailMeta["Negative Prompt"]) && (
                   <div>
-                    <div className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                    <div className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
                       Negative Prompt
                     </div>
-                    <div className="text-[11px] break-words whitespace-pre-wrap">
+                    <div className="text-[0.6875rem] break-words whitespace-pre-wrap">
                       {String(detailMeta["Negative Prompt"])}
                     </div>
                   </div>
                 )}
-                <pre className="text-[10px] text-[var(--rf-text-dim)] whitespace-pre-wrap break-all">
+                <pre className="text-[0.625rem] text-[var(--rf-text-dim)] whitespace-pre-wrap break-all">
                   {JSON.stringify(detailMeta.Settings || detailMeta, null, 2)}
                 </pre>
               </div>
@@ -473,7 +473,7 @@ export const GalleryPage: React.FC = () => {
                 { value: "5000", label: "5s" },
                 { value: "10000", label: "10s" },
               ]}
-              className="min-w-[68px]"
+              className="min-w-[4.25rem]"
             />
             <button
               type="button"

@@ -127,12 +127,12 @@ export function TaskBrowser({ query }: { query: string }) {
                   />
                 )}
                 {row.family && (
-                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white uppercase">
+                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
                     {row.family}
                   </span>
                 )}
               </div>
-              <div className="p-2.5 space-y-1 text-[11px]">
+              <div className="p-2.5 space-y-1 text-[0.6875rem]">
                 <div className="text-xs font-medium line-clamp-2">{row.title}</div>
                 <div className="flex items-center justify-between text-[var(--rf-text-dim)]">
                   <span className="flex items-center gap-1">
@@ -165,7 +165,7 @@ export function TaskBrowser({ query }: { query: string }) {
       </div>
 
       {item && (
-        <div className="fixed inset-y-0 right-0 w-full sm:w-[420px] z-40 rf-elevated border-l border-[var(--rf-border)] p-4 overflow-y-auto space-y-3 text-xs shadow-2xl">
+        <div className="fixed inset-y-0 right-0 w-full sm:w-[26.25rem] z-40 rf-elevated border-l border-[var(--rf-border)] p-4 overflow-y-auto space-y-3 text-xs shadow-2xl">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold">{item.title}</h3>

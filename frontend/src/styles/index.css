@@ -102,6 +102,9 @@ html[data-theme="monochrome"] {
 
 html {
   scrollbar-gutter: stable;
+  /* Every rem-based size (text, spacing, panels) follows this: it grows with wide
+     windows and with the Text scale setting. */
+  font-size: calc(clamp(16px, 11px + 0.35vw, 20px) * var(--rf-font-scale));
 }
 
 html,
@@ -120,8 +123,11 @@ body,
     "Helvetica Neue",
     Arial,
     sans-serif;
-  font-size: calc(14px * var(--rf-font-scale));
   -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-size: 0.875rem;
 }
 
 .rf-panel {

@@ -67,7 +67,7 @@ export function SavedSettingsPanel({
       {value && (
         <div className="flex items-center gap-2 bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)] rounded-lg p-1.5">
           <img src={mediaUrl(value.url)} alt="" className="w-10 h-10 rounded object-cover" />
-          <div className="flex-1 min-w-0 text-[11px]">
+          <div className="flex-1 min-w-0 text-[0.6875rem]">
             <div className="truncate">{value.name}</div>
             <div className="text-[var(--rf-text-muted)]">
               {t("Saved PNG settings are active. Clear the preset to use your current controls.")}
@@ -85,7 +85,7 @@ export function SavedSettingsPanel({
 
       {open && (
         <>
-          <p className="text-[11px] text-[var(--rf-text-muted)]">
+          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
             {t(
               "Reuse model/LoRAs, sampling and size from a saved RuinedFooocus PNG while writing new prompts. These settings stay active until cleared."
             )}

@@ -255,7 +255,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                   return (
                     <React.Fragment key={`${opt.value}-${idx}`}>
                       {showGroup && (
-                        <div className="px-2 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                        <div className="px-2 pt-1.5 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
                           {opt.group}
                         </div>
                       )}

@@ -836,7 +836,7 @@ export const CreatePage: React.FC = () => {
       </div>
 
       {/* Right Inspector */}
-      <aside className="rf-elevated w-full lg:w-[410px] xl:w-[440px] border-t lg:border-t-0 lg:border-l flex flex-col shrink-0 min-h-0">
+      <aside className="rf-elevated w-full lg:w-[25.625rem] xl:w-[27.5rem] border-t lg:border-t-0 lg:border-l flex flex-col shrink-0 min-h-0">
         <div className="px-3 pt-2.5 pb-1 shrink-0 overflow-x-auto">
           <div className="rf-segmented w-full justify-between">
             {(
@@ -869,7 +869,7 @@ export const CreatePage: React.FC = () => {
                     {t("Image model")}
                   </label>
                   {modelConfig?.family && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium">
+                    <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium">
                       {modelConfig.family}
                     </span>
                   )}
@@ -944,7 +944,7 @@ export const CreatePage: React.FC = () => {
                     aria-label="Height"
                   />
                 </div>
-                <label className="flex items-center gap-2 text-[11px] text-[var(--rf-text-muted)] cursor-pointer">
+                <label className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={followSize}
@@ -985,12 +985,12 @@ export const CreatePage: React.FC = () => {
                         value={performancePreset}
                         onChange={(val) => setPerformancePreset(val)}
                         options={modelConfig.performance_choices || ["Model Defaults"]}
-                        className="min-w-[130px]"
+                        className="min-w-[8.125rem]"
                       />
                       {modelConfig.sampling.hasOverrides && (
                         <button
                           onClick={() => handleSamplingChange("reset_all")}
-                          className="text-[11px] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" />
                         </button>
@@ -998,7 +998,7 @@ export const CreatePage: React.FC = () => {
                     </div>
                   </div>
                   {typeof modelConfig.sampling.notice === "string" && modelConfig.sampling.notice && (
-                    <p className="text-[11px] text-[var(--rf-warning)]">
+                    <p className="text-[0.6875rem] text-[var(--rf-warning)]">
                       {modelConfig.sampling.notice}
                     </p>
                   )}
@@ -1021,7 +1021,7 @@ export const CreatePage: React.FC = () => {
                         <div key={row.key} className="grid grid-cols-12 items-center gap-2 text-xs">
                           <div className="col-span-5 truncate" title={row.info || row.sourceTitle}>
                             <div>{row.label}</div>
-                            <div className="text-[10px] text-[var(--rf-text-dim)]">
+                            <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
                               {row.sourceLabel}
                             </div>
                           </div>
@@ -1081,12 +1081,12 @@ export const CreatePage: React.FC = () => {
                       {t("Model options")}
                     </div>
                     {modelConfig.templates.summary && (
-                      <p className="text-[11px] text-[var(--rf-text-dim)]">
+                      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                         {modelConfig.templates.summary}
                       </p>
                     )}
                     <div>
-                      <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                      <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                         {t("Workflow")}
                       </label>
                       <RfSelect
@@ -1147,14 +1147,14 @@ export const CreatePage: React.FC = () => {
                     {t("Styles")} ({selectedStyles.length})
                   </span>
                   <div className="flex items-center gap-2">
-                    <div className="rf-segmented !p-0.5 text-[10px]">
+                    <div className="rf-segmented !p-0.5 text-[0.625rem]">
                       {(["cards", "compact"] as const).map((mode) => (
                         <button
                           key={mode}
                           type="button"
                           onClick={() => setStyleViewMode(mode)}
                           data-active={styleViewMode === mode ? "true" : "false"}
-                          className="rf-segmented-btn !min-h-[22px] !px-2 !text-[10px] capitalize"
+                          className="rf-segmented-btn !min-h-[22px] !px-2 !text-[0.625rem] capitalize"
                         >
                           {t(mode === "cards" ? "Cards" : "Compact")}
                         </button>
@@ -1180,14 +1180,14 @@ export const CreatePage: React.FC = () => {
                             setNegativePrompt(baked.negative_prompt);
                             setSelectedStyles([]);
                           }}
-                          className="text-[11px] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                          className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
                         >
                           {t("Bake into prompt")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setSelectedStyles([])}
-                          className="text-[11px] text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
+                          className="text-[0.6875rem] text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
                         >
                           {t("Clear")}
                         </button>
@@ -1208,7 +1208,7 @@ export const CreatePage: React.FC = () => {
                 <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
                   {Object.entries(groupedStyles).map(([cat, list]) => (
                     <div key={cat}>
-                      <div className="text-[10px] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
+                      <div className="text-[0.625rem] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
                         {cat}
                       </div>
                       {styleViewMode === "cards" ? (
@@ -1248,7 +1248,7 @@ export const CreatePage: React.FC = () => {
                                     />
                                   </div>
                                 )}
-                                <div className="px-1.5 py-1 text-[10px] leading-tight truncate font-medium">
+                                <div className="px-1.5 py-1 text-[0.625rem] leading-tight truncate font-medium">
                                   {short}
                                 </div>
                               </button>
@@ -1269,7 +1269,7 @@ export const CreatePage: React.FC = () => {
                                     active ? prev.filter((x) => x !== s) : [...prev, s]
                                   )
                                 }
-                                className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
+                                className={`px-2 py-0.5 rounded text-[0.6875rem] border cursor-pointer ${
                                   active
                                     ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
                                     : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
@@ -1290,7 +1290,7 @@ export const CreatePage: React.FC = () => {
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                       {t("Image number")}
                     </label>
                     <input
@@ -1303,7 +1303,7 @@ export const CreatePage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                       {t("Seed")}
                     </label>
                     <div className="flex items-center gap-1">
@@ -1374,7 +1374,7 @@ export const CreatePage: React.FC = () => {
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                           Scale
                         </label>
                         <input
@@ -1388,7 +1388,7 @@ export const CreatePage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                           Denoise
                         </label>
                         <input
@@ -1402,7 +1402,7 @@ export const CreatePage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                           Steps
                         </label>
                         <input
@@ -1415,7 +1415,7 @@ export const CreatePage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                           Upscaler
                         </label>
                         <RfSelect
@@ -1449,7 +1449,7 @@ export const CreatePage: React.FC = () => {
                     {usesCfg && (
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                             CFG guidance mode
                           </label>
                           <RfSelect
@@ -1461,7 +1461,7 @@ export const CreatePage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                             PAG scale
                           </label>
                           <input
@@ -1477,7 +1477,7 @@ export const CreatePage: React.FC = () => {
                     )}
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                           Sampling shift
                         </label>
                         <input
@@ -1490,7 +1490,7 @@ export const CreatePage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                           Resize mode
                         </label>
                         <RfSelect
@@ -1543,7 +1543,7 @@ export const CreatePage: React.FC = () => {
                     {modelConfig?.is_sdxl && (
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                             SDXL Refiner
                           </label>
                           <RfSelect
@@ -1561,7 +1561,7 @@ export const CreatePage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                             Switch at
                           </label>
                           <input
@@ -1604,7 +1604,7 @@ export const CreatePage: React.FC = () => {
                       <span>{t("Automatic negative prompt")}</span>
                     </label>
                     <div>
-                      <label className="block text-[11px] text-[var(--rf-text-muted)] mb-1">
+                      <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
                         {t("Output format")}
                       </label>
                       <RfSelect
@@ -1674,7 +1674,7 @@ export const CreatePage: React.FC = () => {
                           <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <div className="flex items-center gap-2 text-[11px]">
+                      <div className="flex items-center gap-2 text-[0.6875rem]">
                         <input
                           type="range"
                           min={-2}
@@ -1761,7 +1761,7 @@ export const CreatePage: React.FC = () => {
                               onClick={() =>
                                 setPrompt((p) => (p ? `${stem}, ${p}` : stem))
                               }
-                              className="rf-btn-secondary px-2 py-0.5 text-[11px] cursor-pointer"
+                              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
                             >
                               +Pos
                             </button>
@@ -1769,7 +1769,7 @@ export const CreatePage: React.FC = () => {
                               onClick={() =>
                                 setNegativePrompt((p) => (p ? `${stem}, ${p}` : stem))
                               }
-                              className="rf-btn-secondary px-2 py-0.5 text-[11px] cursor-pointer"
+                              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
                             >
                               +Neg
                             </button>
@@ -1797,19 +1797,19 @@ export const CreatePage: React.FC = () => {
                           );
                           pushToast("info", t("Queued missing component downloads."));
                         }}
-                        className="text-[11px] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                        className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
                       >
                         {t("Download missing")}
                       </button>
                     )}
                   </div>
                   {(modelConfig?.components?.rows || []).length === 0 ? (
-                    <div className="text-[11px] text-[var(--rf-text-dim)]">
+                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                       {t("All components embedded or unavailable offline.")}
                     </div>
                   ) : (
                     (modelConfig?.components?.rows || []).map((row, idx) => (
-                      <div key={idx} className="flex justify-between gap-2 text-[11px]">
+                      <div key={idx} className="flex justify-between gap-2 text-[0.6875rem]">
                         <span className="truncate">{String(row.label || row.key)}</span>
                         <span className="text-[var(--rf-text-muted)] shrink-0">
                           {String(row.status)}
@@ -1833,7 +1833,7 @@ export const CreatePage: React.FC = () => {
                   {referenceImages.length > 0 && (
                     <button
                       onClick={() => setReferenceImages([])}
-                      className="text-[11px] text-[var(--rf-danger)] hover:underline cursor-pointer"
+                      className="text-[0.6875rem] text-[var(--rf-danger)] hover:underline cursor-pointer"
                     >
                       {t("Clear")}
                     </button>
@@ -1872,7 +1872,7 @@ export const CreatePage: React.FC = () => {
                           onClick={() =>
                             setReferenceImages((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--rf-danger)] text-white flex items-center justify-center text-[10px] cursor-pointer"
+                          className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--rf-danger)] text-white flex items-center justify-center text-[0.625rem] cursor-pointer"
                         >
                           ×
                         </button>
@@ -1894,7 +1894,7 @@ export const CreatePage: React.FC = () => {
                         setImg2imgPath(null);
                         setImg2imgUrl(null);
                       }}
-                      className="text-[11px] text-[var(--rf-danger)] hover:underline cursor-pointer"
+                      className="text-[0.6875rem] text-[var(--rf-danger)] hover:underline cursor-pointer"
                     >
                       {t("Clear")}
                     </button>
@@ -1925,7 +1925,7 @@ export const CreatePage: React.FC = () => {
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                       Tool preset
                     </label>
                     <RfSelect
@@ -1942,7 +1942,7 @@ export const CreatePage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                       Control recipe
                     </label>
                     <RfSelect
@@ -1962,7 +1962,7 @@ export const CreatePage: React.FC = () => {
                 </div>
                 {(modelConfig?.controlnet_models || []).length > 0 && (
                   <div>
-                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                       ControlNet model
                     </label>
                     <RfSelect
@@ -2002,7 +2002,7 @@ export const CreatePage: React.FC = () => {
                 {cnSelection !== "None" && (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                      <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                         Start ({cnStart})
                       </label>
                       <input
@@ -2016,7 +2016,7 @@ export const CreatePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                      <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                         Stop ({cnStop})
                       </label>
                       <input
@@ -2237,7 +2237,7 @@ export const CreatePage: React.FC = () => {
                                     prev.map((b, i) => (i === idx ? { ...b, text: e.target.value } : b))
                                   )
                                 }
-                                className="rf-input flex-1 px-2 py-1 text-[11px]"
+                                className="rf-input flex-1 px-2 py-1 text-[0.6875rem]"
                               />
                               <button
                                 type="button"
@@ -2249,7 +2249,7 @@ export const CreatePage: React.FC = () => {
                                 <X className="w-3 h-3" />
                               </button>
                             </div>
-                            <div className="grid grid-cols-4 gap-1 text-[10px]">
+                            <div className="grid grid-cols-4 gap-1 text-[0.625rem]">
                               {(["x", "y", "width", "height"] as const).map((dim) => (
                                 <input
                                   key={dim}
@@ -2280,7 +2280,7 @@ export const CreatePage: React.FC = () => {
                               { text: "", x: 128, y: 128, width: 384, height: 384 },
                             ])
                           }
-                          className="rf-btn-secondary w-full py-1 text-[11px] cursor-pointer"
+                          className="rf-btn-secondary w-full py-1 text-[0.6875rem] cursor-pointer"
                         >
                           {t("+ Add bounding box")}
                         </button>
@@ -2341,7 +2341,7 @@ export const CreatePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setObpMoreOpen((open) => !open)}
-                      className="flex items-center gap-1 text-[11px] text-[var(--rf-text-muted)] cursor-pointer"
+                      className="flex items-center gap-1 text-[0.6875rem] text-[var(--rf-text-muted)] cursor-pointer"
                     >
                       {obpMoreOpen ? (
                         <ChevronDown className="w-3 h-3" />
@@ -2439,7 +2439,7 @@ export const CreatePage: React.FC = () => {
                   {t("Preview rewrite")}
                 </button>
                 {rewritePreview && (
-                  <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[11px] space-y-1.5">
+                  <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[0.6875rem] space-y-1.5">
                     <div>{rewritePreview}</div>
                     <button
                       onClick={() => {
@@ -2499,7 +2499,7 @@ export const CreatePage: React.FC = () => {
                   />
                 </label>
                 {captionResult && (
-                  <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[11px] space-y-1.5">
+                  <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[0.6875rem] space-y-1.5">
                     <div>{captionResult}</div>
                     <button
                       onClick={() => setPrompt(captionResult)}
@@ -2515,7 +2515,7 @@ export const CreatePage: React.FC = () => {
               <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
                 <div className="font-semibold text-[var(--rf-text-muted)]">{t("Wildcards")}</div>
                 {wildcards.length === 0 ? (
-                  <div className="text-[11px] text-[var(--rf-text-dim)]">
+                  <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                     {t("No wildcard files found in wildcards folder.")}
                   </div>
                 ) : (
@@ -2531,7 +2531,7 @@ export const CreatePage: React.FC = () => {
                           key={wc}
                           type="button"
                           onClick={() => setPrompt((p) => (p ? `${p} ${token}` : token))}
-                          className="rf-btn-secondary px-2 py-1 text-[11px] font-mono cursor-pointer"
+                          className="rf-btn-secondary px-2 py-1 text-[0.6875rem] font-mono cursor-pointer"
                           title={`Insert ${token}`}
                         >
                           {token}
@@ -2557,7 +2557,7 @@ export const CreatePage: React.FC = () => {
                   <div className="font-semibold text-[var(--rf-text-muted)]">
                     {t("Last Image Metadata")}
                   </div>
-                  <pre className="text-[11px] whitespace-pre-wrap break-all text-[var(--rf-text-muted)]">
+                  <pre className="text-[0.6875rem] whitespace-pre-wrap break-all text-[var(--rf-text-muted)]">
                     {JSON.stringify(lastMeta, null, 2)}
                   </pre>
                 </div>
@@ -2567,7 +2567,7 @@ export const CreatePage: React.FC = () => {
                   <div className="font-semibold text-[var(--rf-text-muted)]">
                     {t("Changelog")}
                   </div>
-                  <pre className="text-[11px] max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-[var(--rf-text-muted)] font-sans leading-relaxed">
+                  <pre className="text-[0.6875rem] max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-[var(--rf-text-muted)] font-sans leading-relaxed">
                     {changelogText}
                   </pre>
                 </div>
@@ -2605,7 +2605,7 @@ const TemplateOptionControl: React.FC<{
         />
         <div>
           <div>{opt.label}</div>
-          {opt.info && <div className="text-[10px] text-[var(--rf-text-dim)]">{opt.info}</div>}
+          {opt.info && <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{opt.info}</div>}
         </div>
       </label>
     );
@@ -2621,7 +2621,7 @@ const TemplateOptionControl: React.FC<{
           options={opt.choices}
           className="w-full"
         />
-        {opt.info && <div className="text-[10px] text-[var(--rf-text-dim)]">{opt.info}</div>}
+        {opt.info && <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{opt.info}</div>}
       </div>
     );
   }
@@ -2638,7 +2638,7 @@ const TemplateOptionControl: React.FC<{
           onChange={(e) => onChange(Number(e.target.value))}
           className="rf-input w-full px-2.5 py-1.5 text-xs"
         />
-        {opt.info && <div className="text-[10px] text-[var(--rf-text-dim)]">{opt.info}</div>}
+        {opt.info && <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{opt.info}</div>}
       </div>
     );
   }
@@ -2651,7 +2651,7 @@ const TemplateOptionControl: React.FC<{
         onChange={(e) => onChange(e.target.value)}
         className="rf-input w-full px-2.5 py-1.5 text-xs"
       />
-      {opt.info && <div className="text-[10px] text-[var(--rf-text-dim)]">{opt.info}</div>}
+      {opt.info && <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{opt.info}</div>}
     </div>
   );
 };

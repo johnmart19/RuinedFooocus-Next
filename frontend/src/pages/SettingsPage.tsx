@@ -300,7 +300,7 @@ export const SettingsPage: React.FC = () => {
                     setSection(item.section);
                     setSettingsSearch("");
                   }}
-                  className="w-full text-left px-2 py-1 rounded text-[11px] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer truncate"
+                  className="w-full text-left px-2 py-1 rounded text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer truncate"
                 >
                   {t(item.label)}
                 </button>
@@ -331,7 +331,7 @@ export const SettingsPage: React.FC = () => {
         ))}
       </aside>
 
-      <div className="flex-1 overflow-y-auto p-5 max-w-4xl space-y-5">
+      <div className="flex-1 overflow-y-auto p-5 max-w-5xl space-y-5">
         {section === "appearance" && (
           <div className="rf-panel rounded-xl p-5 space-y-4">
             <h2 className="text-sm font-semibold">{t("Appearance & Language")}</h2>
@@ -418,7 +418,7 @@ export const SettingsPage: React.FC = () => {
                       >
                         <span>{p}</span>
                         {isNextLaunch && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400">
+                          <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400">
                             {t("Next")}
                           </span>
                         )}
@@ -447,7 +447,7 @@ export const SettingsPage: React.FC = () => {
                             }
                           }}
                           title={t("Use on next launch")}
-                          className="px-2 py-1.5 text-[10px] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] border-l border-[var(--rf-border)] cursor-pointer"
+                          className="px-2 py-1.5 text-[0.625rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] border-l border-[var(--rf-border)] cursor-pointer"
                         >
                           {t("Use next")}
                         </button>
@@ -510,7 +510,7 @@ export const SettingsPage: React.FC = () => {
                   <div>
                     <h2 className="text-sm font-semibold">{t("Model & Output Folders")}</h2>
                     {(pathsData.app_root || pathsData.data_root) && (
-                      <div className="text-[11px] text-[var(--rf-text-dim)] mt-1 space-y-0.5">
+                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)] mt-1 space-y-0.5">
                         {pathsData.app_root && <div>Project folder: {pathsData.app_root}</div>}
                         {pathsData.data_root && <div>Active data root: {pathsData.data_root}</div>}
                       </div>
@@ -525,7 +525,7 @@ export const SettingsPage: React.FC = () => {
                         type="text"
                         value={val}
                         readOnly
-                        className="rf-input px-2.5 py-1.5 flex-1 text-[11px]"
+                        className="rf-input px-2.5 py-1.5 flex-1 text-[0.6875rem]"
                       />
                       <button
                         onClick={async () => {
@@ -549,7 +549,7 @@ export const SettingsPage: React.FC = () => {
 
                 <div className="rf-panel rounded-xl p-5 space-y-3 text-xs">
                   <h2 className="text-sm font-semibold">{t("Archive Gallery Folders")}</h2>
-                  <p className="text-[11px] text-[var(--rf-text-dim)]">
+                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                     {t("Additional output directories scanned in Archive views.")}
                   </p>
                   <div className="space-y-1.5">
@@ -559,7 +559,7 @@ export const SettingsPage: React.FC = () => {
                           type="text"
                           value={folder}
                           readOnly
-                          className="rf-input px-2.5 py-1.5 flex-1 text-[11px]"
+                          className="rf-input px-2.5 py-1.5 flex-1 text-[0.6875rem]"
                         />
                         <button
                           onClick={() =>
@@ -622,7 +622,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="space-y-0.5">
                   <h2 className="text-sm font-semibold">{t("Detected GPUs & Accelerators")}</h2>
                   {hardwareData?.os_label && (
-                    <div className="text-[11px] text-[var(--rf-text-dim)]">
+                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                       {hardwareData.os_label}
                       {hardwareData.runtimes?.torch
                         ? ` · PyTorch ${hardwareData.runtimes.torch} (${hardwareData.torch_platform || hardwareData.runtimes.kind})`
@@ -649,7 +649,7 @@ export const SettingsPage: React.FC = () => {
                     >
                       <div className="min-w-0">
                         <div className="font-medium text-xs truncate">{gpu.name}</div>
-                        <div className="text-[10px] text-[var(--rf-text-dim)]">
+                        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
                           {gpu.vendor_label || gpu.vendor?.toUpperCase() || "GPU"}
                           {gpu.pci_id ? ` · ${gpu.pci_id}` : ""}
                         </div>
@@ -658,7 +658,7 @@ export const SettingsPage: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <div className="text-[11px] text-[var(--rf-text-dim)]">
+                <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                   {t("No discrete GPU detected (running CPU mode).")}
                 </div>
               )}
@@ -675,7 +675,7 @@ export const SettingsPage: React.FC = () => {
                 />
                 <div>
                   <div className="font-medium">{t("Use CPU for everything")}</div>
-                  <div className="text-[11px] text-[var(--rf-text-dim)]">
+                  <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                     {t(
                       "Runs image generation, Chat and background removal on the CPU. Your individual choices are kept."
                     )}
@@ -777,7 +777,7 @@ export const SettingsPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2 pt-1 cursor-pointer text-[11px] text-[var(--rf-text-muted)]">
+                    <label className="flex items-center gap-2 pt-1 cursor-pointer text-[0.6875rem] text-[var(--rf-text-muted)]">
                       <input
                         type="checkbox"
                         checked={showUnavailable}
@@ -799,7 +799,7 @@ export const SettingsPage: React.FC = () => {
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {Object.entries(settingsData.compute_choices).map(([key, choices]) => (
                   <div key={key}>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">{key}</label>
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">{key}</label>
                     <RfSelect
                       size="sm"
                       value={String(vals[key] ?? choices[0] ?? "Auto")}
@@ -810,7 +810,7 @@ export const SettingsPage: React.FC = () => {
                   </div>
                 ))}
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     image_reserve_vram
                   </label>
                   <input
@@ -827,7 +827,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     image_vram_headroom
                   </label>
                   <input
@@ -868,7 +868,7 @@ export const SettingsPage: React.FC = () => {
               <h2 className="text-sm font-semibold">{t("Local Chat Runtime (llama.cpp)")}</h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     {t("llama.cpp server backend")}
                   </label>
                   <RfSelect
@@ -894,7 +894,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     {t("xllamacpp backend")}
                   </label>
                   <RfSelect
@@ -910,7 +910,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     {t("GPU Layers (-1 = auto/all)")}
                   </label>
                   <input
@@ -923,7 +923,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     {t("Context window (llm_n_ctx)")}
                   </label>
                   <input
@@ -937,7 +937,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     {t("Batch size (llm_batch_size)")}
                   </label>
                   <input
@@ -951,7 +951,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     {t("MoE CPU cache share (0-1)")}
                   </label>
                   <input
@@ -994,7 +994,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold">{t("Native Component Updates")}</h2>
-                    <div className="text-[11px] text-[var(--rf-text-dim)]">
+                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                       {t("ComfyUI, ComfyUI-GGUF, and llama.cpp release channel (applies next online start).")}
                     </div>
                   </div>
@@ -1023,7 +1023,7 @@ export const SettingsPage: React.FC = () => {
                         className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 flex items-center justify-between gap-2"
                       >
                         <span className="font-medium truncate">{repo.name}</span>
-                        <span className="text-[11px] font-mono text-[var(--rf-text-muted)] shrink-0">
+                        <span className="text-[0.6875rem] font-mono text-[var(--rf-text-muted)] shrink-0">
                           {repo.label} ({repo.current ? repo.current.slice(0, 10) : "not installed"})
                         </span>
                       </div>
@@ -1038,7 +1038,7 @@ export const SettingsPage: React.FC = () => {
                 <summary className="text-xs font-semibold cursor-pointer text-[var(--rf-text-muted)]">
                   {t("Raw hardware diagnostics")}
                 </summary>
-                <pre className="mt-3 bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 text-[11px] overflow-x-auto">
+                <pre className="mt-3 bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 text-[0.6875rem] overflow-x-auto">
                   {JSON.stringify(hardwareData, null, 2)}
                 </pre>
               </details>
@@ -1107,7 +1107,7 @@ export const SettingsPage: React.FC = () => {
                 <h2 className="text-sm font-semibold">{t("Startup & Server Defaults")}</h2>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                       {t("Default Server Port (startup_port)")}
                     </label>
                     <input
@@ -1150,7 +1150,7 @@ export const SettingsPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold">{t("Cache Storage & Actions")}</h2>
-                  <div className="text-[11px] text-[var(--rf-text-dim)]">
+                  <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                     {t("Inspect derived cache sizes or clear temporary caches without touching models or outputs.")}
                   </div>
                 </div>
@@ -1175,10 +1175,10 @@ export const SettingsPage: React.FC = () => {
                       >
                         <div className="min-w-0 flex-1">
                           <div className="font-medium">{t(cat.label)}</div>
-                          <div className="text-[10px] text-[var(--rf-text-dim)]">{cat.reason}</div>
+                          <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{cat.reason}</div>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-mono text-[11px] text-[var(--rf-text-muted)]">
+                          <span className="font-mono text-[0.6875rem] text-[var(--rf-text-muted)]">
                             {cat.files} files · {(cat.bytes / (1024 * 1024)).toFixed(2)} MiB
                           </span>
                           {!cat.protected ? (
@@ -1193,12 +1193,12 @@ export const SettingsPage: React.FC = () => {
                                 await loadCacheStats();
                                 pushToast("success", `Cleared ${cat.label}`);
                               }}
-                              className="rf-btn-secondary px-2.5 py-1 text-[11px] cursor-pointer"
+                              className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] cursor-pointer"
                             >
                               {t("Clear")}
                             </button>
                           ) : (
-                            <span className="text-[10px] text-[var(--rf-text-dim)]">{t("Retained")}</span>
+                            <span className="text-[0.625rem] text-[var(--rf-text-dim)]">{t("Retained")}</span>
                           )}
                         </div>
                       </div>

@@ -236,7 +236,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Clear ({points.length})</span>
               </button>
-              <span className="text-[11px] text-[var(--rf-text-muted)]">
+              <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
                 Left-click: include • Right-click: exclude
               </span>
             </>
