@@ -2549,5 +2549,9 @@
   "desktop.uses_system_ram_slower": "Sistem RAM'i kullanır, daha yavaş",
   "desktop.use_in_create": "Oluştur'da kullan",
   "desktop.by_task": "Göreve göre",
-  "desktop.model_selected": "Model seçildi."
+  "desktop.model_selected": "Model seçildi.",
+  "desktop.tool": "Araç",
+  "desktop.download_in_models": "Modeller'den indir",
+  "desktop.choose_a_comfyui_workflow": "Bir ComfyUI iş akışı seçin.",
+  "desktop.comfyui_workflow": "ComfyUI iş akışı"
 }

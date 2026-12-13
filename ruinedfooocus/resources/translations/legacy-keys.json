@@ -2487,5 +2487,9 @@
   "Uses system RAM, slower": "desktop.uses_system_ram_slower",
   "Use in Create": "desktop.use_in_create",
   "By task": "desktop.by_task",
-  "Model selected.": "desktop.model_selected"
+  "Model selected.": "desktop.model_selected",
+  "Tool": "desktop.tool",
+  "download in Models": "desktop.download_in_models",
+  "Choose a ComfyUI workflow.": "desktop.choose_a_comfyui_workflow",
+  "ComfyUI workflow": "desktop.comfyui_workflow"
 }

@@ -2549,5 +2549,9 @@
   "desktop.uses_system_ram_slower": "Gebruikt systeem-RAM, trager",
   "desktop.use_in_create": "Gebruiken in Maken",
   "desktop.by_task": "Per taak",
-  "desktop.model_selected": "Model geselecteerd."
+  "desktop.model_selected": "Model geselecteerd.",
+  "desktop.tool": "Hulpmiddel",
+  "desktop.download_in_models": "downloaden in Modellen",
+  "desktop.choose_a_comfyui_workflow": "Kies een ComfyUI-workflow.",
+  "desktop.comfyui_workflow": "ComfyUI-workflow"
 }

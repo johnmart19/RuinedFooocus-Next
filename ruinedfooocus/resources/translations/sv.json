@@ -2549,5 +2549,9 @@
   "desktop.uses_system_ram_slower": "Använder system-RAM, långsammare",
   "desktop.use_in_create": "Använd i Skapa",
   "desktop.by_task": "Efter uppgift",
-  "desktop.model_selected": "Modell valt."
+  "desktop.model_selected": "Modell valt.",
+  "desktop.tool": "Verktyg",
+  "desktop.download_in_models": "ladda ner i Modeller",
+  "desktop.choose_a_comfyui_workflow": "Välj ett ComfyUI-arbetsflöde.",
+  "desktop.comfyui_workflow": "ComfyUI-arbetsflöde"
 }

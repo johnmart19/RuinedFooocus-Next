@@ -2549,5 +2549,9 @@
   "desktop.uses_system_ram_slower": "会使用系统内存，速度较慢",
   "desktop.use_in_create": "在创建中使用",
   "desktop.by_task": "按任务",
-  "desktop.model_selected": "已选择模型。"
+  "desktop.model_selected": "已选择模型。",
+  "desktop.tool": "工具",
+  "desktop.download_in_models": "在“模型”中下载",
+  "desktop.choose_a_comfyui_workflow": "请选择一个 ComfyUI 工作流。",
+  "desktop.comfyui_workflow": "ComfyUI 工作流"
 }

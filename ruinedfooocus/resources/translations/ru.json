@@ -2549,5 +2549,9 @@
   "desktop.uses_system_ram_slower": "Использует ОЗУ, медленнее",
   "desktop.use_in_create": "Использовать в «Создании»",
   "desktop.by_task": "По задачам",
-  "desktop.model_selected": "Модель выбрана."
+  "desktop.model_selected": "Модель выбрана.",
+  "desktop.tool": "Инструмент",
+  "desktop.download_in_models": "скачать в «Моделях»",
+  "desktop.choose_a_comfyui_workflow": "Выберите процесс ComfyUI.",
+  "desktop.comfyui_workflow": "Процесс ComfyUI"
 }

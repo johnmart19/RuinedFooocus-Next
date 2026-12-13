@@ -2549,5 +2549,9 @@
   "desktop.uses_system_ram_slower": "Utilise la RAM système, plus lent",
   "desktop.use_in_create": "Utiliser dans Créer",
   "desktop.by_task": "Par tâche",
-  "desktop.model_selected": "Modèle sélectionné."
+  "desktop.model_selected": "Modèle sélectionné.",
+  "desktop.tool": "Outil",
+  "desktop.download_in_models": "à télécharger dans Modèles",
+  "desktop.choose_a_comfyui_workflow": "Choisissez un workflow ComfyUI.",
+  "desktop.comfyui_workflow": "Workflow ComfyUI"
 }

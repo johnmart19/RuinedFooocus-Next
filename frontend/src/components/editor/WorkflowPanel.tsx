@@ -1,0 +1,181 @@
+import { useEffect, useEffectEvent, useState } from "react";
+import { apiFetch } from "@/api/client";
+import { RfSelect } from "@/components/RfSelect";
+import { useI18n } from "@/i18n/useI18n";
+
+export interface WorkflowOption {
+  name: string;
+  label: string;
+  kind: "BOOLEAN" | "INT" | "FLOAT" | "STRING" | "COMBO";
+  default: unknown;
+  min?: number;
+  max?: number;
+  step?: number;
+  choices?: string[];
+  info?: string;
+  advanced?: boolean;
+}
+
+interface WorkflowRow {
+  template: string;
+  title: string;
+  tasks: string[];
+  images: number;
+  installed: boolean;
+  source: "model" | "tool";
+  options: WorkflowOption[];
+}
+
+export interface WorkflowChoice {
+  template: string;
+  as_is: boolean;
+  values: Record<string, unknown>;
+  needsPrompt: boolean;
+}
+
+/** ComfyUI workflows that run on the current image, with their own options. */
+export function WorkflowPanel({
+  checkpoint,
+  onChange,
+}: {
+  checkpoint: string;
+  onChange: (choice: WorkflowChoice | null) => void;
+}) {
+  const { t } = useI18n();
+  const [rows, setRows] = useState<WorkflowRow[]>([]);
+  const [template, setTemplate] = useState("");
+  const [values, setValues] = useState<Record<string, unknown>>({});
+
+  const load = useEffectEvent(async () => {
+    try {
+      const res = await apiFetch<{ model: WorkflowRow[]; tools: WorkflowRow[] }>(
+        `/api/v1/editor/workflows?checkpoint=${encodeURIComponent(checkpoint)}`
+      );
+      // Workflows that need more images than the Editor holds are left out.
+      const next = [...res.model, ...res.tools].filter((row) => row.images === 1);
+      setRows(next);
+      if (!next.some((row) => row.template === template && row.installed)) {
+        const first = next.find((row) => row.installed);
+        setTemplate(first?.template || "");
+        setValues({});
+      }
+    } catch {
+      setRows([]);
+    }
+  });
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the loader fetches before it sets state
+    void load();
+  }, [checkpoint]);
+
+  const row = rows.find((item) => item.template === template) || null;
+  const report = useEffectEvent(() => {
+    onChange(
+      row
+        ? {
+            template: row.template,
+            as_is: row.source === "tool",
+            values,
+            needsPrompt: row.source === "model",
+          }
+        : null
+    );
+  });
+  useEffect(() => {
+    report();
+  }, [row, values]);
+
+  const set = (name: string, value: unknown) => setValues((current) => ({ ...current, [name]: value }));
+  const value = (option: WorkflowOption) =>
+    option.name in values ? values[option.name] : option.default;
+
+  const control = (option: WorkflowOption) => {
+    const current = value(option);
+    if (option.kind === "BOOLEAN") {
+      return (
+        <label key={option.name} className="flex items-center gap-2 text-[11px] cursor-pointer" title={option.info}>
+          <input
+            type="checkbox"
+            checked={Boolean(current)}
+            onChange={(e) => set(option.name, e.target.checked)}
+            className="accent-[var(--rf-accent)]"
+          />
+          {option.label}
+        </label>
+      );
+    }
+    if (option.kind === "COMBO") {
+      return (
+        <div key={option.name} className="space-y-1" title={option.info}>
+          <label className="text-[11px] text-[var(--rf-text-muted)]">{option.label}</label>
+          <RfSelect
+            size="sm"
+            value={String(current ?? "")}
+            onChange={(next) => set(option.name, next)}
+            options={option.choices || []}
+            className="w-full"
+          />
+        </div>
+      );
+    }
+    const numeric = option.kind === "INT" || option.kind === "FLOAT";
+    return (
+      <div key={option.name} className="space-y-1" title={option.info}>
+        <label className="text-[11px] text-[var(--rf-text-muted)]">{option.label}</label>
+        <input
+          type={numeric ? "number" : "text"}
+          value={String(current ?? "")}
+          min={option.min}
+          max={option.max}
+          step={option.step ?? (option.kind === "INT" ? 1 : "any")}
+          onChange={(e) =>
+            set(option.name, numeric ? Number(e.target.value) : e.target.value)
+          }
+          className="rf-input w-full px-2 py-1 text-xs"
+        />
+      </div>
+    );
+  };
+
+  const label = (item: WorkflowRow) =>
+    `${item.source === "model" ? t("Model") : t("Tool")}: ${item.title}${
+      item.installed ? "" : ` (${t("download in Models")})`
+    }`;
+
+  return (
+    <div className="space-y-2">
+      <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Workflow")}</label>
+      <RfSelect
+        size="sm"
+        value={template}
+        onChange={(next) => {
+          if (rows.find((item) => item.template === next)?.installed) {
+            setTemplate(next);
+            setValues({});
+          }
+        }}
+        searchable
+        options={rows.map((item) => ({ value: item.template, label: label(item) }))}
+        className="w-full"
+      />
+      {row && row.tasks.length > 0 && (
+        <div className="flex flex-wrap gap-1 text-[10px]">
+          {row.tasks.map((task) => (
+            <span key={task} className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)]">
+              {t(task)}
+            </span>
+          ))}
+        </div>
+      )}
+      {row && row.options.filter((option) => !option.advanced).map(control)}
+      {row && row.options.some((option) => option.advanced) && (
+        <details className="text-[11px]">
+          <summary className="cursor-pointer text-[var(--rf-text-muted)]">{t("Advanced")}</summary>
+          <div className="space-y-2 pt-2">
+            {row.options.filter((option) => option.advanced).map(control)}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}

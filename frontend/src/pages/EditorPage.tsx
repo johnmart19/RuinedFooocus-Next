@@ -26,6 +26,7 @@ import {
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { WorkflowPanel, type WorkflowChoice } from "@/components/editor/WorkflowPanel";
 
 type EditorAction =
   | "edit"
@@ -45,7 +46,8 @@ type EditorAction =
   | "image-grid"
   | "image-transform"
   | "image-color"
-  | "image-mask";
+  | "image-mask"
+  | "template";
 
 interface HistogramData {
   bins?: {
@@ -102,6 +104,7 @@ export const EditorPage: React.FC = () => {
   const [inpaintDenoise, setInpaintDenoise] = useState(1.0);
   const [inpaintMaskGrow, setInpaintMaskGrow] = useState(20);
   const [imageResizeMode, setImageResizeMode] = useState("preserve");
+  const [workflowChoice, setWorkflowChoice] = useState<WorkflowChoice | null>(null);
   const [kreaStyleLora, setKreaStyleLora] = useState("krea2_style_reference.safetensors");
   const [kreaStyleStrength, setKreaStyleStrength] = useState(1);
   const [checkpointFamily, setCheckpointFamily] = useState("");
@@ -337,7 +340,17 @@ export const EditorPage: React.FC = () => {
     let toolResource: string | undefined;
     let options: Record<string, unknown> = {};
 
-    if (action === "edit") {
+    if (action === "template") {
+      if (!workflowChoice) {
+        pushToast("error", t("Choose a ComfyUI workflow."));
+        return;
+      }
+      options = {
+        ...workflowChoice.values,
+        template: workflowChoice.template,
+        as_is: workflowChoice.as_is,
+      };
+    } else if (action === "edit") {
       options = { image_resize_mode: imageResizeMode };
       if (isKrea2) {
         options = {
@@ -774,6 +787,7 @@ export const EditorPage: React.FC = () => {
             onChange={(val) => setAction(val as EditorAction)}
             searchable={false}
             options={[
+              { value: "template", label: t("ComfyUI workflow") },
               { value: "edit", label: t("Prompt edit / Img2Img") },
               { value: "inpaint", label: t("Inpaint selected area (Mask brush)") },
               { value: "outpaint", label: t("Outpaint borders (Extend canvas)") },
@@ -797,6 +811,7 @@ export const EditorPage: React.FC = () => {
         </div>
 
         {(action === "edit" ||
+          action === "template" ||
           action === "inpaint" ||
           action === "outpaint" ||
           action === "generate-background") && (
@@ -817,6 +832,9 @@ export const EditorPage: React.FC = () => {
                 className="w-full"
               />
             </div>
+            {action === "template" && (
+              <WorkflowPanel checkpoint={checkpoint} onChange={setWorkflowChoice} />
+            )}
             {action === "edit" && isKrea2 && (
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
@@ -871,7 +889,7 @@ export const EditorPage: React.FC = () => {
                 className="rf-input w-full px-3 py-1.5 text-xs"
               />
             </div>
-            {action !== "outpaint" && (
+            {action !== "outpaint" && action !== "template" && (
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
                 <input

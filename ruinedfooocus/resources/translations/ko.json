@@ -2549,5 +2549,9 @@
   "desktop.uses_system_ram_slower": "시스템 RAM을 사용해 느려집니다",
   "desktop.use_in_create": "만들기에서 사용",
   "desktop.by_task": "작업별",
-  "desktop.model_selected": "모델을 선택했습니다."
+  "desktop.model_selected": "모델을 선택했습니다.",
+  "desktop.tool": "도구",
+  "desktop.download_in_models": "모델에서 다운로드",
+  "desktop.choose_a_comfyui_workflow": "ComfyUI 워크플로를 선택하세요.",
+  "desktop.comfyui_workflow": "ComfyUI 워크플로"
 }

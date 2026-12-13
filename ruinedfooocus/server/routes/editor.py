@@ -120,6 +120,44 @@ def _composition_modes():
     return ["SRC_OVER", *modes, "masked"]
 
 
+@router.get("/workflows", dependencies=[Depends(require_owner_mode)])
+def get_editor_workflows(checkpoint: str = ""):
+    """ComfyUI workflows that run on the current image: the image model's own
+    (edit, style reference, inpaint, ControlNet, relight, layers...) and tool
+    workflows (upscale, background removal, depth, segmentation...)."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
+
+    def row(template, title, tags, installed, source):
+        return dict(
+            template=template,
+            title=title,
+            tasks=[tag for tag in tags if tag not in model_tasks.DESCRIPTIVE_TAGS],
+            images=len(comfy_templates.image_loaders(template)),
+            installed=installed,
+            source=source,
+            options=comfy_templates.options(template),
+        )
+
+    index = comfy_templates.template_index()
+    model_rows = []
+    if checkpoint:
+        for template, title, images in comfy_templates.model_workflows(checkpoint):
+            tags = (index.get(template) or {}).get("tags") or []
+            if images >= 1:
+                model_rows.append(row(template, title, tags, True, "model"))
+    tool_rows = []
+    for entry in comfy_template_catalogue.entries(category="Image tool templates"):
+        tags = entry.get("tags") or []
+        if "Video" in " ".join(tags) or not comfy_templates.image_loaders(entry["template"]):
+            continue
+        installed = comfy_template_catalogue.is_installed(entry, shared.path_manager)
+        tool_rows.append(row(entry["template"], entry["name"], tags, installed, "tool"))
+    tool_rows.sort(key=lambda item: not item["installed"])
+    return {"model": model_rows, "tools": tool_rows}
+
+
 @router.get("/capabilities", dependencies=[Depends(require_owner_mode)])
 def get_editor_capabilities():
     import ruinedfooocus.app.state as shared
@@ -439,6 +477,17 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     if action == "upscale":
         # The upscale tool reads its model from the control entry.
         api_payload["controlnet"] = {"type": "upscale", "upscaler": payload.tool_resource or ""}
+    elif action == "template":
+        # A ComfyUI workflow on the current image: the image model's own (edit,
+        # style reference, inpaint...) or a tool workflow run as ComfyUI ships it.
+        template = str(opts.pop("template", "") or "")
+        if not template:
+            raise HTTPException(400, "Choose a ComfyUI workflow.")
+        api_payload["controlnet"] = {"type": "edit"}
+        api_payload["workflow"] = template
+        api_payload["as_is"] = bool(opts.pop("as_is", False))
+        if opts:
+            api_payload["model_options"] = {template: opts}
     elif action == "rembg":
         api_payload["controlnet"] = {"type": "rembg", "force": bool(opts.get("force"))}
         if payload.tool_resource:
@@ -544,7 +593,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         for k, v in opts.items():
             api_payload.setdefault(k, v)
 
-    needs_checkpoint = action in ("edit", "inpaint", "outpaint")
+    needs_checkpoint = action in ("edit", "inpaint", "outpaint") or (
+        action == "template" and not api_payload.get("as_is")
+    )
     if needs_checkpoint:
         checkpoint = payload.checkpoint or shared.settings.default_settings.get("base_model") or ""
         if checkpoint and not shared.models.get_file("checkpoints", checkpoint):
@@ -567,7 +618,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     else:
         selected = {"kind": "image", "name": "", "family": "SDXL"}
 
-    if (api_payload.get("controlnet") or {}).get("type") == "edit":
+    if (api_payload.get("controlnet") or {}).get("type") == "edit" and action != "template":
         # A native edit where the model has one, otherwise image-to-image.
         from ruinedfooocus.features.models.image_components import IMG2IMG_DENOISE, edit_control
 

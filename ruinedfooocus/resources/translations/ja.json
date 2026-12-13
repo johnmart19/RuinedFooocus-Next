@@ -2549,5 +2549,9 @@
   "desktop.uses_system_ram_slower": "システム RAM を使うため遅くなります",
   "desktop.use_in_create": "作成で使う",
   "desktop.by_task": "タスク別",
-  "desktop.model_selected": "モデルを選択しました。"
+  "desktop.model_selected": "モデルを選択しました。",
+  "desktop.tool": "ツール",
+  "desktop.download_in_models": "モデルでダウンロード",
+  "desktop.choose_a_comfyui_workflow": "ComfyUI ワークフローを選んでください。",
+  "desktop.comfyui_workflow": "ComfyUI ワークフロー"
 }
