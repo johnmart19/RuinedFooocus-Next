@@ -161,6 +161,12 @@ impl BackendProcessManager {
                 "--port",
                 &port.to_string(),
             ])
+            // Extra launch.py options, e.g. "--settings dev --skip-dependency-install".
+            .args(
+                std::env::var("RF_BACKEND_ARGS")
+                    .unwrap_or_default()
+                    .split_whitespace(),
+            )
             .env("RF_SESSION_TOKEN", &token)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
