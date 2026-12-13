@@ -1313,6 +1313,7 @@ def generate_request(values):
     except Exception as error:
         from ruinedfooocus.core.task_errors import describe_error
 
+        logging.getLogger(__name__).warning("Could not start the request", exc_info=True)
         gr.Warning(describe_error(error))
         yield display(update_results([]))
         return
@@ -1338,6 +1339,7 @@ def generate_request(values):
                 yield display(update_preview(product))
 
             elif flag == "error":
+                logging.getLogger(__name__).warning("Generation failed: %s", product)
                 gr.Warning(f"Generation failed: {product}")
 
             elif flag == "results":
@@ -1349,6 +1351,7 @@ def generate_request(values):
                 if isinstance(product, ImageBatchArtifacts) and not product:
                     gr.Info(localize("No matching instances found.", request_locale()))
                 if isinstance(product, dict) and product.get("error"):
+                    logging.getLogger(__name__).warning("Generation failed: %s", product["error"])
                     gr.Warning(product["error"])
                     product = []
                 yield display(update_results(product))
