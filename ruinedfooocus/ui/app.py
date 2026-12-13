@@ -3335,6 +3335,7 @@ with shared.gradio_root as block:
                 editor_workspace.latest_generated,
                 editor_workspace.action,
                 editor_workspace.workflow,
+                shared.get_ctrl("prompt"),
                 *editor_workspace.reference_outputs_from(shared.get_ctrl),
             ],
         )

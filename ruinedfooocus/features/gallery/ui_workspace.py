@@ -279,7 +279,7 @@ class EditorWorkspace:
         return {
             "remove-background": lambda: localize(
                 "Cuts the subject out onto a transparent background. The cut-out model is "
-                "chosen in Power-ups under RemBG. If the subject is already cut out, skip this "
+                "chosen in Power-ups under Remove background. If the subject is already cut out, skip this "
                 "step.",
                 locale,
             ),
@@ -447,7 +447,7 @@ class EditorWorkspace:
             "remove-background": t(
                 "Step 1 of 3: cuts the subject out and keeps it on a transparent background. "
                 "Run it, then choose a background. The background model is chosen in "
-                "Power-ups under RemBG."
+                "Power-ups under Remove background."
             ),
             "select-background": t(
                 "Step 2 of 3: choose the background picture below and run. "
