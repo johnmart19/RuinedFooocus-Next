@@ -1,0 +1,2923 @@
+"""Create's image generation through official ComfyUI templates.
+
+The template is chosen by ComfyUI's own model class of the selected file (read from
+its tensor header) and the class of each template's model file
+(`backends/comfy/template_classes.py`), so new ComfyUI models need no RF names. The
+template runs as ComfyUI ships it: RF fills in prompts, seed, size, sampling values
+and model files, adds LoRAs as standard LoRA nodes, and hands the graph to ComfyUI's
+executor. Requests the template path does not cover yet (image tools, inpainting,
+hires fix) keep the native pipeline.
+"""
+
+from contextlib import contextmanager
+from functools import lru_cache
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+
+from ruinedfooocus.backends.comfy import workflow_runner, workflow_templates as wt
+
+MODEL_LOADERS = {
+    "UNETLoader": "diffusion_models",
+    "UnetLoaderGGUF": "diffusion_models",
+    "CheckpointLoaderSimple": "checkpoints",
+}
+TEXT_WIDGETS = ("text", "prompt", "negative_prompt")
+# Names template authors give a promoted subgraph input that carries the prompt.
+PROMPT_INPUTS = ("prompt", "positive_prompt", "text")
+# ComfyUI class whose official template is the plain checkpoint graph (checkpoint ->
+# text encode -> KSampler -> VAE decode). A single-file checkpoint whose own class has
+# no official template (SD 1.5, SD 2.0, SSD-1B, ...) runs this graph.
+BASIC_GRAPH_CLASS = "SDXL"
+
+
+@lru_cache(maxsize=1)
+def template_index():
+    """{template id: index entry} for open-source image templates ComfyUI ships."""
+    root = wt.templates_root()
+    if root is None or not (root / "index.json").is_file():
+        return {}
+    entries = {}
+    for category in json.loads((root / "index.json").read_text(encoding="utf-8")):
+        for entry in category.get("templates", []):
+            if entry.get("mediaType") == "image" and entry.get("openSource") is not False:
+                entries[entry["name"]] = dict(entry, category=category.get("title"))
+    return entries
+
+
+@lru_cache(maxsize=None)
+def text_to_image(template_id):
+    """Create runs templates ComfyUI tags Text to Image that load no input image."""
+    if "Text to Image" not in (template_index().get(template_id, {}).get("tags") or []):
+        return False
+    try:
+        document = json.loads(
+            (wt.templates_root() / f"{template_id}.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return False
+    nodes = list(document.get("nodes", []))
+    for subgraph in document.get("definitions", {}).get("subgraphs", []):
+        nodes.extend(subgraph.get("nodes", []))
+    return not any(node.get("type") in ("LoadImage", "LoadImageMask") for node in nodes)
+
+
+@lru_cache(maxsize=1)
+def _loaded_files(template_id):
+    """Model files the converted graph loads; optional branches that are off don't count."""
+    try:
+        flow = workflow(template_id)
+        prompt = wt.prune(flow.prompt, flow.outputs)
+    except Exception:  # ComfyUI not loaded here: the caller counts the listed files.
+        return None
+    return {
+        value
+        for node in prompt.values()
+        for value in node["inputs"].values()
+        if isinstance(value, str) and value.endswith(MODEL_FILE_SUFFIXES)
+    }
+
+
+@lru_cache(maxsize=1)
+def _defaults():
+    """{model file name: template id} for text-to-image templates' default models.
+
+    When several templates ship the same file, the plainest one wins (fewest model
+    files, so no extra LoRA or ControlNet is downloaded), then the most used.
+    """
+    root = wt.templates_root()
+    index = template_index()
+    ranked = {}
+    for template_id in index:
+        if not text_to_image(template_id):
+            continue
+        try:
+            document = json.loads((root / f"{template_id}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        nodes = list(document.get("nodes", []))
+        for subgraph in document.get("definitions", {}).get("subgraphs", []):
+            nodes.extend(subgraph.get("nodes", []))
+        files = _loaded_files(template_id) or {
+            model.get("name")
+            for node in nodes
+            for model in node.get("properties", {}).get("models") or []
+        }
+        rank = (len(files), -int(index[template_id].get("usage") or 0), template_id)
+        for node in nodes:
+            if node.get("type") in MODEL_LOADERS:
+                for model in node.get("properties", {}).get("models") or []:
+                    name = model.get("name")
+                    if name not in ranked or rank < ranked[name]:
+                        ranked[name] = rank
+    return {name: rank[2] for name, rank in ranked.items()}
+
+
+def _resolve(model):
+    """A selected model as a local path: a path, or a checkpoint name RF knows."""
+    if not model:
+        return None
+    path = Path(str(model))
+    if path.is_file():
+        return path
+    try:
+        import ruinedfooocus.app.state as shared
+
+        found = shared.models.get_file("checkpoints", str(model))
+    except Exception:  # No model list yet (tests, early startup): nothing to resolve.
+        return None
+    return Path(found) if found else None
+
+
+@lru_cache(maxsize=256)
+def _class_of(path, mtime_ns, size):
+    from ruinedfooocus.features.models.model_architecture import inspect_tensor_model
+
+    if path.lower().endswith(".gguf"):
+        from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
+
+        header, _ = read_gguf_header(path)
+    else:
+        from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+        header = cached_safetensors_header(path)
+    return (inspect_tensor_model(header, include_config=True) or {}).get("native_class")
+
+
+def native_class(model):
+    """ComfyUI's supported-model class of a local file, from its header only."""
+    path = _resolve(model)
+    if path is None:
+        return None
+    try:
+        stat = path.stat()
+        return _class_of(str(path), stat.st_mtime_ns, stat.st_size)
+    except Exception:  # Unreadable header or ComfyUI not initialised: no class.
+        return None
+
+
+def _by_usage(candidates):
+    return min(
+        candidates,
+        key=lambda template_id: (
+            -int(template_index().get(template_id, {}).get("usage") or 0),
+            template_id,
+        ),
+    )
+
+
+@lru_cache(maxsize=1)
+def basic_template():
+    """The official plain checkpoint graph, from the class map."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    candidates = [
+        template_id
+        for template_id in template_classes.templates_for(BASIC_GRAPH_CLASS)
+        if text_to_image(template_id) and _loader(template_id) == "CheckpointLoaderSimple"
+    ]
+    return _by_usage(candidates) if candidates else None
+
+
+@lru_cache(maxsize=None)
+def _loader(template_id):
+    from ruinedfooocus.backends.comfy.template_classes import model_file
+
+    try:
+        document = json.loads((wt.templates_root() / f"{template_id}.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return (model_file(document) or {}).get("loader")
+
+
+def template_for(model):
+    """The official template for a model file, chosen by ComfyUI's class of it.
+
+    The template that ships this exact file comes first, then the most used Text to
+    Image template of the same ComfyUI class, then, for a single-file checkpoint, the
+    plain checkpoint graph.
+    """
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    if path is None:
+        return None
+    match = _defaults().get(path.name)
+    if match:
+        return match
+    model_class = native_class(path)
+    if model_class:
+        candidates = [
+            template_id
+            for template_id in template_classes.templates_for(model_class)
+            if text_to_image(template_id)
+        ]
+        if candidates:
+            return _by_usage(candidates)
+    if model_class and _relative(path, "checkpoints") is not None:
+        return basic_template()
+    return None
+
+
+EDIT_KEY = "_comfy_edit_images"
+
+
+@lru_cache(maxsize=None)
+def image_loaders(template_id):
+    """The template's active LoadImage nodes in graph order (source first)."""
+    try:
+        flow = workflow(template_id)
+    except Exception:  # A template the converter cannot run has no usable inputs.
+        return ()
+
+    def order(key):
+        return tuple(int(part) if part.isdigit() else 0 for part in str(key).split(":"))
+
+    return tuple(
+        sorted(
+            (key for key, node in flow.prompt.items() if node["class_type"] == "LoadImage"),
+            key=order,
+        )
+    )
+
+
+def edit_request(data):
+    """A plain native image edit Create can hand to an edit template."""
+    from ruinedfooocus.features.image_editing import controlnet, guide_handoffs
+
+    kind = str(controlnet.get_settings(data).get("type") or "").strip()
+    return (
+        kind == "edit"
+        and data.get("input_image") is not None
+        and not data.get("inpaint_toggle")
+        and guide_handoffs.KEY not in data
+    )
+
+
+SOURCE_KEY = "_comfy_source"
+CANVAS_STEP = 16
+SEAM_BLUR = 16
+
+
+def image_request(data):
+    """The source an inpaint, outpaint or image-to-image request feeds a template.
+
+    None when ``data`` generates from an empty canvas.
+    """
+    from ruinedfooocus.features.image_editing import controlnet, guide_handoffs
+
+    if guide_handoffs.KEY in data:
+        return None
+    if data.get("inpaint_toggle"):
+        from ruinedfooocus.features.image_editing.inpaint_utils import (
+            load_source,
+            outpaint_margins,
+            source_and_mask,
+        )
+
+        margins = outpaint_margins(data)
+        if any(margins):
+            image, mask = load_source(data.get("main_view")), None
+        else:
+            image, mask = source_and_mask(data.get("main_view"), data.get("inpaint_view"))
+        return {
+            "image": image,
+            "mask": mask,
+            "denoise": float(data.get("inpaint_denoise", 1.0)),
+            "grow": int(data.get("inpaint_mask_grow", 20)),
+            "margins": margins,
+            "feather": int(data.get("outpaint_feather") or 0),
+        }
+    settings = controlnet.get_settings(data)
+    if settings.get("type") == "img2img" and data.get("input_image") is not None:
+        mode = data.get("image_resize_mode", _settings().get("image_resize_mode", "preserve"))
+        size = (data.get("width"), data.get("height"))
+        return {
+            "image": data["input_image"],
+            "mask": None,
+            "denoise": float(settings.get("denoise", settings.get("strength", 1))),
+            "grow": 0,
+            "margins": (0, 0, 0, 0),
+            "feather": 0,
+            "resize": (mode, *size) if mode in ("pad", "crop") and all(size) else None,
+        }
+    return None
+
+
+def _aligned(size, margins):
+    """The source size and margins rounded so the canvas is a whole number of latents."""
+    width, height = (max(CANVAS_STEP, round(v / CANVAS_STEP) * CANVAS_STEP) for v in size)
+    left, top, right, bottom = margins
+    right += -(width + left + right) % CANVAS_STEP
+    bottom += -(height + top + bottom) % CANVAS_STEP
+    return (width, height), (left, top, right, bottom)
+
+
+def _masked(source):
+    return source.get("mask") is not None or any(source["margins"])
+
+
+def _source_nodes(source, load="rf:source"):
+    """Nodes giving (pixels, mask) for the staged source; mask is None when unmasked."""
+    nodes = {}
+    if load == "rf:source":
+        nodes[load] = {"class_type": "LoadImage", "inputs": {"image": source["image"]}}
+    pixels, mask = [load, 0], None
+    left, top, right, bottom = source["margins"]
+    if any(source["margins"]):
+        nodes["rf:pad"] = {
+            "class_type": "ImagePadForOutpaint",
+            "inputs": {
+                "image": pixels,
+                "left": left,
+                "top": top,
+                "right": right,
+                "bottom": bottom,
+                "feathering": source["feather"],
+            },
+        }
+        pixels, mask = ["rf:pad", 0], ["rf:pad", 1]
+    elif source.get("mask"):
+        nodes["rf:mask"] = {
+            "class_type": "LoadImageMask",
+            "inputs": {"image": source["mask"], "channel": "red"},
+        }
+        mask = ["rf:mask", 0]
+        if source["grow"]:
+            nodes["rf:grow"] = {
+                "class_type": "GrowMask",
+                "inputs": {"mask": mask, "expand": source["grow"], "tapered_corners": True},
+            }
+            mask = ["rf:grow", 0]
+    return nodes, pixels, mask
+
+
+def _restore_unpainted(prompt, nodes, pixels, mask):
+    """Copy the source back outside the painted area, with a softened seam."""
+    nodes["rf:soft-mask"] = {
+        "class_type": "ImageBlur",
+        "inputs": {"image": mask, "blur_radius": SEAM_BLUR, "sigma": SEAM_BLUR / 2},
+    }
+    for key, node in list(prompt.items()):
+        if node["class_type"] in ("SaveImage", "PreviewImage"):
+            nodes[f"rf:composite:{key}"] = {
+                "class_type": "ImageCompositeMasked",
+                "inputs": {
+                    "destination": pixels,
+                    "source": node["inputs"]["images"],
+                    "x": 0,
+                    "y": 0,
+                    "resize_source": False,
+                    "mask": ["rf:soft-mask", 0],
+                },
+            }
+            node["inputs"]["images"] = [f"rf:composite:{key}", 0]
+
+
+def _relink(prompt, old, new):
+    for node in prompt.values():
+        for name, value in node["inputs"].items():
+            if value == old:
+                node["inputs"][name] = new
+
+
+# Classes without an official inpaint template that inpaint with ComfyUI's standard
+# graph inside their own checkpoint template (InpaintModelConditioning, which also
+# serves nine-channel inpaint checkpoints).
+ENCODED_INPAINT_CLASSES = ("SDXL", "SDXLRefiner", "SD15", "SD20")
+
+
+def _use_encoded_inpaint(prompt, source):
+    """ComfyUI's standard masked edit in a plain checkpoint template.
+
+    InpaintModelConditioning encodes the source with a noise mask (and gives a
+    nine-channel inpaint checkpoint its source/mask concat); differential diffusion
+    softens the transition; the source is copied back outside the painted area with
+    a softened seam. On SDXL base this drew the requested content where RF's earlier
+    grey-fill encode (VAEEncodeForInpaint) did not.
+    """
+    empty = [key for key, node in prompt.items() if _latent(node)]
+    decode = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    targets = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in CONDITIONED
+        and isinstance(node["inputs"].get("positive"), list)
+        and isinstance(node["inputs"].get("negative"), list)
+    ]
+    if len(empty) != 1 or not decode or not targets:
+        raise ValueError("the template has no single empty canvas and conditioning to inpaint")
+    vae = prompt[decode[0]]["inputs"]["vae"]
+    nodes, pixels, mask = _source_nodes(source)
+    nodes["rf:inpaint-condition"] = {
+        "class_type": "InpaintModelConditioning",
+        "inputs": {
+            "positive": targets[0]["inputs"]["positive"],
+            "negative": targets[0]["inputs"]["negative"],
+            "vae": vae,
+            "pixels": pixels,
+            "mask": mask,
+            "noise_mask": True,
+        },
+    }
+    for node in targets:
+        node["inputs"]["positive"] = ["rf:inpaint-condition", 0]
+        node["inputs"]["negative"] = ["rf:inpaint-condition", 1]
+    _relink(prompt, [empty[0], 0], ["rf:inpaint-condition", 2])
+    for node in prompt.values():
+        if not isinstance(node["inputs"].get("denoise", []), list):
+            node["inputs"]["denoise"] = float(source["denoise"])
+    _restore_unpainted(prompt, nodes, pixels, mask)
+    prompt.update(nodes)
+    _use_guidance(prompt, {"differential_diffusion": True}, None)
+
+
+def _use_inpaint(prompt, source):
+    """Bind a masked source into an official inpaint template.
+
+    The template's LoadImage takes the source; its mask (LoadImage alpha or the
+    Painter node it draws on) becomes RF's painted mask or outpaint padding.
+    """
+    loads = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
+    if len(loads) != 1:
+        raise ValueError("the inpaint template does not take exactly one image")
+    load = loads[0]
+    prompt[load]["inputs"]["image"] = source["image"]
+    nodes, pixels, mask = _source_nodes(source, load)
+    painters = [key for key, node in prompt.items() if node["class_type"] == "Painter"]
+    for key in painters:
+        _relink(prompt, [key, 0], pixels)
+        _relink(prompt, [key, 1], mask)
+    _relink(prompt, [load, 1], mask)
+    if pixels != [load, 0]:
+        _relink(prompt, [load, 0], pixels)
+        nodes["rf:pad"]["inputs"]["image"] = [load, 0]
+    for key in painters:
+        prompt.pop(key)
+    _restore_unpainted(prompt, nodes, pixels, mask)
+    prompt.update(nodes)
+
+
+def _use_source(prompt, source):
+    """Start the template's sampling from a staged source instead of its empty canvas.
+
+    The generic ComfyUI image-to-image graph: the source is VAE-encoded with the
+    template's own VAE and sampled with partial denoise. Masked edits need an
+    official inpaint template instead (see ``_use_inpaint``): models not trained
+    for inpainting ignore the surrounding image when repainting a masked area.
+    """
+    if _masked(source):
+        raise ValueError("masked edits need the model's official inpaint template")
+    empty = [key for key, node in prompt.items() if _latent(node)]
+    if len(empty) != 1:
+        raise ValueError("the template has no single empty canvas to start from")
+    decode = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    if not decode:
+        raise ValueError("the template has no VAE decode")
+    nodes, pixels, _ = _source_nodes(source)
+    if source.get("resize"):
+        # The requested size, filled and center-cropped or fitted and padded.
+        mode, width, height = source["resize"]
+        nodes["rf:resize"] = (
+            {
+                "class_type": "ImageScale",
+                "inputs": {
+                    "image": pixels,
+                    "upscale_method": "lanczos",
+                    "width": int(width),
+                    "height": int(height),
+                    "crop": "center",
+                },
+            }
+            if mode == "crop"
+            else {
+                "class_type": "ResizeAndPadImage",
+                "inputs": {
+                    "image": pixels,
+                    "target_width": int(width),
+                    "target_height": int(height),
+                    "padding_color": "black",
+                    "interpolation": "lanczos",
+                },
+            }
+        )
+        pixels = ["rf:resize", 0]
+    nodes["rf:encode"] = {
+        "class_type": "VAEEncode",
+        "inputs": {"pixels": pixels, "vae": prompt[decode[0]]["inputs"]["vae"]},
+    }
+    _relink(prompt, [empty[0], 0], ["rf:encode", 0])
+    denoise = float(source["denoise"])
+    if not 0 < denoise <= 1:
+        raise ValueError("denoise must be greater than 0 and at most 1")
+    settable = [
+        node for node in prompt.values() if not isinstance(node["inputs"].get("denoise", []), list)
+    ]
+    for node in settable:
+        node["inputs"]["denoise"] = denoise
+    if denoise < 1 and not settable:
+        # Custom samplers take sigmas; keep the low-noise end of the schedule.
+        split = [
+            node
+            for node in prompt.values()
+            if node["class_type"] in ("SamplerCustom", "SamplerCustomAdvanced")
+            and isinstance(node["inputs"].get("sigmas"), list)
+        ]
+        if not split:
+            raise ValueError("the template has no denoise input")
+        for index, node in enumerate(split):
+            nodes[f"rf:denoise:{index}"] = {
+                "class_type": "SplitSigmasDenoise",
+                "inputs": {"sigmas": node["inputs"]["sigmas"], "denoise": denoise},
+            }
+            node["inputs"]["sigmas"] = [f"rf:denoise:{index}", 1]
+    prompt.update(nodes)
+
+
+SAMPLERS = ("KSampler", "SamplerCustom", "SamplerCustomAdvanced")
+
+
+def _use_hires(prompt, guidance, seed):
+    """Add a second, upscaled sampling pass after the template's final sampler.
+
+    The ComfyUI two-pass graph: the first result is upscaled (in latent space,
+    or decoded, run through an upscale model and re-encoded), then a copy of the
+    final sampler refines it with the Hires steps, denoise and seed.
+    """
+    from ruinedfooocus.features.generation import hires_fix
+
+    decodes = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    if len(decodes) != 1:
+        raise ValueError("the template does not decode exactly one result")
+    decode = prompt[decodes[0]]["inputs"]
+    final = decode["samples"]
+    sampler = prompt.get(str(final[0]))
+    if sampler is None or sampler["class_type"] not in SAMPLERS:
+        raise ValueError("the template's result does not come straight from a sampler")
+    upscaler, _ = hires_fix.resolve_hires_upscaler(guidance.get("hires_upscaler"))
+    scale = float(guidance["hires_scale"])
+    steps = int(guidance["hires_steps"])
+    denoise = float(guidance["hires_denoise"])
+    second_seed = hires_fix.resolve_hires_seed(seed, guidance.get("hires_seed"))
+    nodes = {}
+    if upscaler is None:
+        nodes["rf:hires-scale"] = {
+            "class_type": "LatentUpscaleBy",
+            "inputs": {
+                "samples": final,
+                "upscale_method": guidance["hires_upscale_method"],
+                "scale_by": scale,
+            },
+        }
+    else:
+        from ruinedfooocus.features.generation import automatic_upscale
+
+        fsr = automatic_upscale.fsr_version_for(upscaler)
+        nodes.update(
+            {
+                "rf:hires-decode": {"class_type": "VAEDecode", "inputs": {**decode}},
+                "rf:hires-loader": {
+                    "class_type": "UpscaleModelLoader",
+                    "inputs": {"model_name": upscaler},
+                },
+                "rf:hires-model": {
+                    "class_type": "ImageUpscaleWithModel",
+                    "inputs": {
+                        "upscale_model": ["rf:hires-loader", 0],
+                        "image": ["rf:hires-decode", 0],
+                    },
+                },
+                "rf:hires-fit": {
+                    "class_type": "ImageScaleBy",
+                    "inputs": {
+                        "image": ["rf:hires-decode", 0],
+                        "upscale_method": "lanczos",
+                        "scale_by": scale,
+                    },
+                },
+                "rf:hires-size": {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "image": ["rf:hires-model", 0],
+                        "upscale_method": "lanczos",
+                        "width": ["rf:hires-fit-size", 0],
+                        "height": ["rf:hires-fit-size", 1],
+                        "crop": "disabled",
+                    },
+                },
+                "rf:hires-fit-size": {
+                    "class_type": "GetImageSize",
+                    "inputs": {"image": ["rf:hires-fit", 0]},
+                },
+                "rf:hires-scale": {
+                    "class_type": "VAEEncode",
+                    "inputs": {"pixels": ["rf:hires-size", 0], "vae": decode["vae"]},
+                },
+            }
+        )
+        if fsr is not None:
+            # RF's FSR node (rf_nodes) reaches the fitted size directly.
+            for key in ("rf:hires-loader", "rf:hires-model"):
+                nodes.pop(key)
+            nodes["rf:hires-size"] = {
+                "class_type": "RFAMDFSRUpscale",
+                "inputs": {
+                    "image": ["rf:hires-decode", 0],
+                    "version": fsr,
+                    "width": ["rf:hires-fit-size", 0],
+                    "height": ["rf:hires-fit-size", 1],
+                },
+            }
+    second = json.loads(json.dumps(sampler))
+    second["inputs"]["latent_image"] = ["rf:hires-scale", 0]
+    if sampler["class_type"] == "KSampler":
+        second["inputs"].update(seed=second_seed, steps=steps, denoise=denoise)
+    else:
+        sigmas = second["inputs"].get("sigmas")
+        if not isinstance(sigmas, list):
+            raise ValueError("the template's sampler has no schedule to refine with")
+        nodes["rf:hires-sigmas"] = {
+            "class_type": "SplitSigmasDenoise",
+            "inputs": {"sigmas": sigmas, "denoise": denoise},
+        }
+        second["inputs"]["sigmas"] = ["rf:hires-sigmas", 1]
+        noise = second["inputs"].get("noise")
+        if isinstance(noise, list):
+            nodes["rf:hires-noise"] = {
+                "class_type": "RandomNoise",
+                "inputs": {"noise_seed": second_seed},
+            }
+            second["inputs"]["noise"] = ["rf:hires-noise", 0]
+        else:
+            second["inputs"]["noise_seed"] = second_seed
+    nodes["rf:hires-sample"] = second
+    decode["samples"] = ["rf:hires-sample", 0]
+    prompt.update(nodes)
+
+
+CONTROL_KEY = "_comfy_control"
+CONTROL_KINDS = ("canny", "sketch", "recolour", "control", "depth")
+# The tools the generic ControlNet graph handles (depth through ComfyUI's Depth
+# Anything 3 nodes) when the model has no control template of its own.
+GENERIC_CONTROL_KINDS = ("canny", "sketch", "recolour", "control", "depth")
+CONDITIONED = ("KSampler", "KSamplerAdvanced", "SamplerCustom", "CFGGuider", "DualCFGGuider")
+
+
+def control_request(data):
+    """The ControlNet settings a template can apply, or None."""
+    from ruinedfooocus.features.image_editing import controlnet, guide_handoffs
+
+    settings = controlnet.get_settings(data)
+    if (
+        settings.get("type") in CONTROL_KINDS
+        and data.get("input_image") is not None
+        and not data.get("inpaint_toggle")
+        and guide_handoffs.KEY not in data
+    ):
+        return settings
+    return None
+
+
+def control_template_for(model, kind):
+    """The model class's own ControlNet template for an Image tools control kind.
+
+    Depth uses a depth-control template (it estimates depth itself); the other kinds
+    a template tagged ControlNet that edge-detects its input with ComfyUI's Canny
+    node, which RF keeps for Canny and skips for sketches and other guides.
+    """
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return None
+    candidates = []
+    for template_id in template_classes.templates_for(model_class):
+        entry = template_index().get(template_id, {})
+        tags = entry.get("tags") or []
+        name = template_id.lower()
+        if kind == "depth":
+            # Depth-control templates are not always tagged Depth; their names say it.
+            wanted = "depth" in name and "control" in name
+        else:
+            wanted = "ControlNet" in tags
+        if not wanted or "Video" in tags or len(image_loaders(template_id)) != 1:
+            continue
+        try:
+            kinds = {node["class_type"] for node in workflow(template_id).prompt.values()}
+        except Exception:
+            continue
+        if kind != "depth" and "Canny" not in kinds:
+            continue
+        if not any(_latent({"class_type": k}) for k in kinds):
+            continue
+        candidates.append((-int(entry.get("usage") or 0), template_id))
+    return min(candidates)[1] if candidates else None
+
+
+def _use_control_template(prompt, control):
+    """Bind the guide image into the model's own ControlNet template."""
+    loads = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
+    if len(loads) != 1:
+        raise ValueError("the control template does not take exactly one image")
+    load = loads[0]
+    prompt[load]["inputs"]["image"] = control["image"]
+    for key, node in list(prompt.items()):
+        if node["class_type"] != "Canny":
+            continue
+        if control["kind"] == "canny":
+            node["inputs"].update(low_threshold=control["low"], high_threshold=control["high"])
+            continue
+        # A sketch or other guide is used as drawn: skip edge detection, and the
+        # inversion some templates apply to its result.
+        source = node["inputs"]["image"]
+        inverted = [
+            k
+            for k, n in prompt.items()
+            if n["class_type"] == "ImageInvert" and n["inputs"].get("image") == [key, 0]
+        ]
+        for old in [[key, 0], *([[k, 0] for k in inverted])]:
+            _relink(prompt, old, source)
+
+
+def _use_control(prompt, control):
+    """Apply a ControlNet to the template's positive and negative conditioning."""
+    if control.get("model") is None:
+        raise ValueError(f"ControlNet weights are unavailable: {control['kind']}")
+    targets = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in CONDITIONED
+        and isinstance(node["inputs"].get("positive"), list)
+        and isinstance(node["inputs"].get("negative"), list)
+    ]
+    if not targets:
+        raise ValueError("the template has no positive and negative conditioning to control")
+    decode = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    nodes = {
+        "rf:control-image": {"class_type": "LoadImage", "inputs": {"image": control["image"]}},
+        "rf:control-net": {
+            "class_type": "ControlNetLoader",
+            "inputs": {"control_net_name": control["model"]},
+        },
+    }
+    image = ["rf:control-image", 0]
+    control_net = ["rf:control-net", 0]
+    if control.get("union_type"):
+        # Union ControlNets take the guide's kind as ComfyUI's control type.
+        nodes["rf:control-union"] = {
+            "class_type": "SetUnionControlNetType",
+            "inputs": {"control_net": control_net, "type": control["union_type"]},
+        }
+        control_net = ["rf:control-union", 0]
+    if control["kind"] == "depth" and control.get("depth_error"):
+        raise ValueError(control["depth_error"])
+    depth = control.get("depth")
+    if control["kind"] == "depth" and depth is not None and depth.get("kind") == "lotus":
+        # The official Lotus depth graph: one denoising step from sigma 999, inverted.
+        nodes.update(
+            {
+                "rf:lotus-model": {
+                    "class_type": "UNETLoader",
+                    "inputs": {"unet_name": depth["model"], "weight_dtype": "default"},
+                },
+                "rf:lotus-vae": {"class_type": "VAELoader", "inputs": {"vae_name": depth["vae"]}},
+                "rf:lotus-condition": {"class_type": "LotusConditioning", "inputs": {}},
+                "rf:lotus-guider": {
+                    "class_type": "BasicGuider",
+                    "inputs": {
+                        "model": ["rf:lotus-model", 0],
+                        "conditioning": ["rf:lotus-condition", 0],
+                    },
+                },
+                "rf:lotus-schedule": {
+                    "class_type": "BasicScheduler",
+                    "inputs": {
+                        "model": ["rf:lotus-model", 0],
+                        "scheduler": "normal",
+                        "steps": 1,
+                        "denoise": 1.0,
+                    },
+                },
+                "rf:lotus-sigmas": {
+                    "class_type": "SetFirstSigma",
+                    "inputs": {"sigmas": ["rf:lotus-schedule", 0], "sigma": 999.0},
+                },
+                "rf:lotus-noise": {"class_type": "DisableNoise", "inputs": {}},
+                "rf:lotus-sampler": {
+                    "class_type": "KSamplerSelect",
+                    "inputs": {"sampler_name": "euler"},
+                },
+                "rf:lotus-encode": {
+                    "class_type": "VAEEncode",
+                    "inputs": {"pixels": image, "vae": ["rf:lotus-vae", 0]},
+                },
+                "rf:lotus-sample": {
+                    "class_type": "SamplerCustomAdvanced",
+                    "inputs": {
+                        "noise": ["rf:lotus-noise", 0],
+                        "guider": ["rf:lotus-guider", 0],
+                        "sampler": ["rf:lotus-sampler", 0],
+                        "sigmas": ["rf:lotus-sigmas", 0],
+                        "latent_image": ["rf:lotus-encode", 0],
+                    },
+                },
+                "rf:lotus-decode": {
+                    "class_type": "VAEDecode",
+                    "inputs": {"samples": ["rf:lotus-sample", 0], "vae": ["rf:lotus-vae", 0]},
+                },
+                "rf:depth-map": {
+                    "class_type": "ImageInvert",
+                    "inputs": {"image": ["rf:lotus-decode", 0]},
+                },
+            }
+        )
+        image = ["rf:depth-map", 0]
+    elif control["kind"] == "depth" and depth is not None:
+        nodes.update(
+            {
+                "rf:depth-model": {
+                    "class_type": "LoadDA3Model",
+                    "inputs": {"model_name": depth["model"], "weight_dtype": depth["dtype"]},
+                },
+                "rf:depth": {
+                    "class_type": "DA3Inference",
+                    "inputs": {
+                        "da3_model": ["rf:depth-model", 0],
+                        "image": image,
+                        "resolution": depth["resolution"],
+                        "resize_method": depth["resize_method"],
+                        "mode": "mono",
+                    },
+                },
+                "rf:depth-map": {
+                    "class_type": "DA3Render",
+                    "inputs": {
+                        "da3_geometry": ["rf:depth", 0],
+                        "output": "depth",
+                        "output.normalization": depth["normalization"],
+                        "output.apply_sky_clip": False,
+                    },
+                },
+            }
+        )
+        image = ["rf:depth-map", 0]
+    if control["kind"] == "canny":
+        nodes["rf:canny"] = {
+            "class_type": "Canny",
+            "inputs": {
+                "image": image,
+                "low_threshold": control["low"],
+                "high_threshold": control["high"],
+            },
+        }
+        image = ["rf:canny", 0]
+    applied = {}
+    for node in targets:
+        pair = (tuple(node["inputs"]["positive"]), tuple(node["inputs"]["negative"]))
+        key = applied.get(pair)
+        if key is None:
+            key = applied[pair] = f"rf:control:{len(applied)}"
+            nodes[key] = {
+                "class_type": "ControlNetApplyAdvanced",
+                "inputs": {
+                    "positive": node["inputs"]["positive"],
+                    "negative": node["inputs"]["negative"],
+                    "control_net": control_net,
+                    "image": image,
+                    "strength": control["strength"],
+                    "start_percent": control["start"],
+                    "end_percent": control["stop"],
+                    **({"vae": prompt[decode[0]]["inputs"]["vae"]} if decode else {}),
+                },
+            }
+        node["inputs"]["positive"] = [key, 0]
+        node["inputs"]["negative"] = [key, 1]
+    prompt.update(nodes)
+
+
+# ComfyUI template tags that name what a model can do; the rest describe style or size.
+MODE_TAGS = (
+    "Text to Image",
+    "Image Edit",
+    "Inpainting",
+    "Outpainting",
+    "ControlNet",
+    "Depth",
+    "Style Reference",
+    "Image Upscale",
+    "Remove Background",
+    "Layer Decompose",
+    "Relight",
+    "Style Transfer",
+    "Character Replacement",
+    "Layout",
+)
+MAX_TEMPLATE_IMAGES = 16
+
+
+def modes(model):
+    """The modes ComfyUI's templates offer for the model's class, in MODE_TAGS order."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return []
+    tags = {
+        tag
+        for template_id in template_classes.templates_for(model_class)
+        for tag in template_index().get(template_id, {}).get("tags") or ()
+    }
+    return [tag for tag in MODE_TAGS if tag in tags]
+
+
+def mode_templates(model):
+    """[(mode, template id)] for the modes RF runs through a template for this model."""
+    if not model:
+        return []
+    found = [
+        ("Text to Image", template_for(model)),
+        ("Image Edit", edit_template_for(model, MAX_TEMPLATE_IMAGES)),
+        ("Inpainting", inpaint_template_for(model)),
+    ]
+    return [(mode, template) for mode, template in found if template]
+
+
+WORKFLOW_KEY = "comfy_workflow"
+
+
+@lru_cache(maxsize=64)
+def _class_workflows(model_class):
+    from ruinedfooocus.backends.comfy import template_classes
+
+    found = []
+    for template_id in template_classes.templates_for(model_class):
+        try:
+            workflow(template_id)
+        except Exception:  # Not runnable here (missing node, no image output).
+            continue
+        entry = template_index().get(template_id, {})
+        found.append(
+            (
+                -int(entry.get("usage") or 0),
+                template_id,
+                entry.get("title") or template_id,
+                len(image_loaders(template_id)),
+            )
+        )
+    return tuple((template_id, title, images) for _, template_id, title, images in sorted(found))
+
+
+def model_workflows(model):
+    """[(template id, title, input image count)] for every official template RF can run
+    for the model's ComfyUI class, most used first. New ComfyUI templates appear here
+    without RF changes."""
+    path = _resolve(model) if model else None
+    model_class = native_class(path) if path is not None else None
+    return list(_class_workflows(model_class)) if model_class else []
+
+
+def chosen_workflow(data, model_path):
+    """The template the user picked under Model options -> Workflow, or None for Automatic."""
+    chosen = str(data.get(WORKFLOW_KEY) or "")
+    if not chosen:
+        return None
+    workflows = {template_id: images for template_id, _, images in model_workflows(model_path)}
+    if chosen not in workflows:
+        raise ValueError(f"The workflow {chosen} is not a ComfyUI template for this model.")
+    images = len(edit_sources(data))
+    if images < workflows[chosen]:
+        raise ValueError(
+            f"The workflow {chosen} needs {workflows[chosen]} input image(s); "
+            f"{images} given. Add them under Image tools."
+        )
+    return chosen
+
+
+HOOK_COMBINERS = {2: ("CombineHooks2", 2), 4: ("CombineHooks4", 4), 8: ("CombineHooks8", 8)}
+TEXT_ENCODERS_WITH_CLIP = (
+    "CLIPTextEncode",
+    "TextEncodeQwenImageEdit",
+    "TextEncodeQwenImageEditPlus",
+)
+
+
+def _hook_nodes(plan):
+    """ComfyUI hook nodes for RF's scheduled LoRA plan: (nodes, hooks link, any CLIP)."""
+    nodes, groups, clip = {}, [], False
+    for index, source in enumerate(plan.sources or (plan,)):
+        values = source.settings()
+        kind = getattr(getattr(source, "spec", None), "kind", "lora")
+        model_strength = values["lora_hook_model_strength"]
+        clip_strength = values["lora_hook_clip_strength"]
+        clip = clip or bool(clip_strength)
+        name = source.artifact.name
+        if kind == "checkpoint":
+            loader, file_input = "CreateHookModelAsLora", "ckpt_name"
+        else:
+            loader, file_input = "CreateHookLora", "lora_name"
+        inputs = {file_input: name, "strength_model": model_strength}
+        if clip_strength:
+            inputs["strength_clip"] = clip_strength
+        else:
+            loader += "ModelOnly"
+        prefix = f"rf:hook:{index}"
+        nodes[prefix] = {"class_type": loader, "inputs": inputs}
+        mode = values["lora_hook_mode"]
+        if mode == "keyframes":
+            previous = None
+            for frame, (start, strength) in enumerate(source.keyframes):
+                key = f"{prefix}:frame:{frame}"
+                nodes[key] = {
+                    "class_type": "CreateHookKeyframe",
+                    "inputs": {
+                        "strength_mult": strength,
+                        "start_percent": start,
+                        **({"prev_hook_kf": [previous, 0]} if previous else {}),
+                    },
+                }
+                previous = key
+            frames = previous
+        elif mode == "interpolated":
+            frames = f"{prefix}:frames"
+            nodes[frames] = {
+                "class_type": "CreateHookKeyframesInterpolated",
+                "inputs": {
+                    "strength_start": values["lora_hook_strength_start"],
+                    "strength_end": values["lora_hook_strength_end"],
+                    "interpolation": values["lora_hook_interpolation"],
+                    "start_percent": values["lora_hook_start"],
+                    "end_percent": values["lora_hook_end"],
+                    "keyframes_count": values["lora_hook_keyframe_count"],
+                    "print_keyframes": False,
+                },
+            }
+        else:
+            frames = f"{prefix}:frames"
+            nodes[frames] = {
+                "class_type": "CreateHookKeyframesFromFloats",
+                "inputs": {
+                    "floats_strength": json.loads(values["lora_hook_strengths"]),
+                    "start_percent": values["lora_hook_start"],
+                    "end_percent": values["lora_hook_end"],
+                    "print_keyframes": False,
+                },
+            }
+        nodes[f"{prefix}:scheduled"] = {
+            "class_type": "SetHookKeyframes",
+            "inputs": {"hooks": [prefix, 0], "hook_kf": [frames, 0]},
+        }
+        groups.append([f"{prefix}:scheduled", 0])
+    if len(groups) == 1:
+        return nodes, groups[0], clip
+    if len(groups) > max(HOOK_COMBINERS):
+        raise ValueError("at most eight scheduled sources can be combined")
+    size = min(size for size in HOOK_COMBINERS if size >= len(groups))
+    kind, count = HOOK_COMBINERS[size]
+    letters = "ABCDEFGH"[:count]
+    nodes["rf:hooks"] = {
+        "class_type": kind,
+        "inputs": {
+            f"hooks_{letter}": group for letter, group in zip(letters, groups, strict=False)
+        },
+    }
+    return nodes, ["rf:hooks", 0], clip
+
+
+def _use_lora_hooks(prompt, plan):
+    """Schedule RF's LoRA hook plan with ComfyUI's hook nodes inside the template.
+
+    Model-only schedules attach the hooks to the sampler's conditioning; schedules
+    with a CLIP strength set them on the CLIP feeding the text encoders, which
+    attaches them to the conditioning it produces.
+    """
+    nodes, hooks, clip = _hook_nodes(plan)
+    if clip:
+        schedule = any(
+            source.settings().get("lora_hook_schedule_clip") for source in plan.sources or (plan,)
+        )
+        links = {
+            tuple(node["inputs"]["clip"])
+            for node in prompt.values()
+            if node["class_type"] in TEXT_ENCODERS_WITH_CLIP
+            and isinstance(node["inputs"].get("clip"), list)
+        }
+        if not links:
+            raise ValueError("the template has no CLIP text encoder to schedule")
+        for index, link in enumerate(sorted(links)):
+            key = f"rf:clip-hooks:{index}"
+            nodes[key] = {
+                "class_type": "SetClipHooks",
+                "inputs": {
+                    "clip": list(link),
+                    "apply_to_conds": True,
+                    "schedule_clip": schedule,
+                    "hooks": hooks,
+                },
+            }
+            for node in prompt.values():
+                if node["class_type"] in TEXT_ENCODERS_WITH_CLIP and node["inputs"].get(
+                    "clip"
+                ) == list(link):
+                    node["inputs"]["clip"] = [key, 0]
+        prompt.update(nodes)
+        return
+    attached = {}
+    for node in list(prompt.values()):
+        if node["class_type"] not in CONDITIONED + ("BasicGuider",):
+            continue
+        for name in ("positive", "negative", "conditioning"):
+            link = node["inputs"].get(name)
+            if not isinstance(link, list):
+                continue
+            key = attached.get(tuple(link))
+            if key is None:
+                key = attached[tuple(link)] = f"rf:cond-hooks:{len(attached)}"
+                nodes[key] = {
+                    "class_type": "ConditioningSetProperties",
+                    "inputs": {
+                        "cond_NEW": link,
+                        "strength": 1.0,
+                        "set_cond_area": "default",
+                        "hooks": hooks,
+                    },
+                }
+            node["inputs"][name] = [key, 0]
+    if not attached:
+        raise ValueError("the template has no conditioning to attach scheduled LoRAs to")
+    prompt.update(nodes)
+
+
+def _use_refiner(prompt, plan, cfg):
+    """SDXL base → refiner handoff, as in ComfyUI's official refiner example.
+
+    The template's sampler becomes the base pass (steps up to the switch step,
+    returning leftover noise); a refiner pass with the refiner checkpoint and its
+    own text encoding finishes the schedule.
+    """
+    samplers = [k for k, n in prompt.items() if n["class_type"] == "KSampler"]
+    if len(samplers) != 1:
+        raise ValueError("the SDXL refiner needs a template with one KSampler")
+    base = prompt[samplers[0]]
+    inputs = base["inputs"]
+    texts = {}
+    for role in ("positive", "negative"):
+        node = prompt.get(str(inputs[role][0]))
+        if node is None or node["class_type"] != "CLIPTextEncode":
+            raise ValueError("the SDXL refiner needs the template's prompts as CLIP text")
+        texts[role] = node["inputs"]["text"]
+    common = {
+        "noise_seed": inputs["seed"],
+        "steps": plan.steps,
+        "sampler_name": inputs["sampler_name"],
+        "scheduler": inputs["scheduler"],
+    }
+    prompt[samplers[0]] = {
+        "class_type": "KSamplerAdvanced",
+        "inputs": {
+            **common,
+            "add_noise": "enable",
+            "cfg": inputs["cfg"],
+            "start_at_step": 0,
+            "end_at_step": plan.switch_step,
+            "return_with_leftover_noise": "enable",
+            "model": inputs["model"],
+            "positive": inputs["positive"],
+            "negative": inputs["negative"],
+            "latent_image": inputs["latent_image"],
+        },
+    }
+    nodes = {
+        "rf:refiner": {
+            "class_type": "CheckpointLoaderSimple",
+            "inputs": {"ckpt_name": plan.model_name},
+        }
+    }
+    clip = ["rf:refiner", 1]
+    if plan.clip_name:
+        nodes["rf:refiner-clip"] = {
+            "class_type": "CLIPLoader",
+            "inputs": {"clip_name": plan.clip_name, "type": "stable_diffusion"},
+        }
+        clip = ["rf:refiner-clip", 0]
+    for role, text in texts.items():
+        nodes[f"rf:refiner-{role}"] = {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": text, "clip": clip},
+        }
+    nodes["rf:refiner-sample"] = {
+        "class_type": "KSamplerAdvanced",
+        "inputs": {
+            **common,
+            "add_noise": "disable",
+            "cfg": inputs["cfg"] if cfg is None else cfg,
+            "start_at_step": plan.switch_step,
+            "end_at_step": 10000,
+            "return_with_leftover_noise": "disable",
+            "model": ["rf:refiner", 0],
+            "positive": ["rf:refiner-positive", 0],
+            "negative": ["rf:refiner-negative", 0],
+            "latent_image": [samplers[0], 0],
+        },
+    }
+    for node in prompt.values():
+        if node["class_type"] in ("VAEDecode", "VAEDecodeTiled") and node["inputs"].get(
+            "samples"
+        ) == [samplers[0], 0]:
+            node["inputs"]["samples"] = ["rf:refiner-sample", 0]
+    prompt.update(nodes)
+
+
+MODEL_USERS = (
+    "KSampler",
+    "KSamplerAdvanced",
+    "SamplerCustom",
+    "CFGGuider",
+    "BasicGuider",
+    "DualCFGGuider",
+)
+
+
+def _use_krea_style(prompt, plan):
+    """RF's Krea style LoRA and strength on the style template's own LoRA loader."""
+    from ruinedfooocus.features.image_editing.krea_style import DEFAULT_LORA
+
+    loaders = [
+        node
+        for node in prompt.values()
+        if node["class_type"] == "LoraLoaderModelOnly"
+        and node["inputs"].get("lora_name") == DEFAULT_LORA
+    ]
+    if not loaders:
+        raise ValueError("the template has no Krea style LoRA loader")
+    for node in loaders:
+        node["inputs"].update(lora_name=plan.name, strength_model=plan.strength)
+
+
+def _use_hypernetwork(prompt, plan):
+    """Patch the sampled model with ComfyUI's HypernetworkLoader."""
+    wrapped = {}
+    for node in list(prompt.values()):
+        link = node["inputs"].get("model")
+        if node["class_type"] not in MODEL_USERS or not isinstance(link, list):
+            continue
+        key = wrapped.get(tuple(link))
+        if key is None:
+            key = wrapped[tuple(link)] = f"rf:hypernetwork:{len(wrapped)}"
+            prompt[key] = {
+                "class_type": "HypernetworkLoader",
+                "inputs": {
+                    "model": link,
+                    "hypernetwork_name": plan.asset.name,
+                    "strength": plan.strength,
+                },
+            }
+        node["inputs"]["model"] = [key, 0]
+    if not wrapped:
+        raise ValueError("the template has no sampled model to apply the hypernetwork to")
+
+
+def _use_gligen(prompt, plan):
+    """Place GLIGEN's ordered text boxes on the positive conditioning."""
+    targets = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in CONDITIONED and isinstance(node["inputs"].get("positive"), list)
+    ]
+    encoders = {
+        tuple(node["inputs"]["positive"]): prompt.get(str(node["inputs"]["positive"][0]))
+        for node in targets
+    }
+    if not encoders or any(
+        e is None or e["class_type"] != "CLIPTextEncode" for e in encoders.values()
+    ):
+        raise ValueError("GLIGEN needs the template's positive prompt as CLIP text")
+    prompt["rf:gligen"] = {"class_type": "GLIGENLoader", "inputs": {"gligen_name": plan.asset.name}}
+    boxed = {}
+    for index, (link, encoder) in enumerate(encoders.items()):
+        current = list(link)
+        for number, box in enumerate(plan.boxes):
+            key = f"rf:gligen:{index}:{number}"
+            prompt[key] = {
+                "class_type": "GLIGENTextBoxApply",
+                "inputs": {
+                    "conditioning_to": current,
+                    "clip": encoder["inputs"]["clip"],
+                    "gligen_textbox_model": ["rf:gligen", 0],
+                    "text": box.text,
+                    "width": box.width,
+                    "height": box.height,
+                    "x": box.x,
+                    "y": box.y,
+                },
+            }
+            current = [key, 0]
+        boxed[link] = current
+    for node in targets:
+        node["inputs"]["positive"] = boxed[tuple(node["inputs"]["positive"])]
+
+
+def _use_yaml_recipe(prompt, captured):
+    """A local YAML recipe's overrides: v-prediction and the CLIP layer."""
+    nodes = {}
+    if captured.overrides.prediction == "v_prediction":
+        wrapped = {}
+        for node in list(prompt.values()):
+            link = node["inputs"].get("model")
+            if node["class_type"] not in MODEL_USERS or not isinstance(link, list):
+                continue
+            key = wrapped.get(tuple(link))
+            if key is None:
+                key = wrapped[tuple(link)] = f"rf:v-prediction:{len(wrapped)}"
+                nodes[key] = {
+                    "class_type": "ModelSamplingDiscrete",
+                    "inputs": {"model": link, "sampling": "v_prediction", "zsnr": False},
+                }
+            node["inputs"]["model"] = [key, 0]
+    layer = captured.recipe_clip_layer
+    if layer is not None:
+        if not -24 <= layer <= -1:
+            raise ValueError("ComfyUI sets CLIP layers -24 through -1")
+        clips = {}
+        for node in prompt.values():
+            link = node["inputs"].get("clip")
+            if node["class_type"] not in TEXT_ENCODERS_WITH_CLIP or not isinstance(link, list):
+                continue
+            key = clips.get(tuple(link))
+            if key is None:
+                key = clips[tuple(link)] = f"rf:clip-layer:{len(clips)}"
+                nodes[key] = {
+                    "class_type": "CLIPSetLastLayer",
+                    "inputs": {"clip": link, "stop_at_clip_layer": layer},
+                }
+            node["inputs"]["clip"] = [key, 0]
+    prompt.update(nodes)
+
+
+LAYERED_KEY = "_comfy_layered_source"
+
+
+def layered_template_for(model):
+    """The model class's layer-decompose template that takes one source image."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return None
+    candidates = [
+        (-int(template_index().get(t, {}).get("usage") or 0), t)
+        for t in template_classes.templates_for(model_class)
+        if "Layer Decompose" in (template_index().get(t, {}).get("tags") or [])
+        and len(image_loaders(t)) == 1
+    ]
+    return min(candidates)[1] if candidates else None
+
+
+def _use_layers(prompt, source, layers):
+    """Bind a layered request's source image and layer count."""
+    loads = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
+    counts = [node for node in prompt.values() if "layers" in node["inputs"]]
+    if len(loads) != 1 or not counts:
+        raise ValueError("the layer template needs one source image and a layer count")
+    prompt[loads[0]]["inputs"]["image"] = source
+    for node in counts:
+        node["inputs"]["layers"] = layers
+
+
+def inpaint_template_for(model):
+    """The model's official inpaint template, by ComfyUI class, or None."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return None
+    candidates = [
+        (-int(template_index().get(t, {}).get("usage") or 0), t)
+        for t in template_classes.templates_for(model_class)
+        if "Inpainting" in (template_index().get(t, {}).get("tags") or [])
+        and len(image_loaders(t)) == 1
+    ]
+    return min(candidates)[1] if candidates else None
+
+
+def edit_sources(data):
+    """The source image, then any reference images, as PIL images."""
+    from PIL import Image
+
+    images = [data.get("input_image"), *(data.get("reference_images") or [])]
+    return [image for image in images if isinstance(image, Image.Image)]
+
+
+def edit_template_for(model, count=1):
+    """The model's official edit template, by ComfyUI class, for ``count`` images.
+
+    Among the class's templates tagged Image Edit that take between one and
+    ``count`` images, the one using the most of them, then the most used.
+    """
+    from ruinedfooocus.backends.comfy import template_classes
+
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    if not model_class:
+        return None
+    candidates = []
+    for template_id in template_classes.templates_for(model_class):
+        entry = template_index().get(template_id, {})
+        if "Image Edit" not in (entry.get("tags") or []):
+            continue
+        loaders = len(image_loaders(template_id))
+        if 1 <= loaders <= count:
+            candidates.append((-loaders, -int(entry.get("usage") or 0), template_id))
+    return min(candidates)[2] if candidates else None
+
+
+def template_size(model_name):
+    """(template id, (width, height), size step) of the model's Text to Image template.
+
+    None when the model has no such template.
+
+    The template's default canvas is ComfyUI's own size for that model; resolution
+    choices put it first and derive the other orientations from its pixel budget.
+    """
+    try:
+        template = template_for(model_name)
+        if template is None:
+            return None
+        if template == basic_template() and native_class(model_name) != BASIC_GRAPH_CLASS:
+            # The plain graph's canvas belongs to its own class; keep the model's sizes.
+            return None
+        flow = workflow(template)
+    except Exception:  # No template data or ComfyUI not initialised: use RF's own sizes.
+        return None
+    defaults = {control.name: control.default for control in flow.controls}
+    candidates = [(defaults.get("width"), defaults.get("height"))]
+    step = None
+    candidates += [
+        (node["inputs"].get("width"), node["inputs"].get("height"))
+        for node in flow.prompt.values()
+        if "Latent" in node["class_type"] and node["class_type"].startswith("Empty")
+    ]
+    for node in flow.prompt.values():
+        # Most templates size the canvas with ComfyUI's own ResolutionSelector.
+        if node["class_type"] == "ResolutionSelector":
+            inputs = node["inputs"]
+            try:
+                from comfy_extras.nodes_resolution import ResolutionSelector
+
+                step = inputs["multiple"] if type(inputs.get("multiple")) is int else step
+                candidates.append(
+                    tuple(
+                        ResolutionSelector.execute(
+                            inputs["aspect_ratio"], inputs["megapixels"], inputs["multiple"]
+                        ).result
+                    )
+                )
+            except (ImportError, KeyError, TypeError, ValueError):
+                continue
+    for size in candidates:
+        if all(type(value) is int and 256 <= value <= 4096 for value in size):
+            return template, size, step
+    return None
+
+
+@lru_cache(maxsize=64)
+def workflow(template_id):
+    workflow_runner.ensure_builtin_nodes()
+    return wt.load(wt.templates_root() / f"{template_id}.json")
+
+
+LATENT_NODES = ("EmptyLatentImage",)
+
+
+def _latent(node):
+    kind = node["class_type"]
+    return kind.startswith("Empty") and "Latent" in kind
+
+
+def roles(flow):
+    """{role: control} for the controls RF fills in."""
+    consumers = {}
+    for key, node in flow.prompt.items():
+        for name, value in node["inputs"].items():
+            if isinstance(value, list) and len(value) == 2:
+                consumers.setdefault(str(value[0]), []).append((key, name))
+
+    def polarity(start):
+        seen, stack = set(), [start]
+        while stack:
+            key = stack.pop()
+            if key in seen:
+                continue
+            seen.add(key)
+            for target, name in consumers.get(key, []):
+                if name in ("negative", "neg"):
+                    return "negative"
+                if name in ("positive", "pos", "conditioning"):
+                    return "positive"
+                stack.append(target)
+        return None
+
+    found = {}
+    for control in flow.controls:
+        widget, kind = control.widget, flow.prompt[control.node]["class_type"]
+        if widget == "negative_prompt":
+            role = "negative"
+        elif widget in TEXT_WIDGETS:
+            role = polarity(control.node) or "positive"
+        elif control.name in PROMPT_INPUTS and polarity(control.node) != "negative":
+            # A promoted prompt input, e.g. Qwen Image 2.1's prompt on the
+            # refine-prompt switch (used as is unless the switch is on).
+            role = "positive"
+        elif kind.startswith("PrimitiveString") and widget == "value":
+            # A string primitive is a prompt only when it reaches a text conditioning.
+            role = polarity(control.node)
+            if role is None:
+                continue
+        elif widget in ("seed", "noise_seed"):
+            role = "seed"
+        elif widget in ("width", "height", "steps", "cfg", "sampler_name", "scheduler", "denoise"):
+            role = widget
+        elif widget in ("unet_name", "ckpt_name") and kind in MODEL_LOADERS:
+            role = "model"
+        else:
+            continue
+        found.setdefault(role, control)
+    # Inputs the template does not promote are still set on its one node of the right
+    # kind (a sampler, latent, noise or loader node). A linked size or seed (a
+    # ResolutionSelector, a primitive) is replaced by RF's literal value. With two such
+    # nodes (multi-stage templates) the template keeps its own value.
+    unpromoted = {
+        "steps": (("KSampler", "KSamplerAdvanced", "BasicScheduler", "Flux2Scheduler"), "steps"),
+        "cfg": (("KSampler", "KSamplerAdvanced", "CFGGuider"), "cfg"),
+        "sampler_name": (("KSampler", "KSamplerAdvanced", "KSamplerSelect"), "sampler_name"),
+        "scheduler": (("KSampler", "KSamplerAdvanced", "BasicScheduler"), "scheduler"),
+        "seed": (("KSampler", "RandomNoise", "KSamplerAdvanced"), ("seed", "noise_seed")),
+        "width": (LATENT_NODES, "width"),
+        "height": (LATENT_NODES, "height"),
+        "model": (tuple(MODEL_LOADERS), ("unet_name", "ckpt_name")),
+    }
+    for role, (classes, widgets) in unpromoted.items():
+        if role in found:
+            continue
+        widgets = (widgets,) if isinstance(widgets, str) else widgets
+        nodes = [
+            (key, widget)
+            for key, node in flow.prompt.items()
+            if node["class_type"] in classes or (classes is LATENT_NODES and _latent(node))
+            for widget in widgets
+            if widget in node["inputs"]
+            and (
+                role in ("seed", "width", "height") or not isinstance(node["inputs"][widget], list)
+            )
+        ]
+        if len(nodes) == 1:
+            key, widget = nodes[0]
+            found[role] = wt.Control(
+                f"_rf_{role}", key, widget, flow.prompt[key]["inputs"][widget], label=role
+            )
+    if "positive" not in found or "negative" not in found:
+        texts = {"positive": [], "negative": []}
+        for key, node in flow.prompt.items():
+            value = node["inputs"].get("text")
+            if node["class_type"] == "CLIPTextEncode" and isinstance(value, str):
+                texts[polarity(key) or "positive"].append(key)
+        for role, keys in texts.items():
+            if role not in found and len(keys) == 1:
+                found[role] = wt.Control(
+                    f"_rf_{role}", keys[0], "text", flow.prompt[keys[0]]["inputs"]["text"]
+                )
+    return found
+
+
+def template_roles(model):
+    """The inputs RF fills when Create runs this model's template, or None (native).
+
+    None when the image engine setting keeps the native pipeline or the model has no
+    official template. Otherwise a set such as {"positive", "negative", "seed",
+    "width", "steps", "cfg"}: Create shows only the controls the template takes.
+    """
+    try:
+        template = template_for(model)
+        return frozenset(roles(workflow(template))) if template else None
+    except Exception:  # No template data or ComfyUI not initialised: native controls.
+        return None
+
+
+OPTIONS_KEY = "comfy_template_options"
+OPTION_KINDS = ("BOOLEAN", "INT", "FLOAT", "STRING", "COMBO")
+MODEL_FILE_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft")
+
+
+def options(template_id):
+    """The template's own feature inputs (turbo mode, prompt enhancement, ...).
+
+    Every input the template author promoted, except the ones RF fills in itself
+    (prompts, seed, size, sampling values) and model-file choices, which RF selects
+    and downloads. Each is a dict with name, label, kind, default and ComfyUI's
+    range or choices for that widget.
+    """
+    try:
+        flow = workflow(template_id)
+    except Exception:  # No template data or ComfyUI not initialised: no options.
+        return []
+    mapped = {control.name for control in roles(flow).values()}
+    result = []
+    for control in flow.controls:
+        if control.name in mapped or control.kind not in OPTION_KINDS:
+            continue
+        if control.kind == "COMBO" and (
+            control.widget.endswith("_name")
+            or not control.options.get("choices")
+            or str(control.default).lower().endswith(MODEL_FILE_SUFFIXES)
+        ):
+            continue
+        result.append(
+            dict(
+                name=control.name,
+                label=str(control.label or control.name).replace("_", " ").capitalize(),
+                kind=control.kind,
+                default=control.default,
+                **{k: v for k, v in control.options.items() if k != "tooltip"},
+                info=control.options.get("tooltip", ""),
+            )
+        )
+    return result + _advanced_options(flow, mapped)
+
+
+# Generic graph plumbing; the settings of every other node in a template are the
+# model's own features (Ideogram 4.6's Snapback and magic prompt sampling, its
+# scheduler's mu/std/alpha, ...) and are offered as advanced options.
+PLUMBING = re.compile(
+    r"Loader|^KSampler|^Sampler|Select$|^CLIPTextEncode|^VAE(En|De)code|^LoadImage|^SaveImage"
+    r"|Preview|^Primitive|^Empty.*Latent|Switch|GetImageSize|Resize|^ImageScale|^RandomNoise"
+    r"|Guider$|^Conditioning|^Reference(Multi)?Latent|^LatentCut|^Canny$|Invert|^Note|^Markdown"
+    r"|^ResolutionSelector|Concatenate|^String"
+)
+ROLE_WIDGETS = {
+    "seed",
+    "noise_seed",
+    "steps",
+    "width",
+    "height",
+    "batch_size",
+    "denoise",
+    "prompt",
+    "text",
+}
+
+
+def _node_mappings():
+    """ComfyUI's (class, display name) registries, empty when ComfyUI is not loaded."""
+    try:
+        import nodes
+    except ImportError:
+        return {}, {}
+    return nodes.NODE_CLASS_MAPPINGS, nodes.NODE_DISPLAY_NAME_MAPPINGS
+
+
+def _display_name(class_type):
+    return _node_mappings()[1].get(class_type) or re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", class_type)
+
+
+def _advanced_options(flow, mapped):
+    """Settings of the template's model-specific nodes, as advanced options."""
+    classes = _node_mappings()[0]
+    promoted = {(control.node, control.widget) for control in flow.controls}
+    result = []
+    for key, node in flow.prompt.items():
+        kind_name = node["class_type"]
+        if PLUMBING.search(kind_name):
+            continue
+        node_class = classes.get(kind_name)
+        for widget, value in node["inputs"].items():
+            if isinstance(value, list) or widget in ROLE_WIDGETS or (key, widget) in promoted:
+                continue
+            kind, schema = wt.widget_schema(node_class, widget)
+            if kind not in OPTION_KINDS or (
+                kind == "COMBO" and str(value).lower().endswith(MODEL_FILE_SUFFIXES)
+            ):
+                continue
+            result.append(
+                dict(
+                    name=f"{key}.{widget}",
+                    label=f"{_display_name(kind_name)}: {widget.replace('_', ' ')}",
+                    kind=kind,
+                    default=value,
+                    advanced=True,
+                    **{k: v for k, v in schema.items() if k != "tooltip"},
+                    info=schema.get("tooltip", ""),
+                )
+            )
+    return result
+
+
+# Request and metadata fields from before Ideogram 4.6 ran through its template,
+# as the template options that replace them.
+LEGACY_OPTIONS = {
+    "ideogram_magic_prompt": "magic prompt",
+    "ideogram_snapback_threshold": "Ideogram 4.6 Snapback: change threshold",
+    "ideogram_snapback_blur": "Ideogram 4.6 Snapback: blur",
+    "ideogram_snapback_feather": "Ideogram 4.6 Snapback: feather",
+    "ideogram_snapback_shade_match": "Ideogram 4.6 Snapback: shade match",
+}
+
+
+def legacy_options(data):
+    """Template option choices for the legacy Ideogram 4.6 fields in ``data``."""
+    result = {
+        label: data[key] for key, label in LEGACY_OPTIONS.items() if data.get(key) is not None
+    }
+    if data.get("ideogram_snapback_enabled") is False:
+        # Snapback restores pixels that changed less than the threshold; 0 restores none.
+        result["Ideogram 4.6 Snapback: change threshold"] = 0
+    return result
+
+
+def _option_key(text):
+    """Option names or labels as API clients write them: case and parentheses ignored."""
+    return re.sub(r"\s*\(.*?\)", "", str(text)).strip().lower()
+
+
+def option_value(option, value):
+    """``value`` coerced and bounded to one option's ComfyUI schema, or the default."""
+    kind = option["kind"]
+    try:
+        if kind == "BOOLEAN":
+            return bool(value)
+        if kind in ("INT", "FLOAT"):
+            number = int(value) if kind == "INT" else float(value)
+            low, high = option.get("min"), option.get("max")
+            if low is not None:
+                number = max(low, number)
+            if high is not None:
+                number = min(high, number)
+            return number
+        if kind == "COMBO":
+            return value if value in option.get("choices", ()) else option["default"]
+        return str(value)
+    except (TypeError, ValueError):
+        return option["default"]
+
+
+def _relative(path, folder):
+    """``path`` as ComfyUI lists it in ``folder``, or None when it is not there."""
+    import folder_paths
+
+    path = Path(path)
+    for name in folder_paths.get_filename_list(folder):
+        full = folder_paths.get_full_path(folder, name)
+        if full and Path(full).resolve() == path.resolve():
+            return name
+    return None
+
+
+def _valid_choice(node, widget, value):
+    import nodes
+
+    spec = nodes.NODE_CLASS_MAPPINGS[node["class_type"]].INPUT_TYPES()
+    for group in ("required", "optional"):
+        entry = (spec.get(group) or {}).get(widget)
+        if entry is not None:
+            kind = entry[0] if isinstance(entry, (list, tuple)) else entry
+            return not isinstance(kind, list) or value in kind
+    return False
+
+
+def add_loras(prompt, model_key, loras):
+    """Insert one LoraLoaderModelOnly per LoRA after the model loader."""
+    import folder_paths
+
+    available = {
+        name.replace("\\", "/").casefold(): name for name in folder_paths.get_filename_list("loras")
+    }
+    previous = model_key
+    for index, lora in enumerate(loras):
+        name = available.get(str(lora.get("name", "")).replace("\\", "/").casefold())
+        if name is None:
+            raise ValueError(f"LoRA {lora.get('name')} is not installed")
+        key = f"rf-lora-{index}"
+        prompt[key] = {
+            "class_type": "LoraLoaderModelOnly",
+            "inputs": {
+                "model": [previous, 0],
+                "lora_name": name,
+                "strength_model": float(lora.get("weight", 1.0)),
+            },
+        }
+        previous = key
+    if previous != model_key:
+        for key, node in prompt.items():
+            if key.startswith("rf-lora-"):
+                continue
+            for name, value in node["inputs"].items():
+                if value == [model_key, 0]:
+                    node["inputs"][name] = [previous, 0]
+    return prompt
+
+
+COMPONENT_LOADERS = {
+    "clip": ("CLIPLoader", "clip_name", "text_encoders", 1),
+    "vae": ("VAELoader", "vae_name", "vae", 2),
+}
+
+
+# ComfyUI-GGUF's loader for a .gguf component, with the folder it lists them from.
+GGUF_COMPONENT_LOADERS = {
+    "clip": ("CLIPLoaderGGUF", "clip_gguf"),
+    "vae": ("VAELoaderGGUF", "vae_gguf"),
+}
+
+
+def _components(plan):
+    """{category: (embedded, path)} for the plan's active text encoder and VAE."""
+    result = {}
+    for item in getattr(plan, "components", ()) or ():
+        if item.category in COMPONENT_LOADERS and item.active and item.category not in result:
+            result[item.category] = (bool(item.embedded), item.path)
+    return result
+
+
+def _use_checkpoint(prompt, model_key, checkpoint, components):
+    """Load the model with CheckpointLoaderSimple; embedded parts come from it."""
+    prompt[model_key] = {
+        "class_type": "CheckpointLoaderSimple",
+        "inputs": {"ckpt_name": checkpoint},
+    }
+    for category, (embedded, _) in components.items():
+        if not embedded:
+            continue
+        loader, _, _, slot = COMPONENT_LOADERS[category]
+        replaced = {key for key, node in prompt.items() if node["class_type"] == loader}
+        for node in prompt.values():
+            for name, value in node["inputs"].items():
+                if isinstance(value, list) and len(value) == 2 and str(value[0]) in replaced:
+                    node["inputs"][name] = [model_key, slot]
+
+
+def build(template_id, model_path, data, loras=(), components=None):
+    """The executable prompt for one image; raises ValueError when it cannot run."""
+    prompt, outputs = compose(template_id, model_path, data, loras, components)
+    problems = workflow_runner.validation_errors(prompt, outputs)
+    if problems:
+        raise ValueError("; ".join(problems[:3]))
+    return prompt, outputs
+
+
+def compose(template_id, model_path, data, loras=(), components=None):
+    """The bound prompt before ComfyUI validates it (files may still be missing)."""
+    flow = workflow(template_id)
+    found = roles(flow)
+    model = found.get("model")
+    if model is None:
+        raise ValueError("the template has no model input")
+    components = components or {}
+    folder = MODEL_LOADERS[flow.prompt[model.node]["class_type"]]
+    gguf = str(model_path).lower().endswith(".gguf") and folder == "diffusion_models"
+    if gguf:
+        folder = "unet_gguf"  # ComfyUI-GGUF's listing of .gguf files in diffusion_models
+    name = _relative(model_path, folder)
+    checkpoint = None if name is not None else _relative(model_path, "checkpoints")
+    if name is None and checkpoint is None:
+        raise ValueError(f"the model is not in ComfyUI's {folder} or checkpoints folder")
+    values = {model.name: name} if name is not None else {}
+    edit_images = data.get(EDIT_KEY)
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.features.prompting.prompt_weights import LITERAL_TEXT_CLASSES, strip_weights
+
+    literal_text = (template_classes.load().get(template_id) or {}).get(
+        "class"
+    ) in LITERAL_TEXT_CLASSES
+    for role, key in (
+        ("positive", "positive_prompt"),
+        ("negative", "negative_prompt"),
+        ("seed", "seed"),
+        ("width", "width"),
+        ("height", "height"),
+        ("steps", "steps"),
+        ("cfg", "cfg"),
+        ("sampler_name", "sampler_name"),
+        ("scheduler", "scheduler"),
+    ):
+        control = found.get(role)
+        value = data.get(key)
+        if control is None or value in (None, ""):
+            continue
+        if role in ("steps", "cfg", "sampler_name", "scheduler") and str(
+            data.get("performance_selection") or ""
+        ).casefold() in ("model defaults", "model settings"):
+            continue  # "Model defaults" keeps the workflow's own sampling.
+        if edit_images is not None and role in ("width", "height"):
+            # An edit keeps the template's source-derived size.
+            continue
+        if role in ("sampler_name", "scheduler") and not _valid_choice(
+            flow.prompt[control.node], control.widget, value
+        ):
+            continue
+        if role in ("positive", "negative") and literal_text:
+            value = strip_weights(value)
+        if role == "seed":
+            # RF's -1 (and any negative seed) means random; ComfyUI seeds are 0..2**64-1.
+            try:
+                value = int(value)
+            except (TypeError, ValueError):
+                value = -1
+            if value < 0:
+                import random
+
+                value = random.randint(0, 2**32)
+        values[control.name] = value
+    if "positive" not in found:
+        raise ValueError("the template has no prompt input")
+    chosen = data.get(OPTIONS_KEY) or {}
+    if any(isinstance(value, dict) for value in chosen.values()):
+        # Choices are kept per template, so each mode applies its own.
+        chosen = chosen.get(template_id) or {}
+    chosen = {**legacy_options(data), **chosen}
+    keyed = {_option_key(key): value for key, value in chosen.items()}
+    advanced = {}
+    for option in options(template_id) if chosen else ():
+        found_value = chosen.get(
+            option["name"], keyed.get(_option_key(option["label"]), keyed.get(option["name"]))
+        )
+        if found_value is None and option["name"] not in chosen:
+            continue
+        target = advanced if option.get("advanced") else values
+        target[option["name"]] = option_value(option, found_value)
+    prompt = json.loads(json.dumps(flow.prompt))
+    if gguf:
+        # The same diffusion model, through ComfyUI-GGUF's loader.
+        prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
+    for name, value in advanced.items():
+        node, widget = name.rsplit(".", 1)
+        prompt[node]["inputs"][widget] = value
+    by_name = {control.name: control for control in (*flow.controls, *found.values())}
+    for control_name, value in values.items():
+        control = by_name[control_name]
+        prompt[control.node]["inputs"][control.widget] = value
+    for key, image in zip(image_loaders(template_id), edit_images or (), strict=False):
+        prompt[key]["inputs"]["image"] = image
+    # RF's chosen external text encoder / VAE replace the template defaults.
+    for category, (embedded, path) in components.items():
+        loader, widget, component_folder, _ = COMPONENT_LOADERS[category]
+        gguf_loader, gguf_folder = GGUF_COMPONENT_LOADERS[category]
+        component_gguf = bool(path) and str(path).lower().endswith(".gguf")
+        if component_gguf:
+            component_folder = gguf_folder
+        file = None if embedded else _relative(path, component_folder) if path else None
+        if file:
+            for node in prompt.values():
+                if node["class_type"] == loader:
+                    node["inputs"][widget] = file
+                    if component_gguf:
+                        node["class_type"] = gguf_loader
+    if checkpoint is not None:
+        _use_checkpoint(prompt, model.node, checkpoint, components)
+    from ruinedfooocus.features.generation import layered, sdxl_refiner
+    from ruinedfooocus.features.image_editing import lora_hooks
+
+    if data.get(LAYERED_KEY) is not None:
+        _use_layers(prompt, data[LAYERED_KEY], data[layered.KEY].layers)
+
+    if data.get(sdxl_refiner.KEY) is not None:
+        plan = data[sdxl_refiner.KEY]
+        _use_refiner(prompt, plan, plan.cfg)
+    if data.get(lora_hooks.KEY) is not None:
+        _use_lora_hooks(prompt, data[lora_hooks.KEY])
+    if data.get(ADAPTER_KEY) is not None:
+        _use_reference_adapter(prompt, data[ADAPTER_KEY])
+    from ruinedfooocus.features.image_editing import krea_style
+
+    if data.get(krea_style.KEY) is not None:
+        _use_krea_style(prompt, data[krea_style.KEY])
+    from ruinedfooocus.features.image_editing import gligen_layout, native_hypernetwork
+    from ruinedfooocus.features.models import yaml_recipes
+
+    if data.get(yaml_recipes.KEY) is not None:
+        _use_yaml_recipe(prompt, data[yaml_recipes.KEY])
+
+    if data.get(gligen_layout.KEY) is not None:
+        plan = data[gligen_layout.KEY]
+        _use_gligen(prompt, plan)
+        data["gligen_guidance"] = dict(
+            recipe="comfy-gligen-layout-v1",
+            source=plan.asset.metadata(),
+            width=data.get("width"),
+            height=data.get("height"),
+            boxes=[box.metadata() for box in plan.boxes],
+        )
+    if data.get(native_hypernetwork.KEY) is not None:
+        _use_hypernetwork(prompt, data[native_hypernetwork.KEY])
+    if data.get(CONTROL_KEY) is not None:
+        if image_loaders(template_id):
+            _use_control_template(prompt, data[CONTROL_KEY])
+        else:
+            _use_control(prompt, data[CONTROL_KEY])
+    if data.get(ALIMAMA_KEY) is not None:
+        _use_alimama(prompt, data[ALIMAMA_KEY])
+    guidance = _guidance(data)
+    _use_guidance(prompt, guidance, _family(data))
+    source = data.get(SOURCE_KEY)
+    if source is not None and _masked(source) and not image_loaders(template_id):
+        _use_encoded_inpaint(prompt, source)
+    elif source is not None:
+        (_use_inpaint if _masked(source) else _use_source)(prompt, source)
+    if data.get("hires_enabled", _settings().get("hires_enabled")):
+        _use_hires(prompt, guidance, int(data.get("seed") or 0))
+    if str(data.get("sampler_name") or "") == "lcm":
+        _use_lcm_noise(prompt, data, guidance)
+    if guidance.get("vae_tiled"):
+        _use_tiled_decode(prompt, guidance)
+    # Previews of intermediate images (a Canny map, a depth map) are not results.
+    outputs = [
+        key for key in flow.outputs if flow.prompt[key]["class_type"] != "PreviewImage"
+    ] or list(flow.outputs)
+    prompt = wt.prune(prompt, outputs)
+    if loras:
+        add_loras(prompt, model.node, loras)
+    return prompt, outputs
+
+
+def _family(data):
+    from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
+
+    try:
+        return getattr(get_effective_image_plan(data), "family", None)
+    except Exception:
+        return None
+
+
+def _guidance(data):
+    from ruinedfooocus.features.image_editing.image_guidance import resolve_guidance
+
+    return resolve_guidance(data, _settings(), _family(data))
+
+
+SHIFT_NODES = {"AuraFlow": "ModelSamplingAuraFlow", "SD3": "ModelSamplingSD3"}
+CFG_MODE_NODES = {
+    "CFG-Zero*": ("CFGZeroStar", {}),
+    "TCFG": ("TCFG", {}),
+    "Mahiro": ("Mahiro", {}),
+    "APG": ("APG", {"eta": 1.0, "norm_threshold": 5.0, "momentum": 0.0}),
+    "FreSca": ("FreSca", {"scale_low": 1.0, "scale_high": 1.25, "freq_cutoff": 20}),
+    "RescaleCFG": ("RescaleCFG", {"multiplier": 0.7}),
+}
+FREEU_FAMILIES = ("SDXL", "SD15", "SD20", "SDXLRefiner")
+
+
+def _guidance_patches(prompt, values, family):
+    """ComfyUI model-patch nodes for Power-ups -> Image guidance, in RF's order."""
+    from ruinedfooocus.features.image_editing.image_guidance import ALIASES, SHIFT_FAMILIES
+
+    family = ALIASES.get(family, family)
+    patches = []
+    if family == "HiDreamO1":
+        noise = values.get("hidream_o1_noise_scale")
+        existing = [n for n in prompt.values() if n["class_type"] == "ModelNoiseScale"]
+        if noise is not None:
+            for node in existing:
+                node["inputs"]["noise_scale"] = noise
+            if not existing:
+                patches.append(("ModelNoiseScale", {"noise_scale": noise}))
+        if values.get("hidream_o1_seam_smoothing"):
+            patches.append(
+                (
+                    "HiDreamO1PatchSeamSmoothing",
+                    {
+                        arg: values["hidream_o1_seam_" + field]
+                        for arg, field in (
+                            ("start_percent", "start"),
+                            ("end_percent", "end"),
+                            ("pattern", "pattern"),
+                            ("passes", "passes"),
+                            ("blend", "blend"),
+                            ("strength", "strength"),
+                        )
+                    },
+                )
+            )
+    shift = values.get("sampling_shift")
+    shift_node = SHIFT_NODES.get(SHIFT_FAMILIES.get(family))
+    if shift is not None and shift_node:
+        # The template's own sampling node keeps its place; only its shift changes.
+        existing = [n for n in prompt.values() if n["class_type"] in SHIFT_NODES.values()]
+        for node in existing:
+            node["inputs"]["shift"] = shift
+        if not existing:
+            patches.append((shift_node, {"shift": shift}))
+    if values.get("moss_image_slg"):
+        patches.append(
+            (
+                "SkipLayerGuidanceDiTSimple",
+                {
+                    "double_layers": values["moss_image_slg_double_layers"],
+                    "single_layers": values["moss_image_slg_single_layers"],
+                    "start_percent": values["moss_image_slg_start"],
+                    "end_percent": values["moss_image_slg_end"],
+                },
+            )
+        )
+    if values.get("cfg_norm_strength") is not None:
+        patches.append(
+            (
+                "CFGNorm",
+                {
+                    "strength": values["cfg_norm_strength"],
+                    "pre_cfg": bool(values.get("cfg_norm_pre_cfg")),
+                },
+            )
+        )
+    mode = CFG_MODE_NODES.get(values.get("cfg_guidance_mode") or "Off")
+    if mode:
+        patches.append(mode)
+    pag = values.get("pag_scale")
+    if pag is not None and pag > 0:
+        patches.append(("PerturbedAttentionGuidance", {"scale": pag}))
+    if values.get("differential_diffusion") and not any(
+        n["class_type"] == "DifferentialDiffusion" for n in prompt.values()
+    ):
+        patches.append(("DifferentialDiffusion", {"strength": 1.0}))
+    if values.get("freeu_v2") and family in FREEU_FAMILIES:
+        patches.append(("FreeU_V2", {"b1": 1.3, "b2": 1.4, "s1": 0.9, "s2": 0.2}))
+    return patches
+
+
+def _use_guidance(prompt, values, family):
+    """Chain the guidance patches between each sampled model and everything using it."""
+    patches = _guidance_patches(prompt, values, family)
+    if not patches:
+        return
+    sources = {
+        tuple(node["inputs"]["model"])
+        for node in prompt.values()
+        if node["class_type"] in MODEL_USERS and isinstance(node["inputs"].get("model"), list)
+    }
+    users = [
+        node
+        for node in prompt.values()
+        if isinstance(node["inputs"].get("model"), list)
+        and tuple(node["inputs"]["model"]) in sources
+    ]
+    for index, source in enumerate(sorted(sources)):
+        link = list(source)
+        for step, (class_type, inputs) in enumerate(patches):
+            key = f"rf:guidance:{index}:{step}"
+            prompt[key] = {"class_type": class_type, "inputs": {"model": link, **inputs}}
+            link = [key, 0]
+        for node in users:
+            if tuple(node["inputs"]["model"]) == source:
+                node["inputs"]["model"] = link
+
+
+def _use_lcm_noise(prompt, data, values):
+    """LCM's noise settings through ComfyUI's SamplerLCM."""
+    from ruinedfooocus.features.generation.image_sampling import lcm_options
+
+    options = lcm_options(values, _family(data))
+    if options == {"s_noise": 1.0, "s_noise_end": 1.0, "noise_clip_std": 0.0}:
+        return
+    for key, node in list(prompt.items()):
+        inputs = node["inputs"]
+        if node["class_type"] == "KSamplerSelect" and inputs.get("sampler_name") == "lcm":
+            prompt[key] = {"class_type": "SamplerLCM", "inputs": dict(options)}
+        elif node["class_type"] == "KSampler" and inputs.get("sampler_name") == "lcm":
+            prompt[f"{key}:sampler"] = {"class_type": "SamplerLCM", "inputs": dict(options)}
+            prompt[f"{key}:sigmas"] = {
+                "class_type": "BasicScheduler",
+                "inputs": {
+                    "model": inputs["model"],
+                    "scheduler": inputs["scheduler"],
+                    "steps": inputs["steps"],
+                    "denoise": inputs.get("denoise", 1.0),
+                },
+            }
+            prompt[key] = {
+                "class_type": "SamplerCustom",
+                "inputs": {
+                    "model": inputs["model"],
+                    "add_noise": True,
+                    "noise_seed": inputs["seed"],
+                    "cfg": inputs["cfg"],
+                    "positive": inputs["positive"],
+                    "negative": inputs["negative"],
+                    "sampler": [f"{key}:sampler", 0],
+                    "sigmas": [f"{key}:sigmas", 0],
+                    "latent_image": inputs["latent_image"],
+                },
+            }
+
+
+def _use_tiled_decode(prompt, values):
+    """Tiled VAE decoding through ComfyUI's VAEDecodeTiled."""
+    for node in prompt.values():
+        if node["class_type"] == "VAEDecode":
+            node["class_type"] = "VAEDecodeTiled"
+            node["inputs"].update(
+                tile_size=int(values.get("vae_tile_size") or 512),
+                overlap=int(64 if values.get("vae_overlap") is None else values["vae_overlap"]),
+                temporal_size=64,
+                temporal_overlap=8,
+            )
+
+
+ALIMAMA_KEY = "_comfy_alimama"
+
+
+def _alimama(data):
+    """The captured AliMama inpaint/outpaint recipe, or None."""
+    from ruinedfooocus.features.image_editing import native_control_recipes
+
+    captured = data.get(native_control_recipes.KEY)
+    return captured if getattr(captured, "recipe", None) == "alimama-inpaint" else None
+
+
+def _staged_alimama(data, captured, stage):
+    """AliMama's own source (and mask) at whole latents, plus its ControlNet file."""
+    from PIL import Image
+
+    from ruinedfooocus.features.image_editing import controlnet, native_control_recipes
+    from ruinedfooocus.features.image_editing.inpaint_utils import outpaint_margins
+
+    image, mask, mode = native_control_recipes._source(data)
+    margins = (0, 0, 0, 0)
+    if mode == "outpaint":
+        margins = outpaint_margins(
+            {
+                key.removeprefix("control_"): data.get(key, 32 if key.endswith("feather") else 0)
+                for key in native_control_recipes.OUTPAINT_FIELDS
+            }
+        )
+    size, margins = _aligned(image.size, margins)
+    with controlnet.model_asset("control", data) as filename:
+        model = _relative(str(filename), "controlnet") if filename else None
+    if model is None:
+        raise ValueError("Select the AliMama inpaint ControlNet in Image tools.")
+    options = data.get("controlnet") or {}
+    return {
+        "mode": mode,
+        "image": stage(image.convert("RGB").resize(size, Image.Resampling.LANCZOS)),
+        "mask": stage(mask.convert("L").resize(size)) if mask is not None else None,
+        "margins": margins,
+        "feather": int(data.get("control_outpaint_feather", 32) or 0),
+        "denoise": float(data.get("control_inpaint_denoise", 1.0)),
+        "model": model,
+        "strength": float(options.get("strength", 1.0)),
+        "start": float(options.get("start", 0.0)),
+        "stop": float(options.get("stop", 1.0)),
+        "size": (size[0] + margins[0] + margins[2], size[1] + margins[1] + margins[3]),
+    }
+
+
+def _use_alimama(prompt, source):
+    """Qwen Image's AliMama inpaint ControlNet, as ComfyUI's own inpaint example does."""
+    empty = [key for key, node in prompt.items() if _latent(node)]
+    decode = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    targets = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in CONDITIONED
+        and isinstance(node["inputs"].get("positive"), list)
+        and isinstance(node["inputs"].get("negative"), list)
+    ]
+    if len(empty) != 1 or not decode or not targets:
+        raise ValueError("the template cannot take an AliMama source")
+    vae = prompt[decode[0]]["inputs"]["vae"]
+    nodes = {"rf:alimama-source": {"class_type": "LoadImage", "inputs": {"image": source["image"]}}}
+    if source["mode"] == "outpaint":
+        left, top, right, bottom = source["margins"]
+        nodes["rf:alimama-pad"] = {
+            "class_type": "ImagePadForOutpaint",
+            "inputs": {
+                "image": ["rf:alimama-source", 0],
+                "left": left,
+                "top": top,
+                "right": right,
+                "bottom": bottom,
+                "feathering": source["feather"],
+            },
+        }
+        pixels, mask = ["rf:alimama-pad", 0], ["rf:alimama-pad", 1]
+    else:
+        nodes["rf:alimama-mask"] = {
+            "class_type": "LoadImageMask",
+            "inputs": {"image": source["mask"], "channel": "red"},
+        }
+        pixels, mask = ["rf:alimama-source", 0], ["rf:alimama-mask", 0]
+    nodes["rf:alimama-encode"] = {
+        "class_type": "VAEEncode",
+        "inputs": {"pixels": pixels, "vae": vae},
+    }
+    latent = ["rf:alimama-encode", 0]
+    if source["mode"] == "mask":
+        # The masked edit keeps the unmasked latent; an outpaint encodes the whole canvas.
+        nodes["rf:alimama-noise"] = {
+            "class_type": "SetLatentNoiseMask",
+            "inputs": {"samples": latent, "mask": mask},
+        }
+        latent = ["rf:alimama-noise", 0]
+    _relink(prompt, [empty[0], 0], latent)
+    for node in prompt.values():
+        if not isinstance(node["inputs"].get("denoise", []), list):
+            node["inputs"]["denoise"] = source["denoise"]
+    nodes["rf:alimama-net"] = {
+        "class_type": "ControlNetLoader",
+        "inputs": {"control_net_name": source["model"]},
+    }
+    applied = {}
+    for node in targets:
+        pair = (tuple(node["inputs"]["positive"]), tuple(node["inputs"]["negative"]))
+        key = applied.get(pair)
+        if key is None:
+            key = applied[pair] = f"rf:alimama:{len(applied)}"
+            nodes[key] = {
+                "class_type": "ControlNetInpaintingAliMamaApply",
+                "inputs": {
+                    "positive": node["inputs"]["positive"],
+                    "negative": node["inputs"]["negative"],
+                    "control_net": ["rf:alimama-net", 0],
+                    "vae": vae,
+                    "image": pixels,
+                    "mask": mask,
+                    "strength": source["strength"],
+                    "start_percent": source["start"],
+                    "end_percent": source["stop"],
+                },
+            }
+        node["inputs"]["positive"] = [key, 0]
+        node["inputs"]["negative"] = [key, 1]
+    if source["mode"] == "outpaint":
+        # The source pixels stay exactly as they were; only the new canvas is generated.
+        nodes["rf:alimama-finish"] = {
+            "class_type": "ImageCompositeMasked",
+            "inputs": {
+                "destination": pixels,
+                "source": [decode[0], 0],
+                "x": 0,
+                "y": 0,
+                "resize_source": False,
+                "mask": mask,
+            },
+        }
+        _relink(prompt, [decode[0], 0], ["rf:alimama-finish", 0])
+    prompt.update(nodes)
+
+
+def eligible(data):
+    """Why ``data`` needs the native pipeline, or None when a template can run it."""
+    from ruinedfooocus.features.image_editing import controlnet
+
+    kind = str(controlnet.get_settings(data).get("type") or "").strip()
+    if (
+        kind
+        and not data.get(WORKFLOW_KEY)
+        and kind != "img2img"
+        and not edit_request(data)
+        and not data.get("inpaint_toggle")
+        and control_request(data) is None
+        and _alimama(data) is None
+    ):
+        return "an image tool is selected"
+    return None
+
+
+_last_route = [None]
+
+
+def _route(message):
+    if message != _last_route[0]:
+        _last_route[0] = message
+        print(f"Create engine: {message}", flush=True)
+
+
+def _model_path(data, plan):
+    path = getattr(plan, "checkpoint_path", None)
+    if path:
+        return path
+    import ruinedfooocus.app.state as shared
+
+    name = data.get("base_model_name")
+    try:
+        file = shared.models.get_file("checkpoints", name) if name else None
+        return shared.models.get_models_by_path("checkpoints", file) if file else None
+    except Exception:
+        return None
+
+
+def _settings():
+    import ruinedfooocus.app.state as shared
+
+    return getattr(getattr(shared, "settings", None), "default_settings", {}) or {}
+
+
+def _layered_plan(data):
+    from ruinedfooocus.features.generation import layered
+
+    plan = data.get(layered.KEY)
+    return plan if isinstance(plan, layered.LayeredPlan) else None
+
+
+def _candidate(data, values=None):
+    """(template, model path, components) when a template would run ``data``.
+
+    Otherwise a string saying why no template can run it.
+    """
+    values = _settings() if values is None else values
+    reason = eligible(data)
+    if reason is not None:
+        return reason
+    from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
+
+    plan = get_effective_image_plan(data)
+    model_path = _model_path(data, plan)
+    family = getattr(plan, "family", None)
+    if model_path and (explicit := chosen_workflow(data, model_path)):
+        return explicit, model_path, _components(plan)
+    if edit_request(data):
+        template = edit_template_for(model_path, len(edit_sources(data))) if model_path else None
+        if template is None:
+            return f"no official ComfyUI edit template for {family or 'this model'}"
+    elif data.get("inpaint_toggle"):
+        template = inpaint_template_for(model_path) if model_path else None
+        if template is None and model_path and native_class(model_path) in ENCODED_INPAINT_CLASSES:
+            template = template_for(model_path)
+        if template is None:
+            return f"no official ComfyUI inpaint template for {family or 'this model'}"
+    elif (layer_plan := _layered_plan(data)) is not None:
+        template = layered_template_for(model_path) if model_path else None
+        if template is None or layer_plan.source() is None:
+            return f"no official ComfyUI layer template for {family or 'this model'}"
+    elif _alimama(data) is not None:
+        template = template_for(model_path) if model_path else None
+    elif (control := control_request(data)) is not None:
+        kind = control["type"]
+        from ruinedfooocus.features.image_editing import native_control_recipes
+
+        named = getattr(data.get(native_control_recipes.KEY), "recipe", None)
+        # Union mode applies the user's own Union ControlNet to the generic graph.
+        template = (
+            control_template_for(model_path, kind) if model_path and named != "union" else None
+        )
+        if template is None and kind not in GENERIC_CONTROL_KINDS:
+            return f"no official ComfyUI {kind} template for {family or 'this model'}"
+        if template is None:
+            template = template_for(model_path) if model_path else None
+    else:
+        template = template_for(model_path) if model_path else None
+    if template is None:
+        return f"no official ComfyUI template for {family or 'this model'}"
+    return template, model_path, _components(plan)
+
+
+def missing_downloads(data, values=None, manager=None):
+    """Files the request's template loads that are not installed, with their sources.
+
+    Each comes from the template's own `models` list (name, Hugging Face URL,
+    folder); files RF replaces with the selected model or components are not
+    fetched.
+    """
+    try:
+        route = _candidate(data, values)
+        if isinstance(route, str):
+            return []
+        template, model_path, components = route
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        files = catalogue.required_files(template) or []
+        if not files:
+            return []
+        prompt, _ = compose(template, model_path, data, components=components)
+        used = {
+            value
+            for node in prompt.values()
+            for value in node["inputs"].values()
+            if isinstance(value, str)
+        }
+        if manager is None:
+            import ruinedfooocus.app.state as shared
+
+            manager = shared.path_manager
+        return [
+            item
+            for item in files
+            if item["name"] in used and catalogue.installed_file(item, manager) is None
+        ]
+    except Exception:  # The native route decides what it needs; never block a job here.
+        return []
+
+
+def download_missing(data, *, check_cancelled, progress=None, values=None, manager=None):
+    """Fetch the template files ``data`` needs (preparation queue, before the GPU)."""
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    if manager is None:
+        import ruinedfooocus.app.state as shared
+
+        manager = shared.path_manager
+    for item in missing_downloads(data, values, manager):
+        check_cancelled()
+        print(f"Create engine: downloading {item['name']} for the ComfyUI template", flush=True)
+        _, subscription = catalogue.start_download(item, manager, progress=progress)
+        try:
+            while subscription is not None:
+                check_cancelled()
+                try:
+                    subscription.result(timeout=0.3)
+                    subscription = None
+                except TimeoutError:
+                    if subscription.done():
+                        subscription.result()
+        finally:
+            if subscription is not None:
+                subscription.cancel()
+    return data
+
+
+def select(data, values):
+    """The ComfyUI template pipeline for ``data``; ValueError says why none can run it."""
+    route = _candidate(data, values)
+    if isinstance(route, str):
+        _route(f"no ComfyUI workflow ({route})")
+        raise ValueError(f"No ComfyUI workflow can run this request: {route}.")
+    template, model_path, components = route
+    try:
+        with staged_sources(data) as staged:
+            build(template, model_path, staged, components=components)
+    except (wt.TemplateError, KeyError) as error:
+        _route(f"template {template} cannot run this request: {error}")
+        raise ValueError(f"ComfyUI workflow {template} cannot run this request: {error}") from error
+    _route(f"ComfyUI template {template}")
+    return pipeline(template, components)
+
+
+def _staged_control(data, control, stage):
+    from ruinedfooocus.features.image_editing import controlnet
+    from ruinedfooocus.features.image_editing.canny_utils import sanitize_canny_thresholds
+
+    kind = control["type"]
+    model = None
+    if kind in GENERIC_CONTROL_KINDS:
+        # A model's own control template brings its own control weights.
+        try:
+            with controlnet.model_asset(kind, data) as filename:
+                model = _relative(str(filename), "controlnet") if filename else None
+        except ValueError:
+            model = None
+    depth = depth_error = None
+    if kind == "depth":
+        # A model's own depth template estimates depth itself and needs none of this.
+        try:
+            depth = _staged_depth(data, control)
+        except (ValueError, RuntimeError, KeyError) as error:
+            depth_error = str(error) or "the depth estimator is unavailable"
+    low, high = sanitize_canny_thresholds(
+        float(control.get("edge_low", 0.0)), float(control.get("edge_high", 1.0))
+    )
+    start, stop = float(control.get("start", 0)), float(control.get("stop", 1))
+    if not 0 <= start < stop <= 1:
+        raise ValueError("ControlNet requires 0 <= Start < Stop <= 1.")
+    from ruinedfooocus.features.image_editing import native_control_recipes
+
+    recipe = data.get(native_control_recipes.KEY)
+    union = recipe.union_type if getattr(recipe, "recipe", None) == "union" else None
+    return {
+        "kind": kind,
+        "image": stage(data["input_image"].convert("RGB")),
+        "model": model,
+        "union_type": union,
+        "strength": float(control.get("strength", 1)),
+        "start": start,
+        "stop": stop,
+        "low": low,
+        "high": high,
+        "depth": depth,
+        "depth_error": depth_error,
+    }
+
+
+def _staged_depth(data, control):
+    """The Depth Anything 3 settings for a depth guide, or None to use it as given.
+
+    Raises ValueError when the request needs a depth estimator the template route
+    cannot provide (Lotus depth, or a model RF did not capture).
+    """
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation.image_preparation import KEY, ImageAssets
+    from ruinedfooocus.features.generation.image_preparation import prepared_asset
+    from ruinedfooocus.features.image_editing.depth_control import (
+        depth_model_name,
+        depth_settings,
+    )
+
+    options = depth_settings(control)
+    if options["depth_preprocess"] == "none":
+        return None
+    if options["depth_model"] == "lotus":
+        files = {}
+        for role, name, category, folder in (
+            ("lotus-depth", options["depth_lotus_model"], "checkpoints", "diffusion_models"),
+            ("lotus-vae", options["depth_lotus_vae"], "vae", "vae"),
+        ):
+            with prepared_asset(data, role, name, shared.path_manager, category) as path:
+                files[folder] = _relative(str(path), folder)
+                if files[folder] is None and folder == "diffusion_models":
+                    # RF keeps Lotus with the depth estimators; let ComfyUI's
+                    # diffusion-model loader read that folder too.
+                    import folder_paths
+
+                    folder_paths.add_model_folder_path(folder, str(Path(path).parent))
+                    files[folder] = _relative(str(path), folder)
+            if files[folder] is None:
+                raise ValueError(f"Lotus depth needs its file in ComfyUI's {folder} folder")
+        return {"kind": "lotus", "model": files["diffusion_models"], "vae": files["vae"]}
+    captured = data.get(KEY)
+    name = (
+        captured.depth_name
+        if isinstance(captured, ImageAssets) and captured.depth_name
+        else depth_model_name(options["depth_model"])
+    )
+    with prepared_asset(
+        data, "depth-preprocessor", name, shared.path_manager, "geometry_estimation"
+    ) as path:
+        model = _relative(str(path), "geometry_estimation")
+    if model is None:
+        raise ValueError("the depth model is not in ComfyUI's geometry_estimation folder")
+    return {
+        "model": model,
+        "dtype": options["depth_dtype"],
+        "resolution": options["depth_resolution"],
+        "resize_method": options["depth_resize_method"],
+        "normalization": options["depth_normalization"],
+    }
+
+
+ADAPTER_KEY = "_comfy_reference_adapter"
+ADAPTER_FOLDERS = {
+    "reference_vision": "clip_vision",
+    "photomaker": "photomaker",
+    "style": "style_models",
+    "redux": "style_models",
+}
+
+
+def _staged_adapter(data, captured, stage):
+    """The captured image prompt adapter as ComfyUI file names and a staged image."""
+    import ruinedfooocus.app.state as shared
+    from PIL import ImageOps
+    from ruinedfooocus.features.generation.image_preparation import prepared_asset
+
+    files = {}
+    for item in captured.artifacts:
+        role = "vision" if item.role == "reference_vision" else "model"
+        folder = ADAPTER_FOLDERS["reference_vision" if role == "vision" else captured.mode]
+        with prepared_asset(data, item.role, item.name, shared.path_manager, folder) as path:
+            files[role] = _relative(str(path), folder)
+        if files[role] is None:
+            raise ValueError(f"the adapter file is not in ComfyUI's {folder} folder")
+    image = ImageOps.exif_transpose(data["reference_adapter_image"]).convert("RGB")
+    return {
+        "mode": captured.mode,
+        "model": files["model"],
+        "vision": files.get("vision"),
+        "strength": captured.strength,
+        "image": stage(image),
+    }
+
+
+def _use_reference_adapter(prompt, adapter):
+    """Style/Redux (StyleModelApply on CLIP vision features) or PhotoMaker
+    (PhotoMakerEncode in place of the positive text encoding)."""
+    nodes = {"rf:adapter-image": {"class_type": "LoadImage", "inputs": {"image": adapter["image"]}}}
+    if adapter["mode"] == "photomaker":
+        positives = {
+            tuple(node["inputs"]["positive"])
+            for node in prompt.values()
+            if node["class_type"] in CONDITIONED
+            and isinstance(node["inputs"].get("positive"), list)
+        }
+        encoders = [prompt.get(str(link[0])) for link in positives]
+        if not encoders or any(e is None or e["class_type"] != "CLIPTextEncode" for e in encoders):
+            raise ValueError("PhotoMaker needs the template's positive prompt as CLIP text")
+        nodes["rf:photomaker"] = {
+            "class_type": "PhotoMakerLoader",
+            "inputs": {"photomaker_model_name": adapter["model"]},
+        }
+        for encoder in encoders:
+            words = encoder["inputs"]["text"].split(" ")
+            if words.count("photomaker") != 1 or words.index("photomaker") == 0:
+                raise ValueError(
+                    "PhotoMaker needs one standalone photomaker token after the subject word, "
+                    "such as person photomaker."
+                )
+            encoder["class_type"] = "PhotoMakerEncode"
+            encoder["inputs"] = {
+                "photomaker": ["rf:photomaker", 0],
+                "image": ["rf:adapter-image", 0],
+                "clip": encoder["inputs"]["clip"],
+                "text": encoder["inputs"]["text"],
+            }
+        prompt.update(nodes)
+        return
+    nodes.update(
+        {
+            "rf:adapter-vision": {
+                "class_type": "CLIPVisionLoader",
+                "inputs": {"clip_name": adapter["vision"]},
+            },
+            "rf:adapter-encode": {
+                "class_type": "CLIPVisionEncode",
+                "inputs": {
+                    "clip_vision": ["rf:adapter-vision", 0],
+                    "image": ["rf:adapter-image", 0],
+                    "crop": "center",
+                },
+            },
+            "rf:adapter-model": {
+                "class_type": "StyleModelLoader",
+                "inputs": {"style_model_name": adapter["model"]},
+            },
+        }
+    )
+    applied = {}
+    for node in list(prompt.values()):
+        if node["class_type"] not in CONDITIONED + ("BasicGuider",):
+            continue
+        name = "positive" if "positive" in node["inputs"] else "conditioning"
+        link = node["inputs"].get(name)
+        if not isinstance(link, list):
+            continue
+        key = applied.get(tuple(link))
+        if key is None:
+            key = applied[tuple(link)] = f"rf:adapter-apply:{len(applied)}"
+            nodes[key] = {
+                "class_type": "StyleModelApply",
+                "inputs": {
+                    "conditioning": link,
+                    "style_model": ["rf:adapter-model", 0],
+                    "clip_vision_output": ["rf:adapter-encode", 0],
+                    "strength": adapter["strength"],
+                    "strength_type": "multiply",
+                },
+            }
+        node["inputs"][name] = [key, 0]
+    if not applied:
+        raise ValueError("the template has no positive conditioning for the reference")
+    prompt.update(nodes)
+
+
+@contextmanager
+def staged_sources(data):
+    """Write an edit's images into ComfyUI's input folder for its LoadImage nodes."""
+    import uuid
+
+    from ruinedfooocus.features.image_editing import reference_adapters
+
+    explicit = str(data.get(WORKFLOW_KEY) or "")
+    if explicit and image_loaders(explicit):
+        # A chosen workflow takes the source and references in its LoadImage order.
+        import folder_paths
+
+        folder = Path(folder_paths.get_input_directory())
+        folder.mkdir(parents=True, exist_ok=True)
+        names = []
+        try:
+            for image in edit_sources(data)[: len(image_loaders(explicit))]:
+                names.append(f"rf-edit-{uuid.uuid4().hex}.png")
+                image.save(folder / names[-1])
+            yield {**data, EDIT_KEY: list(names)}
+        finally:
+            for name in names:
+                (folder / name).unlink(missing_ok=True)
+        return
+    source = None if edit_request(data) else image_request(data)
+    control = control_request(data)
+    adapter = data.get(reference_adapters.KEY)
+    layer_plan = _layered_plan(data)
+    alimama = _alimama(data)
+    if (
+        not edit_request(data)
+        and source is None
+        and control is None
+        and adapter is None
+        and layer_plan is None
+        and alimama is None
+    ):
+        yield data
+        return
+    import folder_paths
+    from PIL import Image
+
+    folder = Path(folder_paths.get_input_directory())
+    folder.mkdir(parents=True, exist_ok=True)
+    names = []
+
+    def stage(image):
+        name = f"rf-edit-{uuid.uuid4().hex}.png"
+        image.save(folder / name)
+        names.append(name)
+        return name
+
+    try:
+        if adapter is not None:
+            data = {**data, ADAPTER_KEY: _staged_adapter(data, adapter, stage)}
+        if layer_plan is not None and layer_plan.source() is not None:
+            data = {**data, LAYERED_KEY: stage(layer_plan.source())}
+        if alimama is not None:
+            staged = _staged_alimama(data, alimama, stage)
+            width, height = staged["size"]
+            yield {**data, ALIMAMA_KEY: staged, "width": width, "height": height}
+            return
+        if control is not None:
+            yield {**data, CONTROL_KEY: _staged_control(data, control, stage)}
+            return
+        if edit_request(data):
+            yield {**data, EDIT_KEY: [stage(image) for image in edit_sources(data)]}
+            return
+        if source is None:
+            yield data
+            return
+        size, margins = _aligned(source["image"].size, source["margins"])
+        image = source["image"].convert("RGB").resize(size, Image.Resampling.LANCZOS)
+        mask = source["mask"]
+        staged = {
+            **source,
+            "image": stage(image),
+            "mask": stage(mask.convert("L").resize(size)) if mask is not None else None,
+            "margins": margins,
+        }
+        width = size[0] + margins[0] + margins[2]
+        height = size[1] + margins[1] + margins[3]
+        yield {**data, SOURCE_KEY: staged, "width": width, "height": height}
+    finally:
+        for name in names:
+            (folder / name).unlink(missing_ok=True)
+
+
+class pipeline:
+    """Generation through one official template; the worker drives it like any pipeline."""
+
+    pipeline_type = ["sdxl", "comfy_template"]
+
+    def __init__(self, template_id, components=None):
+        self.template_id = template_id
+        self.components = components or {}
+        self.model_path = None
+        self.loras = []
+
+    def load_base_model(self, name, hash=None, component_overrides=None, **_):
+        self.model_path = name
+
+    def load_loras(self, loras, **_):
+        self.loras = [lora for lora in loras if lora.get("name") not in (None, "", "None")]
+
+    def process(self, gen_data=None, callback=None):
+
+        with staged_sources(gen_data) as data:
+            prompt, outputs = build(
+                self.template_id, self.model_path, data, self.loras, self.components
+            )
+            return self._run(gen_data, callback, prompt, outputs)
+
+    def _run(self, gen_data, callback, prompt, outputs):
+        from ruinedfooocus.features.generation import layered
+
+        layered_plan = gen_data.get(layered.KEY)
+        from PIL import Image
+
+        steps = int(gen_data.get("steps") or 1)
+        stopped = []
+
+        def progress(value, total, preview):
+            # RF's callback raises to cancel; keep that exception for RF's worker.
+            if callback is None or stopped:
+                return
+            try:
+                callback(value, 0, 0, total or steps, preview)
+            except BaseException as error:
+                stopped.append(error)
+
+        try:
+            files = workflow_runner.run(
+                prompt, outputs, progress=progress, check_cancelled=lambda: bool(stopped)
+            )
+        except workflow_runner.WorkflowError:
+            if stopped:
+                raise stopped[0] from None
+            raise
+        images = []
+        for path in files:
+            with Image.open(path) as image:
+                # Layered output keeps its alpha; everything else is RGB.
+                mode = "RGBA" if layered_plan is not None and "A" in image.getbands() else "RGB"
+                images.append(np.asarray(image.convert(mode)).copy())
+            Path(path).unlink(missing_ok=True)
+        gen_data["image_engine"] = "comfy-template"
+        if layered_plan is not None:
+            from ruinedfooocus.features.generation import layered
+
+            return layered.outputs(gen_data, images)
+        gen_data["comfy_template"] = self.template_id
+        return images
