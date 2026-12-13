@@ -162,6 +162,32 @@ class HiresGraphTests(unittest.TestCase):
         self.assertEqual(prompt["rf:hires-scale"]["class_type"], "VAEEncode")
         self.assertEqual(prompt["rf:hires-decode"]["inputs"]["samples"], ["2", 0])
 
+    def test_amd_fsr_uses_rfs_comfy_node_at_the_fitted_size(self):
+        prompt = copy.deepcopy(GRAPH)
+        with patch(
+            "ruinedfooocus.features.generation.hires_fix.resolve_hires_upscaler",
+            return_value=("amd-fsr:fsr1", 1),
+        ):
+            ct._use_hires(prompt, {**HIRES, "hires_upscaler": "amd-fsr:fsr1"}, seed=5)
+        node = prompt["rf:hires-size"]
+        self.assertEqual(node["class_type"], "RFAMDFSRUpscale")
+        self.assertEqual(node["inputs"]["version"], "fsr1")
+        self.assertEqual(node["inputs"]["width"], ["rf:hires-fit-size", 0])
+        self.assertNotIn("rf:hires-loader", prompt)
+
+    def test_rf_nodes_register_without_replacing_comfy_nodes(self):
+        from types import SimpleNamespace
+        from ruinedfooocus.backends.comfy import rf_nodes
+
+        registry = SimpleNamespace(
+            NODE_CLASS_MAPPINGS={"RFAMDFSRUpscale": "comfy's own"},
+            NODE_DISPLAY_NAME_MAPPINGS={},
+        )
+        rf_nodes.register(registry)
+        self.assertEqual(registry.NODE_CLASS_MAPPINGS["RFAMDFSRUpscale"], "comfy's own")
+        spec = rf_nodes.RFAMDFSRUpscale.INPUT_TYPES()["required"]
+        self.assertEqual(spec["version"][0], list(rf_nodes.FSR_VERSIONS))
+
     def test_custom_samplers_get_split_sigmas_and_new_noise(self):
         prompt = {
             "2": {

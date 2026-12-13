@@ -502,8 +502,7 @@ def _use_hires(prompt, guidance, seed):
     else:
         from ruinedfooocus.features.generation import automatic_upscale
 
-        if automatic_upscale.fsr_version_for(upscaler) is not None:
-            raise ValueError("AMD FSR hires upscaling runs on the native pipeline")
+        fsr = automatic_upscale.fsr_version_for(upscaler)
         nodes.update(
             {
                 "rf:hires-decode": {"class_type": "VAEDecode", "inputs": {**decode}},
@@ -546,6 +545,19 @@ def _use_hires(prompt, guidance, seed):
                 },
             }
         )
+        if fsr is not None:
+            # RF's FSR node (rf_nodes) reaches the fitted size directly.
+            for key in ("rf:hires-loader", "rf:hires-model"):
+                nodes.pop(key)
+            nodes["rf:hires-size"] = {
+                "class_type": "RFAMDFSRUpscale",
+                "inputs": {
+                    "image": ["rf:hires-decode", 0],
+                    "version": fsr,
+                    "width": ["rf:hires-fit-size", 0],
+                    "height": ["rf:hires-fit-size", 1],
+                },
+            }
     second = json.loads(json.dumps(sampler))
     second["inputs"]["latent_image"] = ["rf:hires-scale", 0]
     if sampler["class_type"] == "KSampler":
