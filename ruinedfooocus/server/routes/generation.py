@@ -148,7 +148,10 @@ def _model_config_payload(
         native_control_recipes,
         reference_adapters,
     )
-    from ruinedfooocus.features.models.component_profiles import component_inventory, session_choices
+    from ruinedfooocus.features.models.component_profiles import (
+        component_inventory,
+        session_choices,
+    )
     from ruinedfooocus.features.models.sampling_table import (
         build_sampling_table_payload,
         without_cfg,
@@ -164,11 +167,8 @@ def _model_config_payload(
     )
     family = shared.models.get_model_base(metadata) if metadata else "Unknown"
     perf_choices = shared.performance_settings.choices_for_model(family, checkpoint)
-    selected_perf = (
-        performance
-        or shared.settings.default_settings.get(
-            "performance", shared.performance_settings.MODEL_PERFORMANCE
-        )
+    selected_perf = performance or shared.settings.default_settings.get(
+        "performance", shared.performance_settings.MODEL_PERFORMANCE
     )
     if selected_perf not in perf_choices and perf_choices:
         selected_perf = perf_choices[0]
@@ -188,15 +188,11 @@ def _model_config_payload(
         or any(bool(r.get("canReset")) for r in sampling.get("rows", []))
     )
     templates = build_model_template_payload(checkpoint, picked=workflow, locale=locale)
-    base_resolutions = list(shared.resolution_settings.choices_for_model(family))
-    try:
-        pub_sizes, _ = shared.performance_settings.model_recommendations.cached_resolutions(
-            checkpoint
-        )
-        pub_labels = [f"{w}×{h}" for w, h in pub_sizes]
-    except Exception:
-        pub_labels = []
-    resolutions = list(dict.fromkeys([*pub_labels, *base_resolutions]))
+    # The model's own sizes (its ComfyUI template first) and the one it recommends.
+    resolutions, recommended_resolution, _ = shared.resolution_settings.model_selection(
+        family, None, True, checkpoint, shared.performance_settings
+    )
+    recommended_size = shared.resolution_settings.aspect_ratios.get(recommended_resolution)
     uses_cfg = not without_cfg(shared.performance_settings, checkpoint)
     pixel_space = family in ("PixelDiT",)
     is_sdxl = "sdxl" in family.lower() or family in ("Pony", "Illustrious", "NoobAI")
@@ -300,6 +296,8 @@ def _model_config_payload(
         "sampling": sampling,
         "templates": templates,
         "resolutions": resolutions,
+        "recommendedResolution": recommended_resolution,
+        "recommendedSize": list(recommended_size) if recommended_size else None,
         "samplers": samplers,
         "schedulers": schedulers,
         "image_guidance": guidance_caps,
@@ -343,18 +341,19 @@ def update_model_overrides(payload: ModelOverrideRequest):
     )
 
     samplers, schedulers = _sampling_choices(shared)
-    ckpt_path = shared.models.get_file("checkpoints", payload.checkpoint) if payload.checkpoint else None
+    ckpt_path = (
+        shared.models.get_file("checkpoints", payload.checkpoint) if payload.checkpoint else None
+    )
     metadata = (
-        shared.models.get_models_by_path("checkpoints", ckpt_path or payload.checkpoint, fetch=False)
+        shared.models.get_models_by_path(
+            "checkpoints", ckpt_path or payload.checkpoint, fetch=False
+        )
         if payload.checkpoint
         else None
     )
     family = shared.models.get_model_base(metadata) if metadata else "Unknown"
-    perf = (
-        payload.performance
-        or shared.settings.default_settings.get(
-            "performance", shared.performance_settings.MODEL_PERFORMANCE
-        )
+    perf = payload.performance or shared.settings.default_settings.get(
+        "performance", shared.performance_settings.MODEL_PERFORMANCE
     )
     current_values = _current_sampling_values(shared)
 
@@ -442,7 +441,12 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
 
     width = payload.width or defaults.get("custom_width") or 1024
     height = payload.height or defaults.get("custom_height") or 1024
-    aspect = payload.aspect_ratio or f"{width}×{height}"
+    # A named size the worker knows keeps its label; anything else is the exact
+    # width and height sent with it.
+    resolutions = shared.resolution_settings
+    aspect = payload.aspect_ratio
+    if aspect not in resolutions.aspect_ratios:
+        aspect = resolutions.CUSTOM_RESOLUTION
 
     gen_data = {
         "task_type": "process",
@@ -454,7 +458,8 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
         "custom_height": height,
         "width": width,
         "height": height,
-        "performance_selection": payload.performance or defaults.get("performance", "Model Defaults"),
+        "performance_selection": payload.performance
+        or defaults.get("performance", "Model Defaults"),
         "custom_steps": payload.steps or defaults.get("custom_steps", 20),
         "cfg": payload.cfg if payload.cfg is not None else defaults.get("cfg", 7.0),
         "sampler_name": payload.sampler_name or defaults.get("sampler_name", "euler"),

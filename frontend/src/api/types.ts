@@ -88,6 +88,8 @@ export interface TemplateOptionItem {
 
 export interface ModelConfigPayload {
   checkpoint: string;
+  recommendedResolution?: string;
+  recommendedSize?: [number, number] | null;
   family: string;
   uses_cfg: boolean;
   pixel_space: boolean;

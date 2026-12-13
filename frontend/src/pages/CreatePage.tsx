@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Play,
   Square,
@@ -54,7 +54,9 @@ export const CreatePage: React.FC = () => {
   const [selectedWorkflow, setSelectedWorkflow] = useState("");
   const [templateValues, setTemplateValues] = useState<Record<string, Record<string, unknown>>>({});
 
-  const [aspectRatio, setAspectRatio] = useState("1024×1024");
+  const [aspectRatio, setAspectRatio] = useState("Custom...");
+  // The size a model switch applies; a replayed image keeps its own size.
+  const sizedFor = useRef<string | null>(null);
   const [width, setWidth] = useState(1024);
   const [height, setHeight] = useState(1024);
   const [imageNumber, setImageNumber] = useState(1);
@@ -220,6 +222,10 @@ export const CreatePage: React.FC = () => {
     if (typeof pendingReplay.comfy_template === "string") {
       setSelectedWorkflow(pendingReplay.comfy_template);
     }
+    if (typeof pendingReplay.width === "number" || typeof pendingReplay.height === "number") {
+      setAspectRatio("Custom...");
+      if (typeof pendingReplay.base_model_name === "string") sizedFor.current = pendingReplay.base_model_name;
+    }
     if (typeof pendingReplay.width === "number") setWidth(pendingReplay.width);
     if (typeof pendingReplay.height === "number") setHeight(pendingReplay.height);
     if (typeof pendingReplay.seed === "number") {
@@ -267,7 +273,17 @@ export const CreatePage: React.FC = () => {
       `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}&workflow=${encodeURIComponent(selectedWorkflow)}&performance=${encodeURIComponent(performancePreset)}`
     )
       .then((cfg) => {
-        if (!cancelled) setModelConfig(cfg);
+        if (cancelled) return;
+        setModelConfig(cfg);
+        // A newly chosen model starts at the size it recommends.
+        if (sizedFor.current !== cfg.checkpoint && cfg.recommendedResolution) {
+          sizedFor.current = cfg.checkpoint;
+          setAspectRatio(cfg.recommendedResolution);
+          if (cfg.recommendedSize) {
+            setWidth(cfg.recommendedSize[0]);
+            setHeight(cfg.recommendedSize[1]);
+          }
+        }
       })
       .catch(() => {});
     return () => {
