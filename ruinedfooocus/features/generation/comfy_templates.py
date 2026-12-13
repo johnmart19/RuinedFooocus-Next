@@ -64,11 +64,32 @@ def text_to_image(template_id):
 
 
 @lru_cache(maxsize=1)
+def _loaded_files(template_id):
+    """Model files the converted graph loads; optional branches that are off don't count."""
+    try:
+        flow = workflow(template_id)
+        prompt = wt.prune(flow.prompt, flow.outputs)
+    except Exception:  # ComfyUI not loaded here: the caller counts the listed files.
+        return None
+    return {
+        value
+        for node in prompt.values()
+        for value in node["inputs"].values()
+        if isinstance(value, str) and value.endswith(MODEL_FILE_SUFFIXES)
+    }
+
+
+@lru_cache(maxsize=1)
 def _defaults():
-    """{model file name: template id} for text-to-image templates' default models."""
+    """{model file name: template id} for text-to-image templates' default models.
+
+    When several templates ship the same file, the plainest one wins (fewest model
+    files, so no extra LoRA or ControlNet is downloaded), then the most used.
+    """
     root = wt.templates_root()
-    result = {}
-    for template_id in template_index():
+    index = template_index()
+    ranked = {}
+    for template_id in index:
         if not text_to_image(template_id):
             continue
         try:
@@ -78,11 +99,19 @@ def _defaults():
         nodes = list(document.get("nodes", []))
         for subgraph in document.get("definitions", {}).get("subgraphs", []):
             nodes.extend(subgraph.get("nodes", []))
+        files = _loaded_files(template_id) or {
+            model.get("name")
+            for node in nodes
+            for model in node.get("properties", {}).get("models") or []
+        }
+        rank = (len(files), -int(index[template_id].get("usage") or 0), template_id)
         for node in nodes:
             if node.get("type") in MODEL_LOADERS:
                 for model in node.get("properties", {}).get("models") or []:
-                    result.setdefault(model.get("name"), template_id)
-    return result
+                    name = model.get("name")
+                    if name not in ranked or rank < ranked[name]:
+                        ranked[name] = rank
+    return {name: rank[2] for name, rank in ranked.items()}
 
 
 def _resolve(model):
