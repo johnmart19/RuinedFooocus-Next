@@ -57,9 +57,17 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   prompt tools.
 - **Editor, ComfyUI workflow action & still tools:** Anima LLLite inpainting (only the painted area
   changes), Qwen Image InstantX inpainting (result kept at the source size), Qwen Image
-  Edit 2511 with two images, BiRefNet background removal, Depth Anything 3, Krea 2
-  style reference, Qwen Image 2.1 edit, RGB curves (`Editor → Adjust image`), and WeVisOne
-  detection/matting (`Editor → Image action`). Mask painting works from the UI.
+  Edit 2511 with two images, BiRefNet and BiRefNet v2 background removal, Depth Anything
+  3, SAM 3 segmentation (follows the typed prompt), interpolation upscale (no download),
+  Krea 2 style reference, Qwen Image 2.1 edit, SDXL base inpainting through the Inpaint
+  action (change stays inside the mask), RGB curves (`Editor → Adjust image`), and
+  WeVisOne detection/matting (`Editor → Image action`). Mask painting works from the UI.
+  Inpaint, Outpaint and Edit are one-click actions that run the model's own ComfyUI
+  workflow; they stay alongside **ComfyUI workflow**.
+- **Qwen Image Layered (Q5 GGUF):** splits a source image into ordered transparent layers
+  at the official workflow's size (longest side 640 px, source aspect kept): 20 steps at
+  ~11.4 s/step, ~250 s per run, no shared-memory spill. A text-only request asks for the
+  image to split.
 - **Models:** By task browser, catalogue downloads with progress and cancel, Civitai
   downloads that need login (with an API key), checkpoint inspect & quantization/FP16/BF16
   conversion drawer.
@@ -87,25 +95,19 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 
 Ordered by value. Each item names where to start.
 
-1. **Remaining RF-owned model data:** the bundled catalogue and model registry
-   (`resources/model_catalogue`, `resources/model_metadata`). Guidance capabilities,
-   scheduled-LoRA eligibility, native-edit support, unknown-class component inventory
-   and downloads, model admission, inbox sorting and popular-model family matching
-   now read from ComfyUI template data as in
-   [ComfyUI-native design](comfyui-native-design.md#moving-off-rfs-own-data).
-2. **Retire remaining Editor actions that ComfyUI workflows cover:** **ComfyUI workflow**
-   is now the default Editor action and the duplicate `depth-map` UI action has been
-   retired (Depth Anything 3 / Marigold V2 / MoGe / Lotus run under **ComfyUI workflow**).
-   RF's own `inpaint`, `outpaint`, `edit`, `upscale`, and `rembg` UI actions remain
-   until each remaining workflow equivalent and Guided Workflow step is verified, keeping
-   RF's still-image tools (geometry, colour, masks, composition, curves, WeVisOne).
-3. **Qwen Image Layered speed:** about 318 s per image with the Q5 GGUF.
-4. **SDXL partial-mask inpainting quality** with the SDXL base model (needs an inpaint
-   model or workflow).
-5. **Release checks:** install the MSI on another PC; test the `tools/build_windows_portable.py`
+1. **Bundled data ComfyUI does not provide:** Chat models (`llm*.json`), RF's curated
+   upscaler list (`upscalers.json`; ComfyUI's templates use only RealESRGAN x4) and the
+   model registry in `resources/model_metadata`. Image-model classes, sizes, sampling,
+   tasks and files come from ComfyUI's templates. The index records a digest per
+   metadata shard: after editing a shard, update its digest (`tests/test_model_metadata.py`
+   checks them).
+2. **Gated templates:** licence-gated files (FLUX.2 Klein 9B) need the user's Hugging Face
+   token with the licence accepted before they download; their class comes from sibling
+   templates with the same ComfyUI model labels.
+3. **Release checks:** install the MSI on another PC; test the `tools/build_windows_portable.py`
    ZIP end-to-end on another PC; the scoped `pip check` has unit tests but no real
    failing-install run.
-6. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
+4. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
    runtime install actions (`/api/v1/hardware/install`), narrow/mobile layouts.
 
 ## Rules for working here
