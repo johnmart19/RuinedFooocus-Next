@@ -1,4 +1,4 @@
-"""Installed models, components, checkpoint tools, catalogue, and downloads."""
+"""Installed models, components, checkpoint tools, optimizer, catalogue, popular lists, and downloads."""
 
 from pathlib import Path
 import threading
@@ -12,6 +12,7 @@ from ruinedfooocus.server.schemas import (
     CheckpointToolRequest,
     ComponentOverridesRequest,
     DownloadStartRequest,
+    PopularDownloadRequest,
 )
 from ruinedfooocus.server.ws import ws_manager
 
@@ -40,17 +41,21 @@ def _preview_for_model(models_obj, kind: str, name: str, path: Path) -> str | No
 
 @router.get("/installed", dependencies=[Depends(require_owner_mode)])
 def list_installed_models(
-    kind: str = Query("all", description="all | checkpoints | loras | embeddings | upscalers | controlnets"),
+    kind: str = Query(
+        "all",
+        description="all | checkpoints | loras | embeddings | upscalers | controlnets | vae | text_encoders | chat",
+    ),
     q: str = Query("", description="Search filter"),
 ):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.paths import asset_path
+    from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
     from ruinedfooocus.features.models.selection import model_label
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     query = q.strip().casefold()
     items = []
-    kinds = (
+    model_handler_kinds = (
         ("checkpoints", "loras", "embeddings")
         if kind == "all"
         else (kind,)
@@ -62,9 +67,14 @@ def list_installed_models(
         "checkpoints": "image-model",
         "loras": "lora",
         "embeddings": "embedding",
+        "upscalers": "upscaler",
+        "controlnets": "controlnet",
+        "vae": "vae",
+        "text_encoders": "text-encoder",
+        "chat": "chat-model",
     }
 
-    for model_kind in kinds:
+    for model_kind in model_handler_kinds:
         default_img = asset_path(f"model-previews/{default_slugs[model_kind]}.jpeg")
         default_url = media_file_url(default_img) if default_img.is_file() else None
         for name in shared.models.get_names(model_kind):
@@ -91,25 +101,59 @@ def list_installed_models(
                     "size_bytes": size_bytes,
                     "preview_url": _preview_for_model(shared.models, model_kind, name, path) or default_url,
                     "trigger_words": meta.get("trainedWords") or [],
-                    "civitai_name": meta.get("model", {}).get("name") if isinstance(meta.get("model"), dict) else None,
+                    "civitai_name": meta.get("model", {}).get("name")
+                    if isinstance(meta.get("model"), dict)
+                    else None,
                 }
             )
 
-    if kind in ("all", "upscalers"):
-        default_up = asset_path("model-previews/upscaler.jpeg")
-        default_up_url = media_file_url(default_up) if default_up.is_file() else None
-        for name in shared.path_manager.upscaler_filenames:
+    path_collections = [
+        ("upscalers", shared.path_manager.upscaler_filenames),
+        ("controlnets", getattr(shared.path_manager, "controlnet_filenames", [])),
+        ("vae", getattr(shared.path_manager, "vae_filenames", [])),
+        ("text_encoders", getattr(shared.path_manager, "text_encoder_filenames", [])),
+    ]
+    for col_kind, names_list in path_collections:
+        if kind not in ("all", col_kind):
+            continue
+        default_img = asset_path(f"model-previews/{default_slugs[col_kind]}.jpeg")
+        default_url = media_file_url(default_img) if default_img.is_file() else None
+        for name in names_list:
             if query and query not in name.casefold():
                 continue
             items.append(
                 {
-                    "kind": "upscalers",
+                    "kind": col_kind,
                     "name": name,
                     "display_name": name,
                     "family": None,
                     "path": name,
                     "size_bytes": None,
-                    "preview_url": default_up_url,
+                    "preview_url": default_url,
+                    "trigger_words": [],
+                }
+            )
+
+    if kind in ("all", "chat"):
+        default_img = asset_path("model-previews/chat-model.jpeg")
+        default_url = media_file_url(default_img) if default_img.is_file() else None
+        for name, chat_path in local_chat_models().items():
+            if query and query not in name.casefold():
+                continue
+            p = Path(chat_path)
+            try:
+                size_bytes = p.stat().st_size if p.is_file() else None
+            except OSError:
+                size_bytes = None
+            items.append(
+                {
+                    "kind": "chat",
+                    "name": name,
+                    "display_name": name,
+                    "family": "GGUF",
+                    "path": str(p),
+                    "size_bytes": size_bytes,
+                    "preview_url": default_url,
                     "trigger_words": [],
                 }
             )
@@ -120,6 +164,7 @@ def list_installed_models(
 @router.get("/checkpoints/{name:path}/components", dependencies=[Depends(require_owner_mode)])
 def get_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models.component_candidates import installed_candidates
     from ruinedfooocus.features.models.component_profiles import component_inventory, session_choices
 
     path = shared.models.get_file("checkpoints", name)
@@ -132,12 +177,24 @@ def get_checkpoint_components(name: str):
     inventory = component_inventory(
         path, family, shared.settings.default_settings, shared.path_manager, choices
     )
+    rows = inventory.get("rows", [])
+    candidates = {}
+    for row in rows:
+        key = row.get("key")
+        if key and not row.get("locked"):
+            try:
+                candidates[key] = list(
+                    installed_candidates(key, shared.path_manager, companion_rows=rows)
+                )
+            except Exception:
+                candidates[key] = []
     return {
         "checkpoint": name,
         "family": family,
         "identity": identity,
         "choices": choices,
         "inventory": inventory,
+        "candidates": candidates,
     }
 
 
@@ -169,7 +226,6 @@ def update_checkpoint_components(name: str, payload: ComponentOverridesRequest):
 @router.post("/checkpoints/{name:path}/components/download", dependencies=[Depends(require_owner_mode)])
 def download_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
     from ruinedfooocus.features.models.acquisition_actions import component_targets
     from ruinedfooocus.features.models.component_profiles import component_inventory, session_choices
 
@@ -232,17 +288,39 @@ def inspect_checkpoint_weights(name: str):
     }
 
 
+@router.get("/checkpoints/{name:path}/quantize-plan", dependencies=[Depends(require_owner_mode)])
+def get_checkpoint_quantize_plan(name: str):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import gpu_optimizer
+
+    path = shared.models.get_file("checkpoints", name)
+    if path is None:
+        raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
+    try:
+        return {"checkpoint": name, "plan": gpu_optimizer.plan(Path(path))}
+    except Exception as error:
+        return {"checkpoint": name, "plan": None, "reason": str(error)}
+
+
 @router.post("/checkpoints/{name:path}/convert", dependencies=[Depends(require_owner_mode)])
 def convert_checkpoint_weights(name: str, payload: CheckpointToolRequest):
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import gpu_optimizer
     from ruinedfooocus.features.models.checkpoint_tools import create_bf16_copy, create_fp16_copy
 
     path = shared.models.get_file("checkpoints", name)
     if path is None:
         raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
-    fn = create_bf16_copy if payload.target_dtype.lower() == "bf16" else create_fp16_copy
+    dtype = payload.target_dtype.lower()
     try:
-        output_path = fn(Path(path))
+        if dtype == "int8":
+            output_path = gpu_optimizer.create_int8_copy(Path(path))
+        elif dtype == "fp8":
+            output_path = gpu_optimizer.create_fp8_copy(Path(path))
+        elif dtype == "bf16":
+            output_path = create_bf16_copy(Path(path))
+        else:
+            output_path = create_fp16_copy(Path(path))
     except Exception as error:
         raise HTTPException(400, str(error)) from error
     shared.models.update_all_models()
@@ -300,6 +378,130 @@ def get_model_catalogue(
             }
         )
     return {"items": items, "total": len(items)}
+
+
+@router.get("/popular", dependencies=[Depends(require_owner_mode)])
+def get_popular_models(
+    source: str = Query("ComfyUI"),
+    category: str = Query(""),
+    sort: str = Query(""),
+    period: str = Query("This month"),
+    include_mature: bool = Query(False),
+    q: str = Query(""),
+):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.models import comfy_template_catalogue, popular_models
+    from ruinedfooocus.integrations.media_paths import media_file_url
+
+    if source not in popular_models.SOURCES:
+        raise HTTPException(400, f"Choose one of {popular_models.SOURCES}")
+    cat = category or popular_models.CATEGORIES[source][0]
+    sort_name = sort or next(iter(popular_models.SORTS[source]))
+    cache_dir = configured_cache_root(shared.path_manager) / "popular"
+
+    if source == "ComfyUI":
+        raw_items = comfy_template_catalogue.entries(category=cat, sort=sort_name)
+        status = "ComfyUI official templates"
+    else:
+        try:
+            loaded = popular_models.load(
+                source,
+                cat,
+                sort_name,
+                period,
+                cache_dir=cache_dir,
+                include_mature=include_mature,
+            )
+            raw_items = loaded.get("entries") or []
+            status = loaded.get("error") or (
+                f"Updated {loaded['fetched']}" if loaded.get("fetched") else ""
+            )
+        except Exception as error:
+            raw_items, status = [], str(error)
+
+    query = q.strip().casefold()
+    items = []
+    for item in raw_items:
+        title = str(item.get("title") or item.get("name") or item.get("filename") or "")
+        if query and query not in title.casefold() and query not in str(item.get("family", "")).casefold():
+            continue
+        thumb = None
+        if source == "ComfyUI":
+            tpath = comfy_template_catalogue.thumbnail(item.get("name", ""))
+            if tpath and tpath.is_file():
+                thumb = media_file_url(tpath)
+        else:
+            tpath = popular_models.thumbnail_path(item, cache_dir)
+            if tpath.is_file():
+                thumb = media_file_url(tpath)
+        is_inst = False
+        if source == "ComfyUI":
+            is_inst = bool(comfy_template_catalogue.is_installed(item, shared.path_manager))
+        else:
+            p = popular_models.installed_path(item, shared.path_manager)
+            is_inst = bool(p is not None and p.is_file())
+        items.append(
+            {
+                **item,
+                "preview_url": thumb,
+                "installed": is_inst,
+            }
+        )
+
+    return {
+        "source": source,
+        "category": cat,
+        "sort": sort_name,
+        "status": status,
+        "sources": list(popular_models.SOURCES),
+        "categories": {k: list(v) for k, v in popular_models.CATEGORIES.items()},
+        "sorts": {k: list(v.keys()) for k, v in popular_models.SORTS.items()},
+        "periods": list(popular_models.PERIODS.keys()),
+        "items": items[:100],
+    }
+
+
+@router.post("/popular/download", dependencies=[Depends(require_owner_mode)])
+def download_popular_model(payload: PopularDownloadRequest):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import comfy_template_catalogue, popular_models
+
+    if payload.source == "ComfyUI":
+        missing = comfy_template_catalogue.missing_files(payload.entry, shared.path_manager)
+        if not missing:
+            return {"started": []}
+        started = []
+        for file_item in missing:
+            resolved = comfy_template_catalogue.resolve(file_item)
+            folders = shared.path_manager.get_model_folders(resolved["folder"])
+            if not folders:
+                continue
+            dest = Path(folders[0]).expanduser().resolve() / resolved["name"]
+            started.append(
+                _enqueue_download(
+                    url=resolved["url"],
+                    destination=dest,
+                    filename=resolved["name"],
+                    expected_size=resolved.get("bytes"),
+                    sha256=resolved.get("sha256"),
+                )
+            )
+        return {"started": started}
+
+    resolved = popular_models.resolve_file(payload.entry)
+    dest = popular_models.installed_path(resolved, shared.path_manager)
+    if dest is None:
+        raise HTTPException(400, "No destination model folder configured.")
+    dl_id = _enqueue_download(
+        url=resolved["url"],
+        destination=dest,
+        filename=dest.name,
+        expected_size=resolved.get("size") or resolved.get("bytes"),
+        sha256=resolved.get("sha256"),
+    )
+    with _DOWNLOADS_LOCK:
+        return {"download": _DOWNLOADS[dl_id]}
 
 
 def _enqueue_download(*, url: str, destination: Path, filename: str, expected_size=None, sha256=None):
@@ -365,7 +567,8 @@ def _enqueue_download(*, url: str, destination: Path, filename: str, expected_si
 
             shared.models.update_all_models()
             ws_manager.broadcast_sync(
-                "download.completed", {"id": dl_id, "filename": filename, "destination": str(destination)}
+                "download.completed",
+                {"id": dl_id, "filename": filename, "destination": str(destination)},
             )
         except Exception as error:
             status = "cancelled" if "Cancel" in type(error).__name__ else "failed"

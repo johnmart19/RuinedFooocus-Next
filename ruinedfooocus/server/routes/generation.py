@@ -3,7 +3,6 @@
 from pathlib import Path
 import threading
 import time
-import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
@@ -102,11 +101,22 @@ def _ensure_ws_listener():
     _LISTENER_INSTALLED = True
 
 
-def _model_config_payload(checkpoint: str, workflow: str = "", locale: str = "en"):
+def _model_config_payload(
+    checkpoint: str, workflow: str = "", performance: str | None = None, locale: str = "en"
+):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.generation.template_options import (
-        build_model_template_payload,
+    from ruinedfooocus.features.generation.hires_fix import hires_upscaler_choices
+    from ruinedfooocus.features.generation.layered import is_layered_recipe
+    from ruinedfooocus.features.generation.template_options import build_model_template_payload
+    from ruinedfooocus.features.image_editing import (
+        controlnet as cn_mod,
+        gligen_layout,
+        image_guidance,
+        lora_hooks,
+        native_control_recipes,
+        reference_adapters,
     )
+    from ruinedfooocus.features.models.component_profiles import component_inventory, session_choices
     from ruinedfooocus.features.models.sampling_table import (
         build_sampling_table_payload,
         without_cfg,
@@ -121,10 +131,20 @@ def _model_config_payload(checkpoint: str, workflow: str = "", locale: str = "en
         samplers = ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"]
         schedulers = ["normal", "karras", "exponential", "sgm_uniform", "simple", "beta"]
 
-    metadata = shared.models.get_models_by_path("checkpoints", checkpoint, fetch=False) if checkpoint else None
+    ckpt_path = shared.models.get_file("checkpoints", checkpoint) if checkpoint else None
+    metadata = (
+        shared.models.get_models_by_path("checkpoints", ckpt_path or checkpoint, fetch=False)
+        if checkpoint
+        else None
+    )
     family = shared.models.get_model_base(metadata) if metadata else "Unknown"
     perf_choices = shared.performance_settings.choices_for_model(family, checkpoint)
-    selected_perf = shared.settings.default_settings.get("performance", shared.performance_settings.MODEL_PERFORMANCE)
+    selected_perf = (
+        performance
+        or shared.settings.default_settings.get(
+            "performance", shared.performance_settings.MODEL_PERFORMANCE
+        )
+    )
     if selected_perf not in perf_choices and perf_choices:
         selected_perf = perf_choices[0]
 
@@ -144,12 +164,91 @@ def _model_config_payload(checkpoint: str, workflow: str = "", locale: str = "en
     pixel_space = family in ("PixelDiT",)
     is_sdxl = "sdxl" in family.lower() or family in ("Pony", "Illustrious", "NoobAI")
 
+    try:
+        guidance_caps = image_guidance.capabilities(family)
+    except Exception:
+        guidance_caps = {}
+
+    try:
+        control_recipes = list(native_control_recipes.recipes_for_family(family))
+    except Exception:
+        control_recipes = []
+
+    try:
+        lora_hook_caps = lora_hooks.capabilities(family)
+    except Exception:
+        lora_hook_caps = {}
+
+    try:
+        ref_modes = list(reference_adapters.modes_for_family(family))
+        ref_models = {
+            mode: list(reference_adapters.local_choices(shared.path_manager, mode, "adapter"))
+            for mode in ref_modes
+            if mode != "none"
+        }
+        ref_visions = {
+            mode: list(reference_adapters.local_choices(shared.path_manager, mode, "vision"))
+            for mode in ref_modes
+            if mode != "none"
+        }
+    except Exception:
+        ref_modes, ref_models, ref_visions = ["none"], {}, {}
+
+    try:
+        cn_presets = list(cn_mod.load_cnsettings().keys())
+        cn_models = list(shared.path_manager.controlnet_filenames)
+    except Exception:
+        cn_presets, cn_models = ["None", "Img2Img"], []
+
+    try:
+        hires_upscalers = list(hires_upscaler_choices())
+    except Exception:
+        hires_upscalers = ["Latent"]
+
+    try:
+        gligen_models = list(shared.path_manager.gligen_filenames)
+        hypernetwork_models = list(shared.path_manager.hypernetwork_filenames)
+    except Exception:
+        gligen_models, hypernetwork_models = [], []
+
+    layered = False
+    if ckpt_path and family == "QwenImage":
+        try:
+            layered = bool(is_layered_recipe(ckpt_path, shared.path_manager))
+        except Exception:
+            layered = False
+
+    components = None
+    if ckpt_path:
+        try:
+            choices, _ = session_choices(Path(ckpt_path), shared.settings.default_settings)
+            components = component_inventory(
+                Path(ckpt_path),
+                family,
+                shared.settings.default_settings,
+                shared.path_manager,
+                choices,
+            )
+        except Exception:
+            components = None
+
     return {
         "checkpoint": checkpoint,
         "family": family,
         "uses_cfg": uses_cfg,
         "pixel_space": pixel_space,
         "is_sdxl": is_sdxl,
+        "is_layered": layered,
+        "family_flags": {
+            "is_sdxl": is_sdxl,
+            "is_krea": family == "Krea2",
+            "is_moss": family == "MOSSImage",
+            "is_hidream_o1": family == "HiDreamO1",
+            "is_qwen21": family == "QwenImage21",
+            "supports_gligen_hypernetwork": family in gligen_layout.FAMILIES,
+            "cfg_guidance_modes": list(image_guidance.CFG_GUIDANCE_MODES),
+            "moss_edit_formats": list(image_guidance.MOSS_EDIT_FORMATS),
+        },
         "performance_choices": perf_choices,
         "selected_performance": selected_perf,
         "sampling": sampling,
@@ -157,6 +256,21 @@ def _model_config_payload(checkpoint: str, workflow: str = "", locale: str = "en
         "resolutions": resolutions,
         "samplers": samplers,
         "schedulers": schedulers,
+        "image_guidance": guidance_caps,
+        "control_recipes": control_recipes,
+        "controlnet_presets": cn_presets,
+        "controlnet_models": cn_models,
+        "lora_hooks": lora_hook_caps,
+        "reference_adapter": {
+            "modes": ref_modes,
+            "models": ref_models,
+            "visions": ref_visions,
+        },
+        "hires_upscalers": hires_upscalers,
+        "gligen_models": gligen_models,
+        "hypernetwork_models": hypernetwork_models,
+        "refiner_models": list(shared.models.get_names("checkpoints")) if is_sdxl else [],
+        "components": components,
     }
 
 
@@ -164,10 +278,13 @@ def _model_config_payload(checkpoint: str, workflow: str = "", locale: str = "en
 def get_model_config(
     checkpoint: str = Query(""),
     workflow: str = Query(""),
+    performance: str | None = Query(None),
 ):
     from ruinedfooocus.core.translation_manager import request_locale
 
-    return _model_config_payload(checkpoint, workflow=workflow, locale=request_locale())
+    return _model_config_payload(
+        checkpoint, workflow=workflow, performance=performance, locale=request_locale()
+    )
 
 
 @router.put("/model-overrides", dependencies=[Depends(require_owner_mode)])
@@ -230,6 +347,17 @@ def save_generation_defaults(payload: GenerationDefaultsUpdate):
     return {"saved": True, "defaults": dict(shared.settings.default_settings)}
 
 
+def _load_pil(path_str: str):
+    from PIL import Image
+
+    p = Path(path_str).expanduser().resolve()
+    if not p.is_file():
+        raise HTTPException(404, f"Input image not found: {path_str}")
+    with Image.open(p) as img:
+        img.load()
+        return img.copy()
+
+
 @router.post("/jobs", dependencies=[Depends(require_auth)])
 def submit_generation_job(payload: GenerationJobRequest, request: Request):
     import ruinedfooocus.app.state as shared
@@ -277,27 +405,79 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
         "auto_negative": payload.auto_negative,
         comfy_templates.WORKFLOW_KEY: payload.comfy_template,
         comfy_templates.OPTIONS_KEY: payload.comfy_template_options,
-        "cn_selection": "None",
+        "cn_selection": payload.cn_selection or "None",
+        "hires_enabled": payload.hires_enabled,
     }
+    if payload.hires_enabled:
+        if payload.hires_scale is not None:
+            gen_data["hires_scale"] = payload.hires_scale
+        if payload.hires_upscaler is not None:
+            gen_data["hires_upscaler"] = payload.hires_upscaler
+        if payload.hires_upscale_method is not None:
+            gen_data["hires_upscale_method"] = payload.hires_upscale_method
+        if payload.hires_steps is not None:
+            gen_data["hires_steps"] = payload.hires_steps
+        if payload.hires_denoise is not None:
+            gen_data["hires_denoise"] = payload.hires_denoise
+        if payload.hires_seed is not None:
+            gen_data["hires_seed"] = payload.hires_seed
+
     if payload.output_format:
         gen_data["output_format"] = payload.output_format
+    if payload.image_component_overrides is not None:
+        gen_data["image_component_overrides"] = payload.image_component_overrides
+    if payload.model_recipe_path:
+        gen_data["model_recipe_path"] = payload.model_recipe_path
+    if payload.qwen_layer_count is not None:
+        gen_data["qwen_layer_count"] = payload.qwen_layer_count
     if payload.scheduled_lora:
         gen_data.update(payload.scheduled_lora)
-    if payload.img2img_image:
-        from PIL import Image
 
-        with Image.open(payload.img2img_image) as img:
-            gen_data["input_image"] = img.copy()
-        gen_data["cn_selection"] = "Img2Img"
-        gen_data["cn_type"] = "Img2Img"
+    if payload.reference_images:
+        refs = [_load_pil(p) for p in payload.reference_images]
+        gen_data["reference_images"] = refs
+        if "input_image" not in gen_data and refs:
+            gen_data["input_image"] = refs[0]
+
+    if payload.img2img_image:
+        gen_data["input_image"] = _load_pil(payload.img2img_image)
+        gen_data["cn_selection"] = payload.cn_selection or "Img2Img"
+        gen_data["cn_type"] = payload.cn_type or "Img2Img"
         if payload.img2img_strength is not None:
             gen_data["cn_strength"] = payload.img2img_strength
-    if payload.controlnet:
-        gen_data.update(payload.controlnet)
-    if payload.guidance:
-        gen_data.update(payload.guidance)
-    if payload.reference_adapter:
-        gen_data.update(payload.reference_adapter)
+
+    if payload.cn_type and payload.cn_type != "None":
+        gen_data["cn_type"] = payload.cn_type
+    if payload.cn_model:
+        gen_data["cn_model"] = payload.cn_model
+    if payload.cn_strength is not None:
+        gen_data["cn_strength"] = payload.cn_strength
+    if payload.cn_start is not None:
+        gen_data["cn_start"] = payload.cn_start
+    if payload.cn_stop is not None:
+        gen_data["cn_stop"] = payload.cn_stop
+    if payload.cn_depth_preprocess:
+        gen_data["cn_depth_preprocess"] = payload.cn_depth_preprocess
+    if payload.cn_depth_model:
+        gen_data["cn_depth_model"] = payload.cn_depth_model
+    if payload.control_recipe:
+        gen_data["control_recipe"] = payload.control_recipe
+
+    for block in (
+        payload.controlnet,
+        payload.guidance,
+        payload.reference_adapter,
+        payload.sdxl_refiner,
+        payload.gligen,
+        payload.hypernetwork,
+    ):
+        if isinstance(block, dict):
+            for k, v in block.items():
+                if k.endswith("_image") and isinstance(v, str) and v:
+                    gen_data[k] = _load_pil(v)
+                elif not k.startswith("_"):
+                    gen_data[k] = v
+
     if payload.extra:
         for k, v in payload.extra.items():
             if not k.startswith("_"):

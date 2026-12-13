@@ -42,6 +42,8 @@ export interface BootstrapPayload {
   loras: string[];
   embeddings: string[];
   upscalers: string[];
+  hires_upscalers?: string[];
+  controlnet_presets?: string[];
   samplers: string[];
   schedulers: string[];
   styles: string[];
@@ -86,6 +88,17 @@ export interface ModelConfigPayload {
   uses_cfg: boolean;
   pixel_space: boolean;
   is_sdxl: boolean;
+  is_layered?: boolean;
+  family_flags?: {
+    is_sdxl?: boolean;
+    is_krea?: boolean;
+    is_moss?: boolean;
+    is_hidream_o1?: boolean;
+    is_qwen21?: boolean;
+    supports_gligen_hypernetwork?: boolean;
+    cfg_guidance_modes?: string[];
+    moss_edit_formats?: string[];
+  };
   performance_choices: string[];
   selected_performance: string;
   sampling: {
@@ -104,6 +117,24 @@ export interface ModelConfigPayload {
   resolutions: string[];
   samplers: string[];
   schedulers: string[];
+  image_guidance?: Record<string, unknown>;
+  control_recipes?: string[];
+  controlnet_presets?: string[];
+  controlnet_models?: string[];
+  lora_hooks?: Record<string, unknown>;
+  reference_adapter?: {
+    modes: string[];
+    models: Record<string, string[]>;
+    visions: Record<string, string[]>;
+  };
+  hires_upscalers?: string[];
+  gligen_models?: string[];
+  hypernetwork_models?: string[];
+  refiner_models?: string[];
+  components?: {
+    rows?: Array<Record<string, unknown>>;
+    [key: string]: unknown;
+  } | null;
 }
 
 export interface GeneratedImageItem {
@@ -161,6 +192,19 @@ export interface EditorSnapshot {
   original_url: string;
   steps: EditorStep[];
   guided_workflow: GuidedWorkflowState | null;
+}
+
+export interface EditorCapabilities {
+  upscalers: string[];
+  rembg_models: string[];
+  depth_models: ChoiceOption[];
+  vision_models: ChoiceOption[];
+  seedvr2_models: ChoiceOption[];
+  coco_classes: string[];
+  depth_utilities: Array<{ id: string; label: string }>;
+  filter_modes: Array<{ id: string; label: string }>;
+  shader_effects: string[];
+  composition_modes: string[];
 }
 
 export interface GalleryItem {

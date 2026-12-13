@@ -202,6 +202,109 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             pong = ws.receive_json()
             self.assertEqual(pong["type"], "system.pong")
 
+    def test_part_b_comfy_capabilities_and_routes(self):
+        cfg = self.client.get("/api/v1/generation/model-config", headers=self.headers)
+        self.assertEqual(cfg.status_code, 200)
+        cfg_body = cfg.json()
+        for key in (
+            "family_flags",
+            "image_guidance",
+            "control_recipes",
+            "controlnet_presets",
+            "hires_upscalers",
+            "reference_adapter",
+        ):
+            self.assertIn(key, cfg_body)
+
+        caps = self.client.get("/api/v1/editor/capabilities", headers=self.headers)
+        self.assertEqual(caps.status_code, 200)
+        caps_body = caps.json()
+        for key in (
+            "upscalers",
+            "depth_utilities",
+            "filter_modes",
+            "shader_effects",
+            "composition_modes",
+            "coco_classes",
+        ):
+            self.assertIn(key, caps_body)
+        self.assertGreater(len(caps_body["depth_utilities"]), 0)
+        self.assertGreater(len(caps_body["shader_effects"]), 0)
+
+        popular = self.client.get(
+            "/api/v1/models/popular", params={"source": "ComfyUI"}, headers=self.headers
+        )
+        self.assertEqual(popular.status_code, 200)
+        pop_body = popular.json()
+        self.assertEqual(pop_body["source"], "ComfyUI")
+        self.assertIn("ComfyUI", pop_body["sources"])
+        self.assertIn("ComfyUI", pop_body["categories"])
+        self.assertIsInstance(pop_body["items"], list)
+
+        civitai = self.client.get(
+            "/api/v1/models/popular", params={"source": "Civitai"}, headers=self.headers
+        )
+        self.assertEqual(civitai.status_code, 200)
+        civ_body = civitai.json()
+        self.assertEqual(civ_body["source"], "Civitai")
+        self.assertIsInstance(civ_body["items"], list)
+        self.assertNotIn("unpack", str(civ_body.get("status", "")))
+
+        for kind in ("controlnets", "chat", "vae", "text_encoders"):
+            res = self.client.get(
+                "/api/v1/models/installed", params={"kind": kind}, headers=self.headers
+            )
+            self.assertEqual(res.status_code, 200)
+            body = res.json()
+            self.assertIn("items", body)
+            self.assertIn("total", body)
+
+        chat_models = self.client.get("/api/v1/chat/models", headers=self.headers)
+        self.assertEqual(chat_models.status_code, 200)
+        cm_body = chat_models.json()
+        self.assertIn("active_model", cm_body)
+        self.assertIn("vision_projector", cm_body)
+
+        # Assistant create + delete round-trip inside isolated test data dir
+        created = self.client.post(
+            "/api/v1/chat/assistants",
+            json={"name": "Test Helper", "system": "Be brief and accurate."},
+            headers=self.headers,
+        )
+        self.assertEqual(created.status_code, 200)
+        ident = created.json()["identity"]
+        self.assertTrue(ident.startswith("user:"))
+
+        listed = self.client.get("/api/v1/chat/assistants", headers=self.headers)
+        self.assertEqual(listed.status_code, 200)
+        self.assertTrue(any(a["identity"] == ident for a in listed.json()["assistants"]))
+
+        deleted = self.client.delete(f"/api/v1/chat/assistants/{ident}", headers=self.headers)
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(deleted.json()["deleted"], ident)
+
+        # Settings update persists cleanly
+        before = self.client.get("/api/v1/settings", headers=self.headers)
+        self.assertEqual(before.status_code, 200)
+        orig_port = before.json()["values"].get("startup_port", 7860)
+
+        upd = self.client.put(
+            "/api/v1/settings",
+            json={"values": {"startup_port": 7899}},
+            headers=self.headers,
+        )
+        self.assertEqual(upd.status_code, 200)
+        self.assertEqual(upd.json()["values"]["startup_port"], 7899)
+
+        after = self.client.get("/api/v1/settings", headers=self.headers)
+        self.assertEqual(after.json()["values"]["startup_port"], 7899)
+
+        self.client.put(
+            "/api/v1/settings",
+            json={"values": {"startup_port": orig_port}},
+            headers=self.headers,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

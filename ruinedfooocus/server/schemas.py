@@ -34,11 +34,40 @@ class GenerationJobRequest(BaseModel):
     comfy_template: str = ""
     comfy_template_options: dict[str, dict[str, Any]] = Field(default_factory=dict)
     output_format: Optional[str] = None
+
+    # Multi-image & Img2Img
     img2img_image: Optional[str] = None
     img2img_strength: Optional[float] = None
+    reference_images: list[str] = Field(default_factory=list)
+
+    # Hires Fix
+    hires_enabled: bool = False
+    hires_scale: Optional[float] = None
+    hires_upscaler: Optional[str] = None
+    hires_upscale_method: Optional[str] = None
+    hires_steps: Optional[int] = None
+    hires_denoise: Optional[float] = None
+    hires_seed: Optional[int] = None
+
+    # ControlNet / Guidance / Reference Adapter / Layout / Hypernetwork / Refiner / Layered
     controlnet: Optional[dict[str, Any]] = None
+    cn_selection: Optional[str] = None
+    cn_type: Optional[str] = None
+    cn_model: Optional[str] = None
+    cn_strength: Optional[float] = None
+    cn_start: Optional[float] = None
+    cn_stop: Optional[float] = None
+    cn_depth_preprocess: Optional[str] = None
+    cn_depth_model: Optional[str] = None
+    control_recipe: Optional[str] = None
     guidance: Optional[dict[str, Any]] = None
     reference_adapter: Optional[dict[str, Any]] = None
+    sdxl_refiner: Optional[dict[str, Any]] = None
+    gligen: Optional[dict[str, Any]] = None
+    hypernetwork: Optional[dict[str, Any]] = None
+    qwen_layer_count: Optional[int] = None
+    image_component_overrides: Optional[dict[str, Optional[str]]] = None
+    model_recipe_path: Optional[str] = None
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -68,7 +97,7 @@ class EditorPaintRequest(BaseModel):
 
 
 class EditorRunRequest(BaseModel):
-    action: str  # generate, edit, inpaint, upscale, rembg, depth-map, adjust-image, restore-seedvr2, segment, detect, compose, powerup
+    action: str
     prompt: str = ""
     negative_prompt: str = ""
     checkpoint: Optional[str] = None
@@ -124,8 +153,13 @@ class DownloadStartRequest(BaseModel):
     sha256: Optional[str] = None
 
 
+class PopularDownloadRequest(BaseModel):
+    source: str
+    entry: dict[str, Any]
+
+
 class CheckpointToolRequest(BaseModel):
-    target_dtype: str = "fp16"  # fp16 | bf16
+    target_dtype: str = "fp16"  # fp16 | bf16 | int8 | fp8
 
 
 class ComponentOverridesRequest(BaseModel):
@@ -149,6 +183,11 @@ class ChatCompletionRequest(BaseModel):
     messages: list[dict[str, Any]]
     temperature: Optional[float] = None
     max_tokens: Optional[int] = None
+    top_p: Optional[float] = None
+    top_k: Optional[int] = None
+    repeat_penalty: Optional[float] = None
+    min_p: Optional[float] = None
+    reasoning_effort: Optional[str] = None
     stream: bool = True
     assistant: Optional[str] = None
     image_tool_mode: str = "text"  # text | preview | run

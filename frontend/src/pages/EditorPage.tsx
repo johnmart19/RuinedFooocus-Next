@@ -9,22 +9,62 @@ import {
   SkipForward,
   XCircle,
   Loader2,
+  FolderOpen,
+  Save,
+  Send,
+  X,
 } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
-import type { EditorSnapshot } from "@/api/types";
-import { EditorCanvas, type CanvasMode } from "@/components/editor/EditorCanvas";
+import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
+import {
+  EditorCanvas,
+  type CanvasMode,
+  type SegmentPoint,
+} from "@/components/editor/EditorCanvas";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
 type EditorAction =
   | "edit"
   | "inpaint"
+  | "outpaint"
+  | "paint"
   | "upscale"
   | "rembg"
+  | "detect"
+  | "segment"
   | "depth-map"
+  | "depth-utility"
   | "restore-seedvr2"
   | "adjust-image"
-  | "paint";
+  | "compose";
+
+interface HistogramData {
+  bins?: {
+    rgb?: number[];
+    luminance?: number[];
+    red?: number[];
+    green?: number[];
+    blue?: number[];
+  };
+  source?: {
+    width?: number;
+    height?: number;
+    working_mode?: string;
+  };
+}
+
+const binsToPolyline = (bins: number[] | undefined, width = 280, height = 84): string => {
+  if (!bins || bins.length === 0) return "";
+  const maxVal = Math.max(1, ...bins);
+  return bins
+    .map((val, idx) => {
+      const x = (idx / Math.max(1, bins.length - 1)) * width;
+      const y = height - (val / maxVal) * (height - 6) - 2;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+};
 
 export const EditorPage: React.FC = () => {
   const { t } = useI18n();
@@ -32,17 +72,84 @@ export const EditorPage: React.FC = () => {
   const pushToast = useAppStore((s) => s.pushToast);
   const pendingEditorPath = useAppStore((s) => s.pendingEditorPath);
   const clearPendingEditorPath = useAppStore((s) => s.clearPendingEditorPath);
+  const replayInCreate = useAppStore((s) => s.replayInCreate);
 
+  const [capabilities, setCapabilities] = useState<EditorCapabilities | null>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
   const [action, setAction] = useState<EditorAction>("edit");
   const [prompt, setPrompt] = useState("");
   const [negativePrompt, setNegativePrompt] = useState("");
   const [checkpoint, setCheckpoint] = useState("");
   const [strength, setStrength] = useState(0.55);
-  const [upscaler, setUpscaler] = useState("2× General (RealESRGAN)");
+
+  // Resource selectors
+  const [upscaler, setUpscaler] = useState("");
+  const [rembgModel, setRembgModel] = useState("");
+  const [depthModel, setDepthModel] = useState("");
+  const [visionModel, setVisionModel] = useState("");
+  const [seedvr2Model, setSeedvr2Model] = useState("");
+  const [depthUtilityKind, setDepthUtilityKind] = useState("lotus-depth");
+
+  // Mask & Segment points
   const [maskData, setMaskData] = useState<string | null>(null);
+  const [segmentPoints, setSegmentPoints] = useState<SegmentPoint[]>([]);
+  const [segmentOutput, setSegmentOutput] = useState<"cutout" | "mask">("cutout");
+  const [detectClass, setDetectClass] = useState("all");
+  const [visionThreshold, setVisionThreshold] = useState(0.5);
+  const [detectMaxCount, setDetectMaxCount] = useState(100);
+
+  // Outpaint margins
+  const [outpaintTop, setOutpaintTop] = useState(0);
+  const [outpaintBottom, setOutpaintBottom] = useState(0);
+  const [outpaintLeft, setOutpaintLeft] = useState(128);
+  const [outpaintRight, setOutpaintRight] = useState(128);
+  const [outpaintFeather, setOutpaintFeather] = useState(16);
+
+  // Image Adjust / Shaders & Filters
+  const [utilityType, setUtilityType] = useState("glsl-effect");
+  const [shaderEffect, setShaderEffect] = useState("vibrance");
+  const [shaderAmount, setShaderAmount] = useState(0.35);
+  const [shaderLevels, setShaderLevels] = useState(6);
+  const [shaderGamma, setShaderGamma] = useState(1.0);
+  const [filterRadius, setFilterRadius] = useState(4);
+  const [filterStrength, setFilterStrength] = useState(0.6);
+  const [filterFactor, setFilterFactor] = useState(1.1);
+
+  // Compose foreground/background
+  const [bgPath, setBgPath] = useState("");
+  const [bgPreviewUrl, setBgPreviewUrl] = useState("");
+  const [composeMode, setComposeMode] = useState("SRC_OVER");
+  const [composeX, setComposeX] = useState(0);
+  const [composeY, setComposeY] = useState(0);
+  const [composeW, setComposeW] = useState(0);
+  const [composeH, setComposeH] = useState(0);
+
+  // Gallery modal
+  const [galleryPickerTarget, setGalleryPickerTarget] = useState<null | "source" | "compose-bg">(null);
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+
   const [busy, setBusy] = useState(false);
-  const [histogram, setHistogram] = useState<Record<string, unknown> | null>(null);
+  const [histogram, setHistogram] = useState<HistogramData | null>(null);
+
+  useEffect(() => {
+    apiFetch<EditorCapabilities>("/api/v1/editor/capabilities")
+      .then((caps) => {
+        setCapabilities(caps);
+        if (caps.upscalers?.length) {
+          const valid = caps.upscalers.find((u) => u !== "Off") || caps.upscalers[0];
+          setUpscaler(valid);
+        }
+        if (caps.rembg_models?.length) setRembgModel(caps.rembg_models[0]);
+        if (caps.depth_models?.length) setDepthModel(caps.depth_models[0].value);
+        if (caps.vision_models?.length) setVisionModel(caps.vision_models[0].value);
+        if (caps.seedvr2_models?.length) setSeedvr2Model(caps.seedvr2_models[0].value);
+        if (caps.depth_utilities?.length) setDepthUtilityKind(caps.depth_utilities[0].id);
+        if (caps.shader_effects?.length) setShaderEffect(caps.shader_effects[0]);
+        if (caps.composition_modes?.length) setComposeMode(caps.composition_modes[0]);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!checkpoint && bootstrap?.selected_checkpoint) {
@@ -50,7 +157,11 @@ export const EditorPage: React.FC = () => {
     }
   }, [bootstrap]);
 
-  const openSession = async (source: "latest" | "gallery" | "upload", path?: string) => {
+  const openSession = async (
+    source: "latest" | "gallery" | "upload",
+    path?: string,
+    silent = false
+  ) => {
     try {
       const snap = await apiFetch<EditorSnapshot>("/api/v1/editor/sessions", {
         method: "POST",
@@ -58,8 +169,12 @@ export const EditorPage: React.FC = () => {
       });
       setSnapshot(snap);
       setHistogram(null);
+      setSegmentPoints([]);
+      setMaskData(null);
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Could not open Editor image.");
+      if (!silent) {
+        pushToast("error", err instanceof Error ? err.message : "Could not open Editor image.");
+      }
     }
   };
 
@@ -69,12 +184,31 @@ export const EditorPage: React.FC = () => {
       clearPendingEditorPath();
       openSession("gallery", target);
     } else if (!snapshot && bootstrap) {
-      openSession("latest").catch(() => {});
+      openSession("latest", undefined, true);
     }
   }, [pendingEditorPath, bootstrap]);
 
+  const openGalleryPicker = async (target: "source" | "compose-bg") => {
+    setGalleryPickerTarget(target);
+    setGalleryLoading(true);
+    try {
+      const res = await apiFetch<{ items: GalleryItem[] }>("/api/v1/gallery?limit=48");
+      setGalleryItems(res.items || []);
+    } catch {
+      setGalleryItems([]);
+    } finally {
+      setGalleryLoading(false);
+    }
+  };
+
   const canvasMode: CanvasMode =
-    action === "inpaint" ? "mask" : action === "paint" ? "paint" : "view";
+    action === "inpaint"
+      ? "mask"
+      : action === "paint"
+        ? "paint"
+        : action === "segment"
+          ? "points"
+          : "view";
 
   const handleRun = async () => {
     if (!snapshot || busy) return;
@@ -82,6 +216,84 @@ export const EditorPage: React.FC = () => {
       pushToast("info", t("Use 'Apply painting' in the canvas toolbar to commit brushstrokes."));
       return;
     }
+
+    let apiAction: string = action;
+    let toolResource: string | undefined;
+    let options: Record<string, unknown> = {};
+
+    if (action === "upscale") {
+      toolResource = upscaler || undefined;
+    } else if (action === "rembg") {
+      toolResource = rembgModel || undefined;
+    } else if (action === "depth-map") {
+      toolResource = depthModel || undefined;
+    } else if (action === "restore-seedvr2") {
+      toolResource = seedvr2Model || undefined;
+    } else if (action === "detect") {
+      toolResource = visionModel || undefined;
+      options = {
+        detect_class: detectClass,
+        vision_threshold: visionThreshold,
+        detect_max_count: detectMaxCount,
+      };
+    } else if (action === "segment") {
+      const posPts = segmentPoints
+        .filter((p) => p.positive)
+        .map(({ x, y }) => ({ x, y }));
+      const negPts = segmentPoints
+        .filter((p) => !p.positive)
+        .map(({ x, y }) => ({ x, y }));
+      if (posPts.length === 0 && negPts.length === 0) {
+        pushToast("warning", t("Click on the image to place at least one include or exclude point."));
+        return;
+      }
+      toolResource = visionModel || undefined;
+      options = {
+        segment_positive_points: JSON.stringify(posPts),
+        segment_negative_points: JSON.stringify(negPts),
+        segment_output: segmentOutput,
+        vision_threshold: visionThreshold,
+      };
+    } else if (action === "outpaint") {
+      if (outpaintTop + outpaintBottom + outpaintLeft + outpaintRight <= 0) {
+        pushToast("warning", t("Set at least one outpaint border margin above 0."));
+        return;
+      }
+      options = {
+        top: outpaintTop,
+        bottom: outpaintBottom,
+        left: outpaintLeft,
+        right: outpaintRight,
+        feather: outpaintFeather,
+      };
+    } else if (action === "depth-utility") {
+      apiAction = depthUtilityKind;
+    } else if (action === "adjust-image") {
+      options = {
+        utility_type: utilityType,
+        shader_effect: shaderEffect,
+        shader_amount: shaderAmount,
+        shader_levels: shaderLevels,
+        shader_gamma: shaderGamma,
+        filter_radius: filterRadius,
+        filter_strength: filterStrength,
+        filter_factor: filterFactor,
+      };
+    } else if (action === "compose") {
+      if (!bgPath) {
+        pushToast("warning", t("Choose or upload a background image first."));
+        return;
+      }
+      options = {
+        background_path: bgPath,
+        composition_mode: composeMode,
+        composition_x: composeX,
+        composition_y: composeY,
+        composition_width: composeW,
+        composition_height: composeH,
+      };
+    }
+
     setBusy(true);
     try {
       const res = await apiFetch<{ snapshot: EditorSnapshot }>(
@@ -89,24 +301,55 @@ export const EditorPage: React.FC = () => {
         {
           method: "POST",
           body: JSON.stringify({
-            action,
+            action: apiAction,
             prompt,
             negative_prompt: negativePrompt,
             checkpoint,
             mask_data: action === "inpaint" ? maskData : null,
             strength,
-            tool_resource: action === "upscale" ? upscaler : undefined,
+            tool_resource: toolResource,
+            options,
           }),
         }
       );
       setSnapshot(res.snapshot);
       setMaskData(null);
+      setSegmentPoints([]);
       pushToast("success", t("Edit step completed."));
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Edit failed.");
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleSaveToGallery = async () => {
+    if (!snapshot || busy) return;
+    try {
+      const saved = await apiFetch<{ path: string; filename: string; url: string }>(
+        `/api/v1/editor/sessions/${snapshot.session_id}/save-to-gallery`,
+        { method: "POST" }
+      );
+      pushToast("success", `${t("Saved to Gallery")}: ${saved.filename}`);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Save to Gallery failed.");
+    }
+  };
+
+  const handleSendToCreate = () => {
+    if (!snapshot) return;
+    const currentPath = snapshot.current?.path || snapshot.current?.result_path || "";
+    if (!currentPath) {
+      pushToast("error", t("No image path available for Create."));
+      return;
+    }
+    replayInCreate({
+      img2img_path: currentPath,
+      img2img_url: mediaUrl(snapshot.current_url),
+      prompt,
+      negative: negativePrompt,
+      base_model_name: checkpoint,
+    });
   };
 
   const handleUndo = async () => {
@@ -151,6 +394,13 @@ export const EditorPage: React.FC = () => {
               <Sparkles className="w-3.5 h-3.5" />
               <span>{t("Latest generated")}</span>
             </button>
+            <button
+              onClick={() => openGalleryPicker("source")}
+              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>{t("Choose from Gallery")}</span>
+            </button>
             <label className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer">
               <Upload className="w-3.5 h-3.5" />
               <span>{t("Upload")}</span>
@@ -168,7 +418,7 @@ export const EditorPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={handleUndo}
               disabled={!snapshot?.can_undo || busy}
@@ -190,7 +440,7 @@ export const EditorPage: React.FC = () => {
               onClick={async () => {
                 if (!snapshot) return;
                 try {
-                  const data = await apiFetch<Record<string, unknown>>(
+                  const data = await apiFetch<HistogramData>(
                     `/api/v1/editor/sessions/${snapshot.session_id}/histogram`,
                     { method: "POST" }
                   );
@@ -204,6 +454,22 @@ export const EditorPage: React.FC = () => {
               <BarChart3 className="w-3.5 h-3.5" />
               <span>{t("Histogram")}</span>
             </button>
+            <button
+              disabled={!snapshot || busy}
+              onClick={handleSaveToGallery}
+              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{t("Save to Gallery")}</span>
+            </button>
+            <button
+              disabled={!snapshot || busy}
+              onClick={handleSendToCreate}
+              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{t("Send to Create")}</span>
+            </button>
           </div>
         </div>
 
@@ -213,6 +479,8 @@ export const EditorPage: React.FC = () => {
             originalUrl={mediaUrl(snapshot.original_url)}
             mode={canvasMode}
             onExportMask={setMaskData}
+            points={segmentPoints}
+            onChangePoints={setSegmentPoints}
             onApplyPaint={async (dataUrl) => {
               const updated = await apiFetch<EditorSnapshot>(
                 `/api/v1/editor/sessions/${snapshot.session_id}/paint`,
@@ -280,16 +548,21 @@ export const EditorPage: React.FC = () => {
           >
             <option value="edit">{t("Prompt edit / Img2Img")}</option>
             <option value="inpaint">{t("Inpaint selected area (Mask brush)")}</option>
+            <option value="outpaint">{t("Outpaint borders (Extend canvas)")}</option>
             <option value="paint">{t("Paint and crop")}</option>
             <option value="upscale">{t("Upscale selected image")}</option>
             <option value="rembg">{t("Remove background")}</option>
+            <option value="detect">{t("Detect objects (RT-DETR)")}</option>
+            <option value="segment">{t("Segment by points (SAM)")}</option>
             <option value="depth-map">{t("Depth map")}</option>
+            <option value="depth-utility">{t("Geometry / Pose / Albedo")}</option>
             <option value="restore-seedvr2">{t("Restore (SeedVR2)")}</option>
-            <option value="adjust-image">{t("Adjust image")}</option>
+            <option value="adjust-image">{t("Adjust image (Filters & Shaders)")}</option>
+            <option value="compose">{t("Compose foreground & background")}</option>
           </select>
         </div>
 
-        {(action === "edit" || action === "inpaint") && (
+        {(action === "edit" || action === "inpaint" || action === "outpaint") && (
           <>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
@@ -315,7 +588,7 @@ export const EditorPage: React.FC = () => {
                 rows={3}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder={t("Describe what to change or paint...")}
+                placeholder={t("Describe what to change, outpaint, or fill...")}
                 className="rf-input w-full px-3 py-2 text-xs"
               />
               <textarea
@@ -326,38 +599,493 @@ export const EditorPage: React.FC = () => {
                 className="rf-input w-full px-3 py-1.5 text-xs"
               />
             </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
-              <input
-                type="range"
-                min={0.05}
-                max={1}
-                step={0.05}
-                value={strength}
-                onChange={(e) => setStrength(Number(e.target.value))}
-                className="flex-1"
-              />
-              <span className="w-10 text-right font-mono">{strength.toFixed(2)}</span>
-            </div>
+            {action !== "outpaint" && (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
+                <input
+                  type="range"
+                  min={0.05}
+                  max={1}
+                  step={0.05}
+                  value={strength}
+                  onChange={(e) => setStrength(Number(e.target.value))}
+                  className="flex-1"
+                />
+                <span className="w-10 text-right font-mono">{strength.toFixed(2)}</span>
+              </div>
+            )}
           </>
+        )}
+
+        {action === "outpaint" && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            <div className="font-semibold text-[var(--rf-text-muted)]">{t("Outpaint margins (px)")}</div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Top")}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1024}
+                  step={16}
+                  value={outpaintTop}
+                  onChange={(e) => setOutpaintTop(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Bottom")}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1024}
+                  step={16}
+                  value={outpaintBottom}
+                  onChange={(e) => setOutpaintBottom(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Left")}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1024}
+                  step={16}
+                  value={outpaintLeft}
+                  onChange={(e) => setOutpaintLeft(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Right")}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1024}
+                  step={16}
+                  value={outpaintRight}
+                  onChange={(e) => setOutpaintRight(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </label>
+            </div>
+            <label className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Feather")}</span>
+              <input
+                type="number"
+                min={0}
+                max={256}
+                step={4}
+                value={outpaintFeather}
+                onChange={(e) => setOutpaintFeather(Number(e.target.value))}
+                className="rf-input w-24 px-2 py-1"
+              />
+            </label>
+          </div>
         )}
 
         {action === "upscale" && (
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-              {t("Upscaler")}
-            </label>
+            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Upscaler")}</label>
             <select
               value={upscaler}
               onChange={(e) => setUpscaler(e.target.value)}
               className="rf-input w-full px-3 py-2 text-xs"
             >
-              {(bootstrap?.upscalers || []).filter((u) => u !== "Off").map((u) => (
-                <option key={u} value={u}>
-                  {u}
+              {(capabilities?.upscalers || bootstrap?.upscalers || [])
+                .filter((u) => u !== "Off")
+                .map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
+
+        {action === "rembg" && (capabilities?.rembg_models?.length ?? 0) > 0 && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
+              {t("Background model")}
+            </label>
+            <select
+              value={rembgModel}
+              onChange={(e) => setRembgModel(e.target.value)}
+              className="rf-input w-full px-3 py-2 text-xs"
+            >
+              {(capabilities?.rembg_models || []).map((m) => (
+                <option key={m} value={m}>
+                  {m}
                 </option>
               ))}
             </select>
+          </div>
+        )}
+
+        {action === "depth-map" && (capabilities?.depth_models?.length ?? 0) > 0 && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Depth model")}</label>
+            <select
+              value={depthModel}
+              onChange={(e) => setDepthModel(e.target.value)}
+              className="rf-input w-full px-3 py-2 text-xs"
+            >
+              {(capabilities?.depth_models || []).map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {action === "depth-utility" && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Utility mode")}</label>
+            <select
+              value={depthUtilityKind}
+              onChange={(e) => setDepthUtilityKind(e.target.value)}
+              className="rf-input w-full px-3 py-2 text-xs"
+            >
+              {(capabilities?.depth_utilities || []).map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {action === "restore-seedvr2" && (capabilities?.seedvr2_models?.length ?? 0) > 0 && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("SeedVR2 model")}</label>
+            <select
+              value={seedvr2Model}
+              onChange={(e) => setSeedvr2Model(e.target.value)}
+              className="rf-input w-full px-3 py-2 text-xs"
+            >
+              {(capabilities?.seedvr2_models || []).map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {(action === "detect" || action === "segment") && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            {(capabilities?.vision_models?.length ?? 0) > 0 && (
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                  {t("Vision model")}
+                </label>
+                <select
+                  value={visionModel}
+                  onChange={(e) => setVisionModel(e.target.value)}
+                  className="rf-input w-full px-2.5 py-1.5"
+                >
+                  {(capabilities?.vision_models || []).map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {action === "detect" && (
+              <>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-[var(--rf-text-muted)]">{t("Class filter")}</label>
+                  <select
+                    value={detectClass}
+                    onChange={(e) => setDetectClass(e.target.value)}
+                    className="rf-input w-full px-2.5 py-1.5"
+                  >
+                    <option value="all">all</option>
+                    {(capabilities?.coco_classes || []).map((cls) => (
+                      <option key={cls} value={cls}>
+                        {cls}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <label className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Max objects")}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    value={detectMaxCount}
+                    onChange={(e) => setDetectMaxCount(Number(e.target.value))}
+                    className="rf-input w-20 px-2 py-1"
+                  />
+                </label>
+              </>
+            )}
+
+            {action === "segment" && (
+              <>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-[var(--rf-text-muted)]">{t("Output mode")}</label>
+                  <div className="flex gap-1.5">
+                    {(["cutout", "mask"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setSegmentOutput(mode)}
+                        className={`flex-1 py-1 rounded capitalize cursor-pointer ${
+                          segmentOutput === mode
+                            ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                            : "rf-btn-secondary"
+                        }`}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="text-[11px] text-[var(--rf-text-dim)]">
+                  {t("Points placed")}:{" "}
+                  <span className="text-emerald-400 font-semibold">
+                    +{segmentPoints.filter((p) => p.positive).length}
+                  </span>{" "}
+                  /{" "}
+                  <span className="text-rose-400 font-semibold">
+                    −{segmentPoints.filter((p) => !p.positive).length}
+                  </span>
+                </div>
+              </>
+            )}
+
+            <label className="flex items-center gap-2">
+              <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Threshold")}</span>
+              <input
+                type="range"
+                min={0.05}
+                max={0.95}
+                step={0.05}
+                value={visionThreshold}
+                onChange={(e) => setVisionThreshold(Number(e.target.value))}
+                className="flex-1"
+              />
+              <span className="w-9 text-right font-mono">{visionThreshold.toFixed(2)}</span>
+            </label>
+          </div>
+        )}
+
+        {action === "adjust-image" && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                {t("Adjustment mode")}
+              </label>
+              <select
+                value={utilityType}
+                onChange={(e) => setUtilityType(e.target.value)}
+                className="rf-input w-full px-2.5 py-1.5"
+              >
+                <option value="glsl-effect">{t("GLSL Shader effect")}</option>
+                {(capabilities?.filter_modes || []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {utilityType === "glsl-effect" ? (
+              <>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-[var(--rf-text-dim)]">{t("Shader preset")}</label>
+                  <select
+                    value={shaderEffect}
+                    onChange={(e) => setShaderEffect(e.target.value)}
+                    className="rf-input w-full px-2.5 py-1.5"
+                  >
+                    {(capabilities?.shader_effects || []).map((eff) => (
+                      <option key={eff} value={eff}>
+                        {eff}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <label className="flex items-center gap-2">
+                  <span className="w-16 text-[11px] text-[var(--rf-text-dim)]">{t("Amount")}</span>
+                  <input
+                    type="range"
+                    min={-1}
+                    max={2}
+                    step={0.05}
+                    value={shaderAmount}
+                    onChange={(e) => setShaderAmount(Number(e.target.value))}
+                    className="flex-1"
+                  />
+                  <span className="w-10 text-right font-mono">{shaderAmount.toFixed(2)}</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <span className="w-16 text-[11px] text-[var(--rf-text-dim)]">{t("Gamma")}</span>
+                  <input
+                    type="range"
+                    min={0.2}
+                    max={3}
+                    step={0.05}
+                    value={shaderGamma}
+                    onChange={(e) => setShaderGamma(Number(e.target.value))}
+                    className="flex-1"
+                  />
+                  <span className="w-10 text-right font-mono">{shaderGamma.toFixed(2)}</span>
+                </label>
+                <label className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Levels")}</span>
+                  <input
+                    type="number"
+                    min={2}
+                    max={64}
+                    value={shaderLevels}
+                    onChange={(e) => setShaderLevels(Number(e.target.value))}
+                    className="rf-input w-20 px-2 py-1"
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="flex items-center gap-2">
+                  <span className="w-16 text-[11px] text-[var(--rf-text-dim)]">{t("Radius")}</span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={64}
+                    step={1}
+                    value={filterRadius}
+                    onChange={(e) => setFilterRadius(Number(e.target.value))}
+                    className="flex-1"
+                  />
+                  <span className="w-8 text-right font-mono">{filterRadius}</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <span className="w-16 text-[11px] text-[var(--rf-text-dim)]">{t("Strength")}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={2}
+                    step={0.05}
+                    value={filterStrength}
+                    onChange={(e) => setFilterStrength(Number(e.target.value))}
+                    className="flex-1"
+                  />
+                  <span className="w-10 text-right font-mono">{filterStrength.toFixed(2)}</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <span className="w-16 text-[11px] text-[var(--rf-text-dim)]">{t("Factor")}</span>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={3}
+                    step={0.05}
+                    value={filterFactor}
+                    onChange={(e) => setFilterFactor(Number(e.target.value))}
+                    className="flex-1"
+                  />
+                  <span className="w-10 text-right font-mono">{filterFactor.toFixed(2)}</span>
+                </label>
+              </>
+            )}
+          </div>
+        )}
+
+        {action === "compose" && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            <div className="font-semibold text-[var(--rf-text-muted)]">
+              {t("Background layer (current image is overlay)")}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => openGalleryPicker("compose-bg")}
+                className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>{t("From Gallery")}</span>
+              </button>
+              <label className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{t("Upload background")}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const up = await uploadMedia(file);
+                    setBgPath(up.path);
+                    setBgPreviewUrl(mediaUrl(up.url));
+                  }}
+                />
+              </label>
+            </div>
+            {bgPreviewUrl && (
+              <div className="relative h-20 rounded-lg overflow-hidden border border-[var(--rf-border)]">
+                <img src={bgPreviewUrl} alt="Background" className="w-full h-full object-cover" />
+              </div>
+            )}
+            <div className="space-y-1">
+              <label className="text-[11px] text-[var(--rf-text-dim)]">{t("Blend mode")}</label>
+              <select
+                value={composeMode}
+                onChange={(e) => setComposeMode(e.target.value)}
+                className="rf-input w-full px-2.5 py-1.5"
+              >
+                {(capabilities?.composition_modes || ["SRC_OVER"]).map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-0.5">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">X</span>
+                <input
+                  type="number"
+                  value={composeX}
+                  onChange={(e) => setComposeX(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </label>
+              <label className="space-y-0.5">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">Y</span>
+                <input
+                  type="number"
+                  value={composeY}
+                  onChange={(e) => setComposeY(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </label>
+              <label className="space-y-0.5">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Width (0=auto)")}</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={composeW}
+                  onChange={(e) => setComposeW(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </label>
+              <label className="space-y-0.5">
+                <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Height (0=auto)")}</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={composeH}
+                  onChange={(e) => setComposeH(Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </label>
+            </div>
           </div>
         )}
 
@@ -458,16 +1186,120 @@ export const EditorPage: React.FC = () => {
         </div>
 
         {histogram && (
-          <div className="rf-panel rounded-xl p-3 text-xs space-y-1">
-            <div className="font-semibold text-[var(--rf-text-muted)]">{t("Source Histogram")}</div>
-            <div className="text-[11px] text-[var(--rf-text-dim)]">
-              {(histogram.source as { width?: number; height?: number })?.width} ×{" "}
-              {(histogram.source as { width?: number; height?: number })?.height} ·{" "}
-              {(histogram.source as { working_mode?: string })?.working_mode}
+          <div className="rf-panel rounded-xl p-3 text-xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-[var(--rf-text-muted)]">{t("RGB Histogram")}</span>
+              <span className="text-[11px] text-[var(--rf-text-dim)]">
+                {histogram.source?.width}×{histogram.source?.height} · {histogram.source?.working_mode}
+              </span>
             </div>
+            {histogram.bins && (
+              <svg
+                viewBox="0 0 280 84"
+                className="w-full h-24 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)]"
+              >
+                {histogram.bins.luminance && (
+                  <polyline
+                    fill="none"
+                    stroke="rgba(226,232,240,0.45)"
+                    strokeWidth="1.2"
+                    points={binsToPolyline(histogram.bins.luminance)}
+                  />
+                )}
+                {histogram.bins.red && (
+                  <polyline
+                    fill="none"
+                    stroke="rgba(248,113,113,0.85)"
+                    strokeWidth="1.3"
+                    points={binsToPolyline(histogram.bins.red)}
+                  />
+                )}
+                {histogram.bins.green && (
+                  <polyline
+                    fill="none"
+                    stroke="rgba(74,222,128,0.85)"
+                    strokeWidth="1.3"
+                    points={binsToPolyline(histogram.bins.green)}
+                  />
+                )}
+                {histogram.bins.blue && (
+                  <polyline
+                    fill="none"
+                    stroke="rgba(96,165,250,0.85)"
+                    strokeWidth="1.3"
+                    points={binsToPolyline(histogram.bins.blue)}
+                  />
+                )}
+              </svg>
+            )}
           </div>
         )}
       </aside>
+
+      {/* Gallery Image Picker Modal */}
+      {galleryPickerTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setGalleryPickerTarget(null)}
+        >
+          <div
+            className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b flex items-center justify-between">
+              <span className="font-semibold text-sm">
+                {galleryPickerTarget === "compose-bg"
+                  ? t("Choose background image from Gallery")
+                  : t("Choose image from Gallery")}
+              </span>
+              <button
+                onClick={() => setGalleryPickerTarget(null)}
+                className="p-1.5 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1">
+              {galleryLoading ? (
+                <div className="py-12 flex items-center justify-center text-xs text-[var(--rf-text-dim)] gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{t("Loading Gallery...")}</span>
+                </div>
+              ) : galleryItems.length === 0 ? (
+                <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
+                  {t("No generated images in Gallery yet.")}
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+                  {galleryItems.map((item) => (
+                    <button
+                      key={item.path}
+                      onClick={async () => {
+                        const target = galleryPickerTarget;
+                        setGalleryPickerTarget(null);
+                        if (target === "compose-bg") {
+                          setBgPath(item.path);
+                          setBgPreviewUrl(mediaUrl(item.thumbnail_url || item.image_url));
+                        } else {
+                          await openSession("gallery", item.path);
+                        }
+                      }}
+                      className="aspect-square rounded-lg overflow-hidden border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer bg-[var(--rf-bg-input)]"
+                      title={item.filename}
+                    >
+                      <img
+                        src={mediaUrl(item.thumbnail_url || item.image_url)}
+                        alt={item.filename}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

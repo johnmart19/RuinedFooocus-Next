@@ -50,10 +50,19 @@ def get_chat_models():
     except Exception:
         pass
 
+    active_pipeline = shared.state.get("pipeline")
+    is_llama = active_pipeline is not None and "llama" in getattr(
+        active_pipeline, "pipeline_type", ()
+    )
+    active_model = getattr(active_pipeline, "model_path", None) if is_llama else None
+    vision_projector = getattr(active_pipeline, "vision_projector", None) if is_llama else None
+
     return {
         "models": items,
         "projectors": projectors,
         "selected": shared.settings.default_settings.get("llm_model", ""),
+        "active_model": str(active_model) if active_model else None,
+        "vision_projector": str(vision_projector) if vision_projector else None,
         "moe_cache": moe,
     }
 
@@ -197,6 +206,16 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
     }
     if payload.temperature is not None:
         req_body["temperature"] = payload.temperature
+    if payload.top_p is not None:
+        req_body["top_p"] = payload.top_p
+    if payload.top_k is not None:
+        req_body["top_k"] = payload.top_k
+    if payload.repeat_penalty is not None:
+        req_body["repeat_penalty"] = payload.repeat_penalty
+    if payload.min_p is not None:
+        req_body["min_p"] = payload.min_p
+    if payload.reasoning_effort is not None:
+        req_body["reasoning_effort"] = payload.reasoning_effort
     if payload.attachments:
         req_body["rf_attachments"] = payload.attachments
 

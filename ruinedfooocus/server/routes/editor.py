@@ -53,6 +53,69 @@ def _decode_png_bytes(data_url: str) -> bytes:
     return base64.b64decode(raw, validate=True)
 
 
+@router.get("/capabilities", dependencies=[Depends(require_owner_mode)])
+def get_editor_capabilities():
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.image_processing import (
+        depth_utilities,
+        image_composition,
+        image_filters,
+        image_shaders,
+        native_background,
+        native_seedvr2,
+        native_vision,
+    )
+
+    try:
+        rembg_models = list(native_background.local_models(shared.path_manager).keys())
+    except Exception:
+        rembg_models = []
+
+    try:
+        depth_models = [
+            {"label": label, "value": value}
+            for label, value in native_vision.native_model_choices(shared.path_manager, "depth-map")
+        ]
+        vision_models = [
+            {"label": label, "value": value}
+            for label, value in native_vision.native_model_choices(shared.path_manager, "detect")
+        ]
+    except Exception:
+        depth_models, vision_models = [], []
+
+    try:
+        seedvr2_models = [
+            {"label": label, "value": value}
+            for label, value in native_seedvr2.model_choices(shared.path_manager)
+        ]
+    except Exception:
+        seedvr2_models = []
+
+    try:
+        coco = list(native_vision.coco_classes())
+    except Exception:
+        coco = []
+
+    return {
+        "upscalers": [u for u in shared.path_manager.upscaler_filenames],
+        "rembg_models": rembg_models,
+        "depth_models": depth_models,
+        "vision_models": vision_models,
+        "seedvr2_models": seedvr2_models,
+        "coco_classes": coco,
+        "depth_utilities": [
+            {"id": k, "label": depth_utilities.LABELS.get(k, k)}
+            for k in depth_utilities.KINDS
+        ],
+        "filter_modes": [
+            {"id": k, "label": image_filters.LABELS.get(k, k)}
+            for k in image_filters.KINDS
+        ],
+        "shader_effects": list(image_shaders.EFFECTS.keys()),
+        "composition_modes": list(image_composition.KINDS),
+    }
+
+
 @router.post("/sessions", dependencies=[Depends(require_owner_mode)])
 def create_editor_session(payload: EditorSessionCreateRequest, request: Request):
     import ruinedfooocus.app.state as shared
@@ -133,6 +196,31 @@ def editor_redo(session_id: str, request: Request):
     return _enrich_snapshot(updated)
 
 
+@router.post("/sessions/{session_id}/save-to-gallery", dependencies=[Depends(require_owner_mode)])
+def editor_save_to_gallery(session_id: str, request: Request):
+    from PIL import Image
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.gallery.editor_session import default_store
+    from ruinedfooocus.integrations.media_paths import media_file_url
+
+    owner = current_request_owner(request)
+    snap = default_store().snapshot(session_id, owner=owner)
+    outputs_dir = Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve()
+    outputs_dir.mkdir(parents=True, exist_ok=True)
+    target = outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}.png"
+    with Image.open(snap.current.path) as img:
+        img.load()
+        img.save(target, format="PNG")
+        w, h = img.size
+    browser = shared.shared_cache.get("browser")
+    if browser is not None:
+        try:
+            browser.add_image(str(target), target.name, {"width": w, "height": h}, commit=True)
+        except Exception:
+            pass
+    return {"path": str(target), "filename": target.name, "url": media_file_url(target)}
+
+
 @router.post("/sessions/{session_id}/paint", dependencies=[Depends(require_owner_mode)])
 def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Request):
     from PIL import Image
@@ -206,6 +294,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.features.gallery.editor_session import default_store
+    from ruinedfooocus.features.image_processing import depth_utilities, image_filters, image_shaders
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     owner = current_request_owner(request)
@@ -251,6 +340,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload["size"] = f"{payload.upscale_width}x{payload.upscale_height}"
 
     action = payload.action
+    opts = dict(payload.options or {})
+
+    compose_manual_record = False
     if action == "upscale":
         api_payload["controlnet"] = {"type": "upscale"}
         if payload.tool_resource:
@@ -259,38 +351,70 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload["controlnet"] = {"type": "rembg"}
         if payload.tool_resource:
             api_payload["rembg_native_model"] = payload.tool_resource
-    elif action == "depth-map":
-        api_payload["controlnet"] = {"type": "depth-map"}
+    elif action in ("depth-map", "detect", "segment"):
+        api_payload["controlnet"] = {"type": action}
         if payload.tool_resource:
             api_payload["native_vision_model"] = payload.tool_resource
+        api_payload.update(opts)
+    elif action in depth_utilities.KINDS:
+        api_payload["controlnet"] = {"type": action}
+        api_payload.update(opts)
     elif action == "restore-seedvr2":
         api_payload["controlnet"] = {"type": "restore-seedvr2"}
         if payload.tool_resource:
             api_payload["seedvr2_model"] = payload.tool_resource
+        api_payload.update(opts)
     elif action == "edit":
         api_payload["controlnet"] = {"type": "edit"}
         if payload.strength is not None:
             api_payload["cn_strength"] = payload.strength
+    elif action == "outpaint":
+        borders = opts.get("borders") or {
+            "top": int(opts.get("top", 0)),
+            "bottom": int(opts.get("bottom", 0)),
+            "left": int(opts.get("left", 0)),
+            "right": int(opts.get("right", 0)),
+            "feather": int(opts.get("feather", 16)),
+        }
+        if not any(borders.get(side, 0) > 0 for side in ("top", "bottom", "left", "right")):
+            raise HTTPException(400, "Specify at least one positive outpaint border margin.")
+        api_payload["borders"] = borders
     elif action in (
         "adjust-image",
-        "image-filters",
-        "image-curves",
-        "image-shaders",
+        *image_filters.KINDS,
+        *image_shaders.KINDS,
         "color-operations",
     ):
-        api_payload["controlnet"] = {"type": payload.options.get("utility_type", "image-curves")}
-        api_payload.update(payload.options)
-    elif action == "compose":
-        api_payload["controlnet"] = {"type": "compose"}
-        api_payload.update(payload.options)
+        utility_type = opts.pop("utility_type", None) or (
+            "glsl-effect" if action == "adjust-image" else action
+        )
+        api_payload["controlnet"] = {"type": utility_type}
+        api_payload.update(opts)
+    elif action in ("compose", "image-composite"):
+        bg_raw = opts.pop("background_path", None)
+        if not bg_raw:
+            raise HTTPException(400, "Choose a background image for composition.")
+        bg = Path(bg_raw).expanduser().resolve()
+        if not bg.is_file():
+            raise HTTPException(404, "Background image not found.")
+        fg_path = Path(snap.current.path).resolve()
+        if not fg_path.is_file():
+            raise HTTPException(404, "Current editor image not found.")
+        b64_bg = base64.b64encode(bg.read_bytes()).decode("ascii")
+        b64_fg = base64.b64encode(fg_path.read_bytes()).decode("ascii")
+        # image_composition rejects editor_context/input_image and requires [base, overlay]
+        api_payload.pop("editor_context", None)
+        api_payload["controlnet"] = {"type": "image-composite"}
+        api_payload["composition_images"] = [b64_bg, b64_fg]
+        compose_manual_record = True
+        api_payload.update(opts)
     elif action == "inpaint":
-        if mask_id is None and not payload.options.get("borders"):
+        if mask_id is None and not opts.get("borders"):
             raise HTTPException(400, "Draw a mask or configure outpaint borders before running inpaint.")
-        if payload.options.get("borders"):
-            api_payload["borders"] = payload.options["borders"]
-
-    if payload.options and action not in ("inpaint",):
-        for k, v in payload.options.items():
+        if opts.get("borders"):
+            api_payload["borders"] = opts["borders"]
+    else:
+        for k, v in opts.items():
             api_payload.setdefault(k, v)
 
     try:
@@ -300,6 +424,20 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         raise HTTPException(400, str(error)) from error
     except RuntimeError as error:
         raise HTTPException(500, str(error)) from error
+
+    images = result.get("images", []) if isinstance(result, dict) else []
+    if compose_manual_record and images:
+        out_path = Path(images[0])
+        if out_path.is_file():
+            ticket = store.capture(
+                session_id,
+                snap.revision,
+                "image-composite",
+                {},
+                source_id=snap.current.artifact_id,
+                owner=owner,
+            )
+            store.complete(ticket, out_path, execution={"kind": "image-composite"}, owner=owner)
 
     updated_snap = store.snapshot(session_id, owner=owner)
     with _WORKFLOW_LOCK:
@@ -321,9 +459,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     images = result.get("images", []) if isinstance(result, dict) else []
     return {
         "snapshot": enriched,
-        "images": [
-            {"path": str(p), "url": media_file_url(p)} for p in images
-        ],
+        "images": [{"path": str(p), "url": media_file_url(p)} for p in images],
     }
 
 

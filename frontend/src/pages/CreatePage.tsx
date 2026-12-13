@@ -17,6 +17,8 @@ import {
   Maximize2,
   X,
   ArrowLeftRight,
+  Layers,
+  ImagePlus,
 } from "lucide-react";
 import { apiFetch, mediaUrl, revealInFolder, uploadMedia } from "@/api/client";
 import type {
@@ -42,9 +44,11 @@ export const CreatePage: React.FC = () => {
   const clearPendingReplay = useAppStore((s) => s.clearPendingCreateReplay);
 
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("main");
+  const [modelsSubTab, setModelsSubTab] = useState<"loras" | "embeddings" | "components">("loras");
   const [prompt, setPrompt] = useState("");
   const [negativePrompt, setNegativePrompt] = useState("");
   const [checkpoint, setCheckpoint] = useState("");
+  const [performancePreset, setPerformancePreset] = useState("Model Defaults");
   const [modelConfig, setModelConfig] = useState<ModelConfigPayload | null>(null);
   const [selectedWorkflow, setSelectedWorkflow] = useState("");
   const [templateValues, setTemplateValues] = useState<Record<string, Record<string, unknown>>>({});
@@ -58,25 +62,72 @@ export const CreatePage: React.FC = () => {
   const [upscaler, setUpscaler] = useState("Off");
   const [autoNegative, setAutoNegative] = useState(false);
 
+  // Hires Fix
+  const [hiresOpen, setHiresOpen] = useState(false);
+  const [hiresEnabled, setHiresEnabled] = useState(false);
+  const [hiresScale, setHiresScale] = useState(1.5);
+  const [hiresUpscaler, setHiresUpscaler] = useState("Latent");
+  const [hiresSteps, setHiresSteps] = useState(20);
+  const [hiresDenoise, setHiresDenoise] = useState(0.55);
+
+  // Guidance & Native Options
+  const [guidanceOpen, setGuidanceOpen] = useState(false);
+  const [cfgGuidanceMode, setCfgGuidanceMode] = useState("Off");
+  const [samplingShift, setSamplingShift] = useState<string>("");
+  const [pagScale, setPagScale] = useState<string>("");
+  const [freeuV2, setFreeuV2] = useState(false);
+  const [diffDiffusion, setDiffDiffusion] = useState(false);
+  const [vaeTiled, setVaeTiled] = useState(false);
+  const [imageResizeMode, setImageResizeMode] = useState("preserve");
+  const [qwenLayerCount, setQwenLayerCount] = useState(4);
+  const [refinerModel, setRefinerModel] = useState("");
+  const [refinerSwitch, setRefinerSwitch] = useState(0.8);
+
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
   const [styleSearch, setStyleSearch] = useState("");
   const [selectedLoras, setSelectedLoras] = useState<Array<{ name: string; strength: number }>>([]);
   const [loraSearch, setLoraSearch] = useState("");
+  const [embeddingSearch, setEmbeddingSearch] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
   const [advancedOptsOpen, setAdvancedOptsOpen] = useState(false);
   const [outputFormat, setOutputFormat] = useState("png");
 
-  // Power-ups
+  // Power-ups: Multi-image references, Img2Img, ControlNet, Reference Adapter, Scheduled LoRA, GLIGEN/Hypernetwork
+  const [referenceImages, setReferenceImages] = useState<Array<{ path: string; url: string }>>([]);
   const [img2imgPath, setImg2imgPath] = useState<string | null>(null);
   const [img2imgUrl, setImg2imgUrl] = useState<string | null>(null);
   const [img2imgStrength, setImg2imgStrength] = useState(0.55);
+  const [cnSelection, setCnSelection] = useState("None");
+  const [cnModel, setCnModel] = useState("");
+  const [cnStrength, setCnStrength] = useState(1.0);
+  const [cnStart, setCnStart] = useState(0.0);
+  const [cnStop, setCnStop] = useState(1.0);
+  const [controlRecipe, setControlRecipe] = useState("ordinary");
+
+  const [refAdapterMode, setRefAdapterMode] = useState("none");
+  const [refAdapterModel, setRefAdapterModel] = useState("");
+  const [refAdapterVision, setRefAdapterVision] = useState("");
+  const [refAdapterStrength, setRefAdapterStrength] = useState(1.0);
+  const [refAdapterImg, setRefAdapterImg] = useState<{ path: string; url: string } | null>(null);
+
+  const [schedLoraMode, setSchedLoraMode] = useState("off");
+  const [schedLoraName, setSchedLoraName] = useState("");
+  const [schedLoraWeight, setSchedLoraWeight] = useState(0.8);
+
+  const [hypernetworkModel, setHypernetworkModel] = useState("");
+  const [hypernetworkStrength, setHypernetworkStrength] = useState(1.0);
 
   // Prompt tools
+  const [obpPresets, setObpPresets] = useState<string[]>(["Standard"]);
+  const [obpPreset, setObpPreset] = useState("Standard");
   const [obpSubject, setObpSubject] = useState("");
   const [obpInsanity, setObpInsanity] = useState(5);
   const [variations, setVariations] = useState<string[]>([]);
+  const [rewritePresets, setRewritePresets] = useState<Array<{ name: string; path: string }>>([]);
   const [rewritePreset, setRewritePreset] = useState("");
   const [rewritePreview, setRewritePreview] = useState("");
+  const [captionStyle, setCaptionStyle] = useState("Descriptive");
+  const [captionResult, setCaptionResult] = useState("");
   const [promptToolBusy, setPromptToolBusy] = useState(false);
 
   // Stage viewing
@@ -85,13 +136,13 @@ export const CreatePage: React.FC = () => {
   const [lastMeta, setLastMeta] = useState<Record<string, unknown> | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Initialize from bootstrap
   useEffect(() => {
     if (!bootstrap) return;
     const defs = bootstrap.defaults || {};
     if (!checkpoint && bootstrap.selected_checkpoint) {
       setCheckpoint(bootstrap.selected_checkpoint);
     }
+    if (typeof defs.performance === "string") setPerformancePreset(defs.performance);
     if (typeof defs.custom_width === "number") setWidth(defs.custom_width);
     if (typeof defs.custom_height === "number") setHeight(defs.custom_height);
     if (typeof defs.image_number === "number" && defs.image_number > 0) {
@@ -101,9 +152,20 @@ export const CreatePage: React.FC = () => {
     if (typeof defs.seed === "number") setSeed(defs.seed);
     if (typeof defs.auto_negative_prompt === "boolean") setAutoNegative(defs.auto_negative_prompt);
     if (typeof defs.output_format === "string") setOutputFormat(defs.output_format);
+
+    apiFetch<{ one_button_presets: string[]; rewrite_presets: Array<{ name: string; path: string }> }>(
+      "/api/v1/prompting/presets"
+    )
+      .then((res) => {
+        if (res.one_button_presets?.length) setObpPresets(res.one_button_presets);
+        if (res.rewrite_presets?.length) {
+          setRewritePresets(res.rewrite_presets);
+          setRewritePreset(res.rewrite_presets[0].name);
+        }
+      })
+      .catch(() => {});
   }, [bootstrap]);
 
-  // Apply replay from Gallery
   useEffect(() => {
     if (!pendingReplay) return;
     if (typeof pendingReplay.prompt === "string") setPrompt(pendingReplay.prompt);
@@ -120,29 +182,33 @@ export const CreatePage: React.FC = () => {
     if (Array.isArray(pendingReplay.style_selection)) {
       setSelectedStyles(pendingReplay.style_selection.map(String));
     }
+    if (typeof pendingReplay.img2img_path === "string" && pendingReplay.img2img_path) {
+      setImg2imgPath(pendingReplay.img2img_path);
+      setImg2imgUrl(
+        typeof pendingReplay.img2img_url === "string" ? pendingReplay.img2img_url : null
+      );
+      setCnSelection("Img2Img");
+      setInspectorTab("powerups");
+    }
     clearPendingReplay();
     pushToast("success", t("Loaded generation settings from image."));
   }, [pendingReplay]);
 
-  // Fetch model config whenever checkpoint or selectedWorkflow changes
   useEffect(() => {
     if (!checkpoint) return;
     let cancelled = false;
     apiFetch<ModelConfigPayload>(
-      `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}&workflow=${encodeURIComponent(selectedWorkflow)}`
+      `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}&workflow=${encodeURIComponent(selectedWorkflow)}&performance=${encodeURIComponent(performancePreset)}`
     )
       .then((cfg) => {
-        if (!cancelled) {
-          setModelConfig(cfg);
-        }
+        if (!cancelled) setModelConfig(cfg);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [checkpoint, selectedWorkflow]);
+  }, [checkpoint, selectedWorkflow, performancePreset]);
 
-  // Reset selected thumbnail index on new completed job
   useEffect(() => {
     if (activeJob?.status === "completed") {
       setSelectedResultIdx(0);
@@ -167,32 +233,89 @@ export const CreatePage: React.FC = () => {
       for (const row of modelConfig?.sampling?.rows || []) {
         samplingVals[row.key] = row.value;
       }
+
+      const guidance: Record<string, unknown> = {
+        cfg_guidance_mode: cfgGuidanceMode,
+        freeu_v2: freeuV2,
+        differential_diffusion: diffDiffusion,
+        vae_tiled: vaeTiled,
+        image_resize_mode: imageResizeMode,
+      };
+      if (samplingShift.trim()) guidance.sampling_shift = Number(samplingShift);
+      if (pagScale.trim()) guidance.pag_scale = Number(pagScale);
+
+      const scheduledLora =
+        schedLoraMode !== "off" && schedLoraName
+          ? {
+              lora_hook_mode: schedLoraMode,
+              lora_hook_model: schedLoraName,
+              lora_hook_strength: schedLoraWeight,
+            }
+          : undefined;
+
+      const refAdapterPayload =
+        refAdapterMode !== "none"
+          ? {
+              reference_adapter: refAdapterMode,
+              reference_adapter_model: refAdapterModel,
+              reference_adapter_vision: refAdapterVision,
+              reference_adapter_strength: refAdapterStrength,
+              reference_adapter_image: refAdapterImg?.path || "",
+            }
+          : undefined;
+
       const job = await apiFetch<GenerationJob>("/api/v1/generation/jobs", {
         method: "POST",
         body: JSON.stringify({
           prompt,
           negative_prompt: negativePrompt,
           checkpoint,
+          performance: performancePreset,
           width,
           height,
           aspect_ratio: aspectRatio,
           steps: typeof samplingVals.custom_steps === "number" ? samplingVals.custom_steps : undefined,
           cfg: typeof samplingVals.cfg === "number" ? samplingVals.cfg : undefined,
-          sampler_name: typeof samplingVals.sampler_name === "string" ? samplingVals.sampler_name : undefined,
-          scheduler: typeof samplingVals.scheduler === "string" ? samplingVals.scheduler : undefined,
+          sampler_name:
+            typeof samplingVals.sampler_name === "string" ? samplingVals.sampler_name : undefined,
+          scheduler:
+            typeof samplingVals.scheduler === "string" ? samplingVals.scheduler : undefined,
           clip_skip: typeof samplingVals.clip_skip === "number" ? samplingVals.clip_skip : undefined,
           seed: randomSeed ? -1 : seed,
           random_seed: randomSeed,
           image_number: imageNumber,
           styles: selectedStyles,
           loras: selectedLoras,
+          scheduled_lora: scheduledLora,
           automatic_upscale: upscaler,
           auto_negative: autoNegative,
           comfy_template: selectedWorkflow,
           comfy_template_options: templateValues,
           output_format: outputFormat,
+          reference_images: referenceImages.map((r) => r.path),
           img2img_image: img2imgPath,
           img2img_strength: img2imgPath ? img2imgStrength : undefined,
+          hires_enabled: hiresEnabled,
+          hires_scale: hiresScale,
+          hires_upscaler: hiresUpscaler,
+          hires_steps: hiresSteps,
+          hires_denoise: hiresDenoise,
+          cn_selection: cnSelection !== "None" ? cnSelection : undefined,
+          cn_model: cnModel || undefined,
+          cn_strength: cnSelection !== "None" ? cnStrength : undefined,
+          cn_start: cnSelection !== "None" ? cnStart : undefined,
+          cn_stop: cnSelection !== "None" ? cnStop : undefined,
+          control_recipe: controlRecipe !== "ordinary" ? controlRecipe : undefined,
+          guidance,
+          reference_adapter: refAdapterPayload,
+          qwen_layer_count: modelConfig?.is_layered ? qwenLayerCount : undefined,
+          sdxl_refiner:
+            modelConfig?.is_sdxl && refinerModel
+              ? { sdxl_refiner_model: refinerModel, sdxl_refiner_switch_step: refinerSwitch }
+              : undefined,
+          hypernetwork: hypernetworkModel
+            ? { hypernetwork_model: hypernetworkModel, hypernetwork_strength: hypernetworkStrength }
+            : undefined,
         }),
       });
       setActiveJob(job);
@@ -211,7 +334,6 @@ export const CreatePage: React.FC = () => {
     }
   };
 
-  // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -254,6 +376,7 @@ export const CreatePage: React.FC = () => {
         body: JSON.stringify({
           values: {
             base_model: checkpoint,
+            performance: performancePreset,
             custom_width: width,
             custom_height: height,
             image_number: imageNumber,
@@ -304,6 +427,11 @@ export const CreatePage: React.FC = () => {
     return (bootstrap?.loras || []).filter((l) => !q || l.toLowerCase().includes(q)).slice(0, 80);
   }, [bootstrap?.loras, loraSearch]);
 
+  const filteredEmbeddings = useMemo(() => {
+    const q = embeddingSearch.trim().toLowerCase();
+    return (bootstrap?.embeddings || []).filter((e) => !q || e.toLowerCase().includes(q)).slice(0, 80);
+  }, [bootstrap?.embeddings, embeddingSearch]);
+
   const currentImages: GeneratedImageItem[] = activeJob?.images || [];
   const activeImage: GeneratedImageItem | null = currentImages[selectedResultIdx] || null;
   const stageImageUrl = isRunning
@@ -321,12 +449,13 @@ export const CreatePage: React.FC = () => {
   const templateOpts = modelConfig?.templates?.options || [];
   const primaryTemplateOpts = templateOpts.filter((o) => !o.advanced);
   const advancedTemplateOpts = templateOpts.filter((o) => o.advanced);
+  const hiresChoices = modelConfig?.hires_upscalers || bootstrap?.hires_upscalers || ["Latent"];
+  const cfgModes = modelConfig?.family_flags?.cfg_guidance_modes || ["Off"];
 
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
       {/* Left / Center Stage & Prompt */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col p-3 md:p-4 gap-3 overflow-y-auto lg:overflow-hidden">
-        {/* Image Stage */}
         <div className="rf-panel rounded-xl flex-1 min-h-[280px] relative flex flex-col items-center justify-center overflow-hidden p-3">
           {stageImageUrl ? (
             <img
@@ -344,11 +473,12 @@ export const CreatePage: React.FC = () => {
             </div>
           )}
 
-          {/* Live Progress Overlay */}
           {isRunning && activeJob && (
             <div className="absolute bottom-3 left-3 right-3 rf-elevated/95 backdrop-blur rounded-xl px-4 py-2.5 shadow-lg border border-[var(--rf-border-strong)]">
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium truncate">{activeJob.status_text || t("Generating...")}</span>
+                <span className="font-medium truncate">
+                  {activeJob.status_text || t("Generating...")}
+                </span>
                 <span className="text-[var(--rf-accent)] font-mono">
                   {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
                 </span>
@@ -362,7 +492,6 @@ export const CreatePage: React.FC = () => {
             </div>
           )}
 
-          {/* Quick Action Toolbar */}
           {!isRunning && activeImage && (
             <div className="absolute top-3 right-3 flex items-center gap-1.5 rf-elevated/90 backdrop-blur px-2 py-1.5 rounded-lg shadow">
               <button
@@ -401,7 +530,6 @@ export const CreatePage: React.FC = () => {
           )}
         </div>
 
-        {/* Batch Filmstrip */}
         {currentImages.length > 1 && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0">
             {currentImages.map((img, i) => (
@@ -409,7 +537,9 @@ export const CreatePage: React.FC = () => {
                 key={img.path}
                 onClick={() => setSelectedResultIdx(i)}
                 className={`w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer ${
-                  i === selectedResultIdx ? "border-[var(--rf-accent)]" : "border-[var(--rf-border)]"
+                  i === selectedResultIdx
+                    ? "border-[var(--rf-accent)]"
+                    : "border-[var(--rf-border)]"
                 }`}
               >
                 <img
@@ -422,7 +552,6 @@ export const CreatePage: React.FC = () => {
           </div>
         )}
 
-        {/* Prompt Composer */}
         <div className="rf-panel rounded-xl p-3 space-y-2.5 shrink-0">
           <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="flex-1 space-y-2">
@@ -430,7 +559,9 @@ export const CreatePage: React.FC = () => {
                 rows={3}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder={t("Type prompt here... (Use --- on its own line for batch prompts, or Ctrl+Enter to generate)")}
+                placeholder={t(
+                  "Type prompt here... (Use --- on its own line for batch prompts, or Ctrl+Enter to generate)"
+                )}
                 className="rf-input w-full px-3 py-2 text-sm resize-y min-h-[68px]"
               />
               {usesCfg && (
@@ -468,8 +599,7 @@ export const CreatePage: React.FC = () => {
       </div>
 
       {/* Right Inspector */}
-      <aside className="rf-elevated w-full lg:w-[400px] xl:w-[430px] border-t lg:border-t-0 lg:border-l flex flex-col shrink-0 min-h-0">
-        {/* Inspector Tabs */}
+      <aside className="rf-elevated w-full lg:w-[410px] xl:w-[440px] border-t lg:border-t-0 lg:border-l flex flex-col shrink-0 min-h-0">
         <div className="flex border-b border-[var(--rf-border)] px-2 pt-2 gap-1 overflow-x-auto shrink-0">
           {(
             [
@@ -494,11 +624,9 @@ export const CreatePage: React.FC = () => {
           ))}
         </div>
 
-        {/* Inspector Body */}
         <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
           {inspectorTab === "main" && (
             <>
-              {/* Checkpoint Picker */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
@@ -596,29 +724,43 @@ export const CreatePage: React.FC = () => {
                 </select>
               </div>
 
-              {/* Unified Sampling Table */}
+              {/* Performance Preset + Unified Sampling Table */}
               {modelConfig?.sampling?.rows && modelConfig.sampling.rows.length > 0 && (
                 <div className="rf-panel rounded-xl p-3 space-y-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[var(--rf-text-muted)]">
                       {t("Sampling")}
                     </span>
-                    {modelConfig.sampling.hasOverrides && (
-                      <button
-                        onClick={() => handleSamplingChange("reset_all")}
-                        className="text-[11px] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={performancePreset}
+                        onChange={(e) => setPerformancePreset(e.target.value)}
+                        className="rf-input px-2 py-1 text-[11px]"
                       >
-                        <RotateCcw className="w-3 h-3" />
-                        {t("Reset overrides")}
-                      </button>
-                    )}
+                        {(modelConfig.performance_choices || ["Model Defaults"]).map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                      {modelConfig.sampling.hasOverrides && (
+                        <button
+                          onClick={() => handleSamplingChange("reset_all")}
+                          className="text-[11px] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="space-y-2">
                     {modelConfig.sampling.rows.map((row: SamplingRow) => (
                       <div key={row.key} className="grid grid-cols-12 items-center gap-2 text-xs">
                         <div className="col-span-5 truncate" title={row.sourceTitle}>
                           <div>{row.label}</div>
-                          <div className="text-[10px] text-[var(--rf-text-dim)]">{row.sourceLabel}</div>
+                          <div className="text-[10px] text-[var(--rf-text-dim)]">
+                            {row.sourceLabel}
+                          </div>
                         </div>
                         <div className="col-span-7 flex items-center gap-1">
                           {row.kind === "combo" ? (
@@ -663,69 +805,72 @@ export const CreatePage: React.FC = () => {
               )}
 
               {/* ComfyUI Model Options & Workflow */}
-              {modelConfig && (modelConfig.templates.workflows.length > 1 || templateOpts.length > 0) && (
-                <div className="rf-panel rounded-xl p-3 space-y-3">
-                  <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                    {t("Model options")}
-                  </div>
-                  {modelConfig.templates.summary && (
-                    <p className="text-[11px] text-[var(--rf-text-dim)]">{modelConfig.templates.summary}</p>
-                  )}
-                  <div>
-                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
-                      {t("Workflow")}
-                    </label>
-                    <select
-                      value={selectedWorkflow}
-                      onChange={(e) => setSelectedWorkflow(e.target.value)}
-                      className="rf-input w-full px-2.5 py-1.5 text-xs"
-                    >
-                      {modelConfig.templates.workflows.map((wf) => (
-                        <option key={wf.value} value={wf.value}>
-                          {wf.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {primaryTemplateOpts.map((opt) => (
-                    <TemplateOptionControl
-                      key={`${opt.name}-${opt.label}`}
-                      opt={opt}
-                      value={getTemplateOptionValue(opt)}
-                      onChange={(v) => setTemplateOptionValue(opt, v)}
-                    />
-                  ))}
-
-                  {advancedTemplateOpts.length > 0 && (
-                    <div>
-                      <button
-                        onClick={() => setAdvancedOptsOpen(!advancedOptsOpen)}
-                        className="flex items-center gap-1 text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
-                      >
-                        {advancedOptsOpen ? (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        )}
-                        {t("Advanced")}
-                      </button>
-                      {advancedOptsOpen && (
-                        <div className="mt-2 space-y-2.5 pl-2 border-l border-[var(--rf-border)]">
-                          {advancedTemplateOpts.map((opt) => (
-                            <TemplateOptionControl
-                              key={`${opt.name}-${opt.label}`}
-                              opt={opt}
-                              value={getTemplateOptionValue(opt)}
-                              onChange={(v) => setTemplateOptionValue(opt, v)}
-                            />
-                          ))}
-                        </div>
-                      )}
+              {modelConfig &&
+                (modelConfig.templates.workflows.length > 1 || templateOpts.length > 0) && (
+                  <div className="rf-panel rounded-xl p-3 space-y-3">
+                    <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
+                      {t("Model options")}
                     </div>
-                  )}
-                </div>
-              )}
+                    {modelConfig.templates.summary && (
+                      <p className="text-[11px] text-[var(--rf-text-dim)]">
+                        {modelConfig.templates.summary}
+                      </p>
+                    )}
+                    <div>
+                      <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        {t("Workflow")}
+                      </label>
+                      <select
+                        value={selectedWorkflow}
+                        onChange={(e) => setSelectedWorkflow(e.target.value)}
+                        className="rf-input w-full px-2.5 py-1.5 text-xs"
+                      >
+                        {modelConfig.templates.workflows.map((wf) => (
+                          <option key={wf.value} value={wf.value}>
+                            {wf.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {primaryTemplateOpts.map((opt) => (
+                      <TemplateOptionControl
+                        key={`${opt.name}-${opt.label}`}
+                        opt={opt}
+                        value={getTemplateOptionValue(opt)}
+                        onChange={(v) => setTemplateOptionValue(opt, v)}
+                      />
+                    ))}
+
+                    {advancedTemplateOpts.length > 0 && (
+                      <div>
+                        <button
+                          onClick={() => setAdvancedOptsOpen(!advancedOptsOpen)}
+                          className="flex items-center gap-1 text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+                        >
+                          {advancedOptsOpen ? (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          )}
+                          {t("Advanced")}
+                        </button>
+                        {advancedOptsOpen && (
+                          <div className="mt-2 space-y-2.5 pl-2 border-l border-[var(--rf-border)]">
+                            {advancedTemplateOpts.map((opt) => (
+                              <TemplateOptionControl
+                                key={`${opt.name}-${opt.label}`}
+                                opt={opt}
+                                value={getTemplateOptionValue(opt)}
+                                onChange={(v) => setTemplateOptionValue(opt, v)}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
               {/* Styles */}
               <div className="rf-panel rounded-xl p-3 space-y-2">
@@ -767,7 +912,7 @@ export const CreatePage: React.FC = () => {
                     className="rf-input w-full pl-8 pr-2.5 py-1 text-xs"
                   />
                 </div>
-                <div className="max-h-44 overflow-y-auto space-y-2 pr-1">
+                <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
                   {Object.entries(groupedStyles).map(([cat, list]) => (
                     <div key={cat}>
                       <div className="text-[10px] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
@@ -845,6 +990,251 @@ export const CreatePage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Hires Fix */}
+              <div className="rf-panel rounded-xl p-3 space-y-2">
+                <button
+                  onClick={() => setHiresOpen(!hiresOpen)}
+                  className="flex items-center justify-between w-full text-xs font-semibold text-[var(--rf-text-muted)] cursor-pointer"
+                >
+                  <span>
+                    {t("Hires fix")} {hiresEnabled ? `(${hiresScale}×)` : ""}
+                  </span>
+                  {hiresOpen ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
+                </button>
+                {hiresOpen && (
+                  <div className="space-y-2 pt-2 border-t border-[var(--rf-border)] text-xs">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={hiresEnabled}
+                        onChange={(e) => setHiresEnabled(e.target.checked)}
+                      />
+                      <span>{t("Enable two-pass Hires Fix")}</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          Scale
+                        </label>
+                        <input
+                          type="number"
+                          min={1.05}
+                          max={4}
+                          step={0.05}
+                          value={hiresScale}
+                          onChange={(e) => setHiresScale(Number(e.target.value))}
+                          className="rf-input w-full px-2 py-1"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          Denoise
+                        </label>
+                        <input
+                          type="number"
+                          min={0.05}
+                          max={1}
+                          step={0.05}
+                          value={hiresDenoise}
+                          onChange={(e) => setHiresDenoise(Number(e.target.value))}
+                          className="rf-input w-full px-2 py-1"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          Steps
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={200}
+                          value={hiresSteps}
+                          onChange={(e) => setHiresSteps(Number(e.target.value))}
+                          className="rf-input w-full px-2 py-1"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          Upscaler
+                        </label>
+                        <select
+                          value={hiresUpscaler}
+                          onChange={(e) => setHiresUpscaler(e.target.value)}
+                          className="rf-input w-full px-2 py-1"
+                        >
+                          {hiresChoices.map((u) => (
+                            <option key={u} value={u}>
+                              {u}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Guidance & Native Options */}
+              <div className="rf-panel rounded-xl p-3 space-y-2">
+                <button
+                  onClick={() => setGuidanceOpen(!guidanceOpen)}
+                  className="flex items-center justify-between w-full text-xs font-semibold text-[var(--rf-text-muted)] cursor-pointer"
+                >
+                  <span>{t("Native sampling & guidance")}</span>
+                  {guidanceOpen ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
+                </button>
+                {guidanceOpen && (
+                  <div className="space-y-2.5 pt-2 border-t border-[var(--rf-border)] text-xs">
+                    {usesCfg && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                            CFG guidance mode
+                          </label>
+                          <select
+                            value={cfgGuidanceMode}
+                            onChange={(e) => setCfgGuidanceMode(e.target.value)}
+                            className="rf-input w-full px-2 py-1"
+                          >
+                            {cfgModes.map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                            PAG scale
+                          </label>
+                          <input
+                            type="number"
+                            placeholder="Off"
+                            step={0.5}
+                            value={pagScale}
+                            onChange={(e) => setPagScale(e.target.value)}
+                            className="rf-input w-full px-2 py-1"
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          Sampling shift
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Auto"
+                          step={0.1}
+                          value={samplingShift}
+                          onChange={(e) => setSamplingShift(e.target.value)}
+                          className="rf-input w-full px-2 py-1"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          Resize mode
+                        </label>
+                        <select
+                          value={imageResizeMode}
+                          onChange={(e) => setImageResizeMode(e.target.value)}
+                          className="rf-input w-full px-2 py-1"
+                        >
+                          <option value="preserve">Preserve</option>
+                          <option value="pad">Pad</option>
+                          <option value="crop">Crop</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={freeuV2}
+                          onChange={(e) => setFreeuV2(e.target.checked)}
+                        />
+                        <span>FreeU v2</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={diffDiffusion}
+                          onChange={(e) => setDiffDiffusion(e.target.checked)}
+                        />
+                        <span>Differential diffusion</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={vaeTiled}
+                          onChange={(e) => setVaeTiled(e.target.checked)}
+                        />
+                        <span>Tiled VAE</span>
+                      </label>
+                    </div>
+                    {modelConfig?.is_layered && (
+                      <div>
+                        <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                          Qwen layer count ({qwenLayerCount})
+                        </label>
+                        <input
+                          type="range"
+                          min={1}
+                          max={16}
+                          value={qwenLayerCount}
+                          onChange={(e) => setQwenLayerCount(Number(e.target.value))}
+                          className="w-full"
+                        />
+                      </div>
+                    )}
+                    {modelConfig?.is_sdxl && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                            SDXL Refiner
+                          </label>
+                          <select
+                            value={refinerModel}
+                            onChange={(e) => setRefinerModel(e.target.value)}
+                            className="rf-input w-full px-2 py-1"
+                          >
+                            <option value="">Off</option>
+                            {(modelConfig.refiner_models || []).map((r) => (
+                              <option key={r} value={r}>
+                                {r}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                            Switch at
+                          </label>
+                          <input
+                            type="number"
+                            min={0.1}
+                            max={0.99}
+                            step={0.05}
+                            value={refinerSwitch}
+                            onChange={(e) => setRefinerSwitch(Number(e.target.value))}
+                            className="rf-input w-full px-2 py-1"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* More Options & Save Defaults */}
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <button
@@ -852,7 +1242,11 @@ export const CreatePage: React.FC = () => {
                   className="flex items-center justify-between w-full text-xs font-semibold text-[var(--rf-text-muted)] cursor-pointer"
                 >
                   <span>{t("More options")}</span>
-                  {moreOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  {moreOpen ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
                 </button>
                 {moreOpen && (
                   <div className="space-y-2.5 pt-2 border-t border-[var(--rf-border)] text-xs">
@@ -893,86 +1287,259 @@ export const CreatePage: React.FC = () => {
 
           {inspectorTab === "models" && (
             <div className="space-y-3">
-              <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                {t("Active LoRAs")} ({selectedLoras.length})
+              <div className="flex gap-1 bg-[var(--rf-bg-input)] p-1 rounded-lg border border-[var(--rf-border)] text-xs">
+                {(
+                  [
+                    ["loras", "LoRAs"],
+                    ["embeddings", "Embeddings"],
+                    ["components", "Components"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={() => setModelsSubTab(id)}
+                    className={`flex-1 py-1 rounded font-medium cursor-pointer ${
+                      modelsSubTab === id
+                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                        : "text-[var(--rf-text-muted)]"
+                    }`}
+                  >
+                    {t(label)}
+                  </button>
+                ))}
               </div>
-              {selectedLoras.map((lora, idx) => (
-                <div key={lora.name} className="rf-panel rounded-lg p-2.5 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="truncate font-medium">{lora.name}</span>
-                    <button
-                      onClick={() =>
-                        setSelectedLoras((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                      className="text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+
+              {modelsSubTab === "loras" && (
+                <>
+                  <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
+                    {t("Active LoRAs")} ({selectedLoras.length})
                   </div>
-                  <div className="flex items-center gap-2 text-[11px]">
+                  {selectedLoras.map((lora, idx) => (
+                    <div key={lora.name} className="rf-panel rounded-lg p-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="truncate font-medium">{lora.name}</span>
+                        <button
+                          onClick={() =>
+                            setSelectedLoras((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px]">
+                        <input
+                          type="range"
+                          min={-2}
+                          max={2}
+                          step={0.05}
+                          value={lora.strength}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setSelectedLoras((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, strength: val } : item))
+                            );
+                          }}
+                          className="flex-1"
+                        />
+                        <span className="w-10 text-right font-mono">{lora.strength.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
                     <input
-                      type="range"
-                      min={-2}
-                      max={2}
-                      step={0.05}
-                      value={lora.strength}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setSelectedLoras((prev) =>
-                          prev.map((item, i) => (i === idx ? { ...item, strength: val } : item))
-                        );
-                      }}
-                      className="flex-1"
+                      type="text"
+                      value={loraSearch}
+                      onChange={(e) => setLoraSearch(e.target.value)}
+                      placeholder={t("Search LoRAs...")}
+                      className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
                     />
-                    <span className="w-10 text-right font-mono">{lora.strength.toFixed(2)}</span>
+                  </div>
+                  <div className="space-y-1 max-h-96 overflow-y-auto">
+                    {filteredLoras.map((name) => {
+                      const active = selectedLoras.some((l) => l.name === name);
+                      return (
+                        <button
+                          key={name}
+                          onClick={() => {
+                            if (active) {
+                              setSelectedLoras((prev) => prev.filter((l) => l.name !== name));
+                            } else {
+                              setSelectedLoras((prev) => [...prev, { name, strength: 0.8 }]);
+                            }
+                          }}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs border truncate cursor-pointer ${
+                            active
+                              ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                              : "rf-panel hover:bg-[var(--rf-bg-hover)]"
+                          }`}
+                        >
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {modelsSubTab === "embeddings" && (
+                <div className="space-y-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
+                    <input
+                      type="text"
+                      value={embeddingSearch}
+                      onChange={(e) => setEmbeddingSearch(e.target.value)}
+                      placeholder={t("Search embeddings...")}
+                      className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1.5 max-h-96 overflow-y-auto">
+                    {filteredEmbeddings.length === 0 && (
+                      <div className="text-xs text-[var(--rf-text-dim)]">
+                        {t("No embeddings installed")}
+                      </div>
+                    )}
+                    {filteredEmbeddings.map((name) => {
+                      const stem = name.replace(/\.[^/.]+$/, "");
+                      return (
+                        <div
+                          key={name}
+                          className="rf-panel rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <span className="truncate">{name}</span>
+                          <div className="flex gap-1 shrink-0">
+                            <button
+                              onClick={() =>
+                                setPrompt((p) => (p ? `${stem}, ${p}` : stem))
+                              }
+                              className="rf-btn-secondary px-2 py-0.5 text-[11px] cursor-pointer"
+                            >
+                              +Pos
+                            </button>
+                            <button
+                              onClick={() =>
+                                setNegativePrompt((p) => (p ? `${stem}, ${p}` : stem))
+                              }
+                              className="rf-btn-secondary px-2 py-0.5 text-[11px] cursor-pointer"
+                            >
+                              +Neg
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
+              )}
 
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
-                <input
-                  type="text"
-                  value={loraSearch}
-                  onChange={(e) => setLoraSearch(e.target.value)}
-                  placeholder={t("Search LoRAs...")}
-                  className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1 max-h-96 overflow-y-auto">
-                {filteredLoras.map((name) => {
-                  const active = selectedLoras.some((l) => l.name === name);
-                  return (
-                    <button
-                      key={name}
-                      onClick={() => {
-                        if (active) {
-                          setSelectedLoras((prev) => prev.filter((l) => l.name !== name));
-                        } else {
-                          setSelectedLoras((prev) => [...prev, { name, strength: 0.8 }]);
-                        }
-                      }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs border truncate cursor-pointer ${
-                        active
-                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
-                          : "rf-panel hover:bg-[var(--rf-bg-hover)]"
-                      }`}
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
+              {modelsSubTab === "components" && (
+                <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5" />
+                      {t("Checkpoint components")}
+                    </span>
+                    {checkpoint && (
+                      <button
+                        onClick={async () => {
+                          await apiFetch(
+                            `/api/v1/models/checkpoints/${encodeURIComponent(checkpoint)}/components/download`,
+                            { method: "POST" }
+                          );
+                          pushToast("info", t("Queued missing component downloads."));
+                        }}
+                        className="text-[11px] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                      >
+                        {t("Download missing")}
+                      </button>
+                    )}
+                  </div>
+                  {(modelConfig?.components?.rows || []).length === 0 ? (
+                    <div className="text-[11px] text-[var(--rf-text-dim)]">
+                      {t("All components embedded or unavailable offline.")}
+                    </div>
+                  ) : (
+                    (modelConfig?.components?.rows || []).map((row, idx) => (
+                      <div key={idx} className="flex justify-between gap-2 text-[11px]">
+                        <span className="truncate">{String(row.label || row.key)}</span>
+                        <span className="text-[var(--rf-text-muted)] shrink-0">
+                          {String(row.status)}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
           )}
 
           {inspectorTab === "powerups" && (
-            <div className="space-y-3">
+            <div className="space-y-3 text-xs">
+              {/* Multi-image References */}
+              <div className="rf-panel rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[var(--rf-text-muted)]">
+                    {t("Reference images")} ({referenceImages.length})
+                  </span>
+                  {referenceImages.length > 0 && (
+                    <button
+                      onClick={() => setReferenceImages([])}
+                      className="text-[11px] text-[var(--rf-danger)] hover:underline cursor-pointer"
+                    >
+                      {t("Clear")}
+                    </button>
+                  )}
+                </div>
+                <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+                  <ImagePlus className="w-3.5 h-3.5" />
+                  <span>{t("Add reference image")}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      for (const file of files) {
+                        const up = await uploadMedia(file);
+                        setReferenceImages((prev) => [
+                          ...prev,
+                          { path: up.path, url: mediaUrl(up.url) },
+                        ]);
+                      }
+                    }}
+                  />
+                </label>
+                {referenceImages.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {referenceImages.map((ref, idx) => (
+                      <div key={ref.path} className="relative w-16 h-16">
+                        <img
+                          src={ref.url}
+                          alt={`Ref ${idx + 1}`}
+                          className="w-full h-full object-cover rounded border border-[var(--rf-border)]"
+                        />
+                        <button
+                          onClick={() =>
+                            setReferenceImages((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--rf-danger)] text-white flex items-center justify-center text-[10px] cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Img2Img & ControlNet */}
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                    {t("Image to image")}
+                  <span className="font-semibold text-[var(--rf-text-muted)]">
+                    {t("Image to image & ControlNet")}
                   </span>
                   {img2imgPath && (
                     <button
@@ -986,7 +1553,7 @@ export const CreatePage: React.FC = () => {
                     </button>
                   )}
                 </div>
-                <label className="rf-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{t("Upload input image")}</span>
                   <input
@@ -996,13 +1563,9 @@ export const CreatePage: React.FC = () => {
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
-                      try {
-                        const uploaded = await uploadMedia(file);
-                        setImg2imgPath(uploaded.path);
-                        setImg2imgUrl(mediaUrl(uploaded.url));
-                      } catch (err) {
-                        pushToast("error", err instanceof Error ? err.message : "Upload failed");
-                      }
+                      const uploaded = await uploadMedia(file);
+                      setImg2imgPath(uploaded.path);
+                      setImg2imgUrl(mediaUrl(uploaded.url));
                     }}
                   />
                 </label>
@@ -1010,33 +1573,307 @@ export const CreatePage: React.FC = () => {
                   <img
                     src={img2imgUrl}
                     alt="Img2Img"
-                    className="w-full h-36 object-contain rounded-lg bg-[var(--rf-bg-input)]"
+                    className="w-full h-32 object-contain rounded-lg bg-[var(--rf-bg-input)]"
                   />
                 )}
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                      Tool preset
+                    </label>
+                    <select
+                      value={cnSelection}
+                      onChange={(e) => setCnSelection(e.target.value)}
+                      className="rf-input w-full px-2 py-1"
+                    >
+                      <option value="None">None</option>
+                      {(modelConfig?.controlnet_presets || bootstrap?.controlnet_presets || [])
+                        .filter((p) => p !== "None")
+                        .map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                      Control recipe
+                    </label>
+                    <select
+                      value={controlRecipe}
+                      onChange={(e) => setControlRecipe(e.target.value)}
+                      className="rf-input w-full px-2 py-1"
+                    >
+                      <option value="ordinary">Ordinary</option>
+                      {(modelConfig?.control_recipes || []).map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {cnSelection !== "None" && (modelConfig?.controlnet_models || []).length > 0 && (
+                  <div>
+                    <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                      ControlNet model
+                    </label>
+                    <select
+                      value={cnModel}
+                      onChange={(e) => setCnModel(e.target.value)}
+                      className="rf-input w-full px-2 py-1"
+                    >
+                      <option value="">Auto</option>
+                      {(modelConfig?.controlnet_models || []).map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <span className="text-[var(--rf-text-muted)]">{t("Strength")}</span>
                   <input
                     type="range"
                     min={0.05}
-                    max={1}
+                    max={2}
                     step={0.05}
-                    value={img2imgStrength}
-                    onChange={(e) => setImg2imgStrength(Number(e.target.value))}
+                    value={cnSelection === "None" ? img2imgStrength : cnStrength}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setImg2imgStrength(v);
+                      setCnStrength(v);
+                    }}
                     className="flex-1"
                   />
-                  <span className="w-10 text-right font-mono">{img2imgStrength.toFixed(2)}</span>
+                  <span className="w-10 text-right font-mono">
+                    {(cnSelection === "None" ? img2imgStrength : cnStrength).toFixed(2)}
+                  </span>
                 </div>
+                {cnSelection !== "None" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        Start ({cnStart})
+                      </label>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={cnStart}
+                        onChange={(e) => setCnStart(Number(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
+                        Stop ({cnStop})
+                      </label>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={cnStop}
+                        onChange={(e) => setCnStop(Number(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Reference Adapter */}
+              {(modelConfig?.reference_adapter?.modes?.length || 0) > 1 && (
+                <div className="rf-panel rounded-xl p-3 space-y-2">
+                  <div className="font-semibold text-[var(--rf-text-muted)]">
+                    {t("Reference adapter")}
+                  </div>
+                  <select
+                    value={refAdapterMode}
+                    onChange={(e) => setRefAdapterMode(e.target.value)}
+                    className="rf-input w-full px-2 py-1"
+                  >
+                    {modelConfig!.reference_adapter!.modes.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  {refAdapterMode !== "none" && (
+                    <>
+                      <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{t("Adapter reference image")}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const up = await uploadMedia(f);
+                            setRefAdapterImg({ path: up.path, url: mediaUrl(up.url) });
+                          }}
+                        />
+                      </label>
+                      {refAdapterImg && (
+                        <img
+                          src={refAdapterImg.url}
+                          alt="Adapter ref"
+                          className="w-full h-24 object-contain rounded bg-[var(--rf-bg-input)]"
+                        />
+                      )}
+                      <select
+                        value={refAdapterModel}
+                        onChange={(e) => setRefAdapterModel(e.target.value)}
+                        className="rf-input w-full px-2 py-1"
+                      >
+                        <option value="">Select adapter model...</option>
+                        {(modelConfig!.reference_adapter!.models[refAdapterMode] || []).map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={refAdapterVision}
+                        onChange={(e) => setRefAdapterVision(e.target.value)}
+                        className="rf-input w-full px-2 py-1"
+                      >
+                        <option value="">Select vision encoder...</option>
+                        {(modelConfig!.reference_adapter!.visions[refAdapterMode] || []).map((v) => (
+                          <option key={v} value={v}>
+                            {v}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[var(--rf-text-muted)]">Strength</span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={4}
+                          step={0.05}
+                          value={refAdapterStrength}
+                          onChange={(e) => setRefAdapterStrength(Number(e.target.value))}
+                          className="flex-1"
+                        />
+                        <span className="w-10 text-right font-mono">
+                          {refAdapterStrength.toFixed(2)}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Scheduled LoRA */}
+              <div className="rf-panel rounded-xl p-3 space-y-2">
+                <div className="font-semibold text-[var(--rf-text-muted)]">
+                  {t("Scheduled LoRA")}
+                </div>
+                <select
+                  value={schedLoraMode}
+                  onChange={(e) => setSchedLoraMode(e.target.value)}
+                  className="rf-input w-full px-2 py-1"
+                >
+                  <option value="off">Off</option>
+                  <option value="keyframes">Keyframes</option>
+                  <option value="interpolated">Interpolated</option>
+                </select>
+                {schedLoraMode !== "off" && (
+                  <>
+                    <select
+                      value={schedLoraName}
+                      onChange={(e) => setSchedLoraName(e.target.value)}
+                      className="rf-input w-full px-2 py-1"
+                    >
+                      <option value="">Select LoRA...</option>
+                      {(bootstrap?.loras || []).map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[var(--rf-text-muted)]">Strength</span>
+                      <input
+                        type="range"
+                        min={-2}
+                        max={2}
+                        step={0.05}
+                        value={schedLoraWeight}
+                        onChange={(e) => setSchedLoraWeight(Number(e.target.value))}
+                        className="flex-1"
+                      />
+                      <span className="w-10 text-right font-mono">{schedLoraWeight.toFixed(2)}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Hypernetwork */}
+              {modelConfig?.family_flags?.supports_gligen_hypernetwork &&
+                (modelConfig.hypernetwork_models || []).length > 0 && (
+                  <div className="rf-panel rounded-xl p-3 space-y-2">
+                    <div className="font-semibold text-[var(--rf-text-muted)]">
+                      {t("Hypernetwork")}
+                    </div>
+                    <select
+                      value={hypernetworkModel}
+                      onChange={(e) => setHypernetworkModel(e.target.value)}
+                      className="rf-input w-full px-2 py-1"
+                    >
+                      <option value="">Off</option>
+                      {(modelConfig.hypernetwork_models || []).map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                    {hypernetworkModel && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[var(--rf-text-muted)]">Strength</span>
+                        <input
+                          type="range"
+                          min={-2}
+                          max={2}
+                          step={0.05}
+                          value={hypernetworkStrength}
+                          onChange={(e) => setHypernetworkStrength(Number(e.target.value))}
+                          className="flex-1"
+                        />
+                        <span className="w-10 text-right font-mono">
+                          {hypernetworkStrength.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
             </div>
           )}
 
           {inspectorTab === "prompt" && (
             <div className="space-y-3">
-              {/* One Button Prompt */}
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("One Button Prompt")}
                 </div>
+                <select
+                  value={obpPreset}
+                  onChange={(e) => setObpPreset(e.target.value)}
+                  className="rf-input w-full px-2.5 py-1.5 text-xs"
+                >
+                  {obpPresets.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="text"
                   value={obpSubject}
@@ -1061,14 +1898,18 @@ export const CreatePage: React.FC = () => {
                   onClick={async () => {
                     setPromptToolBusy(true);
                     try {
-                      const res = await apiFetch<{ prompt: string }>("/api/v1/prompting/one-button", {
-                        method: "POST",
-                        body: JSON.stringify({
-                          subject: obpSubject,
-                          insanity_level: obpInsanity,
-                          checkpoint,
-                        }),
-                      });
+                      const res = await apiFetch<{ prompt: string }>(
+                        "/api/v1/prompting/one-button",
+                        {
+                          method: "POST",
+                          body: JSON.stringify({
+                            preset: obpPreset,
+                            subject: obpSubject,
+                            insanity_level: obpInsanity,
+                            checkpoint,
+                          }),
+                        }
+                      );
                       setPrompt(res.prompt);
                     } catch (err) {
                       pushToast("error", err instanceof Error ? err.message : "Failed");
@@ -1083,7 +1924,6 @@ export const CreatePage: React.FC = () => {
                 </button>
               </div>
 
-              {/* Prompt Variations */}
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("Prompt variations")}
@@ -1112,7 +1952,10 @@ export const CreatePage: React.FC = () => {
                   {t("Preview 3 variations")}
                 </button>
                 {variations.map((v, i) => (
-                  <div key={i} className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[11px] space-y-1.5">
+                  <div
+                    key={i}
+                    className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[11px] space-y-1.5"
+                  >
                     <div>{v}</div>
                     <button
                       onClick={() => setPrompt(v)}
@@ -1124,11 +1967,23 @@ export const CreatePage: React.FC = () => {
                 ))}
               </div>
 
-              {/* LLM Prompt Rewrite */}
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("Rewrite with chat model")}
                 </div>
+                {rewritePresets.length > 0 && (
+                  <select
+                    value={rewritePreset}
+                    onChange={(e) => setRewritePreset(e.target.value)}
+                    className="rf-input w-full px-2.5 py-1.5 text-xs"
+                  >
+                    {rewritePresets.map((rp) => (
+                      <option key={rp.path} value={rp.name}>
+                        {rp.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <button
                   disabled={promptToolBusy || !prompt.trim()}
                   onClick={async () => {
@@ -1169,6 +2024,65 @@ export const CreatePage: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {/* Image to Prompt Captioning */}
+              <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+                <div className="font-semibold text-[var(--rf-text-muted)]">
+                  {t("Image to prompt")}
+                </div>
+                <select
+                  value={captionStyle}
+                  onChange={(e) => setCaptionStyle(e.target.value)}
+                  className="rf-input w-full px-2.5 py-1.5 text-xs"
+                >
+                  <option value="Descriptive">Descriptive</option>
+                  <option value="Tags">Tags</option>
+                  <option value="Anime">Anime</option>
+                </select>
+                <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{t("Caption uploaded image")}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setPromptToolBusy(true);
+                      try {
+                        const up = await uploadMedia(file);
+                        const res = await apiFetch<{ caption: string }>(
+                          "/api/v1/prompting/caption",
+                          {
+                            method: "POST",
+                            body: JSON.stringify({
+                              image_path: up.path,
+                              style: captionStyle,
+                            }),
+                          }
+                        );
+                        setCaptionResult(res.caption);
+                      } catch (err) {
+                        pushToast("error", err instanceof Error ? err.message : "Caption failed");
+                      } finally {
+                        setPromptToolBusy(false);
+                      }
+                    }}
+                  />
+                </label>
+                {captionResult && (
+                  <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[11px] space-y-1.5">
+                    <div>{captionResult}</div>
+                    <button
+                      onClick={() => setPrompt(captionResult)}
+                      className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                    >
+                      {t("Apply to prompt")}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -1182,7 +2096,9 @@ export const CreatePage: React.FC = () => {
               </div>
               {lastMeta && (
                 <div className="rf-panel rounded-xl p-3 space-y-1.5">
-                  <div className="font-semibold text-[var(--rf-text-muted)]">{t("Last Image Metadata")}</div>
+                  <div className="font-semibold text-[var(--rf-text-muted)]">
+                    {t("Last Image Metadata")}
+                  </div>
                   <pre className="text-[11px] whitespace-pre-wrap break-all text-[var(--rf-text-muted)]">
                     {JSON.stringify(lastMeta, null, 2)}
                   </pre>
@@ -1193,7 +2109,6 @@ export const CreatePage: React.FC = () => {
         </div>
       </aside>
 
-      {/* Lightbox */}
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}

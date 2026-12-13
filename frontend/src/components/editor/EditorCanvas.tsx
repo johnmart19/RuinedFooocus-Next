@@ -1,7 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Eraser, Paintbrush, RotateCcw, Eye, EyeOff, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  Crosshair,
+  Eraser,
+  Paintbrush,
+  RotateCcw,
+  Eye,
+  EyeOff,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 
-export type CanvasMode = "view" | "mask" | "paint";
+export type CanvasMode = "view" | "mask" | "paint" | "points";
+
+export interface SegmentPoint {
+  x: number;
+  y: number;
+  positive: boolean;
+}
 
 interface EditorCanvasProps {
   imageUrl: string;
@@ -9,6 +24,8 @@ interface EditorCanvasProps {
   mode: CanvasMode;
   onExportMask: (dataUrl: string | null) => void;
   onApplyPaint: (dataUrl: string) => Promise<void>;
+  points?: SegmentPoint[];
+  onChangePoints?: (points: SegmentPoint[]) => void;
 }
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
@@ -17,6 +34,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   mode,
   onExportMask,
   onApplyPaint,
+  points = [],
+  onChangePoints,
 }) => {
   const baseCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -28,6 +47,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   const [brushSize, setBrushSize] = useState(32);
   const [brushColor, setBrushColor] = useState("#ffffff");
   const [eraser, setEraser] = useState(false);
+  const [pointPolarity, setPointPolarity] = useState<boolean>(true);
   const [compareBefore, setCompareBefore] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [hasStrokes, setHasStrokes] = useState(false);
@@ -167,7 +187,51 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       {/* Canvas Toolbar */}
       <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2">
-          {mode !== "view" && (
+          {mode === "points" && (
+            <>
+              <button
+                onClick={() => setPointPolarity(true)}
+                className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
+                  pointPolarity
+                    ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+                    : "rf-btn-secondary"
+                }`}
+              >
+                <Crosshair className="w-3.5 h-3.5" />
+                <span>+ Include</span>
+              </button>
+              <button
+                onClick={() => setPointPolarity(false)}
+                className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
+                  !pointPolarity
+                    ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
+                    : "rf-btn-secondary"
+                }`}
+              >
+                <Crosshair className="w-3.5 h-3.5" />
+                <span>− Exclude</span>
+              </button>
+              <button
+                onClick={() => onChangePoints?.(points.slice(0, -1))}
+                disabled={points.length === 0}
+                className="rf-btn-secondary px-2 py-1 cursor-pointer"
+              >
+                Undo point
+              </button>
+              <button
+                onClick={() => onChangePoints?.([])}
+                disabled={points.length === 0}
+                className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Clear ({points.length})</span>
+              </button>
+              <span className="text-[11px] text-[var(--rf-text-muted)]">
+                Left-click: include • Right-click: exclude
+              </span>
+            </>
+          )}
+          {(mode === "mask" || mode === "paint") && (
             <>
               <button
                 onClick={() => setEraser(false)}
@@ -280,8 +344,21 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
           />
           <canvas
             ref={drawCanvasRef}
+            onContextMenu={(e) => {
+              if (mode === "points") e.preventDefault();
+            }}
             onPointerDown={(e) => {
               if (mode === "view") return;
+              if (mode === "points") {
+                e.preventDefault();
+                const pt = getCoords(e);
+                const x = Math.max(0, Math.min(imgDims.width - 1, Math.round(pt.x)));
+                const y = Math.max(0, Math.min(imgDims.height - 1, Math.round(pt.y)));
+                const isRightClick = e.button === 2 || e.altKey;
+                const positive = isRightClick ? false : pointPolarity;
+                onChangePoints?.([...points, { x, y, positive }]);
+                return;
+              }
               e.currentTarget.setPointerCapture(e.pointerId);
               drawingRef.current = true;
               const pt = getCoords(e);
@@ -289,7 +366,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               strokeSegment(pt, pt);
             }}
             onPointerMove={(e) => {
-              if (!drawingRef.current || mode === "view") return;
+              if (!drawingRef.current || mode === "view" || mode === "points") return;
               const pt = getCoords(e);
               if (lastPtRef.current) {
                 strokeSegment(lastPtRef.current, pt);
@@ -302,6 +379,22 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               mode === "view" ? "pointer-events-none" : "cursor-crosshair"
             }`}
           />
+          {mode === "points" && points.length > 0 && (
+            <div className="absolute inset-0 pointer-events-none">
+              {points.map((pt, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    left: `${(pt.x / Math.max(1, imgDims.width)) * 100}%`,
+                    top: `${(pt.y / Math.max(1, imgDims.height)) * 100}%`,
+                  }}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 border-white shadow ${
+                    pt.positive ? "bg-emerald-500" : "bg-rose-500"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -115,6 +115,20 @@ def get_bootstrap(request: Request):
 
     from ruinedfooocus.core.paths import asset_path
 
+    try:
+        from ruinedfooocus.features.generation.hires_fix import hires_upscaler_choices
+
+        hires_upscalers = list(hires_upscaler_choices())
+    except Exception:
+        hires_upscalers = ["Latent"]
+
+    try:
+        from ruinedfooocus.features.image_editing import controlnet as cn_mod
+
+        cn_presets = list(cn_mod.load_cnsettings().keys())
+    except Exception:
+        cn_presets = ["None", "Img2Img"]
+
     init_img = asset_path("init_image.png")
     return {
         "health": health,
@@ -126,6 +140,8 @@ def get_bootstrap(request: Request):
         "loras": loras if not guest else [],
         "embeddings": embeddings if not guest else [],
         "upscalers": ["Off", *upscalers],
+        "hires_upscalers": hires_upscalers,
+        "controlnet_presets": cn_presets if not guest else [],
         "samplers": samplers,
         "schedulers": schedulers,
         "styles": styles,

@@ -1,9 +1,67 @@
 import React, { useEffect, useState } from "react";
-import { Search, Download, RefreshCw, ShieldCheck, X, Cpu, Layers } from "lucide-react";
+import {
+  Search,
+  Download,
+  RefreshCw,
+  ShieldCheck,
+  X,
+  Cpu,
+  Layers,
+  Loader2,
+  ExternalLink,
+} from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+
+interface ComponentRow {
+  key: string;
+  label?: string;
+  status?: string;
+  locked?: boolean;
+  selection?: string;
+}
+
+interface ComponentsPayload {
+  checkpoint: string;
+  family: string;
+  choices: Record<string, string | null>;
+  inventory?: { rows?: ComponentRow[] };
+  candidates?: Record<string, string[]>;
+}
+
+interface QuantizePlanPayload {
+  checkpoint: string;
+  plan: Record<string, unknown> | null;
+  reason?: string;
+}
+
+interface PopularPayload {
+  source: string;
+  category: string;
+  sort: string;
+  status: string;
+  sources: string[];
+  categories: Record<string, string[]>;
+  sorts: Record<string, string[]>;
+  periods: string[];
+  items: Array<Record<string, unknown>>;
+}
+
+type DownloadTabSource = "ComfyUI" | "Civitai" | "Hugging Face" | "Catalogue";
+
+const INSTALLED_KINDS = [
+  { value: "all", label: "All types" },
+  { value: "checkpoints", label: "Checkpoints" },
+  { value: "loras", label: "LoRAs" },
+  { value: "embeddings", label: "Embeddings" },
+  { value: "upscalers", label: "Upscalers" },
+  { value: "controlnets", label: "ControlNets" },
+  { value: "vae", label: "VAE" },
+  { value: "text_encoders", label: "Text Encoders" },
+  { value: "chat", label: "Chat (GGUF)" },
+];
 
 export const ModelsPage: React.FC = () => {
   const { t } = useI18n();
@@ -11,15 +69,24 @@ export const ModelsPage: React.FC = () => {
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [subTab, setSubTab] = useState<"installed" | "download">("installed");
+  const [downloadSource, setDownloadSource] = useState<DownloadTabSource>("ComfyUI");
   const [kind, setKind] = useState("all");
   const [query, setQuery] = useState("");
   const [installed, setInstalled] = useState<InstalledModelItem[]>([]);
   const [catalogue, setCatalogue] = useState<CatalogueModelItem[]>([]);
+  const [popular, setPopular] = useState<PopularPayload | null>(null);
+  const [popularCategory, setPopularCategory] = useState("");
+  const [popularSort, setPopularSort] = useState("");
+  const [popularPeriod, setPopularPeriod] = useState("This month");
+  const [includeMature, setIncludeMature] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const [selectedModel, setSelectedModel] = useState<InstalledModelItem | null>(null);
   const [inspectSummary, setInspectSummary] = useState<string | null>(null);
-  const [componentsData, setComponentsData] = useState<Record<string, unknown> | null>(null);
+  const [componentsData, setComponentsData] = useState<ComponentsPayload | null>(null);
+  const [componentOverrides, setComponentOverrides] = useState<Record<string, string | null>>({});
+  const [quantizePlan, setQuantizePlan] = useState<QuantizePlanPayload | null>(null);
+  const [convertingDtype, setConvertingDtype] = useState<string | null>(null);
 
   const loadInstalled = async () => {
     setLoading(true);
@@ -49,40 +116,140 @@ export const ModelsPage: React.FC = () => {
     }
   };
 
+  const loadPopular = async (
+    src = downloadSource,
+    cat = popularCategory,
+    sort = popularSort,
+    period = popularPeriod,
+    mature = includeMature
+  ) => {
+    if (src === "Catalogue") {
+      await loadCatalogue();
+      return;
+    }
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({
+        source: src,
+        q: query,
+        period,
+        include_mature: String(mature),
+      });
+      if (cat) params.set("category", cat);
+      if (sort) params.set("sort", sort);
+      const res = await apiFetch<PopularPayload>(`/api/v1/models/popular?${params.toString()}`);
+      setPopular(res);
+      setPopularCategory(res.category);
+      setPopularSort(res.sort);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Failed to load models.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (subTab === "installed") loadInstalled();
-    else loadCatalogue();
-  }, [subTab, kind]);
+    if (subTab === "installed") {
+      loadInstalled();
+    } else if (downloadSource === "Catalogue") {
+      loadCatalogue();
+    } else {
+      loadPopular(downloadSource, "", "", popularPeriod, includeMature);
+    }
+  }, [subTab, kind, downloadSource]);
+
+  const loadCheckpointDetails = async (name: string) => {
+    try {
+      const [comp, qplan] = await Promise.all([
+        apiFetch<ComponentsPayload>(`/api/v1/models/checkpoints/${encodeURIComponent(name)}/components`),
+        apiFetch<QuantizePlanPayload>(
+          `/api/v1/models/checkpoints/${encodeURIComponent(name)}/quantize-plan`
+        ),
+      ]);
+      setComponentsData(comp);
+      setComponentOverrides(comp.choices || {});
+      setQuantizePlan(qplan);
+    } catch {
+      setComponentsData(null);
+      setQuantizePlan(null);
+    }
+  };
 
   useEffect(() => {
     if (!selectedModel || selectedModel.kind !== "checkpoints") {
       setComponentsData(null);
+      setQuantizePlan(null);
       setInspectSummary(null);
       return;
     }
-    apiFetch<Record<string, unknown>>(
-      `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/components`
-    )
-      .then(setComponentsData)
-      .catch(() => setComponentsData(null));
+    setInspectSummary(null);
+    loadCheckpointDetails(selectedModel.name);
   }, [selectedModel?.name]);
+
+  const handleSaveOverrides = async (nextOverrides: Record<string, string | null>) => {
+    if (!selectedModel) return;
+    setComponentOverrides(nextOverrides);
+    try {
+      const res = await apiFetch<{ choices: Record<string, string | null>; inventory: { rows?: ComponentRow[] } }>(
+        `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/components`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ overrides: nextOverrides }),
+        }
+      );
+      setComponentsData((prev) =>
+        prev ? { ...prev, choices: res.choices, inventory: res.inventory } : prev
+      );
+      pushToast("success", t("Saved component selection."));
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Could not update component.");
+    }
+  };
+
+  const handleConvert = async (target_dtype: "fp16" | "bf16" | "int8" | "fp8") => {
+    if (!selectedModel || convertingDtype) return;
+    setConvertingDtype(target_dtype);
+    try {
+      const res = await apiFetch<{ filename: string }>(
+        `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/convert`,
+        { method: "POST", body: JSON.stringify({ target_dtype }) }
+      );
+      pushToast("success", `Created ${target_dtype.toUpperCase()} copy: ${res.filename}`);
+      loadInstalled();
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Conversion failed.");
+    } finally {
+      setConvertingDtype(null);
+    }
+  };
 
   const activeDownloads = Object.values(downloads).filter((d) => d.status === "downloading");
 
-  const formatBytes = (bytes: number | null) => {
+  const formatBytes = (bytes: number | null | undefined) => {
     if (!bytes) return "";
     if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
     return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
   };
 
+  const refreshCurrent = async () => {
+    if (subTab === "installed") {
+      await apiFetch("/api/v1/models/refresh", { method: "POST" });
+      await loadInstalled();
+    } else if (downloadSource === "Catalogue") {
+      await loadCatalogue();
+    } else {
+      await loadPopular();
+    }
+  };
+
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="rf-elevated border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <div>
             <h1 className="text-base font-semibold">{t("Models")}</h1>
             <p className="text-xs text-[var(--rf-text-muted)]">
-              {t("Pick an installed model or download a new one.")}
+              {t("Pick an installed model or download ComfyUI templates and checkpoints.")}
             </p>
           </div>
           <div className="flex gap-1 bg-[var(--rf-bg-input)] p-1 rounded-lg border border-[var(--rf-border)]">
@@ -116,9 +283,7 @@ export const ModelsPage: React.FC = () => {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) =>
-                e.key === "Enter" && (subTab === "installed" ? loadInstalled() : loadCatalogue())
-              }
+              onKeyDown={(e) => e.key === "Enter" && refreshCurrent()}
               placeholder={t("Search models...")}
               className="rf-input pl-8 pr-3 py-1.5 text-xs w-56"
             />
@@ -129,18 +294,15 @@ export const ModelsPage: React.FC = () => {
               onChange={(e) => setKind(e.target.value)}
               className="rf-input px-2.5 py-1.5 text-xs"
             >
-              <option value="all">{t("All types")}</option>
-              <option value="checkpoints">{t("Checkpoints")}</option>
-              <option value="loras">{t("LoRAs")}</option>
-              <option value="embeddings">{t("Embeddings")}</option>
-              <option value="upscalers">{t("Upscalers")}</option>
+              {INSTALLED_KINDS.map((k) => (
+                <option key={k.value} value={k.value}>
+                  {t(k.label)}
+                </option>
+              ))}
             </select>
           )}
           <button
-            onClick={async () => {
-              await apiFetch("/api/v1/models/refresh", { method: "POST" });
-              await (subTab === "installed" ? loadInstalled() : loadCatalogue());
-            }}
+            onClick={refreshCurrent}
             className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -148,6 +310,99 @@ export const ModelsPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Download Sub-Toolbar */}
+      {subTab === "download" && (
+        <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <div className="flex flex-wrap items-center gap-1">
+            {(["ComfyUI", "Civitai", "Hugging Face", "Catalogue"] as DownloadTabSource[]).map(
+              (src) => (
+                <button
+                  key={src}
+                  onClick={() => {
+                    setDownloadSource(src);
+                    setPopularCategory("");
+                    setPopularSort("");
+                  }}
+                  className={`px-3 py-1 rounded-md cursor-pointer ${
+                    downloadSource === src
+                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                      : "rf-btn-secondary"
+                  }`}
+                >
+                  {src === "ComfyUI" ? t("ComfyUI Templates") : src === "Catalogue" ? t("Bundled Catalogue") : src}
+                </button>
+              )
+            )}
+          </div>
+
+          {downloadSource !== "Catalogue" && popular && (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={popularCategory}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPopularCategory(val);
+                  loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
+                }}
+                className="rf-input px-2 py-1 text-xs"
+              >
+                {(popular.categories[downloadSource] || []).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={popularSort}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPopularSort(val);
+                  loadPopular(downloadSource, popularCategory, val, popularPeriod, includeMature);
+                }}
+                className="rf-input px-2 py-1 text-xs"
+              >
+                {(popular.sorts[downloadSource] || []).map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              {downloadSource === "Civitai" && (
+                <>
+                  <select
+                    value={popularPeriod}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPopularPeriod(val);
+                      loadPopular(downloadSource, popularCategory, popularSort, val, includeMature);
+                    }}
+                    className="rf-input px-2 py-1 text-xs"
+                  >
+                    {(popular.periods || []).map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                  <label className="flex items-center gap-1 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={includeMature}
+                      onChange={(e) => {
+                        const val = e.target.checked;
+                        setIncludeMature(val);
+                        loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, val);
+                      }}
+                    />
+                    <span>{t("Mature")}</span>
+                  </label>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Active Downloads Bar */}
       {activeDownloads.length > 0 && (
@@ -179,39 +434,45 @@ export const ModelsPage: React.FC = () => {
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4">
           {subTab === "installed" ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
-              {installed.map((item) => (
-                <button
-                  key={`${item.kind}-${item.name}`}
-                  onClick={() => setSelectedModel(item)}
-                  className={`rf-panel rounded-xl overflow-hidden text-left transition-all cursor-pointer ${
-                    selectedModel?.name === item.name
-                      ? "ring-2 ring-[var(--rf-accent)]"
-                      : "hover:border-[var(--rf-border-strong)]"
-                  }`}
-                >
-                  <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
-                    {item.preview_url && (
-                      <img
-                        src={mediaUrl(item.preview_url)}
-                        alt={item.display_name}
-                        className="w-full h-full object-cover"
-                      />
-                    )}
-                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white uppercase">
-                      {item.family || item.kind}
-                    </span>
-                  </div>
-                  <div className="p-2.5 space-y-0.5">
-                    <div className="text-xs font-medium truncate">{item.display_name}</div>
-                    <div className="text-[11px] text-[var(--rf-text-dim)] truncate">
-                      {formatBytes(item.size_bytes)}
+            installed.length === 0 ? (
+              <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
+                {t("No installed models match the current filter.")}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+                {installed.map((item) => (
+                  <button
+                    key={`${item.kind}-${item.name}-${item.path}`}
+                    onClick={() => setSelectedModel(item)}
+                    className={`rf-panel rounded-xl overflow-hidden text-left transition-all cursor-pointer ${
+                      selectedModel?.name === item.name && selectedModel?.kind === item.kind
+                        ? "ring-2 ring-[var(--rf-accent)]"
+                        : "hover:border-[var(--rf-border-strong)]"
+                    }`}
+                  >
+                    <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                      {item.preview_url && (
+                        <img
+                          src={mediaUrl(item.preview_url)}
+                          alt={item.display_name}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white uppercase">
+                        {item.family || item.kind}
+                      </span>
                     </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : (
+                    <div className="p-2.5 space-y-0.5">
+                      <div className="text-xs font-medium truncate">{item.display_name}</div>
+                      <div className="text-[11px] text-[var(--rf-text-dim)] truncate">
+                        {formatBytes(item.size_bytes) || item.kind}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )
+          ) : downloadSource === "Catalogue" ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
               {catalogue.map((entry) => (
                 <div key={entry.key} className="rf-panel rounded-xl overflow-hidden flex flex-col">
@@ -261,6 +522,102 @@ export const ModelsPage: React.FC = () => {
                 </div>
               ))}
             </div>
+          ) : (
+            <div className="space-y-3">
+              {popular?.status && (
+                <div className="text-xs text-[var(--rf-text-muted)]">{popular.status}</div>
+              )}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+                {(popular?.items || []).map((entry, idx) => {
+                  const title = String(entry.name || entry.title || entry.filename || `Item ${idx}`);
+                  const family = String(entry.family || entry.base || entry.category || "");
+                  const preview = typeof entry.preview_url === "string" ? entry.preview_url : "";
+                  const isInst = Boolean(entry.installed);
+                  const sizeVal =
+                    typeof entry.bytes === "number"
+                      ? entry.bytes
+                      : typeof entry.size === "number"
+                        ? entry.size
+                        : null;
+                  const pageUrl = typeof entry.page === "string" ? entry.page : "";
+                  return (
+                    <div
+                      key={`${title}-${idx}`}
+                      className="rf-panel rounded-xl overflow-hidden flex flex-col"
+                    >
+                      <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                        {preview && (
+                          <img
+                            src={mediaUrl(preview)}
+                            alt={title}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                        {family && (
+                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white uppercase">
+                            {family}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                        <div className="space-y-0.5">
+                          <div className="text-xs font-medium line-clamp-2">{title}</div>
+                          {typeof entry.description === "string" && entry.description && (
+                            <p className="text-[11px] text-[var(--rf-text-dim)] line-clamp-2">
+                              {entry.description}
+                            </p>
+                          )}
+                          <div className="flex items-center justify-between text-[11px] text-[var(--rf-text-dim)]">
+                            <span>{formatBytes(sizeVal)}</span>
+                            {pageUrl && (
+                              <a
+                                href={pageUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-0.5 text-[var(--rf-accent)] hover:underline"
+                              >
+                                <span>{t("Info")}</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          disabled={isInst}
+                          onClick={async () => {
+                            try {
+                              const res = await apiFetch<{ started?: string[] }>(
+                                "/api/v1/models/popular/download",
+                                {
+                                  method: "POST",
+                                  body: JSON.stringify({
+                                    source: downloadSource,
+                                    entry,
+                                  }),
+                                }
+                              );
+                              const count = res.started?.length ?? 1;
+                              pushToast("info", `Queued ${count} download(s) for ${title}`);
+                            } catch (err) {
+                              pushToast(
+                                "error",
+                                err instanceof Error ? err.message : "Download failed to start."
+                              );
+                            }
+                          }}
+                          className={`w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                            isInst ? "rf-btn-secondary opacity-60" : "rf-btn-primary"
+                          }`}
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{isInst ? t("Installed") : t("Download")}</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
 
@@ -297,7 +654,7 @@ export const ModelsPage: React.FC = () => {
 
             {selectedModel.kind === "checkpoints" && (
               <>
-                <div className="flex flex-col gap-2">
+                <div className="space-y-2">
                   <button
                     onClick={async () => {
                       const res = await apiFetch<{ summary: string }>(
@@ -306,29 +663,48 @@ export const ModelsPage: React.FC = () => {
                       );
                       setInspectSummary(res.summary);
                     }}
-                    className="rf-btn-secondary py-1.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="rf-btn-secondary w-full py-1.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>{t("Inspect & check weights")}</span>
                   </button>
-                  <button
-                    onClick={async () => {
-                      try {
-                        const res = await apiFetch<{ filename: string }>(
-                          `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/convert`,
-                          { method: "POST", body: JSON.stringify({ target_dtype: "fp16" }) }
+
+                  <div className="rf-panel rounded-lg p-2.5 space-y-1.5">
+                    <div className="font-semibold text-[var(--rf-text-muted)] flex items-center gap-1.5">
+                      <Cpu className="w-3.5 h-3.5" />
+                      <span>{t("Create optimized / quantized copy")}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(["fp16", "bf16", "int8", "fp8"] as const).map((dtype) => {
+                        const isQuant = dtype === "int8" || dtype === "fp8";
+                        const disabled =
+                          convertingDtype !== null || (isQuant && !quantizePlan?.plan);
+                        return (
+                          <button
+                            key={dtype}
+                            disabled={disabled}
+                            onClick={() => handleConvert(dtype)}
+                            title={
+                              isQuant && !quantizePlan?.plan
+                                ? quantizePlan?.reason || "Not eligible for quantization"
+                                : `Create ${dtype.toUpperCase()} copy`
+                            }
+                            className="rf-btn-secondary py-1.5 px-2 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            {convertingDtype === dtype && (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            )}
+                            <span className="uppercase">{dtype}</span>
+                          </button>
                         );
-                        pushToast("success", `Created FP16 copy: ${res.filename}`);
-                        loadInstalled();
-                      } catch (err) {
-                        pushToast("error", err instanceof Error ? err.message : "Conversion failed.");
-                      }
-                    }}
-                    className="rf-btn-secondary py-1.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Cpu className="w-3.5 h-3.5" />
-                    <span>{t("Create FP16 copy")}</span>
-                  </button>
+                      })}
+                    </div>
+                    {quantizePlan?.reason && (
+                      <div className="text-[11px] text-[var(--rf-text-dim)]">
+                        {quantizePlan.reason}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {inspectSummary && (
@@ -338,11 +714,11 @@ export const ModelsPage: React.FC = () => {
                 )}
 
                 {componentsData && (
-                  <div className="rf-panel rounded-lg p-2.5 space-y-2">
+                  <div className="rf-panel rounded-lg p-2.5 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold flex items-center gap-1">
                         <Layers className="w-3.5 h-3.5" />
-                        {t("Components")}
+                        {t("Component overrides")}
                       </span>
                       <button
                         onClick={async () => {
@@ -357,16 +733,39 @@ export const ModelsPage: React.FC = () => {
                         {t("Download missing")}
                       </button>
                     </div>
-                    <div className="space-y-1 text-[11px] text-[var(--rf-text-muted)]">
-                      {(
-                        ((componentsData.inventory as { rows?: Array<Record<string, unknown>> })?.rows ||
-                          [])
-                      ).map((row, idx) => (
-                        <div key={idx} className="flex justify-between gap-2">
-                          <span className="truncate">{String(row.label || row.key)}</span>
-                          <span className="shrink-0">{String(row.status)}</span>
-                        </div>
-                      ))}
+                    <div className="space-y-2 text-[11px]">
+                      {(componentsData.inventory?.rows || []).map((row, idx) => {
+                        const key = row.key;
+                        const cands = componentsData.candidates?.[key] || [];
+                        const currentVal = componentOverrides[key] ?? "";
+                        return (
+                          <div key={`${key}-${idx}`} className="space-y-1">
+                            <div className="flex justify-between gap-2 text-[var(--rf-text-muted)]">
+                              <span className="truncate font-medium">
+                                {String(row.label || key)}
+                              </span>
+                              <span className="shrink-0">{String(row.status || "")}</span>
+                            </div>
+                            {!row.locked && cands.length > 0 && (
+                              <select
+                                value={currentVal || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value || null;
+                                  handleSaveOverrides({ ...componentOverrides, [key]: val });
+                                }}
+                                className="rf-input w-full px-2 py-1 text-[11px]"
+                              >
+                                <option value="">{t("Automatic (default)")}</option>
+                                {cands.map((c) => (
+                                  <option key={c} value={c}>
+                                    {c}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

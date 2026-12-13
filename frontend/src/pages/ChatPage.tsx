@@ -1,5 +1,21 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Send, Square, Paperclip, Image as ImageIcon, Loader2, Bot, User, Power } from "lucide-react";
+import {
+  Send,
+  Square,
+  Paperclip,
+  Image as ImageIcon,
+  Loader2,
+  Bot,
+  User,
+  Power,
+  Play,
+  SlidersHorizontal,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  ExternalLink,
+} from "lucide-react";
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
 import type { AssistantItem, ChatModelItem } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
@@ -10,15 +26,127 @@ interface ChatMsg {
   content: string;
 }
 
+interface ChatModelsResponse {
+  models: ChatModelItem[];
+  projectors: string[];
+  selected: string;
+  active_model: string | null;
+  vision_projector: string | null;
+  moe_cache?: Record<string, unknown>;
+}
+
+const renderMessageContent = (
+  content: string,
+  onOpenEditor: (pathOrUrl: string) => void
+): React.ReactNode => {
+  // Split <think>...</think> reasoning sections (also handles unclosed streaming <think>)
+  const segments: Array<{ kind: "text" | "think"; body: string }> = [];
+  let rest = content;
+  while (rest.length > 0) {
+    const startIdx = rest.indexOf("<think>");
+    if (startIdx === -1) {
+      segments.push({ kind: "text", body: rest });
+      break;
+    }
+    if (startIdx > 0) {
+      segments.push({ kind: "text", body: rest.slice(0, startIdx) });
+    }
+    const afterStart = rest.slice(startIdx + 7);
+    const endIdx = afterStart.indexOf("</think>");
+    if (endIdx === -1) {
+      segments.push({ kind: "think", body: afterStart });
+      break;
+    }
+    segments.push({ kind: "think", body: afterStart.slice(0, endIdx) });
+    rest = afterStart.slice(endIdx + 8);
+  }
+
+  return segments.map((seg, idx) => {
+    if (seg.kind === "think") {
+      return (
+        <details
+          key={idx}
+          className="my-1.5 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] px-2.5 py-1.5 text-xs text-[var(--rf-text-muted)]"
+        >
+          <summary className="cursor-pointer font-medium select-none">Thinking process</summary>
+          <div className="mt-1.5 whitespace-pre-wrap text-[11px] leading-relaxed">{seg.body.trim()}</div>
+        </details>
+      );
+    }
+
+    // Parse inline markdown images ![alt](url)
+    const parts: React.ReactNode[] = [];
+    const imgRegex = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
+    let last = 0;
+    let m: RegExpExecArray | null;
+    while ((m = imgRegex.exec(seg.body)) !== null) {
+      if (m.index > last) {
+        parts.push(<span key={`t-${idx}-${last}`}>{seg.body.slice(last, m.index)}</span>);
+      }
+      const alt = m[1] || "Image";
+      const src = m[2];
+      const resolvedSrc = mediaUrl(src);
+      parts.push(
+        <div key={`img-${idx}-${m.index}`} className="my-2 space-y-1">
+          <img
+            src={resolvedSrc}
+            alt={alt}
+            className="max-w-sm max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
+          />
+          <button
+            type="button"
+            onClick={() => onOpenEditor(src)}
+            className="rf-btn-secondary px-2 py-0.5 text-[11px] inline-flex items-center gap-1 cursor-pointer"
+          >
+            <ExternalLink className="w-3 h-3" />
+            <span>Open in Editor</span>
+          </button>
+        </div>
+      );
+      last = m.index + m[0].length;
+    }
+    if (last < seg.body.length) {
+      parts.push(<span key={`t-${idx}-end`}>{seg.body.slice(last)}</span>);
+    }
+    return <React.Fragment key={idx}>{parts}</React.Fragment>;
+  });
+};
+
 export const ChatPage: React.FC = () => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const openInEditor = useAppStore((s) => s.openInEditor);
 
   const [models, setModels] = useState<ChatModelItem[]>([]);
+  const [projectors, setProjectors] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
+  const [selectedProjector, setSelectedProjector] = useState("");
+  const [activeModel, setActiveModel] = useState<string | null>(null);
+  const [activeProjector, setActiveProjector] = useState<string | null>(null);
+  const [moeCache, setMoeCache] = useState<Record<string, unknown> | null>(null);
+  const [modelBusy, setModelBusy] = useState(false);
+
   const [assistants, setAssistants] = useState<AssistantItem[]>([]);
   const [selectedAssistant, setSelectedAssistant] = useState("__normal__");
   const [imageToolMode, setImageToolMode] = useState<"text" | "preview" | "run">("text");
+
+  // Sampling & Reasoning controls
+  const [samplingOpen, setSamplingOpen] = useState(false);
+  const [temperature, setTemperature] = useState(0.7);
+  const [maxTokens, setMaxTokens] = useState(1024);
+  const [topP, setTopP] = useState(0.95);
+  const [topK, setTopK] = useState(40);
+  const [repeatPenalty, setRepeatPenalty] = useState(1.1);
+  const [minP, setMinP] = useState(0.05);
+  const [reasoningEffort, setReasoningEffort] = useState<string>("auto");
+
+  // Assistant Editor Modal
+  const [assistantModalOpen, setAssistantModalOpen] = useState(false);
+  const [editIdentity, setEditIdentity] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editSystem, setEditSystem] = useState("");
+  const [editAvatarData, setEditAvatarData] = useState<string | null>(null);
+  const [savingAssistant, setSavingAssistant] = useState(false);
 
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
@@ -28,23 +156,141 @@ export const ChatPage: React.FC = () => {
 
   const threadEndRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    apiFetch<{ models: ChatModelItem[]; selected: string }>("/api/v1/chat/models")
-      .then((res) => {
-        setModels(res.models);
-        if (res.selected) setSelectedModel(res.selected);
-        else if (res.models[0]) setSelectedModel(res.models[0].name);
-      })
-      .catch(() => {});
+  const refreshModels = async () => {
+    try {
+      const res = await apiFetch<ChatModelsResponse>("/api/v1/chat/models");
+      setModels(res.models || []);
+      setProjectors(res.projectors || []);
+      setActiveModel(res.active_model || null);
+      setActiveProjector(res.vision_projector || null);
+      setMoeCache(res.moe_cache || null);
+      setSelectedModel((prev) => prev || res.selected || res.models[0]?.name || "");
+    } catch {
+      // keep existing
+    }
+  };
 
-    apiFetch<{ assistants: AssistantItem[] }>("/api/v1/chat/assistants")
-      .then((res) => setAssistants(res.assistants))
-      .catch(() => {});
+  const refreshAssistants = async () => {
+    try {
+      const res = await apiFetch<{ assistants: AssistantItem[] }>("/api/v1/chat/assistants");
+      setAssistants(res.assistants || []);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    refreshModels();
+    refreshAssistants();
   }, []);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  const currentAssistantObj = assistants.find((a) => a.identity === selectedAssistant);
+
+  const handleLoadModel = async () => {
+    if (!selectedModel || modelBusy) return;
+    setModelBusy(true);
+    try {
+      await apiFetch("/api/v1/chat/load", {
+        method: "POST",
+        body: JSON.stringify({
+          model: selectedModel,
+          projector: selectedProjector || null,
+        }),
+      });
+      pushToast("info", `${t("Loading chat model")}: ${selectedModel}`);
+      setTimeout(refreshModels, 1500);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Failed to load chat model.");
+    } finally {
+      setModelBusy(false);
+    }
+  };
+
+  const handleUnloadModel = async () => {
+    setModelBusy(true);
+    try {
+      await apiFetch("/api/v1/chat/unload", { method: "POST" });
+      pushToast("info", t("Unloading chat model..."));
+      setTimeout(refreshModels, 800);
+    } finally {
+      setModelBusy(false);
+    }
+  };
+
+  const openAssistantModal = (mode: "create" | "edit") => {
+    if (mode === "edit" && currentAssistantObj) {
+      setEditIdentity(currentAssistantObj.identity);
+      setEditName(currentAssistantObj.name);
+      setEditSystem(currentAssistantObj.system);
+      setEditAvatarData(null);
+    } else {
+      setEditIdentity(null);
+      setEditName("");
+      setEditSystem("");
+      setEditAvatarData(null);
+    }
+    setAssistantModalOpen(true);
+  };
+
+  const handleSaveAssistant = async () => {
+    if (!editName.trim() || savingAssistant) return;
+    setSavingAssistant(true);
+    try {
+      const res = await apiFetch<{ identity: string }>("/api/v1/chat/assistants", {
+        method: "POST",
+        body: JSON.stringify({
+          identity: editIdentity,
+          name: editName.trim(),
+          system: editSystem,
+          avatar_data: editAvatarData,
+        }),
+      });
+      await refreshAssistants();
+      setSelectedAssistant(res.identity);
+      setAssistantModalOpen(false);
+      pushToast("success", t("Saved assistant."));
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Could not save assistant.");
+    } finally {
+      setSavingAssistant(false);
+    }
+  };
+
+  const handleDeleteAssistant = async () => {
+    if (!editIdentity || !editIdentity.startsWith("user:")) return;
+    try {
+      await apiFetch(`/api/v1/chat/assistants/${encodeURIComponent(editIdentity)}`, {
+        method: "DELETE",
+      });
+      await refreshAssistants();
+      setSelectedAssistant("__normal__");
+      setAssistantModalOpen(false);
+      pushToast("success", t("Deleted assistant."));
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Could not delete assistant.");
+    }
+  };
+
+  const handleOpenImageInEditor = (src: string) => {
+    // Extract `path=` query param if URL points to /api/v1/media
+    try {
+      if (src.includes("path=")) {
+        const parsed = new URL(src, "http://localhost");
+        const pathParam = parsed.searchParams.get("path");
+        if (pathParam) {
+          openInEditor(pathParam);
+          return;
+        }
+      }
+    } catch {
+      // fall through
+    }
+    openInEditor(src);
+  };
 
   const handleSend = async () => {
     if (!input.trim() || streaming) return;
@@ -75,6 +321,13 @@ export const ChatPage: React.FC = () => {
           image_tool_mode: imageToolMode,
           images: imgs,
           attachments: docs,
+          temperature,
+          max_tokens: maxTokens,
+          top_p: topP,
+          top_k: topK,
+          repeat_penalty: repeatPenalty,
+          min_p: minP,
+          reasoning_effort: reasoningEffort === "auto" ? null : reasoningEffort,
           stream: true,
         }),
       });
@@ -128,6 +381,7 @@ export const ChatPage: React.FC = () => {
           }
         }
       }
+      refreshModels();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Chat request failed.");
     } finally {
@@ -136,14 +390,15 @@ export const ChatPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
       {/* Top Bar */}
       <div className="rf-elevated border-b px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            className="rf-input px-2.5 py-1.5 text-xs max-w-xs"
+            className="rf-input px-2.5 py-1.5 text-xs max-w-[210px]"
+            title={t("GGUF Chat Model")}
           >
             {models.length === 0 && <option value="">{t("No local GGUF chat models")}</option>}
             {models.map((m) => (
@@ -152,17 +407,64 @@ export const ChatPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
-            value={selectedAssistant}
-            onChange={(e) => setSelectedAssistant(e.target.value)}
-            className="rf-input px-2.5 py-1.5 text-xs"
+
+          {projectors.length > 0 && (
+            <select
+              value={selectedProjector}
+              onChange={(e) => setSelectedProjector(e.target.value)}
+              className="rf-input px-2.5 py-1.5 text-xs max-w-[160px]"
+              title={t("Vision projector (mmproj)")}
+            >
+              <option value="">{t("No vision projector")}</option>
+              {projectors.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <button
+            onClick={handleLoadModel}
+            disabled={!selectedModel || modelBusy}
+            className="rf-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
           >
-            {assistants.map((a) => (
-              <option key={a.identity} value={a.identity}>
-                {a.name}
-              </option>
-            ))}
-          </select>
+            <Play className="w-3.5 h-3.5" />
+            <span>{t("Load")}</span>
+          </button>
+
+          <div className="flex items-center gap-1">
+            <select
+              value={selectedAssistant}
+              onChange={(e) => setSelectedAssistant(e.target.value)}
+              className="rf-input px-2.5 py-1.5 text-xs"
+            >
+              {assistants.map((a) => (
+                <option key={a.identity} value={a.identity}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            {currentAssistantObj?.editable && (
+              <button
+                type="button"
+                onClick={() => openAssistantModal("edit")}
+                className="rf-btn-secondary p-1.5 cursor-pointer"
+                title={t("Edit assistant")}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => openAssistantModal("create")}
+              className="rf-btn-secondary p-1.5 cursor-pointer"
+              title={t("Create new assistant")}
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <div className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs">
             {(["text", "preview", "run"] as const).map((mode) => (
               <button
@@ -180,14 +482,129 @@ export const ChatPage: React.FC = () => {
           </div>
         </div>
 
-        <button
-          onClick={() => apiFetch("/api/v1/chat/unload", { method: "POST" })}
-          className="rf-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-        >
-          <Power className="w-3.5 h-3.5" />
-          <span>{t("Unload")}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {activeModel && (
+            <span className="px-2 py-1 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] max-w-[180px] truncate">
+              {activeModel.split(/[\\/]/).pop()}
+              {activeProjector ? " + Vision" : ""}
+            </span>
+          )}
+          {Boolean(moeCache?.enabled) && (
+            <span className="px-2 py-1 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[11px] text-[var(--rf-text-muted)]">
+              MoE Cache
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setSamplingOpen((v) => !v)}
+            className={`px-2.5 py-1.5 rounded flex items-center gap-1 cursor-pointer ${
+              samplingOpen ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]" : "rf-btn-secondary"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>{t("Sampling")}</span>
+          </button>
+          <button
+            onClick={handleUnloadModel}
+            disabled={modelBusy}
+            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
+          >
+            <Power className="w-3.5 h-3.5" />
+            <span>{t("Unload")}</span>
+          </button>
+        </div>
       </div>
+
+      {/* Collapsible Sampling & Reasoning Bar */}
+      {samplingOpen && (
+        <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-3 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3 text-xs shrink-0">
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Temp")}</span>
+            <input
+              type="number"
+              min={0}
+              max={2}
+              step={0.05}
+              value={temperature}
+              onChange={(e) => setTemperature(Number(e.target.value))}
+              className="rf-input w-full px-2 py-1"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Max tokens")}</span>
+            <input
+              type="number"
+              min={64}
+              max={32768}
+              step={128}
+              value={maxTokens}
+              onChange={(e) => setMaxTokens(Number(e.target.value))}
+              className="rf-input w-full px-2 py-1"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--rf-text-dim)]">Top P</span>
+            <input
+              type="number"
+              min={0}
+              max={1}
+              step={0.05}
+              value={topP}
+              onChange={(e) => setTopP(Number(e.target.value))}
+              className="rf-input w-full px-2 py-1"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--rf-text-dim)]">Top K</span>
+            <input
+              type="number"
+              min={0}
+              max={200}
+              step={1}
+              value={topK}
+              onChange={(e) => setTopK(Number(e.target.value))}
+              className="rf-input w-full px-2 py-1"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Repeat pen.")}</span>
+            <input
+              type="number"
+              min={0.8}
+              max={2}
+              step={0.05}
+              value={repeatPenalty}
+              onChange={(e) => setRepeatPenalty(Number(e.target.value))}
+              className="rf-input w-full px-2 py-1"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--rf-text-dim)]">Min P</span>
+            <input
+              type="number"
+              min={0}
+              max={1}
+              step={0.01}
+              value={minP}
+              onChange={(e) => setMinP(Number(e.target.value))}
+              className="rf-input w-full px-2 py-1"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--rf-text-dim)]">{t("Reasoning")}</span>
+            <select
+              value={reasoningEffort}
+              onChange={(e) => setReasoningEffort(e.target.value)}
+              className="rf-input w-full px-2 py-1"
+            >
+              <option value="auto">Auto</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+        </div>
+      )}
 
       {/* Thread */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -203,7 +620,11 @@ export const ChatPage: React.FC = () => {
             className={`flex gap-3 max-w-3xl ${m.role === "user" ? "ml-auto flex-row-reverse" : ""}`}
           >
             <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
-              {m.role === "user" ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4 text-[var(--rf-accent)]" />}
+              {m.role === "user" ? (
+                <User className="w-4 h-4" />
+              ) : (
+                <Bot className="w-4 h-4 text-[var(--rf-accent)]" />
+              )}
             </div>
             <div
               className={`rounded-xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words ${
@@ -212,7 +633,11 @@ export const ChatPage: React.FC = () => {
                   : "rf-panel"
               }`}
             >
-              {m.content || (streaming && idx === messages.length - 1 ? <Loader2 className="w-4 h-4 animate-spin" /> : "")}
+              {m.content
+                ? m.role === "assistant"
+                  ? renderMessageContent(m.content, handleOpenImageInEditor)
+                  : m.content
+                : streaming && idx === messages.length - 1 && <Loader2 className="w-4 h-4 animate-spin" />}
             </div>
           </div>
         ))}
@@ -296,6 +721,105 @@ export const ChatPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Assistant Editor Modal */}
+      {assistantModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setAssistantModalOpen(false)}
+        >
+          <div
+            className="rf-elevated rounded-2xl max-w-lg w-full border overflow-hidden text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b flex items-center justify-between">
+              <span className="font-semibold text-sm">
+                {editIdentity ? t("Edit assistant") : t("Create new assistant")}
+              </span>
+              <button
+                onClick={() => setAssistantModalOpen(false)}
+                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-3">
+              <div>
+                <label className="block text-[var(--rf-text-muted)] mb-1">{t("Name")}</label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="My Creative Assistant"
+                  className="rf-input w-full px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-[var(--rf-text-muted)] mb-1">
+                  {t("System instructions")}
+                </label>
+                <textarea
+                  rows={5}
+                  value={editSystem}
+                  onChange={(e) => setEditSystem(e.target.value)}
+                  placeholder={t("Define assistant persona and instructions...")}
+                  className="rf-input w-full px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-[var(--rf-text-muted)] mb-1">
+                  {t("Avatar (optional)")}
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      if (typeof reader.result === "string") setEditAvatarData(reader.result);
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                  className="text-xs"
+                />
+              </div>
+            </div>
+            <div className="px-4 py-3 border-t flex items-center justify-between gap-2">
+              {editIdentity?.startsWith("user:") ? (
+                <button
+                  type="button"
+                  onClick={handleDeleteAssistant}
+                  className="text-[var(--rf-danger)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{t("Delete")}</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAssistantModalOpen(false)}
+                  className="rf-btn-secondary px-3 py-1.5 cursor-pointer"
+                >
+                  {t("Cancel")}
+                </button>
+                <button
+                  type="button"
+                  disabled={!editName.trim() || savingAssistant}
+                  onClick={handleSaveAssistant}
+                  className="rf-btn-primary px-4 py-1.5 cursor-pointer"
+                >
+                  {savingAssistant ? t("Saving...") : t("Save")}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
