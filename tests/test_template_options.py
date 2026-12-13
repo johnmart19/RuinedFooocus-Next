@@ -1,0 +1,298 @@
+import sys
+from contextlib import contextmanager
+
+"""Create's Model options come from the selected model's ComfyUI template inputs."""
+
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+import gradio as gr
+
+from ruinedfooocus.backends.comfy.workflow_templates import Control, Workflow
+from ruinedfooocus.features.generation import comfy_templates as ct
+from ruinedfooocus.features.generation import ui_template_options as ui
+
+
+@contextmanager
+def stand_in_module(name, module):
+    """Replace one sys.modules entry; patch.dict would also drop every module
+    imported meanwhile, breaking later imports in the same process."""
+    missing = object()
+    previous = sys.modules.get(name, missing)
+    sys.modules[name] = module
+    try:
+        yield module
+    finally:
+        if previous is missing:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = previous
+
+
+PROMPT = {
+    "1": {"class_type": "CLIPTextEncode", "inputs": {"text": "x", "clip": ["9", 0]}},
+    "2": {"class_type": "KSampler", "inputs": {"positive": ["1", 0], "seed": 1}},
+    "3": {"class_type": "PrimitiveBoolean", "inputs": {"value": False}},
+    "4": {"class_type": "LoraLoaderModelOnly", "inputs": {"lora_name": "t.safetensors"}},
+    "5": {"class_type": "TextGenerate", "inputs": {"max_length": 512}},
+    "6": {"class_type": "KSampler", "inputs": {"sampler_name": "euler"}},
+    "7": {"class_type": "Mode", "inputs": {"mode": "fast"}},
+    "8": {"class_type": "ModelPatchLoader", "inputs": {"name": "patch.safetensors"}},
+}
+CONTROLS = [
+    Control("text", "1", "text", "x", label="prompt", kind="STRING"),
+    Control("seed", "2", "seed", 1, kind="INT"),
+    Control("value", "3", "value", False, label="turbo_mode", kind="BOOLEAN"),
+    Control("lora", "4", "lora_name", "t.safetensors", kind="COMBO", options={"choices": ["t"]}),
+    Control(
+        "max_length",
+        "5",
+        "max_length",
+        512,
+        label="LLM_max_token",
+        kind="INT",
+        options={"min": 1, "max": 4096, "tooltip": "Token budget"},
+    ),
+    Control("mode", "7", "mode", "fast", kind="COMBO", options={"choices": ["fast", "full"]}),
+    Control(
+        "name",
+        "8",
+        "name",
+        "patch.safetensors",
+        kind="COMBO",
+        options={"choices": ["patch.safetensors"]},
+    ),
+]
+
+
+class TemplateOptionTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(
+            patch.object(ct, "workflow", return_value=Workflow(PROMPT, CONTROLS, ["2"]))
+        )
+
+    def test_only_template_features_are_options(self):
+        options = ct.options("t")
+        self.assertEqual([option["name"] for option in options], ["value", "max_length", "mode"])
+        self.assertEqual(options[0]["label"], "Turbo mode")
+        self.assertEqual(options[1]["label"], "Llm max token")
+        self.assertEqual((options[1]["min"], options[1]["max"]), (1, 4096))
+        self.assertEqual(options[1]["info"], "Token budget")
+        self.assertEqual(options[2]["choices"], ["fast", "full"])
+
+    def test_values_are_coerced_to_the_comfyui_schema(self):
+        by_name = {option["name"]: option for option in ct.options("t")}
+        self.assertIs(ct.option_value(by_name["value"], 1), True)
+        self.assertEqual(ct.option_value(by_name["max_length"], 99999), 4096)
+        self.assertEqual(ct.option_value(by_name["max_length"], "bad"), 512)
+        self.assertEqual(ct.option_value(by_name["mode"], "full"), "full")
+        self.assertEqual(ct.option_value(by_name["mode"], "other"), "fast")
+
+    def test_ui_components_follow_the_option_kind(self):
+        with gr.Blocks():
+            boolean = ui.component(ct.options("t")[0], True)
+            number = ui.component(ct.options("t")[1], 30)
+            combo = ui.component(ct.options("t")[2], "full")
+        self.assertIsInstance(boolean, gr.Checkbox)
+        self.assertIsInstance(number, gr.Number)
+        self.assertEqual((number.minimum, number.maximum, number.precision), (1, 4096, 0))
+        self.assertIsInstance(combo, gr.Dropdown)
+
+    def test_each_template_run_mode_lists_its_own_options(self):
+        modes = [("Text to Image", "t"), ("Image Edit", "e")]
+        with (
+            patch.object(ct, "mode_templates", return_value=modes),
+            patch.object(
+                ct, "options", side_effect=lambda template: ["o"] if template == "t" else []
+            ),
+        ):
+            self.assertEqual(
+                ui.template_options("model.safetensors"), [("Text to Image", "t", ["o"])]
+            )
+        self.assertEqual(ui.template_options(None), [])
+
+    def test_modes_come_from_the_class_templates_tags(self):
+        index = {"a": {"tags": ["Image", "Image Edit"]}, "b": {"tags": ["Text to Image"]}}
+        with (
+            patch.object(ct, "_resolve", return_value="m"),
+            patch.object(ct, "native_class", return_value="X"),
+            patch.object(ct, "template_index", return_value=index),
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.templates_for",
+                return_value=["a", "b"],
+            ),
+        ):
+            self.assertEqual(ct.modes("m"), ["Text to Image", "Image Edit"])
+
+    def test_choices_are_kept_and_applied_per_template(self):
+        self.assertEqual(ui._store({"t": {"a": 1}}, "e", "b", 2), {"t": {"a": 1}, "e": {"b": 2}})
+
+
+class AdvancedOptionTests(unittest.TestCase):
+    def test_model_specific_node_settings_are_advanced_options(self):
+        prompt = {
+            "1": {"class_type": "KSampler", "inputs": {"seed": 1, "cfg": 7.0, "model": ["9", 0]}},
+            "2": {
+                "class_type": "Ideogram46Snapback",
+                "inputs": {"blur": 8.0, "shade_match": True, "image": ["3", 0]},
+            },
+        }
+        schemas = {"blur": ("FLOAT", {"min": 0, "max": 64}), "shade_match": ("BOOLEAN", {})}
+        with patch.object(
+            ct.wt, "widget_schema", side_effect=lambda cls, widget: schemas.get(widget, ("", {}))
+        ):
+            advanced = ct._advanced_options(Workflow(prompt, [], ["2"]), set())
+        self.assertEqual([option["name"] for option in advanced], ["2.blur", "2.shade_match"])
+        self.assertTrue(all(option["advanced"] for option in advanced))
+        self.assertEqual(advanced[0]["max"], 64)
+
+    def test_api_choices_match_labels_without_case_or_parentheses(self):
+        self.assertEqual(ct._option_key("Magic prompt (rewrite the prompt)"), "magic prompt")
+
+
+class UnpromotedRoleTests(unittest.TestCase):
+    PLAIN = {
+        "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "m.safetensors"}},
+        "5": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 1024}},
+        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "pos", "clip": ["4", 1]}},
+        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "neg", "clip": ["4", 1]}},
+        "3": {
+            "class_type": "KSampler",
+            "inputs": {
+                "seed": 1,
+                "steps": 20,
+                "cfg": 8,
+                "sampler_name": "euler",
+                "scheduler": "normal",
+                "positive": ["6", 0],
+                "negative": ["7", 0],
+                "latent_image": ["5", 0],
+                "model": ["4", 0],
+            },
+        },
+    }
+
+    def test_a_plain_graph_exposes_every_role_on_its_single_nodes(self):
+        found = ct.roles(Workflow(self.PLAIN, [], ["3"]))
+        self.assertEqual(
+            {role: (control.node, control.widget) for role, control in found.items()},
+            {
+                "positive": ("6", "text"),
+                "negative": ("7", "text"),
+                "seed": ("3", "seed"),
+                "steps": ("3", "steps"),
+                "cfg": ("3", "cfg"),
+                "sampler_name": ("3", "sampler_name"),
+                "scheduler": ("3", "scheduler"),
+                "width": ("5", "width"),
+                "height": ("5", "height"),
+                "model": ("4", "ckpt_name"),
+            },
+        )
+
+    def test_two_samplers_keep_the_template_values_and_linked_sizes_are_settable(self):
+        prompt = dict(self.PLAIN)
+        prompt["8"] = dict(prompt["3"], inputs=dict(prompt["3"]["inputs"]))
+        prompt["5"] = {
+            "class_type": "EmptyFlux2LatentImage",
+            "inputs": {"width": ["9", 0], "height": ["9", 1]},
+        }
+        found = ct.roles(Workflow(prompt, [], ["3"]))
+        self.assertNotIn("steps", found)
+        self.assertNotIn("cfg", found)
+        self.assertEqual((found["width"].node, found["height"].node), ("5", "5"))
+
+    def test_template_roles_list_what_the_template_takes(self):
+        with (
+            patch.object(ct, "template_for", return_value="t"),
+            patch.object(ct, "workflow", return_value=Workflow(self.PLAIN, [], ["3"])),
+        ):
+            self.assertIn("negative", ct.template_roles("m.safetensors"))
+
+    def test_sampling_rows_follow_what_the_template_takes(self):
+        from types import SimpleNamespace
+
+        from ruinedfooocus.ui import sampling_table
+
+        settings = SimpleNamespace(
+            CUSTOM_PERFORMANCE="Own settings",
+            MODEL_PERFORMANCE="Model Defaults",
+            performance_options={},
+            control_options=lambda *a, **k: {},
+            model_recommendations=SimpleNamespace(
+                details=lambda *a, **k: {}, family_details=lambda *a, **k: {}
+            ),
+        )
+        with patch.object(
+            ct, "template_roles", return_value=frozenset({"positive", "sampler_name", "seed"})
+        ):
+            payload = sampling_table.build_sampling_table_payload(
+                settings, "Own settings", "X", "m.safetensors", {}, ["euler"], ["normal"]
+            )
+        keys = [row["key"] for row in payload["rows"]]
+        self.assertEqual(keys, ["sampler_name"])
+
+
+class EditTemplateTests(unittest.TestCase):
+    def test_edit_template_uses_the_most_images_supplied_then_usage(self):
+        from ruinedfooocus.backends.comfy import template_classes
+
+        index = {
+            "one": {"tags": ["Image Edit"], "usage": 900},
+            "two": {"tags": ["Image Edit"], "usage": 10},
+            "t2i": {"tags": ["Text to Image"], "usage": 9999},
+        }
+        loaders = {"one": ("5",), "two": ("5", "6"), "t2i": ()}
+        with (
+            patch.object(ct, "template_index", return_value=index),
+            patch.object(ct, "_resolve", side_effect=lambda model: model),
+            patch.object(ct, "native_class", return_value="Ideogram46"),
+            patch.object(template_classes, "templates_for", return_value=sorted(index)),
+            patch.object(ct, "image_loaders", side_effect=lambda t: loaders[t]),
+        ):
+            self.assertEqual(ct.edit_template_for("m", 1), "one")
+            self.assertEqual(ct.edit_template_for("m", 2), "two")
+            self.assertEqual(ct.edit_template_for("m", 0), None)
+
+    def test_edits_bind_staged_images_in_order_and_keep_the_source_size(self):
+        from PIL import Image
+
+        prompt = dict(UnpromotedRoleTests.PLAIN)
+        prompt["20"] = {"class_type": "LoadImage", "inputs": {"image": "example.png"}}
+        prompt["21"] = {"class_type": "LoadImage", "inputs": {"image": "example2.png"}}
+        flow = Workflow(prompt, [], ["3"])
+        ct.image_loaders.cache_clear()
+        self.addCleanup(ct.image_loaders.cache_clear)
+        data = dict(
+            positive_prompt="make it blue",
+            width=640,
+            height=480,
+            input_image=Image.new("RGB", (8, 8)),
+            controlnet={"type": "edit"},
+        )
+        import tempfile
+        from types import SimpleNamespace
+
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        with (
+            patch.object(ct, "workflow", return_value=flow),
+            patch.object(ct, "_relative", return_value="m.safetensors"),
+            patch.object(ct.wt, "prune", side_effect=lambda graph, outputs: graph),
+            patch.object(ct, "edit_request", return_value=True),
+            stand_in_module("folder_paths", SimpleNamespace(get_input_directory=lambda: directory)),
+        ):
+            with ct.staged_sources(data) as staged:
+                names = staged[ct.EDIT_KEY]
+                self.assertEqual(len(names), 1)
+                self.assertTrue((Path(directory) / names[0]).is_file())
+                bound, _ = ct.compose("t", "m.safetensors", staged)
+            self.assertFalse((Path(directory) / names[0]).exists())
+        self.assertEqual(bound["20"]["inputs"]["image"], names[0])
+        self.assertEqual(bound["21"]["inputs"]["image"], "example2.png")
+        self.assertEqual(bound["5"]["inputs"], {"width": 1024, "height": 1024})
+        self.assertEqual(bound["6"]["inputs"]["text"], "make it blue")
+
+
+if __name__ == "__main__":
+    unittest.main()
