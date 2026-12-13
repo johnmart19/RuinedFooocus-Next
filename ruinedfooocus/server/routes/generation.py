@@ -342,9 +342,12 @@ def get_model_config(
 ):
     from ruinedfooocus.core.translation_manager import request_locale
 
-    return _model_config_payload(
-        checkpoint, workflow=workflow, performance=performance, locale=request_locale()
-    )
+    try:
+        return _model_config_payload(
+            checkpoint, workflow=workflow, performance=performance, locale=request_locale()
+        )
+    except ValueError as error:  # An unsupported model says why.
+        raise HTTPException(400, str(error)) from error
 
 
 @router.put("/model-overrides", dependencies=[Depends(require_owner_mode)])

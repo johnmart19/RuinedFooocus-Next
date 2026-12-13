@@ -27,7 +27,7 @@ STARTUP_DEFAULTS = {
     "performance": "Model Defaults",
     "resolution": "1152x896 (4:3)",
     "resolution_auto": True,
-    "base_model": "sd_xl_base_1.0_0.9vae.safetensors",
+    "base_model": "anima-base-v1.0.safetensors",
     "model_recipe_path": "",
     "clip_layer_source": "request",
     "reference_adapter": "none",

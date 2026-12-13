@@ -43,11 +43,7 @@ def render_prompt(instruction, data):
         family = (step.ticket.effective_plan or {}).get("family")
         family = ALIASES.get(family, family)
         mode = (
-            "inpaint"
-            if family in ("SDXL", "SD1", "SD2", "SD15", "SD20", "Flux")
-            else "edit"
-            if family == "QwenImage21"
-            else None
+            "inpaint" if family in ("SDXL", "Flux") else "edit" if family == "QwenImage21" else None
         )
     if mode not in ("edit", "img2img", "inpaint"):
         return instruction

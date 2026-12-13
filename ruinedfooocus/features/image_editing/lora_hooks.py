@@ -33,7 +33,6 @@ FIELDS = tuple(DEFAULTS)
 CLIP_FAMILIES = frozenset(
     (
         "Anima",
-        "SD15",
         "Boogu",
         "Chroma",
         "ChromaRadiance",

@@ -384,6 +384,26 @@ def convert_checkpoint_weights(name: str, payload: CheckpointToolRequest):
     return {"output_path": str(output_path), "filename": Path(output_path).name}
 
 
+def _catalogue_entry_runnable(key, info):
+    """False when the entry's ComfyUI class, or every family using it (VAEs and
+    other parts), has no ComfyUI image workflow, such as SD 1.5."""
+    from ruinedfooocus.features.models.image_components import ALIASES
+    from ruinedfooocus.features.models.image_scope import without_template
+    from ruinedfooocus.features.models.model_registry import load_registry
+
+    try:
+        registry = load_registry()
+        annotation = registry.annotations_for(key, info)
+        profile = registry.profile(annotation["profile_id"]) if annotation else {}
+    except Exception:
+        return True
+    native = profile.get("native_class")
+    if native:
+        return not without_template(native)
+    consumers = [ALIASES.get(name, name) for name in profile.get("consumers") or ()]
+    return not consumers or not all(without_template(name) for name in consumers)
+
+
 @router.get("/catalogue", dependencies=[Depends(require_owner_mode)])
 def get_model_catalogue(
     category: str = Query("all"),
@@ -437,6 +457,8 @@ def get_model_catalogue(
             continue
         filename = info.get("filename", key)
         if query and query not in key.casefold() and query not in filename.casefold():
+            continue
+        if not _catalogue_entry_runnable(key, info):
             continue
         installed = (
             filename in installed_checkpoints

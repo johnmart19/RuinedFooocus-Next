@@ -386,7 +386,7 @@ def _relink(prompt, old, new):
 # Classes without an official inpaint template that inpaint with ComfyUI's standard
 # graph inside their own checkpoint template (InpaintModelConditioning, which also
 # serves nine-channel inpaint checkpoints).
-ENCODED_INPAINT_CLASSES = ("SDXL", "SDXLRefiner", "SD15", "SD20")
+ENCODED_INPAINT_CLASSES = ("SDXL", "SDXLRefiner")
 
 
 def _use_encoded_inpaint(prompt, source):
@@ -2138,7 +2138,7 @@ CFG_MODE_NODES = {
     "FreSca": ("FreSca", {"scale_low": 1.0, "scale_high": 1.25, "freq_cutoff": 20}),
     "RescaleCFG": ("RescaleCFG", {"multiplier": 0.7}),
 }
-FREEU_FAMILIES = ("SDXL", "SD15", "SD20", "SDXLRefiner")
+FREEU_FAMILIES = ("SDXL", "SDXLRefiner")
 
 
 def _guidance_patches(prompt, values, family):

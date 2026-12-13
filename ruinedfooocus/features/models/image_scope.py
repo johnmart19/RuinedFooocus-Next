@@ -50,14 +50,52 @@ NO_TEMPLATE_MESSAGE = (
 )
 
 
+def without_template(family):
+    """True for a ComfyUI model class that ComfyUI ships no image workflow for
+    (SD 1.5, Stable Cascade...). Decided from ComfyUI's own data, so a model gains
+    support as soon as a ComfyUI update adds its workflow."""
+    if family in _NO_TEMPLATE_FAMILIES:
+        return True
+    classes = _comfy_classes()
+    if classes is None:
+        return False  # ComfyUI not loaded yet (first-run setup): decide later.
+    known, runnable = classes
+    return family in known and family not in runnable
+
+
+_CLASSES = {"at": -1e9, "value": None}
+
+
+def _comfy_classes():
+    """(ComfyUI's model classes, those with an image workflow), re-read each minute."""
+    import time
+
+    now = time.monotonic()
+    if now - _CLASSES["at"] < 60:
+        return _CLASSES["value"]
+    try:
+        from comfy import supported_models
+
+        from ruinedfooocus.backends.comfy import template_classes
+
+        value = (
+            {model.__name__ for model in supported_models.models},
+            {row.get("class") for row in template_classes.load().values()},
+        )
+    except Exception:
+        value = None
+    _CLASSES.update(at=now, value=value)
+    return value
+
+
 def retired_family(family):
-    return family in _RETIRED_FAMILIES or family in _NO_TEMPLATE_FAMILIES
+    return family in _RETIRED_FAMILIES or without_template(family)
 
 
 def require_image_family(family):
-    if family in _NO_TEMPLATE_FAMILIES:
+    if without_template(family):
         raise ValueError(NO_TEMPLATE_MESSAGE)
-    if retired_family(family):
+    if family in _RETIRED_FAMILIES:
         raise ValueError(MESSAGE)
 
 
