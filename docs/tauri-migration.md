@@ -119,5 +119,9 @@ inspect`, `quantize-plan`, `convert`), WeVisOne detection and matting, PhotoMake
   15 other locales; keep each `t("…")` on one line so extraction finds it.
 - **Commits:** one per feature, pushed to `tauri`, ending with the single trailer
   `Assisted-by: LLM (Coding - <model name>)`. Never force-push.
+- **Readme illustrations:** when pages, supported models, tasks, runtimes or the
+  architecture change, edit the content in `tools/generate_readme_art.py`, run
+  `venv\Scripts\python.exe tools\generate_readme_art.py` and check the five SVGs in
+  `.github/assets` render without overlapping text.
 - **Docs:** describe the current state only (what it is, how to use, test and update
   it), never history. Update the doc for every change.
