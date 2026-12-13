@@ -55,13 +55,28 @@ def _decode_png_bytes(data_url: str) -> bytes:
     return base64.b64decode(raw, validate=True)
 
 
+def _result_images(result):
+    """Output files of an image job: a list of paths, or a dict with "images"."""
+    if isinstance(result, dict):
+        result = result.get("images", [])
+    return [str(item) for item in result or []] if isinstance(result, (list, tuple)) else []
+
+
+def _composition_modes():
+    from ruinedfooocus.features.image_processing import composition_native
+
+    modes = list(composition_native.modes())
+    if "SRC_OVER" in modes:
+        modes.remove("SRC_OVER")
+    return ["SRC_OVER", *modes, "masked"]
+
+
 @router.get("/capabilities", dependencies=[Depends(require_owner_mode)])
 def get_editor_capabilities():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.image_processing import (
         depth_utilities,
         image_color_tools,
-        image_composition,
         image_filters,
         image_geometry_tools,
         image_mask_tools,
@@ -115,7 +130,8 @@ def get_editor_capabilities():
             {"id": k, "label": image_filters.LABELS.get(k, k)} for k in image_filters.KINDS
         ],
         "shader_effects": list(image_shaders.EFFECTS.keys()),
-        "composition_modes": list(image_composition.KINDS),
+        # Blend modes for Compose; SRC_OVER (plain overlay) first as the default.
+        "composition_modes": _composition_modes(),
         "transform_operations": [
             "resize",
             "crop",
@@ -517,7 +533,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     except RuntimeError as error:
         raise HTTPException(500, str(error)) from error
 
-    images = result.get("images", []) if isinstance(result, dict) else []
+    images = _result_images(result)
     if compose_manual_record and images:
         out_path = Path(images[0])
         if out_path.is_file():
@@ -529,12 +545,27 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
                 source_id=snap.current.artifact_id,
                 owner=owner,
             )
-            store.complete(ticket, out_path, execution={"kind": compose_manual_record}, owner=owner)
+            from PIL import Image
+
+            with Image.open(out_path) as output:
+                result_size = list(output.size)
+            # Composition sets its own canvas and blends the layers; both are intended.
+            execution = {
+                "kind": compose_manual_record,
+                "geometry": {
+                    "policy": compose_manual_record,
+                    "source": list(ticket.source.frame.size),
+                    "result": result_size,
+                },
+                "alpha_policy": "composited",
+            }
+            store.complete(ticket, out_path, execution=execution, owner=owner)
 
     updated_snap = store.snapshot(session_id, owner=owner)
     with _WORKFLOW_LOCK:
         wf = _WORKFLOWS.get(session_id)
-        if wf and wf.get("active"):
+        # Only a step that produced a new image moves the workflow on.
+        if wf and wf.get("active") and updated_snap.revision != snap.revision:
             idx = wf["current_step"] + 1
             if idx >= len(wf["steps"]):
                 wf["active"] = False
@@ -548,7 +579,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         {"session_id": session_id, "snapshot": enriched},
         owner=owner,
     )
-    images = result.get("images", []) if isinstance(result, dict) else []
+    images = _result_images(result)
     return {
         "snapshot": enriched,
         "images": [{"path": str(p), "url": media_file_url(p)} for p in images],
