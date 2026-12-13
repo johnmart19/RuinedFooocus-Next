@@ -49,8 +49,12 @@ the context width. The codec must expose four latent channels, eight-times
 encode/decode compression and RGB output. Incompatible combinations fail before
 sampling; displaying an SDXL selector does not qualify arbitrary SDXL GLIGEN files.
 
-The production path calls `comfy.sd.load_gligen`, then the pinned
-`nodes.GLIGENTextBoxApply.append` once per box. Native code converts pixels to
+When the model runs through its ComfyUI template, `comfy_templates._use_gligen`
+adds `GLIGENLoader` and one `GLIGENTextBoxApply` per box (text, x, y, width,
+height, in order) on the positive conditioning, with the CLIP of the template's
+positive text encoder. On the native pipeline the production path calls
+`comfy.sd.load_gligen`, then the pinned `nodes.GLIGENTextBoxApply.append` once per
+box. Native code converts pixels to
 latent units with division by eight and normalizes against the actual target
 latent canvas. RF preserves every conditioning entry and interval, leaves the
 cached text conditioning untouched and lets the native sampler own positive and

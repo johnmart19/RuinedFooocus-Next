@@ -404,6 +404,31 @@ class HypernetworkGraphTests(unittest.TestCase):
         )
 
 
+class GligenGraphTests(unittest.TestCase):
+    def test_boxes_chain_on_the_positive_conditioning_with_its_clip(self):
+        from types import SimpleNamespace
+
+        from ruinedfooocus.features.image_editing.gligen_layout import TextBox
+
+        prompt = copy.deepcopy(GRAPH)
+        prompt["6"] = {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": "a room", "clip": ["9", 1]},
+        }
+        prompt["2"]["inputs"].update(positive=["6", 0], negative=["7", 0])
+        plan = SimpleNamespace(
+            asset=SimpleNamespace(name="gligen.safetensors"),
+            boxes=(TextBox("a cat", 0, 0, 64, 64), TextBox("a lamp", 64, 0, 64, 128)),
+        )
+        ct._use_gligen(prompt, plan)
+        first, second = prompt["rf:gligen:0:0"]["inputs"], prompt["rf:gligen:0:1"]["inputs"]
+        self.assertEqual((first["conditioning_to"], first["clip"]), (["6", 0], ["9", 1]))
+        self.assertEqual(second["conditioning_to"], ["rf:gligen:0:0", 0])
+        self.assertEqual((second["text"], second["height"]), ("a lamp", 128))
+        self.assertEqual(prompt["2"]["inputs"]["positive"], ["rf:gligen:0:1", 0])
+        self.assertEqual(prompt["2"]["inputs"]["negative"], ["7", 0])
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:

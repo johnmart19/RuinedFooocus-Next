@@ -1031,6 +1031,46 @@ def _use_hypernetwork(prompt, plan):
         raise ValueError("the template has no sampled model to apply the hypernetwork to")
 
 
+def _use_gligen(prompt, plan):
+    """Place GLIGEN's ordered text boxes on the positive conditioning."""
+    targets = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in CONDITIONED and isinstance(node["inputs"].get("positive"), list)
+    ]
+    encoders = {
+        tuple(node["inputs"]["positive"]): prompt.get(str(node["inputs"]["positive"][0]))
+        for node in targets
+    }
+    if not encoders or any(
+        e is None or e["class_type"] != "CLIPTextEncode" for e in encoders.values()
+    ):
+        raise ValueError("GLIGEN needs the template's positive prompt as CLIP text")
+    prompt["rf:gligen"] = {"class_type": "GLIGENLoader", "inputs": {"gligen_name": plan.asset.name}}
+    boxed = {}
+    for index, (link, encoder) in enumerate(encoders.items()):
+        current = list(link)
+        for number, box in enumerate(plan.boxes):
+            key = f"rf:gligen:{index}:{number}"
+            prompt[key] = {
+                "class_type": "GLIGENTextBoxApply",
+                "inputs": {
+                    "conditioning_to": current,
+                    "clip": encoder["inputs"]["clip"],
+                    "gligen_textbox_model": ["rf:gligen", 0],
+                    "text": box.text,
+                    "width": box.width,
+                    "height": box.height,
+                    "x": box.x,
+                    "y": box.y,
+                },
+            }
+            current = [key, 0]
+        boxed[link] = current
+    for node in targets:
+        node["inputs"]["positive"] = boxed[tuple(node["inputs"]["positive"])]
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -1595,8 +1635,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_lora_hooks(prompt, data[lora_hooks.KEY])
     if data.get(ADAPTER_KEY) is not None:
         _use_reference_adapter(prompt, data[ADAPTER_KEY])
-    from ruinedfooocus.features.image_editing import native_hypernetwork
+    from ruinedfooocus.features.image_editing import gligen_layout, native_hypernetwork
 
+    if data.get(gligen_layout.KEY) is not None:
+        _use_gligen(prompt, data[gligen_layout.KEY])
     if data.get(native_hypernetwork.KEY) is not None:
         _use_hypernetwork(prompt, data[native_hypernetwork.KEY])
     if data.get(CONTROL_KEY) is not None:

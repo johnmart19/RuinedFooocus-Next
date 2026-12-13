@@ -251,7 +251,6 @@ def capture_assets(data, manager, models, family):
     result.update(
         {
             KEY: plan,
-            "image_engine": "native",
             "gligen_model": asset.name,
             "gligen_model_signature": list(asset.public_signature),
             "gligen_layout": json.dumps(
