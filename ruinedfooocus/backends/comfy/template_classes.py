@@ -22,7 +22,7 @@ import threading
 
 MODEL_LOADERS = ("UNETLoader", "CheckpointLoaderSimple")
 # Raised when RF changes which templates it maps, so the map is rebuilt.
-RULES = 2
+RULES = 3
 MAX_HEADER = 64 * 1024 * 1024
 
 
@@ -110,7 +110,7 @@ def classify(header: dict) -> str | None:
 def generate(templates_root: Path, *, fetch=remote_header, classify=classify, log=print) -> dict:
     """{template id: {"class", "file"}} for every open-source image template."""
     index = json.loads((Path(templates_root) / "index.json").read_text(encoding="utf-8"))
-    rows, headers = {}, {}
+    rows, headers, labels, unread = {}, {}, {}, []
     for group in index:
         for template in group.get("templates") or []:
             name = template.get("name")
@@ -123,14 +123,27 @@ def generate(templates_root: Path, *, fetch=remote_header, classify=classify, lo
             item = model_file(document)
             if item is None:
                 continue
+            labels[name] = tuple(template.get("models") or ())
             if item["url"] not in headers:
                 try:
                     headers[item["url"]] = classify(fetch(item["url"]))
                 except Exception as error:  # A gated or moved file leaves only its template out.
                     log(f"Template classes: {name}: {type(error).__name__}: {str(error)[:120]}")
-                    headers[item["url"]] = None
+                    headers[item["url"]] = False
             if headers[item["url"]]:
                 rows[name] = {"class": headers[item["url"]], "file": item["name"]}
+            elif headers[item["url"]] is False:
+                unread.append((name, item["name"]))
+    # A gated file's header can't be read without accepting its licence; its template
+    # takes the class every readable template with the same ComfyUI model labels has.
+    for name, file in unread:
+        peers = {
+            row["class"]
+            for other, row in rows.items()
+            if labels[name] and labels.get(other) == labels[name]
+        }
+        if len(peers) == 1:
+            rows[name] = {"class": peers.pop(), "file": file}
     return rows
 
 

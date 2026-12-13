@@ -3,7 +3,7 @@
   "versions": {
     "templates": "0.1.157",
     "comfy": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
-    "rules": 2
+    "rules": 3
   },
   "templates": {
     "3d_idol_image_to_gaussian_splat": {
@@ -238,6 +238,14 @@
       "class": "Flux2",
       "file": "flux-2-klein-4b-fp8.safetensors"
     },
+    "image_flux2_klein_image_edit_9b_base": {
+      "class": "Flux2",
+      "file": "flux-2-klein-base-9b-fp8.safetensors"
+    },
+    "image_flux2_klein_image_edit_9b_distilled": {
+      "class": "Flux2",
+      "file": "flux-2-klein-9b-fp8.safetensors"
+    },
     "image_flux2_klein_text_to_image": {
       "class": "Flux2",
       "file": "flux-2-klein-base-4b.safetensors"
@@ -245,6 +253,10 @@
     "image_flux2_text_to_image": {
       "class": "Flux2",
       "file": "flux2_dev_fp8mixed.safetensors"
+    },
+    "image_flux2_text_to_image_9b": {
+      "class": "Flux2",
+      "file": "flux-2-klein-base-9b-fp8.safetensors"
     },
     "image_flux3_klein_distilled_image_edit": {
       "class": "Flux3",
@@ -517,6 +529,14 @@
     "image_sdxl_simple": {
       "class": "SDXL",
       "file": "sd_xl_base_1.0.safetensors"
+    },
+    "image_sensenova_u16_image_edit": {
+      "class": "SenseNovaU15",
+      "file": "sensenova_u1.6_8b_mot_int8_convrot.safetensors"
+    },
+    "image_sensenova_u16_t2i": {
+      "class": "SenseNovaU15",
+      "file": "sensenova_u1.6_8b_mot_int8_convrot.safetensors"
     },
     "image_to_video_wan": {
       "class": "WAN21_I2V",
