@@ -28,7 +28,12 @@ normal native checkpoint detector remains authoritative. A recipe provides no
 steps, CFG, sampler or scheduler and cannot qualify an otherwise unavailable
 automatic sampling recipe.
 
-The runtime reuses the native
+When the checkpoint runs through its ComfyUI template (always, for SD and SDXL
+checkpoints), `comfy_templates._use_yaml_recipe` adds the same two overrides as
+nodes: `ModelSamplingDiscrete` (`v_prediction`, `zsnr` off) on the sampled model and
+`CLIPSetLastLayer` on the CLIP feeding the text encoders (layers −24 through −1; a
+positive `layer_idx` keeps the request on the native pipeline). On the native
+pipeline the runtime reuses the native
 [`ModelSamplingDiscrete.patch`](https://github.com/comfyanonymous/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy_extras/nodes_model_advanced.py)
 operation with `sampling="v_prediction", zsnr=False`, plus native CLIP-layer
 selection. It does not copy the deprecated loader or construct classes from YAML.

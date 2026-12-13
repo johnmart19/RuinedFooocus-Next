@@ -1071,6 +1071,43 @@ def _use_gligen(prompt, plan):
         node["inputs"]["positive"] = boxed[tuple(node["inputs"]["positive"])]
 
 
+def _use_yaml_recipe(prompt, captured):
+    """A local YAML recipe's overrides: v-prediction and the CLIP layer."""
+    nodes = {}
+    if captured.overrides.prediction == "v_prediction":
+        wrapped = {}
+        for node in list(prompt.values()):
+            link = node["inputs"].get("model")
+            if node["class_type"] not in MODEL_USERS or not isinstance(link, list):
+                continue
+            key = wrapped.get(tuple(link))
+            if key is None:
+                key = wrapped[tuple(link)] = f"rf:v-prediction:{len(wrapped)}"
+                nodes[key] = {
+                    "class_type": "ModelSamplingDiscrete",
+                    "inputs": {"model": link, "sampling": "v_prediction", "zsnr": False},
+                }
+            node["inputs"]["model"] = [key, 0]
+    layer = captured.recipe_clip_layer
+    if layer is not None:
+        if not -24 <= layer <= -1:
+            raise ValueError("ComfyUI sets CLIP layers -24 through -1")
+        clips = {}
+        for node in prompt.values():
+            link = node["inputs"].get("clip")
+            if node["class_type"] not in TEXT_ENCODERS_WITH_CLIP or not isinstance(link, list):
+                continue
+            key = clips.get(tuple(link))
+            if key is None:
+                key = clips[tuple(link)] = f"rf:clip-layer:{len(clips)}"
+                nodes[key] = {
+                    "class_type": "CLIPSetLastLayer",
+                    "inputs": {"clip": link, "stop_at_clip_layer": layer},
+                }
+            node["inputs"]["clip"] = [key, 0]
+    prompt.update(nodes)
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -1636,6 +1673,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if data.get(ADAPTER_KEY) is not None:
         _use_reference_adapter(prompt, data[ADAPTER_KEY])
     from ruinedfooocus.features.image_editing import gligen_layout, native_hypernetwork
+    from ruinedfooocus.features.models import yaml_recipes
+
+    if data.get(yaml_recipes.KEY) is not None:
+        _use_yaml_recipe(prompt, data[yaml_recipes.KEY])
 
     if data.get(gligen_layout.KEY) is not None:
         _use_gligen(prompt, data[gligen_layout.KEY])

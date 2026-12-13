@@ -121,7 +121,8 @@ class YamlCallerTests(unittest.TestCase):
             self.manager,
             {},
         )
-        self.assertEqual(data["image_engine"], "native")
+        # The recipe runs through the model's ComfyUI template, so the engine is kept.
+        self.assertNotEqual(data["image_engine"], "native")
         self.assertEqual(
             data["model_recipe_overrides"], {"prediction": "v_prediction", "clip_layer_idx": -2}
         )

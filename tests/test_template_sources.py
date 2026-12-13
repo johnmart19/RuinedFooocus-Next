@@ -429,6 +429,28 @@ class GligenGraphTests(unittest.TestCase):
         self.assertEqual(prompt["2"]["inputs"]["negative"], ["7", 0])
 
 
+class YamlRecipeGraphTests(unittest.TestCase):
+    def recipe(self, prediction=None, layer=None):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(
+            overrides=SimpleNamespace(prediction=prediction), recipe_clip_layer=layer
+        )
+
+    def test_v_prediction_and_clip_layer_become_native_nodes(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["6"] = {"class_type": "CLIPTextEncode", "inputs": {"text": "x", "clip": ["9", 1]}}
+        ct._use_yaml_recipe(prompt, self.recipe("v_prediction", -2))
+        self.assertEqual(prompt["2"]["inputs"]["model"], ["rf:v-prediction:0", 0])
+        self.assertEqual(prompt["rf:v-prediction:0"]["inputs"]["sampling"], "v_prediction")
+        self.assertEqual(prompt["6"]["inputs"]["clip"], ["rf:clip-layer:0", 0])
+        self.assertEqual(prompt["rf:clip-layer:0"]["inputs"]["stop_at_clip_layer"], -2)
+
+    def test_positive_clip_layers_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "CLIP layers"):
+            ct._use_yaml_recipe(copy.deepcopy(GRAPH), self.recipe(layer=10))
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:

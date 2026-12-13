@@ -354,7 +354,6 @@ def capture_request(data, models, path_manager, controls):
             "prediction": captured.overrides.prediction,
             "clip_layer_idx": captured.overrides.clip_layer_idx,
         },
-        image_engine="native",
     )
     result[KEY] = captured
     return result
