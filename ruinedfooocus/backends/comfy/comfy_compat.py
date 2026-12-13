@@ -484,18 +484,17 @@ def configure_torch_allocator(torch_platform, os_platform, launch_args=None, *, 
         # autotune conflicts and explicit disable handling all stay upstream.
         runpy.run_path(str(APP_ROOT / "repositories/ComfyUI/cuda_malloc.py"))
         generated = os.environ.pop("PYTORCH_CUDA_ALLOC_CONF", None)
-        os.environ["PYTORCH_ALLOC_CONF"] = generated or "expandable_segments:True"
+        # expandable_segments:True uses VMM mappings that bypass aimdo's malloc hooks.
+        os.environ["PYTORCH_ALLOC_CONF"] = generated or "expandable_segments:False"
         return
-    # ROCDXG cannot transfer model-sized tensors using expandable allocations.
-    wsl_rocm = (
-        os_platform == "Linux"
-        and torch_platform.startswith("rocm")
-        and "microsoft" in platform.release().lower()
-    )
+    # expandable_segments:True allocates via hipMemCreate/hipMemMap, bypassing aimdo_rocm's
+    # hipMalloc hooks (and breaking ROCDXG transfers on WSL), so keep it off for ROCm.
     if "PYTORCH_CUDA_ALLOC_CONF" not in os.environ:
         os.environ.setdefault(
             "PYTORCH_ALLOC_CONF",
-            "expandable_segments:False" if wsl_rocm else "expandable_segments:True",
+            "expandable_segments:False"
+            if torch_platform.startswith("rocm")
+            else "expandable_segments:True",
         )
 
 

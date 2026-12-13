@@ -89,6 +89,28 @@ def external_dedicated_bytes(items=None, own_pid=None):
     return others.get(busiest, 0)
 
 
+def _margin(management, aimdo_enabled):
+    """Extra VRAM headroom kept free beyond external processes' dedicated usage."""
+    if not (
+        aimdo_enabled
+        and platform.system() == "Windows"
+        and callable(getattr(management, "is_amd", None))
+        and management.is_amd()
+    ):
+        return MARGIN
+    # On Windows ROCm, VBAR eviction returns pages to a HIP VMM pool that PyTorch's
+    # hipMalloc cannot reuse, and unhooked ROCm runtime state sits outside aimdo's count.
+    total_vram = 0
+    if callable(getattr(management, "get_total_memory", None)):
+        try:
+            total_vram = int(management.get_total_memory() or 0)
+        except Exception:
+            total_vram = 0
+    if total_vram <= 0:
+        return MARGIN
+    return min(4 * 1024**3, max(MARGIN, total_vram // 6))
+
+
 def apply(external=None):
     """Set ComfyUI's reserve to what other processes hold now; returns it in bytes."""
     from comfy.cli_args import args
@@ -99,16 +121,21 @@ def apply(external=None):
     external = external_dedicated_bytes() if external is None else external
     if external is None:
         return None
-    default = _default.setdefault("legacy", management.EXTRA_RESERVED_VRAM)
-    reserve = max(default, int(external) + MARGIN)
-    management.EXTRA_RESERVED_VRAM = reserve
     try:
         import comfy.memory_management as memory
 
-        if getattr(memory, "aimdo_enabled", False):
+        aimdo_enabled = bool(getattr(memory, "aimdo_enabled", False))
+    except Exception:
+        aimdo_enabled = False
+    default = _default.setdefault("legacy", management.EXTRA_RESERVED_VRAM)
+    margin = _margin(management, aimdo_enabled)
+    reserve = max(default, int(external) + margin)
+    management.EXTRA_RESERVED_VRAM = reserve
+    if aimdo_enabled:
+        try:
             import comfy_aimdo.control as control
 
             control.set_simple_vram_headroom(reserve)
-    except Exception as error:  # The legacy reserve above still applies.
-        logging.debug("DynamicVRAM headroom unchanged: %s", error)
+        except Exception as error:  # The legacy reserve above still applies.
+            logging.debug("DynamicVRAM headroom unchanged: %s", error)
     return reserve

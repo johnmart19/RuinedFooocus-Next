@@ -64,39 +64,41 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   builds (`npx tauri build`); no CSP violations.
 - **Startup install:** old packages (Gradio, `spandrel_extra_arches`) are removed at
   startup; a full start with dependency installation reaches ready.
+- **Large edit models & VRAM budget:** DynamicVRAM tracks PyTorch allocations
+  (`expandable_segments:False`) with scaled Windows ROCm headroom (`total_vram // 6`,
+  capped at 4 GiB). Qwen Image Edit 2511 (19.12 GB + 8.74 GB text encoder + two
+  1024×1024 images) evicts the text encoder (0 GB), partial-loads the diffusion model
+  (~14.6 GB VRAM + ~4.5 GB pinned RAM), stays under `DXCore` budget through KSampler
+  and `VAEDecode`, keeps non-pinned sampling spill to ~0.3 GB, and runs at ~13.9 s/step
+  (~81 s for 5 steps cold, ~33 s consecutive 2-step warm run).
 
 ## Open work
 
 Ordered by value. Each item names where to start.
 
-1. **VRAM spill on large edit models.** Qwen Image Edit 2511 (19–20 GB) with its 9.4 GB
-   text encoder and two images runs at about 14 s/step with ~4.8 GB in shared system
-   memory: the driver pages instead of ComfyUI managing the overflow. Make ComfyUI
-   partial-load in that case (`backends/comfy/vram_budget.py`, ComfyUI's
-   `model_management`), and measure s/step and shared GPU memory before and after.
-2. **UI for features the API already has:** checkpoint tools (`/models/checkpoints/{name}/
+1. **UI for features the API already has:** checkpoint tools (`/models/checkpoints/{name}/
 inspect`, `quantize-plan`, `convert`), WeVisOne detection and matting, PhotoMaker
    references, RGB curves, the local YAML checkpoint recipe, the per-embedding
    Positive/Negative target, Chat model diagnostics, Documents and RAG settings, chat
    runtime refresh and saved reasoning defaults. The [user guide](user-guide.md#not-yet-in-the-desktop-ui)
    lists them.
-3. **Remaining RF-owned model data:** the bundled catalogue and model registry
+2. **Remaining RF-owned model data:** the bundled catalogue and model registry
    (`resources/model_catalogue`, `resources/model_metadata`), the per-family encoder/VAE
    fallback table (`features/models/image_components.py`), per-family flags in
    `features/image_editing/image_guidance.py` (`capabilities`) and the scheduled-LoRA
    family list (`features/image_editing/lora_hooks.py`). Replace each with ComfyUI
    template data, as in [ComfyUI-native design](comfyui-native-design.md#moving-off-rfs-own-data).
-4. **Retire Editor actions that ComfyUI workflows cover** (RF's own inpaint, outpaint,
+3. **Retire Editor actions that ComfyUI workflows cover** (RF's own inpaint, outpaint,
    edit, upscale, background removal, depth) once each has a verified workflow
    equivalent, keeping RF's still-image tools (geometry, colour, masks, composition).
-5. **Qwen Image Layered speed:** about 318 s per image with the Q5 GGUF.
-6. **SDXL partial-mask inpainting quality** with the SDXL base model (needs an inpaint
+4. **Qwen Image Layered speed:** about 318 s per image with the Q5 GGUF.
+5. **SDXL partial-mask inpainting quality** with the SDXL base model (needs an inpaint
    model or workflow).
-7. **Release checks:** run `tools/update_template_classes.py` to refresh the bundled
+6. **Release checks:** run `tools/update_template_classes.py` to refresh the bundled
    class map; install the MSI on another PC; `tools/build_windows_portable.py` does not
    include the desktop app yet; the scoped `pip check` has unit tests but no real
    failing-install run.
-8. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
+7. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
    runtime install actions (`/api/v1/hardware/install`), narrow/mobile layouts.
 
 ## Rules for working here

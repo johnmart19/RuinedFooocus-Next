@@ -117,7 +117,10 @@ venv\Scripts\python.exe launch.py --backend-only --nobrowser --skip-dependency-i
 ```
 
 Ask before downloads over a few GB and long GPU runs. A run should not spill VRAM
-into system RAM: when a step is slow, check `\GPU Adapter Memory(*)\Shared Usage`.
+into system RAM: when a step is slow, check `\GPU Adapter Memory(*)\Shared Usage`
+(note that on Windows WDDM this counter also includes pinned host RAM `HostBuffer`
+allocations for intentionally offloaded weights, so compare against pinned memory or
+the DXCore budget to isolate real driver paging).
 Delete your own profile folder afterwards and stop only the processes you started.
 
 ## Dependency updates
