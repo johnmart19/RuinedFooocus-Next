@@ -137,11 +137,32 @@ def validation_errors(prompt, outputs):
     return problems
 
 
+def writes_text(prompt, node_id=None):
+    """Whether the node reporting progress only produces text (a caption or prompt
+    written by a language model), so its count is tokens against a length limit,
+    not sampling steps."""
+    if node_id is None:
+        from comfy_execution.utils import get_executing_context
+
+        context = get_executing_context()
+        node_id = context.node_id if context is not None else None
+    if node_id is None:
+        return False
+    import nodes
+
+    node = nodes.NODE_CLASS_MAPPINGS.get(prompt.get(str(node_id), {}).get("class_type"))
+    try:
+        types = tuple(getattr(node, "RETURN_TYPES", None) or ())
+    except Exception:
+        return False
+    return bool(types) and all(kind == "STRING" for kind in types)
+
+
 def run(prompt, outputs, *, progress=None, check_cancelled=None):
     """Run ``prompt`` and return the image files its ``outputs`` nodes wrote.
 
-    ``progress(step, total, preview)`` receives sampler progress and ComfyUI's step
-    preview image (or None); ``check_cancelled()`` returning True interrupts the run,
+    ``progress(step, total, preview, text)`` receives sampler progress, ComfyUI's step
+    preview image (or None) and whether a text-writing node (a magic prompt) sent it; ``check_cancelled()`` returning True interrupts the run,
     which then raises ``WorkflowError``. Images are written to RF's cache, not to
     ComfyUI's output folder.
     """
@@ -168,7 +189,7 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None):
             comfy.model_management.interrupt_current_processing(True)
         if progress is not None:
             image = preview[1] if isinstance(preview, tuple) and len(preview) > 1 else None
-            progress(value, total, image)
+            progress(value, total, image, writes_text(prompt, node_id))
 
     with _lock:
         _use_rf_output_folder(folder_paths)

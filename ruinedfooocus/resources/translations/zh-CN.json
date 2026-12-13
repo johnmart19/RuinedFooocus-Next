@@ -2258,5 +2258,6 @@
   "gallery.step_1_of_3_cuts_the_subject_out_and_keeps_it_on_a_transparent_background_run_it_then_choose_a_background_the_background_model_is_chosen_in_power_ups_under_rembg": "第 1 步（共 3 步）：抠出主体并保留在透明背景上。运行后再选择背景。背景模型在 Power-ups 的 RemBG 中选择。",
   "gallery.cuts_the_subject_out_onto_a_transparent_background_the_cut_out_model_is_chosen_in_power_ups_under_rembg_if_the_subject_is_already_cut_out_skip_this_step": "将主体抠到透明背景上。抠图模型在“增强功能”的 RemBG 中选择。如果主体已抠出，请跳过此步。",
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image 使用其 PDD 调度、32B 条件编码器和图像 VAE。文生图请选择“无”；原生图像编辑最多支持四张有序图片。使用 <Picture 1>、<Picture 2> 引用图片。透明输入使用中性背景；输出为不透明 RGB。",
-  "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "输入消息即可开始。发送时会加载所选模型。"
+  "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "输入消息即可开始。发送时会加载所选模型。",
+  "generation.writing_the_prompt_count_tokens": "正在编写提示词 · {count} 个词元"
 }

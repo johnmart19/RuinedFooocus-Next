@@ -906,6 +906,15 @@ def _process(gen_data):
                 )
                 gen_data["negative_prompt"] = n_txt
 
+                def writing(tokens):
+                    from ruinedfooocus.core.translation_manager import localize
+
+                    check_interrupt(gen_data)
+                    if "silent" not in gen_data:
+                        text = localize("Writing the prompt · {count} tokens", None, count=tokens)
+                        add_result(gen_data["task_id"], "preview", (-1, text, None))
+
+                callback.status = writing
                 imgs = pipeline.process(
                     gen_data=gen_data,
                     callback=callback,

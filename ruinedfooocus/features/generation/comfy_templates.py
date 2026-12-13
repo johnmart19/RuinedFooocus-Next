@@ -2927,11 +2927,19 @@ class pipeline:
         steps = int(gen_data.get("steps") or 1)
         stopped = []
 
-        def progress(value, total, preview):
+        status = getattr(callback, "status", None)
+
+        def progress(value, total, preview, text=False):
             # RF's callback raises to cancel; keep that exception for RF's worker.
             if callback is None or stopped:
                 return
             try:
+                if text:
+                    # A language model writing the prompt counts tokens against a
+                    # length limit it rarely nears; that is no share of the image.
+                    if status is not None:
+                        status(value)
+                    return
                 callback(value, 0, 0, total or steps, preview)
             except BaseException as error:
                 stopped.append(error)
