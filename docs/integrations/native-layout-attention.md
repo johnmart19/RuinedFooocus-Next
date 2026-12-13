@@ -72,7 +72,10 @@ networks, layer normalization, dropout flags, floating tensor shapes and dense
 parameter bounds before constructing the native patch. Every supplied dimension
 must match a loaded UNet attention input, and each network must return that same
 dimension. Unsupported activation never becomes a successful unmodified result.
-The implementation calls the pinned `load_hypernetwork_patch`, clones the
+When the model runs through its ComfyUI template, `comfy_templates._use_hypernetwork`
+puts ComfyUI's `HypernetworkLoader` (file and strength) on the model each sampler
+or guider uses. On the native pipeline the implementation calls the pinned
+`load_hypernetwork_patch`, clones the
 request sampling model and attaches its native callback to both attention patch
 slots. The callback leaves queries unchanged and applies the native signed
 key/value transform. Cached weights are shared; strength and model patch lists

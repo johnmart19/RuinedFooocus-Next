@@ -1,0 +1,37 @@
+{
+  "id": "comfy-template-hypernetworks",
+  "subject": "Apply hypernetworks inside the model's ComfyUI template",
+  "requires": [
+    "comfy-edit-templates",
+    "comfy-inpaint-templates",
+    "comfy-model-control-templates",
+    "comfy-native-template-classes",
+    "comfy-template-controlnet",
+    "comfy-template-depth-control",
+    "comfy-template-hires",
+    "comfy-template-lora-hooks",
+    "comfy-template-model-options",
+    "comfy-template-modes",
+    "comfy-template-reference-adapters",
+    "comfy-template-sdxl-refiner",
+    "create-comfy-templates",
+    "create-text-to-image-templates",
+    "docs-integrations-current-state",
+    "drop-template-less-families",
+    "native-auxiliary-ui",
+    "native-hypernetworks",
+    "template-driven-controls",
+    "template-family-names",
+    "template-sizes-and-files"
+  ],
+  "tests": [
+    "test_template_sources.py",
+    "test_native_auxiliary_guidance.py",
+    "test_native_auxiliary_callers.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
+  "native_trees": true
+}

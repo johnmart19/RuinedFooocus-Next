@@ -992,6 +992,39 @@ def _use_refiner(prompt, plan, cfg):
     prompt.update(nodes)
 
 
+MODEL_USERS = (
+    "KSampler",
+    "KSamplerAdvanced",
+    "SamplerCustom",
+    "CFGGuider",
+    "BasicGuider",
+    "DualCFGGuider",
+)
+
+
+def _use_hypernetwork(prompt, plan):
+    """Patch the sampled model with ComfyUI's HypernetworkLoader."""
+    wrapped = {}
+    for node in list(prompt.values()):
+        link = node["inputs"].get("model")
+        if node["class_type"] not in MODEL_USERS or not isinstance(link, list):
+            continue
+        key = wrapped.get(tuple(link))
+        if key is None:
+            key = wrapped[tuple(link)] = f"rf:hypernetwork:{len(wrapped)}"
+            prompt[key] = {
+                "class_type": "HypernetworkLoader",
+                "inputs": {
+                    "model": link,
+                    "hypernetwork_name": plan.asset.name,
+                    "strength": plan.strength,
+                },
+            }
+        node["inputs"]["model"] = [key, 0]
+    if not wrapped:
+        raise ValueError("the template has no sampled model to apply the hypernetwork to")
+
+
 def inpaint_template_for(model):
     """The model's official inpaint template, by ComfyUI class, or None."""
     from ruinedfooocus.backends.comfy import template_classes
@@ -1443,6 +1476,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_lora_hooks(prompt, data[lora_hooks.KEY])
     if data.get(ADAPTER_KEY) is not None:
         _use_reference_adapter(prompt, data[ADAPTER_KEY])
+    from ruinedfooocus.features.image_editing import native_hypernetwork
+
+    if data.get(native_hypernetwork.KEY) is not None:
+        _use_hypernetwork(prompt, data[native_hypernetwork.KEY])
     if data.get(CONTROL_KEY) is not None:
         if image_loaders(template_id):
             _use_control_template(prompt, data[CONTROL_KEY])

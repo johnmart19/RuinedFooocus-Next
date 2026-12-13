@@ -370,6 +370,20 @@ class ReferenceAdapterGraphTests(unittest.TestCase):
                 ct._use_reference_adapter(self.graph(text), {**ADAPTER, "mode": "photomaker"})
 
 
+class HypernetworkGraphTests(unittest.TestCase):
+    def test_the_sampled_model_is_patched_once(self):
+        from types import SimpleNamespace
+
+        prompt = copy.deepcopy(GRAPH)
+        plan = SimpleNamespace(asset=SimpleNamespace(name="h.pt"), strength=0.7)
+        ct._use_hypernetwork(prompt, plan)
+        self.assertEqual(prompt["2"]["inputs"]["model"], ["rf:hypernetwork:0", 0])
+        self.assertEqual(
+            prompt["rf:hypernetwork:0"]["inputs"],
+            {"model": ["9", 0], "hypernetwork_name": "h.pt", "strength": 0.7},
+        )
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:

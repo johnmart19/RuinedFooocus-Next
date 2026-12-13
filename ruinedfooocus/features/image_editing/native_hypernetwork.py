@@ -179,7 +179,6 @@ def capture_assets(data, manager, models, family):
     result.update(
         {
             KEY: plan,
-            "image_engine": "native",
             "hypernetwork_model": asset.name,
             "hypernetwork_model_signature": list(asset.public_signature),
             "hypernetwork_strength": plan.strength,
