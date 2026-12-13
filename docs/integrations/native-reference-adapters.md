@@ -45,7 +45,13 @@ file replacement invalidates the cache. A single pipeline-owned model cache
 retains weights, while reference features and conditioning are recomputed for
 each request. Switching the primary model discards that adapter cache.
 
-The caller applies native `CLIPVisionEncode`/`StyleModelApply` or native
+When the model runs through its ComfyUI template, `comfy_templates._use_reference_adapter`
+adds the same nodes to the template's graph: `LoadImage` for the staged reference,
+`CLIPVisionLoader`/`CLIPVisionEncode` and `StyleModelLoader`/`StyleModelApply` on
+the positive conditioning for Style and Redux, or `PhotoMakerLoader` with
+`PhotoMakerEncode` replacing the positive text encoding for PhotoMaker (the prompt
+needs one `photomaker` word after the subject). On the native pipeline the caller
+applies native `CLIPVisionEncode`/`StyleModelApply` or native
 `PhotoMakerLoader`/`PhotoMakerEncode`. It does not implement another sampler,
 loader, device manager or recognition network. Positive conditioning, including
 scheduled prompt intervals, is request-local; cached text and negative
@@ -74,7 +80,7 @@ under the configured local roots. The image follows the existing base64/owned
 API image-URL boundary, separate from `input_image`. Omitting the adapter never
 reuses an image from the owner UI.
 
-`test_reference_adapters.py` executes pinned native conditioning/PhotoMaker
+`test_template_sources.py` covers the template graphs. `test_reference_adapters.py` executes pinned native conditioning/PhotoMaker
 methods on tiny CPU fixtures and tests source isolation, file mutation and
 generation→utility→generation capture. `test_reference_adapters_ui.py` exercises
 real Gradio/API and Library/default transport. Source/CPU evidence does not prove

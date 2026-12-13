@@ -1441,6 +1441,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_refiner(prompt, plan, plan.cfg)
     if data.get(lora_hooks.KEY) is not None:
         _use_lora_hooks(prompt, data[lora_hooks.KEY])
+    if data.get(ADAPTER_KEY) is not None:
+        _use_reference_adapter(prompt, data[ADAPTER_KEY])
     if data.get(CONTROL_KEY) is not None:
         if image_loaders(template_id):
             _use_control_template(prompt, data[CONTROL_KEY])
@@ -1713,14 +1715,131 @@ def _staged_depth(data, control):
     }
 
 
+ADAPTER_KEY = "_comfy_reference_adapter"
+ADAPTER_FOLDERS = {
+    "reference_vision": "clip_vision",
+    "photomaker": "photomaker",
+    "style": "style_models",
+    "redux": "style_models",
+}
+
+
+def _staged_adapter(data, captured, stage):
+    """The captured image prompt adapter as ComfyUI file names and a staged image."""
+    import ruinedfooocus.app.state as shared
+    from PIL import ImageOps
+    from ruinedfooocus.features.generation.image_preparation import prepared_asset
+
+    files = {}
+    for item in captured.artifacts:
+        role = "vision" if item.role == "reference_vision" else "model"
+        folder = ADAPTER_FOLDERS["reference_vision" if role == "vision" else captured.mode]
+        with prepared_asset(data, item.role, item.name, shared.path_manager, folder) as path:
+            files[role] = _relative(str(path), folder)
+        if files[role] is None:
+            raise ValueError(f"the adapter file is not in ComfyUI's {folder} folder")
+    image = ImageOps.exif_transpose(data["reference_adapter_image"]).convert("RGB")
+    return {
+        "mode": captured.mode,
+        "model": files["model"],
+        "vision": files.get("vision"),
+        "strength": captured.strength,
+        "image": stage(image),
+    }
+
+
+def _use_reference_adapter(prompt, adapter):
+    """Style/Redux (StyleModelApply on CLIP vision features) or PhotoMaker
+    (PhotoMakerEncode in place of the positive text encoding)."""
+    nodes = {"rf:adapter-image": {"class_type": "LoadImage", "inputs": {"image": adapter["image"]}}}
+    if adapter["mode"] == "photomaker":
+        positives = {
+            tuple(node["inputs"]["positive"])
+            for node in prompt.values()
+            if node["class_type"] in CONDITIONED
+            and isinstance(node["inputs"].get("positive"), list)
+        }
+        encoders = [prompt.get(str(link[0])) for link in positives]
+        if not encoders or any(e is None or e["class_type"] != "CLIPTextEncode" for e in encoders):
+            raise ValueError("PhotoMaker needs the template's positive prompt as CLIP text")
+        nodes["rf:photomaker"] = {
+            "class_type": "PhotoMakerLoader",
+            "inputs": {"photomaker_model_name": adapter["model"]},
+        }
+        for encoder in encoders:
+            words = encoder["inputs"]["text"].split(" ")
+            if words.count("photomaker") != 1 or words.index("photomaker") == 0:
+                raise ValueError(
+                    "PhotoMaker needs one standalone photomaker token after the subject word, "
+                    "such as person photomaker."
+                )
+            encoder["class_type"] = "PhotoMakerEncode"
+            encoder["inputs"] = {
+                "photomaker": ["rf:photomaker", 0],
+                "image": ["rf:adapter-image", 0],
+                "clip": encoder["inputs"]["clip"],
+                "text": encoder["inputs"]["text"],
+            }
+        prompt.update(nodes)
+        return
+    nodes.update(
+        {
+            "rf:adapter-vision": {
+                "class_type": "CLIPVisionLoader",
+                "inputs": {"clip_name": adapter["vision"]},
+            },
+            "rf:adapter-encode": {
+                "class_type": "CLIPVisionEncode",
+                "inputs": {
+                    "clip_vision": ["rf:adapter-vision", 0],
+                    "image": ["rf:adapter-image", 0],
+                    "crop": "center",
+                },
+            },
+            "rf:adapter-model": {
+                "class_type": "StyleModelLoader",
+                "inputs": {"style_model_name": adapter["model"]},
+            },
+        }
+    )
+    applied = {}
+    for node in list(prompt.values()):
+        if node["class_type"] not in CONDITIONED + ("BasicGuider",):
+            continue
+        name = "positive" if "positive" in node["inputs"] else "conditioning"
+        link = node["inputs"].get(name)
+        if not isinstance(link, list):
+            continue
+        key = applied.get(tuple(link))
+        if key is None:
+            key = applied[tuple(link)] = f"rf:adapter-apply:{len(applied)}"
+            nodes[key] = {
+                "class_type": "StyleModelApply",
+                "inputs": {
+                    "conditioning": link,
+                    "style_model": ["rf:adapter-model", 0],
+                    "clip_vision_output": ["rf:adapter-encode", 0],
+                    "strength": adapter["strength"],
+                    "strength_type": "multiply",
+                },
+            }
+        node["inputs"][name] = [key, 0]
+    if not applied:
+        raise ValueError("the template has no positive conditioning for the reference")
+    prompt.update(nodes)
+
+
 @contextmanager
 def staged_sources(data):
     """Write an edit's images into ComfyUI's input folder for its LoadImage nodes."""
     import uuid
 
+    from ruinedfooocus.features.image_editing import reference_adapters
+
     source = None if edit_request(data) else image_request(data)
     control = control_request(data)
-    if not edit_request(data) and source is None and control is None:
+    adapter = data.get(reference_adapters.KEY)
+    if not edit_request(data) and source is None and control is None and adapter is None:
         yield data
         return
     import folder_paths
@@ -1737,11 +1856,16 @@ def staged_sources(data):
         return name
 
     try:
+        if adapter is not None:
+            data = {**data, ADAPTER_KEY: _staged_adapter(data, adapter, stage)}
         if control is not None:
             yield {**data, CONTROL_KEY: _staged_control(data, control, stage)}
             return
-        if source is None:
+        if edit_request(data):
             yield {**data, EDIT_KEY: [stage(image) for image in edit_sources(data)]}
+            return
+        if source is None:
+            yield data
             return
         size, margins = _aligned(source["image"].size, source["margins"])
         image = source["image"].convert("RGB").resize(size, Image.Resampling.LANCZOS)

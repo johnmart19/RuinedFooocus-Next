@@ -214,7 +214,6 @@ def capture_assets(data, manager, models, controls):
     result[KEY] = CapturedAdapter(
         mode, tuple(file_signature(checkpoint)), tuple(artifacts), float(strength)
     )
-    result["image_engine"] = "native"
     return result, tuple(artifacts)
 
 

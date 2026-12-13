@@ -338,6 +338,38 @@ class RefinerGraphTests(unittest.TestCase):
         self.assertEqual(prompt["rf:refiner-sample"]["inputs"]["cfg"], 7.0)
 
 
+ADAPTER = {"model": "m.safetensors", "vision": "v.safetensors", "strength": 0.8, "image": "a.png"}
+
+
+class ReferenceAdapterGraphTests(unittest.TestCase):
+    def graph(self, text="a person photomaker"):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["6"] = {"class_type": "CLIPTextEncode", "inputs": {"text": text, "clip": ["9", 1]}}
+        prompt["2"]["inputs"].update(positive=["6", 0], negative=["7", 0])
+        return prompt
+
+    def test_style_and_redux_apply_vision_features_to_the_positive_conditioning(self):
+        prompt = self.graph("a fox")
+        ct._use_reference_adapter(prompt, {**ADAPTER, "mode": "redux"})
+        self.assertEqual(prompt["2"]["inputs"]["positive"], ["rf:adapter-apply:0", 0])
+        apply = prompt["rf:adapter-apply:0"]["inputs"]
+        self.assertEqual((apply["conditioning"], apply["strength"]), (["6", 0], 0.8))
+        self.assertEqual(prompt["rf:adapter-vision"]["inputs"]["clip_name"], "v.safetensors")
+        self.assertEqual(prompt["2"]["inputs"]["negative"], ["7", 0])
+
+    def test_photomaker_replaces_the_positive_text_encoding(self):
+        prompt = self.graph()
+        ct._use_reference_adapter(prompt, {**ADAPTER, "mode": "photomaker"})
+        self.assertEqual(prompt["6"]["class_type"], "PhotoMakerEncode")
+        self.assertEqual(prompt["6"]["inputs"]["image"], ["rf:adapter-image", 0])
+        self.assertEqual(prompt["6"]["inputs"]["text"], "a person photomaker")
+
+    def test_photomaker_needs_its_token_after_the_subject(self):
+        for text in ("photomaker person", "a person"):
+            with self.assertRaisesRegex(ValueError, "photomaker token"):
+                ct._use_reference_adapter(self.graph(text), {**ADAPTER, "mode": "photomaker"})
+
+
 class SourceRoutingTests(unittest.TestCase):
     def test_inpaint_and_image_to_image_are_eligible_other_tools_are_not(self):
         with patch("ruinedfooocus.features.image_editing.controlnet.get_settings") as settings:
