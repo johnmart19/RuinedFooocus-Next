@@ -160,10 +160,15 @@ class TranslationManager:
         resolved = resolve_locale(locale)
         english = self.translations["en"]
         selected = self.translations.get(resolved, {})
+        messages = english | selected
+        # The desktop UI looks messages up by their English text; each registered
+        # English text maps to its translation (or stays English).
+        for text, key in self.aliases.items():
+            messages.setdefault(text, selected.get(key, english.get(key, text)))
         return {
             "locale": resolved,
             "locales": self.manifest.get("locales", {}),
-            "messages": english | selected,
+            "messages": messages,
         }
 
 
