@@ -2559,5 +2559,7 @@
   "desktop.workflow_takes_these_images": "Ce workflow utilise aussi ces images :",
   "desktop.change": "Changer",
   "desktop.choose_a_file": "Choisir un fichier",
-  "desktop.choose_workflow_other_images": "Choisissez d'abord les autres images du workflow."
+  "desktop.choose_workflow_other_images": "Choisissez d'abord les autres images du workflow.",
+  "desktop.repair_and_restart": "Réparer et redémarrer",
+  "desktop.repair_reinstalls_every_package": "Réinstalle tous les paquets puis démarre le backend. Prend plusieurs minutes."
 }
