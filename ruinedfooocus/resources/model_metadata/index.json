@@ -5968,7 +5968,7 @@
       "sha256": "179c5c023b9d0c79d71d22ad499516b380606bc60837bd4d0371ce04fd7ac59a"
     },
     "artifacts/image_diffusion_checkpoint.json": {
-      "sha256": "b570be990bcdac1e962da604ca2cd8981ff891dce217b6ccd899cb1c5e8e931d"
+      "sha256": "df1e6b019b4ef23ec4f190c9252b4140697d93dbf1579b21c03b125870f8d1a3"
     },
     "artifacts/acceleration_lora.json": {
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
