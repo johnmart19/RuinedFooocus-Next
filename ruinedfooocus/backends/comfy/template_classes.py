@@ -234,10 +234,13 @@ def ensure_current(*, offline=None, start=threading.Thread):
 
         try:
             print(
-                f"Template classes: rebuilt for this template data: {regenerate(templates_root())}"
+                f"Template classes: rebuilt for this template data: {regenerate(templates_root())}",
+                flush=True,
             )
         except Exception as error:  # Templates then keep the native pipeline until next start.
-            print(f"Template classes: could not rebuild ({type(error).__name__}: {error})")
+            print(
+                f"Template classes: could not rebuild ({type(error).__name__}: {error})", flush=True
+            )
 
     start(target=run, name="template-classes", daemon=True).start()
     return True

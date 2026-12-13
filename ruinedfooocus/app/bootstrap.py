@@ -582,6 +582,11 @@ except Exception as e:
 
 
 def launch_server():
+    # After a ComfyUI or template update, rebuild the model-to-template map in the
+    # background now, not on the first template lookup.
+    from ruinedfooocus.backends.comfy import template_classes
+
+    template_classes.ensure_current()
     print("Starting backend server...", flush=True)
     from ruinedfooocus.server.app import run_server
 
