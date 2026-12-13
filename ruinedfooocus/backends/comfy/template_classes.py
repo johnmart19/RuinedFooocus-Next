@@ -66,11 +66,16 @@ def model_file(document) -> dict | None:
 
 def remote_header(url: str, *, session=None, timeout=30) -> dict:
     """The safetensors header of a remote file: two range requests, never weights."""
+    from urllib.parse import urlparse
+
     import requests
     from huggingface_hub.utils import build_hf_headers
 
     session = session or requests
-    headers = build_hf_headers()
+    # Hugging Face headers can carry the user's HF token: never send them elsewhere.
+    host = (urlparse(url).hostname or "").lower()
+    hf = host == "huggingface.co" or host.endswith(".huggingface.co")
+    headers = build_hf_headers() if hf else {}
     first = session.get(url, headers={**headers, "Range": "bytes=0-7"}, timeout=timeout)
     first.raise_for_status()
     size = struct.unpack("<Q", first.content[:8])[0]
