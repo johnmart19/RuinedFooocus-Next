@@ -905,10 +905,6 @@ def _process(gen_data):
                         if parsed_loras
                         else [],
                     )
-                    if "_native_minimax_image" in gen_data and used_loras:
-                        raise ValueError(
-                            "Clear inline LoRAs for the native MiniMax image PDD graph."
-                        )
                     if (
                         effective_plan is not None
                         and "sdxl" in pipeline.pipeline_type

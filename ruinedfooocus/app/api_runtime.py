@@ -2227,10 +2227,6 @@ def _image_operation(
     data.update(paint_data)
     if prepared_primary:
         data.update(prepared_primary)
-    if payload.get("minimax_image_context") is not None:
-        if family != "MiniMaxH3Image":
-            raise ValueError("Saved MiniMax image provenance requires its native image checkpoint.")
-        data["native_minimax_image"] = payload["minimax_image_context"]
     data.update(union_data)
     data.update(native_inputs)
     from ruinedfooocus.features.image_processing.native_image_formats import format_settings

@@ -362,7 +362,7 @@ class _GenerationRequest(BaseModel):
     clip_skip: int | None = Field(default=None, ge=1, le=12)
     minimax_image_context: MiniMaxImageReplay | None = Field(
         default=None,
-        description="Optional saved native_minimax_image provenance. Reattach the exact original ordered references and select the same local model, 32B conditioning encoder and image codec; this field never supplies tensors or paths.",
+        description="Ignored: MiniMax H3 Image runs through its ComfyUI templates; send references as images.",
     )
     model_recipe_path: str | None = Field(
         default=None,

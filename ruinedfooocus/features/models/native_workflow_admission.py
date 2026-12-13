@@ -11,8 +11,7 @@ from ruinedfooocus.features.models.utility_models import (
 
 PLANNED_IMAGE_WORKFLOWS = {
     "MiniMaxH3Image": (
-        "Capture the MiniMax H3 Image workflow with its PDD sampling, image conditioning "
-        "and matching image codec before generation."
+        "MiniMax H3 Image runs through its official ComfyUI templates; this request cannot use one."
     )
 }
 
@@ -45,10 +44,9 @@ def planned_image_family(path):
 def require_available_image_workflow(path=None, *, family=None, prepared_data=None, loading=False):
     actual = planned_image_family(path)
     if actual is not None or (isinstance(family, str) and family in PLANNED_IMAGE_WORKFLOWS):
-        from ruinedfooocus.features.generation.minimax_image import require_plan, validate_prepared
-
         if path is None:
             raise ValueError(PLANNED_IMAGE_WORKFLOWS[actual or family])
-        require_plan(prepared_data, path)
         if loading:
-            validate_prepared(prepared_data)
+            # Only RF's own pipeline loads here, and these families run only through
+            # their ComfyUI templates.
+            raise ValueError(PLANNED_IMAGE_WORKFLOWS[actual or family])

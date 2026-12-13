@@ -996,10 +996,6 @@ class pipeline:
             from ruinedfooocus.features.image_editing.native_hypernetwork import clear_cache
 
             clear_cache(self)
-        if architecture == "MiniMaxH3Image":
-            from ruinedfooocus.features.generation.minimax_image import process
-
-            return process(self, gen_data, callback, lambda: worker.check_interrupt(gen_data))
         from ruinedfooocus.features.generation import layered
 
         layered_plan = gen_data.get(layered.KEY)

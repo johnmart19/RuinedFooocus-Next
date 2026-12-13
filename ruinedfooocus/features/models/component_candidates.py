@@ -329,9 +329,7 @@ def classify_shapes(shapes, detector=None):
             vae_layout="hunyuan_refiner",
             vae_contract_valid=all(shapes.get(key) == shape for key, shape in expected.items()),
         )
-    from ruinedfooocus.features.generation.minimax_image import codec_contract
-
-    if codec_contract(shapes):
+    if minimax_image_codec(shapes):
         result.update(vae_channels=24, vae_layout="minimax_image", vae_contract_valid=True)
     return result
 
@@ -497,3 +495,15 @@ def validate_local_choice(key, value, paths, *, allow_unknown=False, companion_r
             "Compatibility is unverified. Use the explicit advanced override to choose it."
         )
     return candidate["name"]
+
+
+def minimax_image_codec(shapes):
+    """MiniMax H3 Image's VAE (ComfyUI's sd.py image branch), not PH3 or the temporal decoder."""
+    return (
+        shapes.get("decoder.proj_out.weight", ())[:1] == (768,)
+        and shapes.get("decoder.x_embedder.weight", ())[:1] == (1024,)
+        and shapes.get("post_quant_conv.weight") == (24, 24, 1, 1)
+        and "encoder.conv_in.weight" in shapes
+        and "decoder.transformer_blocks.0.scale1" in shapes
+        and not any(key.startswith("decoder.blocks.") for key in shapes)
+    )

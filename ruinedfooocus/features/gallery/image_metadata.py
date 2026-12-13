@@ -328,12 +328,6 @@ def restore_prompt_provenance(values, imported):
     for key in ("raw_prompt", "raw_negative", "style_provenance"):
         if key in metadata:
             values[key] = metadata[key]
-    if "native_minimax_image" in metadata and values.get("base_model_name") == metadata.get(
-        "base_model_name"
-    ):
-        from copy import deepcopy
-
-        values["native_minimax_image"] = deepcopy(metadata["native_minimax_image"])
     if "native_bernini_image" in metadata and values.get("base_model_name") == metadata.get(
         "base_model_name"
     ):

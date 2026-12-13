@@ -23,14 +23,14 @@ generic Wan and every temporal output route are not offered.
 
 ## Shared components retained by their image consumers
 
-| Component                                                   | Retained RF consumer                                                                                                                      |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Wan2.1 VAE and its existing conversion                      | `image_components._COMPONENT_KEYS`: CosmosPredict2 and JoyImage still-image generation/editing                                            |
-| Official MiniMax H3 Qwen3-VL 32B encoders                   | `MiniMaxH3Image` uses `clip_minimax_h3_image`; `generation/minimax_image.py` validates the dedicated still-image graph and encoder layout |
-| Hunyuan Image 2.1 and refiner VAEs                          | Separate `vae_hunyuan_image21` and `vae_hunyuan_refiner` roles in the image pipeline                                                      |
-| Qwen, Qwen Layered and Ming codecs derived from WAN layouts | Distinct image, RGBA/layer and image-model contracts; channel/layout checks remain mandatory                                              |
-| SeedVR2 model and exact codec                               | `image_processing/native_seedvr2.py` runs the one-frame restoration workflow exposed in Image tools                                       |
-| PyAV and ImageIO                                            | Still-image decoding and the retained scikit-image closure; see [dependency ownership](image-chat-dependencies.md)                        |
+| Component                                                   | Retained RF consumer                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Wan2.1 VAE and its existing conversion                      | `image_components._COMPONENT_KEYS`: CosmosPredict2 and JoyImage still-image generation/editing                     |
+| Official MiniMax H3 Qwen3-VL 32B encoders                   | `MiniMaxH3Image` uses `clip_minimax_h3_image` through its ComfyUI templates                                        |
+| Hunyuan Image 2.1 and refiner VAEs                          | Separate `vae_hunyuan_image21` and `vae_hunyuan_refiner` roles in the image pipeline                               |
+| Qwen, Qwen Layered and Ming codecs derived from WAN layouts | Distinct image, RGBA/layer and image-model contracts; channel/layout checks remain mandatory                       |
+| SeedVR2 model and exact codec                               | `image_processing/native_seedvr2.py` runs the one-frame restoration workflow exposed in Image tools                |
+| PyAV and ImageIO                                            | Still-image decoding and the retained scikit-image closure; see [dependency ownership](image-chat-dependencies.md) |
 
 Depth/albedo maps, pose/landmark images, RGBA layers, image batches, native reference guidance,
 LoRAs/embeddings and 3D-render visual styles remain image features. Multimodal

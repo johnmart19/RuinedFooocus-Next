@@ -20,7 +20,6 @@ from ruinedfooocus.features.models import native_workflow_admission as admission
 from ruinedfooocus.features.models import utility_models
 from ruinedfooocus.features.models.model_identity import file_signature
 from ruinedfooocus.features.models.model_inbox import _local_category
-from ruinedfooocus.features.generation.image_preparation import capture_image_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = Path(os.environ.get("RF_TEST_COMFY_SOURCE", ROOT / "repositories/ComfyUI"))
@@ -115,29 +114,16 @@ class Native045RoleTests(unittest.TestCase):
         video = self.file(minimax_shapes(audio=True), "legacy-video.safetensors")
         self.assertEqual(admission.planned_image_family(image), "MiniMaxH3Image")
         self.assertIsNone(admission.planned_image_family(video))
-        with self.assertRaisesRegex(ValueError, "Capture.*MiniMax"):
-            admission.require_available_image_workflow(image)
+        # It runs through its ComfyUI templates; RF's own loader refuses it.
+        admission.require_available_image_workflow(image)
+        with self.assertRaisesRegex(ValueError, "ComfyUI templates"):
+            admission.require_available_image_workflow(image, loading=True)
         admission.require_available_image_workflow(video)
 
     def test_inbox_keeps_new_image_model_in_diffusion_root_without_claiming_a_connected_workflow(
         self,
     ):
         self.assertEqual(_local_category(self.file(minimax_shapes())), "diffusion_models")
-
-    def test_actual_submit_asset_capture_refuses_unconnected_image_graph_before_components(self):
-        path = self.file(minimax_shapes())
-        models = NS(
-            get_models_by_path=Mock(return_value={}),
-            get_model_base=Mock(return_value="MiniMaxH3Image"),
-            get_file=Mock(return_value=path),
-        )
-        with self.assertRaisesRegex(ValueError, "PDD"):
-            capture_image_assets(
-                dict(base_model_name=path.name, task_type="tool_call", prompt="test"),
-                NS(),
-                {},
-                models=models,
-            )
 
     def test_actual_direct_loader_refuses_unconnected_image_graph_before_native_load(self):
         path = self.file(minimax_shapes())
@@ -159,7 +145,7 @@ class Native045RoleTests(unittest.TestCase):
             load_diffusion_model=native,
         )
         exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), scope)
-        with self.assertRaisesRegex(ValueError, "Capture.*MiniMax"):
+        with self.assertRaisesRegex(ValueError, "ComfyUI templates"):
             scope["load_base_model"](NS(), path.name)
         native.assert_not_called()
 

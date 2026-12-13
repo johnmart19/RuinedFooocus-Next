@@ -734,9 +734,6 @@ def image_control_data(data):
         )
 
         result.update(replay_auxiliary(imported))
-        from ruinedfooocus.features.generation.minimax_image import replay_values as replay_minimax
-
-        result.update(replay_minimax(imported))
         from ruinedfooocus.features.generation.bernini_image import replay_values as replay_bernini
 
         result.update(replay_bernini(imported))
@@ -1081,15 +1078,8 @@ def capture_image_assets(
         result.pop("_native_bernini_image", None)
         result.pop("native_bernini_image", None)
         result.setdefault("image_engine", (values or {}).get("image_engine", "auto"))
-        if family == "MiniMaxH3Image":
-            from ruinedfooocus.features.generation.minimax_image import capture as capture_minimax
-
-            result = capture_minimax(result, checkpoint)
-            controls = result["controlnet"]
-            kind = str(controls.get("type", "")).lower()
-        else:
-            result.pop("_native_minimax_image", None)
-            result.pop("native_minimax_image", None)
+        result.pop("_native_minimax_image", None)
+        result.pop("native_minimax_image", None)
         require_available_image_workflow(
             checkpoint,
             family=family,
@@ -1180,10 +1170,6 @@ def capture_image_assets(
                     "The prepared primary changed before final capture. Select it again."
                 )
             artifacts.append(primary)
-    if "_native_minimax_image" in result:
-        artifacts.append(
-            _artifact(manager, "minimax_model", "checkpoints", result["base_model_name"])
-        )
     if native_utility:
         from ruinedfooocus.features.image_processing.native_vision import (
             capture_assets,
