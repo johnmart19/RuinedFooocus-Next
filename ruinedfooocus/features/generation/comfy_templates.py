@@ -1111,17 +1111,6 @@ _MULTI_REF_NODES = frozenset(
     )
 )
 _PIXEL_SPACE_NODES = frozenset(("EmptyHiDreamO1LatentImage", "HiDreamO1PatchSeamSmoothing"))
-# Flow-shift classes whose current ComfyUI templates rely on ComfyUI's
-# supported_models.sampling_settings rather than an explicit shift node.
-_IMPLICIT_SHIFT_NODES = {
-    "Anima": "ModelSamplingAuraFlow",
-    "AuraFlow": "ModelSamplingAuraFlow",
-    "ZImagePixelSpace": "ModelSamplingAuraFlow",
-    "NewBieImage": "ModelSamplingAuraFlow",
-    "MageFlow": "ModelSamplingAuraFlow",
-    "MingImage": "ModelSamplingAuraFlow",
-    "SD3": "ModelSamplingSD3",
-}
 
 
 def _doc_nodes(document) -> list[dict]:
@@ -1171,9 +1160,13 @@ def class_has_clip(model_class) -> bool:
 
 
 def _loaded_supported_model(model_class):
+    """ComfyUI's own supported_models class of this name, when ComfyUI is importable."""
     sm = sys.modules.get("comfy.supported_models")
     if sm is None:
-        return None
+        try:
+            import comfy.supported_models as sm
+        except Exception:
+            return None
     target = str(model_class)
     for cls in getattr(sm, "models", ()) or ():
         if getattr(cls, "__name__", None) == target:
@@ -1205,12 +1198,13 @@ def class_shift_node(model_class) -> str | None:
         return "ModelSamplingAuraFlow"
     if "ModelSamplingSD3" in nodes:
         return "ModelSamplingSD3"
+    # Otherwise ComfyUI's own sampling settings: flow models with a 1.0 multiplier take
+    # ModelSamplingAuraFlow, the rest ModelSamplingSD3's 1000-step multiplier.
     cls = _loaded_supported_model(model_class)
-    if cls is not None:
-        ss = getattr(cls, "sampling_settings", None) or {}
-        if "shift" in ss and ss.get("multiplier") == 1.0:
-            return "ModelSamplingAuraFlow"
-    return _IMPLICIT_SHIFT_NODES.get(str(model_class))
+    settings = getattr(cls, "sampling_settings", None) or {}
+    if "shift" not in settings:
+        return None
+    return "ModelSamplingAuraFlow" if settings.get("multiplier") == 1.0 else "ModelSamplingSD3"
 
 
 def class_supports_native_edit(model_class) -> bool:

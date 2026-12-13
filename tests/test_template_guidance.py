@@ -7,6 +7,24 @@ from unittest.mock import patch
 
 from ruinedfooocus.features.generation import comfy_templates as ct
 
+
+# ComfyUI is not importable in CPU checks; stand in for its per-class sampling settings.
+_SUPPORTED = SimpleNamespace(
+    models=[type("Anima", (), {"sampling_settings": {"multiplier": 1.0, "shift": 3.0}})]
+)
+_modules = None
+
+
+def setUpModule():
+    global _modules
+    _modules = patch.dict("sys.modules", {"comfy.supported_models": _SUPPORTED})
+    _modules.start()
+
+
+def tearDownModule():
+    _modules.stop()
+
+
 GRAPH = {
     "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "m.safetensors"}},
     "2": {"class_type": "BasicScheduler", "inputs": {"model": ["1", 0], "steps": 8}},
