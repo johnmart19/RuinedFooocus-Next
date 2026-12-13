@@ -69,9 +69,7 @@ def get_prompting_presets():
 
     obp = OneButtonPresets()
     return {
-        "one_button_presets": sorted(obp.CUSTOM_OBP_PRESETS.keys())
-        if hasattr(obp, "CUSTOM_OBP_PRESETS")
-        else ["Standard"],
+        "one_button_presets": [obp.RANDOM_PRESET_OBP, *obp.opb_presets, obp.CUSTOM_OBP],
         "rewrite_presets": [{"name": name, "path": path} for name, path in rewrite_presets()],
     }
 
@@ -174,27 +172,12 @@ def generate_prompt_variations(payload: VariationsRequest):
 
 @router.post("/rewrite", dependencies=[Depends(require_owner_mode)])
 def rewrite_prompt(payload: RewriteRequest):
-    import ruinedfooocus.app.api_runtime as api_runtime
-    from ruinedfooocus.features.prompting.prompt_enhancement import image_prompt_instruction
+    from ruinedfooocus.features.prompting.prompt_rewrite import rewrite
 
-    model, selected = api_runtime.configured_chat_model()
-    instruction = image_prompt_instruction(payload.model_type, preset_focus=payload.preset)
-    job = api_runtime.chat(
-        {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": instruction},
-                {"role": "user", "content": payload.prompt},
-            ],
-            "max_tokens": 256,
-        },
-        selected,
-    )
-    res = api_runtime.wait_for_result(job, timeout=180)
-    rewritten = (res.get("choices") or [{}])[0].get("message", {}).get(
-        "content", ""
-    ) or payload.prompt
-    return {"prompt": rewritten.strip()}
+    try:
+        return {"prompt": rewrite(payload.prompt, payload.preset)}
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
 
 
 @router.post("/caption", dependencies=[Depends(require_owner_mode)])
