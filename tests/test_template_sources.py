@@ -634,3 +634,43 @@ class NamedControlRecipeTests(unittest.TestCase):
         self.assertEqual(prompt["2"]["inputs"]["latent_image"], ["rf:alimama-encode", 0])
         self.assertEqual(prompt["4"]["inputs"]["images"], ["rf:alimama-finish", 0])
         self.assertEqual(prompt["rf:alimama-finish"]["inputs"]["source"], ["3", 0])
+
+
+class PaintedMaskResultTests(unittest.TestCase):
+    def graph(self, composite):
+        prompt = {
+            "s": {"class_type": "KSampler", "inputs": {}},
+            "d": {"class_type": "VAEDecode", "inputs": {"samples": ["s", 0]}},
+            "raw": {"class_type": "SaveImage", "inputs": {"images": ["d", 0]}},
+            "m": {"class_type": "MaskPreview", "inputs": {"mask": ["l", 1]}},
+            "l": {"class_type": "LoadImage", "inputs": {"image": "x.png"}},
+        }
+        if composite:
+            prompt["c"] = {
+                "class_type": "ImageCompositeMasked",
+                "inputs": {"source": ["d", 0], "destination": ["l", 0], "mask": ["l", 1]},
+            }
+            prompt["final"] = {"class_type": "SaveImage", "inputs": {"images": ["c", 0]}}
+        return prompt
+
+    def painted(self):
+        layer = Image.new("RGBA", (64, 64), (255, 255, 255, 0))
+        layer.paste((255, 255, 255, 255), (10, 10, 30, 30))
+        return {"inpaint_view": {"layers": [layer]}, ct.EDIT_KEY: ["src.png"]}
+
+    def test_result_is_the_saved_image_no_other_one_builds_on(self):
+        prompt = self.graph(composite=True)
+        self.assertEqual(ct.result_outputs(prompt, ["raw", "m", "final"]), ["final"])
+
+    def test_source_is_kept_outside_the_mask_when_the_workflow_does_not(self):
+        prompt = self.graph(composite=False)
+        ct._keep_unpainted(prompt, self.painted())
+        self.assertEqual(prompt["raw"]["inputs"]["images"], ["rf:keep:raw", 0])
+        self.assertEqual(prompt["rf:keep-source"]["inputs"]["image"], "src.png")
+        self.assertEqual(prompt["rf:keep-mask-image"]["inputs"]["mask"], ["rf:keep-source", 1])
+
+    def test_workflow_that_composites_itself_is_left_alone(self):
+        prompt = self.graph(composite=True)
+        before = copy.deepcopy(prompt["final"])
+        ct._keep_unpainted(prompt, self.painted())
+        self.assertEqual(prompt["final"], before)

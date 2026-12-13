@@ -3215,3 +3215,78 @@ def _use_painted_mask(prompt, data):
             node["inputs"].setdefault("bg_color", "#000000")
             if name:
                 node["inputs"]["mask"] = name
+    _keep_unpainted(prompt, data)
+
+
+def _keep_unpainted(prompt, data):
+    """Outside the painted area the result is the source image, for workflows that do
+    not composite it back themselves (Anima's LLLite inpaint redraws the whole frame).
+    The result is scaled to the source size and blended in with a softened seam."""
+    sources = data.get(EDIT_KEY) or []
+    if not sources or painted_mask(data) is None:
+        return
+    saves = [k for k, n in prompt.items() if n["class_type"] == "SaveImage"]
+    pending = [
+        key
+        for key in saves
+        if not any(
+            prompt[up]["class_type"] == "ImageCompositeMasked" for up in _upstream(prompt, key)
+        )
+    ]
+    if not pending:
+        return
+    nodes = {"rf:keep-source": {"class_type": "LoadImage", "inputs": {"image": sources[0]}}}
+    if data.get(MASK_FILE_KEY):
+        # The staged Painter mask is opaque where painted; LoadImage masks transparency.
+        nodes["rf:keep-mask-file"] = {
+            "class_type": "LoadImage",
+            "inputs": {"image": data[MASK_FILE_KEY]},
+        }
+        nodes["rf:keep-mask"] = {
+            "class_type": "InvertMask",
+            "inputs": {"mask": ["rf:keep-mask-file", 1]},
+        }
+        mask = ["rf:keep-mask", 0]
+    else:
+        mask = ["rf:keep-source", 1]  # The staged source is transparent where painted.
+    nodes["rf:keep-mask-image"] = {"class_type": "MaskToImage", "inputs": {"mask": mask}}
+    nodes["rf:keep-mask-blur"] = {
+        "class_type": "ImageBlur",
+        "inputs": {
+            "image": ["rf:keep-mask-image", 0],
+            "blur_radius": SEAM_BLUR,
+            "sigma": SEAM_BLUR / 2,
+        },
+    }
+    nodes["rf:keep-soft-mask"] = {
+        "class_type": "ImageToMask",
+        "inputs": {"image": ["rf:keep-mask-blur", 0], "channel": "red"},
+    }
+    nodes["rf:keep-size"] = {
+        "class_type": "GetImageSize",
+        "inputs": {"image": ["rf:keep-source", 0]},
+    }
+    for key in pending:
+        nodes[f"rf:keep-scale:{key}"] = {
+            "class_type": "ImageScale",
+            "inputs": {
+                "image": prompt[key]["inputs"]["images"],
+                "upscale_method": "lanczos",
+                "width": ["rf:keep-size", 0],
+                "height": ["rf:keep-size", 1],
+                "crop": "disabled",
+            },
+        }
+        nodes[f"rf:keep:{key}"] = {
+            "class_type": "ImageCompositeMasked",
+            "inputs": {
+                "destination": ["rf:keep-source", 0],
+                "source": [f"rf:keep-scale:{key}", 0],
+                "x": 0,
+                "y": 0,
+                "resize_source": False,
+                "mask": ["rf:keep-soft-mask", 0],
+            },
+        }
+        prompt[key]["inputs"]["images"] = [f"rf:keep:{key}", 0]
+    prompt.update(nodes)
