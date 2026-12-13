@@ -185,6 +185,7 @@ export interface GuidedWorkflowState {
   completed: boolean;
   current_step: number;
   steps: Array<{ id: string; label: string }>;
+  background_path?: string;
 }
 
 export interface EditorSnapshot {

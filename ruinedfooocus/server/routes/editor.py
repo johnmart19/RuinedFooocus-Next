@@ -62,6 +62,55 @@ def _result_images(result):
     return [str(item) for item in result or []] if isinstance(result, (list, tuple)) else []
 
 
+def _generate_background(session_id, payload, snap, owner):
+    """A text-to-image at the current image's size, kept for the workflow's Place step.
+
+    The edited image does not change; the generated picture becomes the background
+    the next Compose uses when none is chosen.
+    """
+    import ruinedfooocus.app.api_runtime as api_runtime
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.integrations.media_paths import media_file_url
+
+    if not (payload.prompt or "").strip():
+        raise HTTPException(400, "Describe the background in the prompt first.")
+    width, height = snap.current.frame.size
+    checkpoint = payload.checkpoint or shared.settings.default_settings.get("base_model")
+    try:
+        _model_id, selected = api_runtime.resolve_model(f"image/{checkpoint}", "image")
+        job = api_runtime.images(
+            {
+                "prompt": payload.prompt,
+                "negative_prompt": payload.negative_prompt,
+                "size": f"{width}x{height}",
+                "n": 1,
+            },
+            selected,
+            owner=owner,
+        )
+        result = api_runtime.wait_for_result(job, timeout=1800)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(500, str(error)) from error
+    images = _result_images(result)
+    if not images:
+        raise HTTPException(500, "The background was not generated.")
+    with _WORKFLOW_LOCK:
+        wf = _WORKFLOWS.get(session_id)
+        if wf and wf.get("active"):
+            wf["background_path"] = images[0]
+            wf["current_step"] = min(wf["current_step"] + 1, len(wf["steps"]) - 1)
+    from ruinedfooocus.features.gallery.editor_session import default_store
+
+    enriched = _enrich_snapshot(default_store().snapshot(session_id, owner=owner))
+    return {
+        "snapshot": enriched,
+        "images": [{"path": p, "url": media_file_url(p)} for p in images],
+        "background_path": images[0],
+    }
+
+
 def _composition_modes():
     from ruinedfooocus.features.image_processing import composition_native
 
@@ -374,6 +423,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
 
     action = payload.action
     opts = dict(payload.options or {})
+    if action == "generate-background":
+        return _generate_background(session_id, payload, snap, owner)
 
     api_payload = {
         "editor_context": context,
@@ -439,6 +490,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload.update(opts)
     elif action in ("compose", "image-composite"):
         bg_raw = opts.pop("background_path", None)
+        if not bg_raw:
+            with _WORKFLOW_LOCK:
+                bg_raw = (_WORKFLOWS.get(session_id) or {}).get("background_path")
         if not bg_raw:
             raise HTTPException(400, "Choose a background image for composition.")
         bg = Path(bg_raw).expanduser().resolve()
@@ -591,6 +645,11 @@ def start_guided_workflow(session_id: str, payload: EditorWorkflowStartRequest):
     if payload.workflow == "background_refine_upscale":
         steps = [
             {"id": "rembg", "label": "Remove background"},
+            *(
+                [{"id": "generate-background", "label": "Generate a background"}]
+                if payload.background == "prompt"
+                else []
+            ),
             {"id": "compose", "label": "Place on new background"},
             {"id": "edit", "label": "Refine with prompt"},
             {"id": "upscale", "label": "Upscale result"},

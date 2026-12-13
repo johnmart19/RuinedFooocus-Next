@@ -112,6 +112,7 @@ class EditorRunRequest(BaseModel):
 
 class EditorWorkflowStartRequest(BaseModel):
     workflow: str  # "background_refine_upscale" or "refine_upscale"
+    background: str = "image"  # new background from "image" (Gallery/upload) or "prompt"
 
 
 class StyleTextRequest(BaseModel):
