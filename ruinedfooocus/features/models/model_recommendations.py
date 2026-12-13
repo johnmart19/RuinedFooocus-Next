@@ -803,7 +803,7 @@ class ModelRecommendations:
                 self.identity(checkpoint, metadata), data.get(f"{checkpoint}:local", {})
             )
         native = self.family_details(checkpoint, family=family)
-        override = validated(entry.get("override", {}), samplers, schedulers)
+        override = {}  # Saved per-model overrides no longer apply to workflows.
         if (
             family in QWEN_IMAGE21_FAMILIES
             or metadata.get("baseModel") in QWEN_IMAGE21_FAMILIES
@@ -988,24 +988,3 @@ class ModelRecommendations:
             *("| " + " | ".join(str(cell) for cell in row) + " |" for row in rows),
         ]
         return "\n\n".join(lines) + "\n\n" + "\n".join(table)
-
-    def save_override(self, checkpoint, values, samplers, schedulers):
-        clean = validated(values, samplers, schedulers)
-        if set(clean) != set(FIELDS):
-            raise ValueError(
-                "Override requires valid steps, CFG, sampler, scheduler and Clip Skip."
-            )
-        with self.lock:
-            data = self.load()
-            key = self.identity(checkpoint)
-            if key not in data:
-                data[key] = data.pop(f"{checkpoint}:local", {})
-            data[key]["override"] = clean
-            save_json(self.path, data)
-
-    def reset_override(self, checkpoint):
-        with self.lock:
-            data = self.load()
-            for key in (self.identity(checkpoint), f"{checkpoint}:local"):
-                data.get(key, {}).pop("override", None)
-            save_json(self.path, data)
