@@ -1289,10 +1289,10 @@ class pipeline:
                             raise RuntimeError("The image action produced no completed image.")
                         prompt = request.arguments.get("prompt", "")
                         answer = text
+                        from ruinedfooocus.integrations.media_paths import media_file_url
+
                         for file in files:
-                            url = "gradio_api/file=" + quote(
-                                Path(file).resolve().as_posix(), safe="/:"
-                            )
+                            url = media_file_url(file)
                             # "Previous generated image" resolves only what this registers.
                             remember_image(url, file, prompt)
                             answer += f"\n*{prompt}*\n\n![Image]({url})\n"

@@ -12,7 +12,7 @@ import stat
 APP_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_ROOT = APP_ROOT / "ruinedfooocus"
 RESOURCE_ROOT = PACKAGE_ROOT / "resources"
-ASSET_ROOT = PACKAGE_ROOT / "ui" / "assets"
+ASSET_ROOT = RESOURCE_ROOT / "assets"
 
 
 def source_checkout(root):

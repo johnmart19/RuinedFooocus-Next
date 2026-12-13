@@ -2143,7 +2143,7 @@ def create_apps(backend, key=None):
 
 def validate_options(args):
     key = args.api_key or os.environ.get("RF_API_KEY")
-    listen = args.listen or os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1")
+    listen = args.listen or os.environ.get("RF_SERVER_HOST", "127.0.0.1")
     if args.api and (args.share or listen not in ("localhost", "127.0.0.1", "::1")) and not key:
         raise ValueError("--api with --listen or --share requires --api-key or RF_API_KEY.")
     return key

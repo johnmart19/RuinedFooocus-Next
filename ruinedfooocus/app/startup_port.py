@@ -1,6 +1,6 @@
 from ruinedfooocus.core.paths import APP_ROOT
 
-"""Resolve listen-port conflicts before loading models or starting Gradio."""
+"""Resolve listen-port conflicts before loading models or starting the server."""
 
 import os
 import socket
@@ -40,7 +40,7 @@ def ruinedfooocus_owner(port):
                 "launch.py",
                 "ruinedfooocus/app/bootstrap.py",
                 "entry_with_update.py",
-                "ruinedfooocus/ui/app.py",
+                "ruinedfooocus/server/app.py",
             )
         }:
             return None
@@ -102,10 +102,10 @@ def available(host, port):
 
 
 def configure_port(args):
-    host = args.listen or os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1")
+    host = args.listen or os.environ.get("RF_SERVER_HOST", "127.0.0.1")
     explicit = args.port is not None
     try:
-        port = args.port if explicit else int(os.environ.get("GRADIO_SERVER_PORT", "7860"))
+        port = args.port if explicit else int(os.environ.get("RF_SERVER_PORT", "7860"))
         if not 1 <= port <= 65535:
             raise ValueError
     except (ValueError, TypeError):
@@ -117,7 +117,7 @@ def configure_port(args):
     if offer_close_instance(host, port):
         args.port = port
         return
-    # Preserve Gradio's automatic port selection when --port was not supplied.
+    # Automatically choose the next available port when --port was not supplied.
     candidate = next(
         (p for p in range(port + 1, min(port + 101, 65536)) if available(host, p)), None
     )

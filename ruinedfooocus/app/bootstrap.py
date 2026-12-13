@@ -34,7 +34,6 @@ for stream in (sys.stdout, sys.stderr):
 
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["DO_NOT_TRACK"] = "1"
-os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 os.environ["CMAKE_POLICY_VERSION_MINIMUM"] = "3.5"
 
@@ -567,14 +566,13 @@ initialize_backend(args)
 
 from ruinedfooocus.core.paths import data_path
 
-gradio_cache = str(data_path("cache", "uploads"))
-os.environ["GRADIO_TEMP_DIR"] = gradio_cache
-# Delete old data
+upload_cache = str(data_path("cache", "uploads"))
+# Delete old upload cache when requested
 import shutil
 
 try:
-    if args.clean_cache and Path(gradio_cache).is_dir() and not Path(gradio_cache).is_symlink():
-        shutil.rmtree(gradio_cache)
+    if args.clean_cache and Path(upload_cache).is_dir() and not Path(upload_cache).is_symlink():
+        shutil.rmtree(upload_cache)
 except FileNotFoundError:
     pass
 except PermissionError:
@@ -583,10 +581,11 @@ except Exception as e:
     print(f"An error occurred: {str(e)}")
 
 
-def launch_ui():
-    print("Starting webui... building the interface", flush=True)
-    # Importing the module builds and launches the interface.
-    import ruinedfooocus.ui.app  # noqa: F401
+def launch_server():
+    print("Starting backend server...", flush=True)
+    from ruinedfooocus.server.app import run_server
+
+    run_server(args)
 
 
-launch_ui()
+launch_server()

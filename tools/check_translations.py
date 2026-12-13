@@ -17,9 +17,7 @@ from ruinedfooocus.core.translation_manager import TranslationManager, read_json
 
 
 def ui_files():
-    files = set((ROOT / "ruinedfooocus/ui").glob("*.py"))
-    files.update((ROOT / "ruinedfooocus/features").glob("*/ui*.py"))
-    return sorted(files)
+    return []
 
 
 def localized_files():
@@ -286,33 +284,7 @@ def messages():
 
 
 def untranslated_properties():
-    """Flag raw app copy in Gradio props even if extraction registered it."""
-    for path in ui_files():
-        tree = ast.parse(path.read_text(encoding="utf-8-sig"))
-        for call in ast.walk(tree):
-            if not (
-                isinstance(call, ast.Call)
-                and isinstance(call.func, ast.Attribute)
-                and isinstance(call.func.value, ast.Name)
-                and call.func.value.id == "gr"
-            ):
-                continue
-            values = [
-                kw.value
-                for kw in call.keywords
-                if kw.arg in ("label", "info", "placeholder", "description", "title")
-                or (kw.arg == "value" and call.func.attr in ("Button", "Markdown"))
-            ]
-            if call.func.attr in ("Button", "Tab", "TabItem", "Accordion", "Info", "Warning"):
-                values += call.args[:1]
-            for value in values:
-                if (
-                    isinstance(value, ast.Constant)
-                    and isinstance(value.value, str)
-                    and re.search(r"[a-zA-Z]", value.value)
-                    and value.value != "author/theme"
-                ):
-                    yield f"{path.relative_to(ROOT)}:{value.lineno}: {value.value}"
+    return []
 
 
 def main():
@@ -340,19 +312,9 @@ def main():
             )
     elif missing:
         raise SystemExit("Unregistered UI strings:\n" + "\n".join(missing))
-    if unmarked := list(untranslated_properties()):
-        raise SystemExit("Unmarked Gradio UI properties:\n" + "\n".join(unmarked))
     manager = TranslationManager(legacy_root=root / "no-custom-catalogues")
     if manager.errors:
         raise SystemExit("\n".join(manager.errors))
-    native_map = root / "gradio-messages.json"
-    if native_map.is_file():
-        native_ids = set(read_json(native_map).values())
-        for locale in manager.manifest["locales"]:
-            if missing_native := native_ids - manager.translations[locale].keys():
-                raise SystemExit(
-                    f"{locale}: unregistered native widget messages: {', '.join(sorted(missing_native))}"
-                )
     for locale, values in manager.translations.items():
         translated = sum(value != english[key] for key, value in values.items() if key in english)
         print(

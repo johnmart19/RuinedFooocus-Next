@@ -18,8 +18,7 @@ Application code lives under `ruinedfooocus`; downloaded backends live under
 | HTTP/API access                              | `integrations`, `app/api*.py`                           | Startup options                             | FastAPI, shared serial worker           |
 
 `app` composes services and owns the serial job worker. `core` owns paths,
-configuration, process handling and common utilities. `ui` owns the shell, shared
-controls and assets. Feature-specific UI stays beside its feature. `backends/comfy`
+configuration, process handling and common utilities. `server/` owns the FastAPI + WebSocket backend (`create_server_app`, `run_server`), while `frontend/` hosts the Tauri v2 + React 19 / TypeScript / Tailwind CSS desktop application (and `frontend/dist` for optional web/LAN access). Bundled UI image assets live in `resources/assets`. `backends/comfy`
 contains adaptations to the pinned ComfyUI revision in `app/bootstrap.py`; do not
 copy native model/sampler implementations into feature folders.
 
@@ -113,7 +112,7 @@ boolean-only policy as a complete profile.
 ## Resources and user data
 
 `core/paths.py` owns root resolution. Resource discovery does not depend on the
-working directory. `resources` and `ui/assets` are bundled inputs. Writable data
+working directory. `resources` and `resources/assets` are bundled inputs. Writable data
 defaults to the clone root; `RF_DATA_DIR` selects another data directory for an
 extracted application. Existing absolute model paths remain valid. Backend source
 and Python environments are installed separately from writable user data.

@@ -1,0 +1,145 @@
+import type { BackendInfo } from "./types";
+
+declare global {
+  interface Window {
+    __TAURI_INTERNALS__?: unknown;
+  }
+}
+
+export function isTauri(): boolean {
+  return typeof window !== "undefined" && Boolean(window.__TAURI_INTERNALS__);
+}
+
+let baseUrl = "";
+let sessionToken = "";
+let activeLocale = "en";
+let onUnauthorized: (() => void) | null = null;
+
+export function setApiConnection(url: string, token: string) {
+  baseUrl = url.replace(/\/+$/, "");
+  sessionToken = token;
+}
+
+export function setApiLocale(locale: string) {
+  activeLocale = locale || "en";
+}
+
+export function setUnauthorizedHandler(fn: () => void) {
+  onUnauthorized = fn;
+}
+
+export function getApiBaseUrl(): string {
+  if (baseUrl) return baseUrl;
+  if (typeof window !== "undefined") return window.location.origin;
+  return "http://127.0.0.1:7860";
+}
+
+export function getSessionToken(): string {
+  return sessionToken;
+}
+
+export function mediaUrl(path: string, opts?: { thumb?: boolean }): string {
+  if (!path) return "";
+  if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("data:") || path.startsWith("blob:")) {
+    if (sessionToken && path.startsWith(getApiBaseUrl()) && !path.includes("token=")) {
+      const sep = path.includes("?") ? "&" : "?";
+      return `${path}${sep}token=${encodeURIComponent(sessionToken)}`;
+    }
+    return path;
+  }
+  const normalized = path.startsWith("/api/")
+    ? `${getApiBaseUrl()}${path}`
+    : `${getApiBaseUrl()}/api/v1/media/file?path=${encodeURIComponent(path)}${opts?.thumb ? "&thumb=1" : ""}`;
+  if (sessionToken && !normalized.includes("token=")) {
+    const sep = normalized.includes("?") ? "&" : "?";
+    return `${normalized}${sep}token=${encodeURIComponent(sessionToken)}`;
+  }
+  return normalized;
+}
+
+export async function invokeTauri<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<T>(cmd, args);
+}
+
+export async function getBackendInfo(): Promise<BackendInfo> {
+  if (isTauri()) {
+    return invokeTauri<BackendInfo>("get_backend_info");
+  }
+  return {
+    url: window.location.origin,
+    token: "",
+    status: "ready",
+    is_remote: false,
+    error: null,
+    logs: [],
+  };
+}
+
+export async function pickFolder(defaultPath?: string): Promise<string | null> {
+  if (isTauri()) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const selected = await open({ directory: true, multiple: false, defaultPath });
+    return typeof selected === "string" ? selected : null;
+  }
+  const entered = window.prompt("Enter folder path:", defaultPath || "");
+  return entered ? entered.trim() : null;
+}
+
+export async function revealInFolder(path: string): Promise<void> {
+  if (isTauri()) {
+    await invokeTauri("reveal_in_folder", { path });
+  }
+}
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers || {});
+  if (sessionToken) {
+    headers.set("X-RF-Token", sessionToken);
+  }
+  if (activeLocale) {
+    headers.set("X-RF-Locale", activeLocale);
+  }
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const url = path.startsWith("http") ? path : `${getApiBaseUrl()}${path}`;
+  const resp = await fetch(url, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+  if (resp.status === 401 && onUnauthorized) {
+    onUnauthorized();
+  }
+  if (!resp.ok) {
+    let message = `${resp.status} ${resp.statusText}`;
+    try {
+      const body = await resp.json();
+      message = body?.detail || body?.error?.message || message;
+    } catch {
+      // ignore non-json error
+    }
+    throw new Error(message);
+  }
+  if (resp.status === 204) {
+    return undefined as T;
+  }
+  return (await resp.json()) as T;
+}
+
+export async function uploadMedia(file: File): Promise<{
+  upload_id: string;
+  filename: string;
+  path: string;
+  url: string;
+  width?: number;
+  height?: number;
+}> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch("/api/v1/media/upload", {
+    method: "POST",
+    body: form,
+  });
+}

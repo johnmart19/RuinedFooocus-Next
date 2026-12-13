@@ -1,11 +1,14 @@
-"""Validated UI catalogues and Gradio native frontend translation metadata."""
+"""Validated UI catalogues and frontend translation helpers."""
 
+from contextvars import ContextVar
 from functools import lru_cache
 import html
 import json
 from pathlib import Path
 from string import Formatter
 from ruinedfooocus.core.paths import data_path, resource_path
+
+_REQUEST_LOCALE = ContextVar("rf_request_locale", default="en")
 
 
 LOCALE_COOKIE = "rf_ui_locale"
@@ -153,30 +156,15 @@ class TranslationManager:
                     result = english
         return result
 
-    def native(self):
-        import gradio as gr
-
+    def export_catalogue(self, locale="en"):
+        resolved = resolve_locale(locale)
         english = self.translations["en"]
-        native_ids = gradio_message_ids()
-        return gr.I18n(
-            **{
-                locale: {
-                    **{
-                        key: values[message]
-                        for key, message in native_ids.items()
-                        if message in values
-                    },
-                    **{native_key(key): text for key, text in (english | values).items()},
-                }
-                for locale, values in self.translations.items()
-            }
-        )
-
-
-@lru_cache(maxsize=1)
-def gradio_message_ids():
-    """Associate Gradio widget messages with the app's catalogue IDs."""
-    return read_json(resource_path("translations", "gradio-messages.json"))
+        selected = self.translations.get(resolved, {})
+        return {
+            "locale": resolved,
+            "locales": self.manifest.get("locales", {}),
+            "messages": english | selected,
+        }
 
 
 @lru_cache(maxsize=1)
@@ -185,14 +173,8 @@ def catalogue():
 
 
 def translate_ui(text):
-    """Mark registered static properties; unknown literals retain English safely."""
-    manager = catalogue()
-    key = manager.aliases.get(text, text)
-    if key not in manager.translations["en"]:
-        return text
-    from gradio.i18n import I18nData
-
-    return I18nData(native_key(key))
+    """Translate static label text using the active catalogue; unknown literals stay English."""
+    return catalogue().translate(text)
 
 
 def resolve_locale(value=None, request=None):
@@ -230,18 +212,8 @@ def resolve_locale(value=None, request=None):
 
 
 def request_locale():
-    """Locale of the browser behind the current Gradio event, else English.
-
-    Toasts and errors show their text as is, so translate it on the server with
-    ``localize(text, request_locale())``; a translate_ui marker would show raw.
-    """
-    try:
-        from gradio.context import LocalContext
-
-        request = LocalContext.request.get(None)
-    except (ImportError, AttributeError):
-        request = None
-    return resolve_locale(request=request)
+    """Locale of the client behind the current HTTP request, else English."""
+    return _REQUEST_LOCALE.get() or "en"
 
 
 def localize(text, locale=None, /, **values):
@@ -285,27 +257,3 @@ def normalize_locale(value):
         "zh_tw": "zh-TW",
     }.get(value, value)
     return value if value == "auto" or value in catalogue().translations else "en"
-
-
-def locale_change_js(default="auto", *, initialize=False):
-    """Use the installed native reactive store, without rebuilding components."""
-    import gradio
-
-    assets = Path(gradio.__file__).parent / "templates" / "frontend" / "assets"
-    cores = [
-        p for p in assets.glob("core-*.js") if " as changeLocale," in p.read_text(encoding="utf-8")
-    ]
-    if len(cores) != 1:
-        raise RuntimeError("Installed Gradio has no unambiguous native changeLocale export")
-    script = (
-        resource_path("translations", "locale.js")
-        .read_text(encoding="utf-8")
-        .strip()
-        .removesuffix(";")
-    )
-    return (
-        script.replace("__CORE_ASSET__", json.dumps(cores[0].name))
-        .replace("__DEFAULT_LOCALE__", json.dumps(normalize_locale(default)))
-        .replace("__INITIALIZE__", "true" if initialize else "false")
-        .replace("__REGIONAL_FALLBACKS__", json.dumps(REGIONAL_FALLBACKS))
-    )

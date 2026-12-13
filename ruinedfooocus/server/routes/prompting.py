@@ -1,0 +1,157 @@
+"""Prompt styles, wildcards, One Button Prompt, variations, rewrite, and captioning routes."""
+
+from pathlib import Path
+import random
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from ruinedfooocus.server.auth import require_auth, require_owner_mode
+from ruinedfooocus.server.schemas import (
+    CaptionRequest,
+    OneButtonRequest,
+    RewriteRequest,
+    StyleTextRequest,
+    VariationsRequest,
+)
+
+router = APIRouter(prefix="/api/v1/prompting", tags=["prompting"])
+
+
+@router.get("/styles", dependencies=[Depends(require_auth)])
+def get_styles():
+    from ruinedfooocus.features.prompting.sdxl_styles import load_styles
+    from ruinedfooocus.features.prompting.style_catalog import style_preview_url
+
+    items = []
+    for name in load_styles():
+        category = "General"
+        if ": " in name:
+            category = name.split(": ", 1)[0]
+        items.append(
+            {
+                "name": name,
+                "category": category,
+                "preview_url": style_preview_url(name),
+            }
+        )
+    return {"styles": items}
+
+
+@router.post("/styles/preview", dependencies=[Depends(require_auth)])
+def preview_styles(payload: StyleTextRequest):
+    from ruinedfooocus.features.prompting.sdxl_styles import apply_style
+
+    prompt = payload.prompt
+    negative = payload.negative_prompt
+    for style in payload.styles:
+        prompt, negative = apply_style(style, prompt, negative, [])
+    return {"prompt": prompt, "negative_prompt": negative}
+
+
+@router.post("/styles/bake", dependencies=[Depends(require_auth)])
+def bake_styles(payload: StyleTextRequest):
+    return preview_styles(payload)
+
+
+@router.get("/wildcards", dependencies=[Depends(require_owner_mode)])
+def get_wildcards():
+    from ruinedfooocus.core.util import get_wildcard_files
+
+    files = get_wildcard_files()
+    return {"wildcards": [str(f) for f in files]}
+
+
+@router.get("/presets", dependencies=[Depends(require_owner_mode)])
+def get_prompting_presets():
+    from ruinedfooocus.features.prompting.one_button.one_button_presets import OneButtonPresets
+    from ruinedfooocus.features.prompting.presets import rewrite_presets
+
+    obp = OneButtonPresets()
+    return {
+        "one_button_presets": sorted(obp.CUSTOM_OBP_PRESETS.keys()) if hasattr(obp, "CUSTOM_OBP_PRESETS") else ["Standard"],
+        "rewrite_presets": [{"name": name, "path": path} for name, path in rewrite_presets()],
+    }
+
+
+@router.post("/one-button", dependencies=[Depends(require_owner_mode)])
+def generate_one_button_prompt(payload: OneButtonRequest):
+    from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import build_dynamic_prompt
+
+    prompt = build_dynamic_prompt(
+        insanitylevel=payload.insanity_level,
+        subject=payload.subject or "all",
+        preset=payload.preset,
+    )
+    return {"prompt": prompt}
+
+
+@router.post("/variations", dependencies=[Depends(require_owner_mode)])
+def generate_prompt_variations(payload: VariationsRequest):
+    from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import createpromptvariant
+    from ruinedfooocus.features.prompting.token_variation import cached_tokenizer, randomize_tokens
+
+    candidates = []
+    if payload.mode == "tokens":
+        if not payload.checkpoint:
+            raise HTTPException(400, "Select a checkpoint for token variations.")
+        tok = cached_tokenizer(payload.checkpoint)
+        if tok is None:
+            raise HTTPException(400, "Compatible tokenizer is not cached in RAM yet.")
+        rng = random.Random()
+        for _ in range(payload.count):
+            candidates.append(randomize_tokens(payload.prompt, 0.25, tok, rng=rng))
+    else:
+        for _ in range(payload.count):
+            candidates.append(createpromptvariant(payload.prompt))
+    return {"candidates": candidates}
+
+
+@router.post("/rewrite", dependencies=[Depends(require_owner_mode)])
+def rewrite_prompt(payload: RewriteRequest):
+    import ruinedfooocus.app.api_runtime as api_runtime
+    from ruinedfooocus.features.prompting.prompt_enhancement import image_prompt_instruction
+
+    model, selected = api_runtime.configured_chat_model()
+    instruction = image_prompt_instruction(payload.model_type, preset_focus=payload.preset)
+    job = api_runtime.chat(
+        {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": instruction},
+                {"role": "user", "content": payload.prompt},
+            ],
+            "max_tokens": 256,
+        },
+        selected,
+    )
+    res = api_runtime.wait_for_result(job, timeout=180)
+    rewritten = (res.get("choices") or [{}])[0].get("message", {}).get("content", "") or payload.prompt
+    return {"prompt": rewritten.strip()}
+
+
+@router.post("/caption", dependencies=[Depends(require_owner_mode)])
+def caption_image(payload: CaptionRequest):
+    import base64
+    import ruinedfooocus.app.api_runtime as api_runtime
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.prompting.image_to_prompt import (
+        clean_prompt_output,
+        resolve_vision_model,
+        vlm_messages,
+    )
+
+    img_path = Path(payload.image_path).expanduser().resolve()
+    if not img_path.is_file():
+        raise HTTPException(404, "Source image not found.")
+    raw_b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    data_url = f"data:image/png;base64,{raw_b64}"
+    messages = vlm_messages(data_url, style=payload.style, extra_instructions=payload.extra_instructions)
+
+    model_name = resolve_vision_model(manager=shared.path_manager)
+    if not model_name:
+        raise HTTPException(400, "No compatible local vision model is installed.")
+    selected = api_runtime.resolve_model(f"vision/{model_name}", "vision")
+    job = api_runtime.chat({"model": f"vision/{model_name}", "messages": messages, "max_tokens": 384}, selected)
+    res = api_runtime.wait_for_result(job, timeout=300)
+    text = (res.get("choices") or [{}])[0].get("message", {}).get("content", "")
+    return {"caption": clean_prompt_output(text, style=payload.style)}

@@ -11,8 +11,8 @@ extend-exclude = ["ruinedfooocus/backends/vendor/**"]
 select = ["E9", "F", "B"]
 
 [tool.ruff.lint.flake8-bugbear]
-# Gradio and FastAPI read these defaults from the signature; that is their API.
-extend-immutable-calls = ["gradio.Progress", "fastapi.Depends"]
+# FastAPI reads Depends defaults from the signature; that is its API.
+extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.ruff.format]
 line-ending = "lf"

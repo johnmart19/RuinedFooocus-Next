@@ -1,0 +1,144 @@
+"""Model options and workflow descriptors from ComfyUI's official templates."""
+
+from ruinedfooocus.core.translation_manager import localize
+from ruinedfooocus.features.generation import comfy_templates
+
+KEY = comfy_templates.OPTIONS_KEY
+WORKFLOW_KEY = comfy_templates.WORKFLOW_KEY
+
+
+def mode_label(mode, locale="en"):
+    """A ComfyUI mode tag in the requested language."""
+    labels = {
+        "Text to Image": localize("Text to image", locale),
+        "Image Edit": localize("Edit", locale),
+        "Inpainting": localize("Inpaint", locale),
+        "Outpainting": localize("Outpaint", locale),
+        "ControlNet": localize("ControlNet", locale),
+        "Depth": localize("Depth", locale),
+        "Style Reference": localize("Style reference", locale),
+        "Image Upscale": localize("Upscale", locale),
+        "Remove Background": localize("Remove background", locale),
+        "Layer Decompose": localize("Layers", locale),
+        "Relight": localize("Relight", locale),
+        "Style Transfer": localize("Style transfer", locale),
+        "Character Replacement": localize("Character replacement", locale),
+        "Layout": localize("Layout", locale),
+    }
+    return labels.get(mode, mode)
+
+
+def _safe(function, *args, default):
+    try:
+        return function(*args)
+    except Exception:  # Unknown file or ComfyUI not ready: nothing to show.
+        return default
+
+
+def template_options(name):
+    """[(mode, template id, options)] for the template-run modes of a checkpoint name."""
+    found = _safe(comfy_templates.mode_templates, name, default=[]) if name else []
+    return [
+        (mode, template, options)
+        for mode, template in found
+        if (options := _safe(comfy_templates.options, template, default=[]))
+    ]
+
+
+def model_modes(name):
+    """The modes ComfyUI's templates offer for the model's class."""
+    return _safe(comfy_templates.modes, name, default=[]) if name else []
+
+
+def workflow_choices(name, locale="en"):
+    """Dropdown choices: Automatic, then the model's runnable templates by title."""
+    found = _safe(comfy_templates.model_workflows, name, default=[]) if name else []
+    choices = [(localize("Automatic", locale), "")]
+    for template, title, images in found:
+        label = (
+            localize("{title}, {count} input images", locale, title=title, count=images)
+            if images
+            else title
+        )
+        choices.append((label, template))
+    return choices
+
+
+def summary(name, locale="en"):
+    found = model_modes(name)
+    if not found:
+        return ""
+    return localize(
+        "ComfyUI templates for this model: {modes}.",
+        locale,
+        modes=", ".join(mode_label(mode, locale) for mode in found),
+    )
+
+
+def merged(groups):
+    """One entry per option across modes: (option, [(template, name), ...], modes).
+
+    Templates of the same model often share an input (Ideogram's magic prompt is in
+    both its text-to-image and edit templates); one control then sets it for all.
+    """
+    entries = {}
+    for mode, template, options in groups:
+        for option in options:
+            key = (option["label"], option["kind"], bool(option.get("advanced")))
+            entry = entries.setdefault(key, (option, [], []))
+            entry[1].append((template, option["name"]))
+            if mode and mode not in entry[2]:
+                entry[2].append(mode)
+    return list(entries.values())
+
+
+def _store_all(current, targets, new):
+    current = dict(current or {})
+    for template, key in targets:
+        current[template] = {**(current.get(template) or {}), key: new}
+    return current
+
+
+def build_model_template_payload(name, picked="", locale="en"):
+    """Structured template-options payload for API and frontend clients."""
+    modes = model_modes(name)
+    workflows = [
+        {"value": value, "label": label} for label, value in workflow_choices(name, locale)
+    ]
+    if picked:
+        options = _safe(comfy_templates.options, picked, default=[])
+        groups = [("", picked, options)] if options else []
+    else:
+        groups = template_options(name)
+    entries = merged(groups)
+    several = len({mode for mode, _, _ in groups if mode}) > 1
+    rendered_options = []
+    for option, targets, entry_modes in entries:
+        info = option.get("info") or None
+        if several and entry_modes and len(entry_modes) < len(groups):
+            where = ", ".join(mode_label(mode, locale) for mode in entry_modes)
+            info = f"{info} · {where}" if info else where
+        rendered_options.append(
+            {
+                "name": option["name"],
+                "label": option["label"],
+                "kind": option["kind"],
+                "default": option["default"],
+                "info": info,
+                "advanced": bool(option.get("advanced")),
+                "min": option.get("min"),
+                "max": option.get("max"),
+                "step": option.get("step") or (1 if option["kind"] == "INT" else None),
+                "choices": list(option.get("choices", [])),
+                "multiline": bool(option.get("multiline")),
+                "targets": [{"template": t_id, "key": k} for t_id, k in targets],
+                "modes": list(entry_modes),
+            }
+        )
+    return {
+        "modes": list(modes),
+        "mode_labels": [mode_label(mode, locale) for mode in modes],
+        "summary": summary(name, locale),
+        "workflows": workflows,
+        "options": rendered_options,
+    }

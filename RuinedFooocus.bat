@@ -3,6 +3,18 @@ setlocal
 echo Starting RuinedFooocus...
 cd /d "%~dp0"
 
+rem Launch the built Tauri desktop app directly when no CLI server flags are passed.
+if "%~1"=="" (
+  if exist "frontend\src-tauri\target\release\ruinedfooocus.exe" (
+    start "" "frontend\src-tauri\target\release\ruinedfooocus.exe"
+    exit /b 0
+  )
+  if exist "frontend\src-tauri\target\debug\ruinedfooocus.exe" (
+    start "" "frontend\src-tauri\target\debug\ruinedfooocus.exe"
+    exit /b 0
+  )
+)
+
 rem Respect explicitly selected and activated environments.
 if defined PYTHON goto explicit_python
 if defined VIRTUAL_ENV if exist "%VIRTUAL_ENV%\Scripts\python.exe" goto active_python

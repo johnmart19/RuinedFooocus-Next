@@ -40,6 +40,25 @@ parser.add_argument(
     help="API bearer key (or set RF_API_KEY). Required with --api when listening beyond localhost.",
 )
 parser.add_argument("--nobrowser", action="store_true", help="Do not launch in browser.")
+parser.add_argument(
+    "--backend-only",
+    "--headless",
+    dest="backend_only",
+    action="store_true",
+    help="Run the FastAPI/WebSocket backend server without launching a browser.",
+)
+parser.add_argument(
+    "--session-token",
+    type=str,
+    default=None,
+    help="Session bearer token for desktop/Tauri clients (or set RF_SESSION_TOKEN).",
+)
+parser.add_argument(
+    "--frontend-dist",
+    type=str,
+    default=None,
+    help="Optional path to built frontend/dist directory to serve over HTTP.",
+)
 devices = parser.add_mutually_exclusive_group()
 devices.add_argument("--gpu-device-id", type=int, default=None, metavar="DEVICE_ID")
 devices.add_argument(

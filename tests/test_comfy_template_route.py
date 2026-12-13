@@ -468,7 +468,7 @@ class WorkflowChoiceTests(unittest.TestCase):
             self.assertFalse((Path(folder) / names[0]).exists())
 
     def test_ui_lists_automatic_then_titles(self):
-        from ruinedfooocus.features.generation import ui_template_options as ui
+        from ruinedfooocus.features.generation import template_options as ui
 
         choices = ui.workflow_choices("m.safetensors", "en")
         self.assertEqual(choices[0][1], "")

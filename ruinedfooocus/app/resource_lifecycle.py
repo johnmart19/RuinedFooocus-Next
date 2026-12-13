@@ -7,7 +7,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import wraps
-import sys
 import threading
 import uuid
 
@@ -179,36 +178,34 @@ def chat_operation(function):
 
 
 def current_owner():
-    """Use authenticated UI request context, never an owner supplied in job JSON."""
+    """Use authenticated UI/API request context, never an owner supplied in job JSON."""
     job = current_job()
     if job is not None:
         return job.owner
-    module = sys.modules.get("gradio.context")
-    context = getattr(module, "LocalContext", None)
-    request = context.request.get(None) if context is not None else None
-    if request is not None and getattr(request, "session_hash", None):
-        from ruinedfooocus.integrations.web_access import authenticated_owner
-
-        prefix = authenticated_owner(getattr(request, "request", None))
-        return (prefix or ("ui", str(getattr(request, "username", None) or ""), "local")) + (
-            str(request.session_hash),
-        )
     return _REQUEST_OWNER.get()
 
 
 def ui_request_owner(request=None):
-    """Use real Gradio/server context; JSON values never choose another owner."""
+    """Use real server request context; JSON values never choose another owner."""
     owner = current_owner()
     if owner is not None:
         return owner
-    if request is None or not getattr(request, "session_hash", None):
-        raise ValueError("A UI request needs a browser session")
-    from ruinedfooocus.integrations.web_access import authenticated_owner
+    if request is not None:
+        from ruinedfooocus.integrations.web_access import authenticated_owner
 
-    prefix = authenticated_owner(getattr(request, "request", None))
-    return (prefix or ("ui", str(getattr(request, "username", None) or ""), "local")) + (
-        str(request.session_hash),
-    )
+        owner = authenticated_owner(request)
+        if owner is not None:
+            return owner
+        session_id = None
+        headers = getattr(request, "headers", None)
+        cookies = getattr(request, "cookies", None)
+        if headers is not None:
+            session_id = headers.get("x-rf-session")
+        if not session_id and cookies is not None:
+            session_id = cookies.get("rf_session")
+        if session_id:
+            return ("ui", "local", str(session_id))
+    raise ValueError("A UI request needs an active session")
 
 
 @dataclass(frozen=True)

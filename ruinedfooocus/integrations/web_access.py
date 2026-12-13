@@ -1,8 +1,9 @@
 """Access controls shared by the owner UI and restricted guest server."""
 
-import os
 import hashlib
 from ipaddress import ip_address
+import os
+import secrets
 
 
 def validate_web_access(args):
@@ -13,7 +14,7 @@ def validate_web_access(args):
             raise SystemExit(
                 "Set RF_UI_AUTH or --auth to username/password with both fields nonempty."
             )
-    host = args.listen or os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1")
+    host = args.listen or os.environ.get("RF_SERVER_HOST", "127.0.0.1")
     try:
         local = ip_address(host.strip("[]")).is_loopback
     except ValueError:
@@ -22,9 +23,9 @@ def validate_web_access(args):
         raise SystemExit(
             "LAN/guest access requires a UI login. Set RF_UI_AUTH=username/password before launching."
         )
-    if args.share:
+    if getattr(args, "share", False):
         raise SystemExit(
-            "Public Gradio tunnels are disabled. Use authenticated --listen access on your trusted LAN or VPN."
+            "Public tunnels are disabled. Use authenticated --listen access on your trusted LAN or VPN."
         )
     if args.guest and (args.api or args.mcp):
         raise SystemExit(
@@ -32,30 +33,60 @@ def validate_web_access(args):
         )
 
 
+def _session_registry(app):
+    return getattr(app.state, "rf_sessions", None) if app is not None and hasattr(app, "state") else None
+
+
 def login_token(request):
-    app = request.app
-    token = request.cookies.get(f"access-token-{app.cookie_id}") or request.cookies.get(
-        f"access-token-unsecure-{app.cookie_id}"
-    )
-    return token if token and app.tokens.get(token) is not None else None
+    app = getattr(request, "app", None)
+    if app is None:
+        return None
+    sessions = _session_registry(app)
+    expected_token = getattr(app.state, "session_token", None) if hasattr(app, "state") else None
+    header_token = request.headers.get("x-rf-token")
+    if not header_token:
+        auth_header = request.headers.get("authorization", "")
+        if auth_header.lower().startswith("bearer "):
+            header_token = auth_header[7:].strip()
+    if not header_token:
+        header_token = request.query_params.get("token")
+    if expected_token and header_token and secrets.compare_digest(header_token, expected_token):
+        return header_token
+    cookie_token = request.cookies.get("rf_session")
+    if cookie_token and sessions and cookie_token in sessions:
+        return cookie_token
+    return None
 
 
 def require_ui_login(request):
     from fastapi import HTTPException
 
-    if request.app.auth is not None and not login_token(request):
+    app = getattr(request, "app", None)
+    auth_required = bool(
+        app is not None
+        and hasattr(app, "state")
+        and (getattr(app.state, "auth", None) is not None or getattr(app.state, "session_token", None))
+    )
+    if auth_required and not login_token(request):
         raise HTTPException(401, "UI login required.")
 
 
 def authenticated_owner(request):
-    """Opaque job ownership derived only from a currently valid server login."""
-    app = getattr(request, "scope", {}).get("app") if request is not None else None
-    if app is None or not hasattr(app, "cookie_id") or not hasattr(app, "tokens"):
+    """Opaque job ownership derived only from a currently valid server login or session token."""
+    if request is None:
+        return None
+    app = getattr(request, "scope", {}).get("app")
+    if app is None or not hasattr(app, "state"):
         return None
     token = login_token(request)
-    if token is None:
-        return None
-    return ("ui-login", str(app.tokens[token]), hashlib.sha256(token.encode()).hexdigest())
+    if token is not None:
+        sessions = _session_registry(app)
+        user = sessions.get(token, "local") if sessions else "local"
+        return ("ui-login", str(user), hashlib.sha256(token.encode()).hexdigest())
+    session_id = request.headers.get("x-rf-session") or request.cookies.get("rf_session")
+    if session_id and getattr(app.state, "auth", None) is None and not getattr(app.state, "session_token", None):
+        return ("ui", "local", str(session_id))
+    return None
 
 
 class PrivateResponses:
@@ -75,18 +106,35 @@ class PrivateResponses:
             registry,
             latest_ui_requests,
         )
+        from ruinedfooocus.core.translation_manager import (
+            _REQUEST_LOCALE,
+            resolve_locale,
+        )
 
-        owner = authenticated_owner(Request(scope))
+        req = Request(scope)
+        owner = authenticated_owner(req)
+        if owner is None and not self.guest:
+            app = scope.get("app")
+            if (
+                app is not None
+                and hasattr(app, "state")
+                and getattr(app.state, "auth", None) is None
+                and not getattr(app.state, "session_token", None)
+            ):
+                owner = ("ui", "local", "default")
         if self.guest and path.startswith(
-            ("/gradio_api/file", "/gradio_api/proxy", "/gradio_api/upload", "/gradio_api/stream/")
+            ("/api/v1/gallery", "/api/v1/models", "/api/v1/chat", "/api/v1/settings")
         ):
             from starlette.responses import Response
 
-            return await Response(status_code=404, headers={"Cache-Control": "no-store"})(
+            return await Response(status_code=403, headers={"Cache-Control": "no-store"})(
                 scope, receive, send
             )
 
+        requested_locale = req.headers.get("x-rf-locale")
+        locale = resolve_locale(value=requested_locale, request=req)
         owner_context = _REQUEST_OWNER.set(owner)
+        locale_context = _REQUEST_LOCALE.set(locale)
 
         async def private_send(message):
             if message["type"] == "http.response.start":
@@ -108,4 +156,5 @@ class PrivateResponses:
         try:
             await self.app(scope, receive, private_send)
         finally:
+            _REQUEST_LOCALE.reset(locale_context)
             _REQUEST_OWNER.reset(owner_context)

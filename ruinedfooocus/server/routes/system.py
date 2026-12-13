@@ -1,0 +1,224 @@
+"""System, bootstrap, localization, hardware, and maintenance routes."""
+
+import os
+from pathlib import Path
+import shutil
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from ruinedfooocus.server.auth import require_auth, require_owner_mode
+
+router = APIRouter(prefix="/api/v1", tags=["system"])
+
+
+def _safe_comfy_revision():
+    try:
+        from ruinedfooocus.packaging.native_sources import active_revision
+
+        return active_revision("ComfyUI", ())
+    except Exception:
+        return "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca"
+
+
+def _health_payload(request: Request):
+    from ruinedfooocus.app.arguments import args
+    import version
+
+    return {
+        "status": "ok",
+        "version": getattr(version, "version", "unknown"),
+        "comfy_revision": _safe_comfy_revision(),
+        "torch_platform": os.environ.get("TORCH_PLATFORM", "cpu" if args.cpu else "auto"),
+        "cpu": bool(args.cpu),
+        "offline": bool(args.offline or os.environ.get("RF_OFFLINE") == "1"),
+        "guest": bool(getattr(request.app.state, "guest", False)),
+        "api_enabled": bool(args.api),
+    }
+
+
+@router.get("/health")
+def get_health(request: Request):
+    return _health_payload(request)
+
+
+@router.get("/i18n")
+def list_locales():
+    from ruinedfooocus.core.translation_manager import catalogue
+
+    mgr = catalogue()
+    return {
+        "locales": mgr.manifest.get("locales", {}),
+        "default": "en",
+    }
+
+
+@router.get("/i18n/{locale}")
+def get_locale_catalogue(locale: str):
+    from ruinedfooocus.core.translation_manager import catalogue
+
+    return catalogue().export_catalogue(locale)
+
+
+@router.get("/bootstrap", dependencies=[Depends(require_auth)])
+def get_bootstrap(request: Request):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.translation_manager import catalogue, request_locale
+    from ruinedfooocus.features.models.selection import (
+        checkpoint_choices,
+        primary_checkpoint_selection,
+    )
+    from ruinedfooocus.features.prompting.sdxl_styles import load_styles
+    from ruinedfooocus.integrations.media_paths import media_file_url
+
+    guest = bool(getattr(request.app.state, "guest", False))
+    locale = request_locale()
+    health = _health_payload(request)
+
+    checkpoints = list(shared.models.get_names("checkpoints"))
+    loras = list(shared.models.get_names("loras"))
+    embeddings = list(shared.models.get_names("embeddings"))
+    upscalers = list(shared.path_manager.upscaler_filenames)
+
+    defaults = dict(shared.settings.default_settings)
+    meta_lookup = lambda name: shared.models.get_models_by_path("checkpoints", name, fetch=False) or {}
+    selected_ckpt = primary_checkpoint_selection(
+        defaults.get("base_model"),
+        meta_lookup,
+        names=checkpoints,
+    )
+    if not selected_ckpt and checkpoints:
+        selected_ckpt = checkpoints[0]
+
+    try:
+        from comfy.samplers import KSampler
+
+        samplers = list(KSampler.SAMPLERS)
+        schedulers = list(KSampler.SCHEDULERS)
+    except Exception:
+        samplers = ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"]
+        schedulers = ["normal", "karras", "exponential", "sgm_uniform", "simple", "beta"]
+
+    try:
+        styles = list(load_styles())
+    except Exception:
+        styles = []
+
+    try:
+        ckpt_choices = [
+            {"label": label, "value": value}
+            for label, value in checkpoint_choices(
+                checkpoints, selected=selected_ckpt, metadata=meta_lookup, locale=locale
+            )
+        ]
+    except Exception:
+        ckpt_choices = [{"label": name, "value": name} for name in checkpoints]
+
+    from ruinedfooocus.core.paths import asset_path
+
+    init_img = asset_path("init_image.png")
+    return {
+        "health": health,
+        "locale": catalogue().export_catalogue(locale),
+        "default_image_url": media_file_url(init_img) if init_img.is_file() else None,
+        "defaults": defaults if not guest else {},
+        "checkpoints": ckpt_choices,
+        "selected_checkpoint": selected_ckpt or "",
+        "loras": loras if not guest else [],
+        "embeddings": embeddings if not guest else [],
+        "upscalers": ["Off", *upscalers],
+        "samplers": samplers,
+        "schedulers": schedulers,
+        "styles": styles,
+        "resolutions": list(shared.resolution_settings.choices_for_model("SDXL")),
+        "performance_presets": list(shared.performance_settings.performance_options.keys()),
+    }
+
+
+@router.get("/hardware", dependencies=[Depends(require_owner_mode)])
+def get_hardware():
+    from ruinedfooocus.app.arguments import args
+    from ruinedfooocus.packaging.hardware_inventory import (
+        component_status,
+        gpu_inventory,
+        installed_runtimes,
+    )
+
+    try:
+        gpus = gpu_inventory()
+    except Exception as error:
+        gpus = {"error": str(error), "gpus": []}
+    try:
+        runtimes = installed_runtimes()
+    except Exception:
+        runtimes = {}
+    try:
+        components = component_status()
+    except Exception:
+        components = {}
+
+    vram_info = {}
+    try:
+        from ruinedfooocus.backends.comfy import vram_budget
+
+        if hasattr(vram_budget, "snapshot"):
+            vram_info = vram_budget.snapshot()
+    except Exception:
+        pass
+
+    llama_info = {}
+    try:
+        from ruinedfooocus.backends.llama.llama_runtime_info import runtime_metadata
+
+        llama_info = runtime_metadata()
+    except Exception:
+        pass
+
+    return {
+        "gpus": gpus,
+        "runtimes": runtimes,
+        "components": components,
+        "vram": vram_info,
+        "llama": llama_info,
+        "torch_platform": os.environ.get("TORCH_PLATFORM", "cpu" if args.cpu else "auto"),
+    }
+
+
+@router.post("/maintenance/clean-cache", dependencies=[Depends(require_owner_mode)])
+def clean_cache():
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.integrations.media_paths import upload_folder
+
+    cache_root = configured_cache_root(shared.path_manager)
+    removed = []
+    for sub in ("uploads", "thumbnails", "library-thumbnails"):
+        target = cache_root / sub
+        if target.is_dir() and not target.is_symlink():
+            try:
+                shutil.rmtree(target)
+                removed.append(sub)
+            except OSError as error:
+                raise HTTPException(500, f"Could not clean {sub}: {error}") from error
+    upload_folder(shared.path_manager)
+    return {"cleaned": removed}
+
+
+@router.post("/maintenance/unload-models", dependencies=[Depends(require_owner_mode)])
+def unload_models():
+    unloaded = []
+    try:
+        from ruinedfooocus.backends.comfy import workflow_runner
+
+        workflow_runner.release()
+        unloaded.append("comfy")
+    except Exception:
+        pass
+    try:
+        from ruinedfooocus.features.chat import llama_pipeline
+
+        if hasattr(llama_pipeline, "unload_chat_model"):
+            llama_pipeline.unload_chat_model()
+            unloaded.append("llama")
+    except Exception:
+        pass
+    return {"unloaded": unloaded}

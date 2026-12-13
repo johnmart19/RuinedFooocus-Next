@@ -56,7 +56,7 @@ class pipeline:
                     "#! commands (put the command on the first line of the prompt):\n"
                     "  #!echo            print the following lines\n"
                     "  #!add performance save a performance preset; next lines: name: <name>, then its JSON settings\n"
-                    "  #!clean cache     delete the RuinedFooocus Gradio cache folder\n"
+                    "  #!clean cache     delete the RuinedFooocus upload cache folder\n"
                     "  #!branch          switch the source checkout to the branch named on the next line\n"
                     "  #!hf_login        sign in to Hugging Face for gated downloads\n"
                     "  #!help            show this list"
@@ -163,18 +163,14 @@ class pipeline:
                     print(f"ERROR: {e}")
 
             case "clean cache":
-                gradio_cache = os.environ["GRADIO_TEMP_DIR"]
+                from ruinedfooocus.integrations.media_paths import upload_folder
                 import shutil
 
+                cache_dir = upload_folder(shared.path_manager)
                 try:
-                    if gradio_cache.endswith("ruinedfooocus_cache"):
-                        shutil.rmtree(gradio_cache, ignore_errors=True)
-                        print("Cache cleared. Please reload the browser to avoid errors.")
-                    else:
-                        print(f"ERROR: {gradio_cache} doesn't look like a RF cache. Not deleting.")
-                except FileNotFoundError:
-                    pass
-                except PermissionError:
+                    shutil.rmtree(cache_dir, ignore_errors=True)
+                    print("Upload cache cleared.")
+                except (FileNotFoundError, PermissionError):
                     pass
                 except Exception as e:
                     print(f"ERROR: {str(e)}")

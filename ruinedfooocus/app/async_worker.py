@@ -493,7 +493,7 @@ def _preview_path(gen_data):
 
 
 def _save_step_preview(frame, gen_data, *, final=False):
-    """Write a step preview atomically to a fresh path so Gradio never reads a truncated JPEG."""
+    """Write a step preview atomically to a fresh path so readers never see a truncated JPEG."""
     import os
 
     base = Path(_preview_path(gen_data))
@@ -2081,19 +2081,48 @@ def add_task(gen_data):
     return task_id
 
 
+_event_listeners_lock = threading.Lock()
+_event_listeners = []
+
+
+def register_event_listener(listener):
+    with _event_listeners_lock:
+        if listener not in _event_listeners:
+            _event_listeners.append(listener)
+
+
+def unregister_event_listener(listener):
+    with _event_listeners_lock:
+        if listener in _event_listeners:
+            _event_listeners.remove(listener)
+
+
+def _notify_listeners(task_id, flag, product, owner=None):
+    with _event_listeners_lock:
+        listeners = list(_event_listeners)
+    for listener in listeners:
+        try:
+            listener(task_id, flag, product, owner)
+        except Exception:
+            pass
+
+
 # Pipelines use this to add results
 def add_result(task_id, flag, product):
     if task_id is None or task_id in api_jobs:
         return
+    owner = None
     with registry.condition:
         item = registry.get(task_id, trusted=True)
         if item.terminal:
             return
+        owner = item.owner
         if flag == "results" and (
             item.state.get("_editor_publication") or item.state.get("_editor_original")
         ):
             publish_editor_result(item)
         registry.publish(task_id, flag, product)
+    _notify_listeners(task_id, flag, product, owner)
 
 
 # Use the task_id from add_task() to wait for data

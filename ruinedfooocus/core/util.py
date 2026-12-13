@@ -173,7 +173,7 @@ def load_file_from_url(
 
     cached_file = target_dir / file_name
     if not cached_file.exists():
-        from ruinedfooocus.features.models.ui_model_components import offline
+        from ruinedfooocus.features.models.component_status import offline
 
         if offline():
             raise RuntimeError(

@@ -8,7 +8,6 @@ from ruinedfooocus.app.arguments import args
 import time
 import os
 
-gradio_root = None
 server_app = None
 local_url = "http://127.0.0.1:7860/"
 share_url = "http://127.0.0.1:7860/"

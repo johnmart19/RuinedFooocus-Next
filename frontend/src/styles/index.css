@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+:root,
+html[data-theme="dark"] {
+  --rf-bg: #0b0d12;
+  --rf-bg-elevated: #12161f;
+  --rf-bg-panel: #161b26;
+  --rf-bg-input: #0e121a;
+  --rf-bg-hover: #1e2534;
+  --rf-border: #252d3f;
+  --rf-border-strong: #344059;
+  --rf-text: #edf1f7;
+  --rf-text-muted: #9aa6bc;
+  --rf-text-dim: #66738c;
+  --rf-accent: #f97316;
+  --rf-accent-hover: #fb923c;
+  --rf-accent-soft: rgba(249, 115, 22, 0.14);
+  --rf-success: #22c55e;
+  --rf-warning: #eab308;
+  --rf-danger: #ef4444;
+  --rf-font-scale: 1;
+}
+
+html[data-theme="light"] {
+  --rf-bg: #f4f5f8;
+  --rf-bg-elevated: #ffffff;
+  --rf-bg-panel: #ffffff;
+  --rf-bg-input: #f8f9fb;
+  --rf-bg-hover: #eef1f6;
+  --rf-border: #dde2eb;
+  --rf-border-strong: #c4ccdb;
+  --rf-text: #141821;
+  --rf-text-muted: #525d73;
+  --rf-text-dim: #838ea3;
+  --rf-accent: #ea580c;
+  --rf-accent-hover: #c2410c;
+  --rf-accent-soft: rgba(234, 88, 12, 0.12);
+  --rf-success: #16a34a;
+  --rf-warning: #ca8a04;
+  --rf-danger: #dc2626;
+}
+
+html[data-theme="soft"] {
+  --rf-bg: #141820;
+  --rf-bg-elevated: #1b212c;
+  --rf-bg-panel: #202735;
+  --rf-bg-input: #171c26;
+  --rf-bg-hover: #293244;
+  --rf-border: #2f394d;
+  --rf-border-strong: #414e69;
+  --rf-text: #e6ebf4;
+  --rf-text-muted: #a3b1c6;
+  --rf-text-dim: #738299;
+  --rf-accent: #38bdf8;
+  --rf-accent-hover: #7dd3fc;
+  --rf-accent-soft: rgba(56, 189, 248, 0.14);
+  --rf-success: #34d399;
+  --rf-warning: #fbbf24;
+  --rf-danger: #f87171;
+}
+
+html[data-theme="monochrome"] {
+  --rf-bg: #0a0a0a;
+  --rf-bg-elevated: #141414;
+  --rf-bg-panel: #1a1a1a;
+  --rf-bg-input: #101010;
+  --rf-bg-hover: #242424;
+  --rf-border: #2b2b2b;
+  --rf-border-strong: #444444;
+  --rf-text: #f5f5f5;
+  --rf-text-muted: #a3a3a3;
+  --rf-text-dim: #737373;
+  --rf-accent: #e5e5e5;
+  --rf-accent-hover: #ffffff;
+  --rf-accent-soft: rgba(255, 255, 255, 0.12);
+  --rf-success: #a3e635;
+  --rf-warning: #facc15;
+  --rf-danger: #f87171;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--rf-bg);
+  color: var(--rf-text);
+  font-family:
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: calc(14px * var(--rf-font-scale));
+  -webkit-font-smoothing: antialiased;
+}
+
+.rf-panel {
+  background-color: var(--rf-bg-panel);
+  border: 1px solid var(--rf-border);
+}
+
+.rf-elevated {
+  background-color: var(--rf-bg-elevated);
+  border: 1px solid var(--rf-border);
+}
+
+.rf-input {
+  background-color: var(--rf-bg-input);
+  border: 1px solid var(--rf-border);
+  color: var(--rf-text);
+  border-radius: 0.5rem;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.rf-input:focus {
+  border-color: var(--rf-accent);
+  box-shadow: 0 0 0 2px var(--rf-accent-soft);
+}
+
+.rf-btn-primary {
+  background-color: var(--rf-accent);
+  color: #0b0d12;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  transition: background-color 140ms ease, opacity 140ms ease, transform 100ms ease;
+}
+
+html[data-theme="dark"] .rf-btn-primary,
+html[data-theme="light"] .rf-btn-primary {
+  color: #ffffff;
+}
+
+.rf-btn-primary:hover:not(:disabled) {
+  background-color: var(--rf-accent-hover);
+}
+
+.rf-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rf-btn-secondary {
+  background-color: var(--rf-bg-elevated);
+  border: 1px solid var(--rf-border);
+  color: var(--rf-text);
+  border-radius: 0.5rem;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.rf-btn-secondary:hover:not(:disabled) {
+  background-color: var(--rf-bg-hover);
+  border-color: var(--rf-border-strong);
+}
+
+.rf-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--rf-border-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--rf-text-dim);
+}

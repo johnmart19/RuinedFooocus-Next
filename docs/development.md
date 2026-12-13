@@ -133,12 +133,24 @@ The `Ruff` GitHub workflow runs `ruff check` and `ruff format --check` with that
 same pin on pushes to `main` and pull requests that change Python files; it runs
 no CPU tests, so run the focused `check_cpu.py` tests locally before pushing.
 
-Hidden navigation/view callbacks use `show_progress_on=[]`; native Gradio then
-tracks no output progress IDs, including metadata projections reached by startup
-value changes. Full-progress view callbacks target their existing leaf controls
-rather than layout containers. Scope every binding, including refresh wrappers.
-Full feedback uses an existing status or control leaf. Values, errors,
-input validation and processing of existing shared tracker entries are unchanged.
+## Frontend & Tauri desktop checks
+
+The desktop frontend lives in `frontend/` (React 19, TypeScript, Vite, Tailwind CSS v4) with the Tauri v2 Rust shell in `frontend/src-tauri/`.
+
+```powershell
+cd frontend
+npm.cmd run typecheck
+npm.cmd run build
+cd src-tauri
+cargo check
+cargo build
+```
+
+When launching the backend standalone for headless, LAN, or browser verification, pass `--backend-only`:
+
+```powershell
+venv\Scripts\python.exe launch.py --cpu --offline --skip-dependency-install --backend-only --port 7860
+```
 
 `ui/progress_policy.py` runs once before launch: an event still on Gradio's default full
 overlay that updates four or more controls, or two or more when it fires on input,

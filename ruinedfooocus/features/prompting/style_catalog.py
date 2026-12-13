@@ -153,8 +153,10 @@ def style_preview_url(name, *, preview_dir=None, user_dir=None):
         for ext in mime_by_ext:
             candidate = bundled_root / f"{slug}{ext}"
             if candidate.is_file():
+                from ruinedfooocus.integrations.media_paths import media_file_url
+
                 resolved = _resolved_directory(str(bundled_root)) / candidate.name
-                return "/gradio_api/file=" + quote(resolved.as_posix(), safe="/:")
+                return media_file_url(resolved)
     return ""
 
 

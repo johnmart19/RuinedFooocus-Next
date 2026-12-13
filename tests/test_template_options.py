@@ -7,11 +7,9 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-import gradio as gr
-
 from ruinedfooocus.backends.comfy.workflow_templates import Control, Workflow
 from ruinedfooocus.features.generation import comfy_templates as ct
-from ruinedfooocus.features.generation import ui_template_options as ui
+from ruinedfooocus.features.generation import template_options as ui
 
 
 @contextmanager
@@ -90,14 +88,18 @@ class TemplateOptionTests(unittest.TestCase):
         self.assertEqual(ct.option_value(by_name["mode"], "other"), "fast")
 
     def test_ui_components_follow_the_option_kind(self):
-        with gr.Blocks():
-            boolean = ui.component(ct.options("t")[0], True)
-            number = ui.component(ct.options("t")[1], 30)
-            combo = ui.component(ct.options("t")[2], "full")
-        self.assertIsInstance(boolean, gr.Checkbox)
-        self.assertIsInstance(number, gr.Number)
-        self.assertEqual((number.minimum, number.maximum, number.precision), (1, 4096, 0))
-        self.assertIsInstance(combo, gr.Dropdown)
+        with (
+            patch.object(ct, "mode_templates", return_value=[("Text to Image", "t")]),
+            patch.object(ct, "modes", return_value=["Text to Image"]),
+            patch.object(ct, "model_workflows", return_value=[("t", "T", 0)]),
+        ):
+            payload = ui.build_model_template_payload("m.safetensors")
+        opts = {opt["name"]: opt for opt in payload["options"]}
+        self.assertEqual(opts["value"]["kind"], "BOOLEAN")
+        self.assertEqual(opts["max_length"]["kind"], "INT")
+        self.assertEqual((opts["max_length"]["min"], opts["max_length"]["max"]), (1, 4096))
+        self.assertEqual(opts["mode"]["kind"], "COMBO")
+        self.assertEqual(opts["mode"]["choices"], ["fast", "full"])
 
     def test_each_template_run_mode_lists_its_own_options(self):
         modes = [("Text to Image", "t"), ("Image Edit", "e")]
@@ -227,7 +229,7 @@ class UnpromotedRoleTests(unittest.TestCase):
     def test_sampling_rows_follow_what_the_template_takes(self):
         from types import SimpleNamespace
 
-        from ruinedfooocus.ui import sampling_table
+        from ruinedfooocus.features.models import sampling_table
 
         settings = SimpleNamespace(
             CUSTOM_PERFORMANCE="Own settings",

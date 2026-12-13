@@ -5,6 +5,14 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 startup_arguments=("$@")
 
+if [[ ${#startup_arguments[@]} -eq 0 ]]; then
+    if [[ -x "./frontend/src-tauri/target/release/ruinedfooocus" ]]; then
+        exec "./frontend/src-tauri/target/release/ruinedfooocus"
+    elif [[ -x "./frontend/src-tauri/target/debug/ruinedfooocus" ]]; then
+        exec "./frontend/src-tauri/target/debug/ruinedfooocus"
+    fi
+fi
+
 install_system_prerequisites() {
     if [[ "${RF_OFFLINE:-0}" == "1" ]]; then
         echo "Missing system prerequisites must be installed before an offline launch: $*" >&2

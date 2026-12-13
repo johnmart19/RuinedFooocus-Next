@@ -1,14 +1,11 @@
-"""Small Gradio API examples; --help imports no client or application runtime.
-
-Use the existing app environment. The framework owns JSON, authentication and
-queue transport. Returned media stays on the server (download_files=False).
-"""
+"""Small RuinedFooocus REST API examples; --help imports no application runtime."""
 
 import argparse
-from concurrent.futures import TimeoutError
 import os
 import sys
 from urllib.parse import quote, urlsplit
+
+import requests
 
 
 class ExampleError(ValueError):
@@ -39,7 +36,7 @@ def positive_timeout(value):
 def parser():
     root = argparse.ArgumentParser(description=__doc__)
     commands = root.add_subparsers(dest="command", required=True)
-    search = commands.add_parser("search", help="Print the server's absolute search URLs")
+    search = commands.add_parser("search", help="Print matching gallery image URLs")
     search.add_argument("text", nargs="?", default="")
     search.add_argument("--max-results", type=int, default=25)
     llama = commands.add_parser("llama", help="Request a reply from the configured Chat model")
@@ -53,96 +50,64 @@ def parser():
     return root
 
 
-def login(environ):
-    username = environ.get("RF_GRADIO_USERNAME")
-    password = environ.get("RF_GRADIO_PASSWORD")
-    if bool(username) != bool(password):
-        raise ExampleError("Set both RF_GRADIO_USERNAME and RF_GRADIO_PASSWORD for UI login.")
-    return (username, password) if username else None
+def headers(environ):
+    token = environ.get("RF_SESSION_TOKEN") or environ.get("RF_API_KEY")
+    return {"X-RF-Token": token} if token else {}
 
 
-def absolute_url(value):
-    return (
-        isinstance(value, str)
-        and urlsplit(value).scheme in {"http", "https"}
-        and bool(urlsplit(value).netloc)
-    )
-
-
-def output_lines(command, result, url):
-    if command == "search":
-        if not isinstance(result, list) or not all(absolute_url(item) for item in result):
-            raise ExampleError("Search did not return a list of absolute image URLs.")
-        return result
-    if command == "llama":
-        if not isinstance(result, str):
-            raise ExampleError("Chat did not return text.")
-        return [result]
-    if isinstance(result, dict):
-        if absolute_url(result.get("url")):
-            return [result["url"]]
-        path = result.get("path")
-        if isinstance(path, str) and path:
-            # gr.api returns FileData. Keep its server path, never resolve it on
-            # the caller's OS or download it into Gradio's default local cache.
-            return [url + "/gradio_api/file=" + quote(path.replace("\\", "/"), safe="/:")]
-    raise ExampleError("Image generation did not return Gradio FileData.")
-
-
-def run(options, *, client_factory=None, environ=None):
-    auth = login(os.environ if environ is None else environ)
-    if client_factory is None:
-        from gradio_client import Client
-
-        client_factory = Client
-    client = client_factory(
-        options.base_url,
-        auth=auth,
-        verbose=False,
-        analytics_enabled=False,
-        download_files=False,
-    )
-    try:
-        if options.command == "search":
-            values = {"text": f"max:{options.max_results} {options.text}"}
-        elif options.command == "llama":
-            values = {"system": options.system, "user": options.prompt}
-        else:
-            values = {"prompt": options.prompt}
-        endpoint = {"search": "/search", "llama": "/llama", "image": "/generate_image"}[
-            options.command
+def run(options, *, environ=None):
+    env = os.environ if environ is None else environ
+    req_headers = headers(env)
+    if options.command == "search":
+        resp = requests.get(
+            f"{options.base_url}/api/v1/gallery",
+            params={"q": options.text, "page_size": options.max_results},
+            headers=req_headers,
+            timeout=options.timeout,
+        )
+        resp.raise_for_status()
+        items = resp.json().get("items", [])
+        return [
+            f"{options.base_url}/api/v1/media/file?path={quote(item['path'], safe='/:')}"
+            for item in items
         ]
-        job = client.submit(api_name=endpoint, **values)
-        try:
-            result = job.result(timeout=options.timeout)
-        except (TimeoutError, KeyboardInterrupt) as error:
-            job.cancel()
-            raise ExampleError(
-                "Wait interrupted; Gradio cancellation requested. Running server work may continue."
-            ) from error
-        return output_lines(options.command, result, options.base_url)
-    finally:
-        client.close()
+    if options.command == "llama":
+        resp = requests.post(
+            f"{options.base_url}/api/v1/chat/completions",
+            json={
+                "messages": [
+                    {"role": "system", "content": options.system},
+                    {"role": "user", "content": options.prompt},
+                ],
+                "stream": False,
+            },
+            headers=req_headers,
+            timeout=options.timeout,
+        )
+        resp.raise_for_status()
+        return [resp.json()["choices"][0]["message"]["content"]]
+    if options.command == "image":
+        resp = requests.post(
+            f"{options.base_url}/v1/images/generations",
+            json={"prompt": options.prompt, "response_format": "url"},
+            headers=req_headers,
+            timeout=options.timeout,
+        )
+        resp.raise_for_status()
+        data = resp.json().get("data", [])
+        return [item["url"] for item in data if item.get("url")]
+    raise ExampleError(f"Unsupported command: {options.command}")
 
 
 def main(argv=None):
-    cli = parser()
-    options = cli.parse_args(argv)
-    if options.command == "search" and options.max_results < 1:
-        cli.error("--max-results must be positive")
+    options = parser().parse_args(argv)
     try:
         for line in run(options):
             print(line)
-    except ExampleError as error:
-        print(str(error), file=sys.stderr)
-        return 1
+        return 0
     except Exception as error:
-        print(
-            f"API request failed ({type(error).__name__}); check the app URL and UI login.",
-            file=sys.stderr,
-        )
+        print(f"API example failed: {error}", file=sys.stderr)
         return 1
-    return 0
 
 
 if __name__ == "__main__":

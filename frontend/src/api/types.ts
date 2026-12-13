@@ -1,0 +1,232 @@
+export type AppTab = "create" | "editor" | "gallery" | "models" | "chat" | "settings";
+export type ThemeId = "dark" | "light" | "soft" | "monochrome";
+
+export interface BackendInfo {
+  url: string;
+  token: string;
+  status: "starting" | "ready" | "error" | "remote" | "stopped";
+  is_remote: boolean;
+  error?: string | null;
+  logs: string[];
+}
+
+export interface HealthInfo {
+  status: string;
+  version: string;
+  comfy_revision: string;
+  torch_platform: string;
+  cpu: boolean;
+  offline: boolean;
+  guest: boolean;
+  api_enabled: boolean;
+}
+
+export interface LocaleCatalogue {
+  locale: string;
+  locales: Record<string, { name: string; review: string }>;
+  messages: Record<string, string>;
+}
+
+export interface ChoiceOption {
+  label: string;
+  value: string;
+}
+
+export interface BootstrapPayload {
+  health: HealthInfo;
+  locale: LocaleCatalogue;
+  default_image_url: string | null;
+  defaults: Record<string, unknown>;
+  checkpoints: ChoiceOption[];
+  selected_checkpoint: string;
+  loras: string[];
+  embeddings: string[];
+  upscalers: string[];
+  samplers: string[];
+  schedulers: string[];
+  styles: string[];
+  resolutions: string[];
+  performance_presets: string[];
+}
+
+export interface SamplingRow {
+  key: string;
+  label: string;
+  kind: "int" | "float" | "combo";
+  value: string | number;
+  choices?: string[];
+  min?: number;
+  max?: number;
+  step?: number;
+  sourceKind: string;
+  sourceLabel: string;
+  sourceTitle: string;
+  sourceUrl: string | null;
+}
+
+export interface TemplateOptionItem {
+  name: string;
+  label: string;
+  kind: "BOOLEAN" | "INT" | "FLOAT" | "COMBO" | "STRING";
+  default: unknown;
+  info: string | null;
+  advanced: boolean;
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  choices: string[];
+  multiline: boolean;
+  targets: Array<{ template: string; key: string }>;
+  modes: string[];
+}
+
+export interface ModelConfigPayload {
+  checkpoint: string;
+  family: string;
+  uses_cfg: boolean;
+  pixel_space: boolean;
+  is_sdxl: boolean;
+  performance_choices: string[];
+  selected_performance: string;
+  sampling: {
+    rows: SamplingRow[];
+    hasOverrides?: boolean;
+    source_summary?: string;
+    [key: string]: unknown;
+  };
+  templates: {
+    modes: string[];
+    mode_labels: string[];
+    summary: string;
+    workflows: ChoiceOption[];
+    options: TemplateOptionItem[];
+  };
+  resolutions: string[];
+  samplers: string[];
+  schedulers: string[];
+}
+
+export interface GeneratedImageItem {
+  path: string;
+  filename: string;
+  url: string;
+  thumbnail_url?: string;
+}
+
+export interface GenerationJob {
+  job_id: number;
+  status: "queued" | "running" | "completed" | "failed" | "cancelled";
+  prompt: string;
+  checkpoint: string;
+  width: number;
+  height: number;
+  image_number: number;
+  progress: number | null;
+  status_text: string;
+  preview_url: string | null;
+  images: GeneratedImageItem[];
+  error: string | null;
+  created_at: number;
+  finished_at: number | null;
+}
+
+export interface EditorStep {
+  artifact_id?: string;
+  result_id?: string;
+  operation_id?: string;
+  kind?: string;
+  path?: string;
+  result_path?: string;
+  url?: string;
+  thumbnail_url?: string;
+  frame?: { width: number; height: number };
+}
+
+export interface GuidedWorkflowState {
+  workflow: string;
+  active: boolean;
+  completed: boolean;
+  current_step: number;
+  steps: Array<{ id: string; label: string }>;
+}
+
+export interface EditorSnapshot {
+  session_id: string;
+  revision: number;
+  can_undo: boolean;
+  can_redo: boolean;
+  current: EditorStep;
+  original: EditorStep;
+  current_url: string;
+  original_url: string;
+  steps: EditorStep[];
+  guided_workflow: GuidedWorkflowState | null;
+}
+
+export interface GalleryItem {
+  path: string;
+  relative_path: string;
+  filename: string;
+  image_url: string;
+  thumbnail_url: string;
+  width?: number;
+  height?: number;
+  prompt: string;
+  model: string;
+  seed?: number;
+}
+
+export interface InstalledModelItem {
+  kind: string;
+  name: string;
+  display_name: string;
+  family: string | null;
+  path: string;
+  size_bytes: number | null;
+  preview_url: string | null;
+  trigger_words: string[];
+  civitai_name?: string | null;
+}
+
+export interface CatalogueModelItem {
+  key: string;
+  name: string;
+  category: string;
+  filename: string;
+  path_key: string;
+  url: string;
+  size_bytes: number | null;
+  sha256: string | null;
+  source: string | null;
+  installed: boolean;
+  preview_url: string | null;
+}
+
+export interface DownloadItem {
+  id: string;
+  filename: string;
+  destination: string;
+  url: string;
+  status: "downloading" | "completed" | "failed" | "cancelled";
+  received_bytes: number;
+  total_bytes: number;
+  bytes_per_sec: number;
+  progress: number;
+  error: string | null;
+}
+
+export interface AssistantItem {
+  identity: string;
+  label: string;
+  name: string;
+  system: string;
+  revision: string | null;
+  editable: boolean;
+  avatar_url: string | null;
+}
+
+export interface ChatModelItem {
+  name: string;
+  path: string;
+  evidence: Array<[string, string]>;
+}

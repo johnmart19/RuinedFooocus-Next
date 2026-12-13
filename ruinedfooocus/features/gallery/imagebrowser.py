@@ -1,4 +1,3 @@
-from gradio.processing_utils import get_upload_folder, save_file_to_cache
 from PIL import Image
 from PIL.PngImagePlugin import PngImageFile
 import json
@@ -6,6 +5,7 @@ from typing import Dict
 from pathlib import Path
 from ruinedfooocus.app.state import settings, path_manager
 from ruinedfooocus.core.translation_manager import localize
+from ruinedfooocus.integrations.media_paths import media_file_url, upload_folder
 
 
 def format_metadata(metadata: Dict) -> Dict:
@@ -225,30 +225,14 @@ def get_media_metadata(path):
 
 
 def public_file_urls(items, request=None):
-    """Serve cached page thumbnails by absolute URL, as the browser reached us.
-
-    Gradio postprocesses every local file in an output: allowed-path and static
-    checks and a block-cache copy, each resolving paths again. For a 100-image
-    page that took about 0.6 s per page on Windows. The thumbnails already sit
-    in the upload folder, which the file route serves after its own allowed-
-    path check, and an http(s) URL is passed through unchanged. Without a
-    request (a test, an API call) the paths are returned as they are.
-    """
-    http = getattr(request, "request", None)
-    if http is None or not items:
+    """Serve cached page thumbnails via the backend media endpoint."""
+    if not items:
         return items
-    try:
-        from gradio.route_utils import API_PREFIX, get_root_url
-        from gradio_client.utils import encode_file_path
-
-        root = get_root_url(http, http.url.path, http.scope.get("root_path") or None)
-    except Exception:
-        return items
-    if not root.startswith(("http://", "https://")):
-        return items
-    return [
-        (f"{root}{API_PREFIX}/file={encode_file_path(path)}", caption) for path, caption in items
-    ]
+    prefix = ""
+    if request is not None:
+        http = getattr(request, "request", request)
+        prefix = (getattr(http, "scope", {}) or {}).get("root_path", "").rstrip("/")
+    return [(media_file_url(path, base_url=prefix), caption) for path, caption in items]
 
 
 class ImageBrowser:
@@ -333,7 +317,7 @@ class ImageBrowser:
         copies = (
             grid_thumbnail_batch(cache) if cache is not None else nullcontext(lambda path: path)
         )
-        upload = get_upload_folder()
+        upload = upload_folder(manager)
         generation = (
             str(cache),
             str(upload),
@@ -376,8 +360,7 @@ class ImageBrowser:
                     display = (
                         display_image(fullpath, cache) if needs_preview(fullpath) else fullpath
                     )
-                    display = thumbnail(display)
-                    cached = save_file_to_cache(str(display), upload)
+                    cached = str(thumbnail(display))
                 else:
                     record = dict(path=signature[0], signature=list(signature), caption=asset[1])
                 return signature, cached, record, (fullpath, relpath)

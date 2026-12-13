@@ -1,0 +1,309 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Eraser, Paintbrush, RotateCcw, Eye, EyeOff, ZoomIn, ZoomOut } from "lucide-react";
+
+export type CanvasMode = "view" | "mask" | "paint";
+
+interface EditorCanvasProps {
+  imageUrl: string;
+  originalUrl?: string;
+  mode: CanvasMode;
+  onExportMask: (dataUrl: string | null) => void;
+  onApplyPaint: (dataUrl: string) => Promise<void>;
+}
+
+export const EditorCanvas: React.FC<EditorCanvasProps> = ({
+  imageUrl,
+  originalUrl,
+  mode,
+  onExportMask,
+  onApplyPaint,
+}) => {
+  const baseCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const [imgDims, setImgDims] = useState<{ width: number; height: number }>({
+    width: 1024,
+    height: 1024,
+  });
+  const [brushSize, setBrushSize] = useState(32);
+  const [brushColor, setBrushColor] = useState("#ffffff");
+  const [eraser, setEraser] = useState(false);
+  const [compareBefore, setCompareBefore] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [hasStrokes, setHasStrokes] = useState(false);
+
+  const drawingRef = useRef(false);
+  const lastPtRef = useRef<{ x: number; y: number } | null>(null);
+
+  const activeUrl = compareBefore && originalUrl ? originalUrl : imageUrl;
+
+  useEffect(() => {
+    if (!activeUrl) return;
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (cancelled) return;
+      const w = img.naturalWidth || 1024;
+      const h = img.naturalHeight || 1024;
+      setImgDims({ width: w, height: h });
+
+      const base = baseCanvasRef.current;
+      const draw = drawCanvasRef.current;
+      if (base) {
+        base.width = w;
+        base.height = h;
+        const ctx = base.getContext("2d");
+        ctx?.clearRect(0, 0, w, h);
+        ctx?.drawImage(img, 0, 0, w, h);
+      }
+      if (draw && (draw.width !== w || draw.height !== h)) {
+        draw.width = w;
+        draw.height = h;
+        draw.getContext("2d")?.clearRect(0, 0, w, h);
+        setHasStrokes(false);
+        onExportMask(null);
+      }
+    };
+    img.src = activeUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [activeUrl]);
+
+  const clearOverlay = () => {
+    const draw = drawCanvasRef.current;
+    if (!draw) return;
+    draw.getContext("2d")?.clearRect(0, 0, draw.width, draw.height);
+    setHasStrokes(false);
+    onExportMask(null);
+  };
+
+  const getCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = drawCanvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+    };
+  };
+
+  const strokeSegment = (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    const canvas = drawCanvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = brushSize * (canvas.width / 1024);
+    if (eraser) {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.strokeStyle = "rgba(0,0,0,1)";
+    } else if (mode === "mask") {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = "rgba(249, 115, 22, 0.72)";
+    } else {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = brushColor;
+    }
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const finishStroke = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    lastPtRef.current = null;
+    setHasStrokes(true);
+    if (mode === "mask" && drawCanvasRef.current) {
+      // Export clean white-alpha mask matching image dimensions.
+      const src = drawCanvasRef.current;
+      const tmp = document.createElement("canvas");
+      tmp.width = src.width;
+      tmp.height = src.height;
+      const tctx = tmp.getContext("2d");
+      if (tctx) {
+        tctx.drawImage(src, 0, 0);
+        const imgData = tctx.getImageData(0, 0, tmp.width, tmp.height);
+        const d = imgData.data;
+        let anyAlpha = false;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] > 0) {
+            anyAlpha = true;
+            d[i] = 255;
+            d[i + 1] = 255;
+            d[i + 2] = 255;
+            d[i + 3] = 255;
+          }
+        }
+        tctx.putImageData(imgData, 0, 0);
+        onExportMask(anyAlpha ? tmp.toDataURL("image/png") : null);
+      }
+    }
+  };
+
+  const handleFlattenPaint = async () => {
+    const base = baseCanvasRef.current;
+    const draw = drawCanvasRef.current;
+    if (!base || !draw) return;
+    const merged = document.createElement("canvas");
+    merged.width = base.width;
+    merged.height = base.height;
+    const mctx = merged.getContext("2d");
+    if (!mctx) return;
+    mctx.drawImage(base, 0, 0);
+    mctx.drawImage(draw, 0, 0);
+    const dataUrl = merged.toDataURL("image/png");
+    clearOverlay();
+    await onApplyPaint(dataUrl);
+  };
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col gap-2">
+      {/* Canvas Toolbar */}
+      <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2">
+          {mode !== "view" && (
+            <>
+              <button
+                onClick={() => setEraser(false)}
+                className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
+                  !eraser ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]" : "rf-btn-secondary"
+                }`}
+              >
+                <Paintbrush className="w-3.5 h-3.5" />
+                <span>{mode === "mask" ? "Mask" : "Brush"}</span>
+              </button>
+              <button
+                onClick={() => setEraser(true)}
+                className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
+                  eraser ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]" : "rf-btn-secondary"
+                }`}
+              >
+                <Eraser className="w-3.5 h-3.5" />
+                <span>Eraser</span>
+              </button>
+              <div className="flex items-center gap-1.5 px-2">
+                <span className="text-[var(--rf-text-muted)]">Size</span>
+                <input
+                  type="range"
+                  min={4}
+                  max={160}
+                  value={brushSize}
+                  onChange={(e) => setBrushSize(Number(e.target.value))}
+                  className="w-24"
+                />
+                <span className="w-7 text-right font-mono">{brushSize}</span>
+              </div>
+              {mode === "paint" && (
+                <input
+                  type="color"
+                  value={brushColor}
+                  onChange={(e) => setBrushColor(e.target.value)}
+                  className="w-7 h-7 rounded cursor-pointer border border-[var(--rf-border)] bg-transparent"
+                  title="Brush color"
+                />
+              )}
+              <button
+                onClick={clearOverlay}
+                disabled={!hasStrokes}
+                className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Clear</span>
+              </button>
+              {mode === "paint" && (
+                <button
+                  onClick={handleFlattenPaint}
+                  disabled={!hasStrokes}
+                  className="rf-btn-primary px-3 py-1 cursor-pointer"
+                >
+                  Apply painting
+                </button>
+              )}
+            </>
+          )}
+          {mode === "view" && (
+            <span className="text-[var(--rf-text-muted)]">
+              {imgDims.width} × {imgDims.height}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {originalUrl && (
+            <button
+              onClick={() => setCompareBefore(!compareBefore)}
+              className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
+                compareBefore
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                  : "rf-btn-secondary"
+              }`}
+            >
+              {compareBefore ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              <span>Original</span>
+            </button>
+          )}
+          <button
+            onClick={() => setZoom((z) => Math.max(0.25, z - 0.15))}
+            className="rf-btn-secondary p-1 cursor-pointer"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+          <span className="w-11 text-center font-mono">{Math.round(zoom * 100)}%</span>
+          <button
+            onClick={() => setZoom((z) => Math.min(3, z + 0.15))}
+            className="rf-btn-secondary p-1 cursor-pointer"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Canvas Viewport */}
+      <div className="rf-panel rounded-xl flex-1 min-h-0 overflow-auto flex items-center justify-center p-4 bg-[var(--rf-bg-input)]">
+        <div
+          className="relative shadow-2xl border border-[var(--rf-border)]"
+          style={{
+            width: `${zoom * 100}%`,
+            maxWidth: `${imgDims.width * zoom}px`,
+            aspectRatio: `${imgDims.width} / ${imgDims.height}`,
+          }}
+        >
+          <canvas
+            ref={baseCanvasRef}
+            className="w-full h-full block rounded-sm"
+          />
+          <canvas
+            ref={drawCanvasRef}
+            onPointerDown={(e) => {
+              if (mode === "view") return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drawingRef.current = true;
+              const pt = getCoords(e);
+              lastPtRef.current = pt;
+              strokeSegment(pt, pt);
+            }}
+            onPointerMove={(e) => {
+              if (!drawingRef.current || mode === "view") return;
+              const pt = getCoords(e);
+              if (lastPtRef.current) {
+                strokeSegment(lastPtRef.current, pt);
+              }
+              lastPtRef.current = pt;
+            }}
+            onPointerUp={finishStroke}
+            onPointerCancel={finishStroke}
+            className={`absolute inset-0 w-full h-full touch-none ${
+              mode === "view" ? "pointer-events-none" : "cursor-crosshair"
+            }`}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};

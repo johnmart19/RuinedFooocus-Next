@@ -1,0 +1,439 @@
+import React, { useState } from "react";
+import {
+  Sparkles,
+  PenTool,
+  Images,
+  Boxes,
+  MessageSquare,
+  Settings,
+  Terminal,
+  RefreshCw,
+  Plug,
+  X,
+  AlertCircle,
+  CheckCircle2,
+  Info,
+  Loader2,
+  Lock,
+} from "lucide-react";
+import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
+import type { AppTab, BackendInfo } from "@/api/types";
+import { useI18n } from "@/i18n/useI18n";
+import { useAppStore } from "@/stores/useAppStore";
+
+const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: "create", label: "Create", icon: Sparkles },
+  { id: "editor", label: "Editor", icon: PenTool },
+  { id: "gallery", label: "Gallery", icon: Images },
+  { id: "models", label: "Models", icon: Boxes },
+  { id: "chat", label: "Chat", icon: MessageSquare },
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
+export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useI18n();
+  const activeTab = useAppStore((s) => s.activeTab);
+  const setTab = useAppStore((s) => s.setTab);
+  const backend = useAppStore((s) => s.backend);
+  const bootstrap = useAppStore((s) => s.bootstrap);
+  const bootstrapping = useAppStore((s) => s.bootstrapping);
+  const activeJob = useAppStore((s) => s.activeJob);
+  const downloads = useAppStore((s) => s.downloads);
+  const consoleOpen = useAppStore((s) => s.consoleOpen);
+  const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
+  const loginRequired = useAppStore((s) => s.loginRequired);
+  const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
+  const toasts = useAppStore((s) => s.toasts);
+  const dismissToast = useAppStore((s) => s.dismissToast);
+  const pushToast = useAppStore((s) => s.pushToast);
+
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+
+  const [remoteModal, setRemoteModal] = useState(false);
+  const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:7860");
+  const [remoteToken, setRemoteToken] = useState("");
+
+  const activeDownloadCount = Object.values(downloads).filter((d) => d.status === "downloading").length;
+  const isGuest = Boolean(bootstrap?.health?.guest);
+  const visibleNav = isGuest ? NAV_ITEMS.filter((i) => i.id === "create") : NAV_ITEMS;
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginBusy(true);
+    try {
+      await apiFetch("/api/v1/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username, password }),
+      });
+      await refreshBootstrap();
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Login failed");
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const handleConnectRemote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (isTauri()) {
+        const updated = await invokeTauri<BackendInfo>("connect_remote_backend", {
+          url: remoteUrl,
+          token: remoteToken,
+        });
+        useAppStore.setState({ backend: updated });
+      }
+      setApiConnection(remoteUrl, remoteToken);
+      setRemoteModal(false);
+      await refreshBootstrap();
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Failed to connect.");
+    }
+  };
+
+  const handleRestartBackend = async () => {
+    if (!isTauri()) return;
+    try {
+      const updated = await invokeTauri<BackendInfo>("restart_backend");
+      useAppStore.setState({ backend: updated });
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Restart failed");
+    }
+  };
+
+  const showStartupOverlay =
+    backend.status === "starting" || (backend.status === "error" && !bootstrap);
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden flex-col md:flex-row">
+      {/* Navigation Rail */}
+      <aside className="rf-elevated flex md:flex-col items-center md:items-stretch justify-between border-b md:border-b-0 md:border-r md:w-52 shrink-0 px-3 py-2 md:py-4 gap-2 z-20">
+        <div className="flex items-center gap-2.5 px-1.5">
+          <div className="w-8 h-8 rounded-lg bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/40 flex items-center justify-center text-[var(--rf-accent)] font-bold">
+            RF
+          </div>
+          <div className="hidden md:block leading-tight">
+            <div className="font-semibold text-sm tracking-tight">RuinedFooocus</div>
+            <div className="text-[11px] text-[var(--rf-text-dim)]">
+              {bootstrap?.health?.version ? `v${bootstrap.health.version}` : "ComfyUI + Tauri"}
+            </div>
+          </div>
+        </div>
+
+        <nav className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible flex-1 md:mt-4">
+          {visibleNav.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setTab(item.id)}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] border border-[var(--rf-accent)]/30"
+                    : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] border border-transparent"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{t(item.label)}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Status Footer */}
+        <div className="hidden md:flex flex-col gap-2 pt-3 border-t border-[var(--rf-border)]">
+          {activeJob && (activeJob.status === "running" || activeJob.status === "queued") && (
+            <button
+              onClick={() => setTab("create")}
+              className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-xs mb-1">
+                <span className="font-medium truncate">{t("Generating")}</span>
+                <span className="text-[var(--rf-accent)]">
+                  {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--rf-accent)] transition-all duration-200"
+                  style={{ width: `${Math.round((activeJob.progress || 0.05) * 100)}%` }}
+                />
+              </div>
+            </button>
+          )}
+
+          {activeDownloadCount > 0 && (
+            <button
+              onClick={() => setTab("models")}
+              className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer"
+            >
+              <span>{t("Downloads")}</span>
+              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold">
+                {activeDownloadCount}
+              </span>
+            </button>
+          )}
+
+          <div className="flex items-center justify-between text-xs px-1.5 text-[var(--rf-text-muted)]">
+            <span className="flex items-center gap-1.5 truncate">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  backend.status === "ready" && bootstrap
+                    ? "bg-[var(--rf-success)]"
+                    : backend.status === "error"
+                      ? "bg-[var(--rf-danger)]"
+                      : "bg-[var(--rf-warning)] animate-pulse"
+                }`}
+              />
+              <span className="truncate">
+                {backend.is_remote
+                  ? t("Remote")
+                  : bootstrap?.health?.cpu
+                    ? "CPU"
+                    : bootstrap?.health?.torch_platform?.toUpperCase() || t("Starting")}
+              </span>
+            </span>
+            <button
+              onClick={() => setConsoleOpen(!consoleOpen)}
+              title="Backend console"
+              className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+            >
+              <Terminal className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden">
+        {children}
+
+        {/* Startup Overlay */}
+        {showStartupOverlay && (
+          <div className="absolute inset-0 z-40 bg-[var(--rf-bg)]/95 backdrop-blur-sm flex items-center justify-center p-6">
+            <div className="rf-panel rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+              <div className="flex items-center gap-3">
+                {backend.status === "error" ? (
+                  <AlertCircle className="w-7 h-7 text-[var(--rf-danger)] shrink-0" />
+                ) : (
+                  <Loader2 className="w-7 h-7 text-[var(--rf-accent)] animate-spin shrink-0" />
+                )}
+                <div>
+                  <h2 className="text-lg font-semibold">
+                    {backend.status === "error"
+                      ? t("Backend failed to start")
+                      : t("Starting RuinedFooocus backend...")}
+                  </h2>
+                  <p className="text-xs text-[var(--rf-text-muted)]">
+                    {backend.error || t("Initializing ComfyUI image runtime and model catalogue...")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-48 overflow-y-auto font-mono text-[11px] text-[var(--rf-text-muted)] space-y-0.5">
+                {backend.logs.length === 0 ? (
+                  <div>Waiting for process output...</div>
+                ) : (
+                  backend.logs.slice(-60).map((line, idx) => (
+                    <div key={idx} className="whitespace-pre-wrap break-all">
+                      {line}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2 justify-end">
+                <button
+                  onClick={() => setRemoteModal(true)}
+                  className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plug className="w-3.5 h-3.5" />
+                  {t("Connect to remote backend")}
+                </button>
+                {isTauri() && (
+                  <button
+                    onClick={handleRestartBackend}
+                    className="rf-btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    {t("Restart backend")}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bootstrapping Indicator */}
+        {!showStartupOverlay && bootstrapping && !bootstrap && (
+          <div className="absolute inset-0 z-30 bg-[var(--rf-bg)]/80 flex items-center justify-center">
+            <div className="flex items-center gap-2.5 text-sm text-[var(--rf-text-muted)]">
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--rf-accent)]" />
+              <span>{t("Loading workspace...")}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Console Drawer */}
+        {consoleOpen && (
+          <div className="absolute bottom-0 left-0 right-0 h-64 z-30 rf-elevated border-t border-[var(--rf-border-strong)] flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--rf-border)]">
+              <div className="flex items-center gap-2 text-xs font-semibold">
+                <Terminal className="w-3.5 h-3.5 text-[var(--rf-accent)]" />
+                <span>{t("Backend Console")}</span>
+                <span className="text-[var(--rf-text-dim)] font-normal">{backend.url}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {isTauri() && (
+                  <button
+                    onClick={handleRestartBackend}
+                    className="rf-btn-secondary px-2 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    {t("Restart")}
+                  </button>
+                )}
+                <button
+                  onClick={() => setConsoleOpen(false)}
+                  className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 font-mono text-[11px] text-[var(--rf-text-muted)] bg-[var(--rf-bg-input)] space-y-0.5">
+              {backend.logs.length === 0 ? (
+                <div className="text-[var(--rf-text-dim)]">
+                  {isTauri() ? "No backend logs captured yet." : "Logs are shown in the server terminal in browser mode."}
+                </div>
+              ) : (
+                backend.logs.map((line, i) => (
+                  <div key={i} className="whitespace-pre-wrap break-all">
+                    {line}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Login Modal */}
+        {loginRequired && (
+          <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <form onSubmit={handleLogin} className="rf-panel rounded-2xl w-full max-w-sm p-6 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <Lock className="w-5 h-5 text-[var(--rf-accent)]" />
+                <h2 className="text-base font-semibold">{t("Sign in to RuinedFooocus")}</h2>
+              </div>
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  placeholder={t("Username")}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="rf-input w-full px-3 py-2 text-sm"
+                  required
+                />
+                <input
+                  type="password"
+                  placeholder={t("Password")}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="rf-input w-full px-3 py-2 text-sm"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="rf-btn-primary w-full py-2 text-sm cursor-pointer"
+              >
+                {loginBusy ? t("Signing in...") : t("Sign in")}
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Remote Backend Modal */}
+        {remoteModal && (
+          <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <form onSubmit={handleConnectRemote} className="rf-panel rounded-2xl w-full max-w-md p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-semibold">{t("Connect to Remote Backend")}</h2>
+                <button
+                  type="button"
+                  onClick={() => setRemoteModal(false)}
+                  className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs text-[var(--rf-text-muted)] mb-1">Backend URL</label>
+                  <input
+                    type="url"
+                    value={remoteUrl}
+                    onChange={(e) => setRemoteUrl(e.target.value)}
+                    placeholder="http://192.168.1.50:7860"
+                    className="rf-input w-full px-3 py-2 text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-[var(--rf-text-muted)] mb-1">Session / API Token (optional)</label>
+                  <input
+                    type="password"
+                    value={remoteToken}
+                    onChange={(e) => setRemoteToken(e.target.value)}
+                    className="rf-input w-full px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRemoteModal(false)}
+                  className="rf-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                >
+                  {t("Cancel")}
+                </button>
+                <button type="submit" className="rf-btn-primary px-4 py-1.5 text-xs cursor-pointer">
+                  {t("Connect")}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* Toast Stack */}
+        <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+          {toasts.map((toast) => (
+            <div
+              key={toast.id}
+              className="pointer-events-auto rf-elevated rounded-xl px-3.5 py-2.5 shadow-xl flex items-start gap-2.5 text-xs border border-[var(--rf-border-strong)]"
+            >
+              {toast.kind === "error" ? (
+                <AlertCircle className="w-4 h-4 text-[var(--rf-danger)] shrink-0 mt-0.5" />
+              ) : toast.kind === "success" ? (
+                <CheckCircle2 className="w-4 h-4 text-[var(--rf-success)] shrink-0 mt-0.5" />
+              ) : (
+                <Info className="w-4 h-4 text-[var(--rf-accent)] shrink-0 mt-0.5" />
+              )}
+              <span className="flex-1 break-words">{toast.message}</span>
+              <button
+                onClick={() => dismissToast(toast.id)}
+                className="text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+};

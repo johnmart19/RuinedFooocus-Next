@@ -226,7 +226,7 @@ def safe_model_evidence(value, downloads, runtime, **options):
             else catalogue_local_file(value, downloads, options.get("roots"))
         )
         if path is not None and path.is_file():
-            from ruinedfooocus.features.chat.ui_sampling import source_evidence
+            from ruinedfooocus.features.chat.sampling_sources import source_evidence
 
             result += source_evidence(path)
         return result

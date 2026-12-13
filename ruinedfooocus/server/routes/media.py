@@ -1,0 +1,123 @@
+"""Authenticated local media serving and bounded file uploads."""
+
+from pathlib import Path
+import uuid
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse
+
+from ruinedfooocus.server.auth import require_auth
+
+router = APIRouter(prefix="/api/v1/media", tags=["media"])
+
+MAX_UPLOAD_BYTES = 64 * 1024 * 1024
+ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".tif", ".avif", ".exr", ".txt", ".pdf", ".md", ".csv", ".json"}
+
+
+def _allowed_roots():
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.integrations.media_paths import owner_media_paths
+
+    roots = [
+        Path(root).expanduser().resolve()
+        for root in owner_media_paths(shared.path_manager, shared.models, shared.settings.default_settings)
+    ]
+    # Also allow editor-inputs and model-previews subtrees under configured cache
+    cache = configured_cache_root(shared.path_manager)
+    for extra in ("editor-inputs", "editor-sessions", "library-thumbnails"):
+        candidate = (cache / extra).resolve()
+        if candidate.is_relative_to(cache) and candidate not in roots:
+            roots.append(candidate)
+    return roots
+
+
+def _resolve_allowed_file(raw_path: str) -> Path:
+    if not raw_path or "\x00" in raw_path:
+        raise HTTPException(400, "Invalid file path.")
+    try:
+        candidate = Path(raw_path).expanduser().resolve(strict=True)
+    except OSError as error:
+        raise HTTPException(404, "File not found.") from error
+    if not candidate.is_file():
+        raise HTTPException(404, "File not found.")
+    roots = _allowed_roots()
+    if not any(candidate.is_relative_to(root) for root in roots):
+        raise HTTPException(403, "Access to this path is outside allowed media roots.")
+    return candidate
+
+
+@router.get("/file", dependencies=[Depends(require_auth)])
+def get_media_file(
+    path: str = Query(..., description="Absolute path inside allowed media roots"),
+    thumb: bool = Query(False),
+    max_side: int = Query(512, ge=64, le=2048),
+):
+    resolved = _resolve_allowed_file(path)
+    if thumb and resolved.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".tif", ".avif", ".exr"}:
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.features.gallery.thumbnails import grid_thumbnail_batch
+        from ruinedfooocus.features.image_processing.native_image_formats import (
+            display_image,
+            needs_preview,
+        )
+
+        cache = configured_cache_root(shared.path_manager)
+        source = display_image(resolved, cache) if needs_preview(resolved) else resolved
+        with grid_thumbnail_batch(cache) as make_thumb:
+            thumb_path = Path(make_thumb(source))
+        if thumb_path.is_file():
+            return FileResponse(str(thumb_path))
+    return FileResponse(str(resolved))
+
+
+@router.post("/upload", dependencies=[Depends(require_auth)])
+async def upload_media_file(request: Request, file: UploadFile = File(...)):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.integrations.media_paths import media_file_url, upload_folder
+
+    filename = Path(file.filename or "upload.png").name
+    suffix = Path(filename).suffix.lower() or ".png"
+    if suffix not in ALLOWED_UPLOAD_EXTENSIONS:
+        raise HTTPException(400, f"Unsupported upload file type: {suffix}")
+
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not data:
+        raise HTTPException(400, "Uploaded file is empty.")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Uploaded file exceeds 64 MiB limit.")
+
+    upload_dir = Path(upload_folder(shared.path_manager))
+    upload_id = uuid.uuid4().hex
+    target = (upload_dir / f"{upload_id}{suffix}").resolve()
+    if not target.is_relative_to(upload_dir.resolve()):
+        raise HTTPException(400, "Invalid upload destination.")
+
+    tmp = target.with_suffix(target.suffix + ".tmp")
+    try:
+        tmp.write_bytes(data)
+        tmp.replace(target)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+    width = None
+    height = None
+    if suffix in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".tif"}:
+        try:
+            from PIL import Image
+
+            with Image.open(target) as img:
+                width, height = img.size
+        except Exception:
+            pass
+
+    return {
+        "upload_id": upload_id,
+        "filename": filename,
+        "path": str(target),
+        "url": media_file_url(target),
+        "width": width,
+        "height": height,
+        "size": len(data),
+    }

@@ -1,0 +1,421 @@
+"""Image generation, model configuration, sampling table, and job lifecycle routes."""
+
+from pathlib import Path
+import threading
+import time
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+
+from ruinedfooocus.server.auth import current_request_owner, require_auth, require_owner_mode
+from ruinedfooocus.server.schemas import (
+    GenerationDefaultsUpdate,
+    GenerationJobRequest,
+    ModelOverrideRequest,
+    ReplayRequest,
+)
+from ruinedfooocus.server.ws import ws_manager
+
+router = APIRouter(prefix="/api/v1/generation", tags=["generation"])
+
+_JOBS_LOCK = threading.RLock()
+_JOBS: dict[int, dict] = {}
+_LISTENER_INSTALLED = False
+
+
+def _ensure_ws_listener():
+    global _LISTENER_INSTALLED
+    if _LISTENER_INSTALLED:
+        return
+    from ruinedfooocus.app import async_worker as worker
+    from ruinedfooocus.integrations.media_paths import media_file_url
+
+    def on_worker_event(task_id, flag, product, owner):
+        with _JOBS_LOCK:
+            job_rec = _JOBS.get(task_id)
+        if flag == "preview":
+            percent, status_text, preview_file = product
+            progress_val = max(0.0, min(1.0, float(percent) / 100.0)) if percent >= 0 else None
+            preview_url = None
+            if preview_file:
+                try:
+                    preview_url = media_file_url(preview_file)
+                except Exception:
+                    preview_url = None
+            if job_rec is not None:
+                job_rec["status"] = "running"
+                job_rec["progress"] = progress_val
+                job_rec["status_text"] = status_text
+                if preview_url:
+                    job_rec["preview_url"] = preview_url
+            ws_manager.broadcast_sync(
+                "job.progress",
+                {
+                    "job_id": task_id,
+                    "progress": progress_val,
+                    "percent": percent,
+                    "status_text": status_text,
+                    "preview_url": preview_url,
+                },
+                owner=owner,
+            )
+        elif flag == "results":
+            if isinstance(product, dict) and product.get("error"):
+                err = product["error"]
+                if job_rec is not None:
+                    job_rec["status"] = "failed"
+                    job_rec["error"] = err
+                    job_rec["finished_at"] = time.time()
+                ws_manager.broadcast_sync(
+                    "job.failed",
+                    {"job_id": task_id, "error": err},
+                    owner=owner,
+                )
+            else:
+                files = [str(p) for p in (product or []) if p]
+                images = [
+                    {
+                        "path": path,
+                        "filename": Path(path).name,
+                        "url": media_file_url(path),
+                        "thumbnail_url": media_file_url(path, thumb=True),
+                    }
+                    for path in files
+                ]
+                duration_ms = None
+                if job_rec is not None:
+                    job_rec["status"] = "completed"
+                    job_rec["images"] = images
+                    job_rec["finished_at"] = time.time()
+                    duration_ms = int((job_rec["finished_at"] - job_rec["created_at"]) * 1000)
+                ws_manager.broadcast_sync(
+                    "job.completed",
+                    {
+                        "job_id": task_id,
+                        "images": images,
+                        "duration_ms": duration_ms,
+                    },
+                    owner=owner,
+                )
+
+    worker.register_event_listener(on_worker_event)
+    _LISTENER_INSTALLED = True
+
+
+def _model_config_payload(checkpoint: str, workflow: str = "", locale: str = "en"):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation.template_options import (
+        build_model_template_payload,
+    )
+    from ruinedfooocus.features.models.sampling_table import (
+        build_sampling_table_payload,
+        without_cfg,
+    )
+
+    try:
+        from comfy.samplers import KSampler
+
+        samplers = list(KSampler.SAMPLERS)
+        schedulers = list(KSampler.SCHEDULERS)
+    except Exception:
+        samplers = ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"]
+        schedulers = ["normal", "karras", "exponential", "sgm_uniform", "simple", "beta"]
+
+    metadata = shared.models.get_models_by_path("checkpoints", checkpoint, fetch=False) if checkpoint else None
+    family = shared.models.get_model_base(metadata) if metadata else "Unknown"
+    perf_choices = shared.performance_settings.choices_for_model(family, checkpoint)
+    selected_perf = shared.settings.default_settings.get("performance", shared.performance_settings.MODEL_PERFORMANCE)
+    if selected_perf not in perf_choices and perf_choices:
+        selected_perf = perf_choices[0]
+
+    sampling = build_sampling_table_payload(
+        shared.performance_settings,
+        selected_perf,
+        family,
+        checkpoint,
+        {},
+        samplers,
+        schedulers,
+        locale=locale,
+    )
+    templates = build_model_template_payload(checkpoint, picked=workflow, locale=locale)
+    resolutions = list(shared.resolution_settings.choices_for_model(family))
+    uses_cfg = not without_cfg(shared.performance_settings, checkpoint)
+    pixel_space = family in ("PixelDiT",)
+    is_sdxl = "sdxl" in family.lower() or family in ("Pony", "Illustrious", "NoobAI")
+
+    return {
+        "checkpoint": checkpoint,
+        "family": family,
+        "uses_cfg": uses_cfg,
+        "pixel_space": pixel_space,
+        "is_sdxl": is_sdxl,
+        "performance_choices": perf_choices,
+        "selected_performance": selected_perf,
+        "sampling": sampling,
+        "templates": templates,
+        "resolutions": resolutions,
+        "samplers": samplers,
+        "schedulers": schedulers,
+    }
+
+
+@router.get("/model-config", dependencies=[Depends(require_auth)])
+def get_model_config(
+    checkpoint: str = Query(""),
+    workflow: str = Query(""),
+):
+    from ruinedfooocus.core.translation_manager import request_locale
+
+    return _model_config_payload(checkpoint, workflow=workflow, locale=request_locale())
+
+
+@router.put("/model-overrides", dependencies=[Depends(require_owner_mode)])
+def update_model_overrides(payload: ModelOverrideRequest):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.translation_manager import request_locale
+    from ruinedfooocus.features.models.sampling_table import apply_sampling_table_action
+
+    try:
+        from comfy.samplers import KSampler
+
+        samplers = list(KSampler.SAMPLERS)
+        schedulers = list(KSampler.SCHEDULERS)
+    except Exception:
+        samplers = ["euler"]
+        schedulers = ["normal"]
+
+    metadata = shared.models.get_models_by_path("checkpoints", payload.checkpoint, fetch=False)
+    family = shared.models.get_model_base(metadata) if metadata else "Unknown"
+    perf = shared.settings.default_settings.get(
+        "performance", shared.performance_settings.MODEL_PERFORMANCE
+    )
+    apply_sampling_table_action(
+        shared.performance_settings,
+        perf,
+        family,
+        payload.checkpoint,
+        {},
+        samplers,
+        schedulers,
+        {"action": payload.action, "field": payload.field, "value": payload.value},
+        locale=request_locale(),
+    )
+    return _model_config_payload(payload.checkpoint, locale=request_locale())
+
+
+@router.get("/defaults", dependencies=[Depends(require_owner_mode)])
+def get_generation_defaults():
+    import ruinedfooocus.app.state as shared
+
+    return {"defaults": dict(shared.settings.default_settings)}
+
+
+@router.put("/defaults", dependencies=[Depends(require_owner_mode)])
+def save_generation_defaults(payload: GenerationDefaultsUpdate):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.settings_validation import validate_settings
+
+    # Never save prompt text into defaults.
+    disallowed = {"prompt", "negative_prompt", "negative"}
+    cleaned = {k: v for k, v in payload.values.items() if k not in disallowed}
+    merged = dict(shared.settings.default_settings)
+    merged.update(cleaned)
+    try:
+        validated = validate_settings(merged)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    shared.settings.default_settings.update(validated)
+    shared.settings.save_settings()
+    return {"saved": True, "defaults": dict(shared.settings.default_settings)}
+
+
+@router.post("/jobs", dependencies=[Depends(require_auth)])
+def submit_generation_job(payload: GenerationJobRequest, request: Request):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.app import async_worker as worker
+    from ruinedfooocus.features.generation import comfy_templates
+
+    _ensure_ws_listener()
+    owner = current_request_owner(request)
+    defaults = dict(shared.settings.default_settings)
+    checkpoint = payload.checkpoint or defaults.get("base_model") or ""
+    if not checkpoint:
+        names = shared.models.get_names("checkpoints")
+        if names:
+            checkpoint = names[0]
+    if not checkpoint:
+        raise HTTPException(400, "No image checkpoint is selected or installed.")
+
+    width = payload.width or defaults.get("custom_width") or 1024
+    height = payload.height or defaults.get("custom_height") or 1024
+    aspect = payload.aspect_ratio or f"{width}×{height}"
+
+    gen_data = {
+        "task_type": "process",
+        "prompt": payload.prompt,
+        "negative": payload.negative_prompt,
+        "base_model_name": checkpoint,
+        "aspect_ratios_selection": aspect,
+        "custom_width": width,
+        "custom_height": height,
+        "width": width,
+        "height": height,
+        "performance_selection": payload.performance or defaults.get("performance", "Model Defaults"),
+        "custom_steps": payload.steps or defaults.get("custom_steps", 20),
+        "cfg": payload.cfg if payload.cfg is not None else defaults.get("cfg", 7.0),
+        "sampler_name": payload.sampler_name or defaults.get("sampler_name", "euler"),
+        "scheduler": payload.scheduler or defaults.get("scheduler", "normal"),
+        "clip_skip": payload.clip_skip or defaults.get("clip_skip", 1),
+        "seed": payload.seed,
+        "seed_random": payload.random_seed,
+        "image_number": payload.image_number,
+        "style_selection": list(payload.styles),
+        "loras": [[l.name, f"{l.strength} - {l.name}"] for l in payload.loras],
+        "automatic_upscale": payload.automatic_upscale,
+        "automatic_upscale_target": payload.automatic_upscale_target,
+        "auto_negative": payload.auto_negative,
+        comfy_templates.WORKFLOW_KEY: payload.comfy_template,
+        comfy_templates.OPTIONS_KEY: payload.comfy_template_options,
+        "cn_selection": "None",
+    }
+    if payload.output_format:
+        gen_data["output_format"] = payload.output_format
+    if payload.scheduled_lora:
+        gen_data.update(payload.scheduled_lora)
+    if payload.img2img_image:
+        from PIL import Image
+
+        with Image.open(payload.img2img_image) as img:
+            gen_data["input_image"] = img.copy()
+        gen_data["cn_selection"] = "Img2Img"
+        gen_data["cn_type"] = "Img2Img"
+        if payload.img2img_strength is not None:
+            gen_data["cn_strength"] = payload.img2img_strength
+    if payload.controlnet:
+        gen_data.update(payload.controlnet)
+    if payload.guidance:
+        gen_data.update(payload.guidance)
+    if payload.reference_adapter:
+        gen_data.update(payload.reference_adapter)
+    if payload.extra:
+        for k, v in payload.extra.items():
+            if not k.startswith("_"):
+                gen_data[k] = v
+
+    from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
+
+    token = _REQUEST_OWNER.set(owner)
+    try:
+        task_id = worker.add_task(gen_data)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(429, str(error)) from error
+    finally:
+        _REQUEST_OWNER.reset(token)
+
+    record = {
+        "job_id": task_id,
+        "status": "queued",
+        "prompt": payload.prompt,
+        "checkpoint": checkpoint,
+        "width": width,
+        "height": height,
+        "image_number": payload.image_number,
+        "progress": 0.0,
+        "status_text": "Queued",
+        "preview_url": None,
+        "images": [],
+        "error": None,
+        "created_at": time.time(),
+        "finished_at": None,
+        "owner": owner,
+    }
+    with _JOBS_LOCK:
+        _JOBS[task_id] = record
+        while len(_JOBS) > 128:
+            oldest = next(iter(_JOBS))
+            _JOBS.pop(oldest, None)
+
+    ws_manager.broadcast_sync(
+        "job.queued",
+        {"job_id": task_id, "checkpoint": checkpoint, "prompt": payload.prompt},
+        owner=owner,
+    )
+    return {k: v for k, v in record.items() if k != "owner"}
+
+
+@router.get("/jobs", dependencies=[Depends(require_auth)])
+def list_generation_jobs(request: Request):
+    owner = current_request_owner(request)
+    with _JOBS_LOCK:
+        items = [
+            {k: v for k, v in rec.items() if k != "owner"}
+            for rec in reversed(_JOBS.values())
+            if rec.get("owner") == owner or owner[:2] == ("ui", "local")
+        ]
+    return {"jobs": items[:50]}
+
+
+@router.get("/jobs/{job_id}", dependencies=[Depends(require_auth)])
+def get_generation_job(job_id: int):
+    with _JOBS_LOCK:
+        rec = _JOBS.get(job_id)
+    if rec is None:
+        raise HTTPException(404, "Job not found.")
+    return {k: v for k, v in rec.items() if k != "owner"}
+
+
+@router.post("/jobs/{job_id}/cancel", dependencies=[Depends(require_auth)])
+def cancel_generation_job(job_id: int, request: Request):
+    from ruinedfooocus.app import async_worker as worker
+
+    owner = current_request_owner(request)
+    ok = worker.interrupt_processing(job_id, owner=owner)
+    if not ok:
+        raise HTTPException(404, "Job is not active or belongs to another session.")
+    with _JOBS_LOCK:
+        if job_id in _JOBS:
+            _JOBS[job_id]["status"] = "cancelled"
+            _JOBS[job_id]["finished_at"] = time.time()
+    ws_manager.broadcast_sync("job.cancelled", {"job_id": job_id}, owner=owner)
+    return {"cancelled": True, "job_id": job_id}
+
+
+@router.post("/stop", dependencies=[Depends(require_auth)])
+def stop_active_generation(request: Request):
+    from ruinedfooocus.app import async_worker as worker
+
+    owner = current_request_owner(request)
+    stopped = []
+    with _JOBS_LOCK:
+        active_ids = [
+            jid
+            for jid, rec in _JOBS.items()
+            if rec["status"] in ("queued", "running")
+            and (rec.get("owner") == owner or owner[:2] == ("ui", "local"))
+        ]
+    for jid in active_ids:
+        if worker.interrupt_processing(jid, owner=owner):
+            stopped.append(jid)
+            with _JOBS_LOCK:
+                _JOBS[jid]["status"] = "cancelled"
+                _JOBS[jid]["finished_at"] = time.time()
+            ws_manager.broadcast_sync("job.cancelled", {"job_id": jid}, owner=owner)
+    return {"stopped": stopped}
+
+
+@router.post("/replay", dependencies=[Depends(require_owner_mode)])
+def replay_image_metadata(payload: ReplayRequest):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.gallery.actions import resolve_setup
+
+    target = Path(payload.path).expanduser().resolve()
+    if not target.is_file():
+        raise HTTPException(404, "Image file not found.")
+    try:
+        setup = resolve_setup(str(target), shared.models)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return {"setup": setup}

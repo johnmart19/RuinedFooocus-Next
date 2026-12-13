@@ -44,8 +44,6 @@ def run(patterns, *, root=ROOT, timeout=900):
         environment = dict(
             os.environ,
             RF_DATA_DIR=private_data,
-            GRADIO_TEMP_DIR=os.path.join(private_data, "cache", "uploads"),
-            GRADIO_ANALYTICS_ENABLED="False",
             HF_HUB_OFFLINE="1",
             TRANSFORMERS_OFFLINE="1",
         )

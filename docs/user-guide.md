@@ -1,6 +1,6 @@
 # User guide
 
-The main destinations are **Create**, **Editor**, **Gallery**, **Models**, **Chat** and **Settings**.
+RuinedFooocus runs as a native **Tauri** desktop application (or over HTTP/WebSocket via `--listen`) backed by a local FastAPI + ComfyUI server. The main destinations are **Create**, **Editor**, **Gallery**, **Models**, **Chat** and **Settings**.
 They appear in the left sidebar on desktop and wrap above the page on narrow screens.
 Create starts new images. Editor contains image editing, masks, background removal, composition and
 upscaling. They share one image preview, prompt, model selection and generation controls; changing

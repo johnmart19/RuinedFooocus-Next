@@ -12,9 +12,31 @@ PUBLIC_CACHE_MEDIA = (
     "default-previews",
     "native-image-previews",
     "native-image-exports",
+    "library-thumbnails",
+    "editor-sessions",
+    "uploads",
+    "thumbnails",
+    "chat-attachments",
 )
 # Model artwork caches the owner interface serves through `Models.cache_paths`.
 MODEL_CACHE_MEDIA = ("checkpoints", "loras", "embeddings")
+
+
+def upload_folder(manager=None):
+    """Application-owned upload cache directory."""
+    folder = configured_cache_root(manager) / "uploads"
+    folder.mkdir(parents=True, exist_ok=True)
+    return str(folder)
+
+
+def media_file_url(path, *, base_url="", thumb=False):
+    """Build an authenticated backend media URL for any allowed file path."""
+    resolved = Path(path).resolve()
+    query = "path=" + quote(resolved.as_posix(), safe="/:")
+    if thumb:
+        query += "&thumb=1"
+    prefix = base_url.rstrip("/") if base_url else ""
+    return f"{prefix}/api/v1/media/file?{query}"
 
 
 def card_picture_roots(manager=None, cache=None):
@@ -36,34 +58,22 @@ def card_picture_roots(manager=None, cache=None):
 
 
 def card_picture(path, roots):
-    """A picture for an HTML card value: its address when served, else a file.
-
-    Returning a file makes Gradio check and copy it on every update; for a page
-    of cards that costs seconds. Pictures in a served cache folder are named by
-    address instead; any other file (such as a preview beside a model) keeps the
-    file route and its checks.
-    """
+    """A picture descriptor for a model/style card: canonical path + served URL."""
     resolved = Path(path).resolve()
-    if any(resolved.is_relative_to(root) for root in roots):
-        return dict(
-            path=str(resolved),
-            url="/gradio_api/file=" + quote(resolved.as_posix(), safe="/:"),
-        )
-    import gradio as gr
-
-    return gr.data_classes.FileData(path=str(path)).model_dump()
+    return {
+        "path": str(resolved),
+        "url": media_file_url(resolved),
+    }
 
 
 def owner_media_paths(manager, models, settings):
     """Retain existing media access and add only dedicated application media leaves."""
-    from gradio.utils import get_upload_folder
-
     cache = configured_cache_root(manager)
-    # Gradio already serves its own upload cache. Listing it first does not widen
-    # access, but Gradio checks every returned file against these roots in order
-    # (resolving each root again per file); Gallery thumbnails live in that cache,
-    # so this turns about 16 path resolutions per thumbnail into one.
-    roots = [get_upload_folder(), asset_path("."), manager.model_paths["temp_outputs_path"]]
+    roots = [
+        upload_folder(manager),
+        asset_path("."),
+        manager.model_paths["temp_outputs_path"],
+    ]
     roots.extend(models.cache_paths.values())
     roots.extend(settings.get("archive_folders", []))
     for name in PUBLIC_CACHE_MEDIA:

@@ -395,3 +395,50 @@ def prepare_sampling_source(path, **options):
     ):
         cached = cached_sampling_source(path, cache_dir=options.get("cache_dir"))
         return {**cached, "last_lookup": "unavailable"}
+
+
+def source_evidence(path):
+    """Read-only selected-source evidence rows for a local GGUF chat model."""
+    from ruinedfooocus.features.chat.model_profiles import validate_sampling
+
+    source = cached_sampling_source(path)
+    status = source.get("status", "not_prepared")
+    messages = {
+        "reviewed": "Exact content verified; packaged publisher recommendations, when published, apply on load.",
+        "reviewed_variant": "Exact content matched the reviewed variant revision; its packaged sampling advice, when published, applies on load. Runtime and reasoning support remain separate.",
+        "source_unverified": "No publisher defaults for this file; runtime defaults and explicit overrides remain usable.",
+        "offline": "Recommendations unavailable offline; runtime defaults and explicit overrides remain usable.",
+        "not_found": "No qualified publisher recommendations found; runtime defaults and explicit overrides remain usable.",
+        "not_prepared": "Source not prepared. Import, Load or Refresh sampling recommendations to inspect it.",
+    }
+    rows = [["Selected sampling source", messages.get(status, messages["not_prepared"])]]
+    if offline_mode():
+        rows.append(["Source mode", "Offline; cached evidence is retained."])
+    if source.get("last_lookup") == "unavailable":
+        rows.append(["Source refresh", "Lookup unavailable; current cached evidence retained."])
+    for repository in source.get("repositories", ())[:4]:
+        if isinstance(repository, str):
+            rows.append(["Repository hint (not identity)", repository])
+    if source.get("status") == "reviewed_variant":
+        rows.append(
+            [
+                "Reviewed variant revision",
+                f"{source.get('variant_repository', 'Unknown')} @ {source.get('variant_revision', 'Unknown')}",
+            ]
+        )
+    for observation in source.get("observations", ())[:4]:
+        if not isinstance(observation, dict):
+            continue
+        config = observation.get("generation_config", {})
+        try:
+            config = validate_sampling(config)
+        except ValueError:
+            continue
+        if config:
+            rows.append(
+                [
+                    "Reported source settings (not active)",
+                    ", ".join(f"{key}: {value}" for key, value in config.items()),
+                ]
+            )
+    return rows

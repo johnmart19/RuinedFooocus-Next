@@ -1,0 +1,207 @@
+"""Focused CPU tests for the FastAPI + WebSocket backend."""
+
+import io
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from ruinedfooocus.server.app import create_server_app
+
+
+def _make_args(**overrides):
+    defaults = dict(
+        auth=None,
+        session_token="test-secret-token",
+        guest=False,
+        api=False,
+        api_key=None,
+        listen=None,
+        port=7860,
+        frontend_dist=None,
+        cpu=True,
+        offline=True,
+    )
+    defaults.update(overrides)
+    return SimpleNamespace(**defaults)
+
+
+class ServerAuthAndHealthTests(unittest.TestCase):
+    def test_health_and_token_enforcement(self):
+        app = create_server_app(_make_args(session_token="top-secret"))
+        client = TestClient(app)
+
+        health = client.get("/api/v1/health")
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()["status"], "ok")
+
+        # Without token -> 401 on protected routes
+        unauth = client.get("/api/v1/settings")
+        self.assertEqual(unauth.status_code, 401)
+
+        # With X-RF-Token or Bearer -> 200
+        authed = client.get("/api/v1/settings", headers={"X-RF-Token": "top-secret"})
+        self.assertEqual(authed.status_code, 200)
+        self.assertIn("active_profile", authed.json())
+
+        bearer = client.get("/api/v1/settings", headers={"Authorization": "Bearer top-secret"})
+        self.assertEqual(bearer.status_code, 200)
+
+    def test_password_login_cookie_session(self):
+        app = create_server_app(_make_args(auth="alice/hunter2", session_token=None))
+        client = TestClient(app)
+
+        self.assertEqual(client.get("/api/v1/settings").status_code, 401)
+        bad = client.post(
+            "/api/v1/auth/login", json={"username": "alice", "password": "wrong"}
+        )
+        self.assertEqual(bad.status_code, 401)
+
+        ok = client.post(
+            "/api/v1/auth/login", json={"username": "alice", "password": "hunter2"}
+        )
+        self.assertEqual(ok.status_code, 200)
+        self.assertTrue(ok.json()["authenticated"])
+        self.assertEqual(client.get("/api/v1/settings").status_code, 200)
+
+        out = client.post("/api/v1/auth/logout")
+        self.assertEqual(out.status_code, 200)
+        self.assertEqual(client.get("/api/v1/settings").status_code, 401)
+
+    def test_guest_mode_blocks_owner_endpoints(self):
+        app = create_server_app(_make_args(guest=True, session_token="guest-tok"))
+        client = TestClient(app)
+        headers = {"X-RF-Token": "guest-tok"}
+        self.assertEqual(client.get("/api/v1/gallery", headers=headers).status_code, 403)
+        self.assertEqual(client.get("/api/v1/models/installed", headers=headers).status_code, 403)
+        self.assertEqual(client.get("/api/v1/settings", headers=headers).status_code, 403)
+
+
+class ServerEndpointsAndMediaTests(unittest.TestCase):
+    def setUp(self):
+        self.token = "local-dev-token"
+        self.headers = {"X-RF-Token": self.token}
+        self.app = create_server_app(_make_args(session_token=self.token))
+        self.client = TestClient(self.app)
+
+    def test_i18n_and_bootstrap(self):
+        locales = self.client.get("/api/v1/i18n")
+        self.assertEqual(locales.status_code, 200)
+        self.assertIn("en", locales.json()["locales"])
+
+        cat = self.client.get("/api/v1/i18n/en")
+        self.assertEqual(cat.status_code, 200)
+        self.assertEqual(cat.json()["locale"], "en")
+
+        boot = self.client.get("/api/v1/bootstrap", headers=self.headers)
+        self.assertEqual(boot.status_code, 200)
+        body = boot.json()
+        self.assertIn("checkpoints", body)
+        self.assertIn("styles", body)
+        self.assertIn("samplers", body)
+
+    def test_media_upload_and_path_traversal_blocked(self):
+        # Disallowed file outside media roots must return 403
+        forbidden = self.client.get(
+            "/api/v1/media/file",
+            params={"path": str(Path("launch.py").resolve())},
+            headers=self.headers,
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+        # Upload a real PNG and fetch it back via /api/v1/media/file
+        buf = io.BytesIO()
+        Image.new("RGB", (16, 16), (255, 100, 0)).save(buf, format="PNG")
+        buf.seek(0)
+        up = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("sample.png", buf, "image/png")},
+            headers=self.headers,
+        )
+        self.assertEqual(up.status_code, 200)
+        uploaded = up.json()
+        self.assertEqual((uploaded["width"], uploaded["height"]), (16, 16))
+
+        fetched = self.client.get(uploaded["url"], headers=self.headers)
+        self.assertEqual(fetched.status_code, 200)
+        self.assertTrue(fetched.content.startswith(b"\x89PNG"))
+
+    def test_prompting_models_gallery_and_editor_session(self):
+        styles = self.client.get("/api/v1/prompting/styles", headers=self.headers)
+        self.assertEqual(styles.status_code, 200)
+        self.assertIsInstance(styles.json()["styles"], list)
+
+        baked = self.client.post(
+            "/api/v1/prompting/styles/bake",
+            json={"prompt": "a red fox", "negative_prompt": "", "styles": []},
+            headers=self.headers,
+        )
+        self.assertEqual(baked.status_code, 200)
+        self.assertEqual(baked.json()["prompt"], "a red fox")
+
+        installed = self.client.get("/api/v1/models/installed", headers=self.headers)
+        self.assertEqual(installed.status_code, 200)
+        self.assertIn("items", installed.json())
+
+        catalogue = self.client.get("/api/v1/models/catalogue", headers=self.headers)
+        self.assertEqual(catalogue.status_code, 200)
+        self.assertIn("items", catalogue.json())
+
+        gallery = self.client.get("/api/v1/gallery", headers=self.headers)
+        self.assertEqual(gallery.status_code, 200)
+        self.assertIn("items", gallery.json())
+
+        # Create an editor session from a fresh upload, paint on it, and undo
+        buf = io.BytesIO()
+        Image.new("RGB", (32, 32), (10, 20, 30)).save(buf, format="PNG")
+        buf.seek(0)
+        up = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("edit_src.png", buf, "image/png")},
+            headers=self.headers,
+        ).json()
+        sess = self.client.post(
+            "/api/v1/editor/sessions",
+            json={"source": "upload", "path": up["path"]},
+            headers=self.headers,
+        )
+        self.assertEqual(sess.status_code, 200)
+        sid = sess.json()["session_id"]
+
+        buf2 = io.BytesIO()
+        Image.new("RGBA", (32, 32), (255, 255, 255, 255)).save(buf2, format="PNG")
+        import base64
+
+        b64_png = "data:image/png;base64," + base64.b64encode(buf2.getvalue()).decode("ascii")
+        painted = self.client.post(
+            f"/api/v1/editor/sessions/{sid}/paint",
+            json={"image_data": b64_png, "save_to_gallery": False},
+            headers=self.headers,
+        )
+        self.assertEqual(painted.status_code, 200)
+        self.assertTrue(painted.json()["can_undo"])
+
+        undone = self.client.post(f"/api/v1/editor/sessions/{sid}/undo", headers=self.headers)
+        self.assertEqual(undone.status_code, 200)
+        self.assertFalse(undone.json()["can_undo"])
+
+    def test_websocket_connection_and_ping_pong(self):
+        # Missing token fails handshake
+        with self.assertRaises(Exception):
+            with self.client.websocket_connect("/api/v1/ws"):
+                pass
+
+        with self.client.websocket_connect(f"/api/v1/ws?token={self.token}") as ws:
+            hello = ws.receive_json()
+            self.assertEqual(hello["type"], "system.connected")
+            ws.send_text("ping")
+            pong = ws.receive_json()
+            self.assertEqual(pong["type"], "system.pong")
+
+
+if __name__ == "__main__":
+    unittest.main()
