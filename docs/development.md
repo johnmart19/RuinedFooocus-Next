@@ -22,7 +22,7 @@ Use the active checkout interpreter (Windows: `venv\Scripts\python.exe`; Linux:
 
 ```sh
 python tools/check_cpu.py
-python tools/check_cpu.py
+python tools/check_cpu.py test_server_api.py
 ```
 
 To check a change without running the whole suite (about 4,700 tests, 15–20 minutes),
@@ -30,7 +30,7 @@ select the tests it can affect:
 
 ```sh
 python tools/check_cpu.py # all smoke tests
-python tools/check_cpu.py # one file
+python tools/check_cpu.py test_<feature>.py # one file
 ```
 
 The runner shares the feature validator's GPU-initialization/probe guard, expands
@@ -152,26 +152,17 @@ When launching the backend standalone for headless, LAN, or browser verification
 venv\Scripts\python.exe launch.py --cpu --offline --skip-dependency-install --backend-only --port 7860
 ```
 
-`ui/progress_policy.py` runs once before launch: an event still on Gradio's default full
-overlay that updates four or more controls, or two or more when it fires on input,
-change, select, expand, collapse, focus or blur, switches to the minimal indicator, so a
-slow reply never darkens a group of controls. A deliberate choice
-(`show_progress="hidden"`/`"minimal"` or a `show_progress_on` spot) is kept.
-
-Models artwork polling starts in the visible Download tab of an online session.
-Visited Gradio panels stay mounted, so tab changes also stop their artwork timer.
-Model download progress uses its own timer.
+Models artwork polling runs on demand and in the Download view (`ModelsPage.tsx`);
+tab changes in the React app unmount inactive views cleanly. Downloads stream progress
+over `/api/v1/ws` into Zustand (`useAppStore.ts`). See [Tauri migration & progress](tauri-migration.md).
 
 Check Markdown links and the documented UI routes after label changes.
 
-Run browser acceptance on a separate CPU/offline profile with automatic model
-preload disabled. Do not reuse a user's active session or overwrite their profile.
-Check Create, Chat, Library and Settings at desktop and mobile sizes, long labels,
-keyboard navigation and draft preservation. Never click Generate for a
-navigation-only check.
-
-Control help observes native hint/label changes and inserted or removed subtrees;
-unrelated streaming text must not rescan existing controls.
+Run browser acceptance on a separate CPU/offline profile (`--settings _verify_ui_profile`)
+with automatic model preload disabled, then remove the temporary profile folder afterward.
+Do not reuse a user's active session or overwrite their profile. Check Create, Editor,
+Gallery, Models, Chat and Settings at desktop and mobile sizes, custom `RfSelect` popups,
+keyboard navigation and draft preservation. Never click Generate for a navigation-only check.
 
 ## Source distribution
 
@@ -188,18 +179,15 @@ Portable GPU runtime qualification is separate. See
 
 ## Startup time
 
-On Windows with an RX 7900 XTX and a warm disk, startup takes about 20 seconds from
-process start to a listening port. Three things keep it there, and each is easy to undo
-by accident:
+On Windows with an RX 7900 XTX and a warm disk, native Python startup + FastAPI
+server readiness is separate from Tauri desktop shell initialization. Wait for
+`RF_SERVER_READY` when verifying headless `--backend-only` launches cleanly.
+Three areas to guard during startup work:
 
-- **One interface build.** Closing any `with gr.Blocks()` context makes Gradio
-  compute the configuration of every component and construct a new web
-  application. The interface re-enters such contexts about 25 times while it is
-  assembled, which cost 11.5 seconds. `ui/gradio_frontend.py` defers that work
-  (`defer_interface_build`) until `launch()`, which builds both once;
-  `resume_interface_build` must run before `launch()`. Code that needs
-  `Blocks.config` or `Blocks.app` while the interface is being assembled will
-  see an empty configuration and no application.
+- **One SPA / backend startup.** Keep `create_server_app` fast and probe-free
+  (`tools/check_cpu.py` imports and exercises `create_server_app` without loading
+  weights or probing GPUs). Defer heavy ComfyUI or `llama.cpp` runtime imports until
+  the worker receives a job or model load.
 - **Remembered PyTorch validation.** `packaging/runtime_support.py` validates
   the installed bundle by importing torch in a child process, about five seconds
   each time, and startup asked twice. A ROCm or CPU bundle that validated is
@@ -252,9 +240,6 @@ instances with `gc.get_objects()` after a job, compare their `loaded_size()`
 with `comfy.model_management.current_loaded_models`, and follow
 `gc.get_referrers()` from any pool no model owns.
 
-Interface callbacks are measured on the server: wrap
-`gradio.blocks.Blocks.process_api` in a scratch launcher to record each
-callback's name, trigger and duration, then load the page. A fresh page load costs
-about 65 callbacks and 7.7 s of server time. The model preview timer starts from the
-revision and selected-model metadata the page was built with; if it treated every new
-page as stale, it would re-render the model and LoRA lists (about 80 callbacks, 19 s).
+Interface and API latency can be measured directly via FastAPI middleware or Chrome DevTools
+network traces against `--backend-only` runs. Model list refreshes in `ModelsPage.tsx`
+use explicit user refreshes, filter queries, and cached preview routes (`/api/v1/media/file`).

@@ -42,23 +42,20 @@ existing native feature services. `app` retains worker/API execution and termina
 publication ownership.
 
 `features/gallery/ui_workspace.py` owns the shared Create/Editor workspace
-binding over those editor services. `ui/app.py` constructs one workspace and
-passes it to `features/chat/ui.py`. Native callbacks retain source, result and
-draft fencing before updating the same context and display. Chat exposes explicit
-Text/Preview/Run intent and New/Previous/Upload sources; completed Chat images
-and Gallery images reach Editor through deliberate Open/Edit. Ordinary generation
-setup and prompt replay prepare Create; source-bound image setup prepares Editor.
-Models owns the full existing manager, while Create retains the same quick model picker.
+binding over those editor services. The Tauri v2 + React frontend (`frontend/src/`)
+communicates exclusively over the FastAPI + WebSocket backend (`ruinedfooocus/server/`).
+Zustand store state (`stores/useAppStore.ts`) retains Create draft and active job
+state across page transitions. Chat exposes explicit Text/Preview/Run intent and
+New/Previous/Upload sources; completed Chat images and Gallery images reach Editor
+through deliberate Open/Edit (`openInEditor`) or Replay (`replayInCreate`). Ordinary
+generation setup and prompt replay prepare Create; source-bound image setup prepares Editor.
+Models (`ModelsPage.tsx`) owns the full existing manager, while Create retains the
+concise searchable image model picker (`RfSelect`).
 
-Each feature panel registers its own listener on the image tool selection, tool type,
-image model, effective checkpoint, metadata revision and interface language. Gradio's
-client runs the listeners of one event one after another, each as a full round trip, so
-`ui/event_coalescing.py` runs once before launch and combines neighbouring listeners
-into batches that are called in one request. Order is kept; a listener that reads or
-writes an earlier listener's output starts the next batch, and listeners with
-JavaScript, `.then`, progress, cancellation, streaming or generators stay on their own.
-Features keep registering independently; add a component to the `coalesce` call in
-`ui/app.py` only when its listeners are many and plain.
+The frontend routes page actions to typed REST endpoints under `/api/v1/*` and receives
+live job/download updates via WebSocket `/api/v1/ws` (see
+[Tauri migration & progress](tauri-migration.md)). No Gradio UI remains outside
+optional vendored package compatibility in `ruinedfooocus/backends/vendor/`.
 
 `features/chat/image_tool_requests.py` owns bounded tool requests and the frozen
 Text/Preview/Run context. `features/chat/llama_pipeline.py` yields a typed image
@@ -141,9 +138,9 @@ their public keys; folder names are internal implementation details.
 ## Job and compute ownership
 
 `app/resource_lifecycle.py` owns immutable job identities, bounded private result
-channels, cancellation events and fair resource admission. The real UI worker and
-API callbacks use these contracts; an event's Gradio queue does not grant compute
-ownership. Main Stop carries its browser's explicit generation task ID. Polling
+channels, cancellation events and fair resource admission. The real UI worker, FastAPI
+routes (`ruinedfooocus/server/`) and OpenAI-compatible API callbacks use these contracts;
+a separate HTTP handler or WebSocket connection does not grant compute ownership. Main Stop carries its client's explicit generation task ID. Polling
 or canceling another session's ID is refused, and a missing request context cannot
 stop an arbitrary job. Authenticated logout cancels only jobs from that server login.
 API disconnect/timeout ends that job's lease; an active operation retains its slot
@@ -292,7 +289,7 @@ the snapshot for callers composing preparation requests. `download_file` and
 
 Progress callbacks receive `(received_bytes, total_bytes, bytes_per_second)` on
 the I/O worker in a separate context captured from each subscriber at submission,
-including Gradio request/event context, and must return promptly. Callback failure cannot fail other
+including active owner/locale context, and must return promptly. Callback failure cannot fail other
 subscribers. Cancellation detaches only that subscriber, suppresses subsequent
 callbacks and makes its result raise `concurrent.futures.CancelledError`. The
 last cancellation requests cooperative transport cancellation; network reads
@@ -344,7 +341,7 @@ retain their own ownership until their integration phases.
 
 They cover shared subscribers, independent targets, scoped cancellation,
 transfer/disk/hash failures, captured settings paths, leases, SDK resume staging and
-competing publication, cross-volume copy failure, per-subscriber Gradio context, and
+competing publication, cross-volume copy failure, per-subscriber request context, and
 staged GGUF/safetensors invisibility to RF Chat/Models/embedding and native ComfyUI
 discovery. They do not establish real-network, Chat responsiveness or model/runtime
 acceptance.
@@ -360,8 +357,8 @@ python tools/format_code.py --check
 ```
 
 Dependency updates must preserve the selected Torch bundle and platform markers.
-Current Gradio requires Pillow below 13, MCP below 2 and Pydantic at most 2.12.5;
-use compatible versions until its integration supports newer APIs.
+Keep FastAPI, Uvicorn, Pydantic, Pillow, MCP and Rust/Node toolchains aligned with
+`pyproject.toml` and `frontend/package.json`.
 
 Omit `--check` to format. Only tracked files are considered; vendor sources,
 tokenizers, prompt text, datasets and user files are excluded. Formatting verifies
@@ -408,4 +405,4 @@ checkout.
 
 Task controls are saved with **Create → Save current defaults**; Settings contains persistent app preferences and advanced defaults. Prompt rewrite previews before applying. Model preloading is optional; browsing alone does not require weights to be loaded.
 
-The maintained [documentation index](README.md) links user workflows, Settings, prompt data, localization and [development checks](development.md). Catalogues live in `resources/translations`; native Gradio owns static frontend localization. Settings paired-file recovery and startup profile selection live in `core/profile_store.py`; native compute validation remains a lightweight shared schema with backend application in `backends/comfy/image_compute.py`.
+The maintained [documentation index](README.md) links user workflows, Settings, prompt data, localization, [Tauri migration & progress](tauri-migration.md) and [development checks](development.md). Catalogues live in `resources/translations` and are served through `/api/v1/i18n/{locale}` to `frontend/src/i18n/useI18n.ts`. Settings paired-file recovery and startup profile selection live in `core/profile_store.py`; native compute validation remains a lightweight shared schema with backend application in `backends/comfy/image_compute.py`.

@@ -26,7 +26,7 @@ client and conversation.
 | Models, registry, components, resource cards  | `ruinedfooocus/features/models/`                                                       |
 | Chat, tools, vision, prompt enhancement       | `features/chat/`, `features/prompting/` under `ruinedfooocus/`                         |
 | Generation, editing, utilities, Library       | `features/{generation,image_editing,image_processing,gallery}/` under `ruinedfooocus/` |
-| Shared UI, Hardware/Settings, assets          | `ruinedfooocus/ui/`; feature panels stay with their feature                            |
+| Shared UI, Hardware/Settings, assets          | `ruinedfooocus/server/`, `frontend/src/`, `frontend/src-tauri/`, `ruinedfooocus/resources/assets/`; current status in `docs/tauri-migration.md` |
 | Paths, downloads, settings/profiles           | `ruinedfooocus/core/`; ownership detail in `docs/architecture.md`                      |
 
 Read `docs/development.md` or a specific workflow/runtime guide on demand. Use
@@ -50,7 +50,8 @@ vendor repositories or prompt datasets to learn the app layout.
   stability evidence separate. Record exact source/dependency/artifact identities.
   A provider list or installation canary does not certify real-model execution.
 - Shared compute state/cleanup is not thread-safe merely because an event has
-  a separate Gradio queue. Review resource ownership before adding concurrency.
+  a separate HTTP request or WebSocket handler. Review resource ownership before
+  adding concurrency.
 
 ## Agent context and completion
 

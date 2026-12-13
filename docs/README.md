@@ -17,6 +17,7 @@ product boundary and retained shared consumers.
 | Select or contribute UI languages                                | [Localization](localization.md)                                |
 | Change code, run focused checks and publish features             | [Development](development.md)                                  |
 | Find UI, service, resources and native backend owners            | [Architecture](architecture.md)                                |
+| Track Tauri v2 UI migration status and next-chat handoff         | [Tauri migration & progress](tauri-migration.md)               |
 | Locate replacements for old source paths                         | Legacy migration                                               |
 | Understand platform APIs, package boundaries and qualification   | [Integration contracts](integrations/README.md)                |
 | Audit model, component and runtime download links                | Download audit                                                 |

@@ -1,0 +1,101 @@
+# Tauri v2 + FastAPI/WS Migration & Development Progress
+
+This document is the current engineering handoff for the **`tauri` branch** (`https://github.com/johnmart19/RuinedFooocus-Next`). It tracks what is implemented and verified now, the current source map, and what remains to be verified or polished in follow-up chats.
+
+## Current Baseline
+
+- **Branch / Remote**: `tauri` -> `https://github.com/johnmart19/RuinedFooocus-Next`
+- **Recent milestone commits on `tauri`**:
+  - `8d582af3` — Migrate frontend to Tauri v2 + React and rework FastAPI/WS backend (Gradio UI removed)
+  - `216265d4` — Complete full ComfyUI, Editor, Chat, Models, and Settings parity in Tauri UI
+  - `ff4c7d25` — Fix sampling choices, online mode, model loading/downloads, llama.cpp chat, and editor options
+  - `fc911479` — Fix gallery scanning, artworks serving, GPU backend visibility, and project paths
+  - `77d9cff8` — Match original RuinedFooocus UI style, hardware matrix, dark selectors, and preview resilience
+- **Pinned native image engine**: ComfyUI v0.48.2 (`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`, via `ruinedfooocus/app/bootstrap.py`)
+- **UI stack**: Tauri v2 Rust shell (`frontend/src-tauri/`), React 19, TypeScript, Vite 6, Tailwind CSS v4, Zustand, Lucide icons
+
+## Current Architecture Map
+
+### FastAPI + WebSocket Backend (`ruinedfooocus/server/`)
+
+Gradio has been removed from all application source modules (zero `import gradio` / `from gradio` / `gradio_api` outside `ruinedfooocus/backends/vendor/`). All UI, desktop shell, and SPA requests go through `create_server_app` / `run_server`:
+
+| Module | Responsibility |
+| --- | --- |
+| `ruinedfooocus/server/app.py` | FastAPI app factory, CORS, `PrivateResponses`, SPA serving (`frontend/dist`), WS `/api/v1/ws`, initial background Gallery scan (`rf-gallery-initial-scan`) |
+| `ruinedfooocus/server/auth.py` | Owner/session token auth (`X-RF-Token`, Bearer, `token` query param, cookie) and guest-mode enforcement |
+| `ruinedfooocus/server/schemas.py` | Pydantic request/response contracts (generation, editor, chat, prompting, downloads, settings, `HardwareTargetRequest`) |
+| `ruinedfooocus/server/ws.py` | Per-owner WebSocket broadcast manager (`job.progress`, `job.completed`, `job.failed`, `system.offline_changed`, `download.*`) |
+| `ruinedfooocus/server/routes/system.py` | `/health`, `/system/offline`, `/bootstrap`, `/i18n`, `/hardware` (`_build_support_matrix`), `/hardware/select`, `/hardware/install`, `/maintenance/*` |
+| `ruinedfooocus/server/routes/media.py` | `/media/file` (allowlisted roots + ComfyUI `comfyui_workflow_templates_media_*/templates` + on-demand thumbnails) and `/media/upload` |
+| `ruinedfooocus/server/routes/generation.py` | `/generation/model-config`, `/generation/sampling-override`, `/generation/defaults`, `/generation/replay`, job submission/cancel, preview `is_file()` + cache-busting |
+| `ruinedfooocus/server/routes/editor.py` | Editor sessions (`latest`/`gallery`/`upload`), capabilities, paint/crop, inpaint/outpaint/ControlNet/rembg/detect/SAM/depth/SeedVR2/shaders/compose/image-grid, guided workflows |
+| `ruinedfooocus/server/routes/gallery.py` | SQLite gallery indexing & auto-scan (`needs_initial_scan()`), Windows-normalized folder filtering, sorting (`newest`/`oldest`/`name`), metadata extraction, `outputs_root` |
+| `ruinedfooocus/server/routes/models.py` | Installed model scanner, checkpoint inspection & component overrides, quantize/FP8/INT8 conversion, ComfyUI/Civitai/HF popular feeds, bundled catalogue, URL & catalogue downloads, artwork preview resolution |
+| `ruinedfooocus/server/routes/prompting.py` | Style formatting, One Button Prompt, variations, LLM rewrite presets, image captioning, wildcards |
+| `ruinedfooocus/server/routes/chat.py` | Local GGUF chat model & `mmproj` projector discovery/catalogue, assistant CRUD, completions/streaming, document attachments |
+| `ruinedfooocus/server/routes/settings.py` | Settings profiles (`default` + named profiles), resolved paths (`app_root`, `data_root`, `resolved_paths`), compute choices |
+
+### Tauri v2 + React Frontend (`frontend/`)
+
+| Path | Responsibility |
+| --- | --- |
+| `frontend/src-tauri/` | Tauri v2 native window, backend process lifecycle commands (`get_backend_info`, `restart_backend`, `connect_remote_backend`), `reveal_in_folder`, icons (`128x128.png`) |
+| `frontend/public/` | Bundled static fallbacks served from `/`: `init_image.png` and `logo.png` |
+| `frontend/src/styles/index.css` | Original RuinedFooocus themes (`dark` warm charcoal `#141414`/`#1b1b1b`/`#1e1e1e`/`#262626` + `#e05a1b` accent, `light` warm stone, `soft`, `monochrome`), `color-scheme`, `.rf-segmented`, `.rf-hw-*` matrix classes |
+| `frontend/src/components/Shell.tsx` | Left sidebar navigation with `/logo.png`, accelerator status pill (`ROCM`/`CUDA`/`XPU`/`CPU`), Online/Offline toggle, backend console drawer, toasts, download tray |
+| `frontend/src/components/RfSelect.tsx` | Portal-based dark combobox/listbox (`role="combobox"`, `role="listbox"`, filter bar, keyboard navigation, viewport flip); replaces all native `<select>` elements across all 6 pages |
+| `frontend/src/pages/CreatePage.tsx` | Resilient preview stage (preloads step previews + `/init_image.png` & empty-state fallback), segmented inspector (`Main`, `Models`, `Power-ups`, `Prompt tools`, `Details`), sampling table, templates |
+| `frontend/src/pages/EditorPage.tsx` | `EditorCanvas`, mask paint/erase, SAM point segmentation, inpaint/outpaint/upscale/rembg/detect/depth/SeedVR2/shaders/compose/image-grid, guided workflows |
+| `frontend/src/pages/GalleryPage.tsx` | `Outputs` root banner, folder/sort controls, auto-refresh on job completion, lightbox, metadata replay, download, prompt copy |
+| `frontend/src/pages/ModelsPage.tsx` | Installed browser (`checkpoint`, `lora`, `upscaler`, `embedding`, `controlnet`, `vae`, `clip`, `chat`, etc.), component overrides, quantize tools, ComfyUI/Civitai/HF/Catalogue downloads, artwork fallbacks |
+| `frontend/src/pages/ChatPage.tsx` | `llama.cpp` GGUF + catalogue loading, vision projectors (`mmproj`), file/image attachments, assistant editor, streaming completions |
+| `frontend/src/pages/SettingsPage.tsx` | Appearance/Theme/16 locales, Profiles & resolved project-folder storage paths, `"Supported on this PC"` interactive hardware matrix (`Image generation`, `Chat & prompt LLM`, `Background removal`), Connections & API, Maintenance |
+
+## Completed & Verified So Far
+
+All of the following were verified after commit `77d9cff8` (isolated CPU test harness + live CPU/offline browser checks against real project folders `D:\RuinedFooocus\models` and `D:\RuinedFooocus\outputs`):
+
+1. **Builds & static checks**:
+   - `npm.cmd run typecheck` (`tsc --noEmit`) — exited `0`
+   - `npm.cmd run build` (`vite build`, 1612 modules) — exited `0`
+   - `cargo build` (`frontend/src-tauri`) — exited `0`
+   - Zero `import gradio` / `from gradio` / `gradio_api` outside `ruinedfooocus/backends/vendor/`
+2. **Python CPU & localization suites**:
+   - `venv\Scripts\python.exe tools\check_cpu.py` — `113` tests passed (`OK`), including [tests/test_server_api.py](../tests/test_server_api.py)
+   - `venv\Scripts\python.exe tools\check_translations.py` — all 16 locales pass (`2261` entries, `0 missing entries`)
+3. **Live CPU/offline UI & real project-folder checks** (`launch.py --cpu --offline --skip-dependency-install --backend-only`, temporary `--settings _verify_ui_profile` cleaned up afterward):
+   - **Create preview & theme**: Sidebar `/logo.png` and stage `/init_image.png` preview loaded (`HTTP 200`, non-zero bounding boxes, zero broken icons); warm charcoal RuinedFooocus palette and `.rf-segmented` tabs verified.
+   - **Selectors**: Dark `RfSelect` `[role="listbox"]` popups verified on `Image model` and `Size` with `0` remaining `<select>` elements across `frontend/src/`.
+   - **Gallery**: Loaded real `D:\RuinedFooocus\outputs` (`58` indexed images), rendered thumbnails, sort (`Newest`/`Oldest`), and folder filtering cleanly.
+   - **Models**: Loaded real installed models (`30` items across checkpoints/LoRAs/VAEs/CLIP/ControlNets/GGUF), ComfyUI template `.webp` artworks (`100/100`, HTTP `200`), and Bundled Catalogue artworks (`392/392`).
+   - **Settings**: Displayed `"Supported on this PC"` matrix (`Image generation` with `Automatic`, `CUDA`, `ROCm 2.15.0+rocm10.2.0 Installed`, `XPU`, `CPU`; `Chat & prompt LLM` with `llama.cpp` `Vulkan Installed` & `xllamacpp`; `Background removal` `ONNX Runtime`), `Set as main` -> `POST /api/v1/hardware/select` (`HTTP 200`), and resolved paths inside `D:\RuinedFooocus\models\...` and `D:\RuinedFooocus\outputs`.
+
+## Remaining / Unverified Work for Next Chats
+
+These areas have **not yet been tested end-to-end** on physical hardware or in the packaged desktop shell and should be tackled next:
+
+1. **Real GPU Image Generation Acceptance (AMD RX 7900 XTX ROCm / NVIDIA CUDA / Intel XPU)**:
+   - Launch without `--cpu` and run real generations across ComfyUI template workflows (SDXL, Flux, Qwen, Anima, Ideogram): verify live WebSocket step previews, final PNG metadata, Hires fix, ControlNet, img2img/inpaint, SeedVR2, and VRAM release between model switches.
+2. **Real `llama.cpp` / `xllamacpp` Chat & Prompt Tools**:
+   - Load a local GGUF chat model (`Vulkan` / `ROCm` / CPU), verify streaming replies, `mmproj` vision image input, document attachment ingestion, Chat -> image generation handoff, and Create prompt rewrite / image captioning.
+3. **Native Tauri v2 Desktop App & Packaging**:
+   - Launch via Tauri (`npm.cmd run tauri dev` / bundled `cargo tauri build`), verify Rust-managed backend sidecar spawn/restart/shutdown, native folder picker (`pickFolder`), `reveal_in_folder`, auth/session token wiring in Tauri IPC, and `tools/build_windows_portable.py` compatibility.
+4. **Online Mode Flows**:
+   - Test toggling Online mode (`POST /api/v1/system/offline`), live Civitai & Hugging Face popular feeds, live model/catalogue downloads with WS progress & cancel, and runtime install actions (`/api/v1/hardware/install`).
+5. **UI / UX Polish & Coverage**:
+   - Surface visual style preview thumbnails (`ruinedfooocus/resources/assets/style_previews/*.webp`) inside Create style chips or hover previews.
+   - Add Settings search filtering and missing Setting controls parity checks.
+   - Exercise responsive/mobile widths, Editor brush/mask/crop ergonomics, and keyboard accessibility across all 6 pages.
+
+## Quick-Start & Rules for Continuing
+
+- Always use Windows PowerShell-compatible commands: `npm.cmd` (not `npm.ps1`), `;` + `$LASTEXITCODE` checks, `venv\Scripts\python.exe`, and `tools\check_cpu.py`.
+- For isolated headless/browser checks against real project folders without polluting user settings:
+  ```powershell
+  Remove-Item Env:RF_DATA_DIR -ErrorAction SilentlyContinue
+  Remove-Item Env:RF_SESSION_TOKEN -ErrorAction SilentlyContinue
+  venv\Scripts\python.exe launch.py --cpu --offline --skip-dependency-install --backend-only --port 7879 --settings _verify_ui_profile
+  ```
+  Delete `settings\_verify_ui_profile` when finished and never disturb unrelated running servers, `.claude/`, `models/`, `outputs/`, or existing user profiles.
+- Re-run `npm.cmd run typecheck`, `npm.cmd run build`, `cargo build` (`frontend\src-tauri`), `venv\Scripts\python.exe tools\check_cpu.py`, and `venv\Scripts\python.exe tools\check_translations.py` after changes, and end commits on `tauri` with `Assisted-by: LLM`.

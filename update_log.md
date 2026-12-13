@@ -1,3 +1,11 @@
+### Tauri branch (in progress)
+
+- Replaced the Gradio web UI with a native **Tauri v2 + React 19 / TypeScript / Tailwind CSS v4** frontend (`frontend/`) backed by a reworked **FastAPI + WebSocket** server (`ruinedfooocus/server/`).
+- Restored full Create, Editor, Gallery, Models, Chat (`llama.cpp` / `xllamacpp` + vision projectors + attachments), and Settings parity over REST (`/api/v1/*`) and real-time WebSocket events (`/api/v1/ws`), including ComfyUI workflow options, sampling dropdown choices, Hires fix, ControlNet / Reference Adapters / Scheduled LoRA / Hypernetwork / GLIGEN, Prompt tools, and Online/Offline mode switching.
+- Restored project-folder asset & output behavior: automatic Gallery background/initial scan of `outputs/`, normalized Windows folder filtering and sorting, working ComfyUI template `.webp` and installed/catalogue artwork serving, resolved project paths in Settings, and resilient stage preview loading (`init_image.png` + preloaded step previews).
+- Matched the original RuinedFooocus visual identity (`#141414`/`#1b1b1b`/`#1e1e1e`/`#262626` obsidian charcoal + `#e05a1b` accent, diamond `RF2` stone logo, segmented inspector tabs, custom dark `RfSelect` dropdowns, and the **Supported on this PC** interactive hardware matrix for ROCm / CUDA / XPU / CPU / Vulkan / ONNX Runtime).
+- Current verification state and remaining hardware/Tauri acceptance tasks are documented in `docs/tauri-migration.md`.
+
 ### 13.12.2026
 
 - Images are now made by ComfyUI's own official workflow templates, run inside RF. RF picks the template for the selected model's class, fills in the prompt, size, seed and your options, and downloads any file the template needs. New models and features arrive with ComfyUI updates. RF's own image pipeline is gone.
