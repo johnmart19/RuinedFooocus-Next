@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from ruinedfooocus.server.auth import current_request_owner, require_owner_mode
+from ruinedfooocus.server.routes.media import _resolve_allowed_file
 from ruinedfooocus.server.schemas import (
     AssistantSaveRequest,
     ChatCompletionRequest,
@@ -291,13 +292,12 @@ def unload_chat_model(request: Request):
     return {"task_id": task_id, "status": "unloading"}
 
 
-@router.post("/completions", dependencies=[Depends(require_owner_mode)])
-async def chat_completions(payload: ChatCompletionRequest, request: Request):
+def _start_chat(payload, owner, request):
+    """Resolve the model, read attached files and submit the chat (blocking work)."""
     import ruinedfooocus.app.api_runtime as api_runtime
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.chat.assistants import assistant_info
 
-    owner = current_request_owner(request)
     try:
         if payload.model:
             model_id = payload.model if "/" in payload.model else f"chat/{payload.model}"
@@ -324,7 +324,8 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
                 else [{"type": "text", "text": str(text_part)}]
             )
             for img_path in payload.images:
-                p = Path(img_path).expanduser().resolve()
+                # Only app media (outputs, uploads, model previews) can be attached.
+                p = _resolve_allowed_file(str(img_path))
                 if p.is_file():
                     b64 = base64.b64encode(p.read_bytes()).decode("ascii")
                     parts.append(
@@ -361,9 +362,7 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
             if isinstance(att, dict):
                 inline_attachments.append(att)
                 continue
-            p = Path(str(att)).expanduser().resolve()
-            if not p.is_file():
-                raise HTTPException(404, f"Attached document not found: {p.name}")
+            p = _resolve_allowed_file(str(att))
             raw_bytes = p.read_bytes()
             if len(raw_bytes) > 256 * 1024:
                 raise HTTPException(400, f"Attachment '{p.name}' exceeds 256 KiB limit.")
@@ -373,9 +372,21 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
         req_body["rf_attachments"] = inline_attachments
 
     try:
-        job = api_runtime.chat(req_body, selected)
+        return api_runtime.chat(req_body, selected)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
+
+
+@router.post("/completions", dependencies=[Depends(require_owner_mode)])
+async def chat_completions(payload: ChatCompletionRequest, request: Request):
+    import ruinedfooocus.app.api_runtime as api_runtime
+
+    owner = current_request_owner(request)
+    # Model lookup, file reads and job setup block; keep them off the event loop.
+    started = await asyncio.to_thread(_start_chat, payload, owner, request)
+    if isinstance(started, StreamingResponse):
+        return started
+    job = started
     with _ACTIVE_CHAT_LOCK:
         _ACTIVE_CHAT_JOBS[owner] = job
 
