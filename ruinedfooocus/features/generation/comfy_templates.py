@@ -1928,6 +1928,16 @@ def compose(template_id, model_path, data, loras=(), components=None):
             continue
         if role in ("positive", "negative") and literal_text:
             value = strip_weights(value)
+        if role == "seed":
+            # RF's -1 (and any negative seed) means random; ComfyUI seeds are 0..2**64-1.
+            try:
+                value = int(value)
+            except (TypeError, ValueError):
+                value = -1
+            if value < 0:
+                import random
+
+                value = random.randint(0, 2**32)
         values[control.name] = value
     if "positive" not in found:
         raise ValueError("the template has no prompt input")

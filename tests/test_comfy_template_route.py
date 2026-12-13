@@ -151,6 +151,13 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(prompt["sample"]["inputs"]["seed"], 9)
         self.assertEqual(prompt["clip"]["inputs"]["clip_name"], "mine.safetensors")
 
+    def test_a_random_seed_is_a_valid_comfy_seed(self):
+        for seed in (-1, "-1", None):
+            prompt, _ = ct.build(
+                "t", "/m/diffusion_models/base.safetensors", {"positive_prompt": "x", "seed": seed}
+            )
+            self.assertGreaterEqual(prompt["sample"]["inputs"]["seed"], 0)
+
     def test_gguf_files_use_comfyui_ggufs_loaders(self):
         prompt, _ = ct.build(
             "t",
