@@ -217,7 +217,9 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     sanitize_html=True,
                     value=assistant_info(default_bot)["chatstart"],
                     # An empty conversation says what to do instead of showing a blank box.
-                    placeholder=translate_ui("Choose a model and quantization first."),
+                    placeholder=translate_ui(
+                        "Type a message to start. The selected model loads when you send."
+                    ),
                 )
                 llama_msg = gr.Textbox(
                     label=translate_ui("Message"),
@@ -226,7 +228,6 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     elem_id="chat-message-input",
                     lines=2,
                     max_lines=8,
-                    interactive=False,
                 )
                 with gr.Row(
                     elem_id="chat-message-actions", elem_classes=["rf-actions"], equal_height=True
@@ -678,22 +679,18 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 add_ctrl("chat_selected_quant", llama_selected_quant)
                 add_ctrl("chat_runtime_status", active_status)
                 add_ctrl("chat_sampling_status", sampling_status)
-                llama_active_model.change(
-                    fn=lambda loaded, msg=None: gr.update(
-                        interactive=bool(loaded) and (msg is None or bool(str(msg).strip()))
-                    ),
-                    inputs=[llama_active_model, llama_msg],
-                    outputs=send_message,
-                    queue=False,
-                    show_progress="hidden",
-                    api_visibility="undocumented",
-                )
+                # Send works with a loaded model or a selected one, which loads on Send.
                 gr.on(
-                    triggers=[llama_msg.input, llama_msg.change],
-                    fn=lambda loaded, msg: gr.update(
-                        interactive=bool(loaded) and bool(str(msg or "").strip())
+                    triggers=[
+                        llama_active_model.change,
+                        llama_selected_quant.change,
+                        llama_msg.input,
+                        llama_msg.change,
+                    ],
+                    fn=lambda loaded, selected, msg: gr.update(
+                        interactive=bool(loaded or selected) and bool(str(msg or "").strip())
                     ),
-                    inputs=[llama_active_model, llama_msg],
+                    inputs=[llama_active_model, llama_selected_quant, llama_msg],
                     outputs=send_message,
                     queue=False,
                     show_progress="hidden",
@@ -1460,7 +1457,6 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                     session.load_operation = None
             return {
                 llama_active_model: session.active,
-                llama_msg: gr.update(interactive=bool(session.active)),
                 **({chat_reasoning_capability: None} if session.active != previous else {}),
                 **action_updates(session.selected, session),
                 **(
@@ -1498,7 +1494,6 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                         active_status: localize("No active Chat model.", locale),
                         sampling_status: localize("No active Chat model sampling state.", locale),
                         llama_model_status: localize("Model unloaded.", locale),
-                        llama_msg: gr.update(interactive=False),
                         llama_use: post_unload[llama_use],
                     }
                 else:
@@ -1618,7 +1613,6 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                         if session.initialized_runtime
                         else localize("Ready: {model}", locale, model=Path(model).name),
                         preparation_status: "",
-                        llama_msg: gr.update(interactive=True),
                         llama_use: gr.update(
                             value=localize("Loaded", locale)
                             if session.initialized_runtime
@@ -1652,7 +1646,6 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                                 )
                                 if session.active
                                 else localize("No active Chat model.", locale),
-                                llama_msg: gr.update(interactive=bool(session.active)),
                             }
                         )
                     yield updates
@@ -2428,8 +2421,32 @@ def create_chat(image_controls=None, *, editor_workspace=None, prompt_control=No
                 else []
             ),
         ]
+
+        def load_selected_model(model, selection, source, session, request: gr.Request = None):
+            """Load the selected model first when Send finds none active."""
+            if session.active or not model:
+                return
+            yield from use_model(model, selection, source, "Load", session, request)
+
         gr.on(
             triggers=[llama_msg.submit, send_message.click],
+            fn=load_selected_model,
+            inputs=[llama_selected_quant, llama_selection, llama_source, model_session],
+            outputs=[
+                llama_active_model,
+                active_status,
+                sampling_status,
+                chat_reasoning_capability,
+                llama_source,
+                preparation_status,
+                llama_download,
+                # Not the message box: the message being sent must reach the next step.
+                *(control for control in model_outputs if control is not llama_msg),
+            ],
+            api_visibility="undocumented",
+            show_progress="hidden",
+            concurrency_id="chat-model-load",
+        ).then(
             fn=submit_with_attachments,
             js=submission_js,
             api_visibility="undocumented",
