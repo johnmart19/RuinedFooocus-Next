@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "Transfert de style",
   "generation.character_replacement_mode": "Remplacement de personnage",
   "generation.layout_mode": "Mise en page",
-  "generation.comfyui_templates_for_this_model": "Modèles ComfyUI pour ce modèle : {modes}."
+  "generation.comfyui_templates_for_this_model": "Modèles ComfyUI pour ce modèle : {modes}.",
+  "generation.advanced_template_options": "Avancé"
 }

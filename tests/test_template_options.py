@@ -129,6 +129,28 @@ class TemplateOptionTests(unittest.TestCase):
         self.assertEqual(ui._store({"t": {"a": 1}}, "e", "b", 2), {"t": {"a": 1}, "e": {"b": 2}})
 
 
+class AdvancedOptionTests(unittest.TestCase):
+    def test_model_specific_node_settings_are_advanced_options(self):
+        prompt = {
+            "1": {"class_type": "KSampler", "inputs": {"seed": 1, "cfg": 7.0, "model": ["9", 0]}},
+            "2": {
+                "class_type": "Ideogram46Snapback",
+                "inputs": {"blur": 8.0, "shade_match": True, "image": ["3", 0]},
+            },
+        }
+        schemas = {"blur": ("FLOAT", {"min": 0, "max": 64}), "shade_match": ("BOOLEAN", {})}
+        with patch.object(
+            ct.wt, "widget_schema", side_effect=lambda cls, widget: schemas.get(widget, ("", {}))
+        ):
+            advanced = ct._advanced_options(Workflow(prompt, [], ["2"]), set())
+        self.assertEqual([option["name"] for option in advanced], ["2.blur", "2.shade_match"])
+        self.assertTrue(all(option["advanced"] for option in advanced))
+        self.assertEqual(advanced[0]["max"], 64)
+
+    def test_api_choices_match_labels_without_case_or_parentheses(self):
+        self.assertEqual(ct._option_key("Magic prompt (rewrite the prompt)"), "magic prompt")
+
+
 class UnpromotedRoleTests(unittest.TestCase):
     PLAIN = {
         "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "m.safetensors"}},

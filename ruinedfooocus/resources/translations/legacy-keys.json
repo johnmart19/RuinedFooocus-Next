@@ -2293,5 +2293,6 @@
   "Style transfer": "generation.style_transfer_mode",
   "Character replacement": "generation.character_replacement_mode",
   "Layout": "generation.layout_mode",
-  "ComfyUI templates for this model: {modes}.": "generation.comfyui_templates_for_this_model"
+  "ComfyUI templates for this model: {modes}.": "generation.comfyui_templates_for_this_model",
+  "Advanced": "generation.advanced_template_options"
 }

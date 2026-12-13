@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "風格遷移",
   "generation.character_replacement_mode": "角色替換",
   "generation.layout_mode": "佈局",
-  "generation.comfyui_templates_for_this_model": "此模型的 ComfyUI 範本：{modes}。"
+  "generation.comfyui_templates_for_this_model": "此模型的 ComfyUI 範本：{modes}。",
+  "generation.advanced_template_options": "進階"
 }

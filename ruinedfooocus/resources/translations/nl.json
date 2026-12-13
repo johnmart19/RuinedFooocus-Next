@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "Stijloverdracht",
   "generation.character_replacement_mode": "Personage vervangen",
   "generation.layout_mode": "Indeling",
-  "generation.comfyui_templates_for_this_model": "ComfyUI-sjablonen voor dit model: {modes}."
+  "generation.comfyui_templates_for_this_model": "ComfyUI-sjablonen voor dit model: {modes}.",
+  "generation.advanced_template_options": "Geavanceerd"
 }

@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "Stil aktarımı",
   "generation.character_replacement_mode": "Karakter değiştirme",
   "generation.layout_mode": "Yerleşim",
-  "generation.comfyui_templates_for_this_model": "Bu model için ComfyUI şablonları: {modes}."
+  "generation.comfyui_templates_for_this_model": "Bu model için ComfyUI şablonları: {modes}.",
+  "generation.advanced_template_options": "Gelişmiş"
 }

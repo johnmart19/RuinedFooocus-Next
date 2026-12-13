@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "Перенос стиля",
   "generation.character_replacement_mode": "Замена персонажа",
   "generation.layout_mode": "Компоновка",
-  "generation.comfyui_templates_for_this_model": "Шаблоны ComfyUI для этой модели: {modes}."
+  "generation.comfyui_templates_for_this_model": "Шаблоны ComfyUI для этой модели: {modes}.",
+  "generation.advanced_template_options": "Дополнительно"
 }

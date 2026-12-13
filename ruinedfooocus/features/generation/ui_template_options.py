@@ -93,6 +93,19 @@ def component(option, value):
     return gr.Textbox(value=value, lines=3 if option.get("multiline") else 1, **common)
 
 
+def _bind(control, chosen, template, option):
+    control.change(
+        lambda new, current, template=template, key=option["name"]: _store(
+            current, template, key, new
+        ),
+        inputs=[control, chosen],
+        outputs=chosen,
+        queue=False,
+        show_progress="hidden",
+        api_visibility="undocumented",
+    )
+
+
 def _store(current, template, key, new):
     current = dict(current or {})
     current[template] = {**(current.get(template) or {}), key: new}
@@ -121,18 +134,14 @@ def create_ui(model, model_refresh=None):
             for mode, template, options in groups:
                 if len(groups) > 1:
                     gr.Markdown(f"**{mode_label(mode, locale)}**")
-                for option in options:
-                    control = component(option, option["default"])
-                    control.change(
-                        lambda new, current, template=template, key=option["name"]: _store(
-                            current, template, key, new
-                        ),
-                        inputs=[control, chosen],
-                        outputs=chosen,
-                        queue=False,
-                        show_progress="hidden",
-                        api_visibility="undocumented",
-                    )
+                main = [option for option in options if not option.get("advanced")]
+                advanced = [option for option in options if option.get("advanced")]
+                for option in main:
+                    _bind(component(option, option["default"]), chosen, template, option)
+                if advanced:
+                    with gr.Accordion(t("Advanced"), open=False):
+                        for option in advanced:
+                            _bind(component(option, option["default"]), chosen, template, option)
 
     def changed(name):
         shown = bool(model_modes(name))

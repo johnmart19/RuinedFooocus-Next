@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "スタイル転送",
   "generation.character_replacement_mode": "キャラクター置換",
   "generation.layout_mode": "レイアウト",
-  "generation.comfyui_templates_for_this_model": "このモデルの ComfyUI テンプレート: {modes}。"
+  "generation.comfyui_templates_for_this_model": "このモデルの ComfyUI テンプレート: {modes}。",
+  "generation.advanced_template_options": "詳細設定"
 }

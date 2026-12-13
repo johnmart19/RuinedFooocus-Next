@@ -144,11 +144,19 @@ template data for the selected file's ComfyUI class:
   the template's promoted subgraph inputs and top-level primitive nodes, with the
   author's label and ComfyUI's input schema (kind, range, choices) from the node's
   `INPUT_TYPES`; choices whose default is a model file are left to RF's downloads.
+- **Advanced options.** The settings of the template's model-specific nodes (every
+  node that is not generic plumbing such as loaders, samplers, text encoders, VAE,
+  image I/O or latents, `PLUMBING`) are listed under **Advanced** in each mode: for
+  example Ideogram 4.6's Snapback (change threshold, blur, feather, shade match),
+  its magic prompt's sampling (temperature, top k, top p, max length) and its
+  scheduler's mu, std and alpha. Values the request fills in (seed, steps, size,
+  prompt text) are not listed.
 
 `ui_template_options.py` renders the panel with `gr.render` when the model changes.
 Choices go to the worker as `comfy_template_options`, kept per template id so each
 mode applies its own, are coerced to the schema (`option_value`) and bound into the
-graph of the template that runs. The image metadata records them. A new template's
+graph of the template that runs. A flat dict (an API request) matches options by
+name, or by label ignoring case and parentheses. The image metadata records them. A new template's
 modes and options appear with no RF change; when ComfyUI or its template data
 updates, the class map is rebuilt (see Upgrading).
 

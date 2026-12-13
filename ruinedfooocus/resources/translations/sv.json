@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "Stilöverföring",
   "generation.character_replacement_mode": "Byt karaktär",
   "generation.layout_mode": "Layout",
-  "generation.comfyui_templates_for_this_model": "ComfyUI-mallar för den här modellen: {modes}."
+  "generation.comfyui_templates_for_this_model": "ComfyUI-mallar för den här modellen: {modes}.",
+  "generation.advanced_template_options": "Avancerat"
 }

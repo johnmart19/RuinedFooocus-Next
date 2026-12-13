@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "Transferencia de estilo",
   "generation.character_replacement_mode": "Reemplazo de personaje",
   "generation.layout_mode": "Composición",
-  "generation.comfyui_templates_for_this_model": "Plantillas de ComfyUI para este modelo: {modes}."
+  "generation.comfyui_templates_for_this_model": "Plantillas de ComfyUI para este modelo: {modes}.",
+  "generation.advanced_template_options": "Avanzado"
 }

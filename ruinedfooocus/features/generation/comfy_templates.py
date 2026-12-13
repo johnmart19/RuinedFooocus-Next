@@ -12,6 +12,7 @@ hires fix) keep the native pipeline.
 from contextlib import contextmanager
 from functools import lru_cache
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -1286,7 +1287,79 @@ def options(template_id):
                 info=control.options.get("tooltip", ""),
             )
         )
+    return result + _advanced_options(flow, mapped)
+
+
+# Generic graph plumbing; the settings of every other node in a template are the
+# model's own features (Ideogram 4.6's Snapback and magic prompt sampling, its
+# scheduler's mu/std/alpha, ...) and are offered as advanced options.
+PLUMBING = re.compile(
+    r"Loader|^KSampler|^Sampler|Select$|^CLIPTextEncode|^VAE(En|De)code|^LoadImage|^SaveImage"
+    r"|Preview|^Primitive|^Empty.*Latent|Switch|GetImageSize|Resize|^ImageScale|^RandomNoise"
+    r"|Guider$|^Conditioning|^Reference(Multi)?Latent|^LatentCut|^Canny$|Invert|^Note|^Markdown"
+    r"|^ResolutionSelector|Concatenate|^String"
+)
+ROLE_WIDGETS = {
+    "seed",
+    "noise_seed",
+    "steps",
+    "width",
+    "height",
+    "batch_size",
+    "denoise",
+    "prompt",
+    "text",
+}
+
+
+def _node_mappings():
+    """ComfyUI's (class, display name) registries, empty when ComfyUI is not loaded."""
+    try:
+        import nodes
+    except ImportError:
+        return {}, {}
+    return nodes.NODE_CLASS_MAPPINGS, nodes.NODE_DISPLAY_NAME_MAPPINGS
+
+
+def _display_name(class_type):
+    return _node_mappings()[1].get(class_type) or re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", class_type)
+
+
+def _advanced_options(flow, mapped):
+    """Settings of the template's model-specific nodes, as advanced options."""
+    classes = _node_mappings()[0]
+    promoted = {(control.node, control.widget) for control in flow.controls}
+    result = []
+    for key, node in flow.prompt.items():
+        kind_name = node["class_type"]
+        if PLUMBING.search(kind_name):
+            continue
+        node_class = classes.get(kind_name)
+        for widget, value in node["inputs"].items():
+            if isinstance(value, list) or widget in ROLE_WIDGETS or (key, widget) in promoted:
+                continue
+            kind, schema = wt.widget_schema(node_class, widget)
+            if kind not in OPTION_KINDS or (
+                kind == "COMBO" and str(value).lower().endswith(MODEL_FILE_SUFFIXES)
+            ):
+                continue
+            result.append(
+                dict(
+                    name=f"{key}.{widget}",
+                    label=f"{_display_name(kind_name)}: {widget.replace('_', ' ')}",
+                    kind=kind,
+                    default=value,
+                    advanced=True,
+                    **{k: v for k, v in schema.items() if k != "tooltip"},
+                    info=schema.get("tooltip", ""),
+                )
+            )
     return result
+
+
+def _option_key(text):
+    """Option names or labels as API clients write them: case and parentheses ignored."""
+    return re.sub(r"\s*\(.*?\)", "", str(text)).strip().lower()
 
 
 def option_value(option, value):
@@ -1451,10 +1524,20 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if any(isinstance(value, dict) for value in chosen.values()):
         # Choices are kept per template, so each mode applies its own.
         chosen = chosen.get(template_id) or {}
+    keyed = {_option_key(key): value for key, value in chosen.items()}
+    advanced = {}
     for option in options(template_id) if chosen else ():
-        if option["name"] in chosen:
-            values[option["name"]] = option_value(option, chosen[option["name"]])
+        found_value = chosen.get(
+            option["name"], keyed.get(_option_key(option["label"]), keyed.get(option["name"]))
+        )
+        if found_value is None and option["name"] not in chosen:
+            continue
+        target = advanced if option.get("advanced") else values
+        target[option["name"]] = option_value(option, found_value)
     prompt = json.loads(json.dumps(flow.prompt))
+    for name, value in advanced.items():
+        node, widget = name.rsplit(".", 1)
+        prompt[node]["inputs"][widget] = value
     by_name = {control.name: control for control in (*flow.controls, *found.values())}
     for control_name, value in values.items():
         control = by_name[control_name]

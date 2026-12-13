@@ -70,6 +70,28 @@ def _is_widget(kind):
     return isinstance(kind, list) or kind in SCALAR_TYPES
 
 
+def widget_schema(node_class, widget):
+    """(kind, options) of one widget from a node class's INPUT_TYPES."""
+    if node_class is None:
+        return "", {}
+    try:
+        schema = node_class.INPUT_TYPES()
+    except Exception:  # A node whose schema needs runtime state is shown without range.
+        return "", {}
+    for group in ("required", "optional"):
+        value = (schema.get(group) or {}).get(widget)
+        if value is None:
+            continue
+        kind, options = _spec(value)
+        if isinstance(kind, list):
+            return "COMBO", {"choices": list(kind)}
+        if kind == "COMBO":
+            return "COMBO", {"choices": list(options.get("options") or [])}
+        keep = ("min", "max", "step", "multiline", "tooltip")
+        return str(kind), {k: options[k] for k in keep if k in options}
+    return "", {}
+
+
 def widget_names(node_class, values):
     """Input names in ``widgets_values`` order; ``None`` marks a control entry."""
     schema = node_class.INPUT_TYPES()
@@ -227,25 +249,7 @@ class Converter:
     # --- user-facing controls --------------------------------------------------------
     def _schema(self, node_type, widget):
         """(kind, options) of one widget from the node class's INPUT_TYPES."""
-        node_class = self.classes.get(node_type)
-        if node_class is None:
-            return "", {}
-        try:
-            schema = node_class.INPUT_TYPES()
-        except Exception:  # A node whose schema needs runtime state is shown without range.
-            return "", {}
-        for group in ("required", "optional"):
-            value = (schema.get(group) or {}).get(widget)
-            if value is None:
-                continue
-            kind, options = _spec(value)
-            if isinstance(kind, list):
-                return "COMBO", {"choices": list(kind)}
-            if kind == "COMBO":
-                return "COMBO", {"choices": list(options.get("options") or [])}
-            keep = ("min", "max", "step", "multiline", "tooltip")
-            return str(kind), {k: options[k] for k in keep if k in options}
-        return "", {}
+        return widget_schema(self.classes.get(node_type), widget)
 
     def _controls(self):
         """The top-level subgraph's inputs, each resolved to the widget it feeds."""

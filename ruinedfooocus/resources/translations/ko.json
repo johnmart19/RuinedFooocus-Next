@@ -2357,5 +2357,6 @@
   "generation.style_transfer_mode": "스타일 전환",
   "generation.character_replacement_mode": "캐릭터 교체",
   "generation.layout_mode": "레이아웃",
-  "generation.comfyui_templates_for_this_model": "이 모델의 ComfyUI 템플릿: {modes}."
+  "generation.comfyui_templates_for_this_model": "이 모델의 ComfyUI 템플릿: {modes}.",
+  "generation.advanced_template_options": "고급"
 }
