@@ -212,11 +212,11 @@ Choose **Inpaint selected area** on an open image to bring up the mask brush.
 With automatic size and Preserve framing, prompt edits and inpainting keep the
 source dimensions; an explicit size, Pad or Crop remains your choice.
 
-**Remove background**, **Upscale selected image**, **Depth map** and **Adjust image**
-use their own tool model or none, so they run even when the selected image model is
-not installed. **Compose foreground and background** keeps the whole background with
-transparent bands under Preserve or Pad framing; choose **Crop** to fill the frame.
-Depth, pose and landmark results are guides for a later edit, not finished images.
+**ComfyUI workflow** is the default Editor action and includes Depth Anything 3, Marigold V2,
+BiRefNet and Qwen/Krea edit workflows. **Remove background**, **Upscale selected image** and
+**Adjust image** run without a diffusion checkpoint. **Compose foreground and background** keeps
+the whole background with transparent bands under Preserve or Pad framing; choose **Crop** to fill
+the frame. Depth, pose and landmark results are guides for a later edit, not finished images.
 **Image workspace → Paint and crop** loads the current image into a canvas with a
 brush, eraser, colour picker, layers and crop handles. **Apply painting** flattens
 what you see, saves it to Gallery and records it as a step that **Undo** takes back.

@@ -91,9 +91,12 @@ Ordered by value. Each item names where to start.
    and downloads, model admission, inbox sorting and popular-model family matching
    now read from ComfyUI template data as in
    [ComfyUI-native design](comfyui-native-design.md#moving-off-rfs-own-data).
-2. **Retire Editor actions that ComfyUI workflows cover** (RF's own inpaint, outpaint,
-   edit, upscale, background removal, depth) once each has a verified workflow
-   equivalent, keeping RF's still-image tools (geometry, colour, masks, composition).
+2. **Retire remaining Editor actions that ComfyUI workflows cover:** **ComfyUI workflow**
+   is now the default Editor action and the duplicate `depth-map` UI action has been
+   retired (Depth Anything 3 / Marigold V2 / MoGe / Lotus run under **ComfyUI workflow**).
+   RF's own `inpaint`, `outpaint`, `edit`, `upscale`, and `rembg` UI actions remain
+   until each remaining workflow equivalent and Guided Workflow step is verified, keeping
+   RF's still-image tools (geometry, colour, masks, composition, curves, WeVisOne).
 3. **Qwen Image Layered speed:** about 318 s per image with the Q5 GGUF.
 4. **SDXL partial-mask inpainting quality** with the SDXL base model (needs an inpaint
    model or workflow).

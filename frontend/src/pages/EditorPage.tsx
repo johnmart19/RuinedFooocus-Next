@@ -59,7 +59,6 @@ type EditorAction =
   | "segment"
   | "wevisone-detect"
   | "wevisone-matte"
-  | "depth-map"
   | "depth-utility"
   | "restore-seedvr2"
   | "adjust-image"
@@ -116,7 +115,7 @@ export const EditorPage: React.FC = () => {
 
   const [capabilities, setCapabilities] = useState<EditorCapabilities | null>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
-  const [action, setAction] = useState<EditorAction>("edit");
+  const [action, setAction] = useState<EditorAction>("template");
   const [prompt, setPrompt] = useState("");
   const [negativePrompt, setNegativePrompt] = useState("");
   const [checkpoint, setCheckpoint] = useState("");
@@ -153,7 +152,6 @@ export const EditorPage: React.FC = () => {
   const [upscaleHeight, setUpscaleHeight] = useState(0);
   const [rembgModel, setRembgModel] = useState("");
   const [rembgForce, setRembgForce] = useState(false);
-  const [depthModel, setDepthModel] = useState("");
   const [visionModel, setVisionModel] = useState("");
   const [wevisoneModel, setWevisoneModel] = useState("");
   const [wevisoneQuery, setWevisoneQuery] = useState("person");
@@ -273,7 +271,6 @@ export const EditorPage: React.FC = () => {
           setUpscaler(valid);
         }
         if (caps.rembg_models?.length) setRembgModel(caps.rembg_models[0]);
-        if (caps.depth_models?.length) setDepthModel(caps.depth_models[0].value);
         if (caps.vision_models?.length) setVisionModel(caps.vision_models[0].value);
         if (caps.wevisone_models?.length) setWevisoneModel(caps.wevisone_models[0].value);
         if (caps.seedvr2_models?.length) setSeedvr2Model(caps.seedvr2_models[0].value);
@@ -409,8 +406,6 @@ export const EditorPage: React.FC = () => {
     } else if (action === "rembg") {
       toolResource = rembgModel || undefined;
       options = { force: rembgForce };
-    } else if (action === "depth-map") {
-      toolResource = depthModel || undefined;
     } else if (action === "restore-seedvr2") {
       toolResource = seedvr2Model || undefined;
       options = { seed: seedvr2Seed };
@@ -864,7 +859,6 @@ export const EditorPage: React.FC = () => {
               { value: "segment", label: t("Segment by points (SAM)") },
               { value: "wevisone-detect", label: t("Detect objects (WeVisOne)") },
               { value: "wevisone-matte", label: t("Matte subject (WeVisOne)") },
-              { value: "depth-map", label: t("Depth map") },
               { value: "depth-utility", label: t("Geometry / Pose / Albedo") },
               { value: "restore-seedvr2", label: t("Restore (SeedVR2)") },
               { value: "adjust-image", label: t("Adjust image (Filters & Shaders)") },
@@ -1191,24 +1185,6 @@ export const EditorPage: React.FC = () => {
               />
               {t("Reprocess transparent images")}
             </label>
-          </div>
-        )}
-
-        {action === "depth-map" && (capabilities?.depth_models?.length ?? 0) > 0 && (
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-              {t("Depth model")}
-            </label>
-            <RfSelect
-              size="sm"
-              value={depthModel}
-              onChange={(val) => setDepthModel(val)}
-              options={(capabilities?.depth_models || []).map((m) => ({
-                value: m.value,
-                label: m.label,
-              }))}
-              className="w-full"
-            />
           </div>
         )}
 
