@@ -102,9 +102,9 @@ flow so their links remain usable without covering another control.
   and downloads the text encoders and VAE a checkpoint needs. The compact status view separates local/published sizes and reports unique required missing bytes; embedded components add no download. Paths and URLs are under **Component locations and sources**. Unknown/custom sizes keep totals unresolved; refresh does not download.
   ComfyUI detects checkpoint configuration directly. Each workflow uses its own text encoder and VAE
   when you have them; a component you chose, or one built into the checkpoint, takes their place.
-- Checkpoint tools (size and tensor types, a damage check, FP16 and INT8 copies) are available through
-  the API (`/api/v1/models/checkpoints/{name}/inspect`, `.../quantize-plan`, `.../convert`); the
-  desktop UI does not show them yet. Existing destination files are never overwritten.
+- Checkpoint tools (size and tensor types, a damage check, FP16/BF16/INT8/FP8 conversion) live in the
+  **Models → Installed** checkpoint drawer (and under `/api/v1/models/checkpoints/{name}/inspect`,
+  `.../quantize-plan`, `.../convert`). Existing destination files are never overwritten.
 - If a checkpoint cannot load, the error names the cause: a missing file, a missing text encoder or VAE, a
   damaged or incomplete download, or a file that is not an image checkpoint.
 - Drop a finished model file into `models/inbox` while RuinedFooocus is running.
@@ -192,17 +192,16 @@ handles the common editing steps; the same source, mask and generation controls 
 - Each workflow's own options (turbo mode, strengths, steps...) appear under it, with
   rarely used ones under **Advanced**.
 
-### Not yet in the desktop UI
+### Desktop feature coverage
 
-The API still offers these; the desktop UI has no controls for them yet: WeVisOne
-detection and matting, and RGB curves.
-
-Checkpoint tools (**Models → Installed** drawer), PhotoMaker references
+All current image, chat, model, and settings capabilities have controls in the desktop UI:
+checkpoint tools (**Models → Installed** drawer), PhotoMaker references
 (**Create → Power-ups → Reference adapter**), local YAML checkpoint recipes
 (**Create → Models → Components**), per-embedding Positive/Negative targets
-(**Create → Models → Embeddings**), and **Chat model diagnostics**, **Documents and RAG**,
-**Refresh chat runtime**, and saved **Reasoning defaults** (**Settings → Hardware & Runtime**)
-are available in the desktop UI.
+(**Create → Models → Embeddings**), **Chat model diagnostics**, **Documents and RAG**,
+**Refresh chat runtime**, and saved **Reasoning defaults** (**Settings → Hardware & Runtime**),
+WeVisOne detection and matting (**Editor → Image action**), and **RGB curves**
+(**Editor → Adjust image**).
 
 Use **Latest generated** to open a completed image, or **Choose from Gallery** and
 select its tile. Before anything is generated in this session, an empty Editor
@@ -273,13 +272,14 @@ strength with matching native attention dimensions. See the
 layout and attention guide for the
 JSON example, configured folders, compatibility checks and exact replay.
 
-- **WeVisOne detection** (API only for now; see [Not yet in the desktop UI](#not-yet-in-the-desktop-ui)) draws objects named one per line. **WeVisOne matting**
-  accepts a subject description and returns a cutout, grayscale matte or overlay.
-  Add one still source, explicitly select a WeVisOne image encoder, and press
-  Generate. These tools preserve source size and require no diffusion checkpoint
-  or generation prompt. See detection and matting.
+- **WeVisOne detection** (**Editor → Image action → Detect objects (WeVisOne)**) draws objects named one per line.
+  **WeVisOne matting** (**Matte subject (WeVisOne)**) accepts a subject description and returns a cutout,
+  grayscale matte, or overlay. Open a still source image, choose an installed WeVisOne-VL 2B or 4B encoder,
+  and run the action. These tools preserve source size and require no diffusion checkpoint or generation prompt.
+  See detection and matting.
 
-- **RGB curves** (API only for now; see [Not yet in the desktop UI](#not-yet-in-the-desktop-ui)) edits normalized master/red/green/blue point tables. **GLSL image
+- **RGB curves** (**Editor → Adjust image → RGB curves**) edits normalized master/red/green/blue control-point
+  curves on the graph or coordinate table with monotone cubic or linear interpolation. **GLSL image
   effect** selects Invert RGB, BT.709 grayscale, Posterize, Auto contrast, Auto color, Levels (black point, white point and midtone gamma), Reduce noise,
   Sharpen (AMD RCAS) or Sepia with an amount slider,
   and the photo adjustments Saturation, Vibrance, Exposure, Midtones, Temperature, Tint,

@@ -18,15 +18,35 @@ import {
 } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
-import {
-  EditorCanvas,
-  type CanvasMode,
-  type SegmentPoint,
-} from "@/components/editor/EditorCanvas";
+import { EditorCanvas, type CanvasMode, type SegmentPoint } from "@/components/editor/EditorCanvas";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { WorkflowPanel, type WorkflowChoice } from "@/components/editor/WorkflowPanel";
+import {
+  CurvesEditor,
+  type CurveInterpolation,
+  type CurvesState,
+} from "@/components/editor/CurvesEditor";
+
+const createDefaultCurves = (): CurvesState => ({
+  curve_master: [
+    [0, 0],
+    [1, 1],
+  ],
+  curve_red: [
+    [0, 0],
+    [1, 1],
+  ],
+  curve_green: [
+    [0, 0],
+    [1, 1],
+  ],
+  curve_blue: [
+    [0, 0],
+    [1, 1],
+  ],
+});
 
 type EditorAction =
   | "edit"
@@ -37,6 +57,8 @@ type EditorAction =
   | "rembg"
   | "detect"
   | "segment"
+  | "wevisone-detect"
+  | "wevisone-matte"
   | "depth-map"
   | "depth-utility"
   | "restore-seedvr2"
@@ -113,7 +135,7 @@ export const EditorPage: React.FC = () => {
     if (!checkpoint) return;
     let cancelled = false;
     apiFetch<{ family: string }>(
-      `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}`
+      `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}`,
     )
       .then((cfg) => {
         if (!cancelled) setCheckpointFamily(cfg.family);
@@ -133,6 +155,10 @@ export const EditorPage: React.FC = () => {
   const [rembgForce, setRembgForce] = useState(false);
   const [depthModel, setDepthModel] = useState("");
   const [visionModel, setVisionModel] = useState("");
+  const [wevisoneModel, setWevisoneModel] = useState("");
+  const [wevisoneQuery, setWevisoneQuery] = useState("person");
+  const [wevisoneMaxLength, setWevisoneMaxLength] = useState(4096);
+  const [wevisoneOutput, setWevisoneOutput] = useState<"cutout" | "mask" | "overlay">("cutout");
   const [seedvr2Model, setSeedvr2Model] = useState("");
   const [seedvr2Seed, setSeedvr2Seed] = useState(0);
 
@@ -173,6 +199,9 @@ export const EditorPage: React.FC = () => {
   const [filterStrength, setFilterStrength] = useState(0.6);
   const [filterFactor, setFilterFactor] = useState(1.1);
   const [adjustMasked, setAdjustMasked] = useState(false);
+  const [curves, setCurves] = useState<CurvesState>(() => createDefaultCurves());
+  const [curveInterpolation, setCurveInterpolation] =
+    useState<CurveInterpolation>("monotone_cubic");
 
   // Compose & Image Grid
   const [bgPath, setBgPath] = useState("");
@@ -246,6 +275,7 @@ export const EditorPage: React.FC = () => {
         if (caps.rembg_models?.length) setRembgModel(caps.rembg_models[0]);
         if (caps.depth_models?.length) setDepthModel(caps.depth_models[0].value);
         if (caps.vision_models?.length) setVisionModel(caps.vision_models[0].value);
+        if (caps.wevisone_models?.length) setWevisoneModel(caps.wevisone_models[0].value);
         if (caps.seedvr2_models?.length) setSeedvr2Model(caps.seedvr2_models[0].value);
         if (caps.depth_utilities?.length) setDepthUtilityKind(caps.depth_utilities[0].id);
         if (caps.shader_effects?.length) setShaderEffect(caps.shader_effects[0]);
@@ -274,7 +304,7 @@ export const EditorPage: React.FC = () => {
   const openSession = async (
     source: "latest" | "gallery" | "upload",
     path?: string,
-    silent = false
+    silent = false,
   ) => {
     try {
       const snap = await apiFetch<EditorSnapshot>("/api/v1/editor/sessions", {
@@ -321,8 +351,9 @@ export const EditorPage: React.FC = () => {
   };
 
   const workflowMask = action === "template" && Boolean(workflowChoice?.usesMask);
+  const canAdjustMasked = action === "adjust-image" && utilityType !== "image-curves";
   const canvasMode: CanvasMode =
-    action === "inpaint" || workflowMask || (action === "adjust-image" && adjustMasked)
+    action === "inpaint" || workflowMask || (canAdjustMasked && adjustMasked)
       ? "mask"
       : action === "paint"
         ? "paint"
@@ -354,7 +385,9 @@ export const EditorPage: React.FC = () => {
         ...workflowChoice.values,
         template: workflowChoice.template,
         as_is: workflowChoice.as_is,
-        ...(workflowChoice.extraImages.length ? { reference_images: workflowChoice.extraImages } : {}),
+        ...(workflowChoice.extraImages.length
+          ? { reference_images: workflowChoice.extraImages }
+          : {}),
       };
     } else if (action === "edit") {
       options = { image_resize_mode: imageResizeMode };
@@ -389,14 +422,13 @@ export const EditorPage: React.FC = () => {
         detect_max_count: detectMaxCount,
       };
     } else if (action === "segment") {
-      const posPts = segmentPoints
-        .filter((p) => p.positive)
-        .map(({ x, y }) => ({ x, y }));
-      const negPts = segmentPoints
-        .filter((p) => !p.positive)
-        .map(({ x, y }) => ({ x, y }));
+      const posPts = segmentPoints.filter((p) => p.positive).map(({ x, y }) => ({ x, y }));
+      const negPts = segmentPoints.filter((p) => !p.positive).map(({ x, y }) => ({ x, y }));
       if (posPts.length === 0 && negPts.length === 0) {
-        pushToast("warning", t("Click on the image to place at least one include or exclude point."));
+        pushToast(
+          "warning",
+          t("Click on the image to place at least one include or exclude point."),
+        );
         return;
       }
       toolResource = visionModel || undefined;
@@ -406,6 +438,21 @@ export const EditorPage: React.FC = () => {
         segment_output: segmentOutput,
         segment_refine_iterations: segmentRefine,
         vision_threshold: visionThreshold,
+      };
+    } else if (action === "wevisone-detect" || action === "wevisone-matte") {
+      if (!wevisoneModel) {
+        pushToast("warning", t("Choose a WeVisOne-VL 2B or 4B model first."));
+        return;
+      }
+      if (!wevisoneQuery.trim()) {
+        pushToast("warning", t("Enter a subject description or object label first."));
+        return;
+      }
+      toolResource = wevisoneModel;
+      options = {
+        wevisone_query: wevisoneQuery,
+        wevisone_max_length: wevisoneMaxLength,
+        ...(action === "wevisone-matte" ? { wevisone_output: wevisoneOutput } : {}),
       };
     } else if (action === "outpaint") {
       if (outpaintTop + outpaintBottom + outpaintLeft + outpaintRight <= 0) {
@@ -435,19 +482,27 @@ export const EditorPage: React.FC = () => {
         options = { pose_score_threshold: poseScoreThresh };
       }
     } else if (action === "adjust-image") {
-      options = {
-        utility_type: utilityType,
-        shader_effect: shaderEffect,
-        shader_amount: shaderAmount,
-        shader_levels: shaderLevels,
-        shader_gamma: shaderGamma,
-        shader_black: shaderBlack,
-        shader_white: shaderWhite,
-        filter_radius: filterRadius,
-        filter_sigma: filterSigma,
-        filter_strength: filterStrength,
-        filter_factor: filterFactor,
-      };
+      if (utilityType === "image-curves") {
+        options = {
+          utility_type: "image-curves",
+          ...curves,
+          curve_interpolation: curveInterpolation,
+        };
+      } else {
+        options = {
+          utility_type: utilityType,
+          shader_effect: shaderEffect,
+          shader_amount: shaderAmount,
+          shader_levels: shaderLevels,
+          shader_gamma: shaderGamma,
+          shader_black: shaderBlack,
+          shader_white: shaderWhite,
+          filter_radius: filterRadius,
+          filter_sigma: filterSigma,
+          filter_strength: filterStrength,
+          filter_factor: filterFactor,
+        };
+      }
     } else if (action === "compose") {
       // A background generated by the guided workflow is used when none is chosen.
       if (!bgPath && !snapshot?.guided_workflow?.background_path) {
@@ -535,7 +590,7 @@ export const EditorPage: React.FC = () => {
             negative_prompt: negativePrompt,
             checkpoint,
             mask_data:
-              action === "inpaint" || workflowMask || (action === "adjust-image" && adjustMasked)
+              action === "inpaint" || workflowMask || (canAdjustMasked && adjustMasked)
                 ? maskData
                 : null,
             strength,
@@ -544,7 +599,7 @@ export const EditorPage: React.FC = () => {
             tool_resource: toolResource,
             options,
           }),
-        }
+        },
       );
       setSnapshot(res.snapshot);
       syncActionWithWorkflow(res.snapshot.guided_workflow);
@@ -563,7 +618,7 @@ export const EditorPage: React.FC = () => {
     try {
       const saved = await apiFetch<{ path: string; filename: string; url: string }>(
         `/api/v1/editor/sessions/${snapshot.session_id}/save-to-gallery`,
-        { method: "POST" }
+        { method: "POST" },
       );
       pushToast("success", `${t("Saved to Gallery")}: ${saved.filename}`);
     } catch (err) {
@@ -592,7 +647,7 @@ export const EditorPage: React.FC = () => {
     try {
       const snap = await apiFetch<EditorSnapshot>(
         `/api/v1/editor/sessions/${snapshot.session_id}/undo`,
-        { method: "POST" }
+        { method: "POST" },
       );
       setSnapshot(snap);
     } catch (err) {
@@ -605,7 +660,7 @@ export const EditorPage: React.FC = () => {
     try {
       const snap = await apiFetch<EditorSnapshot>(
         `/api/v1/editor/sessions/${snapshot.session_id}/redo`,
-        { method: "POST" }
+        { method: "POST" },
       );
       setSnapshot(snap);
     } catch (err) {
@@ -677,7 +732,7 @@ export const EditorPage: React.FC = () => {
                 try {
                   const data = await apiFetch<HistogramData>(
                     `/api/v1/editor/sessions/${snapshot.session_id}/histogram`,
-                    { method: "POST" }
+                    { method: "POST" },
                   );
                   setHistogram(data);
                 } catch (err) {
@@ -732,7 +787,7 @@ export const EditorPage: React.FC = () => {
                 {
                   method: "POST",
                   body: JSON.stringify({ image_data: dataUrl, save_to_gallery: true }),
-                }
+                },
               );
               setSnapshot(updated);
               pushToast("success", t("Painting applied and saved to Gallery."));
@@ -740,7 +795,9 @@ export const EditorPage: React.FC = () => {
           />
         ) : (
           <div className="rf-panel rounded-xl flex-1 flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
-            <div>{t("Open an image from Gallery, Latest generated, or Upload to start editing.")}</div>
+            <div>
+              {t("Open an image from Gallery, Latest generated, or Upload to start editing.")}
+            </div>
           </div>
         )}
 
@@ -748,7 +805,10 @@ export const EditorPage: React.FC = () => {
         {snapshot && snapshot.steps && snapshot.steps.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0">
             {[
-              { id: snapshot.original?.artifact_id || "original", url: snapshot.original_url || "" },
+              {
+                id: snapshot.original?.artifact_id || "original",
+                url: snapshot.original_url || "",
+              },
               ...snapshot.steps.map((step, i) => ({
                 id: step.result_id || step.artifact_id || String(i),
                 url: step.thumbnail_url || step.url || "",
@@ -802,6 +862,8 @@ export const EditorPage: React.FC = () => {
               { value: "rembg", label: t("Remove background") },
               { value: "detect", label: t("Detect objects (RT-DETR)") },
               { value: "segment", label: t("Segment by points (SAM)") },
+              { value: "wevisone-detect", label: t("Detect objects (WeVisOne)") },
+              { value: "wevisone-matte", label: t("Matte subject (WeVisOne)") },
               { value: "depth-map", label: t("Depth map") },
               { value: "depth-utility", label: t("Geometry / Pose / Albedo") },
               { value: "restore-seedvr2", label: t("Restore (SeedVR2)") },
@@ -860,7 +922,9 @@ export const EditorPage: React.FC = () => {
                   className="w-full"
                 />
                 <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                  {t("Required model-only style adapter. Missing registered files are prepared on Run.")}
+                  {t(
+                    "Required model-only style adapter. Missing registered files are prepared on Run.",
+                  )}
                 </p>
                 <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
                   {t("Krea2 style strength")} ({kreaStyleStrength.toFixed(2)})
@@ -912,9 +976,13 @@ export const EditorPage: React.FC = () => {
             )}
             {action === "inpaint" && (
               <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-                <div className="font-semibold text-[var(--rf-text-muted)]">{t("Inpaint options")}</div>
+                <div className="font-semibold text-[var(--rf-text-muted)]">
+                  {t("Inpaint options")}
+                </div>
                 <label className="flex items-center gap-2">
-                  <span className="w-24 text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Inpaint denoise")}</span>
+                  <span className="w-24 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Inpaint denoise")}
+                  </span>
                   <input
                     type="range"
                     min={0.1}
@@ -927,7 +995,9 @@ export const EditorPage: React.FC = () => {
                   <span className="w-10 text-right font-mono">{inpaintDenoise.toFixed(2)}</span>
                 </label>
                 <label className="flex items-center justify-between gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Mask grow (px)")}</span>
+                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Mask grow (px)")}
+                  </span>
                   <input
                     type="number"
                     min={0}
@@ -939,7 +1009,9 @@ export const EditorPage: React.FC = () => {
                   />
                 </label>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Resize mode")}</span>
+                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Resize mode")}
+                  </span>
                   <RfSelect
                     size="sm"
                     value={imageResizeMode}
@@ -980,7 +1052,9 @@ export const EditorPage: React.FC = () => {
 
         {action === "outpaint" && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="font-semibold text-[var(--rf-text-muted)]">{t("Outpaint margins (px)")}</div>
+            <div className="font-semibold text-[var(--rf-text-muted)]">
+              {t("Outpaint margins (px)")}
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-1">
                 <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Top")}</span>
@@ -1055,14 +1129,16 @@ export const EditorPage: React.FC = () => {
                 value={upscaler}
                 onChange={(val) => setUpscaler(val)}
                 options={(capabilities?.upscalers || bootstrap?.upscalers || []).filter(
-                  (u) => u !== "Off"
+                  (u) => u !== "Off",
                 )}
                 className="w-full"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-1">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Target W (0=auto)")}</span>
+                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Target W (0=auto)")}
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -1074,7 +1150,9 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Target H (0=auto)")}</span>
+                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Target H (0=auto)")}
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -1118,7 +1196,9 @@ export const EditorPage: React.FC = () => {
 
         {action === "depth-map" && (capabilities?.depth_models?.length ?? 0) > 0 && (
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Depth model")}</label>
+            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
+              {t("Depth model")}
+            </label>
             <RfSelect
               size="sm"
               value={depthModel}
@@ -1135,7 +1215,9 @@ export const EditorPage: React.FC = () => {
         {action === "depth-utility" && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
-              <label className="font-semibold text-[var(--rf-text-muted)]">{t("Utility mode")}</label>
+              <label className="font-semibold text-[var(--rf-text-muted)]">
+                {t("Utility mode")}
+              </label>
               <RfSelect
                 size="sm"
                 value={depthUtilityKind}
@@ -1150,7 +1232,9 @@ export const EditorPage: React.FC = () => {
             {depthUtilityKind === "moge-depth" && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-1">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Resolution (0-9)")}</span>
+                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Resolution (0-9)")}
+                  </span>
                   <input
                     type="number"
                     min={0}
@@ -1161,7 +1245,9 @@ export const EditorPage: React.FC = () => {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Refine steps (0-8)")}</span>
+                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Refine steps (0-8)")}
+                  </span>
                   <input
                     type="number"
                     min={0}
@@ -1176,7 +1262,9 @@ export const EditorPage: React.FC = () => {
             {depthUtilityKind === "face-landmarks" && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-1">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Max faces")}</span>
+                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Max faces")}
+                  </span>
                   <input
                     type="number"
                     min={1}
@@ -1187,7 +1275,9 @@ export const EditorPage: React.FC = () => {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Min confidence")}</span>
+                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Min confidence")}
+                  </span>
                   <input
                     type="number"
                     min={0.1}
@@ -1202,7 +1292,9 @@ export const EditorPage: React.FC = () => {
             )}
             {depthUtilityKind === "pose-map" && (
               <label className="flex items-center gap-2">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Pose threshold")}</span>
+                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Pose threshold")}
+                </span>
                 <input
                   type="range"
                   min={0.05}
@@ -1272,7 +1364,9 @@ export const EditorPage: React.FC = () => {
             {action === "detect" && (
               <>
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">{t("Class filter")}</label>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                    {t("Class filter")}
+                  </label>
                   <RfSelect
                     size="sm"
                     value={detectClass}
@@ -1283,7 +1377,9 @@ export const EditorPage: React.FC = () => {
                   />
                 </div>
                 <label className="flex items-center justify-between gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Max objects")}</span>
+                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Max objects")}
+                  </span>
                   <input
                     type="number"
                     min={1}
@@ -1299,7 +1395,9 @@ export const EditorPage: React.FC = () => {
             {action === "segment" && (
               <>
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">{t("Output mode")}</label>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                    {t("Output mode")}
+                  </label>
                   <div className="flex gap-1.5">
                     {(["cutout", "mask"] as const).map((mode) => (
                       <button
@@ -1318,7 +1416,9 @@ export const EditorPage: React.FC = () => {
                   </div>
                 </div>
                 <label className="flex items-center gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Refine passes")}</span>
+                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Refine passes")}
+                  </span>
                   <input
                     type="range"
                     min={0}
@@ -1359,6 +1459,86 @@ export const EditorPage: React.FC = () => {
           </div>
         )}
 
+        {(action === "wevisone-detect" || action === "wevisone-matte") && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            {(capabilities?.wevisone_models?.length ?? 0) > 0 ? (
+              <div className="space-y-1">
+                <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+                  {t("WeVisOne model")}
+                </label>
+                <RfSelect
+                  size="sm"
+                  value={wevisoneModel}
+                  onChange={(val) => setWevisoneModel(val)}
+                  options={(capabilities?.wevisone_models || []).map((m) => ({
+                    value: m.value,
+                    label: m.label,
+                  }))}
+                  className="w-full"
+                />
+              </div>
+            ) : (
+              <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                {t("No WeVisOne-VL 2B or 4B encoder installed in models/clip.")}
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                {action === "wevisone-detect" ? t("Object labels") : t("Subject description")}
+              </label>
+              <textarea
+                rows={3}
+                value={wevisoneQuery}
+                onChange={(e) => setWevisoneQuery(e.target.value)}
+                placeholder={
+                  action === "wevisone-detect"
+                    ? t("One object label per line (e.g. person)")
+                    : t("Describe the subject to isolate (e.g. person)")
+                }
+                className="rf-input w-full px-2 py-1.5 text-xs resize-y"
+              />
+            </div>
+
+            {action === "wevisone-matte" && (
+              <div className="space-y-1">
+                <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                  {t("Output type")}
+                </label>
+                <RfSelect
+                  size="sm"
+                  value={wevisoneOutput}
+                  onChange={(val) => setWevisoneOutput(val as "cutout" | "mask" | "overlay")}
+                  searchable={false}
+                  options={[
+                    { value: "cutout", label: t("Cutout") },
+                    { value: "mask", label: t("Grayscale matte") },
+                    { value: "overlay", label: t("Overlay") },
+                  ]}
+                  className="w-full"
+                />
+              </div>
+            )}
+
+            <label className="flex items-center justify-between gap-2">
+              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                {t("Max answer length")}
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={32768}
+                step={64}
+                value={wevisoneMaxLength}
+                onChange={(e) =>
+                  setWevisoneMaxLength(Math.max(1, Math.min(32768, Number(e.target.value) || 1)))
+                }
+                className="rf-input w-24 px-2 py-1"
+              />
+            </label>
+          </div>
+        )}
+
         {action === "adjust-image" && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
@@ -1371,6 +1551,7 @@ export const EditorPage: React.FC = () => {
                 onChange={(val) => setUtilityType(val)}
                 options={[
                   { value: "glsl-effect", label: t("GLSL Shader effect") },
+                  { value: "image-curves", label: t("RGB curves") },
                   ...(capabilities?.filter_modes || []).map((m) => ({
                     value: m.id,
                     label: m.label,
@@ -1380,10 +1561,22 @@ export const EditorPage: React.FC = () => {
               />
             </div>
 
-            {utilityType === "glsl-effect" ? (
+            {utilityType === "image-curves" ? (
+              <CurvesEditor
+                curves={curves}
+                onChange={setCurves}
+                interpolation={curveInterpolation}
+                onInterpolationChange={setCurveInterpolation}
+                interpolationOptions={
+                  capabilities?.curve_interpolations || ["monotone_cubic", "linear"]
+                }
+              />
+            ) : utilityType === "glsl-effect" ? (
               <>
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Shader preset")}</label>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Shader preset")}
+                  </label>
                   <RfSelect
                     size="sm"
                     value={shaderEffect}
@@ -1393,7 +1586,9 @@ export const EditorPage: React.FC = () => {
                   />
                 </div>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Amount")}</span>
+                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Amount")}
+                  </span>
                   <input
                     type="range"
                     min={-1}
@@ -1406,7 +1601,9 @@ export const EditorPage: React.FC = () => {
                   <span className="w-10 text-right font-mono">{shaderAmount.toFixed(2)}</span>
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Gamma")}</span>
+                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Gamma")}
+                  </span>
                   <input
                     type="range"
                     min={0.2}
@@ -1459,7 +1656,9 @@ export const EditorPage: React.FC = () => {
             ) : (
               <>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Radius")}</span>
+                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Radius")}
+                  </span>
                   <input
                     type="range"
                     min={1}
@@ -1472,7 +1671,9 @@ export const EditorPage: React.FC = () => {
                   <span className="w-8 text-right font-mono">{filterRadius}</span>
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Sigma")}</span>
+                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Sigma")}
+                  </span>
                   <input
                     type="range"
                     min={0.1}
@@ -1485,7 +1686,9 @@ export const EditorPage: React.FC = () => {
                   <span className="w-8 text-right font-mono">{filterSigma.toFixed(1)}</span>
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Strength")}</span>
+                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Strength")}
+                  </span>
                   <input
                     type="range"
                     min={0}
@@ -1498,7 +1701,9 @@ export const EditorPage: React.FC = () => {
                   <span className="w-10 text-right font-mono">{filterStrength.toFixed(2)}</span>
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Factor")}</span>
+                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Factor")}
+                  </span>
                   <input
                     type="range"
                     min={0.1}
@@ -1513,14 +1718,16 @@ export const EditorPage: React.FC = () => {
               </>
             )}
 
-            <label className="flex items-center gap-2 cursor-pointer pt-1 border-t border-[var(--rf-border)]">
-              <input
-                type="checkbox"
-                checked={adjustMasked}
-                onChange={(e) => setAdjustMasked(e.target.checked)}
-              />
-              <span>{t("Limit adjustment to painted selection mask")}</span>
-            </label>
+            {utilityType !== "image-curves" && (
+              <label className="flex items-center gap-2 cursor-pointer pt-1 border-t border-[var(--rf-border)]">
+                <input
+                  type="checkbox"
+                  checked={adjustMasked}
+                  onChange={(e) => setAdjustMasked(e.target.checked)}
+                />
+                <span>{t("Limit adjustment to painted selection mask")}</span>
+              </label>
+            )}
           </div>
         )}
 
@@ -1561,7 +1768,9 @@ export const EditorPage: React.FC = () => {
               </div>
             )}
             <div className="space-y-1">
-              <label className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Blend mode")}</label>
+              <label className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                {t("Blend mode")}
+              </label>
               <RfSelect
                 size="sm"
                 value={composeMode}
@@ -1590,7 +1799,9 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Width (0=auto)")}</span>
+                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Width (0=auto)")}
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -1600,7 +1811,9 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Height (0=auto)")}</span>
+                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Height (0=auto)")}
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -1648,7 +1861,10 @@ export const EditorPage: React.FC = () => {
             {gridImages.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {gridImages.map((g, idx) => (
-                  <div key={`${g.path}-${idx}`} className="relative w-12 h-12 rounded border overflow-hidden">
+                  <div
+                    key={`${g.path}-${idx}`}
+                    className="relative w-12 h-12 rounded border overflow-hidden"
+                  >
                     <img src={g.url} alt="" className="w-full h-full object-cover" />
                     <button
                       type="button"
@@ -1685,7 +1901,9 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Cell width")}</span>
+                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Cell width")}
+                </span>
                 <input
                   type="number"
                   min={64}
@@ -1697,7 +1915,9 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Cell height")}</span>
+                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Cell height")}
+                </span>
                 <input
                   type="number"
                   min={64}
@@ -1722,7 +1942,16 @@ export const EditorPage: React.FC = () => {
                 size="sm"
                 value={transformOp}
                 onChange={setTransformOp}
-                options={capabilities?.transform_operations || ["resize", "crop", "pad", "rotate", "flip", "straighten"]}
+                options={
+                  capabilities?.transform_operations || [
+                    "resize",
+                    "crop",
+                    "pad",
+                    "rotate",
+                    "flip",
+                    "straighten",
+                  ]
+                }
                 className="w-full"
               />
             </div>
@@ -1756,34 +1985,52 @@ export const EditorPage: React.FC = () => {
               <>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">{t("Fit")}</label>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                      {t("Fit")}
+                    </label>
                     <RfSelect
                       size="sm"
                       value={transformFit}
                       onChange={setTransformFit}
-                      options={capabilities?.transform_fits || ["contain", "stretch", "center-crop"]}
+                      options={
+                        capabilities?.transform_fits || ["contain", "stretch", "center-crop"]
+                      }
                       className="w-full"
                     />
                   </div>
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">{t("Interpolation")}</label>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                      {t("Interpolation")}
+                    </label>
                     <RfSelect
                       size="sm"
                       value={transformInterp}
                       onChange={setTransformInterp}
-                      options={capabilities?.transform_interpolations || ["bicubic", "bilinear", "nearest-exact", "area", "amd-fsr"]}
+                      options={
+                        capabilities?.transform_interpolations || [
+                          "bicubic",
+                          "bilinear",
+                          "nearest-exact",
+                          "area",
+                          "amd-fsr",
+                        ]
+                      }
                       className="w-full"
                     />
                   </div>
                 </div>
                 {transformInterp === "amd-fsr" && (
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">{t("AMD FSR version")}</label>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                      {t("AMD FSR version")}
+                    </label>
                     <RfSelect
                       size="sm"
                       value={transformFsrVer}
                       onChange={setTransformFsrVer}
-                      options={capabilities?.transform_fsr_versions || ["fsr4", "fsr3", "fsr2", "fsr1"]}
+                      options={
+                        capabilities?.transform_fsr_versions || ["fsr4", "fsr3", "fsr2", "fsr1"]
+                      }
                       className="w-full"
                     />
                   </div>
@@ -1792,19 +2039,30 @@ export const EditorPage: React.FC = () => {
             )}
             {transformOp === "rotate" && (
               <div>
-                <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">{t("Rotation")}</label>
+                <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                  {t("Rotation")}
+                </label>
                 <RfSelect
                   size="sm"
                   value={transformRotation}
                   onChange={setTransformRotation}
-                  options={capabilities?.transform_rotations || ["none", "90 degrees", "180 degrees", "270 degrees"]}
+                  options={
+                    capabilities?.transform_rotations || [
+                      "none",
+                      "90 degrees",
+                      "180 degrees",
+                      "270 degrees",
+                    ]
+                  }
                   className="w-full"
                 />
               </div>
             )}
             {transformOp === "flip" && (
               <div>
-                <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">{t("Direction")}</label>
+                <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                  {t("Direction")}
+                </label>
                 <RfSelect
                   size="sm"
                   value={transformFlip}
@@ -1816,7 +2074,9 @@ export const EditorPage: React.FC = () => {
             )}
             {transformOp === "straighten" && (
               <label className="flex items-center gap-2">
-                <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Angle")}</span>
+                <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Angle")}
+                </span>
                 <input
                   type="range"
                   min={-45}
@@ -1833,18 +2093,24 @@ export const EditorPage: React.FC = () => {
               <div className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">{t("Padding style")}</label>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                      {t("Padding style")}
+                    </label>
                     <RfSelect
                       size="sm"
                       value={transformPaddingStyle}
                       onChange={setTransformPaddingStyle}
-                      options={capabilities?.transform_padding_styles || ["transparent", "color", "mirror"]}
+                      options={
+                        capabilities?.transform_padding_styles || ["transparent", "color", "mirror"]
+                      }
                       className="w-full"
                     />
                   </div>
                   {transformPaddingStyle === "color" && (
                     <label className="space-y-0.5">
-                      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Color")}</span>
+                      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t("Color")}
+                      </span>
                       <input
                         type="text"
                         value={transformPaddingColor}
@@ -1869,7 +2135,16 @@ export const EditorPage: React.FC = () => {
                 size="sm"
                 value={colorOp}
                 onChange={setColorOp}
-                options={capabilities?.color_operations || ["blend", "transfer", "quantize", "text-overlay", "morphology", "sdr-to-hdr"]}
+                options={
+                  capabilities?.color_operations || [
+                    "blend",
+                    "transfer",
+                    "quantize",
+                    "text-overlay",
+                    "morphology",
+                    "sdr-to-hdr",
+                  ]
+                }
                 className="w-full"
               />
             </div>
@@ -1877,7 +2152,9 @@ export const EditorPage: React.FC = () => {
               <div className="space-y-2">
                 <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>{colorRefPath ? t("Change reference image") : t("Upload reference image")}</span>
+                  <span>
+                    {colorRefPath ? t("Change reference image") : t("Upload reference image")}
+                  </span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1896,7 +2173,14 @@ export const EditorPage: React.FC = () => {
                       size="sm"
                       value={colorBlendMode}
                       onChange={setColorBlendMode}
-                      options={capabilities?.color_blend_modes || ["normal", "multiply", "screen", "overlay"]}
+                      options={
+                        capabilities?.color_blend_modes || [
+                          "normal",
+                          "multiply",
+                          "screen",
+                          "overlay",
+                        ]
+                      }
                       className="w-full"
                     />
                     <input
@@ -1915,7 +2199,13 @@ export const EditorPage: React.FC = () => {
                       size="sm"
                       value={colorTransferMethod}
                       onChange={setColorTransferMethod}
-                      options={capabilities?.color_transfer_methods || ["reinhard_lab", "mkl_lab", "histogram"]}
+                      options={
+                        capabilities?.color_transfer_methods || [
+                          "reinhard_lab",
+                          "mkl_lab",
+                          "histogram",
+                        ]
+                      }
                       className="w-full"
                     />
                     <input
@@ -1960,8 +2250,18 @@ export const EditorPage: React.FC = () => {
                   className="rf-input w-full px-2 py-1"
                 />
                 <div className="grid grid-cols-3 gap-1.5">
-                  <RfSelect size="sm" value={colorTextPos} onChange={setColorTextPos} options={["top", "bottom"]} />
-                  <RfSelect size="sm" value={colorTextAlign} onChange={setColorTextAlign} options={["left", "center", "right"]} />
+                  <RfSelect
+                    size="sm"
+                    value={colorTextPos}
+                    onChange={setColorTextPos}
+                    options={["top", "bottom"]}
+                  />
+                  <RfSelect
+                    size="sm"
+                    value={colorTextAlign}
+                    onChange={setColorTextAlign}
+                    options={["left", "center", "right"]}
+                  />
                   <input
                     type="text"
                     value={colorTextHex}
@@ -1977,7 +2277,14 @@ export const EditorPage: React.FC = () => {
                   size="sm"
                   value={colorMorphOp}
                   onChange={setColorMorphOp}
-                  options={capabilities?.color_morphology_operations || ["erode", "dilate", "open", "close"]}
+                  options={
+                    capabilities?.color_morphology_operations || [
+                      "erode",
+                      "dilate",
+                      "open",
+                      "close",
+                    ]
+                  }
                 />
                 <input
                   type="number"
@@ -2017,13 +2324,24 @@ export const EditorPage: React.FC = () => {
                 size="sm"
                 value={maskOp}
                 onChange={setMaskOp}
-                options={(capabilities?.mask_operations || ["grow", "feather", "channel", "color", "threshold", "invert"]).filter((m) => m !== "composite")}
+                options={(
+                  capabilities?.mask_operations || [
+                    "grow",
+                    "feather",
+                    "channel",
+                    "color",
+                    "threshold",
+                    "invert",
+                  ]
+                ).filter((m) => m !== "composite")}
                 className="w-full"
               />
             </div>
             {maskOp === "grow" && (
               <label className="flex items-center justify-between gap-2">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Expand (px)")}</span>
+                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Expand (px)")}
+                </span>
                 <input
                   type="number"
                   min={-256}
@@ -2093,7 +2411,11 @@ export const EditorPage: React.FC = () => {
           disabled={!snapshot || busy}
           className="rf-btn-primary w-full py-2.5 text-sm flex items-center justify-center gap-2 cursor-pointer"
         >
-          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
+          {busy ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Play className="w-4 h-4 fill-current" />
+          )}
           <span>{busy ? t("Running...") : t("Run")}</span>
         </button>
 
@@ -2108,10 +2430,12 @@ export const EditorPage: React.FC = () => {
                 disabled={!snapshot}
                 onClick={async () => {
                   if (!snapshot) return;
-                  const res = await apiFetch<{ guided_workflow: EditorSnapshot["guided_workflow"] }>(
-                    `/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`,
-                    { method: "POST", body: JSON.stringify({ workflow: "background_refine_upscale" }) }
-                  );
+                  const res = await apiFetch<{
+                    guided_workflow: EditorSnapshot["guided_workflow"];
+                  }>(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`, {
+                    method: "POST",
+                    body: JSON.stringify({ workflow: "background_refine_upscale" }),
+                  });
                   setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
                   syncActionWithWorkflow(res.guided_workflow);
                 }}
@@ -2123,13 +2447,15 @@ export const EditorPage: React.FC = () => {
                 disabled={!snapshot}
                 onClick={async () => {
                   if (!snapshot) return;
-                  const res = await apiFetch<{ guided_workflow: EditorSnapshot["guided_workflow"] }>(
-                    `/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`,
-                    {
-                      method: "POST",
-                      body: JSON.stringify({ workflow: "background_refine_upscale", background: "prompt" }),
-                    }
-                  );
+                  const res = await apiFetch<{
+                    guided_workflow: EditorSnapshot["guided_workflow"];
+                  }>(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                      workflow: "background_refine_upscale",
+                      background: "prompt",
+                    }),
+                  });
                   setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
                   syncActionWithWorkflow(res.guided_workflow);
                 }}
@@ -2141,10 +2467,12 @@ export const EditorPage: React.FC = () => {
                 disabled={!snapshot}
                 onClick={async () => {
                   if (!snapshot) return;
-                  const res = await apiFetch<{ guided_workflow: EditorSnapshot["guided_workflow"] }>(
-                    `/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`,
-                    { method: "POST", body: JSON.stringify({ workflow: "refine_upscale" }) }
-                  );
+                  const res = await apiFetch<{
+                    guided_workflow: EditorSnapshot["guided_workflow"];
+                  }>(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`, {
+                    method: "POST",
+                    body: JSON.stringify({ workflow: "refine_upscale" }),
+                  });
                   setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
                   syncActionWithWorkflow(res.guided_workflow);
                 }}
@@ -2175,10 +2503,11 @@ export const EditorPage: React.FC = () => {
                 <button
                   onClick={async () => {
                     if (!snapshot) return;
-                    const res = await apiFetch<{ guided_workflow: EditorSnapshot["guided_workflow"] }>(
-                      `/api/v1/editor/sessions/${snapshot.session_id}/workflow/skip`,
-                      { method: "POST" }
-                    );
+                    const res = await apiFetch<{
+                      guided_workflow: EditorSnapshot["guided_workflow"];
+                    }>(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/skip`, {
+                      method: "POST",
+                    });
                     setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
                     syncActionWithWorkflow(res.guided_workflow);
                   }}
@@ -2208,9 +2537,12 @@ export const EditorPage: React.FC = () => {
         {histogram && (
           <div className="rf-panel rounded-xl p-3 text-xs space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-[var(--rf-text-muted)]">{t("RGB Histogram")}</span>
+              <span className="font-semibold text-[var(--rf-text-muted)]">
+                {t("RGB Histogram")}
+              </span>
               <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                {histogram.source?.width}×{histogram.source?.height} · {histogram.source?.working_mode}
+                {histogram.source?.width}×{histogram.source?.height} ·{" "}
+                {histogram.source?.working_mode}
               </span>
             </div>
             {histogram.bins && (

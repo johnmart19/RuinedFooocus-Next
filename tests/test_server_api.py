@@ -551,6 +551,9 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertIn("resize", caps.get("transform_operations", []))
         self.assertIn("blend", caps.get("color_operations", []))
         self.assertIn("grow", caps.get("mask_operations", []))
+        self.assertIn("wevisone_models", caps)
+        self.assertIsInstance(caps["wevisone_models"], list)
+        self.assertEqual(caps.get("curve_interpolations"), ["monotone_cubic", "linear"])
 
     def test_one_button_options_and_changed_options_apply(self) -> None:
         options = self.client.get("/api/v1/prompting/one-button/options", headers=self.headers)
@@ -577,6 +580,73 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertEqual(len(body["candidates"]), 2)
         self.assertTrue(all("{snowy|misty}" in text for text in body["candidates"]))
         self.assertEqual(body["batch_prompt"].count("\n---\n"), 2)
+
+    def test_editor_curves_and_wevisone_routes_forward_options(self) -> None:
+        buf = io.BytesIO()
+        Image.new("RGB", (32, 32), (80, 120, 160)).save(buf, format="PNG")
+        up = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("curves.png", buf.getvalue(), "image/png")},
+            headers=self.headers,
+        )
+        self.assertEqual(up.status_code, 200)
+        sid = self.client.post(
+            "/api/v1/editor/sessions",
+            json={"source": "upload", "path": up.json()["path"]},
+            headers=self.headers,
+        ).json()["session_id"]
+
+        captured = []
+
+        def fake_images(api_payload, selected, owner=None):
+            captured.append(dict(api_payload))
+            return {"fake_job": True}
+
+        with (
+            patch("ruinedfooocus.app.api_runtime.images", side_effect=fake_images),
+            patch(
+                "ruinedfooocus.app.api_runtime.wait_for_result",
+                return_value={"images": []},
+            ),
+        ):
+            res_curves = self.client.post(
+                f"/api/v1/editor/sessions/{sid}/run",
+                json={
+                    "action": "adjust-image",
+                    "options": {
+                        "utility_type": "image-curves",
+                        "curve_master": [[0.0, 0.0], [0.5, 0.7], [1.0, 1.0]],
+                        "curve_interpolation": "linear",
+                    },
+                },
+                headers=self.headers,
+            )
+            self.assertEqual(res_curves.status_code, 200)
+
+            res_matte = self.client.post(
+                f"/api/v1/editor/sessions/{sid}/run",
+                json={
+                    "action": "wevisone-matte",
+                    "tool_resource": "/models/clip/wevisone-2b.safetensors",
+                    "options": {
+                        "wevisone_query": "orange cat",
+                        "wevisone_max_length": 2048,
+                        "wevisone_output": "mask",
+                    },
+                },
+                headers=self.headers,
+            )
+            self.assertEqual(res_matte.status_code, 200)
+
+        self.assertEqual(len(captured), 2)
+        self.assertEqual(captured[0]["controlnet"], {"type": "image-curves"})
+        self.assertEqual(captured[0]["curve_interpolation"], "linear")
+        self.assertEqual(captured[0]["curve_master"], [[0.0, 0.0], [0.5, 0.7], [1.0, 1.0]])
+        self.assertEqual(captured[1]["controlnet"], {"type": "wevisone-matte"})
+        self.assertEqual(captured[1]["wevisone_model"], "/models/clip/wevisone-2b.safetensors")
+        self.assertEqual(captured[1]["wevisone_query"], "orange cat")
+        self.assertEqual(captured[1]["wevisone_max_length"], 2048)
+        self.assertEqual(captured[1]["wevisone_output"], "mask")
 
 
 if __name__ == "__main__":

@@ -54,10 +54,11 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   ControlNet, PhotoMaker/Redux reference adapters, local SDXL YAML checkpoint recipes,
   per-embedding Positive/Negative targets, automatic upscale, saved PNG settings, Reuse setup,
   prompt tools.
-- **Editor, ComfyUI workflow action:** Anima LLLite inpainting (only the painted area
+- **Editor, ComfyUI workflow action & still tools:** Anima LLLite inpainting (only the painted area
   changes), Qwen Image InstantX inpainting (result kept at the source size), Qwen Image
   Edit 2511 with two images, BiRefNet background removal, Depth Anything 3, Krea 2
-  style reference, Qwen Image 2.1 edit. Mask painting works from the UI.
+  style reference, Qwen Image 2.1 edit, RGB curves (`Editor → Adjust image`), and WeVisOne
+  detection/matting (`Editor → Image action`). Mask painting works from the UI.
 - **Models:** By task browser, catalogue downloads with progress and cancel, Civitai
   downloads that need login (with an API key), checkpoint inspect & quantization/FP16/BF16
   conversion drawer.
@@ -81,25 +82,23 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 
 Ordered by value. Each item names where to start.
 
-1. **UI for features the API already has:** WeVisOne detection and matting, and RGB
-   curves. The [user guide](user-guide.md#not-yet-in-the-desktop-ui) lists them.
-2. **Remaining RF-owned model data:** the bundled catalogue and model registry
+1. **Remaining RF-owned model data:** the bundled catalogue and model registry
    (`resources/model_catalogue`, `resources/model_metadata`), the per-family encoder/VAE
    fallback table (`features/models/image_components.py`), per-family flags in
    `features/image_editing/image_guidance.py` (`capabilities`) and the scheduled-LoRA
    family list (`features/image_editing/lora_hooks.py`). Replace each with ComfyUI
    template data, as in [ComfyUI-native design](comfyui-native-design.md#moving-off-rfs-own-data).
-3. **Retire Editor actions that ComfyUI workflows cover** (RF's own inpaint, outpaint,
+2. **Retire Editor actions that ComfyUI workflows cover** (RF's own inpaint, outpaint,
    edit, upscale, background removal, depth) once each has a verified workflow
    equivalent, keeping RF's still-image tools (geometry, colour, masks, composition).
-4. **Qwen Image Layered speed:** about 318 s per image with the Q5 GGUF.
-5. **SDXL partial-mask inpainting quality** with the SDXL base model (needs an inpaint
+3. **Qwen Image Layered speed:** about 318 s per image with the Q5 GGUF.
+4. **SDXL partial-mask inpainting quality** with the SDXL base model (needs an inpaint
    model or workflow).
-6. **Release checks:** run `tools/update_template_classes.py` to refresh the bundled
+5. **Release checks:** run `tools/update_template_classes.py` to refresh the bundled
    class map; install the MSI on another PC; `tools/build_windows_portable.py` does not
    include the desktop app yet; the scoped `pip check` has unit tests but no real
    failing-install run.
-7. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
+6. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
    runtime install actions (`/api/v1/hardware/install`), narrow/mobile layouts.
 
 ## Rules for working here

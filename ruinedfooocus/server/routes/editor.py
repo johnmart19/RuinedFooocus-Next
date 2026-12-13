@@ -190,6 +190,7 @@ def get_editor_capabilities():
         native_background,
         native_seedvr2,
         native_vision,
+        wevisone,
     )
 
     try:
@@ -218,6 +219,14 @@ def get_editor_capabilities():
         seedvr2_models = []
 
     try:
+        wevisone_models = [
+            {"label": label, "value": value}
+            for label, value in wevisone.model_choices(shared.path_manager)
+        ]
+    except Exception:
+        wevisone_models = []
+
+    try:
         coco = list(native_vision.coco_classes())
     except Exception:
         coco = []
@@ -228,6 +237,7 @@ def get_editor_capabilities():
         "depth_models": depth_models,
         "vision_models": vision_models,
         "seedvr2_models": seedvr2_models,
+        "wevisone_models": wevisone_models,
         "coco_classes": coco,
         "depth_utilities": [
             {"id": k, "label": depth_utilities.LABELS.get(k, k)} for k in depth_utilities.KINDS
@@ -236,6 +246,7 @@ def get_editor_capabilities():
             {"id": k, "label": image_filters.LABELS.get(k, k)} for k in image_filters.KINDS
         ],
         "shader_effects": list(image_shaders.EFFECTS.keys()),
+        "curve_interpolations": ["monotone_cubic", "linear"],
         # Blend modes for Compose; SRC_OVER (plain overlay) first as the default.
         "composition_modes": _composition_modes(),
         "transform_operations": [
@@ -445,6 +456,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         depth_utilities,
         image_filters,
         image_shaders,
+        wevisone,
     )
     from ruinedfooocus.integrations.media_paths import media_file_url
 
@@ -523,6 +535,11 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload["controlnet"] = {"type": action}
         if payload.tool_resource:
             api_payload["native_vision_model"] = payload.tool_resource
+        api_payload.update(opts)
+    elif action in wevisone.KINDS:
+        api_payload["controlnet"] = {"type": action}
+        if payload.tool_resource:
+            api_payload["wevisone_model"] = payload.tool_resource
         api_payload.update(opts)
     elif action in depth_utilities.KINDS:
         api_payload["controlnet"] = {"type": action}

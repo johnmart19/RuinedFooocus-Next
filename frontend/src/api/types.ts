@@ -208,10 +208,12 @@ export interface EditorCapabilities {
   depth_models: ChoiceOption[];
   vision_models: ChoiceOption[];
   seedvr2_models: ChoiceOption[];
+  wevisone_models?: ChoiceOption[];
   coco_classes: string[];
   depth_utilities: Array<{ id: string; label: string }>;
   filter_modes: Array<{ id: string; label: string }>;
   shader_effects: string[];
+  curve_interpolations?: string[];
   composition_modes: string[];
   transform_operations?: string[];
   transform_fits?: string[];
