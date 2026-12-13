@@ -85,6 +85,13 @@ def inspect_tensor_model(header, *, include_config=False):
             continue
     if not tensors:
         return None
+    try:
+        # ComfyUI renames some checkpoint layouts (SenseNova U1.6) before detection.
+        from comfy import checkpoint_convert
+
+        tensors = checkpoint_convert.convert_checkpoint(tensors)
+    except ImportError:
+        pass
     metadata = header.get("__metadata__")
     metadata = metadata if isinstance(metadata, dict) else None
     prefixes = dict.fromkeys(
