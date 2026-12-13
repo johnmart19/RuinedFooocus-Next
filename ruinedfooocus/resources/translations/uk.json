@@ -2541,5 +2541,13 @@
   "desktop.a_key_is_saved": "Ключ збережено.",
   "desktop.no_key_saved": "Ключ не збережено.",
   "desktop.paste_your_civitai_api_key": "Вставте API-ключ Civitai",
-  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai віддає багато моделей лише користувачам, що увійшли. Створіть ключ у налаштуваннях облікового запису Civitai і вставте його сюди. Він зберігається на цьому ПК і надсилається лише на civitai.com."
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai віддає багато моделей лише користувачам, що увійшли. Створіть ключ у налаштуваннях облікового запису Civitai і вставте його сюди. Він зберігається на цьому ПК і надсилається лише на civitai.com.",
+  "desktop.queued_count_download_s_for_name": "До черги додано завантажень для {name}: {count}",
+  "desktop.download_failed_to_start": "Не вдалося почати завантаження.",
+  "desktop.estimated_vram": "Оцінка VRAM",
+  "desktop.fits_in_vram": "Вміщується у VRAM",
+  "desktop.uses_system_ram_slower": "Використовує ОЗП, повільніше",
+  "desktop.use_in_create": "Використати у «Створенні»",
+  "desktop.by_task": "За завданням",
+  "desktop.model_selected": "Модель вибрано."
 }

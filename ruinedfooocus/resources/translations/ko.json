@@ -2541,5 +2541,13 @@
   "desktop.a_key_is_saved": "키가 저장되어 있습니다.",
   "desktop.no_key_saved": "저장된 키가 없습니다.",
   "desktop.paste_your_civitai_api_key": "Civitai API 키를 붙여넣으세요",
-  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai는 많은 모델을 로그인한 사용자에게만 제공합니다. Civitai 계정 설정에서 키를 만들어 여기에 붙여넣으세요. 키는 이 PC에 저장되며 civitai.com에만 전송됩니다."
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai는 많은 모델을 로그인한 사용자에게만 제공합니다. Civitai 계정 설정에서 키를 만들어 여기에 붙여넣으세요. 키는 이 PC에 저장되며 civitai.com에만 전송됩니다.",
+  "desktop.queued_count_download_s_for_name": "{name} 다운로드 {count}개를 대기열에 추가했습니다",
+  "desktop.download_failed_to_start": "다운로드를 시작하지 못했습니다.",
+  "desktop.estimated_vram": "예상 VRAM",
+  "desktop.fits_in_vram": "VRAM에 들어갑니다",
+  "desktop.uses_system_ram_slower": "시스템 RAM을 사용해 느려집니다",
+  "desktop.use_in_create": "만들기에서 사용",
+  "desktop.by_task": "작업별",
+  "desktop.model_selected": "모델을 선택했습니다."
 }

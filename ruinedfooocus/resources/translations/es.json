@@ -2541,5 +2541,13 @@
   "desktop.a_key_is_saved": "Hay una clave guardada.",
   "desktop.no_key_saved": "No hay ninguna clave guardada.",
   "desktop.paste_your_civitai_api_key": "Pega tu clave de API de Civitai",
-  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai ofrece muchos modelos solo a usuarios con sesión iniciada. Crea una clave en la configuración de tu cuenta de Civitai y pégala aquí. Se guarda en este PC y solo se envía a civitai.com."
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai ofrece muchos modelos solo a usuarios con sesión iniciada. Crea una clave en la configuración de tu cuenta de Civitai y pégala aquí. Se guarda en este PC y solo se envía a civitai.com.",
+  "desktop.queued_count_download_s_for_name": "{count} descarga(s) en cola para {name}",
+  "desktop.download_failed_to_start": "No se pudo iniciar la descarga.",
+  "desktop.estimated_vram": "VRAM estimada",
+  "desktop.fits_in_vram": "Cabe en la VRAM",
+  "desktop.uses_system_ram_slower": "Usa la RAM del sistema, más lento",
+  "desktop.use_in_create": "Usar en Crear",
+  "desktop.by_task": "Por tarea",
+  "desktop.model_selected": "Modelo seleccionado."
 }

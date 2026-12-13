@@ -2479,5 +2479,13 @@
   "Civitai serves many models only to signed-in users. Create a key in your Civitai account settings and paste it here. It is stored on this PC and sent only to civitai.com.": "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com",
   "A key is saved.": "desktop.a_key_is_saved",
   "No key saved.": "desktop.no_key_saved",
-  "Paste your Civitai API key": "desktop.paste_your_civitai_api_key"
+  "Paste your Civitai API key": "desktop.paste_your_civitai_api_key",
+  "Queued {count} download(s) for {name}": "desktop.queued_count_download_s_for_name",
+  "Download failed to start.": "desktop.download_failed_to_start",
+  "Estimated VRAM": "desktop.estimated_vram",
+  "Fits in VRAM": "desktop.fits_in_vram",
+  "Uses system RAM, slower": "desktop.uses_system_ram_slower",
+  "Use in Create": "desktop.use_in_create",
+  "By task": "desktop.by_task",
+  "Model selected.": "desktop.model_selected"
 }

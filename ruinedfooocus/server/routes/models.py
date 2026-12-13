@@ -5,6 +5,7 @@ import threading
 import time
 import uuid
 
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ruinedfooocus.server.auth import require_owner_mode
@@ -583,6 +584,29 @@ def get_model_tasks(task: str = Query(""), q: str = Query("")):
         "items": rows,
         "gpu_vram_bytes": _gpu_vram_bytes(),
     }
+
+
+class TaskDownloadRequest(BaseModel):
+    template: str
+
+
+@router.post("/tasks/download", dependencies=[Depends(require_owner_mode)])
+def download_task_template(payload: TaskDownloadRequest):
+    """Queue every missing file of one ComfyUI template (hash-checked, shared)."""
+    from ruinedfooocus.features.models import comfy_template_catalogue
+
+    entry = next(
+        (
+            entry
+            for category in comfy_template_catalogue.CATEGORIES
+            for entry in comfy_template_catalogue.entries(category=category)
+            if entry["template"] == payload.template
+        ),
+        None,
+    )
+    if entry is None:
+        raise HTTPException(404, "No such ComfyUI template.")
+    return download_popular_model(PopularDownloadRequest(source="ComfyUI", entry=entry))
 
 
 @router.get("/popular", dependencies=[Depends(require_owner_mode)])

@@ -319,7 +319,10 @@ export const CreatePage: React.FC = () => {
       setInspectorTab("powerups");
     }
     clearPendingReplay();
-    pushToast("success", t("Loaded generation settings from image."));
+    pushToast(
+      "success",
+      replay.from_browser ? t("Model selected.") : t("Loaded generation settings from image.")
+    );
   });
   useEffect(() => {
     if (!pendingReplay) return;

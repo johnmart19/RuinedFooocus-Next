@@ -16,6 +16,7 @@ import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { TaskBrowser } from "@/components/models/TaskBrowser";
 
 interface ComponentRow {
   key: string;
@@ -51,7 +52,7 @@ interface PopularPayload {
   items: Array<Record<string, unknown>>;
 }
 
-type DownloadTabSource = "ComfyUI" | "Civitai" | "Hugging Face" | "Catalogue";
+type DownloadTabSource = "Tasks" | "ComfyUI" | "Civitai" | "Hugging Face" | "Catalogue";
 
 const INSTALLED_KINDS = [
   { value: "all", label: "All types" },
@@ -73,7 +74,7 @@ export const ModelsPage: React.FC = () => {
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [subTab, setSubTab] = useState<"installed" | "download">("installed");
-  const [downloadSource, setDownloadSource] = useState<DownloadTabSource>("ComfyUI");
+  const [downloadSource, setDownloadSource] = useState<DownloadTabSource>("Tasks");
   const [catalogueCategory, setCatalogueCategory] = useState("all");
   const [kind, setKind] = useState("all");
   const [query, setQuery] = useState("");
@@ -166,13 +167,13 @@ export const ModelsPage: React.FC = () => {
         loadInstalled();
       } else if (source === "Catalogue") {
         loadCatalogue(category);
-      } else {
+      } else if (source !== "Tasks") {
         loadPopular(source, "", "", popularPeriod, includeMature);
       }
     }
   );
   const refreshPopular = useEffectEvent(() => {
-    if (subTab === "download" && downloadSource !== "Catalogue") {
+    if (subTab === "download" && downloadSource !== "Catalogue" && downloadSource !== "Tasks") {
       loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, includeMature);
     }
   });
@@ -187,7 +188,7 @@ export const ModelsPage: React.FC = () => {
   const searchView = useEffectEvent(() => {
     if (subTab === "installed") loadInstalled();
     else if (downloadSource === "Catalogue") loadCatalogue();
-    else loadPopular();
+    else if (downloadSource !== "Tasks") loadPopular();
   });
   const searched = useRef(query);
   useEffect(() => {
@@ -330,7 +331,7 @@ export const ModelsPage: React.FC = () => {
       await loadInstalled();
     } else if (downloadSource === "Catalogue") {
       await loadCatalogue();
-    } else {
+    } else if (downloadSource !== "Tasks") {
       await loadPopular();
     }
   };
@@ -404,7 +405,7 @@ export const ModelsPage: React.FC = () => {
       {subTab === "download" && (
         <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex flex-wrap items-center gap-1">
-            {(["ComfyUI", "Civitai", "Hugging Face", "Catalogue"] as DownloadTabSource[]).map(
+            {(["Tasks", "ComfyUI", "Civitai", "Hugging Face", "Catalogue"] as DownloadTabSource[]).map(
               (src) => (
                 <button
                   key={src}
@@ -419,7 +420,7 @@ export const ModelsPage: React.FC = () => {
                       : "rf-btn-secondary"
                   }`}
                 >
-                  {src === "ComfyUI" ? t("ComfyUI Templates") : src === "Catalogue" ? t("Bundled Catalogue") : src}
+                  {src === "Tasks" ? t("By task") : src === "ComfyUI" ? t("ComfyUI Templates") : src === "Catalogue" ? t("Bundled Catalogue") : src}
                 </button>
               )
             )}
@@ -450,7 +451,7 @@ export const ModelsPage: React.FC = () => {
             <Link2 className="w-3.5 h-3.5" />
             <span>{t("Download from URL")}</span>
           </button>
-          {downloadSource !== "Catalogue" && popular && (
+          {downloadSource !== "Catalogue" && downloadSource !== "Tasks" && popular && (
             <div className="flex flex-wrap items-center gap-2">
               <RfSelect
                 size="sm"
@@ -601,6 +602,8 @@ export const ModelsPage: React.FC = () => {
                 ))}
               </div>
             )
+          ) : downloadSource === "Tasks" ? (
+            <TaskBrowser query={query} />
           ) : downloadSource === "Catalogue" ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
               {catalogue.map((entry) => (

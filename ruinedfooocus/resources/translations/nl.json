@@ -2541,5 +2541,13 @@
   "desktop.a_key_is_saved": "Er is een sleutel opgeslagen.",
   "desktop.no_key_saved": "Geen sleutel opgeslagen.",
   "desktop.paste_your_civitai_api_key": "Plak je Civitai-API-sleutel",
-  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai levert veel modellen alleen aan aangemelde gebruikers. Maak een sleutel aan in je Civitai-accountinstellingen en plak die hier. Hij wordt op deze pc bewaard en alleen naar civitai.com gestuurd."
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai levert veel modellen alleen aan aangemelde gebruikers. Maak een sleutel aan in je Civitai-accountinstellingen en plak die hier. Hij wordt op deze pc bewaard en alleen naar civitai.com gestuurd.",
+  "desktop.queued_count_download_s_for_name": "{count} download(s) in de wachtrij voor {name}",
+  "desktop.download_failed_to_start": "Download kon niet starten.",
+  "desktop.estimated_vram": "Geschat VRAM",
+  "desktop.fits_in_vram": "Past in het VRAM",
+  "desktop.uses_system_ram_slower": "Gebruikt systeem-RAM, trager",
+  "desktop.use_in_create": "Gebruiken in Maken",
+  "desktop.by_task": "Per taak",
+  "desktop.model_selected": "Model geselecteerd."
 }
