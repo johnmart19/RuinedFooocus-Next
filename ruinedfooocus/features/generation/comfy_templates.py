@@ -539,9 +539,9 @@ def _use_hires(prompt, guidance, seed):
 
 CONTROL_KEY = "_comfy_control"
 CONTROL_KINDS = ("canny", "sketch", "recolour", "control", "depth")
-# The tools the generic ControlNet graph handles; depth needs the model's own
-# depth template, which estimates depth itself.
-GENERIC_CONTROL_KINDS = ("canny", "sketch", "recolour", "control")
+# The tools the generic ControlNet graph handles (depth through ComfyUI's Depth
+# Anything 3 nodes) when the model has no control template of its own.
+GENERIC_CONTROL_KINDS = ("canny", "sketch", "recolour", "control", "depth")
 CONDITIONED = ("KSampler", "KSamplerAdvanced", "SamplerCustom", "CFGGuider", "DualCFGGuider")
 
 
@@ -644,6 +644,38 @@ def _use_control(prompt, control):
         },
     }
     image = ["rf:control-image", 0]
+    if control["kind"] == "depth" and control.get("depth_error"):
+        raise ValueError(control["depth_error"])
+    depth = control.get("depth")
+    if control["kind"] == "depth" and depth is not None:
+        nodes.update(
+            {
+                "rf:depth-model": {
+                    "class_type": "LoadDA3Model",
+                    "inputs": {"model_name": depth["model"], "weight_dtype": depth["dtype"]},
+                },
+                "rf:depth": {
+                    "class_type": "DA3Inference",
+                    "inputs": {
+                        "da3_model": ["rf:depth-model", 0],
+                        "image": image,
+                        "resolution": depth["resolution"],
+                        "resize_method": depth["resize_method"],
+                        "mode": "mono",
+                    },
+                },
+                "rf:depth-map": {
+                    "class_type": "DA3Render",
+                    "inputs": {
+                        "da3_geometry": ["rf:depth", 0],
+                        "output": "depth",
+                        "output.normalization": depth["normalization"],
+                        "output.apply_sky_clip": False,
+                    },
+                },
+            }
+        )
+        image = ["rf:depth-map", 0]
     if control["kind"] == "canny":
         nodes["rf:canny"] = {
             "class_type": "Canny",
@@ -1372,6 +1404,13 @@ def _staged_control(data, control, stage):
                 model = _relative(str(filename), "controlnet") if filename else None
         except ValueError:
             model = None
+    depth = depth_error = None
+    if kind == "depth":
+        # A model's own depth template estimates depth itself and needs none of this.
+        try:
+            depth = _staged_depth(data, control)
+        except (ValueError, RuntimeError, KeyError) as error:
+            depth_error = str(error) or "the depth estimator is unavailable"
     low, high = sanitize_canny_thresholds(
         float(control.get("edge_low", 0.0)), float(control.get("edge_high", 1.0))
     )
@@ -1387,6 +1426,48 @@ def _staged_control(data, control, stage):
         "stop": stop,
         "low": low,
         "high": high,
+        "depth": depth,
+        "depth_error": depth_error,
+    }
+
+
+def _staged_depth(data, control):
+    """The Depth Anything 3 settings for a depth guide, or None to use it as given.
+
+    Raises ValueError when the request needs a depth estimator the template route
+    cannot provide (Lotus depth, or a model RF did not capture).
+    """
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation.image_preparation import KEY, ImageAssets
+    from ruinedfooocus.features.generation.image_preparation import prepared_asset
+    from ruinedfooocus.features.image_editing.depth_control import (
+        depth_model_name,
+        depth_settings,
+    )
+
+    options = depth_settings(control)
+    if options["depth_preprocess"] == "none":
+        return None
+    if options["depth_model"] == "lotus":
+        raise ValueError("Lotus depth runs on the native pipeline")
+    captured = data.get(KEY)
+    name = (
+        captured.depth_name
+        if isinstance(captured, ImageAssets) and captured.depth_name
+        else depth_model_name(options["depth_model"])
+    )
+    with prepared_asset(
+        data, "depth-preprocessor", name, shared.path_manager, "geometry_estimation"
+    ) as path:
+        model = _relative(str(path), "geometry_estimation")
+    if model is None:
+        raise ValueError("the depth model is not in ComfyUI's geometry_estimation folder")
+    return {
+        "model": model,
+        "dtype": options["depth_dtype"],
+        "resolution": options["depth_resolution"],
+        "resize_method": options["depth_resize_method"],
+        "normalization": options["depth_normalization"],
     }
 
 

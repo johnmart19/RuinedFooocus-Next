@@ -206,6 +206,31 @@ class ControlTemplateTests(unittest.TestCase):
         ct._use_control_template(prompt, {**CONTROL, "kind": "sketch"})
         self.assertEqual(prompt["87"]["inputs"]["image"], ["91", 0])
 
+    def test_depth_guides_are_estimated_with_depth_anything_3(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["2"]["inputs"].update(positive=["7", 0], negative=["8", 0])
+        depth = {
+            "model": "da3.safetensors",
+            "dtype": "default",
+            "resolution": 504,
+            "resize_method": "upper_bound_resize",
+            "normalization": "v2_style",
+        }
+        ct._use_control(prompt, {**CONTROL, "kind": "depth", "depth": depth})
+        self.assertEqual(prompt["rf:control:0"]["inputs"]["image"], ["rf:depth-map", 0])
+        self.assertEqual(prompt["rf:depth"]["inputs"]["image"], ["rf:control-image", 0])
+        self.assertEqual(prompt["rf:depth-model"]["inputs"]["model_name"], "da3.safetensors")
+
+    def test_depth_maps_given_as_guides_are_used_directly(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["2"]["inputs"].update(positive=["7", 0], negative=["8", 0])
+        ct._use_control(prompt, {**CONTROL, "kind": "depth", "depth": None})
+        self.assertEqual(prompt["rf:control:0"]["inputs"]["image"], ["rf:control-image", 0])
+        with self.assertRaisesRegex(ValueError, "Lotus"):
+            ct._use_control(
+                copy.deepcopy(prompt), {**CONTROL, "kind": "depth", "depth_error": "Lotus depth"}
+            )
+
     def test_generic_controlnet_needs_weights(self):
         with self.assertRaisesRegex(ValueError, "unavailable"):
             ct._use_control(copy.deepcopy(GRAPH), {**CONTROL, "model": None})

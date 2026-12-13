@@ -92,9 +92,12 @@ Without one, Canny, Sketch, Recolour and Control run on the model's text-to-imag
 template: `_use_control` loads the staged guide image (through `Canny` for Canny),
 loads the ControlNet from RF's downloads with `ControlNetLoader` and puts
 `ControlNetApplyAdvanced` between the template's positive and negative conditioning
-and its sampler or guider, with the tool's strength, start and stop. Depth without a
-depth template, and templates with a single-conditioning guider (`BasicGuider`, for
-example Ideogram 4.6), stay on the native pipeline. Previews of intermediate images
+and its sampler or guider, with the tool's strength, start and stop. Depth estimates
+the guide's depth with ComfyUI's Depth Anything 3 nodes (`LoadDA3Model`,
+`DA3Inference`, `DA3Render`) using the tool's depth model, resolution, resize method,
+normalization and dtype, or uses the guide as a depth map when preprocessing is off.
+Lotus depth and templates with a single-conditioning guider (`BasicGuider`, for
+example Ideogram 4.6) stay on the native pipeline. Previews of intermediate images
 (a Canny or depth map) are dropped from a template's results.
 
 ### Hires fix
