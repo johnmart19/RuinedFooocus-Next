@@ -79,7 +79,12 @@ def list_gallery(
         ).fetchall()
 
     items = []
+    missing = []
     for fullpath, relpath, raw_json in rows:
+        if not Path(fullpath).is_file():
+            # Deleted outside RF: drop it instead of showing a broken tile.
+            missing.append((fullpath,))
+            continue
         meta = {}
         try:
             meta = json.loads(raw_json) if raw_json else {}
@@ -122,6 +127,11 @@ def list_gallery(
             }
         )
 
+    if missing:
+        with index_connection(browser) as conn:
+            conn.executemany("DELETE FROM images WHERE fullpath = ?", missing)
+            conn.commit()
+        total -= len(missing)
     return {
         "items": items,
         "total": total,
