@@ -41,6 +41,11 @@ os.environ["CMAKE_POLICY_VERSION_MINIMUM"] = "3.5"
 warnings.filterwarnings(
     "ignore", category=UserWarning, message="TypedStorage is deprecated", module=r"torch(\..*)?"
 )
+# spandrel_extra_arches (ComfyUI's optional upscale architectures) decorates CodeFormer
+# with torch.jit.script, which PyTorch now reports as deprecated on every start.
+warnings.filterwarnings(
+    "ignore", category=FutureWarning, message="`torch.jit.script` is deprecated"
+)
 
 from ruinedfooocus.packaging.launch_util import (
     run,
