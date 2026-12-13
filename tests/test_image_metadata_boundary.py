@@ -8,6 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
+from contextlib import contextmanager
+import sys as _sys
 
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
@@ -15,6 +17,22 @@ from PIL.PngImagePlugin import PngInfo
 from pipeline_fixture import pipeline_update
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@contextmanager
+def stand_in_module(name, module):
+    """Replace one sys.modules entry; patch.dict would also drop every module
+    imported meanwhile, breaking later imports in the same process."""
+    missing = object()
+    previous = _sys.modules.get(name, missing)
+    _sys.modules[name] = module
+    try:
+        yield module
+    finally:
+        if previous is missing:
+            _sys.modules.pop(name, None)
+        else:
+            _sys.modules[name] = previous
 
 
 def function(path, name, scope):
@@ -34,7 +52,7 @@ def replay(parameters, **request):
         get_model_base=lambda info: "SDXL",
         get_file=lambda *a: None,
     )
-    with patch.dict("sys.modules", {"ruinedfooocus.app.state": SimpleNamespace(models=models)}):
+    with stand_in_module("ruinedfooocus.app.state", SimpleNamespace(models=models)):
         return importer(dict(base_model_name="model.safetensors", prompt=parameters, **request))
 
 
@@ -101,13 +119,9 @@ def gallery(metadata):
         ),
     )
     with (
-        patch.dict(
-            "sys.modules",
-            {
-                "ruinedfooocus.features.image_editing.ui_guidance": SimpleNamespace(
-                    family_for_checkpoint=lambda name: "SDXL"
-                )
-            },
+        stand_in_module(
+            "ruinedfooocus.features.image_editing.ui_guidance",
+            SimpleNamespace(family_for_checkpoint=lambda name: "SDXL"),
         ),
         patch("ruinedfooocus.features.generation.automatic_upscale.choices", return_value=["Off"]),
     ):
