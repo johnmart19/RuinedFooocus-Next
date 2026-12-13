@@ -57,6 +57,10 @@ export const CreatePage: React.FC = () => {
   const [aspectRatio, setAspectRatio] = useState("Custom...");
   // The size a model switch applies; a replayed image keeps its own size.
   const sizedFor = useRef<string | null>(null);
+  // Sampling a reused image ran with; applied as Own settings once its model loads.
+  const replaySampling = useRef<{ checkpoint: string; values: Record<string, unknown> } | null>(
+    null
+  );
   const [width, setWidth] = useState(1024);
   const [height, setHeight] = useState(1024);
   const [imageNumber, setImageNumber] = useState(1);
@@ -226,6 +230,14 @@ export const CreatePage: React.FC = () => {
       setAspectRatio("Custom...");
       if (typeof pendingReplay.base_model_name === "string") sizedFor.current = pendingReplay.base_model_name;
     }
+    if (typeof pendingReplay.base_model_name === "string" && pendingReplay.base_model_name) {
+      const values: Record<string, unknown> = {};
+      for (const key of ["custom_steps", "cfg", "sampler_name", "scheduler"]) {
+        const value = (pendingReplay as Record<string, unknown>)[key];
+        if (typeof value === "number" || typeof value === "string") values[key] = value;
+      }
+      replaySampling.current = { checkpoint: pendingReplay.base_model_name, values };
+    }
     if (typeof pendingReplay.width === "number") setWidth(pendingReplay.width);
     if (typeof pendingReplay.height === "number") setHeight(pendingReplay.height);
     if (typeof pendingReplay.seed === "number") {
@@ -272,9 +284,33 @@ export const CreatePage: React.FC = () => {
     apiFetch<ModelConfigPayload>(
       `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}&workflow=${encodeURIComponent(selectedWorkflow)}&performance=${encodeURIComponent(performancePreset)}`
     )
-      .then((cfg) => {
+      .then(async (cfg) => {
         if (cancelled) return;
         setModelConfig(cfg);
+        const replay = replaySampling.current;
+        if (replay && replay.checkpoint === cfg.checkpoint) {
+          replaySampling.current = null;
+          // Values that differ from the workflow's own become Own settings.
+          let updated = cfg;
+          for (const row of cfg.sampling?.rows || []) {
+            const value = replay.values[row.key];
+            if (value === undefined || String(value) === String(row.value)) continue;
+            updated = await apiFetch<ModelConfigPayload>("/api/v1/generation/model-overrides", {
+              method: "PUT",
+              body: JSON.stringify({
+                checkpoint: cfg.checkpoint,
+                action: "edit",
+                field: row.key,
+                value,
+                performance: updated.selected_performance || performancePreset,
+              }),
+            });
+          }
+          if (!cancelled && updated !== cfg) {
+            setModelConfig(updated);
+            if (updated.selected_performance) setPerformancePreset(updated.selected_performance);
+          }
+        }
         // A newly chosen model starts at the size it recommends.
         if (sizedFor.current !== cfg.checkpoint && cfg.recommendedResolution) {
           sizedFor.current = cfg.checkpoint;
