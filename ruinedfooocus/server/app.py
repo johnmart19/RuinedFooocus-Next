@@ -121,7 +121,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         client = await ws_manager.connect(websocket, owner)
         sender = asyncio.create_task(ws_manager.send_loop(client))
         try:
-            await client.queue.put(
+            client.push(
                 {
                     "type": "system.connected",
                     "timestamp": asyncio.get_running_loop().time(),
@@ -131,7 +131,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
             while True:
                 msg = await websocket.receive_text()
                 if msg == "ping":
-                    await client.queue.put(
+                    client.push(
                         {
                             "type": "system.pong",
                             "timestamp": asyncio.get_running_loop().time(),

@@ -573,3 +573,25 @@ class EditorHistoryTests(unittest.TestCase):
             self.assertEqual(len(names), 2)
             self.assertNotIn(first.session_id, names)
             self.assertIn(third.session_id, names)
+
+
+class WebSocketQueueTests(unittest.TestCase):
+    def message(self, kind, job_id):
+        return {"type": kind, "timestamp": 0, "payload": {"job_id": job_id}}
+
+    def test_progress_is_merged_and_finish_events_are_kept(self) -> None:
+        from ruinedfooocus.server import ws
+
+        client = ws._Client(websocket=None, owner=("ui", "local"))
+        client.push(self.message("job.progress", 1))
+        client.push(self.message("job.progress", 1))
+        client.push(self.message("job.progress", 2))
+        self.assertEqual(len(client.pending), 2)
+        with patch.object(ws, "MAX_PENDING", 3):
+            client.push(self.message("job.completed", 1))
+            client.push(self.message("job.failed", 2))
+            client.push(self.message("job.progress", 3))
+        kinds = [m["type"] for m in client.pending]
+        self.assertIn("job.completed", kinds)
+        self.assertIn("job.failed", kinds)
+        self.assertLessEqual(len(client.pending), 3)

@@ -1,6 +1,7 @@
 """Thread-safe WebSocket event hub bridging worker/download threads to connected clients."""
 
 import asyncio
+from collections import deque
 from dataclasses import dataclass, field
 import time
 from typing import Any, Optional
@@ -8,11 +9,50 @@ from typing import Any, Optional
 from fastapi import WebSocket
 
 
+MAX_PENDING = 256
+
+
+def _progress_key(message):
+    """Progress of one job or download: only its newest update needs sending."""
+    if not message["type"].endswith(".progress"):
+        return None
+    payload = message["payload"] if isinstance(message["payload"], dict) else {}
+    return message["type"], payload.get("job_id", payload.get("download_id", payload.get("id")))
+
+
 @dataclass
 class _Client:
     websocket: WebSocket
     owner: tuple
-    queue: asyncio.Queue = field(default_factory=lambda: asyncio.Queue(maxsize=256))
+    pending: deque = field(default_factory=deque)
+    ready: asyncio.Event = field(default_factory=asyncio.Event)
+
+    def push(self, message):
+        """Queue a message. Progress replaces the same job's older progress; when the
+        queue is full, the oldest progress goes first and other events are never dropped."""
+        key = _progress_key(message)
+        if key is not None:
+            for index, queued in enumerate(self.pending):
+                if _progress_key(queued) == key:
+                    self.pending[index] = message
+                    self.ready.set()
+                    return
+        if len(self.pending) >= MAX_PENDING:
+            oldest = next(
+                (i for i, queued in enumerate(self.pending) if _progress_key(queued)), None
+            )
+            if oldest is not None:
+                del self.pending[oldest]
+            elif key is not None:
+                return  # Full of events that must arrive; this progress can wait.
+        self.pending.append(message)
+        self.ready.set()
+
+    async def pop(self):
+        while not self.pending:
+            self.ready.clear()
+            await self.ready.wait()
+        return self.pending.popleft()
 
 
 class WebSocketManager:
@@ -40,7 +80,7 @@ class WebSocketManager:
     async def send_loop(self, client: _Client):
         try:
             while True:
-                event = await client.queue.get()
+                event = await client.pop()
                 await client.websocket.send_json(event)
         except Exception:
             pass
@@ -56,15 +96,7 @@ class WebSocketManager:
                 # Allow local single-user sessions or exact owner matches.
                 if owner[:2] != ("internal", "startup"):
                     continue
-            if client.queue.full():
-                try:
-                    client.queue.get_nowait()
-                except asyncio.QueueEmpty:
-                    pass
-            try:
-                client.queue.put_nowait(message)
-            except asyncio.QueueFull:
-                pass
+            client.push(message)
 
     def broadcast_sync(self, event_type: str, payload: Any, *, owner: Optional[tuple] = None):
         loop = self._loop

@@ -200,7 +200,27 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     backendWs.subscribe((event) => {
       const { type, payload } = event;
-      if (type === "job.queued") {
+      if (type === "system.connected") {
+        // After a reconnect, a finish event may have been missed: ask for the job.
+        const job = get().activeJob;
+        if (job && (job.status === "queued" || job.status === "running")) {
+          void apiFetch<GenerationJob>(`/api/v1/generation/jobs/${job.job_id}`)
+            .then((fresh) => {
+              set((s) =>
+                s.activeJob?.job_id === fresh.job_id && fresh.status !== s.activeJob.status
+                  ? {
+                      activeJob: { ...s.activeJob, ...fresh },
+                      recentJobs:
+                        fresh.status === "completed"
+                          ? [{ ...s.activeJob, ...fresh }, ...s.recentJobs.slice(0, 19)]
+                          : s.recentJobs,
+                    }
+                  : s
+              );
+            })
+            .catch(() => {});
+        }
+      } else if (type === "job.queued") {
         set(() => ({
           activeJob: {
             job_id: Number(payload.job_id),

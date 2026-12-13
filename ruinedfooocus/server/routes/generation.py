@@ -683,10 +683,11 @@ def list_generation_jobs(request: Request):
 
 
 @router.get("/jobs/{job_id}", dependencies=[Depends(require_auth)])
-def get_generation_job(job_id: int):
+def get_generation_job(job_id: int, request: Request):
+    owner = current_request_owner(request)
     with _JOBS_LOCK:
         rec = _JOBS.get(job_id)
-    if rec is None:
+    if rec is None or not (rec.get("owner") == owner or owner[:2] == ("ui", "local")):
         raise HTTPException(404, "Job not found.")
     return {k: v for k, v in rec.items() if k != "owner"}
 
