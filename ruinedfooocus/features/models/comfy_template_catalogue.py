@@ -136,7 +136,8 @@ def _entries(root: str, stamp: float) -> tuple:
                 if not isinstance(name, str) or not local_template(template):
                     continue
                 files = required_files(name, root_path)
-                if not files:
+                # A tool workflow built only from ComfyUI's own nodes needs no download.
+                if files is None or (not files and category != "Image tool templates"):
                     continue
                 families = [str(model) for model in template.get("models") or []]
                 entries.append(
