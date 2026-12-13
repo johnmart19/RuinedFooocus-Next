@@ -99,6 +99,13 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     onExportMask(null);
   };
 
+  // A new revision (an applied edit) starts with an empty mask; toggling the
+  // Original view keeps the strokes.
+  useEffect(() => {
+    clearOverlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imageUrl]);
+
   const getCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = drawCanvasRef.current;
     if (!canvas) return { x: 0, y: 0 };
