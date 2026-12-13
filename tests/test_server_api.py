@@ -295,10 +295,37 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
 
         after = self.client.get("/api/v1/settings", headers=self.headers)
         self.assertEqual(after.json()["values"]["startup_port"], 7899)
+        self.assertIn("CPU", after.json()["rag_embedding_devices"])
+        self.assertGreater(len(after.json()["rag_embedding_models"]), 0)
+        self.assertIn("High", after.json()["reasoning_choices"]["chat_effort"])
+
+        rag_upd = self.client.put(
+            "/api/v1/settings",
+            json={
+                "values": {
+                    "rag_embedding_device": "CPU",
+                    "llm_chat_reasoning_effort": "High",
+                }
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(rag_upd.status_code, 200)
+        self.assertEqual(rag_upd.json()["values"]["rag_embedding_device"], "CPU")
+        self.assertEqual(rag_upd.json()["values"]["llm_chat_reasoning_effort"], "High")
 
         self.client.put(
             "/api/v1/settings",
-            json={"values": {"startup_port": orig_port}},
+            json={
+                "values": {
+                    "startup_port": orig_port,
+                    "rag_embedding_device": before.json()["values"].get(
+                        "rag_embedding_device", "Auto"
+                    ),
+                    "llm_chat_reasoning_effort": before.json()["values"].get(
+                        "llm_chat_reasoning_effort", "Auto"
+                    ),
+                }
+            },
             headers=self.headers,
         )
 

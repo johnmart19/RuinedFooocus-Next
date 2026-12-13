@@ -40,7 +40,13 @@ def get_settings():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args
     from ruinedfooocus.core.profile_store import selected_profile
-    from ruinedfooocus.core.settings_schema import COMPUTE_CHOICES, XLLAMACPP_BACKENDS
+    from ruinedfooocus.core.settings_schema import (
+        COMPUTE_CHOICES,
+        ENUM_FIELDS,
+        RAG_EMBEDDING_DEVICES,
+        RAG_EMBEDDING_MODELS,
+        XLLAMACPP_BACKENDS,
+    )
 
     return {
         "active_profile": getattr(args, "settings", None) or "default",
@@ -56,6 +62,14 @@ def get_settings():
         ],
         "compute_choices": {k: list(v) for k, v in COMPUTE_CHOICES.items()},
         "xllamacpp_backends": list(XLLAMACPP_BACKENDS),
+        "rag_embedding_models": list(RAG_EMBEDDING_MODELS),
+        "rag_embedding_devices": list(RAG_EMBEDDING_DEVICES),
+        "reasoning_choices": {
+            "chat_mode": list(ENUM_FIELDS["llm_chat_reasoning_mode"]),
+            "chat_effort": list(ENUM_FIELDS["llm_chat_reasoning_effort"]),
+            "rewrite_mode": [v for v in ENUM_FIELDS["llm_rewrite_reasoning_mode"] if v is not None],
+            "rewrite_effort": list(ENUM_FIELDS["llm_rewrite_reasoning_effort"]),
+        },
     }
 
 

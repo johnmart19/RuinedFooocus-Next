@@ -194,11 +194,14 @@ handles the common editing steps; the same source, mask and generation controls 
 
 ### Not yet in the desktop UI
 
-The API still offers these; the desktop UI has no controls for them yet: checkpoint tools
-(inspect, FP16/INT8 copies, benchmark), WeVisOne detection and matting, PhotoMaker references,
-RGB curves, the local YAML checkpoint recipe and the per-embedding Positive/Negative target.
-The Chat model diagnostics, Documents and RAG settings and installed chat runtime refresh
-described below are likewise not shown in Settings yet.
+The API still offers these; the desktop UI has no controls for them yet: WeVisOne
+detection and matting, PhotoMaker references, RGB curves, the local YAML checkpoint
+recipe, and the per-embedding Positive/Negative target.
+
+Checkpoint tools (**Models → Installed** drawer: inspect weights and create
+FP16/BF16/INT8/FP8 copies), **Chat model diagnostics**, **Documents and RAG** settings,
+**Refresh chat runtime**, and saved **Reasoning defaults** are available under **Models**
+and **Settings → Hardware & Runtime**.
 
 Use **Latest generated** to open a completed image, or **Choose from Gallery** and
 select its tile. Before anything is generated in this session, an empty Editor

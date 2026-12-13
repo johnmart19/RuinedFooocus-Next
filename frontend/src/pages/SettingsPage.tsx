@@ -1,7 +1,7 @@
 import React, { useEffect, useEffectEvent, useState } from "react";
 import { ChevronDown, ChevronRight, FolderOpen, Trash2, Power, Plug, Terminal, Plus, X, RefreshCw, Search } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, pickFolder, setApiConnection } from "@/api/client";
-import type { BackendInfo, ThemeId } from "@/api/types";
+import type { BackendInfo, ChatModelItem, ThemeId } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
@@ -43,6 +43,27 @@ interface SettingsPayload {
   themes: Array<{ id: string; name: string }>;
   compute_choices: Record<string, string[]>;
   xllamacpp_backends?: string[];
+  rag_embedding_models?: string[];
+  rag_embedding_devices?: string[];
+  reasoning_choices?: {
+    chat_mode?: string[];
+    chat_effort?: string[];
+    rewrite_mode?: string[];
+    rewrite_effort?: string[];
+  };
+}
+
+interface ChatDiagnosticsPayload {
+  models: ChatModelItem[];
+  selected?: string;
+  selected_projector?: string;
+  active_model?: string | null;
+  load_state?: Record<string, unknown> | string | null;
+  vision_projector?: string | null;
+  runtime_snapshot?: Record<string, unknown> | null;
+  moe_cache?: Record<string, unknown> | null;
+  runtime_info?: string;
+  xllamacpp_backend?: string;
 }
 
 interface CacheCategoryItem {
@@ -67,7 +88,16 @@ const SETTINGS_SEARCH_INDEX: Array<{
   { label: "Detected GPUs & Supported on this PC", section: "hardware", keywords: "gpu rocm cuda xpu cpu vulkan hardware matrix" },
   { label: "Use CPU for everything", section: "hardware", keywords: "cpu everywhere force" },
   { label: "ComfyUI Compute & VRAM", section: "hardware", keywords: "vram precision attention reserve headroom" },
-  { label: "Local Chat Runtime (llama.cpp)", section: "hardware", keywords: "llama.cpp xllamacpp moe context batch gpu layers" },
+  {
+    label: "Local Chat Runtime (llama.cpp)",
+    section: "hardware",
+    keywords: "llama.cpp xllamacpp moe context batch gpu layers reasoning diagnostics refresh",
+  },
+  {
+    label: "Documents and RAG",
+    section: "hardware",
+    keywords: "rag documents embedding model device",
+  },
   { label: "Native Component Updates", section: "hardware", keywords: "comfyui llama updates channel pinned stable latest" },
   { label: "Backend Connection & Startup Port", section: "connections", keywords: "url token port api offline startup console" },
   { label: "Cache Storage & PyTorch Reinstall", section: "maintenance", keywords: "cache clean storage reinstall torch unload models" },
@@ -145,6 +175,8 @@ export const SettingsPage: React.FC = () => {
     categories: CacheCategoryItem[];
   } | null>(null);
   const [cacheBusy, setCacheBusy] = useState(false);
+  const [chatDiag, setChatDiag] = useState<ChatDiagnosticsPayload | null>(null);
+  const [chatDiagBusy, setChatDiagBusy] = useState(false);
   const [newProfileName, setNewProfileName] = useState("");
   const [newArchiveFolder, setNewArchiveFolder] = useState("");
   const [remoteUrl, setRemoteUrl] = useState(backend.url || "http://127.0.0.1:7860");
@@ -156,6 +188,24 @@ export const SettingsPage: React.FC = () => {
     );
     setHardwareData(h);
     return h;
+  };
+
+  const loadChatDiagnostics = async () => {
+    const diag = await apiFetch<ChatDiagnosticsPayload>("/api/v1/chat/models");
+    setChatDiag(diag);
+    return diag;
+  };
+
+  const refreshChatRuntime = async () => {
+    setChatDiagBusy(true);
+    try {
+      await Promise.all([loadHardware(), loadChatDiagnostics()]);
+      pushToast("success", t("Refreshed chat runtime and diagnostics."));
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Could not refresh chat runtime.");
+    } finally {
+      setChatDiagBusy(false);
+    }
   };
 
   const loadCacheStats = async () => {
@@ -174,16 +224,18 @@ export const SettingsPage: React.FC = () => {
 
   const loadAll = async (includeUnavail = showUnavailable) => {
     try {
-      const [s, p, h] = await Promise.all([
+      const [s, p, h, c] = await Promise.all([
         apiFetch<SettingsPayload>("/api/v1/settings"),
         apiFetch<typeof pathsData>("/api/v1/settings/paths"),
         apiFetch<NonNullable<typeof hardwareData>>(
           `/api/v1/hardware?include_unavailable=${includeUnavail}`
         ),
+        apiFetch<ChatDiagnosticsPayload>("/api/v1/chat/models").catch(() => null),
       ]);
       setSettingsData(s);
       setPathsData(p);
       setHardwareData(h);
+      if (c) setChatDiag(c);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Could not load settings.");
     }
@@ -206,6 +258,7 @@ export const SettingsPage: React.FC = () => {
         body: JSON.stringify({ values: patch }),
       });
       setSettingsData((prev) => (prev ? { ...prev, values: res.values } : prev));
+      await refreshBootstrap();
       pushToast("success", t("Settings saved."));
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Failed to save settings.");
@@ -865,7 +918,18 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             <div className="rf-panel rounded-xl p-5 space-y-4">
-              <h2 className="text-sm font-semibold">{t("Local Chat Runtime (llama.cpp)")}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">{t("Local Chat Runtime (llama.cpp)")}</h2>
+                <button
+                  type="button"
+                  onClick={refreshChatRuntime}
+                  disabled={chatDiagBusy}
+                  className="rf-btn-secondary px-3 py-1 text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${chatDiagBusy ? "animate-spin" : ""}`} />
+                  <span>{t("Refresh chat runtime")}</span>
+                </button>
+              </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
@@ -986,6 +1050,176 @@ export const SettingsPage: React.FC = () => {
                   />
                   <span>{t("Use GGUF model sampling defaults")}</span>
                 </label>
+              </div>
+
+              <div className="pt-2 border-t border-[var(--rf-border)] space-y-2.5">
+                <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
+                  {t("Reasoning defaults")}
+                </div>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                      {t("Chat reasoning mode")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={String(vals.llm_chat_reasoning_mode ?? "Auto")}
+                      onChange={(val) => updateSettingValues({ llm_chat_reasoning_mode: val })}
+                      options={settingsData.reasoning_choices?.chat_mode || ["Auto", "Off", "On"]}
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                      {t("Chat reasoning effort")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={String(vals.llm_chat_reasoning_effort ?? "Auto")}
+                      onChange={(val) => updateSettingValues({ llm_chat_reasoning_effort: val })}
+                      options={settingsData.reasoning_choices?.chat_effort || ["Auto", "Low", "Medium", "High"]}
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                      {t("Prompt rewrite reasoning mode")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={String(vals.llm_rewrite_reasoning_mode ?? "Auto")}
+                      onChange={(val) => updateSettingValues({ llm_rewrite_reasoning_mode: val })}
+                      options={settingsData.reasoning_choices?.rewrite_mode || ["Auto", "Off", "On"]}
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                      {t("Prompt rewrite reasoning effort")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={String(vals.llm_rewrite_reasoning_effort ?? "Auto")}
+                      onChange={(val) => updateSettingValues({ llm_rewrite_reasoning_effort: val })}
+                      options={settingsData.reasoning_choices?.rewrite_effort || ["Auto", "Low", "Medium", "High"]}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <details className="pt-2 border-t border-[var(--rf-border)]">
+                <summary className="text-xs font-semibold cursor-pointer text-[var(--rf-text-muted)] select-none">
+                  {t("Chat model diagnostics")}
+                </summary>
+                {chatDiag ? (
+                  <div className="mt-3 space-y-2.5 text-[0.6875rem]">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
+                        <div className="text-[var(--rf-text-dim)]">{t("Active model")}</div>
+                        <div className="font-mono break-all mt-0.5">
+                          {chatDiag.active_model || t("None loaded")}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
+                        <div className="text-[var(--rf-text-dim)]">{t("Load state")}</div>
+                        <div className="font-mono break-all mt-0.5">
+                          {typeof chatDiag.load_state === "string"
+                            ? chatDiag.load_state
+                            : chatDiag.load_state
+                              ? JSON.stringify(chatDiag.load_state)
+                              : t("Idle")}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
+                        <div className="text-[var(--rf-text-dim)]">{t("Active projector")}</div>
+                        <div className="font-mono break-all mt-0.5">
+                          {chatDiag.vision_projector || t("None")}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
+                        <div className="text-[var(--rf-text-dim)]">{t("Selected model")}</div>
+                        <div className="font-mono break-all mt-0.5">
+                          {chatDiag.selected || t("None")}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
+                        <div className="text-[var(--rf-text-dim)]">{t("Selected projector")}</div>
+                        <div className="font-mono break-all mt-0.5">
+                          {chatDiag.selected_projector || "Auto"}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
+                        <div className="text-[var(--rf-text-dim)]">{t("Installed local models")}</div>
+                        <div className="font-mono mt-0.5">{chatDiag.models.length}</div>
+                      </div>
+                    </div>
+                    {chatDiag.runtime_info && (
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 whitespace-pre-wrap font-mono">
+                        {chatDiag.runtime_info}
+                      </div>
+                    )}
+                    {chatDiag.moe_cache && Object.keys(chatDiag.moe_cache).length > 0 && (
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 overflow-x-auto">
+                        <div className="text-[var(--rf-text-dim)] mb-1">{t("MoE cache state")}</div>
+                        <pre className="font-mono whitespace-pre-wrap">
+                          {JSON.stringify(chatDiag.moe_cache, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                    {chatDiag.runtime_snapshot && Object.keys(chatDiag.runtime_snapshot).length > 0 && (
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 overflow-x-auto">
+                        <div className="text-[var(--rf-text-dim)] mb-1">{t("Runtime snapshot")}</div>
+                        <pre className="font-mono whitespace-pre-wrap">
+                          {JSON.stringify(chatDiag.runtime_snapshot, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-2 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Diagnostics unavailable.")}
+                  </div>
+                )}
+              </details>
+            </div>
+
+            <div className="rf-panel rounded-xl p-5 space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold">{t("Documents and RAG")}</h2>
+                <p className="text-[0.6875rem] text-[var(--rf-text-dim)] mt-0.5">
+                  {t("Embedding model and device used to index attached chat documents.")}
+                </p>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    {t("Embedding model")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={String(vals.rag_embedding_model ?? settingsData.rag_embedding_models?.[0] ?? "sentence-transformers/all-MiniLM-L6-v2")}
+                    onChange={(val) => updateSettingValues({ rag_embedding_model: val })}
+                    options={
+                      settingsData.rag_embedding_models || [
+                        "sentence-transformers/all-MiniLM-L6-v2",
+                      ]
+                    }
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    {t("Embedding device")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={String(vals.rag_embedding_device ?? "Auto")}
+                    onChange={(val) => updateSettingValues({ rag_embedding_device: val })}
+                    options={settingsData.rag_embedding_devices || ["Auto", "CPU"]}
+                    className="w-full"
+                  />
+                </div>
               </div>
             </div>
 

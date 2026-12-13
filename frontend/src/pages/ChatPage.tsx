@@ -117,6 +117,7 @@ const renderMessageContent = (
 export const ChatPage: React.FC = () => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const bootstrap = useAppStore((s) => s.bootstrap);
   const openInEditor = useAppStore((s) => s.openInEditor);
   const chatStatusTick = useAppStore((s) => s.chatStatusTick);
 
@@ -146,7 +147,11 @@ export const ChatPage: React.FC = () => {
   const [topK, setTopK] = useState(40);
   const [repeatPenalty, setRepeatPenalty] = useState(1.1);
   const [minP, setMinP] = useState(0.05);
-  const [reasoningEffort, setReasoningEffort] = useState<string>("auto");
+  const defaultReasoningEffort = String(
+    bootstrap?.defaults?.llm_chat_reasoning_effort || "Auto"
+  ).toLowerCase();
+  const [reasoningEffortOverride, setReasoningEffortOverride] = useState<string | null>(null);
+  const reasoningEffort = reasoningEffortOverride ?? defaultReasoningEffort;
 
   // Assistant Editor Modal
   const [assistantModalOpen, setAssistantModalOpen] = useState(false);
@@ -698,7 +703,7 @@ export const ChatPage: React.FC = () => {
             <RfSelect
               size="sm"
               value={reasoningEffort}
-              onChange={(val) => setReasoningEffort(val)}
+              onChange={(val) => setReasoningEffortOverride(val)}
               options={[
                 { value: "auto", label: "Auto" },
                 { value: "low", label: "Low" },

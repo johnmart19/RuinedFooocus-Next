@@ -57,9 +57,12 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   Edit 2511 with two images, BiRefNet background removal, Depth Anything 3, Krea 2
   style reference, Qwen Image 2.1 edit. Mask painting works from the UI.
 - **Models:** By task browser, catalogue downloads with progress and cancel, Civitai
-  downloads that need login (with an API key).
+  downloads that need login (with an API key), checkpoint inspect & quantization/FP16/BF16
+  conversion drawer.
 - **Chat:** GPT-OSS 20B and LFM3 load on send and stream; Markdown tables, lists, code
-  and `<br>` render; attachments are cited by their file names; vision questions work.
+  and `<br>` render; attachments are cited by their file names; vision questions work;
+  Settings **Local Chat Runtime** exposes **Refresh chat runtime**, **Reasoning defaults**
+  (synced to Chat), **Chat model diagnostics**, and **Documents and RAG** settings.
 - **Desktop shell:** starts its own backend, restarts, stops on close; MSI and NSIS
   builds (`npx tauri build`); no CSP violations.
 - **Startup install:** old packages (Gradio, `spandrel_extra_arches`) are removed at
@@ -76,11 +79,9 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 
 Ordered by value. Each item names where to start.
 
-1. **UI for features the API already has:** checkpoint tools (`/models/checkpoints/{name}/
-inspect`, `quantize-plan`, `convert`), WeVisOne detection and matting, PhotoMaker
-   references, RGB curves, the local YAML checkpoint recipe, the per-embedding
-   Positive/Negative target, Chat model diagnostics, Documents and RAG settings, chat
-   runtime refresh and saved reasoning defaults. The [user guide](user-guide.md#not-yet-in-the-desktop-ui)
+1. **UI for features the API already has:** WeVisOne detection and matting, PhotoMaker
+   references, RGB curves, the local YAML checkpoint recipe, and the per-embedding
+   Positive/Negative target. The [user guide](user-guide.md#not-yet-in-the-desktop-ui)
    lists them.
 2. **Remaining RF-owned model data:** the bundled catalogue and model registry
    (`resources/model_catalogue`, `resources/model_metadata`), the per-family encoder/VAE
