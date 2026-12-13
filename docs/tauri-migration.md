@@ -73,23 +73,25 @@ All of the following were verified after commit `77d9cff8` (isolated CPU test ha
 
 ## Verified on the GPU (RX 7900 XTX, ROCm, `--backend-only`)
 
-- **Create:** SDXL and Anima (with Turbo mode, 8 steps) generate through their ComfyUI templates with live WebSocket step previews and progress. Each model starts at its recommended size, and the Sampling table under Model Defaults shows the workflow's own values (SDXL: 25 steps, CFG 7, dpmpp_2m, karras).
-- **Failures:** a failing image job ends as `failed` with its reason, shown as an error toast.
+- **Create:** SDXL (also with Hires fix to 1536 px and with Canny ControlNet), Anima (with Turbo mode), Ideogram 4.6 (magic prompt shown as "Writing the prompt · N tokens") and Qwen Image 2.1 GGUF generate through their ComfyUI templates with live WebSocket previews. Each model starts at its recommended size; the Sampling table under Model Defaults shows the workflow's own values. Saved metadata records the sampling the workflow ran.
+- **Reuse setup:** Gallery's Reuse setup fills Create (prompt, model, size, seed, workflow, LoRAs).
+- **Failures:** a failing job ends as `failed` with its reason, shown as a toast.
 - **Gallery:** new images appear first under Newest as soon as they are saved.
-- **Editor:** Remove background (BiRefNet) runs on the latest image, with Undo.
-- **Chat:** choosing LFM3 and sending loads it and streams the reply.
+- **Editor:** inpaint with a painted mask, outpaint, prompt edit (image-to-image for SDXL), upscale, remove background, Compose on a Gallery background, Undo, and both guided workflows step by step.
+- **Chat:** choosing LFM3 and sending loads it and streams the reply; the model list shows each installed model once.
 - **Describe image:** `/api/v1/prompting/caption` captions with the installed vision model.
+- **Desktop shell:** the debug build opens its window and works against a running backend (`RF_BACKEND_URL`).
 
 ## Remaining / Unverified Work for Next Chats
 
 These areas have **not yet been tested end-to-end** on physical hardware or in the packaged desktop shell and should be tackled next:
 
-1. **Remaining GPU image checks**:
-   - Qwen and Ideogram 4.6 through the new UI, final PNG metadata and Reuse, Hires fix, ControlNet, img2img/inpaint/outpaint with painted masks, guided workflows, SeedVR2, and VRAM release between model switches. NVIDIA CUDA and Intel XPU are untested.
+1. **Remaining image checks**:
+   - Partial-mask SDXL inpainting gives poor results with the SDXL base model; an SDXL inpaint model or the Fooocus inpaint patch would be needed. The new-background workflow has no "background from a prompt" step yet. Reuse does not restore Own settings sampling values. SeedVR2, VRAM release between model switches, NVIDIA CUDA and Intel XPU are untested.
 2. **Remaining Chat & Prompt Tools checks**:
    - `mmproj` vision image input in Chat, document attachments, Chat -> image generation handoff, and Create prompt rewrite.
 3. **Native Tauri v2 Desktop App & Packaging**:
-   - Launch via Tauri (`npm.cmd run tauri dev` / bundled `cargo tauri build`), verify Rust-managed backend sidecar spawn/restart/shutdown, native folder picker (`pickFolder`), `reveal_in_folder`, auth/session token wiring in Tauri IPC, and `tools/build_windows_portable.py` compatibility.
+   - The shell's own backend start (it runs `launch.py --backend-only` with the default profile and without `--skip-dependency-install`), restart and shutdown, a release build (`cargo tauri build`), the native folder picker, `reveal_in_folder`, and `tools/build_windows_portable.py` compatibility.
 4. **Online Mode Flows**:
    - Test toggling Online mode (`POST /api/v1/system/offline`), live Civitai & Hugging Face popular feeds, live model/catalogue downloads with WS progress & cancel, and runtime install actions (`/api/v1/hardware/install`).
 5. **Remaining UI / UX Verification & Mobile Polish**:
