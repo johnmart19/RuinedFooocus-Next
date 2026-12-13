@@ -150,19 +150,21 @@ def caption_image(payload: CaptionRequest):
     img_path = Path(payload.image_path).expanduser().resolve()
     if not img_path.is_file():
         raise HTTPException(404, "Source image not found.")
+    import mimetypes
+
     raw_b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
-    data_url = f"data:image/png;base64,{raw_b64}"
+    mime = mimetypes.guess_type(img_path.name)[0] or "image/png"
+    image_part = {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{raw_b64}"}}
     messages = vlm_messages(
-        data_url, style=payload.style, extra_instructions=payload.extra_instructions
+        image_part, style=payload.style, extra_instructions=payload.extra_instructions
     )
 
     model_name = resolve_vision_model(manager=shared.path_manager)
     if not model_name:
         raise HTTPException(400, "No compatible local vision model is installed.")
-    selected = api_runtime.resolve_model(f"vision/{model_name}", "vision")
-    job = api_runtime.chat(
-        {"model": f"vision/{model_name}", "messages": messages, "max_tokens": 384}, selected
-    )
+    # Model IDs name the file, not its full path.
+    model_id, selected = api_runtime.resolve_model(f"vision/{Path(model_name).name}", "vision")
+    job = api_runtime.chat({"model": model_id, "messages": messages, "max_tokens": 384}, selected)
     res = api_runtime.wait_for_result(job, timeout=300)
     text = (res.get("choices") or [{}])[0].get("message", {}).get("content", "")
     return {"caption": clean_prompt_output(text, style=payload.style)}
