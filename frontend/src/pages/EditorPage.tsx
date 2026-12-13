@@ -718,7 +718,7 @@ export const EditorPage: React.FC = () => {
                 {item.url && (
                   <img
                     src={mediaUrl(item.url)}
-                    alt={i === 0 ? t("Original image") : t("Step {n}").replace("{n}", String(i))}
+                    alt={i === 0 ? t("Original image") : t("Step {n}", { n: i })}
                     className="w-full h-full object-cover"
                   />
                 )}

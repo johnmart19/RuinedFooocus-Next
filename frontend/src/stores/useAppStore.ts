@@ -118,7 +118,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   pushToast: (kind, message) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     set((s) => ({ toasts: [...s.toasts.slice(-4), { id, kind, message }] }));
-    window.setTimeout(() => get().dismissToast(id), 4500);
+    window.setTimeout(() => get().dismissToast(id), kind === "error" ? 10000 : 4500);
   },
 
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
