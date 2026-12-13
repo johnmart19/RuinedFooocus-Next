@@ -338,9 +338,13 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         mask_dir = configured_cache_root(shared.path_manager) / "editor-sessions"
         mask_dir.mkdir(parents=True, exist_ok=True)
         mask_path = mask_dir / f"mask-{uuid.uuid4().hex}.png"
-        with Image.open(io.BytesIO(raw_mask)) as m_img:
-            m_img.load()
-            m_img.save(mask_path, format="PNG")
+        with Image.open(io.BytesIO(raw_mask)) as m_img, Image.open(snap.current.path) as source:
+            # The brush exports white strokes on transparency at the canvas size; a
+            # selection mask is 8-bit grayscale in the source's frame.
+            mask = m_img.getchannel("A") if "A" in m_img.getbands() else m_img.convert("L")
+            if mask.size != source.size:
+                mask = mask.resize(source.size, Image.Resampling.BILINEAR)
+            mask.save(mask_path, format="PNG")
         mask_ref = store.bind_mask(session_id, mask_path, snap.current.artifact_id, owner=owner)
         mask_id = mask_ref.artifact_id
 
@@ -366,9 +370,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
 
     compose_manual_record = None
     if action == "upscale":
-        api_payload["controlnet"] = {"type": "upscale"}
-        if payload.tool_resource:
-            api_payload["automatic_upscale"] = payload.tool_resource
+        # The upscale tool reads its model from the control entry.
+        api_payload["controlnet"] = {"type": "upscale", "upscaler": payload.tool_resource or ""}
     elif action == "rembg":
         api_payload["controlnet"] = {"type": "rembg"}
         if payload.tool_resource:
@@ -483,7 +486,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
                 checkpoint = installed[0]
         try:
             selected = (
-                api_runtime.resolve_model(f"image/{checkpoint}", "image")
+                # resolve_model returns the model ID and its entry.
+                api_runtime.resolve_model(f"image/{checkpoint}", "image")[1]
                 if checkpoint
                 else {"kind": "image", "name": "", "family": "SDXL"}
             )
@@ -491,6 +495,19 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             raise HTTPException(400, str(error)) from error
     else:
         selected = {"kind": "image", "name": "", "family": "SDXL"}
+
+    if (api_payload.get("controlnet") or {}).get("type") == "edit":
+        # A native edit where the model has one, otherwise image-to-image.
+        from ruinedfooocus.features.models.image_components import IMG2IMG_DENOISE, edit_control
+
+        control = edit_control(
+            selected.get("family"),
+            selected.get("name") or "",
+            denoise=payload.strength if payload.strength is not None else IMG2IMG_DENOISE,
+        )
+        api_payload["controlnet"] = control
+        if control["type"] == "img2img":
+            api_payload.pop("cn_strength", None)
 
     try:
         job = api_runtime.images(api_payload, selected, owner=owner)
