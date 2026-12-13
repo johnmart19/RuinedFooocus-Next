@@ -184,26 +184,6 @@ def validate_budget(layers, generations, width, height):
         )
 
 
-def require_vae(vae):
-    if (
-        getattr(vae, "latent_channels", None) != 16
-        or getattr(vae, "output_channels", None) != 4
-        or vae.spacial_compression_encode() != 8
-        or vae.spacial_compression_decode() != 8
-    ):
-        raise ValueError("Qwen Layered requires its 16-channel, eightfold RGBA VAE.")
-
-
-def empty_latent(plan, vae, width, height):
-    from comfy_extras.nodes_qwen import EmptyQwenImageLayeredLatentImage
-
-    require_vae(vae)
-    if any(type(side) is not int or side < 16 or side % 16 for side in (width, height)):
-        raise ValueError("The native layer canvas must use positive multiples of 16 pixels.")
-    validate_budget(plan.layers, plan.generations, width, height)
-    return EmptyQwenImageLayeredLatentImage.execute(width, height, plan.layers, batch_size=1)[0]
-
-
 def source_frame(plan, width, height, resize_mode):
     from ruinedfooocus.features.image_editing.image_geometry import reference_plan
 
@@ -212,59 +192,6 @@ def source_frame(plan, width, height, resize_mode):
     frame = reference_plan(plan.source_size, (width, height), resize_mode, multiple=16)
     validate_budget(plan.layers, plan.generations, frame["canvas_width"], frame["canvas_height"])
     return frame
-
-
-def reference_conditioning(
-    plan, vae, positive, negative, width, height, resize_mode, *, frame=None
-):
-    from nodes import VAEEncode
-    from comfy_extras.nodes_edit_model import ReferenceLatent
-    from ruinedfooocus.features.image_editing.image_geometry import prepare_reference
-
-    require_vae(vae)
-    source = plan.source()
-    if source is None:
-        return positive, negative, None
-    # The captured frame was planned from the requested size; plan from it again.
-    pixels, prepared_frame = prepare_reference(
-        source, (width, height), resize_mode, preserve_alpha=True
-    )
-    if frame is not None and prepared_frame != frame:
-        raise ValueError("The captured layer source framing changed before conditioning.")
-    frame = prepared_frame
-    latent = VAEEncode().encode(vae, pixels)[0]
-    return (
-        ReferenceLatent.execute(positive, latent)[0],
-        ReferenceLatent.execute(negative, latent)[0],
-        frame,
-    )
-
-
-def patch_model(model, guidance):
-    if type(model.model).__name__ != "QwenImage":
-        raise ValueError("Layered generation requires a native Qwen Image checkpoint.")
-    if guidance.get("sampling_shift") is not None:
-        return model
-    from comfy_extras.nodes_model_advanced import ModelSamplingAuraFlow
-
-    return ModelSamplingAuraFlow().patch_aura(model, shift=1.0)[0]
-
-
-def layer_latent(plan, sampled):
-    # ComfyUI 0.45 `nodes_latent` and `nodes_post_processing` import each other; only
-    # entering the pair through `nodes_post_processing` completes. Imported directly,
-    # `nodes_latent` fails unless another feature happened to load its partner first.
-    import sys
-
-    if "comfy_extras.nodes_latent" not in sys.modules:
-        import comfy_extras.nodes_post_processing  # noqa: F401
-    from comfy_extras.nodes_latent import LatentCut, LatentCutToBatch
-
-    shape = sampled["samples"].shape
-    if len(shape) != 5 or shape[0] != 1 or shape[1] != 16 or shape[2] != plan.layers + 1:
-        raise ValueError("The native layered latent has an unexpected batch/channel/layer shape.")
-    layers = LatentCut.execute(sampled, "t", 1, plan.layers)[0]
-    return LatentCutToBatch.execute(layers, "t", 1)[0]
 
 
 def outputs(data, images):

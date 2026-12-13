@@ -5,8 +5,6 @@ are built from the GPU scan, the operating system (Windows, WSL or Linux) and in
 Nothing here imports PyTorch, loads a model or probes a device.
 """
 
-import platform
-
 from ruinedfooocus.packaging import hardware_inventory as inventory
 
 COMPONENTS = ("ComfyUI (PyTorch)", "llama.cpp", "xllamacpp")
@@ -167,78 +165,6 @@ def xllama_rows(gpus, system, os_name, machine):
                     choice,
                     "Not available",
                     _unavailable_note(gpus, vendor, os_name, needs),
-                )
-            )
-    return rows
-
-
-def capability_rows(decisions):
-    """Render the same evidence consumed by installers and runtime admission."""
-    components = {
-        "image": COMPONENTS[0],
-        "llama": COMPONENTS[1],
-        "xllamacpp": COMPONENTS[2],
-    }
-    statuses = {
-        "unavailable": "Not available",
-        "unknown": "Unknown",
-        "installable": "Installable",
-        "installed": "Installed (unverified)",
-        "usable": "Usable (workload unverified)",
-        "qualified": "Qualified",
-    }
-    return [
-        dict(
-            _row(
-                components.get(row["operation"], row["operation"]),
-                f"{row['backend']} ({row['platform']})"
-                if row.get("platform") and row["platform"] != row["backend"]
-                else row["backend"],
-                "Active" if row["active"] else statuses[row["state"]],
-                "; ".join(row["reasons"]),
-            ),
-            adapter_id=row["adapter_id"],
-            platform=row.get("platform"),
-            recipe_id=row.get("recipe_id"),
-            eligible=row["eligible"],
-            usable=row["usable"],
-            qualified=row["qualified"],
-        )
-        for row in decisions
-    ]
-
-
-def support_rows(
-    gpus=None, system=None, machine=None, installed=None, release=None, *, decisions=None
-):
-    """All rows in display order. Each part fails soft so one broken probe hides nothing else."""
-    if decisions is not None:
-        return capability_rows(decisions)
-    system = system or platform.system()
-    machine = machine or platform.machine()
-    gpus = inventory.detect_gpus() if gpus is None else gpus
-    os_name = inventory.os_kind(system, release)
-    installed = inventory.installed_runtimes(system) if installed is None else installed
-    rows = []
-    for build in (
-        lambda: image_rows(gpus, system, os_name, installed, machine),
-        lambda: llama_rows(gpus, system, os_name, machine),
-        lambda: xllama_rows(gpus, system, os_name, machine),
-    ):
-        try:
-            rows += build()
-        except Exception as error:  # Informational table: report, never break Settings.
-            rows.append(_row("?", "?", "Unknown", str(error)))
-    # Legacy callers supply a vendor catalogue, not resolved artifacts/device
-    # evidence. Do not call those routes available or executable on that basis.
-    for row in rows:
-        if row["status"] in ("Available", "Installed"):
-            row["status"] = (
-                "Installed (unverified)" if row["status"] == "Installed" else "Candidate"
-            )
-            row["note"] = "; ".join(
-                filter(
-                    None, (row["note"], "Exact runtime/device eligibility has not been verified")
                 )
             )
     return rows

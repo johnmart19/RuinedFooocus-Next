@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 import hashlib
 import math
-import sys
 
 from ruinedfooocus.features.models.model_identity import cached_safetensors_header, file_signature
 
@@ -249,35 +248,6 @@ def capture_source_size(data, controls=None):
     return result
 
 
-def pre_size_capture(data, controls=None):
-    """Prepare one native canvas after runtime initialization; admission stays pure."""
-    result = capture_source_size(data, controls)
-    if (
-        result.get("control_recipe") != "alimama-inpaint"
-        or result.get("control_inpaint_mode", "mask") != "outpaint"
-    ):
-        return result
-    image, mask, mode = _source(result)
-    signature = _source_signature(image, mask, mode, result)
-    prepared = result.get(SOURCE_KEY)
-    if not isinstance(prepared, PreparedControlSource) or prepared.signature != signature:
-        if sys.modules.get("nodes") is None:
-            raise RuntimeError(
-                "Initialize the native image runtime before capturing an outpaint canvas."
-            )
-        import torch
-        from ruinedfooocus.features.image_editing.inpaint_utils import prepare_outpaint
-
-        borders = {
-            key.removeprefix("control_"): result.get(key, 32 if key.endswith("feather") else 0)
-            for key in OUTPAINT_FIELDS
-        }
-        with torch.device("cpu"):
-            pixels, paint, frame = prepare_outpaint(image, borders)
-        result[SOURCE_KEY] = PreparedControlSource(signature, pixels, paint, frame)
-    return result
-
-
 def capture(data, manager, models, controls):
     """Bind specialized control intent and images before ordinary asset capture."""
     from ruinedfooocus.features.image_editing.control_candidates import (
@@ -377,57 +347,6 @@ def has_source(data):
     return isinstance(captured, CapturedControlRecipe) and captured.recipe == "alimama-inpaint"
 
 
-def prepare_source(data, target_size, resize_mode="preserve", *, multiple=16):
-    """Use the existing source/mask geometry, including native canvas extension."""
-    captured = data.get(KEY)
-    if not isinstance(captured, CapturedControlRecipe) or captured.recipe != "alimama-inpaint":
-        return None
-    source = data["control_inpaint_image"]
-    if captured.inpaint_mode == "outpaint":
-        if SOURCE_KEY not in data:
-            data[SOURCE_KEY] = pre_size_capture(data)[SOURCE_KEY]
-        prepared = data.get(SOURCE_KEY)
-        image, mask, mode = _source(data)
-        if not isinstance(
-            prepared, PreparedControlSource
-        ) or prepared.signature != _source_signature(image, mask, mode, data):
-            raise ValueError("Capture the dedicated AliMama outpaint canvas before its SizePlan.")
-        return prepared.pixels, prepared.mask, prepared.frame
-    from ruinedfooocus.features.image_editing.image_geometry import prepare_reference
-    from ruinedfooocus.features.image_editing.inpaint_utils import prepare_mask
-
-    image, plan = prepare_reference(source, target_size, resize_mode, multiple=multiple)
-    mask = prepare_mask(data["control_inpaint_mask"], plan)
-    return image, mask, plan
-
-
-def source_latent(vae, data, target_size, resize_mode, check_cancelled):
-    """Use the same source for native VAEEncode, noise masking and conditioning."""
-    captured = data.get(KEY)
-    if not isinstance(captured, CapturedControlRecipe) or captured.recipe != "alimama-inpaint":
-        return None
-    from ruinedfooocus.app.resource_lifecycle import require_compute_owner
-    from nodes import VAEEncode, SetLatentNoiseMask
-
-    require_compute_owner()
-    check_cancelled()
-    if (
-        vae.latent_channels != 16
-        or vae.spacial_compression_encode() != 8
-        or vae.output_channels != 3
-    ):
-        raise ValueError("AliMama requires its 16-channel, 8× RGB VAE.")
-    pixels, mask, frame = prepare_source(data, target_size, resize_mode)
-    check_cancelled()
-    latent = VAEEncode().encode(vae, pixels)[0]
-    check_cancelled()
-    # The pinned inpaint graph uses a latent noise mask. Its canvas-extension
-    # graph encodes the full padded canvas and preserves source pixels at finish.
-    if captured.inpaint_mode == "mask":
-        latent = SetLatentNoiseMask().set_mask(latent, mask)[0]
-    return latent, pixels, mask, frame
-
-
 def finish(decoded, data, frame):
     """Finish the dedicated source frame once; callers skip generic restoration."""
     captured = data.get(KEY)
@@ -444,74 +363,3 @@ def finish(decoded, data, frame):
             raise ValueError("The AliMama decoded frame differs from its captured full canvas.")
         return blend_masked_image(decoded, prepared.pixels, prepared.mask, frame)
     return decoded
-
-
-def apply(owner, positive, negative, control_net, vae, image, data, check_cancelled, *, mask=None):
-    """Apply only the selected named native node; callers retain ordinary controls."""
-    captured = data.get(KEY)
-    if captured is None:
-        return None
-    if not isinstance(captured, CapturedControlRecipe):
-        raise ValueError("Capture the named ControlNet recipe before compute.")
-    from ruinedfooocus.app.resource_lifecycle import require_compute_owner
-
-    require_compute_owner()
-    check_cancelled()
-    if (
-        tuple(getattr(owner, "base_file_signature", ())) != captured.checkpoint_signature
-        or tuple(getattr(owner, "controlnet_file_signature", ())) != captured.control_signature
-    ):
-        raise ValueError("The named control recipe belongs to another checkpoint or ControlNet.")
-    options = data["controlnet"]
-    strength, start, stop = (float(options[key]) for key in ("strength", "start", "stop"))
-    from comfy_extras.nodes_controlnet import (
-        SetUnionControlNetType,
-        ControlNetInpaintingAliMamaApply,
-    )
-
-    if captured.recipe == "union":
-        count = getattr(control_net.control_model, "num_control_type", None) or getattr(
-            control_net.control_model, "num_union_modes", 0
-        )
-        from comfy.cldm.control_types import UNION_CONTROLNET_TYPES
-
-        if (
-            not count
-            or captured.union_type != "auto"
-            and UNION_CONTROLNET_TYPES[captured.union_type] >= count
-        ):
-            raise ValueError("The loaded ControlNet has no matching native Union mode.")
-        selected = SetUnionControlNetType.execute(control_net, captured.union_type)[0]
-        from nodes import ControlNetApplyAdvanced
-
-        result = ControlNetApplyAdvanced().apply_controlnet(
-            positive, negative, selected, image, strength, start, stop, vae=vae
-        )
-    else:
-        native = type(owner.xl_base_patched.unet.model.model_config).__name__
-        if (
-            native != "QwenImage"
-            or not control_net.concat_mask
-            or vae.latent_channels != 16
-            or vae.spacial_compression_encode() != 8
-            or vae.output_channels != 3
-        ):
-            raise ValueError(
-                "AliMama needs ordinary Qwen Image, its masked ControlNet and 16-channel 8× RGB VAE."
-            )
-        if mask is None:
-            raise ValueError("Prepare this AliMama source and mask in the same image frame.")
-        result = ControlNetInpaintingAliMamaApply.execute(
-            positive, negative, control_net, vae, image, mask, strength, start, stop
-        )
-    check_cancelled()
-    data["native_control_recipe"] = dict(
-        recipe=captured.recipe,
-        union_type=captured.union_type if captured.recipe == "union" else None,
-        inpaint_mode=captured.inpaint_mode if captured.recipe == "alimama-inpaint" else None,
-        model=options["model"],
-        source_sha256=hashlib.sha256(data["control_inpaint_image"].tobytes()).hexdigest()
-        if captured.recipe == "alimama-inpaint"
-        else None,
-    )
-    return result[0], result[1]

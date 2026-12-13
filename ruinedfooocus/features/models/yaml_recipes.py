@@ -1,7 +1,7 @@
 """Explicit local, data-only recipes for ordinary native Stable Diffusion."""
 
 from concurrent.futures import CancelledError
-from contextlib import contextmanager, ExitStack
+from contextlib import ExitStack
 from dataclasses import dataclass
 import hashlib
 import json
@@ -221,19 +221,6 @@ def capture_recipe(
         return result
 
 
-@contextmanager
-def recipe_read_scope(captured, *, cancelled=None, service=preparation_service):
-    """Retain the existing preparation service's local read leases during load."""
-    if not isinstance(captured, CapturedRecipe):
-        raise ValueError("Capture the YAML recipe before preparing or loading it.")
-    with ExitStack() as stack:
-        for item in (captured.recipe, captured.checkpoint):
-            stack.enter_context(service.artifact_lease(item.path, cancelled=cancelled))
-        captured.verify(cancelled)
-        yield captured
-        captured.verify(cancelled)
-
-
 def discover_local_recipes(path_manager):
     """List separate local recipe choices without parsing or attaching sidecars."""
     choices, seen = [], set()
@@ -364,58 +351,3 @@ def captured_recipe(data):
     if (data or {}).get("model_recipe_path") not in (None, "", "None") and captured is None:
         raise ValueError("Capture the selected YAML recipe before native loading.")
     return captured
-
-
-def recipe_identity(data):
-    captured = captured_recipe(data)
-    return captured.identity if captured is not None else None
-
-
-def apply_model_recipe(model, captured):
-    if captured is None:
-        return model
-    from comfy.model_sampling import ModelSamplingDiscrete
-    from comfy_extras.nodes_model_advanced import ModelSamplingDiscrete as NativePatch
-
-    config = getattr(model.model, "model_config", None)
-    allowed = {
-        "BaseModel": {"SD15", "SD20"},
-        "SD 1.5": {"SD15"},
-        "SD 2.0": {"SD20"},
-        "SDXL": {"SDXL"},
-        "SDXL 1.0": {"SDXL"},
-        "SDXLRefiner": {"SDXLRefiner"},
-    }
-    if (
-        type(config).__name__ not in allowed.get(captured.family, ())
-        or not isinstance(model.get_model_object("model_sampling"), ModelSamplingDiscrete)
-        or config.inpaint_model()
-    ):
-        raise ValueError("YAML recipe does not match an ordinary native discrete SD checkpoint.")
-    return (
-        NativePatch().patch(model, sampling="v_prediction", zsnr=False)[0]
-        if captured.overrides.prediction == "v_prediction"
-        else model
-    )
-
-
-def clip_policy(captured, clip_skip):
-    layer = captured.recipe_clip_layer if captured is not None else None
-    if layer is None:
-        layer = -int(clip_skip) if int(clip_skip) > 1 else None
-    return (
-        captured.identity if captured is not None else None,
-        captured.clip_layer_source if captured is not None else "request",
-        layer,
-    )
-
-
-def apply_clip_recipe(clip, clip_skip, captured):
-    """Native layer selection is request-local, including signed YAML indices."""
-    layer = clip_policy(captured, clip_skip)[2]
-    if captured is None and layer is None:
-        return clip
-    result = clip.clone()
-    if layer is not None:
-        result.clip_layer(layer)
-    return result

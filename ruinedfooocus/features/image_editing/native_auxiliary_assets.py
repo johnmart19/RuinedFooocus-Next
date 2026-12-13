@@ -280,10 +280,3 @@ def sampling_scope(owner, data, manager):
                 from ruinedfooocus.features.image_editing.native_hypernetwork import offload
 
                 offload(owner)
-
-
-@contextmanager
-def apply_scope(owner, model, vae, data, manager, check_cancelled):
-    """Keep auxiliary leases around the request's sampling."""
-    with sampling_scope(owner, data, manager):
-        yield model

@@ -273,25 +273,6 @@ def _qwen_image21_workflow(source, samplers, schedulers):
     return validated(recipe.get("sampling", {}), samplers, schedulers)
 
 
-def qwen_image21_sigmas(values, schedule="auto"):
-    """Resolve the visible schedule choice and qualified automatic workflow."""
-    if schedule == "standard":
-        return None
-    if schedule == "turbo_8":
-        expected = dict(steps=8, cfg=1, sampler_name="euler", scheduler="simple")
-        if any(values.get(key) != value for key, value in expected.items()):
-            raise ValueError(
-                "Qwen Turbo 8-step requires 8 steps, CFG 1, Euler and the simple scheduler. "
-                "Choose Own settings to set these values, or select Auto."
-            )
-        return QWEN_IMAGE21_TURBO_SIGMAS
-    return (
-        QWEN_IMAGE21_TURBO_SIGMAS
-        if values.get("_model_default_sigmas") == QWEN_IMAGE21_TURBO_SIGMAS
-        else None
-    )
-
-
 def extract(metadata, samplers, schedulers, family=None):
     """Prefer structured version settings, then explicit labelled card fields.
 

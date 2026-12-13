@@ -1,7 +1,6 @@
 """Bounded native LoRA hook schedules, captured before the compute queue."""
 
 from dataclasses import dataclass
-from functools import wraps
 import json
 import math
 from pathlib import Path, PurePosixPath
@@ -263,26 +262,3 @@ def capture_assets(data, manager, models, controls):
         tuple(sources),
     )
     return result, tuple(source.artifact for source in sources)
-
-
-def template_only(function):
-    """Refuse scheduled LoRAs and GLIGEN layouts on the native pipeline: ComfyUI's
-    nodes run them inside the model's template (``comfy_templates``)."""
-
-    @wraps(function)
-    def process(owner, gen_data=None, callback=None):
-        if gen_data and (
-            gen_data.get(KEY) is not None or gen_data.get("lora_hook_mode", "off") != "off"
-        ):
-            raise ValueError(
-                "Scheduled LoRAs run through the model's ComfyUI template. This request "
-                f"stays on the native pipeline ({gen_data.get('image_engine_route') or 'see the console'})."
-            )
-        if gen_data and gen_data.get("_native_gligen_layout") is not None:
-            raise ValueError(
-                "GLIGEN layouts run through the model's ComfyUI template. This request "
-                f"stays on the native pipeline ({gen_data.get('image_engine_route') or 'see the console'})."
-            )
-        return function(owner, gen_data=gen_data, callback=callback)
-
-    return process

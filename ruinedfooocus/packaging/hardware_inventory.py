@@ -37,12 +37,6 @@ def is_wsl(system=None, release=None):
     return system == "Linux" and ("microsoft" in release or "wsl" in release)
 
 
-def os_kind(system=None, release=None):
-    """Windows, WSL, Linux, or the reported system name; WSL is a separate install target."""
-    system = system or platform.system()
-    return "WSL" if is_wsl(system, release) else system
-
-
 def identify_adapters(gpus, *, location="native", source="pci"):
     """Preserve duplicate cards and keep inventory IDs distinct from runtime IDs.
 
@@ -271,10 +265,6 @@ def llm_backend_choices(gpus, system=None, machine=None, *, decisions=None):
         else:
             result.append(choice)
     return result
-
-
-def _x64(machine=None):
-    return (machine or platform.machine()).lower() in ("amd64", "x86_64")
 
 
 # xllamacpp publishes one wheel index per backend; ROCm wheels are Linux x86_64-only.

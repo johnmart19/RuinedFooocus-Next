@@ -20,13 +20,6 @@ _HUB = "https://huggingface.co"
 _HTTP_TIMEOUT = 15
 
 
-def download_hub_file(url, destination, progress=None):
-    """Synchronous compatibility entry point using shared preparation ownership."""
-    from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
-
-    return preparation_service.submit(PreparationRequest(url, destination), progress).result()
-
-
 def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None, sha256=None):
     """Keep downloads in destination-owned staging."""
     from ruinedfooocus.core.preparation import (

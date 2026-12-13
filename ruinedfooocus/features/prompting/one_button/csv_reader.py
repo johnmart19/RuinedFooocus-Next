@@ -4,7 +4,7 @@ from pathlib import Path
 import random
 import warnings
 
-from .data_store import PACKAGE, artist_index, read_rows, source_file, table_rows, user_file
+from .data_store import artist_index, read_rows, source_file, table_rows, user_file
 
 
 def random_read_from_csv(filename):
@@ -164,24 +164,3 @@ def load_negative_list():
         primers.extend(row[primer] for row in rows)
         negatives.extend(row[negative] for row in rows)
     return primers, negatives
-
-
-def export_token_dictionary(output_path, *, sort_and_dedupe=False):
-    """Write an explicit UTF-8 copy, never the shared bundled source or its alias."""
-    output_path = Path(output_path).resolve()
-    if output_path.is_relative_to(PACKAGE.resolve()):
-        raise ValueError("Token exports must be outside the read-only One Button package")
-    rows = read_rows(source_file("./csvfiles/", "tokens.csv"))
-    values = [row[0] for row in rows]
-    if sort_and_dedupe:
-        values = sorted(
-            {value.lower() for value in values if not all(c == value[0] for c in value)}
-        )
-    with output_path.open("w", encoding="utf-8", newline="") as file:
-        for value in values:
-            file.write(value + "\n")
-    return output_path
-
-
-def sort_and_dedupe_csv_file(output_path):
-    return export_token_dictionary(output_path, sort_and_dedupe=True)

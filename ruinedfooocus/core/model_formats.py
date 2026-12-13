@@ -20,8 +20,3 @@ def image_vae_format_error(path):
             "Choose a compatible native state-dictionary VAE, such as a safetensors file."
         )
     return None
-
-
-def require_image_vae_format(path):
-    if reason := image_vae_format_error(path):
-        raise ValueError(reason)

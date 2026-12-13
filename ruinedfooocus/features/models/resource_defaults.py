@@ -226,16 +226,6 @@ def native_family_recipes(native_class, *, root=None):
     return result
 
 
-def has_native_family_recipes(family, *, root=None):
-    """Whether this family has explicit native variant admission contracts."""
-    _, index = _recipes_root(root)
-    return any(
-        index["recipes"][label]["family"] == family
-        for labels in index.get("native_recipes", {}).values()
-        for label in labels
-    )
-
-
 def performance_defaults(root=None):
     """Legacy image preset projection from the same family resources."""
     root, index = _recipes_root(root)

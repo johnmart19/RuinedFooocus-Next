@@ -507,12 +507,6 @@ def require_compute_owner():
     return item
 
 
-def release_native_for_external():
-    require_compute_owner()
-    if _SERVICE.get() in ("image", "upscale", "caption"):
-        _release_native()
-
-
 def remember_pipeline(pipeline):
     service = _SERVICE.get()
     if service is not None:

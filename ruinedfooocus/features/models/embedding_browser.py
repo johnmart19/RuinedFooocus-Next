@@ -1,7 +1,6 @@
 """Discover textual inversions without loading weights or contacting model services."""
 
 from collections import defaultdict
-from functools import lru_cache
 from dataclasses import dataclass
 import os
 from pathlib import Path, PurePosixPath
@@ -186,25 +185,6 @@ def _bare_embedding_matches(prompt, trigger_map):
         yield start, end, entry
 
 
-def expand_embedding_triggers(prompt, trigger_map):
-    """Resolve bare triggers for native encoding, preserving the supplied prompt."""
-    parts, signatures, offset = [], [], 0
-    for start, end, entry in _bare_embedding_matches(prompt, trigger_map):
-        parts.append(prompt[offset:start])
-        if start and prompt[start - 1] in ",;":
-            parts.append(" ")
-        parts.append(entry.token)
-        # The native reader handles commas only as a suffix on a whitespace-
-        # delimited token. Separate other prose punctuation before it gets there.
-        if end < len(prompt) and prompt[end] in ",;.!?":
-            parts.append(" ")
-        signatures.append(entry.signature)
-        offset = end
-    if not parts:
-        return prompt, ()
-    return "".join(parts) + prompt[offset:], tuple(signatures)
-
-
 _NEGATIVE_NAME = re.compile(
     r"(?:lazyneg|lazyhand|lazydn|easynegative|bad[-_]?prompt|bad[-_]?hands?|"
     r"negative[-_]?hands?|neg[-_]?hands?|verybadimagenegative|negative|neg|unaesthetic)"
@@ -254,36 +234,3 @@ def insert_embedding(prompt, entry, trigger_map=None):
     if embedding_spans(prompt, entry, trigger_map):
         return prompt
     return embedding_trigger(entry, trigger_map) + (" " if prompt else "") + prompt
-
-
-@lru_cache(maxsize=4)
-def cached_trigger_map(roots, file_signatures, cache_directory):
-    entries, _ = scan_embeddings(list(roots))
-    return embedding_trigger_map(entries, cache_directory)
-
-
-def _tree_signature(directory, suffixes):
-    rows = []
-    try:
-        for path in Path(directory).rglob("*"):
-            if path.suffix.lower() in suffixes:
-                stat = path.stat()
-                rows.append((str(path), stat.st_mtime_ns, stat.st_size))
-    except OSError:
-        pass
-    return rows
-
-
-def native_embedding_text(prompt, directories, cache_directory):
-    """Expand bare embedding triggers (e.g. ``lazyneg``) to native references.
-
-    The cache key covers every embedding file and its trigger metadata, so added,
-    nested, removed or newly described embeddings apply without a restart.
-    """
-    roots = tuple(str(root) for root in directories if Path(root).is_dir())
-    signatures = tuple(
-        sorted(row for root in roots for row in _tree_signature(root, EXTENSIONS))
-        + sorted(_tree_signature(cache_directory, {".json"}))
-    )
-    mapping = cached_trigger_map(roots, signatures, str(cache_directory))
-    return expand_embedding_triggers(prompt, mapping)[0]

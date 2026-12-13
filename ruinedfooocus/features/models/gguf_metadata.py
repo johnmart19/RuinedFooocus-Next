@@ -139,32 +139,6 @@ def read_scalar_strings(path, names, *, max_string_bytes=4096):
     return result
 
 
-def qwen3vl_text_only_variant(path):
-    """Inspect the pin's explicit text-only marker without reading tensor data."""
-    selected = {}
-    fields = {
-        "general.architecture": 8,
-        "comfy.gguf.qwen3vl.text_only": 7,
-        "comfy.gguf.qwen3vl.variant": 8,
-    }
-    with open(path, "rb") as stream:
-        reader = _HeaderStream(stream, path)
-        for key, kind in reader.fields():
-            if key not in fields:
-                reader.skip_value(kind)
-            elif kind != fields[key]:
-                raise ValueError("Invalid GGUF text-only encoder metadata type.")
-            else:
-                selected[key] = reader.string(256) if kind == 8 else bool(reader.integer("?"))
-        reader.unchanged(path)
-    if not selected.get("comfy.gguf.qwen3vl.text_only", False):
-        return None
-    variant = selected.get("comfy.gguf.qwen3vl.variant")
-    if selected.get("general.architecture") != "qwen3vl" or variant not in ("4b", "8b"):
-        raise ValueError("Qwen3-VL text-only metadata requires a Qwen3-VL 4b or 8b GGUF.")
-    return variant
-
-
 def _shape(value):
     if not isinstance(value, (list, tuple)) or len(value) > 8:
         raise ValueError("Invalid GGUF logical shape")

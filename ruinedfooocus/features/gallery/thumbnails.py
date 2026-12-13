@@ -124,20 +124,3 @@ def grid_thumbnail_batch(cache_root):
             yield thumbnail
     finally:
         _prune(directory)
-
-
-@contextmanager
-def grid_thumbnail_path(path, cache_root):
-    """Keep a derived copy leased until its caller finishes copying/reading it."""
-    path = Path(path)
-    if path.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
-        yield path
-        return
-    with grid_thumbnail_batch(cache_root) as thumbnail:
-        yield thumbnail(path)
-
-
-def grid_thumbnail(path, cache_root):
-    """Return a grid copy; callers reading the file should use grid_thumbnail_path."""
-    with grid_thumbnail_path(path, cache_root) as display:
-        return display

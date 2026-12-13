@@ -20,14 +20,6 @@ def manifests_directory() -> Path:
     return resource_path("model_catalogue", "manifests")
 
 
-def load_manifest(name: str) -> dict:
-    """Load a multi-file downloadable manifest from resources/model_catalogue/manifests/."""
-    candidate = manifests_directory() / name
-    if not candidate.is_file():
-        candidate = resource_path(name)
-    return json.loads(candidate.read_text(encoding="utf-8"))
-
-
 def load_catalogue(folder: Path | None = None) -> tuple[dict, dict[str, str]]:
     """Deterministically load all model_catalogue/*.json files and track source provenance."""
     root = Path(folder) if folder is not None else catalogue_directory()

@@ -253,45 +253,12 @@ class ImageEditSources(BaseModel):
     mask: ImageEditReference | None = None
 
 
-class MiniMaxImageReference(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    width: Annotated[int, Field(strict=True, ge=1, le=16777216)]
-    height: Annotated[int, Field(strict=True, ge=1, le=16777216)]
-    rgba_sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
-
-
 MiniMaxFileIdentity = tuple[
     Annotated[str, Field(min_length=1, max_length=1024)],
     Annotated[int, Field(strict=True, ge=1)],
     Annotated[str, Field(pattern=r"^[0-9]{1,30}$")],
     Annotated[str, Field(pattern=r"^[0-9]{1,30}$")],
 ]
-
-
-class MiniMaxImageReplay(BaseModel):
-    """Inert same-app provenance; uploaded images/components are resolved anew."""
-
-    model_config = ConfigDict(extra="ignore")
-    version: Literal[1]
-    checkpoint: MiniMaxFileIdentity
-    pdd_steps: Annotated[int, Field(strict=True, ge=1, le=64)]
-    pdd_sigmas: Annotated[
-        list[Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]],
-        Field(min_length=2, max_length=65),
-    ]
-    references: Annotated[list[MiniMaxImageReference], Field(max_length=4)]
-    components: Annotated[
-        list[
-            tuple[
-                Literal["minimax_model", "clip", "vae"],
-                Annotated[str, Field(min_length=1, max_length=1024)],
-                Annotated[int, Field(strict=True, ge=1)],
-                Annotated[str, Field(pattern=r"^[0-9]{1,30}$")],
-                Annotated[str, Field(pattern=r"^[0-9]{1,30}$")],
-            ]
-        ],
-        Field(max_length=3),
-    ] = Field(default_factory=list)
 
 
 class EditorContext(BaseModel):

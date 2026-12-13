@@ -5,8 +5,6 @@ from contextlib import contextmanager, ExitStack
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from copy import deepcopy
-from functools import wraps
-import inspect
 import math
 import os
 from pathlib import Path
@@ -1509,64 +1507,3 @@ def prepared_asset(data, role, name, manager, category, *, service=preparation_s
             if tuple(file_signature(path)) != item.signature:
                 raise ValueError(f"Image upscaler changed during verification: {name}.")
         yield path
-
-
-def component_read_leases(function):
-    """Hold all exact external component read leases until native loading ends."""
-
-    @wraps(function)
-    def load(*args, **kwargs):
-        if _component_leases.get() is not None:
-            # Recursive missing-component fallback shares the outer reader.
-            # A waiting writer must not block a second read of our own files.
-            return function(*args, **kwargs)
-        data = (
-            inspect.signature(function).bind_partial(*args, **kwargs).arguments.get("prepared_data")
-        )
-        from ruinedfooocus.features.models.yaml_recipes import captured_recipe, recipe_read_scope
-
-        recipe = captured_recipe(data)
-        with ExitStack() as stack:
-            token = _component_leases.set(stack)
-            try:
-                captured = (data or {}).get(KEY)
-                artifacts = captured.artifacts if isinstance(captured, ImageAssets) else ()
-                from ruinedfooocus.app.resource_lifecycle import current_job
-
-                job = (data or {}).get("_job") or (data or {}).get("_api_job") or current_job()
-                for item in artifacts:
-                    if item.role == "primary":
-                        path = stack.enter_context(
-                            preparation_service.artifact_lease(
-                                item.request.destination,
-                                cancelled=getattr(job, "cancelled", None),
-                            )
-                        )
-                        if tuple(file_signature(path)) != item.signature:
-                            raise ValueError(
-                                "The prepared primary changed before native loading. Submit it again."
-                            )
-                if recipe is not None:
-                    from ruinedfooocus.app.resource_lifecycle import current_job
-
-                    job = (data or {}).get("_job") or (data or {}).get("_api_job") or current_job()
-                    stack.enter_context(
-                        recipe_read_scope(recipe, cancelled=getattr(job, "cancelled", None))
-                    )
-                return function(*args, **kwargs)
-            finally:
-                _component_leases.reset(token)
-
-    return load
-
-
-def component_file(data, role, slot, filename, manager):
-    stack = _component_leases.get()
-    if stack is None:
-        raise RuntimeError("Native component loading requires an owned file-read context.")
-    captured = (data or {}).get(KEY)
-    return stack.enter_context(
-        prepared_asset(
-            data, role, slot if isinstance(captured, ImageAssets) else filename, manager, role
-        )
-    )

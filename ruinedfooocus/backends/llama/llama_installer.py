@@ -563,23 +563,6 @@ def _pinned_archives(package, version):
     ]
 
 
-def adopt_verified_cache(directory, package, trusted_manifest):
-    """Migrate an offline cache only against an independently verified manifest.
-
-    Do not manufacture publisher provenance by hashing an unknown executable.
-    Portable/offline callers retain their verified source manifest separately.
-    """
-    expected = _runtime_manifest(directory, package)
-    if any(trusted_manifest.get(key) != value for key, value in expected.items()):
-        raise RuntimeError("Cached runtime differs from the verified offline manifest")
-    if not trusted_manifest.get("archives"):
-        raise RuntimeError("Offline manifest has no verified publisher archive identities")
-    marker = directory / "rf-runtime.json"
-    temporary = marker.with_suffix(".tmp")
-    temporary.write_text(json.dumps(trusted_manifest, sort_keys=True), encoding="utf-8")
-    temporary.replace(marker)
-
-
 def _install_server(
     directory,
     package,

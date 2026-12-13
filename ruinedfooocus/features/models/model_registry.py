@@ -534,10 +534,3 @@ def load_registry(path=None):
     except OSError as error:
         raise RegistryError(f"Model metadata unavailable: {path}") from error
     return _load(str(path.resolve()), stat.st_mtime_ns, stat.st_size)
-
-
-def registry_document(path=None):
-    """Audit-only schema-1 projection of an explicitly selected resource root."""
-    document = load_registry(path).to_document()
-    ModelRegistry(document)
-    return document

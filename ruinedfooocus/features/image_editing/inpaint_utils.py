@@ -52,48 +52,6 @@ def outpaint_size(source_size, margins):
     return width, height
 
 
-def prepare_outpaint(source, data):
-    """Create the native image and border mask, then align them for VAE encoding."""
-    import numpy as np
-
-    import torch
-    from torch.nn.functional import pad
-    from nodes import ImagePadForOutpaint
-    from ruinedfooocus.features.image_editing.image_geometry import canvas_plan
-
-    left, top, right, bottom = outpaint_margins(data)
-    feather = data.get("outpaint_feather", OUTPAINT_DEFAULT_FEATHER)
-    if (
-        type(feather) not in (int, float)
-        or not 0 <= feather <= OUTPAINT_MAX_FEATHER
-        or int(feather) != feather
-    ):
-        raise ValueError("Canvas edge blending must be a whole number from 0 to 128 pixels.")
-    # The native node ignores feathering when it reaches half either dimension.
-    feather = min(int(feather), (min(source.size) - 1) // 2)
-    width, height = outpaint_size(source.size, (left, top, right, bottom))
-    plan = canvas_plan((width, height))
-    plan.update(
-        mode="outpaint",
-        source_width=source.width,
-        source_height=source.height,
-        content_left=left,
-        content_top=top,
-        content_right=right,
-        content_bottom=bottom,
-        feather=feather,
-    )
-    image = torch.from_numpy(np.array(source)).float().unsqueeze(0) / 255.0
-    pixels, mask = ImagePadForOutpaint().expand_image(image, left, top, right, bottom, feather)
-    x, y = plan["left"], plan["top"]
-    borders = (x, plan["canvas_width"] - width - x, y, plan["canvas_height"] - height - y)
-    return (
-        pad(pixels.movedim(-1, 1), borders, mode="replicate").movedim(1, -1),
-        pad(mask[:, None], borders, mode="replicate")[:, 0],
-        plan,
-    )
-
-
 def blend_masked_image(decoded, pixels, mask, plan):
     """Keep the source pixels outside the edit mask after VAE decoding."""
     from ruinedfooocus.features.image_editing.image_geometry import restore_reference_frame
@@ -150,41 +108,3 @@ def source_and_mask(value, editor, *, preserve_alpha=False, allow_empty=False):
         raise ValueError("Paint a mask before running inpainting.")
     resample = Image.Resampling.BILINEAR if preserve_alpha else Image.Resampling.LANCZOS
     return source, mask.resize(source.size, resample)
-
-
-def prepare_inpaint(source, mask, target_size, mode="preserve"):
-    """Use the same content transform for source and mask; keep padding unpainted."""
-    from ruinedfooocus.features.image_editing.image_geometry import prepare_reference
-
-    pixels, plan = prepare_reference(source, target_size, mode)
-    return pixels, prepare_mask(mask, plan), plan
-
-
-def prepare_mask(mask, plan, resample=Image.Resampling.LANCZOS):
-    """Map a mask into an existing image frame with zero coverage in padding."""
-    import numpy as np
-
-    import torch
-
-    mode = plan["mode"]
-    size = plan["width"], plan["height"]
-    if mode == "pad":
-        content_size = plan["content_width"], plan["content_height"]
-        left, top = plan["content_left"], plan["content_top"]
-        mask = ImageOps.expand(
-            mask.resize(content_size, resample),
-            (left, top, size[0] - content_size[0] - left, size[1] - content_size[1] - top),
-            fill=0,
-        )
-    mask = ImageOps.fit(mask, size, resample) if mode == "crop" else mask.resize(size, resample)
-    mask = ImageOps.expand(
-        mask,
-        (
-            plan["left"],
-            plan["top"],
-            plan["canvas_width"] - size[0] - plan["left"],
-            plan["canvas_height"] - size[1] - plan["top"],
-        ),
-        fill=0,
-    )
-    return torch.from_numpy(np.asarray(mask).copy()).float().unsqueeze(0) / 255

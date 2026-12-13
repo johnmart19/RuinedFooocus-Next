@@ -141,41 +141,6 @@ def amd_guide_lines(locale=None):
     ]
 
 
-def support_table(locale=None, refresh=False):
-    """The "Supported on this PC" table with headers, status and notes localized.
-
-    Dataframe headers are plain strings (Gradio does not translate them), so the
-    headers travel with the data in the browser's language.
-    """
-    from ruinedfooocus.packaging.support_matrix import support_rows
-
-    gpus = inventory.detect_gpus(refresh=refresh)
-    statuses = {
-        "Installed (unverified)": "Installed",
-        "Usable (workload unverified)": "Available",
-        "Qualified": "Available",
-    }
-    rows = []
-    for row in support_rows(gpus):
-        note = "; ".join(
-            part
-            for part in row["note"].split("; ")
-            if part != "Exact runtime/device eligibility has not been verified"
-        )
-        rows.append(
-            [
-                row["component"],
-                row["option"],
-                localize(statuses.get(row["status"], row["status"]), locale),
-                localize(note, locale) if note else "",
-            ]
-        )
-    return {
-        "headers": [localize(header, locale) for header in SUPPORT_HEADERS],
-        "data": rows,
-    }
-
-
 def _clean_note(note, locale=None):
     parts = [
         localize(part, locale)
@@ -1488,8 +1453,3 @@ def create_hardware_tab(device_name="", launch_args=None, profile_base=None):
         api_visibility="undocumented",
     )
     return cpu_everywhere, llm_runtime
-
-
-def refresh_support_table(request: gr.Request):
-    """Read installed state after an explicit action, in this browser's locale."""
-    return support_table(locale_of(request))

@@ -52,23 +52,6 @@ def source_file(directory, name):
     return path if path.is_file() else None
 
 
-def clear_cache():
-    global _cache_bytes
-    with _lock:
-        _cache.clear()
-        _cache_bytes = 0
-
-
-def cache_info():
-    with _lock:
-        return {
-            "entries": len(_cache),
-            "bytes": _cache_bytes,
-            "max_entries": CACHE_MAX_ENTRIES,
-            "max_bytes": CACHE_MAX_BYTES,
-        }
-
-
 def _identity(path):
     path = Path(path).resolve()
     stat = path.stat()

@@ -1,7 +1,6 @@
 """Capture implicit native GGUF vision sources without opening tensor data."""
 
 import ast
-from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass
 from functools import lru_cache
 import logging
@@ -165,44 +164,6 @@ def unchanged(items):
         return items is None or all(capture([item.encoder[0]]) == (item,) for item in items)
     except (OSError, ValueError):
         return False
-
-
-def for_paths(paths, items):
-    if items is None:
-        return capture(paths)
-    result = []
-    for filename in paths:
-        path = Path(filename).resolve()
-        if path.suffix.casefold() != ".gguf" or not _uses_projector(path):
-            continue
-        item = next((item for item in items if item.encoder[0] == str(path)), None)
-        if item is None:
-            raise ValueError("The GGUF text encoder projector was not captured. Submit again.")
-        item.verify()
-        result.append(item)
-    return tuple(result)
-
-
-@contextmanager
-def read_scope(items):
-    """Lease the implicit sidecars; the caller already owns each encoder's lease."""
-    from ruinedfooocus.core.preparation import preparation_service
-    from ruinedfooocus.app.resource_lifecycle import current_job
-
-    with ExitStack() as stack:
-        leased = set()
-        for item in items:
-            if item.projector is not None and item.projector[0] not in leased:
-                stack.enter_context(
-                    preparation_service.artifact_lease(
-                        Path(item.projector[0]), cancelled=getattr(current_job(), "cancelled", None)
-                    )
-                )
-                leased.add(item.projector[0])
-            item.verify()
-        yield
-        for item in items:
-            item.verify()
 
 
 def bind(native, path, items):

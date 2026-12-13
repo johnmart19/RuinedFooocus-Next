@@ -84,47 +84,6 @@ def captured_depth_name(selection, *, force_cpu=False):
     return DEPTH_MODELS["base" if capacity >= 8192 else "small"]
 
 
-def prepare_depth(owner, image, options, gen_data=None):
-    options = depth_settings(options)
-    if options["depth_preprocess"] == "none":
-        return image
-    if options["depth_model"] == "lotus":
-        from ruinedfooocus.app.state import path_manager
-        from ruinedfooocus.features.image_editing.lotus_depth import prepare_lotus
-
-        return prepare_lotus(owner, image, options, gen_data, path_manager)
-    import folder_paths
-    from ruinedfooocus.app.state import path_manager
-    from ruinedfooocus.features.models.model_identity import file_signature
-    from comfy_extras.nodes_depth_anything_3 import LoadDA3Model
-
-    from ruinedfooocus.features.generation.image_preparation import KEY, ImageAssets, prepared_asset
-
-    captured = (gen_data or {}).get(KEY)
-    model_name = (
-        captured.depth_name
-        if isinstance(captured, ImageAssets)
-        else depth_model_name(options["depth_model"])
-    )
-    if model_name is None:
-        raise ValueError("Depth preprocessing was not captured before compute.")
-    with prepared_asset(
-        gen_data, "depth-preprocessor", model_name, path_manager, "geometry_estimation"
-    ) as path:
-        signature = (file_signature(path), options["depth_dtype"])
-        if signature != getattr(owner, "depth_model_signature", None):
-            folder_paths.add_model_folder_path(
-                "geometry_estimation", str(path.parent), is_default=True
-            )
-            model = LoadDA3Model.execute(model_name=path.name, weight_dtype=options["depth_dtype"])[
-                0
-            ]
-            owner.depth_model = model
-            owner.depth_model_signature = signature
-    owner.depth_model_name = model_name
-    return render_da3(owner.depth_model, image, options)
-
-
 def render_da3(model, image, options, *, check_cancelled=None):
     """Render native monocular depth at the original input dimensions."""
     from comfy_extras.nodes_depth_anything_3 import DA3Inference, DA3Render
