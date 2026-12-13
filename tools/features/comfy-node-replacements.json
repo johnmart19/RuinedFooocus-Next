@@ -1,0 +1,24 @@
+{
+  "id": "comfy-node-replacements",
+  "subject": "Apply ComfyUI's node replacements before running a graph",
+  "requires": [
+    "comfy-edit-templates",
+    "comfy-inpaint-templates",
+    "comfy-native-template-classes",
+    "comfy-template-hires",
+    "comfy-templates-engine",
+    "create-comfy-templates",
+    "create-text-to-image-templates",
+    "template-family-names",
+    "template-sizes-and-files",
+    "template-tests-module-stand-in"
+  ],
+  "tests": [
+    "test_comfy_template_route.py"
+  ],
+  "native_comfy": true,
+  "native_gguf": true,
+  "native_comfy_revision": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+  "native_gguf_revision": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
+  "native_trees": true
+}

@@ -19,10 +19,20 @@ class _Server:
     """The part of ComfyUI's PromptServer the executor uses."""
 
     def __init__(self):
+        self._node_replace_manager = None
         self.client_id = None
         self.last_node_id = None
         self.last_prompt_id = None
         self.events = None
+
+    @property
+    def node_replace_manager(self):
+        """ComfyUI's registry of retired node ids and the nodes that replace them."""
+        if self._node_replace_manager is None:
+            from app.node_replace_manager import NodeReplaceManager
+
+            self._node_replace_manager = NodeReplaceManager()
+        return self._node_replace_manager
 
     def queue_updated(self):
         pass
@@ -60,6 +70,8 @@ def ensure_builtin_nodes():
         import inspect
         import nodes
 
+        # Extensions register with PromptServer.instance while loading.
+        _install_server()
         result = nodes.init_builtin_extra_nodes()
         if inspect.isawaitable(result):
             asyncio.run(result)
@@ -133,6 +145,9 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None):
     import comfy.utils
     import folder_paths
 
+    ensure_builtin_nodes()
+    # As ComfyUI's server does: retired node ids become their replacements first.
+    _server.node_replace_manager.apply_replacements(prompt)
     problems = validation_errors(prompt, outputs)
     if problems:
         raise WorkflowError("; ".join(problems[:5]))

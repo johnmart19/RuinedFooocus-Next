@@ -348,3 +348,36 @@ class MissingFileTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RunnerTests(unittest.TestCase):
+    def test_retired_node_ids_are_replaced_before_validation(self):
+        from ruinedfooocus.backends.comfy import workflow_runner as runner
+
+        seen = []
+
+        class Manager:
+            def apply_replacements(self, prompt):
+                prompt["1"]["class_type"] = "NewNode"
+
+        def validation(prompt, outputs):
+            seen.append(prompt["1"]["class_type"])
+            return ["stop here"]
+
+        server = runner._Server()
+        server._node_replace_manager = Manager()
+        with (
+            patch.object(runner, "_server", server),
+            patch.object(runner, "ensure_builtin_nodes"),
+            patch.object(runner, "validation_errors", side_effect=validation),
+            stand_in_module(
+                "comfy",
+                SimpleNamespace(model_management=SimpleNamespace(), utils=SimpleNamespace()),
+            ),
+            stand_in_module("comfy.model_management", SimpleNamespace()),
+            stand_in_module("comfy.utils", SimpleNamespace()),
+            stand_in_module("folder_paths", SimpleNamespace()),
+            self.assertRaisesRegex(runner.WorkflowError, "stop here"),
+        ):
+            runner.run({"1": {"class_type": "OldNode", "inputs": {}}}, ["1"])
+        self.assertEqual(seen, ["NewNode"])
