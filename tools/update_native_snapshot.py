@@ -41,18 +41,27 @@ from ruinedfooocus.features.models.native_snapshot import (
     refresh_native_snapshot,
 )
 
-REQUIRED_SCHEMAS = (
-    "CheckpointLoaderSimple",
-    "UNETLoader",
-    "CLIPLoader",
-    "VAELoader",
-    "UnetLoaderGGUF",
-    "CLIPLoaderGGUF",
-    "KSampler",
-    "VAEDecode",
-    "VAEDecodeTiled",
-    "VAEEncodeTiled",
-    "SaveImage",
+from ruinedfooocus.backends.comfy.required_nodes import GRAPH_EDIT_NODES  # noqa: E402
+
+# Loaders and outputs RF's own pipeline calls, then every node RF's template graph
+# edits insert: an update that removes one or changes its inputs is rejected.
+REQUIRED_SCHEMAS = tuple(
+    sorted(
+        {
+            "CheckpointLoaderSimple",
+            "UNETLoader",
+            "CLIPLoader",
+            "VAELoader",
+            "UnetLoaderGGUF",
+            "CLIPLoaderGGUF",
+            "KSampler",
+            "VAEDecode",
+            "VAEDecodeTiled",
+            "VAEEncodeTiled",
+            "SaveImage",
+        }
+        | GRAPH_EDIT_NODES
+    )
 )
 NATIVE_FACT_SOURCES = {
     "comfy/supported_models.py": "supported_models.py",

@@ -32,7 +32,10 @@ Code: `ruinedfooocus/packaging/native_channels.py` (decisions) and
      where `<rf>` fingerprints RF's own inputs (generator, recipes, coverage data),
      so a new RF recipe regenerates it too;
    - compare it with the bundled snapshot: a removed or changed required node schema
-     rejects the update;
+     rejects the update. Required nodes are RF's loaders and outputs plus every node
+     RF's template graph edits insert (`backends/comfy/required_nodes.py`;
+     `test_required_nodes.py` keeps that list complete and the bundled snapshot in
+     step with it);
    - import ComfyUI and its built-in nodes on the CPU in a child process (about 20 s).
 4. **Rollback:** a failed check restores the last working revisions, records the
    rejected revision with its reason, and reconciles packages again. A rejected
