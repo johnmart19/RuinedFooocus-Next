@@ -54,6 +54,13 @@ def source(**changes):
 
 
 class SourceGraphTests(unittest.TestCase):
+    def test_image_to_image_fits_the_requested_size_with_comfy_nodes(self):
+        for mode, node in (("crop", "ImageScale"), ("pad", "ResizeAndPadImage")):
+            prompt = copy.deepcopy(GRAPH)
+            ct._use_source(prompt, source(denoise=0.6, resize=(mode, 832, 1216)))
+            self.assertEqual(prompt["rf:resize"]["class_type"], node)
+            self.assertEqual(prompt["rf:encode"]["inputs"]["pixels"], ["rf:resize", 0])
+
     def test_image_to_image_encodes_the_source_with_the_template_vae(self):
         prompt = copy.deepcopy(GRAPH)
         ct._use_source(prompt, source(denoise=0.6))

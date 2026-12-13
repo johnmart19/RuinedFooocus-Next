@@ -262,6 +262,8 @@ def image_request(data):
         }
     settings = controlnet.get_settings(data)
     if settings.get("type") == "img2img" and data.get("input_image") is not None:
+        mode = data.get("image_resize_mode", _settings().get("image_resize_mode", "preserve"))
+        size = (data.get("width"), data.get("height"))
         return {
             "image": data["input_image"],
             "mask": None,
@@ -269,6 +271,7 @@ def image_request(data):
             "grow": 0,
             "margins": (0, 0, 0, 0),
             "feather": 0,
+            "resize": (mode, *size) if mode in ("pad", "crop") and all(size) else None,
         }
     return None
 
@@ -402,6 +405,33 @@ def _use_source(prompt, source):
     if not decode:
         raise ValueError("the template has no VAE decode")
     nodes, pixels, _ = _source_nodes(source)
+    if source.get("resize"):
+        # The requested size, filled and center-cropped or fitted and padded.
+        mode, width, height = source["resize"]
+        nodes["rf:resize"] = (
+            {
+                "class_type": "ImageScale",
+                "inputs": {
+                    "image": pixels,
+                    "upscale_method": "lanczos",
+                    "width": int(width),
+                    "height": int(height),
+                    "crop": "center",
+                },
+            }
+            if mode == "crop"
+            else {
+                "class_type": "ResizeAndPadImage",
+                "inputs": {
+                    "image": pixels,
+                    "target_width": int(width),
+                    "target_height": int(height),
+                    "padding_color": "black",
+                    "interpolation": "lanczos",
+                },
+            }
+        )
+        pixels = ["rf:resize", 0]
     nodes["rf:encode"] = {
         "class_type": "VAEEncode",
         "inputs": {"pixels": pixels, "vae": prompt[decode[0]]["inputs"]["vae"]},
@@ -2035,7 +2065,6 @@ def eligible(data):
 NATIVE_GUIDANCE = (
     ("qwen_image21_schedule", "auto", "a Qwen Image 2.1 schedule is selected"),
     ("moss_image_edit_format", "Disabled", "a MOSS Image edit format is selected"),
-    ("image_resize_mode", "preserve", "a reference resize mode is selected"),
 )
 
 
