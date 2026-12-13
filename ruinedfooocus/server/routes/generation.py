@@ -32,6 +32,13 @@ def _ensure_ws_listener():
     def on_worker_event(task_id, flag, product, owner):
         with _JOBS_LOCK:
             job_rec = _JOBS.get(task_id)
+        if flag == "error":
+            # An image job reports its failure here, then sends empty results.
+            if job_rec is not None:
+                job_rec["error"] = str(product)
+            return
+        if flag == "results" and not product and job_rec is not None and job_rec.get("error"):
+            product = {"error": job_rec["error"]}
         if flag == "preview":
             percent, status_text, preview_file = product
             progress_val = max(0.0, min(1.0, float(percent) / 100.0)) if percent >= 0 else None
