@@ -126,13 +126,16 @@ def _row_source(key, is_custom, details, model_options, family_default, safe_url
 def without_cfg(performance_settings, checkpoint):
     """True when the checkpoint's ComfyUI workflow samples without CFG (BasicGuider)."""
     try:
-        details = performance_settings.model_recommendations.family_details(checkpoint)
-    except (AttributeError, KeyError, TypeError, ValueError):
+        from ruinedfooocus.features.generation.comfy_templates import template_for, workflow
+
+        template = template_for(checkpoint) if checkpoint else None
+        if template is None:
+            return False
+        return any(
+            node.get("class_type") == "BasicGuider" for node in workflow(template).prompt.values()
+        )
+    except Exception:
         return False
-    return any(
-        row.get("node") == "BasicGuider" and row.get("mode", 0) == 0
-        for row in (details or {}).get("source_workflow_controls", ())
-    )
 
 
 def build_sampling_table_payload(

@@ -435,37 +435,8 @@ class ModelRecommendations:
         self.offline = offline
 
     def family_details(self, checkpoint, *, family=None):
-        """Current compatible family geometry with source/qualification kept separate."""
-        metadata = self.metadata(checkpoint)
-        family = family or metadata.get("baseModel")
-        if family in QWEN_IMAGE21_FAMILIES:
-            source = compatible_qwen_image21_variant(metadata, checkpoint)
-            if not source:
-                return {}
-            recipe = family_recipe(family, variant=source["behavioral_variant"])
-            if recipe:
-                recipe["identity_basis"] = source.get(
-                    "recipe_identity_basis", "verified_publisher_artifact"
-                )
-                recipe["artifact_qualified"] = False
-            return recipe
-        selected = _selected_checkpoint(checkpoint, metadata)
-        if selected is None or metadata.get("_rf_stale_native_family"):
-            return {}
-        from ruinedfooocus.features.models.native_recipes import compatible_native_recipe
-
-        native = compatible_native_recipe(selected, metadata)
-        if native:
-            return native
-        from ruinedfooocus.features.models.model_identity import file_signature
-
-        try:
-            if metadata.get("_rf_file_signature") != file_signature(selected):
-                return {}
-            preset = FAMILY_PRESETS.get(family, family)
-            return family_recipe(preset) if preset else {}
-        except (OSError, ValueError, TypeError):
-            return {}
+        """Sampling and sizes come from the model's ComfyUI workflow, not RF recipes."""
+        return {}
 
     def metadata(self, checkpoint):
         if not isinstance(checkpoint, str) or not checkpoint:
@@ -802,54 +773,7 @@ class ModelRecommendations:
             entry = data.get(
                 self.identity(checkpoint, metadata), data.get(f"{checkpoint}:local", {})
             )
-        native = self.family_details(checkpoint, family=family)
         override = {}  # Saved per-model overrides no longer apply to workflows.
-        if (
-            family in QWEN_IMAGE21_FAMILIES
-            or metadata.get("baseModel") in QWEN_IMAGE21_FAMILIES
-            or metadata.get("_rf_stale_native_family") in QWEN_IMAGE21_FAMILIES
-        ):
-            source = compatible_qwen_image21_variant(metadata, checkpoint)
-            workflow = _qwen_image21_workflow(source, samplers, schedulers)
-            family_data = (
-                family_recipe("QwenImage21", variant=source["behavioral_variant"]) if source else {}
-            )
-            turbo = bool(source and source["behavioral_variant"] == "turbo")
-            label = "Turbo workflow (fixed 8-step schedule)" if turbo else "base workflow"
-            quantization = source.get("quantization", {}).get("label") if source else None
-            if quantization and not turbo:
-                label += f" ({quantization})"
-            return dict(
-                recommended=workflow,
-                fetched={},
-                override=override,
-                source=(
-                    f"ComfyUI Qwen Image 2.1 {label}"
-                    if workflow
-                    else "Qwen Image 2.1 checkpoint identity"
-                ),
-                source_url=(
-                    (_QWEN_IMAGE21_TURBO_WORKFLOW if turbo else _QWEN_IMAGE21_WORKFLOW)
-                    if workflow
-                    else None
-                ),
-                fixed_sigmas=(
-                    QWEN_IMAGE21_TURBO_SIGMAS
-                    if turbo
-                    and workflow
-                    and all(
-                        override.get(key, workflow[key]) == workflow[key]
-                        for key in ("custom_steps", "cfg", "sampler_name", "scheduler")
-                    )
-                    else None
-                ),
-                network_cached=False,
-                status="",
-                provenance=family_data.get("sampling_provenance", {}),
-                geometry_provenance=family_data.get("provenance", {}),
-                applicability=family_data.get("applicability", {}),
-                qualification=None,
-            )
         explicit = extract(metadata, samplers, schedulers)
         inferred = {
             key: value
@@ -862,12 +786,6 @@ class ModelRecommendations:
             fetched = {}
             local = {}
         recommended = fetched if "recommended" in entry else local
-        baseline = (
-            validated(native.get("sampling", {}), samplers, schedulers)
-            if native.get("id", "").startswith("native-") and native.get("auto_recipe_supported")
-            else {}
-        )
-        recommended = baseline | recommended
         source = entry.get("source") or (
             f"Civitai version {metadata['id']}"
             if isinstance(metadata.get("id"), int)
@@ -878,9 +796,6 @@ class ModelRecommendations:
         url = entry.get("source_url")
         if metadata.get("_rf_stale_native_family"):
             source, url = "Stale model metadata ignored", None
-        if baseline and not (fetched if "recommended" in entry else local):
-            source = native["provenance"]["label"]
-            url = native["provenance"]["source_url"]
         if not url and type(metadata.get("modelId")) is int and type(metadata.get("id")) is int:
             url = (
                 f"https://civitai.com/models/{metadata['modelId']}?modelVersionId={metadata['id']}"
@@ -893,10 +808,10 @@ class ModelRecommendations:
             source_url=url,
             network_cached="recommended" in entry,
             status=entry.get("status", ""),
-            native_recipe=bool(baseline),
-            recipe_requirements=native.get("applicability", {}).get("runtime_requirements", []),
-            provenance=native.get("provenance", {}),
-            applicability=native.get("applicability", {}),
+            native_recipe=False,
+            recipe_requirements=[],
+            provenance={},
+            applicability={},
         )
 
     def describe(self, checkpoint, options, samplers, schedulers, family_default=True, locale=None):
