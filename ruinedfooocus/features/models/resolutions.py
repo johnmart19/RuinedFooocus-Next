@@ -177,7 +177,7 @@ class ResolutionSettings:
             )
         ]
         recommended, source, recipe = self._recommendation(family, checkpoint, performance)
-        native_canvas = recipe.get("provenance", {}).get("kind") == "native_workflow"
+        publisher = set(recipe.get("publisher", ()))
         from ruinedfooocus.features.models.native_resolutions import aspect_ratio_label
 
         for width, height in recommended:
@@ -185,44 +185,14 @@ class ResolutionSettings:
             if not any(self.aspect_ratios[value] == (width, height) for value in choices):
                 ratio = aspect_ratio_label(width, height)
                 label = (
-                    f"{width}x{height} ({ratio} · ComfyUI preset)"
-                    if native_canvas
-                    and not source.startswith(("Civitai", "Hugging Face", "Cached publisher"))
-                    and ratio
+                    f"{width}x{height} ({family} recommended)"
+                    if (width, height) in publisher
+                    else f"{width}x{height} ({ratio} · ComfyUI preset)"
+                    if ratio
                     else f"{width}x{height} (ComfyUI preset)"
-                    if native_canvas
-                    and not source.startswith(("Civitai", "Hugging Face", "Cached publisher"))
-                    else f"{width}x{height} ({family} recommended)"
                 )
                 self.aspect_ratios[label] = (width, height)
                 choices.append(label)
-        missing_orientation = not (
-            any(width < height for width, height in recommended)
-            and any(width > height for width, height in recommended)
-        )
-        if missing_orientation and recipe.get("resolution_mode") != "fixed":
-            from ruinedfooocus.features.models.native_resolutions import (
-                aspect_presets,
-                canvas_multiple,
-            )
-
-            # A default canvas is not an exhaustive publisher size list. Native
-            # presets keep that model's pixel budget instead of copying SDXL.
-            seed = recommended[0] if recommended else (1024, 1024)
-            presets = aspect_presets(*seed, canvas_multiple(recipe, family))
-            if not recommended and not presets:
-                presets = ((1024, 1024), (832, 1216), (1216, 832))
-            for width, height in presets:
-                ratio = aspect_ratio_label(width, height)
-                label = (
-                    f"{width}x{height} ({ratio} · ComfyUI preset)"
-                    if recommended and ratio
-                    else f"{width}x{height} ({'ComfyUI preset' if recommended else 'Generic fallback'})"
-                )
-                self.aspect_ratios[label] = (width, height)
-                self.aspect_ratios[f"{width}x{height}"] = (width, height)
-                if not any(self.aspect_ratios[value] == (width, height) for value in choices):
-                    choices.append(label)
         choices.sort(key=lambda value: self.aspect_ratios[value] not in recommended)
         return choices + [self.CUSTOM_RESOLUTION]
 
@@ -267,85 +237,42 @@ class ResolutionSettings:
         return result
 
     def _recommendation(self, family, checkpoint=None, performance=None):
-        """ComfyUI's template canvas first, then the local recommendation data."""
-        sizes, source, recipe = self._local_recommendation(family, checkpoint, performance)
+        """The model's sizes from ComfyUI: its template's canvas, the other aspect
+        ratios ComfyUI's ResolutionSelector gives at that pixel budget, then any sizes
+        the model's publisher lists. A model without a template gets the 1 MP grid."""
         from ruinedfooocus.features.generation.comfy_templates import template_size
-
-        found = template_size(checkpoint)
-        if found is None:
-            return sizes, source, recipe
-        # The template's canvas leads, the other orientations come from ComfyUI's
-        # ResolutionSelector at its pixel budget, and the model's own extra sizes
-        # (for example 4K canvases) follow.
         from ruinedfooocus.features.models.native_resolutions import aspect_presets
 
-        template, size, step = found
-        ordered = [size]
-        for other in (*aspect_presets(*size, step), *(tuple(value) for value in sizes)):
-            if other not in ordered:
-                ordered.append(other)
-        recipe = dict(recipe or {})
-        recipe["provenance"] = dict(recipe.get("provenance") or {}, kind="native_workflow")
-        return ordered, f"ComfyUI template {template}", recipe
-
-    def _local_recommendation(self, family, checkpoint=None, performance=None):
-        """Read bounded, local recommendation data without fetching or sampling."""
-        import re
-        from ruinedfooocus.features.models.model_recommendations import (
-            FAMILY_PRESETS,
-            published_resolutions,
-        )
-
-        publisher_sizes, publisher_source = [], None
-        if performance is not None and checkpoint:
-            publisher_sizes, publisher_source = (
-                performance.model_recommendations.cached_resolutions(checkpoint)
-            )
-            metadata = performance.model_recommendations.metadata(checkpoint)
-            if (
-                publisher_source is None
-                and not metadata.get("_rf_stale_native_family")
-                and self._current_metadata(checkpoint, metadata)
-            ):
-                publisher_sizes = published_resolutions(metadata)
-                if publisher_sizes:
-                    publisher_source = "Cached publisher resolution recommendations"
-            preset = FAMILY_PRESETS.get(family, family)
+        found = template_size(checkpoint) if checkpoint else None
+        if found is not None:
+            template, size, step = found
+            source = f"ComfyUI template {template}"
         else:
-            preset = FAMILY_PRESETS.get(family, family)
-        from ruinedfooocus.features.models.model_recommendations import family_recipe
+            size, step, source = (1024, 1024), 64, "ComfyUI aspect presets"
+        ordered = [tuple(size)]
+        for other in aspect_presets(*size, step):
+            if tuple(other) not in ordered:
+                ordered.append(tuple(other))
+        publisher = [s for s in self._publisher_sizes(checkpoint, performance) if s not in ordered]
+        recipe = {
+            "provenance": {"kind": "native_workflow", "label": source},
+            "publisher": publisher,
+        }
+        return ordered + publisher, source, recipe
 
-        model_recipe = {}
-        details = getattr(
-            getattr(performance, "model_recommendations", None), "family_details", None
-        )
-        if checkpoint and callable(details):
-            model_recipe = details(checkpoint, family=family)
-        if not isinstance(model_recipe, dict) or not model_recipe:
-            model_recipe = family_recipe(preset)
-        if model_recipe:
-            sizes = [tuple(size) for size in model_recipe.get("recommended_sizes", ())]
-            default = model_recipe.get("default_size")
-            if default:
-                default = tuple(default)
-                sizes = [default] + [size for size in sizes if size != default]
-            source = model_recipe.get("resolution_provenance", {}).get("label") or model_recipe.get(
-                "provenance", {}
-            ).get("label", f"Local {preset} recipe")
-            if publisher_sizes:
-                return publisher_sizes, publisher_source, model_recipe
-            return sizes, source, model_recipe
-        if publisher_sizes:
-            return publisher_sizes, publisher_source, {}
-        from ruinedfooocus.features.models.resource_defaults import performance_defaults
+    def _publisher_sizes(self, checkpoint, performance):
+        """Sizes the model's own page lists (Civitai or Hugging Face), if cached."""
+        recommendations = getattr(performance, "model_recommendations", None)
+        if recommendations is None or not checkpoint:
+            return []
+        sizes, source = recommendations.cached_resolutions(checkpoint)
+        if source is None:
+            from ruinedfooocus.features.models.model_recommendations import published_resolutions
 
-        recipes = performance_defaults()
-        recipe = recipes.get(preset, {})
-        sizes = [
-            (int(w), int(h))
-            for w, h in re.findall(r"(\d+)x(\d+)", recipe.get("recommended_resolutions", ""))
-        ]
-        return sizes, f"Local {preset} recipe" if sizes else "", {}
+            metadata = recommendations.metadata(checkpoint)
+            if self._current_metadata(checkpoint, metadata):
+                sizes = published_resolutions(metadata)
+        return [tuple(size) for size in sizes or ()]
 
     @staticmethod
     def _current_metadata(checkpoint, metadata):
