@@ -2525,5 +2525,7 @@
   "desktop.vision_projectors_gguf": "Проекторы зрения (GGUF)",
   "desktop.white": "Белый",
   "desktop.width_0_auto": "Ширина (0=авто)",
-  "desktop.llama_cpp_server_backend": "Серверный бэкенд llama.cpp"
+  "desktop.llama_cpp_server_backend": "Серверный бэкенд llama.cpp",
+  "desktop.original_image": "Исходное изображение",
+  "desktop.step_n": "Шаг {n}"
 }

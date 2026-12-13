@@ -2525,5 +2525,7 @@
   "desktop.vision_projectors_gguf": "비전 프로젝터 (GGUF)",
   "desktop.white": "흰색",
   "desktop.width_0_auto": "너비 (0=자동)",
-  "desktop.llama_cpp_server_backend": "llama.cpp 서버 백엔드"
+  "desktop.llama_cpp_server_backend": "llama.cpp 서버 백엔드",
+  "desktop.original_image": "원본 이미지",
+  "desktop.step_n": "단계 {n}"
 }

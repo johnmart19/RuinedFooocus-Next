@@ -698,30 +698,32 @@ export const EditorPage: React.FC = () => {
         )}
 
         {/* History Filmstrip */}
-        {snapshot && snapshot.steps && snapshot.steps.length > 1 && (
+        {snapshot && snapshot.steps && snapshot.steps.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0">
-            {snapshot.steps.map((step, i) => {
-              const id = step.result_id || step.artifact_id || String(i);
-              const imgPath = step.thumbnail_url || step.url || step.path || step.result_path || "";
-              return (
-                <div
-                  key={id}
-                  className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 ${
-                    id === snapshot.current.artifact_id
-                      ? "border-[var(--rf-accent)]"
-                      : "border-[var(--rf-border)]"
-                  }`}
-                >
-                  {imgPath && (
-                    <img
-                      src={mediaUrl(imgPath)}
-                      alt={`Step ${i + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
-                </div>
-              );
-            })}
+            {[
+              { id: snapshot.original?.artifact_id || "original", url: snapshot.original_url || "" },
+              ...snapshot.steps.map((step, i) => ({
+                id: step.result_id || step.artifact_id || String(i),
+                url: step.thumbnail_url || step.url || "",
+              })),
+            ].map((item, i) => (
+              <div
+                key={item.id}
+                className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 bg-[var(--rf-surface)] ${
+                  item.id === snapshot.current.artifact_id
+                    ? "border-[var(--rf-accent)]"
+                    : "border-[var(--rf-border)]"
+                }`}
+              >
+                {item.url && (
+                  <img
+                    src={mediaUrl(item.url)}
+                    alt={i === 0 ? t("Original image") : t("Step {n}").replace("{n}", String(i))}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>

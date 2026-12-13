@@ -2463,5 +2463,7 @@
   "Vision Projectors (GGUF)": "desktop.vision_projectors_gguf",
   "White": "desktop.white",
   "Width (0=auto)": "desktop.width_0_auto",
-  "llama.cpp server backend": "desktop.llama_cpp_server_backend"
+  "llama.cpp server backend": "desktop.llama_cpp_server_backend",
+  "Original image": "desktop.original_image",
+  "Step {n}": "desktop.step_n"
 }

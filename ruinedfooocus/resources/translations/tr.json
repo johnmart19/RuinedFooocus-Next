@@ -2525,5 +2525,7 @@
   "desktop.vision_projectors_gguf": "Görü Projektörleri (GGUF)",
   "desktop.white": "Beyaz",
   "desktop.width_0_auto": "Genişlik (0=otomatik)",
-  "desktop.llama_cpp_server_backend": "llama.cpp sunucu arka ucu"
+  "desktop.llama_cpp_server_backend": "llama.cpp sunucu arka ucu",
+  "desktop.original_image": "Orijinal görsel",
+  "desktop.step_n": "Adım {n}"
 }

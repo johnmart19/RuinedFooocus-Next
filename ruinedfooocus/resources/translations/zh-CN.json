@@ -2525,5 +2525,7 @@
   "desktop.vision_projectors_gguf": "视觉投影器 (GGUF)",
   "desktop.white": "白",
   "desktop.width_0_auto": "宽度 (0=自动)",
-  "desktop.llama_cpp_server_backend": "llama.cpp 服务器后端"
+  "desktop.llama_cpp_server_backend": "llama.cpp 服务器后端",
+  "desktop.original_image": "原始图像",
+  "desktop.step_n": "步骤 {n}"
 }

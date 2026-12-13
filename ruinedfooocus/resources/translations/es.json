@@ -2525,5 +2525,7 @@
   "desktop.vision_projectors_gguf": "Proyectores de visión (GGUF)",
   "desktop.white": "Blanco",
   "desktop.width_0_auto": "Ancho (0=automático)",
-  "desktop.llama_cpp_server_backend": "Backend de servidor llama.cpp"
+  "desktop.llama_cpp_server_backend": "Backend de servidor llama.cpp",
+  "desktop.original_image": "Imagen original",
+  "desktop.step_n": "Paso {n}"
 }

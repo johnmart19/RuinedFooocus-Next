@@ -2525,5 +2525,7 @@
   "desktop.vision_projectors_gguf": "Visionsprojektorer (GGUF)",
   "desktop.white": "Vit",
   "desktop.width_0_auto": "Bredd (0=automatiskt)",
-  "desktop.llama_cpp_server_backend": "llama.cpp-serverbackend"
+  "desktop.llama_cpp_server_backend": "llama.cpp-serverbackend",
+  "desktop.original_image": "Originalbild",
+  "desktop.step_n": "Steg {n}"
 }

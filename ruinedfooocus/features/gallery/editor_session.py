@@ -457,7 +457,14 @@ class EditorSessionStore:
             current,
             value["head_id"],
             _json(value["source_generation"]),
-            _json(value["steps"], limit=MAX_MANIFEST_BYTES),
+            _json(
+                [
+                    step
+                    | {"result_path": value["artifacts"].get(step.get("result_id"), {}).get("path")}
+                    for step in value["steps"]
+                ],
+                limit=MAX_MANIFEST_BYTES,
+            ),
             value["expires_at"],
             _json(value.get("derived_results")),
             len(value["redo"]),
@@ -486,8 +493,12 @@ class EditorSessionStore:
                     expired = False
                 if expired:
                     path.unlink(missing_ok=True)
-            if sum(path.exists() for path in manifests) >= self.max_sessions:
-                raise ValueError("The editor session limit is full; expired histories release it.")
+            # At the limit, the least recently used histories make room for the new one.
+            live = sorted(
+                (path for path in manifests if path.exists()), key=lambda item: item.stat().st_mtime
+            )
+            for path in live[: max(0, len(live) - self.max_sessions + 1)]:
+                path.unlink(missing_ok=True)
             value = dict(
                 schema_version=SCHEMA_VERSION,
                 session_id=uuid.uuid4().hex,

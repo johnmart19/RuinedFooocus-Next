@@ -2525,5 +2525,7 @@
   "desktop.vision_projectors_gguf": "ビジョンプロジェクター (GGUF)",
   "desktop.white": "白",
   "desktop.width_0_auto": "幅 (0=自動)",
-  "desktop.llama_cpp_server_backend": "llama.cpp サーバーバックエンド"
+  "desktop.llama_cpp_server_backend": "llama.cpp サーバーバックエンド",
+  "desktop.original_image": "元の画像",
+  "desktop.step_n": "ステップ {n}"
 }

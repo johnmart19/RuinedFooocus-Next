@@ -554,3 +554,22 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EditorHistoryTests(unittest.TestCase):
+    def test_a_full_history_store_drops_the_oldest(self) -> None:
+        import tempfile
+
+        from ruinedfooocus.features.gallery.editor_session import EditorSessionStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            image = Path(tmp) / "source.png"
+            Image.new("RGB", (8, 8), "red").save(image)
+            store = EditorSessionStore(Path(tmp) / "sessions", max_sessions=2)
+            first = store.start(image, owner=("test",))
+            store.start(image, owner=("test",))
+            third = store.start(image, owner=("test",))
+            names = {path.stem for path in (Path(tmp) / "sessions").glob("*.json")}
+            self.assertEqual(len(names), 2)
+            self.assertNotIn(first.session_id, names)
+            self.assertIn(third.session_id, names)
