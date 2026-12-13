@@ -283,6 +283,19 @@ def messages():
                 yield feature, node.value, str(path.relative_to(ROOT)), node.lineno
 
 
+FRONTEND_TEXT = re.compile(r'\bt\(\s*"((?:[^"\\]|\\.)+)"')
+
+
+def frontend_messages():
+    """English texts the desktop UI passes to t(); each must be registered."""
+    for path in sorted((ROOT / "frontend/src").rglob("*.ts*")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for match in FRONTEND_TEXT.finditer(line):
+                text = match.group(1).replace('\\"', '"')
+                if re.search(r"[a-zA-Z]", text):
+                    yield "desktop", text, str(path.relative_to(ROOT)), number
+
+
 def untranslated_properties():
     return []
 
@@ -295,7 +308,7 @@ def main():
     aliases = read_json(root / "legacy-keys.json")
     english = read_json(root / "en.json")
     missing = []
-    for feature, text, path, line in messages():
+    for feature, text, path, line in [*messages(), *frontend_messages()]:
         if text not in aliases:
             key = feature + "." + (re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "text")
             if key in english and english[key].strip() != text.strip():
