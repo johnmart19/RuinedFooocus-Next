@@ -1462,7 +1462,7 @@ class EditorWorkspace:
                 )
             masking = action == "inpaint"
             selection_options = masking and not painting
-            background = action in ("select-background", "compose")
+            needs_background = action in ("select-background", "compose")
             framing = action in (
                 "prompt-edit",
                 "inpaint",
@@ -1480,7 +1480,7 @@ class EditorWorkspace:
                         else self.action_label(action, destination)
                     )
                 ),
-                self.action_inputs: gr.update(visible=masking or background or framing, open=True),
+                self.action_inputs: gr.update(visible=masking or needs_background or framing, open=True),
                 self.mask_switch: gr.update(
                     visible=masking and bool((context or {}).get("mask_id")),
                     value=t("Use attached mask") if painting else t("Paint a mask"),
@@ -1490,7 +1490,7 @@ class EditorWorkspace:
                 self.mask_index: gr.update(visible=selection_options and mask_choice == "instance"),
                 self.mask_count: gr.update(visible=selection_options and mask_choice == "instance"),
                 self.invert: gr.update(visible=masking),
-                self.background: gr.update(visible=background),
+                self.background: gr.update(visible=needs_background),
                 self.framing: gr.update(visible=framing),
                 self.denoise: gr.update(visible=action == "prompt-edit" and not native_edit),
                 self.task: task,
