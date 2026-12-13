@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useState } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Search,
   Download,
@@ -182,6 +182,32 @@ export const ModelsPage: React.FC = () => {
     // oxlint-disable-next-line react/set-state-in-effect -- the loaders raise their loading flag before fetching
     loadView(subTab, downloadSource, catalogueCategory);
   }, [subTab, kind, downloadSource, catalogueCategory]);
+
+  // Searching runs a moment after typing stops.
+  const searchView = useEffectEvent(() => {
+    if (subTab === "installed") loadInstalled();
+    else if (downloadSource === "Catalogue") loadCatalogue();
+    else loadPopular();
+  });
+  const searched = useRef(query);
+  useEffect(() => {
+    if (searched.current === query) return;
+    const timer = window.setTimeout(() => {
+      searched.current = query;
+      searchView();
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  // A finished download shows as installed without pressing Refresh.
+  const completedDownloads = Object.values(downloads).filter((d) => d.status === "completed").length;
+  const seenCompleted = useRef(completedDownloads);
+  useEffect(() => {
+    if (completedDownloads <= seenCompleted.current) return;
+    seenCompleted.current = completedDownloads;
+    // oxlint-disable-next-line react/set-state-in-effect -- the loaders raise their loading flag before fetching
+    searchView();
+  }, [completedDownloads]);
 
   // Fresh artwork from the server refreshes the popular list.
   useEffect(() => {
