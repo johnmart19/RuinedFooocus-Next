@@ -332,6 +332,9 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
                     )
             last_user["content"] = parts
 
+    if payload.image_tool_mode in ("preview", "run") and payload.stream and not payload.attachments:
+        return _image_chat_stream(payload, messages, selected, request, owner)
+
     req_body = {
         "model": model_id,
         "messages": messages,
@@ -420,3 +423,108 @@ def stop_chat(request: Request):
         job.cancelled.set()
         return {"stopped": True}
     return {"stopped": False}
+
+
+def _create_image_settings(shared):
+    """A Create job's settings for the default model at its recommended size."""
+    from ruinedfooocus.server.routes.generation import job_settings
+    from ruinedfooocus.server.routes.system import _default_checkpoint
+    from ruinedfooocus.server.schemas import GenerationJobRequest
+
+    defaults = dict(shared.settings.default_settings)
+    checkpoint = defaults.get("base_model_name") or _default_checkpoint(shared, defaults)
+    metadata = (
+        shared.models.get_models_by_path("checkpoints", checkpoint, fetch=False)
+        if checkpoint
+        else None
+    )
+    family = shared.models.get_model_base(metadata) if metadata else "Unknown"
+    _, recommended, _ = shared.resolution_settings.model_selection(
+        family, None, True, checkpoint, shared.performance_settings
+    )
+    width, height = shared.resolution_settings.aspect_ratios.get(recommended) or (1024, 1024)
+    return job_settings(
+        GenerationJobRequest(
+            prompt="",
+            checkpoint=checkpoint,
+            width=width,
+            height=height,
+            aspect_ratio=recommended,
+        )
+    )
+
+
+def _image_chat_stream(payload, messages, selected, request, owner):
+    """Chat that may run one image action: the worker's chat loop with image tools.
+
+    Image settings are the saved Create defaults; the reply streams in the same
+    chunk format as plain chat, with any generated image as a Markdown image.
+    """
+    import ruinedfooocus.app.async_worker as worker
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
+    from ruinedfooocus.features.chat.image_tool_requests import ChatPermissionSession
+
+    system = next((m.get("content", "") for m in messages if m.get("role") == "system"), "")
+    history = [m for m in messages if m.get("role") in ("user", "assistant")]
+    gen_data = {
+        "task_type": "llama",
+        "model": str(selected["path"] if isinstance(selected, dict) else selected),
+        "system": system,
+        "history": history,
+        "image_tool_intent": payload.image_tool_mode,
+        "force_image": payload.image_tool_mode == "run",
+        "image_settings": _create_image_settings(shared),
+    }
+    if payload.max_tokens:
+        gen_data["max_tokens"] = payload.max_tokens
+    token = _REQUEST_OWNER.set(owner)
+    try:
+        # This turn may run one image action with the Create defaults.
+        gen_data["_chat_tool_permissions"] = ChatPermissionSession().capture(
+            owner, enable_image_generation=True
+        )
+        task_id = worker.add_task(gen_data)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    finally:
+        _REQUEST_OWNER.reset(token)
+
+    def next_result():
+        while True:
+            result = worker.registry.result(task_id)
+            if result is not None:
+                return result
+
+    def reply(history_or_text):
+        if isinstance(history_or_text, list) and history_or_text:
+            last = history_or_text[-1]
+            return str(last.get("content", "")) if last.get("role") == "assistant" else ""
+        return history_or_text if isinstance(history_or_text, str) else ""
+
+    async def event_stream():
+        sent = ""
+        while True:
+            if await request.is_disconnected():
+                worker.interrupt_processing(task_id)
+                return
+            try:
+                flag, product = await asyncio.to_thread(next_result)
+            except RuntimeError as error:
+                yield f"data: {json.dumps({'error': str(error)})}\n\n"
+                return
+            if flag == "preview":
+                text = reply(product)
+                if text.startswith(sent) and len(text) > len(sent):
+                    delta, sent = text[len(sent) :], text
+                    yield f"data: {json.dumps({'choices': [{'delta': {'content': delta}}]})}\n\n"
+            elif flag == "results":
+                if isinstance(product, dict) and product.get("error"):
+                    yield f"data: {json.dumps({'error': str(product['error'])})}\n\n"
+                    return
+                final = {"choices": [{"message": {"content": reply(product) or sent}}]}
+                yield f"data: {json.dumps({'done': True, 'result': final})}\n\n"
+                yield "data: [DONE]\n\n"
+                return
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
