@@ -2553,5 +2553,6 @@
   "desktop.tool": "Tool",
   "desktop.download_in_models": "download in Models",
   "desktop.choose_a_comfyui_workflow": "Choose a ComfyUI workflow.",
-  "desktop.comfyui_workflow": "ComfyUI workflow"
+  "desktop.comfyui_workflow": "ComfyUI workflow",
+  "desktop.paint_the_area_to_change_on_the_image": "Paint the area to change on the image."
 }

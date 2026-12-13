@@ -2553,5 +2553,6 @@
   "desktop.tool": "Herramienta",
   "desktop.download_in_models": "descargar en Modelos",
   "desktop.choose_a_comfyui_workflow": "Elige un flujo de ComfyUI.",
-  "desktop.comfyui_workflow": "Flujo de ComfyUI"
+  "desktop.comfyui_workflow": "Flujo de ComfyUI",
+  "desktop.paint_the_area_to_change_on_the_image": "Pinta en la imagen la zona que quieres cambiar."
 }

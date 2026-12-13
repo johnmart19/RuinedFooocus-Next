@@ -320,8 +320,9 @@ export const EditorPage: React.FC = () => {
     }
   };
 
+  const workflowMask = action === "template" && Boolean(workflowChoice?.usesMask);
   const canvasMode: CanvasMode =
-    action === "inpaint" || (action === "adjust-image" && adjustMasked)
+    action === "inpaint" || workflowMask || (action === "adjust-image" && adjustMasked)
       ? "mask"
       : action === "paint"
         ? "paint"
@@ -529,7 +530,7 @@ export const EditorPage: React.FC = () => {
             negative_prompt: negativePrompt,
             checkpoint,
             mask_data:
-              action === "inpaint" || (action === "adjust-image" && adjustMasked)
+              action === "inpaint" || workflowMask || (action === "adjust-image" && adjustMasked)
                 ? maskData
                 : null,
             strength,

@@ -2553,5 +2553,6 @@
   "desktop.tool": "Інструмент",
   "desktop.download_in_models": "завантажити в «Моделях»",
   "desktop.choose_a_comfyui_workflow": "Виберіть процес ComfyUI.",
-  "desktop.comfyui_workflow": "Процес ComfyUI"
+  "desktop.comfyui_workflow": "Процес ComfyUI",
+  "desktop.paint_the_area_to_change_on_the_image": "Зафарбуйте на зображенні ділянку для зміни."
 }

@@ -42,7 +42,11 @@ def template_index():
     entries = {}
     for category in json.loads((root / "index.json").read_text(encoding="utf-8")):
         for entry in category.get("templates", []):
-            if entry.get("mediaType") == "image" and entry.get("openSource") is not False:
+            if (
+                entry.get("mediaType") == "image"
+                and "API" not in (entry.get("tags") or [])
+                and entry.get("openSource") is not False
+            ):
                 entries[entry["name"]] = dict(entry, category=category.get("title"))
     return entries
 
@@ -1459,7 +1463,11 @@ def edit_sources(data):
     """The source image, then any reference images, as PIL images."""
     from PIL import Image
 
-    images = [data.get("input_image"), *(data.get("reference_images") or [])]
+    # A masked request carries its source as main_view.
+    source = data.get("input_image")
+    if source is None:
+        source = data.get("main_view")
+    images = [source, *(data.get("reference_images") or [])]
     return [image for image in images if isinstance(image, Image.Image)]
 
 
@@ -2029,6 +2037,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         prompt[control.node]["inputs"][control.widget] = value
     for key, image in zip(image_loaders(template_id), edit_images or (), strict=False):
         prompt[key]["inputs"]["image"] = image
+    _use_painted_mask(prompt, data)
     # RF's chosen external text encoder / VAE replace the template defaults.
     for category, (embedded, path) in components.items():
         loader, widget, component_folder, _ = COMPONENT_LOADERS[category]
@@ -2862,11 +2871,29 @@ def staged_sources(data):
         folder = Path(folder_paths.get_input_directory())
         folder.mkdir(parents=True, exist_ok=True)
         names = []
+        extra = {}
+        mask = painted_mask(data)
+        reads = mask_inputs(explicit) if mask is not None else {}
         try:
-            for image in edit_sources(data)[: len(image_loaders(explicit))]:
+            for index, image in enumerate(edit_sources(data)[: len(image_loaders(explicit))]):
                 names.append(f"rf-edit-{uuid.uuid4().hex}.png")
+                if index == 0 and reads.get("loader"):
+                    # ComfyUI's LoadImage masks where the image is transparent.
+                    from PIL import ImageOps
+
+                    image = image.convert("RGBA")
+                    image.putalpha(ImageOps.invert(mask.resize(image.size)))
                 image.save(folder / names[-1])
-            yield {**data, EDIT_KEY: list(names)}
+            if reads.get("painter"):
+                # The Painter node's mask is the transparency of an image file.
+                from PIL import Image
+
+                painter = Image.new("RGBA", mask.size, (255, 255, 255, 0))
+                painter.putalpha(mask)
+                names.append(f"rf-mask-{uuid.uuid4().hex}.png")
+                painter.save(folder / names[-1])
+                extra[MASK_FILE_KEY] = names[-1]
+            yield {**data, EDIT_KEY: list(names[: len(edit_sources(data))]), **extra}
         finally:
             for name in names:
                 (folder / name).unlink(missing_ok=True)
@@ -3096,6 +3123,7 @@ def compose_as_is(template_id, data):
         prompt[control.node]["inputs"][control.widget] = value
     for key, image in zip(image_loaders(template_id), data.get(EDIT_KEY) or (), strict=False):
         prompt[key]["inputs"]["image"] = image
+    _use_painted_mask(prompt, data)
     outputs = [
         key for key in flow.outputs if flow.prompt[key]["class_type"] != "PreviewImage"
     ] or list(flow.outputs)
@@ -3113,3 +3141,48 @@ class pipeline_as_is(pipeline):
         with staged_sources(gen_data) as data:
             prompt, outputs = compose_as_is(self.template_id, data)
             return self._run(gen_data, callback, prompt, outputs)
+
+
+def mask_inputs(template_id):
+    """How a workflow reads a painted mask: ("painter", node ids) for ComfyUI's Painter
+    node, ("loader", True) when it uses the mask its source LoadImage takes from
+    transparency. Empty when it takes no mask."""
+    try:
+        flow = workflow(template_id)
+    except Exception:
+        return {}
+    painters = [key for key, node in flow.prompt.items() if node["class_type"] == "Painter"]
+    loaders = image_loaders(template_id)
+    source = loaders[0] if loaders else None
+    loader_mask = source is not None and any(
+        value == [source, 1] for node in flow.prompt.values() for value in node["inputs"].values()
+    )
+    result = {}
+    if painters:
+        result["painter"] = painters
+    if loader_mask:
+        result["loader"] = True
+    return result
+
+
+MASK_FILE_KEY = "_comfy_mask_file"
+
+
+def painted_mask(data):
+    """The Editor's painted area as an L image (white = repaint), or None."""
+    view = data.get("inpaint_view") or {}
+    layers = view.get("layers") or []
+    if not layers:
+        return None
+    return layers[0].getchannel("A")
+
+
+def _use_painted_mask(prompt, data):
+    """Point the workflow's Painter nodes at the staged mask file."""
+    name = data.get(MASK_FILE_KEY)
+    for node in prompt.values():
+        if node["class_type"] == "Painter":
+            # The converter does not carry the colour widget; ComfyUI's default.
+            node["inputs"].setdefault("bg_color", "#000000")
+            if name:
+                node["inputs"]["mask"] = name

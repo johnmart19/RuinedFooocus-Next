@@ -23,6 +23,7 @@ interface WorkflowRow {
   images: number;
   installed: boolean;
   source: "model" | "tool";
+  mask: boolean;
   options: WorkflowOption[];
 }
 
@@ -31,6 +32,7 @@ export interface WorkflowChoice {
   as_is: boolean;
   values: Record<string, unknown>;
   needsPrompt: boolean;
+  usesMask: boolean;
 }
 
 /** ComfyUI workflows that run on the current image, with their own options. */
@@ -77,6 +79,7 @@ export function WorkflowPanel({
             as_is: row.source === "tool",
             values,
             needsPrompt: row.source === "model",
+            usesMask: row.mask,
           }
         : null
     );
@@ -158,6 +161,11 @@ export function WorkflowPanel({
         options={rows.map((item) => ({ value: item.template, label: label(item) }))}
         className="w-full"
       />
+      {row?.mask && (
+        <p className="text-[11px] text-[var(--rf-text-muted)]">
+          {t("Paint the area to change on the image.")}
+        </p>
+      )}
       {row && row.tasks.length > 0 && (
         <div className="flex flex-wrap gap-1 text-[10px]">
           {row.tasks.map((task) => (

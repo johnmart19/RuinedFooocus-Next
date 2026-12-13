@@ -137,6 +137,7 @@ def get_editor_workflows(checkpoint: str = ""):
             images=len(comfy_templates.image_loaders(template)),
             installed=installed,
             source=source,
+            mask=bool(comfy_templates.mask_inputs(template)),
             options=comfy_templates.options(template),
         )
 
@@ -483,7 +484,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         template = str(opts.pop("template", "") or "")
         if not template:
             raise HTTPException(400, "Choose a ComfyUI workflow.")
-        api_payload["controlnet"] = {"type": "edit"}
+        if not mask_id:
+            # A masked run is an inpaint request; the mask carries the source.
+            api_payload["controlnet"] = {"type": "edit"}
         api_payload["workflow"] = template
         api_payload["as_is"] = bool(opts.pop("as_is", False))
         if opts:

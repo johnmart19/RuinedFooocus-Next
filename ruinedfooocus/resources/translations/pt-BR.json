@@ -2553,5 +2553,6 @@
   "desktop.tool": "Ferramenta",
   "desktop.download_in_models": "baixar em Modelos",
   "desktop.choose_a_comfyui_workflow": "Escolha um fluxo do ComfyUI.",
-  "desktop.comfyui_workflow": "Fluxo do ComfyUI"
+  "desktop.comfyui_workflow": "Fluxo do ComfyUI",
+  "desktop.paint_the_area_to_change_on_the_image": "Pinte na imagem a área a mudar."
 }

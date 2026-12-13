@@ -1735,7 +1735,8 @@ def _image_operation(
         path = selected.get("path")
         if path:
             family = models.detect_checkpoint_base(path) or family
-        if not inpaint_supported(
+        # A chosen ComfyUI workflow reads the mask itself.
+        if not payload.get("workflow") and not inpaint_supported(
             family, path or models.get_file("checkpoints", selected.get("name"))
         ):
             raise ValueError(
