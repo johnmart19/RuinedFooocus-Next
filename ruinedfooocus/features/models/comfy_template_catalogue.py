@@ -201,7 +201,8 @@ def missing_files(entry: dict, manager) -> list[dict]:
 
 
 def is_installed(entry: dict, manager) -> bool:
-    return bool(entry.get("files")) and not missing_files(entry, manager)
+    # A tool workflow built only from ComfyUI nodes has no files and is always ready.
+    return not missing_files(entry, manager)
 
 
 def resolve(item: dict, *, metadata=None) -> dict:
