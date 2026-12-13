@@ -45,7 +45,9 @@ def _local_category_files(manager, category: str) -> list[str]:
     return items
 
 
-def _preview_for_model(models_obj, kind: str, name: str, path: Path) -> str | None:
+def _preview_for_model(
+    models_obj, kind: str, name: str, path: Path, family: str | None = None, cache_root: Path | None = None
+) -> str | None:
     from ruinedfooocus.core.model_cache import model_cache_file
     from ruinedfooocus.features.models.model_previews import SUFFIXES, local_preview, valid_preview
     from ruinedfooocus.integrations.media_paths import media_file_url
@@ -58,6 +60,15 @@ def _preview_for_model(models_obj, kind: str, name: str, path: Path) -> str | No
         candidate = cache_base.with_suffix(suffix)
         if candidate.is_file() and valid_preview(candidate):
             return media_file_url(candidate)
+    if kind == "checkpoints" and cache_root is not None:
+        try:
+            from ruinedfooocus.features.models.catalogue_previews import template_preview
+
+            tpl_img = template_preview(family, cache_root, filename=path.name)
+            if tpl_img and Path(tpl_img).is_file():
+                return media_file_url(tpl_img)
+        except Exception:
+            pass
     return None
 
 
@@ -96,6 +107,9 @@ def list_installed_models(
         "chat": "chat-model",
     }
 
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    cache_root = configured_cache_root(shared.path_manager)
     for model_kind in model_handler_kinds:
         default_img = asset_path(f"model-previews/{default_slugs[model_kind]}.jpeg")
         default_url = media_file_url(default_img) if default_img.is_file() else None
@@ -121,7 +135,15 @@ def list_installed_models(
                     "family": family,
                     "path": str(path),
                     "size_bytes": size_bytes,
-                    "preview_url": _preview_for_model(shared.models, model_kind, name, path) or default_url,
+                    "preview_url": _preview_for_model(
+                        shared.models,
+                        model_kind,
+                        name,
+                        path,
+                        family=family,
+                        cache_root=cache_root,
+                    )
+                    or default_url,
                     "trigger_words": meta.get("trainedWords") or [],
                     "civitai_name": meta.get("model", {}).get("name")
                     if isinstance(meta.get("model"), dict)
@@ -355,15 +377,29 @@ def get_model_catalogue(
     q: str = Query(""),
 ):
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.core.model_catalogue import load_catalogue
     from ruinedfooocus.core.paths import asset_path
     from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
+    from ruinedfooocus.features.models.catalogue_previews import template_preview
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     entries, provenance = load_catalogue()
     query = q.strip().casefold()
-    default_img = asset_path("model-previews/image-model.jpeg")
-    default_url = media_file_url(default_img) if default_img.is_file() else None
+    cache_root = configured_cache_root(shared.path_manager)
+
+    def _cat_default(cat_name: str) -> str | None:
+        slug = {
+            "checkpoint": "image-model",
+            "lora": "lora",
+            "upscaler": "upscaler",
+            "chat": "chat-model",
+            "component": "vae",
+        }.get(cat_name, "image-model")
+        p = asset_path(f"model-previews/{slug}.jpeg")
+        return media_file_url(p) if p.is_file() else None
+
+    default_urls = {c: _cat_default(c) for c in ("checkpoint", "lora", "upscaler", "chat", "component")}
 
     installed_checkpoints = set(shared.models.get_names("checkpoints"))
     installed_loras = set(shared.models.get_names("loras"))
@@ -393,6 +429,14 @@ def get_model_catalogue(
             or filename in installed_upscalers
             or filename in installed_chat
         )
+        preview = None
+        if cat in ("checkpoint", "component"):
+            try:
+                tpl_img = template_preview(None, cache_root, filename=filename)
+                if tpl_img and Path(tpl_img).is_file():
+                    preview = media_file_url(tpl_img)
+            except Exception:
+                preview = None
         items.append(
             {
                 "key": key,
@@ -405,7 +449,7 @@ def get_model_catalogue(
                 "sha256": info.get("sha256"),
                 "source": provenance.get(key),
                 "installed": installed,
-                "preview_url": default_url,
+                "preview_url": preview or default_urls.get(cat),
             }
         )
     return {"items": items, "total": len(items)}
@@ -459,13 +503,20 @@ def get_popular_models(
             continue
         thumb = None
         if source == "ComfyUI":
-            tpath = comfy_template_catalogue.thumbnail(item.get("name", ""))
+            tpl_id = item.get("template") or item.get("name", "")
+            tpath = comfy_template_catalogue.thumbnail(tpl_id)
             if tpath and tpath.is_file():
                 thumb = media_file_url(tpath)
         else:
             tpath = popular_models.thumbnail_path(item, cache_dir)
             if tpath.is_file():
                 thumb = media_file_url(tpath)
+            else:
+                from ruinedfooocus.core.paths import asset_path
+
+                fb = asset_path("model-previews/image-model.jpeg")
+                if fb.is_file():
+                    thumb = media_file_url(fb)
         is_inst = False
         if source == "ComfyUI":
             is_inst = bool(comfy_template_catalogue.is_installed(item, shared.path_manager))

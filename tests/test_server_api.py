@@ -412,6 +412,56 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         )
         self.assertEqual(bad_compose.status_code, 400)
 
+    def test_popular_comfyui_previews_and_media_serving(self) -> None:
+        resp = self.client.get(
+            "/api/v1/models/popular?source=ComfyUI",
+            headers=self.headers,
+        )
+        self.assertEqual(resp.status_code, 200)
+        items = resp.json().get("items", [])
+        self.assertTrue(items, "Expected ComfyUI templates in popular items")
+        preview_urls = [it.get("preview_url") for it in items if it.get("preview_url")]
+        self.assertTrue(preview_urls, "Expected at least one ComfyUI template preview_url")
+        media_resp = self.client.get(preview_urls[0], headers=self.headers)
+        self.assertEqual(media_resp.status_code, 200)
+        self.assertGreater(len(media_resp.content), 0)
+
+    def test_hardware_and_resolved_paths_and_gallery_root(self) -> None:
+        hw_resp = self.client.get("/api/v1/hardware", headers=self.headers)
+        self.assertEqual(hw_resp.status_code, 200)
+        hw = hw_resp.json()
+        self.assertIsInstance(hw.get("adapters"), list)
+        backends = hw.get("image_backends", [])
+        backend_ids = {b.get("id") for b in backends if isinstance(b, dict)}
+        self.assertEqual(backend_ids, {"auto", "rocm", "cuda", "xpu", "cpu"})
+        llm = hw.get("llm_backends", {})
+        self.assertIn("choices", llm)
+        self.assertIn("installed", llm)
+        self.assertIn("selected", llm)
+        self.assertIn("xllamacpp_choices", llm)
+
+        paths_resp = self.client.get("/api/v1/settings/paths", headers=self.headers)
+        self.assertEqual(paths_resp.status_code, 200)
+        pdata = paths_resp.json()
+        self.assertTrue(pdata.get("app_root"))
+        self.assertTrue(pdata.get("data_root"))
+        resolved = pdata.get("resolved_paths", {})
+        self.assertIsInstance(resolved, dict)
+        self.assertTrue(resolved)
+        for val in resolved.values():
+            self.assertIsInstance(val, str)
+            self.assertTrue(val)
+            self.assertNotIn("WindowsPath(", val)
+
+        gal_resp = self.client.get("/api/v1/gallery", headers=self.headers)
+        self.assertEqual(gal_resp.status_code, 200)
+        gdata = gal_resp.json()
+        self.assertTrue(gdata.get("outputs_root"))
+        self.assertIn("items", gdata)
+        self.assertIn("total", gdata)
+        self.assertIn("page", gdata)
+        self.assertIn("pages", gdata)
+
 
 if __name__ == "__main__":
     unittest.main()

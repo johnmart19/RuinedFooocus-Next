@@ -25,6 +25,7 @@ def _safe_comfy_revision():
 def _health_payload(request: Request):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args
+    from ruinedfooocus.packaging.hardware_inventory import installed_runtimes
     import version
 
     is_offline = bool(
@@ -32,11 +33,21 @@ def _health_payload(request: Request):
         or os.environ.get("RF_OFFLINE") == "1"
         or getattr(shared.models, "offline", False)
     )
+    try:
+        runtimes = installed_runtimes()
+    except Exception:
+        runtimes = {"torch": None, "kind": None}
+    torch_kind = runtimes.get("kind")
+    effective_platform = os.environ.get("TORCH_PLATFORM") or (
+        "cpu" if args.cpu else (torch_kind if torch_kind in ("rocm", "cuda", "xpu", "cpu") else "auto")
+    )
     return {
         "status": "ok",
         "version": getattr(version, "version", "unknown"),
         "comfy_revision": _safe_comfy_revision(),
-        "torch_platform": os.environ.get("TORCH_PLATFORM", "cpu" if args.cpu else "auto"),
+        "torch_platform": effective_platform,
+        "installed_torch": runtimes.get("torch"),
+        "installed_torch_kind": torch_kind,
         "cpu": bool(args.cpu),
         "offline": is_offline,
         "guest": bool(getattr(request.app.state, "guest", False)),
@@ -192,17 +203,23 @@ def get_bootstrap(request: Request):
 
 @router.get("/hardware", dependencies=[Depends(require_owner_mode)])
 def get_hardware():
+    import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args
     from ruinedfooocus.packaging.hardware_inventory import (
+        VENDOR_LABELS,
         component_status,
         gpu_inventory,
+        image_backend_choices,
         installed_runtimes,
+        llm_backend_choices,
+        xllamacpp_backend_choices,
+        xllamacpp_installed,
     )
 
     try:
         gpus = gpu_inventory()
     except Exception as error:
-        gpus = {"error": str(error), "gpus": []}
+        gpus = {"error": str(error), "adapters": []}
     try:
         runtimes = installed_runtimes()
     except Exception:
@@ -229,13 +246,63 @@ def get_hardware():
     except Exception:
         pass
 
+    raw_adapters = gpus.get("adapters") or gpus.get("gpus") or []
+    adapters = [
+        {**a, "vendor_label": VENDOR_LABELS.get(a.get("vendor", "other"), "Other")}
+        for a in raw_adapters
+    ]
+    supported_image = set(image_backend_choices(raw_adapters, installed=runtimes))
+    installed_kind = runtimes.get("kind")
+    selected_image = str(shared.settings.default_settings.get("image_backend", "auto")).lower()
+    image_backends = [
+        {
+            "id": bid,
+            "label": label,
+            "vendor": vendor,
+            "supported": bid in supported_image,
+            "installed": bid == installed_kind,
+            "selected": bid == selected_image,
+        }
+        for bid, label, vendor in (
+            ("auto", "Auto (Best detected)", "Auto"),
+            ("rocm", "AMD ROCm", "AMD"),
+            ("cuda", "NVIDIA CUDA", "NVIDIA"),
+            ("xpu", "Intel Arc (XPU)", "Intel"),
+            ("cpu", "CPU", "CPU"),
+        )
+    ]
+
+    try:
+        llm_choices = list(llm_backend_choices(raw_adapters))
+    except Exception:
+        llm_choices = ["Auto", "CPU"]
+    try:
+        xl_choices = list(
+            xllamacpp_backend_choices(raw_adapters, torch_version=runtimes.get("torch"))
+        )
+    except Exception:
+        xl_choices = ["Auto", "CPU"]
+
+    llm_backends = {
+        "choices": llm_choices,
+        "installed": list((components.get("llm") or {}).get("installed") or []),
+        "selected": shared.settings.default_settings.get("llama_backend", "Auto"),
+        "xllamacpp_choices": xl_choices,
+        "xllamacpp_installed": xllamacpp_installed(),
+        "xllamacpp_selected": shared.settings.default_settings.get("xllamacpp_backend", "Auto"),
+    }
+
     return {
         "gpus": gpus,
+        "adapters": adapters,
         "runtimes": runtimes,
         "components": components,
+        "image_backends": image_backends,
+        "llm_backends": llm_backends,
         "vram": vram_info,
         "llama": llama_info,
-        "torch_platform": os.environ.get("TORCH_PLATFORM", "cpu" if args.cpu else "auto"),
+        "torch_platform": os.environ.get("TORCH_PLATFORM")
+        or ("cpu" if args.cpu else (installed_kind or "auto")),
     }
 
 

@@ -196,7 +196,10 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   ? t("Remote")
                   : bootstrap?.health?.cpu
                     ? "CPU"
-                    : bootstrap?.health?.torch_platform?.toUpperCase() || t("Starting")}
+                    : (
+                        bootstrap?.health?.installed_torch_kind ||
+                        bootstrap?.health?.torch_platform
+                      )?.toUpperCase() || t("Starting")}
               </span>
             </span>
             <div className="flex items-center gap-1 shrink-0">

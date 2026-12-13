@@ -202,6 +202,16 @@ def run_server(args=None):
     if not shared.models.offline:
         shared.models.start_metadata_updates()
     shared.models.start_inbox_sorting()
+    if shared.shared_cache.get("browser") is not None:
+        import threading
+
+        threading.Thread(
+            target=lambda: shared.shared_cache["browser"].update_images(
+                only_if_uninitialized=True
+            ),
+            name="rf-gallery-initial-scan",
+            daemon=True,
+        ).start()
     if shared.settings.default_settings.get("preload_image_model", False):
         import threading
 

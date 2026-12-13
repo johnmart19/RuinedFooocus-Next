@@ -14,6 +14,20 @@ MAX_UPLOAD_BYTES = 64 * 1024 * 1024
 ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".tif", ".avif", ".exr", ".txt", ".pdf", ".docx", ".md", ".csv", ".json"}
 
 
+def _template_media_roots() -> list[Path]:
+    import importlib.util
+
+    spec = importlib.util.find_spec("comfyui_workflow_templates_json")
+    if spec is None or not spec.origin:
+        return []
+    packages = Path(spec.origin).resolve().parent.parent
+    roots = []
+    for candidate in sorted(packages.glob("comfyui_workflow_templates_media_*/templates")):
+        if candidate.is_dir():
+            roots.append(candidate.resolve())
+    return roots
+
+
 def _allowed_roots():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
@@ -35,6 +49,7 @@ def _allowed_roots():
         candidate = (cache / extra).resolve()
         if candidate.is_relative_to(cache) and candidate not in roots:
             roots.append(candidate)
+    roots.extend(_template_media_roots())
     return roots
 
 

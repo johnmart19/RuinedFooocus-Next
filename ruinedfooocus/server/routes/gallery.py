@@ -29,30 +29,40 @@ def list_gallery(
     page: int = Query(1, ge=1),
     page_size: int = Query(48, ge=1, le=100),
 ):
+    import os
+    import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.gallery.index_store import IMAGE_ROWS, index_connection
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     browser = _get_browser()
+    outputs_root = str(Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve())
     if browser.needs_initial_scan():
-        browser.update_images(only_if_uninitialized=True)
+        browser.update_images()
 
     clauses = [IMAGE_ROWS]
-    params = []
+    params: list[object] = []
     if q.strip():
         clauses.append("(json LIKE ? OR fullpath LIKE ? OR path LIKE ?)")
         like = f"%{q.strip()}%"
         params.extend([like, like, like])
     if folder.strip():
-        clauses.append("fullpath LIKE ?")
-        params.append(f"{folder.strip()}%")
+        resolved_folder = str(Path(folder.strip()).expanduser().resolve())
+        prefix_os = resolved_folder.rstrip("\\/") + os.sep
+        prefix_posix = resolved_folder.replace("\\", "/").rstrip("/") + "/"
+        clauses.append("(fullpath = ? OR fullpath LIKE ? OR fullpath LIKE ?)")
+        params.extend([resolved_folder, f"{prefix_os}%", f"{prefix_posix}%"])
     where_sql = " AND ".join(clauses)
     order_sql = {
-        "oldest": "rowid ASC",
-        "name": "path ASC",
-    }.get(sort, "rowid DESC")
+        "oldest": "COALESCE(mtime_ns, 0) ASC, rowid ASC",
+        "name": "Upper(path) ASC, fullpath ASC",
+    }.get(sort, "COALESCE(mtime_ns, 0) DESC, rowid DESC")
 
     with index_connection(browser) as conn:
         total = conn.execute(f"SELECT count(*) FROM images WHERE {where_sql}", params).fetchone()[0]
+        if total == 0 and not q.strip() and not folder.strip() and not getattr(browser, "_rf_empty_checked", False):
+            browser._rf_empty_checked = True
+            browser.update_images()
+            total = conn.execute(f"SELECT count(*) FROM images WHERE {where_sql}", params).fetchone()[0]
         pages = max(1, (total + page_size - 1) // page_size)
         safe_page = min(page, pages)
         offset = (safe_page - 1) * page_size
@@ -77,6 +87,15 @@ def list_gallery(
         elif isinstance(meta.get("parameters"), dict):
             params_meta = meta["parameters"]
 
+        prompt_val = params_meta.get("Prompt") or params_meta.get("prompt") or ""
+        model_val = (
+            params_meta.get("base_model_name")
+            or params_meta.get("model")
+            or (params_meta.get("controlnet") or {}).get("type", "")
+            or params_meta.get("kind", "")
+        )
+        seed_val = params_meta.get("seed") if params_meta.get("seed") is not None else params_meta.get("Seed")
+
         items.append(
             {
                 "path": fullpath,
@@ -86,9 +105,9 @@ def list_gallery(
                 "thumbnail_url": media_file_url(fullpath, thumb=True),
                 "width": meta.get("width") or params_meta.get("width"),
                 "height": meta.get("height") or params_meta.get("height"),
-                "prompt": params_meta.get("Prompt", ""),
-                "model": params_meta.get("base_model_name", ""),
-                "seed": params_meta.get("seed"),
+                "prompt": prompt_val,
+                "model": model_val,
+                "seed": seed_val,
             }
         )
 
@@ -98,6 +117,7 @@ def list_gallery(
         "page": safe_page,
         "pages": pages,
         "page_size": page_size,
+        "outputs_root": outputs_root,
     }
 
 

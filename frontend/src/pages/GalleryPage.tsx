@@ -10,8 +10,10 @@ import {
   ChevronRight,
   Play,
   X,
+  Download,
+  Copy,
 } from "lucide-react";
-import { apiFetch, getApiBaseUrl, mediaUrl, revealInFolder } from "@/api/client";
+import { apiFetch, mediaUrl, revealInFolder } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
@@ -20,6 +22,7 @@ export const GalleryPage: React.FC = () => {
   const { t } = useI18n();
   const openInEditor = useAppStore((s) => s.openInEditor);
   const replayInCreate = useAppStore((s) => s.replayInCreate);
+  const recentJobsCount = useAppStore((s) => s.recentJobs.length);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -29,6 +32,7 @@ export const GalleryPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const [folder, setFolder] = useState("");
+  const [outputsRoot, setOutputsRoot] = useState("");
   const [folders, setFolders] = useState<Array<{ label: string; path: string }>>([]);
   const [loading, setLoading] = useState(false);
 
@@ -48,7 +52,13 @@ export const GalleryPage: React.FC = () => {
     }
   };
 
-  const loadGallery = async (targetPage = page) => {
+  const loadGallery = async (
+    targetPage = page,
+    opts?: { q?: string; folder?: string; sort?: string }
+  ) => {
+    const qVal = opts?.q !== undefined ? opts.q : query;
+    const folderVal = opts?.folder !== undefined ? opts.folder : folder;
+    const sortVal = opts?.sort !== undefined ? opts.sort : sort;
     setLoading(true);
     try {
       const res = await apiFetch<{
@@ -56,13 +66,15 @@ export const GalleryPage: React.FC = () => {
         total: number;
         page: number;
         pages: number;
+        outputs_root?: string;
       }>(
-        `/api/v1/gallery?q=${encodeURIComponent(query)}&folder=${encodeURIComponent(folder)}&sort=${encodeURIComponent(sort)}&page=${targetPage}&page_size=48`
+        `/api/v1/gallery?q=${encodeURIComponent(qVal)}&folder=${encodeURIComponent(folderVal)}&sort=${encodeURIComponent(sortVal)}&page=${targetPage}&page_size=48`
       );
       setItems(res.items);
       setTotal(res.total);
       setPage(res.page);
       setPages(res.pages);
+      if (res.outputs_root) setOutputsRoot(res.outputs_root);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Failed to load Gallery.");
     } finally {
@@ -74,6 +86,12 @@ export const GalleryPage: React.FC = () => {
     loadFolders();
     loadGallery(1);
   }, []);
+
+  useEffect(() => {
+    if (recentJobsCount > 0) {
+      loadGallery(1);
+    }
+  }, [recentJobsCount]);
 
   useEffect(() => {
     if (!selected) {
@@ -95,11 +113,34 @@ export const GalleryPage: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [slideshowOpen, items.length]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (slideshowOpen && items.length > 0) {
+        if (e.key === "ArrowRight") setSlideshowIdx((i) => (i + 1) % items.length);
+        else if (e.key === "ArrowLeft") setSlideshowIdx((i) => (i - 1 + items.length) % items.length);
+        else if (e.key === "Escape") setSlideshowOpen(false);
+      } else if (selected && items.length > 0) {
+        const idx = items.findIndex((i) => i.path === selected.path);
+        if (e.key === "ArrowRight" && idx >= 0 && idx + 1 < items.length) {
+          setSelected(items[idx + 1]);
+        } else if (e.key === "ArrowLeft" && idx > 0) {
+          setSelected(items[idx - 1]);
+        } else if (e.key === "Escape") {
+          setSelected(null);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [slideshowOpen, selected, items]);
+
   const handleRefresh = async () => {
     setLoading(true);
     try {
       const res = await apiFetch<{ status: string }>("/api/v1/gallery/refresh", { method: "POST" });
       if (res.status) pushToast("info", res.status);
+      await loadFolders();
       await loadGallery(1);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Refresh failed.");
@@ -138,10 +179,14 @@ export const GalleryPage: React.FC = () => {
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Header Toolbar */}
       <div className="rf-elevated border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div>
-          <h1 className="text-base font-semibold">{t("Gallery")}</h1>
-          <p className="text-xs text-[var(--rf-text-muted)]">
-            {t("Browse your images and reuse their settings.")} ({total})
+        <div className="min-w-0">
+          <h1 className="text-base font-semibold">
+            {t("Gallery")} ({total})
+          </h1>
+          <p className="text-xs text-[var(--rf-text-muted)] truncate">
+            {outputsRoot
+              ? `${t("Outputs")}: ${outputsRoot}`
+              : t("Browse your images and reuse their settings.")}
           </p>
         </div>
 
@@ -160,8 +205,9 @@ export const GalleryPage: React.FC = () => {
           <select
             value={folder}
             onChange={(e) => {
-              setFolder(e.target.value);
-              window.setTimeout(() => loadGallery(1), 0);
+              const nextFolder = e.target.value;
+              setFolder(nextFolder);
+              loadGallery(1, { folder: nextFolder });
             }}
             className="rf-input px-2.5 py-1.5 text-xs"
           >
@@ -175,8 +221,9 @@ export const GalleryPage: React.FC = () => {
           <select
             value={sort}
             onChange={(e) => {
-              setSort(e.target.value);
-              window.setTimeout(() => loadGallery(1), 0);
+              const nextSort = e.target.value;
+              setSort(nextSort);
+              loadGallery(1, { sort: nextSort });
             }}
             className="rf-input px-2.5 py-1.5 text-xs"
           >
@@ -211,8 +258,16 @@ export const GalleryPage: React.FC = () => {
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4">
           {items.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)]">
-              {loading ? t("Scanning library...") : t("No images found")}
+            <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
+              <div>{loading ? t("Scanning library...") : t("No images found")}</div>
+              {!loading && (
+                <button
+                  onClick={handleRefresh}
+                  className="rf-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                >
+                  {t("Rescan outputs folder")}
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
@@ -231,6 +286,12 @@ export const GalleryPage: React.FC = () => {
                       src={mediaUrl(item.thumbnail_url || item.image_url)}
                       alt={item.filename}
                       loading="lazy"
+                      onError={(e) => {
+                        const fallback = mediaUrl(item.image_url);
+                        if (e.currentTarget.src !== fallback) {
+                          e.currentTarget.src = fallback;
+                        }
+                      }}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   </div>
@@ -273,7 +334,7 @@ export const GalleryPage: React.FC = () => {
         {/* Metadata Drawer */}
         {selected && (
           <aside className="rf-elevated w-80 lg:w-96 border-l p-4 overflow-y-auto shrink-0 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold truncate">{selected.filename}</h2>
               <button
                 onClick={() => setSelected(null)}
@@ -302,6 +363,14 @@ export const GalleryPage: React.FC = () => {
                 <PenTool className="w-3.5 h-3.5" />
                 <span>{t("Open in Editor")}</span>
               </button>
+              <a
+                href={mediaUrl(selected.image_url)}
+                download={selected.filename}
+                className="rf-btn-secondary py-1.5 px-2.5 flex items-center justify-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{t("Download")}</span>
+              </a>
               <button
                 onClick={() => revealInFolder(selected.path)}
                 className="rf-btn-secondary py-1.5 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
@@ -311,7 +380,7 @@ export const GalleryPage: React.FC = () => {
               </button>
               <button
                 onClick={() => handleDelete(selected)}
-                className="rf-btn-secondary py-1.5 px-2.5 text-[var(--rf-danger)] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="col-span-2 rf-btn-secondary py-1.5 px-2.5 text-[var(--rf-danger)] flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{t("Delete")}</span>
@@ -322,7 +391,21 @@ export const GalleryPage: React.FC = () => {
               <div className="rf-panel rounded-xl p-3 text-xs space-y-2">
                 {Boolean(detailMeta.Prompt) && (
                   <div>
-                    <div className="text-[11px] font-semibold text-[var(--rf-text-muted)]">Prompt</div>
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                        Prompt
+                      </span>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(String(detailMeta.Prompt));
+                          pushToast("info", t("Copied prompt"));
+                        }}
+                        className="text-[11px] text-[var(--rf-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>{t("Copy")}</span>
+                      </button>
+                    </div>
                     <div className="text-[11px] break-words whitespace-pre-wrap">
                       {String(detailMeta.Prompt)}
                     </div>
@@ -359,7 +442,7 @@ export const GalleryPage: React.FC = () => {
             className="max-h-full max-w-full object-contain"
           />
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs px-3 py-1 rounded-full">
-            {slideshowIdx + 1} / {items.length} · Click anywhere to exit
+            {slideshowIdx + 1} / {items.length} · Arrow keys / Click anywhere to exit
           </div>
         </div>
       )}

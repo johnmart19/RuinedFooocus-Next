@@ -137,9 +137,21 @@ def _fmt_path_value(val) -> str:
 @router.get("/paths", dependencies=[Depends(require_owner_mode)])
 def get_paths():
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.paths import APP_ROOT, data_path
 
+    def _resolve_entry(val):
+        if isinstance(val, (list, tuple)):
+            return [str(shared.path_manager.get_abspath(x)) for x in val]
+        return str(shared.path_manager.get_abspath(val))
+
+    resolved = {
+        k: _fmt_path_value(_resolve_entry(v)) for k, v in shared.path_manager.paths.items()
+    }
     return {
+        "app_root": str(APP_ROOT),
+        "data_root": str(data_path()),
         "paths": dict(shared.path_manager.paths),
+        "resolved_paths": resolved,
         "editable_paths": {k: _fmt_path_value(v) for k, v in shared.path_manager.paths.items()},
         "model_paths": {k: _fmt_path_value(v) for k, v in shared.path_manager.model_paths.items()},
         "archive_folders": list(shared.settings.default_settings.get("archive_folders", [])),

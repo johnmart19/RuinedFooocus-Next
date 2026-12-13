@@ -15,6 +15,8 @@ export interface HealthInfo {
   version: string;
   comfy_revision: string;
   torch_platform: string;
+  installed_torch?: string | null;
+  installed_torch_kind?: string | null;
   cpu: boolean;
   offline: boolean;
   guest: boolean;

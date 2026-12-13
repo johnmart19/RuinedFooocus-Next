@@ -33,12 +33,42 @@ export const SettingsPage: React.FC = () => {
   >("appearance");
   const [settingsData, setSettingsData] = useState<SettingsPayload | null>(null);
   const [pathsData, setPathsData] = useState<{
+    app_root?: string;
+    data_root?: string;
     paths?: Record<string, unknown>;
+    resolved_paths?: Record<string, string>;
     editable_paths?: Record<string, string>;
     model_paths: Record<string, string>;
     archive_folders: string[];
   } | null>(null);
-  const [hardwareData, setHardwareData] = useState<Record<string, unknown> | null>(null);
+  const [hardwareData, setHardwareData] = useState<{
+    adapters?: Array<{
+      vendor?: string;
+      vendor_label?: string;
+      name?: string;
+      pci_id?: string;
+      location?: string;
+    }>;
+    runtimes?: { torch?: string | null; kind?: string | null };
+    image_backends?: Array<{
+      id: string;
+      label: string;
+      vendor: string;
+      supported: boolean;
+      installed: boolean;
+      selected: boolean;
+    }>;
+    llm_backends?: {
+      choices?: string[];
+      installed?: string[];
+      selected?: string;
+      xllamacpp_choices?: string[];
+      xllamacpp_installed?: { version?: string; backend?: string | null } | null;
+      xllamacpp_selected?: string;
+    };
+    torch_platform?: string;
+    [key: string]: unknown;
+  } | null>(null);
   const [newProfileName, setNewProfileName] = useState("");
   const [newArchiveFolder, setNewArchiveFolder] = useState("");
   const [remoteUrl, setRemoteUrl] = useState(backend.url || "http://127.0.0.1:7860");
@@ -49,7 +79,7 @@ export const SettingsPage: React.FC = () => {
       const [s, p, h] = await Promise.all([
         apiFetch<SettingsPayload>("/api/v1/settings"),
         apiFetch<typeof pathsData>("/api/v1/settings/paths"),
-        apiFetch<Record<string, unknown>>("/api/v1/hardware"),
+        apiFetch<NonNullable<typeof hardwareData>>("/api/v1/hardware"),
       ]);
       setSettingsData(s);
       setPathsData(p);
@@ -257,8 +287,18 @@ export const SettingsPage: React.FC = () => {
             {pathsData && (
               <>
                 <div className="rf-panel rounded-xl p-5 space-y-3 text-xs">
-                  <h2 className="text-sm font-semibold">{t("Model & Output Folders")}</h2>
-                  {Object.entries(pathsData.editable_paths || pathsData.model_paths).map(([key, val]) => (
+                  <div>
+                    <h2 className="text-sm font-semibold">{t("Model & Output Folders")}</h2>
+                    {(pathsData.app_root || pathsData.data_root) && (
+                      <div className="text-[11px] text-[var(--rf-text-dim)] mt-1 space-y-0.5">
+                        {pathsData.app_root && <div>Project folder: {pathsData.app_root}</div>}
+                        {pathsData.data_root && <div>Active data root: {pathsData.data_root}</div>}
+                      </div>
+                    )}
+                  </div>
+                  {Object.entries(
+                    pathsData.resolved_paths || pathsData.editable_paths || pathsData.model_paths
+                  ).map(([key, val]) => (
                     <div key={key} className="flex items-center gap-2">
                       <span className="w-44 truncate text-[var(--rf-text-muted)]">{key}</span>
                       <input
@@ -357,6 +397,90 @@ export const SettingsPage: React.FC = () => {
         {section === "hardware" && settingsData && (
           <div className="space-y-4 text-xs">
             <div className="rf-panel rounded-xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">{t("Detected GPUs & Accelerators")}</h2>
+                {hardwareData?.runtimes?.torch && (
+                  <span className="px-2 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[11px]">
+                    PyTorch {hardwareData.runtimes.torch} ({hardwareData.torch_platform || hardwareData.runtimes.kind})
+                  </span>
+                )}
+              </div>
+
+              {hardwareData?.adapters && hardwareData.adapters.length > 0 ? (
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {hardwareData.adapters.map((gpu, i) => (
+                    <div
+                      key={`${gpu.pci_id || i}-${i}`}
+                      className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] p-3 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold text-[10px]">
+                          {gpu.vendor_label || gpu.vendor?.toUpperCase() || "GPU"}
+                        </span>
+                        {gpu.pci_id && (
+                          <span className="text-[10px] font-mono text-[var(--rf-text-dim)]">
+                            {gpu.pci_id}
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-medium text-xs">{gpu.name}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-[11px] text-[var(--rf-text-dim)]">
+                  {t("No discrete GPU detected (running CPU mode).")}
+                </div>
+              )}
+
+              {hardwareData?.image_backends && (
+                <div className="space-y-2">
+                  <div className="text-[11px] font-semibold text-[var(--rf-text-muted)]">
+                    {t("Image Generation Backend (ROCm / CUDA / Intel XPU / CPU)")}
+                  </div>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                    {hardwareData.image_backends.map((b) => {
+                      const active = String(vals.image_backend ?? "auto").toLowerCase() === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={async () => {
+                            await updateSettingValues({ image_backend: b.id });
+                            await loadAll();
+                          }}
+                          className={`rounded-lg p-2.5 text-left border transition-colors cursor-pointer space-y-1 ${
+                            active
+                              ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)]"
+                              : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] hover:border-[var(--rf-border-strong)]"
+                          }`}
+                        >
+                          <div className="font-semibold text-xs">{b.label}</div>
+                          <div className="flex flex-wrap gap-1 text-[10px]">
+                            {b.installed && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">
+                                Installed
+                              </span>
+                            )}
+                            {b.supported ? (
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-panel)] text-[var(--rf-text-muted)]">
+                                Supported
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-panel)] text-[var(--rf-text-dim)]">
+                                Unavailable
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="rf-panel rounded-xl p-5 space-y-4">
               <h2 className="text-sm font-semibold">{t("ComfyUI Compute & Memory Settings")}</h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {Object.entries(settingsData.compute_choices).map(([key, choices]) => (
@@ -435,6 +559,25 @@ export const SettingsPage: React.FC = () => {
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
+                    {t("llama.cpp server backend")}
+                  </label>
+                  <select
+                    value={String(vals.llama_backend ?? "Auto")}
+                    onChange={(e) => updateSettingValues({ llama_backend: e.target.value })}
+                    className="rf-input w-full px-2.5 py-1.5 text-xs"
+                  >
+                    {(hardwareData?.llm_backends?.choices || ["Auto", "Vulkan", "ROCm", "CUDA", "SYCL", "CPU"]).map(
+                      (b) => (
+                        <option key={b} value={b}>
+                          {b}
+                          {hardwareData?.llm_backends?.installed?.includes(b) ? " (Installed)" : ""}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[11px]">
                     {t("xllamacpp backend")}
                   </label>
                   <select
@@ -442,7 +585,11 @@ export const SettingsPage: React.FC = () => {
                     onChange={(e) => updateSettingValues({ xllamacpp_backend: e.target.value })}
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   >
-                    {(settingsData.xllamacpp_backends || ["Auto", "CPU", "Vulkan"]).map((b) => (
+                    {(
+                      hardwareData?.llm_backends?.xllamacpp_choices ||
+                      settingsData.xllamacpp_backends ||
+                      ["Auto", "CPU", "Vulkan"]
+                    ).map((b) => (
                       <option key={b} value={b}>
                         {b}
                       </option>
@@ -530,12 +677,14 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             {hardwareData && (
-              <div className="rf-panel rounded-xl p-5 space-y-2">
-                <h2 className="text-sm font-semibold">{t("Detected Hardware Inventory")}</h2>
-                <pre className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 text-[11px] overflow-x-auto">
+              <details className="rf-panel rounded-xl p-4">
+                <summary className="text-xs font-semibold cursor-pointer text-[var(--rf-text-muted)]">
+                  {t("Raw hardware diagnostics")}
+                </summary>
+                <pre className="mt-3 bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 text-[11px] overflow-x-auto">
                   {JSON.stringify(hardwareData, null, 2)}
                 </pre>
-              </div>
+              </details>
             )}
           </div>
         )}

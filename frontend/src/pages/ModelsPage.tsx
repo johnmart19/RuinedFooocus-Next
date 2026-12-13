@@ -554,6 +554,9 @@ export const ModelsPage: React.FC = () => {
                         <img
                           src={mediaUrl(item.preview_url)}
                           alt={item.display_name}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
                           className="w-full h-full object-cover"
                         />
                       )}
@@ -580,6 +583,9 @@ export const ModelsPage: React.FC = () => {
                       <img
                         src={mediaUrl(entry.preview_url)}
                         alt={entry.name}
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
                         className="w-full h-full object-cover"
                       />
                     )}
@@ -647,8 +653,11 @@ export const ModelsPage: React.FC = () => {
                       <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
                         {preview && (
                           <img
-                            src={mediaUrl(preview)}
+                            src={`${mediaUrl(preview)}${artworkTick > 0 ? `&v=${artworkTick}` : ""}`}
                             alt={title}
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
                             className="w-full h-full object-cover"
                           />
                         )}
