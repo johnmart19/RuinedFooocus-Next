@@ -318,8 +318,8 @@ def thumbnail_path(entry, cache_dir):
     else:
         return None
     name = hashlib.sha256(key.encode()).hexdigest()[:24] + ".jpeg"
-    # Publisher artwork lives in the cache folder the interface already serves;
-    # anywhere else Gradio copies every picture again on each update.
+    # Publisher artwork lives in the cache folder that the server already exposes
+    # directly so thumbnails never need extra copies on refresh.
     return Path(cache_dir) / "catalogue-previews" / "popular" / name
 
 

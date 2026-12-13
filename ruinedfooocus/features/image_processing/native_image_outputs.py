@@ -162,8 +162,8 @@ def capture_original_source(data):
     if not candidate.is_file() or candidate.stat().st_size > MAX_BYTES:
         return data
     if hashlib.sha256(candidate.read_bytes()).hexdigest() != record.get("display_sha256"):
-        # Gradio decodes and losslessly re-encodes filepath inputs. Metadata or
-        # compression can change without changing a single displayed pixel.
+        # Re-encoded display inputs may differ in metadata or compression
+        # without changing a single displayed pixel.
         if (
             not record.get("display_pixels_sha256")
             or _display_pixels_digest(candidate) != record["display_pixels_sha256"]

@@ -1321,7 +1321,6 @@
   "Add custom theme": "settings.add_custom_theme",
   "Download theme": "settings.download_theme",
   "Optional local file. Chat model and quantization selection is in Chat.": "settings.optional_local_file_chat_model_and_quantization_selection_is_in_chat",
-  "Gradio theme ID": "settings.gradio_theme_id",
   "Startup assistant saved for this profile. Open conversations keep their selected assistant.": "chat.startup_assistant_saved_for_this_profile_open_conversations_keep_their_selected_assistant",
   "Assistant saved. Select it to start a conversation with the saved instructions.": "chat.assistant_saved_select_it_to_start_a_conversation_with_the_saved_instructions",
   "Guest sessions cannot change startup settings.": "chat.guest_sessions_cannot_change_startup_settings",
@@ -1927,7 +1926,6 @@
   "GGUF diffusion loader": "settings.gguf_diffusion_loader",
   "Applies the next time a GGUF diffusion model is loaded. Leave at default to keep native loader precision.": "settings.applies_the_next_time_a_gguf_diffusion_model_is_loaded_leave_at_default_to_keep_native_loader_precision",
   "Upper limit for the Images slider on Create.": "settings.upper_limit_for_the_images_slider_on_create",
-  "Enter a Gradio theme ID (for example, author/theme) first.": "settings.enter_a_gradio_theme_id_for_example_author_theme_first",
   "Number of thumbnails shown per page in Gallery.": "settings.number_of_thumbnails_shown_per_page_in_gallery",
   "GGUF dequantization precision": "settings.gguf_dequantization_precision",
   "Precision used when dequantizing GGUF diffusion weights. 'target' matches the active compute dtype.": "settings.precision_used_when_dequantizing_gguf_diffusion_weights_target_matches_the_active_compute_dtype",
@@ -2244,7 +2242,6 @@
   "Choose or upload a background image first.": "desktop.choose_or_upload_a_background_image_first",
   "Class filter": "desktop.class_filter",
   "Clean temporary caches": "desktop.clean_temporary_caches",
-  "Clear": "gradio.common_clear",
   "Cleared temporary upload and thumbnail caches.": "desktop.cleared_temporary_upload_and_thumbnail_caches",
   "Click on the image to place at least one include or exclude point.": "desktop.click_on_the_image_to_place_at_least_one_include_or_exclude_point",
   "Color grading / Blend / Text overlay": "desktop.color_grading_blend_text_overlay",
@@ -2259,7 +2256,6 @@
   "Connected to backend.": "desktop.connected_to_backend",
   "Context window (llm_n_ctx)": "desktop.context_window_llm_n_ctx",
   "ControlNets": "desktop.controlnets",
-  "Copied message": "gradio.chatbot_copied_message",
   "Copied prompt": "desktop.copied_prompt",
   "Copy prompt": "desktop.copy_prompt",
   "Create new assistant": "desktop.create_new_assistant",
@@ -2549,5 +2545,7 @@
   "One object label per line (e.g. person)": "desktop.one_object_label_per_line_e_g_person",
   "Describe the subject to isolate (e.g. person)": "desktop.describe_the_subject_to_isolate_e_g_person",
   "Output type": "desktop.output_type",
-  "Max answer length": "desktop.max_answer_length"
+  "Max answer length": "desktop.max_answer_length",
+  "Clear": "desktop.clear",
+  "Copied message": "desktop.copied_message"
 }

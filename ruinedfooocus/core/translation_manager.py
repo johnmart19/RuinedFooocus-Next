@@ -23,7 +23,7 @@ REGIONAL_FALLBACKS = {
 
 
 def native_key(key):
-    """Keep app messages separate from Gradio's own common.* messages."""
+    """Prefix app message keys to avoid collisions with external UI keys."""
     return f"ruinedfooocus.{key}"
 
 

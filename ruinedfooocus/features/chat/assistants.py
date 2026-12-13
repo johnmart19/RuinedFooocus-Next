@@ -38,9 +38,9 @@ AVATAR_PREVIEW_SIZE = 768
 def avatar_preview(path):
     """A display copy of an assistant portrait, at most 768px on its longer side.
 
-    The portrait is shown at about 140px and in fullscreen. Every page load sent
-    the full file (1254px for the default) through Gradio's WebP encoder, about
-    0.5 s each time; the reduced copy is decoded once per file version.
+    The portrait is shown at about 140px and in fullscreen. Instead of encoding
+    the full file (1254px for the default) repeatedly, the reduced preview copy
+    is decoded once per file version.
     """
     path = Path(path)
     stat = path.stat()

@@ -168,7 +168,7 @@ def _requirement_met(requirement, checked):
         return True
     checked.add(key)
     # Check requested extras as well as the base dependency closure. Merely
-    # finding gradio installed does not establish that gradio[mcp] is usable.
+    # finding a base package installed does not establish that its extras are usable.
     extras = {"", *requirement.extras}
     for raw in importlib.metadata.requires(requirement.name) or []:
         dependency = Requirement(raw)

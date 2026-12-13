@@ -343,7 +343,7 @@ class ImageBrowser:
                 if cached is not None:
                     try:
                         if Path(cached).is_file():
-                            # Match native Gradio's renewed delete_cache grace period.
+                            # Refresh cache mtime on active thumbnail reuse.
                             os.utime(cached, None)
                         else:
                             cached = None

@@ -242,7 +242,7 @@ class ChatModelSession:
         self.active = None
 
     def __deepcopy__(self, memo):
-        # Gradio copies the initial State once for each browser session.
+        # Create a fresh per-session instance when state is deep-copied.
         return type(self)()
 
     def select(self, model):
