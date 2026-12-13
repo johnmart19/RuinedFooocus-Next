@@ -474,12 +474,30 @@ class ImageBrowser:
         threading.Thread(target=run, name="gallery-warm-page", daemon=True).start()
 
     def add_image(self, full_path, rel_path, metadata, commit=False):
+        """Record a newly saved image as a scan would, so it sorts by its time now."""
+        import os
+
+        from ruinedfooocus.core.cache_contract import canonical_path_key
         from ruinedfooocus.features.gallery.index_store import index_connection
 
+        path = Path(full_path)
+        status = path.stat()
+        identity = os.path.normcase(os.path.join(canonical_path_key(path.parent), path.name))
         with index_connection(self) as connection:
             connection.execute(
-                "INSERT INTO images (fullpath, path, json) VALUES (?, ?, ?)",
-                (str(full_path), str(rel_path), json.dumps(metadata)),
+                "INSERT INTO images(fullpath,path,json,identity,size,mtime_ns,ctime_ns) "
+                "VALUES(?,?,?,?,?,?,?) ON CONFLICT(identity) DO UPDATE SET "
+                "fullpath=excluded.fullpath,path=excluded.path,json=excluded.json,"
+                "size=excluded.size,mtime_ns=excluded.mtime_ns,ctime_ns=excluded.ctime_ns",
+                (
+                    str(path),
+                    str(rel_path),
+                    json.dumps(metadata),
+                    identity,
+                    status.st_size,
+                    status.st_mtime_ns,
+                    status.st_ctime_ns,
+                ),
             )
             if commit:
                 connection.commit()
