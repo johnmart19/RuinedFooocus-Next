@@ -2213,7 +2213,6 @@
   "gallery.choose_the_background_picture_under_action_inputs_then_run_the_cut_out_subject_is_kept_for_the_next_step": "在“操作输入”中选择背景图像，然后运行。抠出的主体会保留到下一步。",
   "gallery.describe_the_background_in_the_prompt_then_run_the_cut_out_subject_is_kept_for_the_next_step": "在提示词中描述背景，然后运行。抠出的主体会保留到下一步。",
   "gallery.places_the_cut_out_subject_on_the_new_background": "将抠出的主体放到新背景上。",
-  "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "在提示词中描述修改内容。编辑强度决定可改变的程度。",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "使用“尺寸与放大”中所选的放大模型放大结果。",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "此图像尚未抠图。请改为运行抠图步骤。",
   "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**适用于此 APU 的 AMD 指南（{gfx}）：** AMD 在其 [RDNA 3.5 系统优化指南]({url}) 中介绍了 Ryzen APU 的 Linux 内存设置。RuinedFooocus 不会更改这些设置。",
@@ -2259,5 +2258,6 @@
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image 使用其 PDD 调度、32B 条件编码器和图像 VAE。文生图请选择“无”；原生图像编辑最多支持四张有序图片。使用 <Picture 1>、<Picture 2> 引用图片。透明输入使用中性背景；输出为不透明 RGB。",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "输入消息即可开始。发送时会加载所选模型。",
   "generation.writing_the_prompt_count_tokens": "正在编写提示词 · {count} 个词元",
-  "image_editing.layout_boxes_and_hypernetwork": "布局框与超网络"
+  "image_editing.layout_boxes_and_hypernetwork": "布局框与超网络",
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "在提示词中描述整张图片，包括主体。编辑强度决定可以改变多少。"
 }

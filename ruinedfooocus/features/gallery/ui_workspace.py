@@ -297,7 +297,8 @@ class EditorWorkspace:
                 "Places the cut-out subject on the new background.", locale
             ),
             "prompt-edit": lambda: localize(
-                "Describe the change in the prompt. Edit strength sets how much may change.",
+                "Describe the whole picture, subject included, in the prompt. Edit strength "
+                "sets how much may change.",
                 locale,
             ),
             "upscale": lambda: localize(
@@ -1480,7 +1481,9 @@ class EditorWorkspace:
                         else self.action_label(action, destination)
                     )
                 ),
-                self.action_inputs: gr.update(visible=masking or needs_background or framing, open=True),
+                self.action_inputs: gr.update(
+                    visible=masking or needs_background or framing, open=True
+                ),
                 self.mask_switch: gr.update(
                     visible=masking and bool((context or {}).get("mask_id")),
                     value=t("Use attached mask") if painting else t("Paint a mask"),
@@ -2659,6 +2662,10 @@ class EditorWorkspace:
                             }.get(data.get("_editor_action"))
                             if following is not None:
                                 result[self.action] = following
+                            if terminal and data.get("_editor_action") == "generate-background":
+                                # That prompt described only the background; the next
+                                # prompt step describes the whole picture.
+                                result[self.controls["prompt"]] = ""
                             step = data.get("_image_workflow_step")
                             if terminal and step is not None and step.cursor is not None:
                                 result.update(

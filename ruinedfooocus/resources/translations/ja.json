@@ -2213,7 +2213,6 @@
   "gallery.choose_the_background_picture_under_action_inputs_then_run_the_cut_out_subject_is_kept_for_the_next_step": "「操作の入力」で背景画像を選んでから実行します。切り抜いた被写体は次のステップのために保持されます。",
   "gallery.describe_the_background_in_the_prompt_then_run_the_cut_out_subject_is_kept_for_the_next_step": "プロンプトで背景を説明してから実行します。切り抜いた被写体は次のステップのために保持されます。",
   "gallery.places_the_cut_out_subject_on_the_new_background": "切り抜いた被写体を新しい背景に配置します。",
-  "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "変更内容をプロンプトで説明します。編集強度で変更の大きさを決めます。",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "「サイズとアップスケール」で選んだアップスケーラーで結果を拡大します。",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "この画像はまだ切り抜かれていません。切り抜きステップを実行してください。",
   "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**この APU 向けの AMD ガイド ({gfx}):** AMD は Ryzen APU 向けの Linux メモリ設定を [RDNA 3.5 システム最適化ガイド]({url}) で説明しています。RuinedFooocus はこれらの設定を変更しません。",
@@ -2259,5 +2258,6 @@
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 ImageはPDDスケジュール、32B条件付けエンコーダー、画像VAEを使用します。テキストから画像はNone、最大4枚の順序付き画像にはネイティブ画像編集を選びます。<Picture 1>、<Picture 2>のように参照してください。透明入力は中間色の背景を使用し、出力は不透明RGBです。",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "メッセージを入力して始めましょう。選択したモデルは送信時に読み込まれます。",
   "generation.writing_the_prompt_count_tokens": "プロンプトを作成中 · {count} トークン",
-  "image_editing.layout_boxes_and_hypernetwork": "レイアウトボックスとハイパーネットワーク"
+  "image_editing.layout_boxes_and_hypernetwork": "レイアウトボックスとハイパーネットワーク",
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "プロンプトには被写体を含めた画像全体を記述します。編集の強さで変更できる量が決まります。"
 }

@@ -2213,7 +2213,6 @@
   "gallery.choose_the_background_picture_under_action_inputs_then_run_the_cut_out_subject_is_kept_for_the_next_step": "Scegli l’immagine di sfondo in Dati di ingresso dell’azione, poi esegui. Il soggetto scontornato resta per il passaggio successivo.",
   "gallery.describe_the_background_in_the_prompt_then_run_the_cut_out_subject_is_kept_for_the_next_step": "Descrivi lo sfondo nel prompt, poi esegui. Il soggetto scontornato resta per il passaggio successivo.",
   "gallery.places_the_cut_out_subject_on_the_new_background": "Posiziona il soggetto scontornato sul nuovo sfondo.",
-  "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Descrivi la modifica nel prompt. L’intensità di modifica stabilisce quanto può cambiare.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Ingrandisce il risultato con l’upscaler scelto in Dimensioni e upscale.",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Questa immagine non è ancora scontornata. Esegui invece il passaggio di scontorno.",
   "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Indicazioni AMD per questa APU ({gfx}):** AMD descrive le impostazioni di memoria Linux per le APU Ryzen nella sua [guida all’ottimizzazione del sistema RDNA 3.5]({url}). RuinedFooocus non modifica queste impostazioni.",
@@ -2259,5 +2258,6 @@
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image usa la pianificazione PDD, il codificatore di condizionamento 32B e il VAE immagine. Usa None per testo in immagine o Modifica immagine nativa con fino a quattro immagini ordinate. Indicale come <Picture 1>, <Picture 2>. Gli input trasparenti usano uno sfondo neutro; gli output sono RGB opachi.",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Scrivi un messaggio per iniziare. Il modello selezionato si carica all’invio.",
   "generation.writing_the_prompt_count_tokens": "Scrittura del prompt · {count} token",
-  "image_editing.layout_boxes_and_hypernetwork": "Riquadri di layout e hypernetwork"
+  "image_editing.layout_boxes_and_hypernetwork": "Riquadri di layout e hypernetwork",
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Descrivi nel prompt l'intera immagine, soggetto incluso. L'intensità di modifica stabilisce quanto può cambiare."
 }

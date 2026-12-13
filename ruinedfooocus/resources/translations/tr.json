@@ -2213,7 +2213,6 @@
   "gallery.choose_the_background_picture_under_action_inputs_then_run_the_cut_out_subject_is_kept_for_the_next_step": "Arka plan görüntüsünü İşlem girdileri altında seçin, sonra çalıştırın. Kesilen konu sonraki adım için korunur.",
   "gallery.describe_the_background_in_the_prompt_then_run_the_cut_out_subject_is_kept_for_the_next_step": "Arka planı istemde tarif edin, sonra çalıştırın. Kesilen konu sonraki adım için korunur.",
   "gallery.places_the_cut_out_subject_on_the_new_background": "Kesilen konuyu yeni arka plana yerleştirir.",
-  "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Değişikliği istemde tarif edin. Düzenleme gücü ne kadar değişebileceğini belirler.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Sonucu Boyut ve büyütme altında seçilen büyütücüyle büyütür.",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Bu görüntü henüz kesilmedi. Bunun yerine kesme adımını çalıştırın.",
   "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Bu APU için AMD önerileri ({gfx}):** AMD, Ryzen APU'lar için Linux bellek ayarlarını [RDNA 3.5 sistem optimizasyonu kılavuzunda]({url}) açıklar. RuinedFooocus bu ayarları değiştirmez.",
@@ -2259,5 +2258,6 @@
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image, PDD zamanlamasını, 32B koşullandırma kodlayıcısını ve görüntü VAE'sini kullanır. Metinden görüntüye için None, Yerel görüntü düzenleme için en fazla dört sıralı resim kullanın. Bunlara <Picture 1>, <Picture 2> olarak başvurun. Saydam girdiler nötr arka plan kullanır; çıktılar opak RGB'dir.",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Başlamak için bir mesaj yazın. Seçili model gönderdiğinizde yüklenir.",
   "generation.writing_the_prompt_count_tokens": "İstem yazılıyor · {count} belirteç",
-  "image_editing.layout_boxes_and_hypernetwork": "Yerleşim kutuları ve hiper ağ"
+  "image_editing.layout_boxes_and_hypernetwork": "Yerleşim kutuları ve hiper ağ",
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "İstemde öznesi dahil tüm resmi tanımlayın. Düzenleme gücü ne kadar değişebileceğini belirler."
 }

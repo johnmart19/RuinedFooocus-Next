@@ -2213,7 +2213,6 @@
   "gallery.choose_the_background_picture_under_action_inputs_then_run_the_cut_out_subject_is_kept_for_the_next_step": "Виберіть зображення тла у «Вхідних даних дії» та виконайте. Вирізаний об’єкт зберігається для наступного кроку.",
   "gallery.describe_the_background_in_the_prompt_then_run_the_cut_out_subject_is_kept_for_the_next_step": "Опишіть тло в промпті та виконайте. Вирізаний об’єкт зберігається для наступного кроку.",
   "gallery.places_the_cut_out_subject_on_the_new_background": "Розміщує вирізаний об’єкт на новому тлі.",
-  "gallery.describe_the_change_in_the_prompt_edit_strength_sets_how_much_may_change": "Опишіть зміну в промпті. Сила редагування визначає, наскільки сильно можна змінювати.",
   "gallery.enlarges_the_result_with_the_upscaler_chosen_under_size_and_upscale": "Збільшує результат моделлю масштабування, вибраною в розділі «Розмір і масштабування».",
   "gallery.this_image_is_not_cut_out_yet_run_the_cut_out_step_instead": "Це зображення ще не вирізано. Виконайте крок вирізання.",
   "settings.amd_guidance_for_this_apu_gfx_amd_describes_linux_memory_settings_for_ryzen_apus_in_its_rdna_3_5_system_optimization_guide_url_ruinedfooocus_does_not_change_these_settings": "**Рекомендації AMD для цього APU ({gfx}):** AMD описує налаштування пам’яті Linux для APU Ryzen у своєму [посібнику з оптимізації системи RDNA 3.5]({url}). RuinedFooocus ці налаштування не змінює.",
@@ -2259,5 +2258,6 @@
   "image_editing.minimax_h3_image_uses_its_pdd_schedule_32b_conditioning_encoder_and_image_vae_use_none_for_text_to_image_or_native_image_edit_with_up_to_four_ordered_pictures_refer_to_them_as_picture_1_picture_2_transparent_inputs_use_a_neutral_background_outputs_are_opaque_rgb": "MiniMax H3 Image використовує розклад PDD, енкодер кондиціювання 32B та VAE зображень. Для генерації з тексту виберіть None, а для нативного редагування — до чотирьох упорядкованих зображень. Посилайтеся на них як <Picture 1>, <Picture 2>. Прозорі входи отримують нейтральне тло; виходи — непрозорі RGB.",
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Напишіть повідомлення, щоб почати. Вибрана модель завантажиться під час надсилання.",
   "generation.writing_the_prompt_count_tokens": "Пишеться промпт · {count} токенів",
-  "image_editing.layout_boxes_and_hypernetwork": "Області компонування і гіпермережа"
+  "image_editing.layout_boxes_and_hypernetwork": "Області компонування і гіпермережа",
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Опишіть у промпті все зображення, включно з об'єктом. Сила правки визначає, наскільки воно може змінитися."
 }
