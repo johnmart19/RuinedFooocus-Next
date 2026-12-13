@@ -1608,6 +1608,19 @@ def template_roles(model):
         return None
 
 
+def template_sampling(model):
+    """The steps, CFG, sampler and scheduler the model's template runs with by default.
+
+    Empty when the model has no template or the template has several samplers (its
+    values are then per sampler and RF leaves them alone).
+    """
+    try:
+        template = template_for(model)
+        return sampling_used(workflow(template).prompt) if template else {}
+    except Exception:  # No template data or ComfyUI not initialised.
+        return {}
+
+
 OPTIONS_KEY = "comfy_template_options"
 OPTION_KINDS = ("BOOLEAN", "INT", "FLOAT", "STRING", "COMBO")
 MODEL_FILE_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft")

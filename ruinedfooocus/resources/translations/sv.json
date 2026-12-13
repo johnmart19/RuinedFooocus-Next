@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Skriv ett meddelande för att börja. Den valda modellen läses in när du skickar.",
   "generation.writing_the_prompt_count_tokens": "Skriver prompten · {count} token",
   "image_editing.layout_boxes_and_hypernetwork": "Layoutrutor och hypernätverk",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Beskriv hela bilden, motivet inräknat, i prompten. Redigeringsstyrkan avgör hur mycket som får ändras."
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Beskriv hela bilden, motivet inräknat, i prompten. Redigeringsstyrkan avgör hur mycket som får ändras.",
+  "models.the_models_comfyui_workflow": "Modellens ComfyUI-arbetsflöde"
 }

@@ -201,9 +201,16 @@ def build_sampling_table_payload(
         ),
     )
 
-    from ruinedfooocus.features.generation.comfy_templates import template_roles
+    from ruinedfooocus.features.generation.comfy_templates import (
+        template_roles,
+        template_sampling,
+    )
 
     taken = template_roles(checkpoint)
+    # Model Defaults runs the template's own sampling: show those values.
+    workflow_values = template_sampling(checkpoint) if taken is not None else {}
+    if workflow_values:
+        model_options = {**model_options, **workflow_values}
     if taken is not None:
         # The model's ComfyUI template runs: show only the values it takes. Clip skip
         # is never a template input; its encoders pick their own layers.
@@ -231,12 +238,15 @@ def build_sampling_table_payload(
             and not _values_equal(key, current_val, default_formatted)
         )
         row_is_custom = is_custom_mode and (bool(recipe_unavailable) or diverged)
-        row = dict(
-            spec,
-            value=current_val,
-            defaultValue=default_formatted,
-            canReset=bool(diverged),
-            **_row_source(
+        source = (
+            dict(
+                sourceKind="workflow",
+                sourceLabel=localize("Workflow", locale),
+                sourceTitle=localize("The model's ComfyUI workflow", locale),
+                sourceUrl=None,
+            )
+            if key in workflow_values and not row_is_custom
+            else _row_source(
                 key,
                 row_is_custom,
                 details,
@@ -244,7 +254,14 @@ def build_sampling_table_payload(
                 family_default,
                 safe_url,
                 locale,
-            ),
+            )
+        )
+        row = dict(
+            spec,
+            value=current_val,
+            defaultValue=default_formatted,
+            canReset=bool(diverged),
+            **source,
         )
         rows.append(row)
 

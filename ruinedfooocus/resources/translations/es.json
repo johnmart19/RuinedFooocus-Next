@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Escribe un mensaje para empezar. El modelo seleccionado se carga al enviar.",
   "generation.writing_the_prompt_count_tokens": "Escribiendo el prompt · {count} tokens",
   "image_editing.layout_boxes_and_hypernetwork": "Cuadros de composición e hiperred",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Describe en el prompt la imagen completa, incluido el sujeto. La intensidad de edición fija cuánto puede cambiar."
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Describe en el prompt la imagen completa, incluido el sujeto. La intensidad de edición fija cuánto puede cambiar.",
+  "models.the_models_comfyui_workflow": "El flujo de ComfyUI del modelo"
 }

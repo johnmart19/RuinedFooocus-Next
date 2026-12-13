@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "メッセージを入力して始めましょう。選択したモデルは送信時に読み込まれます。",
   "generation.writing_the_prompt_count_tokens": "プロンプトを作成中 · {count} トークン",
   "image_editing.layout_boxes_and_hypernetwork": "レイアウトボックスとハイパーネットワーク",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "プロンプトには被写体を含めた画像全体を記述します。編集の強さで変更できる量が決まります。"
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "プロンプトには被写体を含めた画像全体を記述します。編集の強さで変更できる量が決まります。",
+  "models.the_models_comfyui_workflow": "モデルの ComfyUI ワークフロー"
 }

@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Schreibe eine Nachricht, um zu beginnen. Das ausgewählte Modell wird beim Senden geladen.",
   "generation.writing_the_prompt_count_tokens": "Prompt wird geschrieben · {count} Token",
   "image_editing.layout_boxes_and_hypernetwork": "Layout-Boxen und Hypernetzwerk",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Beschreiben Sie im Prompt das ganze Bild, einschließlich des Motivs. Die Bearbeitungsstärke bestimmt, wie viel sich ändern darf."
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Beschreiben Sie im Prompt das ganze Bild, einschließlich des Motivs. Die Bearbeitungsstärke bestimmt, wie viel sich ändern darf.",
+  "models.the_models_comfyui_workflow": "Der ComfyUI-Workflow des Modells"
 }

@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "輸入訊息即可開始。傳送時會載入所選模型。",
   "generation.writing_the_prompt_count_tokens": "正在撰寫提示詞 · {count} 個詞元",
   "image_editing.layout_boxes_and_hypernetwork": "版面框與超網路",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "在提示詞中描述整張圖片，包括主體。編輯強度決定可以改變多少。"
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "在提示詞中描述整張圖片，包括主體。編輯強度決定可以改變多少。",
+  "models.the_models_comfyui_workflow": "模型的 ComfyUI 工作流程"
 }

@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Typ een bericht om te beginnen. Het gekozen model wordt bij verzenden geladen.",
   "generation.writing_the_prompt_count_tokens": "Prompt wordt geschreven · {count} tokens",
   "image_editing.layout_boxes_and_hypernetwork": "Lay-outvakken en hypernetwerk",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Beschrijf in de prompt het hele beeld, inclusief het onderwerp. De bewerkingssterkte bepaalt hoeveel mag veranderen."
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Beschrijf in de prompt het hele beeld, inclusief het onderwerp. De bewerkingssterkte bepaalt hoeveel mag veranderen.",
+  "models.the_models_comfyui_workflow": "De ComfyUI-workflow van het model"
 }

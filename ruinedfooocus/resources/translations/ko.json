@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "메시지를 입력해 시작하세요. 선택한 모델은 보낼 때 로드됩니다.",
   "generation.writing_the_prompt_count_tokens": "프롬프트 작성 중 · {count} 토큰",
   "image_editing.layout_boxes_and_hypernetwork": "레이아웃 상자와 하이퍼네트워크",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "프롬프트에 피사체를 포함한 전체 이미지를 설명하세요. 편집 강도는 얼마나 바뀔 수 있는지 정합니다."
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "프롬프트에 피사체를 포함한 전체 이미지를 설명하세요. 편집 강도는 얼마나 바뀔 수 있는지 정합니다.",
+  "models.the_models_comfyui_workflow": "모델의 ComfyUI 워크플로"
 }

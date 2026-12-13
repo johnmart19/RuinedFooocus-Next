@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Напишите сообщение, чтобы начать. Выбранная модель загрузится при отправке.",
   "generation.writing_the_prompt_count_tokens": "Пишется промпт · {count} токенов",
   "image_editing.layout_boxes_and_hypernetwork": "Области компоновки и гиперсеть",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Опишите в промпте всё изображение, включая объект. Сила правки задаёт, насколько оно может измениться."
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "Опишите в промпте всё изображение, включая объект. Сила правки задаёт, насколько оно может измениться.",
+  "models.the_models_comfyui_workflow": "Рабочий процесс ComfyUI модели"
 }

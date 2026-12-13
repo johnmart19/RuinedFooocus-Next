@@ -2259,5 +2259,6 @@
   "chat.type_a_message_to_start_the_selected_model_loads_when_you_send": "Başlamak için bir mesaj yazın. Seçili model gönderdiğinizde yüklenir.",
   "generation.writing_the_prompt_count_tokens": "İstem yazılıyor · {count} belirteç",
   "image_editing.layout_boxes_and_hypernetwork": "Yerleşim kutuları ve hiper ağ",
-  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "İstemde öznesi dahil tüm resmi tanımlayın. Düzenleme gücü ne kadar değişebileceğini belirler."
+  "gallery.describe_the_whole_picture_in_the_prompt_edit_strength": "İstemde öznesi dahil tüm resmi tanımlayın. Düzenleme gücü ne kadar değişebileceğini belirler.",
+  "models.the_models_comfyui_workflow": "Modelin ComfyUI iş akışı"
 }
