@@ -10,7 +10,7 @@ export interface LayerSource {
   url: string;
 }
 
-/** Qwen Layered: how many transparent layers to return, and an optional image to split. */
+/** Qwen Layered: the image to split and how many transparent layers to return. */
 export function LayeredPanel({
   layers,
   onLayers,
@@ -39,7 +39,7 @@ export function LayeredPanel({
     <div className="space-y-2">
       <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Qwen Layered")}</div>
       <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-        {t("Each generation returns ordered transparent layers. Image count controls repetitions.")}
+        {t("Splits this image into ordered transparent layers. Image count controls repetitions.")}
       </p>
       <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
         {t("Output layers")} ({layers})
@@ -56,11 +56,11 @@ export function LayeredPanel({
         <div className="flex items-center gap-2">
           <img
             src={mediaUrl(source.url)}
-            alt={t("Layer source (optional)")}
+            alt={t("Image to split into layers")}
             className="w-12 h-12 rounded object-cover border border-[var(--rf-border)]"
           />
           <span className="flex-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
-            {t("Layer source (optional)")}
+            {t("Image to split into layers")}
           </span>
           <button
             onClick={() => onSource(null)}
@@ -73,7 +73,7 @@ export function LayeredPanel({
       ) : (
         <label className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
           <ImageUp className="w-3.5 h-3.5" />
-          {t("Layer source (optional)")}
+          {t("Image to split into layers")}
           <input
             type="file"
             accept="image/*"

@@ -2885,8 +2885,10 @@ def _candidate(data, values=None):
             return f"no official ComfyUI inpaint template for {family or 'this model'}"
     elif (layer_plan := _layered_plan(data)) is not None:
         template = layered_template_for(model_path) if model_path else None
-        if template is None or layer_plan.source() is None:
+        if template is None:
             return f"no official ComfyUI layer template for {family or 'this model'}"
+        if layer_plan.source() is None:
+            return "this layer model splits an existing image: add the image to split into layers"
     elif _alimama(data) is not None:
         template = template_for(model_path) if model_path else None
     elif (control := control_request(data)) is not None:
