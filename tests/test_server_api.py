@@ -55,14 +55,10 @@ class ServerAuthAndHealthTests(unittest.TestCase):
         client = TestClient(app)
 
         self.assertEqual(client.get("/api/v1/settings").status_code, 401)
-        bad = client.post(
-            "/api/v1/auth/login", json={"username": "alice", "password": "wrong"}
-        )
+        bad = client.post("/api/v1/auth/login", json={"username": "alice", "password": "wrong"})
         self.assertEqual(bad.status_code, 401)
 
-        ok = client.post(
-            "/api/v1/auth/login", json={"username": "alice", "password": "hunter2"}
-        )
+        ok = client.post("/api/v1/auth/login", json={"username": "alice", "password": "hunter2"})
         self.assertEqual(ok.status_code, 200)
         self.assertTrue(ok.json()["authenticated"])
         self.assertEqual(client.get("/api/v1/settings").status_code, 200)
@@ -323,11 +319,18 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         alt_sampler = sampler_row["choices"][-1]
         edited = self.client.put(
             "/api/v1/generation/model-overrides",
-            json={"checkpoint": "", "action": "edit", "field": "sampler_name", "value": alt_sampler},
+            json={
+                "checkpoint": "",
+                "action": "edit",
+                "field": "sampler_name",
+                "value": alt_sampler,
+            },
             headers=self.headers,
         )
         self.assertEqual(edited.status_code, 200)
-        edited_sampler = next(r for r in edited.json()["sampling"]["rows"] if r["key"] == "sampler_name")
+        edited_sampler = next(
+            r for r in edited.json()["sampling"]["rows"] if r["key"] == "sampler_name"
+        )
         self.assertEqual(edited_sampler["value"], alt_sampler)
 
         reset = self.client.put(
@@ -484,7 +487,9 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             headers=self.headers,
         )
         self.assertEqual(sel_resp.status_code, 200)
-        self.assertEqual(sel_resp.json().get("support_matrix", {}).get("groups", [{}])[0].get("id"), "image")
+        self.assertEqual(
+            sel_resp.json().get("support_matrix", {}).get("groups", [{}])[0].get("id"), "image"
+        )
 
     def test_styles_changelog_cache_stats_and_editor_transform_capabilities(self) -> None:
         styles_resp = self.client.get("/api/v1/prompting/styles", headers=self.headers)
