@@ -1197,24 +1197,6 @@ def capture_image_assets(
                     "This installed model is an image utility. Choose its matching Image tool."
                 )
             family = models.get_model_base(metadata)
-            from ruinedfooocus.features.models.native_component_layout import (
-                KEY as LAYOUT_KEY,
-                LAYOUT_FAMILIES,
-                current_layout,
-            )
-
-            checkpoint = models.get_file("checkpoints", name)
-            layout = (
-                current_layout(checkpoint, manager)
-                if checkpoint is not None and family in LAYOUT_FAMILIES
-                else None
-            )
-            if layout is not None:
-                result[LAYOUT_KEY] = layout
-                result["native_component_layout"] = layout.metadata()
-            else:
-                result.pop(LAYOUT_KEY, None)
-                result.pop("native_component_layout", None)
             if family == "SD_X4Upscaler":
                 from ruinedfooocus.features.image_editing.sd4x_conditioning import (
                     require_sd4x_input,

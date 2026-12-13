@@ -1066,6 +1066,24 @@ def own_model(template_id, model_path) -> str | None:
     return own
 
 
+@lru_cache(maxsize=128)
+def class_samples_without_cfg(model_class) -> bool:
+    """True when the class's ComfyUI text-to-image template samples through
+    BasicGuider (no CFG), e.g. Flux 2 and Krea 2."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    index = template_index()
+    for template_id in template_classes.templates_for(str(model_class)):
+        if "Text to Image" not in ((index.get(template_id) or {}).get("tags") or []):
+            continue
+        try:
+            prompt = workflow(template_id).prompt
+        except Exception:  # Not runnable here; try the class's next template.
+            continue
+        return any(node["class_type"] == "BasicGuider" for node in prompt.values())
+    return False
+
+
 def model_workflows(model):
     """[(template id, title, input image count)] for every official template RF can run
     for the model's ComfyUI class, most used first. New ComfyUI templates appear here
@@ -1956,6 +1974,10 @@ COMPONENT_LOADERS = {
 }
 
 
+def component_folder_for(category):
+    return COMPONENT_LOADERS[category][2]
+
+
 # ComfyUI-GGUF's loader for a .gguf component, with the folder it lists them from.
 GGUF_COMPONENT_LOADERS = {
     "clip": ("CLIPLoaderGGUF", "clip_gguf"),
@@ -1964,12 +1986,33 @@ GGUF_COMPONENT_LOADERS = {
 
 
 def _components(plan):
-    """{category: (embedded, path)} for the plan's active text encoder and VAE."""
+    """{category: (embedded, path)} for the plan's active text encoder and VAE.
+    RF's automatic choice is marked: the template's own file is used when installed."""
     result = {}
     for item in getattr(plan, "components", ()) or ():
         if item.category in COMPONENT_LOADERS and item.active and item.category not in result:
-            result[item.category] = (bool(item.embedded), item.path)
+            result[item.category] = ComponentChoice(
+                bool(item.embedded), item.path, bool(getattr(item, "explicit", True))
+            )
     return result
+
+
+class ComponentChoice(tuple):
+    """(embedded, path) with whether the user chose it."""
+
+    def __new__(cls, embedded, path, explicit=True):
+        choice = super().__new__(cls, (embedded, path))
+        choice.explicit = explicit
+        return choice
+
+
+def _installed(folder, name):
+    import folder_paths
+
+    try:
+        return bool(name) and folder_paths.get_full_path(folder, name) is not None
+    except Exception:  # An unknown folder: nothing is installed there.
+        return False
 
 
 def _use_checkpoint(prompt, model_key, checkpoint, components):
@@ -2104,6 +2147,15 @@ def compose(template_id, model_path, data, loras=(), components=None):
         if component_gguf:
             component_folder = gguf_folder
         file = None if embedded else _relative(path, component_folder) if path else None
+        if file and not getattr(components[category], "explicit", True):
+            # RF's automatic choice only stands in for a template file that is missing.
+            own = [
+                node["inputs"].get(widget)
+                for node in prompt.values()
+                if node["class_type"] == loader
+            ]
+            if own and all(_installed(component_folder_for(category), name) for name in own):
+                continue
         if file:
             for node in prompt.values():
                 if node["class_type"] == loader:

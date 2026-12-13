@@ -7,9 +7,9 @@ Prompts, image pixels, embedded workflows and executable instructions are ignore
 import json
 import math
 import re
+import sys
 import threading
 import time
-import sys
 from html import unescape
 from pathlib import Path
 
@@ -56,17 +56,6 @@ FAMILY_PRESETS = {
     "MingImage": "Ming Image Design",
     "QwenImage21": "Qwen Image 2.1",
 }
-
-
-def family_recipe(family, *, variant=None, media="image"):
-    """Return bounded local geometry/sampling provenance without model/history I/O."""
-    from ruinedfooocus.features.models.resource_defaults import load_family_recipe
-    from ruinedfooocus.features.models.model_registry import RegistryError
-
-    try:
-        return load_family_recipe(family, variant=variant, media=media)
-    except RegistryError:
-        return {}
 
 
 def validated(values, samplers, schedulers):
@@ -191,18 +180,6 @@ def published_resolutions(metadata):
     return sizes
 
 
-def verified_qwen_image21_variant(metadata):
-    from ruinedfooocus.features.models.model_identity import verified_native_source
-
-    signature = metadata.get("_rf_file_signature")
-    if not isinstance(signature, list) or len(signature) != 4 or not isinstance(signature[0], str):
-        return None
-    source = verified_native_source(Path(signature[0]), metadata, current_signature=signature)
-    if source and source.get("native_family") == "QwenImage21":
-        return source if source.get("behavioral_variant") in ("base", "turbo") else None
-    return None
-
-
 def _selected_checkpoint(checkpoint, metadata):
     """Resolve an existing selection without importing application state."""
     selected = Path(checkpoint) if isinstance(checkpoint, (str, Path)) and checkpoint else None
@@ -216,61 +193,6 @@ def _selected_checkpoint(checkpoint, metadata):
             if path.is_absolute() and (not checkpoint or path.name == Path(checkpoint).name):
                 selected = path
     return Path(selected) if selected is not None else None
-
-
-def compatible_qwen_image21_variant(metadata, checkpoint=None):
-    """A family recipe crosses quantization; exact-artifact qualification does not."""
-    source = verified_qwen_image21_variant(metadata)
-    if source:
-        return source
-    # Native header classification must already be available. Browsing does not
-    # initialize the backend or trust a sidecar/filename as a tensor architecture.
-    if "comfy.model_detection" not in sys.modules:
-        return None
-    from ruinedfooocus.features.models.model_architecture import inspect_model_file
-    from ruinedfooocus.features.models.model_identity import file_signature
-
-    selected = _selected_checkpoint(checkpoint, metadata)
-    if selected is None:
-        return None
-    try:
-        signature = file_signature(selected)
-        contract = inspect_model_file(selected)
-        if (
-            contract.get("architecture") != "QwenImage21"
-            or contract.get("native_class") != "QwenImage21"
-            or contract.get("native_config", {}).get("image_model") != "qwen_image21"
-        ):
-            return None
-        current = metadata if metadata.get("_rf_file_signature") == signature else {}
-        declarations = [contract.get("metadata", {}), current]
-        variants = {
-            value.strip().casefold()
-            for declaration in declarations
-            for key in ("modelspec.variant", "variant", "model_variant", "training_variant")
-            if isinstance(value := declaration.get(key), str) and value.strip()
-        }
-        if (
-            len(variants) != 1
-            or not variants <= {"base", "turbo"}
-            or signature != file_signature(selected)
-        ):
-            return None
-        return dict(
-            native_family="QwenImage21",
-            behavioral_variant=next(iter(variants)),
-            recipe_identity_basis="current_native_header_and_explicit_variant",
-            artifact_qualified=False,
-        )
-    except (OSError, ValueError, TypeError, AttributeError, IndexError):
-        return None
-
-
-def _qwen_image21_workflow(source, samplers, schedulers):
-    if not source:
-        return {}
-    recipe = family_recipe("QwenImage21", variant=source["behavioral_variant"])
-    return validated(recipe.get("sampling", {}), samplers, schedulers)
 
 
 def extract(metadata, samplers, schedulers, family=None):
@@ -531,10 +453,7 @@ class ModelRecommendations:
             return "Offline metadata mode; retained local settings."
         metadata = self.metadata(checkpoint)
         if metadata.get("baseModel") in QWEN_IMAGE21_FAMILIES:
-            source = compatible_qwen_image21_variant(metadata, checkpoint)
-            if _qwen_image21_workflow(source, samplers, schedulers):
-                return "Using the verified ComfyUI Qwen Image 2.1 workflow."
-            return "Verify the published Qwen Image 2.1 checkpoint to use its Model Defaults."
+            return "Using the ComfyUI Qwen Image 2.1 workflow."
         version = metadata.get("id")
         has_version = type(version) is int and version > 0
         repository = metadata.get("hf_repo_id")

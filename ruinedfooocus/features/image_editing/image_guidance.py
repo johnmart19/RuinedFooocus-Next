@@ -1,6 +1,5 @@
 """GPU-free image guidance schema and request-scoped native model patches."""
 
-import functools
 import math
 import re
 from ruinedfooocus.features.generation.hires_fix import (
@@ -96,19 +95,15 @@ SHIFT_FAMILIES = {
 CFG_PATCH_KEYS = ("cfg_norm_strength", "cfg_norm_pre_cfg", "cfg_guidance_mode", "pag_scale")
 
 
-@functools.lru_cache(maxsize=256)
 def samples_without_cfg(family):
-    """True when the family's ComfyUI workflow samples through BasicGuider (no CFG)."""
-    from ruinedfooocus.features.models.resource_defaults import load_family_recipe
+    """True when the family's ComfyUI text-to-image template samples through
+    BasicGuider (no CFG). The family is ComfyUI's model class name."""
+    from ruinedfooocus.features.generation.comfy_templates import class_samples_without_cfg
 
     try:
-        recipe = load_family_recipe(family)
-    except (OSError, ValueError, KeyError, TypeError):
+        return class_samples_without_cfg(ALIASES.get(family, family))
+    except Exception:  # No template data here: CFG controls stay available.
         return False
-    return any(
-        row.get("node") == "BasicGuider" and row.get("mode", 0) == 0
-        for row in (recipe or {}).get("source_workflow_controls", ())
-    )
 
 
 def capabilities(family):

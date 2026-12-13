@@ -293,10 +293,6 @@ class CataloguePreviews:
         self.executor.shutdown(wait=True, cancel_futures=True)
 
 
-_TEMPLATE_SOURCE = re.compile(
-    r"^https://github\.com/Comfy-Org/workflow_templates/blob/[^/]+/templates/"
-    r"([A-Za-z0-9][A-Za-z0-9_.-]*)\.json$"
-)
 _template_lock = threading.Lock()
 
 
@@ -338,27 +334,36 @@ def _templates_by_model_file():
     return found
 
 
+def _class_template(model_class):
+    """The most used text-to-image template of a ComfyUI model class, or None."""
+    try:
+        from ruinedfooocus.backends.comfy import template_classes
+        from ruinedfooocus.features.generation.comfy_templates import template_index
+
+        index = template_index()
+        found = [
+            (-int((index.get(name) or {}).get("usage") or 0), name)
+            for name in template_classes.templates_for(model_class)
+            if "Text to Image" in ((index.get(name) or {}).get("tags") or [])
+        ]
+    except Exception:  # No template data here: no preview.
+        return None
+    return min(found)[1] if found else None
+
+
 def template_preview(family, cache_dir, filename=None):
-    """Preview from the official template a family's recipe was taken from.
+    """Preview from the official ComfyUI template for the model.
 
     For models whose publisher page offers none to an anonymous read (a gated
-    repository such as Ideogram 4.6). Local, offline, and only the template the
-    recipe itself cites; the copy lives in the served card-preview cache.
+    repository such as Ideogram 4.6). The template that loads this exact file,
+    else the text-to-image template of the model's ComfyUI class. Local and
+    offline; the copy lives in the served card-preview cache.
     """
     if not (family or filename) or not cache_dir:
         return None
-    from ruinedfooocus.features.models.resource_defaults import load_family_recipe
-
-    try:
-        recipe = load_family_recipe(str(family)) if family else None
-    except (OSError, ValueError, KeyError, TypeError):
-        recipe = None
-    provenance = (recipe or {}).get("provenance") or {}
-    match = _TEMPLATE_SOURCE.match(str(provenance.get("source_url") or ""))
-    stem = match.group(1) if match else None
-    if stem is None and filename:
-        # Otherwise the official template that loads this exact file.
-        stem = _templates_by_model_file().get(Path(str(filename)).name)
+    stem = _templates_by_model_file().get(Path(str(filename)).name) if filename else None
+    if stem is None and family:
+        stem = _class_template(str(family))
     thumbnail = _template_thumbnail(stem) if stem else None
     if thumbnail is None:
         return None

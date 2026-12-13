@@ -78,10 +78,19 @@ the class map in the background; nothing else needs editing.
 
 ## Moving off RF's own data
 
-Removed so far: RF family names (the detector's class is the family), RF
-size recipes, RF sampling recipes, SD 1.5 and SD 2.x support. Still to
-remove as the browser replaces them: the bundled catalogue and its model
-registry (`resources/model_catalogue`, `resources/model_metadata`), the
-per-family default files (`resources/defaults/image`), and hand-kept
-per-family code (guidance tweaks, scheduled-LoRA family list, per-family
-encoder and VAE choice).
+RF keeps no per-family model data for things ComfyUI ships:
+
+- Family: the detector's class. Sizes and sampling: the class's template.
+- Whether a model samples without CFG: BasicGuider in its text-to-image template.
+- Qwen Image Layered: ComfyUI's header detection.
+- Text encoder and VAE: the template's own files when installed. A file you
+  chose, or one built into the checkpoint, takes their place; RF's automatic
+  choice is used only when the template's file is missing.
+- Model in a workflow: the selected checkpoint stands in for the class's base
+  model; a workflow built on a dedicated variant (Qwen Image Edit, Flux Fill)
+  keeps that variant.
+
+Still to remove as the browser replaces them: the bundled catalogue and its
+model registry (`resources/model_catalogue`, `resources/model_metadata`), and
+hand-kept per-family code (guidance tweaks, scheduled-LoRA family list, the
+per-family encoder and VAE table used when a template's file is missing).

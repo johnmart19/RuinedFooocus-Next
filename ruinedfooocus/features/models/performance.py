@@ -1,4 +1,4 @@
-from ruinedfooocus.core.paths import data_path, resource_path
+from ruinedfooocus.core.paths import data_path
 import json
 import sys
 from ruinedfooocus.core.config_io import save_json
@@ -11,7 +11,6 @@ class UnavailableModelRecipe(ValueError):
 
 
 class PerformanceSettings:
-    DEFAULT_PERFORMANCE_FILE = resource_path("defaults", "index.json")
     PERFORMANCE_FILE = data_path("settings", "performance.json")
     CUSTOM_PERFORMANCE = "Own settings"
     MODEL_PERFORMANCE = MODEL_DEFAULT_SELECTIONS[0]
@@ -51,7 +50,9 @@ class PerformanceSettings:
         self.performance_options = self.load_performance()
 
     def load_performance(self):
-        default_data = self._load_data(self.DEFAULT_PERFORMANCE_FILE)
+        # Sampling defaults come from each model's ComfyUI workflow ("Model defaults");
+        # this file only keeps the user's own saved presets.
+        default_data = {}
         data = self._load_data(self.PERFORMANCE_FILE)
 
         # Retain old recipes for saved selections, but keep them out of the menu.
@@ -73,12 +74,8 @@ class PerformanceSettings:
         return options
 
     def _load_data(self, file_path):
-        if file_path == self.DEFAULT_PERFORMANCE_FILE and file_path.name == "index.json":
-            from ruinedfooocus.features.models.resource_defaults import performance_defaults
-
-            return performance_defaults(file_path.parent)
         if not file_path.exists():
-            save_json(file_path, self._load_data(self.DEFAULT_PERFORMANCE_FILE))
+            save_json(file_path, {})
         with open(file_path, encoding="utf-8") as handle:
             return json.load(handle)
 

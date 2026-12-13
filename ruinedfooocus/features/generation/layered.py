@@ -15,13 +15,31 @@ from ruinedfooocus.features.generation.image_output_batches import (
 KEY = "_native_layered_plan"
 MAX_OUTPUT_PIXELS = 16 * 1024**2
 MAX_LAYERS = 16
+LAYERED_ID = "qwen-image-layered"
 
 
-def is_layered_recipe(path, manager):
-    from ruinedfooocus.features.models.native_recipes import current_native_recipe
+def is_layered_recipe(path, manager=None):
+    """True for a Qwen Image Layered checkpoint, from ComfyUI's own header detection:
+    the Layered model's extra timestep conditioning and negative-index references."""
+    if path is None:
+        return False
+    from ruinedfooocus.features.models.model_architecture import (
+        inspect_model_file,
+        native_detector_ready,
+    )
 
-    recipe = current_native_recipe(path, manager) if path is not None else {}
-    return recipe.get("family") == "QwenImage" and recipe.get("variant") == "layered"
+    if not native_detector_ready():
+        return False
+    try:
+        contract = inspect_model_file(path)
+    except (OSError, ValueError, TypeError):
+        return False
+    config = contract.get("native_config") or {}
+    return (
+        contract.get("native_class") == "QwenImage"
+        and config.get("use_additional_t_cond") is True
+        and config.get("default_ref_method") == "negative_index"
+    )
 
 
 def replay_values(metadata):
@@ -79,13 +97,11 @@ def capture(data, manager, models, *, family=None):
         result.pop("qwen_layer_count", None)
         result.pop("qwen_layer_source", None)
         return result
-    from ruinedfooocus.features.models.native_recipes import current_native_recipe
     from ruinedfooocus.features.models.model_identity import file_signature
 
     name = result.get("base_model_name")
     path = models.get_file("checkpoints", name) if models is not None and name else None
-    recipe = current_native_recipe(path, manager) if path is not None else {}
-    if recipe.get("family") != "QwenImage" or recipe.get("variant") != "layered":
+    if not is_layered_recipe(path):
         if result.get("task_type") == "tool_call" and result.get("qwen_layer_count") is not None:
             raise ValueError("Select an identified Qwen Image Layered checkpoint for layer output.")
         result.pop("qwen_layer_count", None)
@@ -135,7 +151,7 @@ def capture(data, manager, models, *, family=None):
     source_size, pixels = None, None
     signature = tuple(file_signature(path))
     if isinstance(previous, LayeredPlan):
-        if previous.signature != signature or previous.recipe_id != recipe["id"]:
+        if previous.signature != signature or previous.recipe_id != LAYERED_ID:
             raise ValueError("The layered checkpoint changed after capture. Submit a new request.")
         source_size, pixels = previous.source_size, previous.source_pixels
     elif source is not None:
@@ -155,8 +171,8 @@ def capture(data, manager, models, *, family=None):
         raise ValueError("Reattach the original RGBA source image to replay these layers.")
     plan = LayeredPlan(
         count,
-        recipe["id"],
-        recipe.get("identity_basis", "current_native_recipe"),
+        LAYERED_ID,
+        "comfyui_header_detection",
         source_size,
         pixels,
         signature,

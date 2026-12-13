@@ -255,18 +255,6 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
         IMAGE_COMPONENTS[architecture]["clip_names"],
         IMAGE_COMPONENTS[architecture]["vae_name"],
     )
-    from ruinedfooocus.features.models.native_component_layout import (
-        LAYOUT_FAMILIES,
-        current_layout,
-    )
-
-    layout = (
-        current_layout(checkpoint, paths, family=architecture)
-        if architecture in LAYOUT_FAMILIES
-        else None
-    )
-    if layout is not None:
-        clips, vae = layout.clip_roles, layout.vae_role
     validate_component_slots(
         choices,
         {"clip_keys": clips, "vae_key": vae},
@@ -371,7 +359,7 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
     return dict(
         family=family,
         architecture=architecture,
-        native_component_layout=layout.metadata() if layout is not None else None,
+        native_component_layout=None,
         rows=rows,
         missing_payload_bytes=unique_payload_bytes(missing),
         note=("Pixel-space model: no VAE required. " if vae == "pixel_space" else "")
