@@ -2561,5 +2561,6 @@
   "desktop.choose_a_file": "파일 선택",
   "desktop.choose_workflow_other_images": "먼저 워크플로의 다른 이미지를 선택하세요.",
   "desktop.repair_and_restart": "복구 후 다시 시작",
-  "desktop.repair_reinstalls_every_package": "모든 패키지를 다시 설치한 후 백엔드를 시작합니다. 몇 분 걸립니다."
+  "desktop.repair_reinstalls_every_package": "모든 패키지를 다시 설치한 후 백엔드를 시작합니다. 몇 분 걸립니다.",
+  "desktop.runs_its_own_model": "자체 모델 사용:"
 }

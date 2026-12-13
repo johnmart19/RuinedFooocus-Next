@@ -23,6 +23,8 @@ interface WorkflowRow {
   images: number;
   installed: boolean;
   missing?: string[];
+  /** The workflow's own model, when it runs that instead of the selected one. */
+  model?: string | null;
   source: "model" | "tool";
   mask: boolean;
   options: WorkflowOption[];
@@ -192,6 +194,11 @@ export function WorkflowPanel({
         options={rows.map((item) => ({ value: item.template, label: label(item) }))}
         className="w-full"
       />
+      {row?.model && (
+        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          {t("Runs its own model:")} {row.model}
+        </p>
+      )}
       {row?.mask && (
         <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
           {t("Paint the area to change on the image.")}

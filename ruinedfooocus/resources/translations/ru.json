@@ -2561,5 +2561,6 @@
   "desktop.choose_a_file": "Выбрать файл",
   "desktop.choose_workflow_other_images": "Сначала выберите остальные изображения workflow.",
   "desktop.repair_and_restart": "Восстановить и перезапустить",
-  "desktop.repair_reinstalls_every_package": "Переустанавливает все пакеты, затем запускает бэкенд. Займёт несколько минут."
+  "desktop.repair_reinstalls_every_package": "Переустанавливает все пакеты, затем запускает бэкенд. Займёт несколько минут.",
+  "desktop.runs_its_own_model": "Использует свою модель:"
 }

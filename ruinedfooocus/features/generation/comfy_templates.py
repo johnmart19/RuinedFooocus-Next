@@ -1026,6 +1026,46 @@ def _class_workflows(model_class):
     return tuple((template_id, title, images) for _, template_id, title, images in sorted(found))
 
 
+# Precision and quantisation parts of a file name, not what the model is.
+_FORMAT_TOKEN = re.compile(
+    r"^(fp\d+|bf16|e\dm\d(fn)?|int\d+|convrot|fp8mixed|scaled|q\d+|[a-z]|\d)$"
+)
+
+
+def _model_tokens(name) -> frozenset:
+    stem = re.sub(r"\.(safetensors|gguf|ckpt|pt|pth)$", "", Path(str(name)).name.lower())
+    return frozenset(
+        token for token in re.split(r"[^a-z0-9]+", stem) if token and not _FORMAT_TOKEN.match(token)
+    )
+
+
+def own_model(template_id, model_path) -> str | None:
+    """The template's own model file when the selected model cannot stand in for it.
+
+    A template that loads its class's base model (the file the class's text-to-image
+    templates load) runs the selected model instead, fine-tunes included. A template
+    that loads a dedicated variant (Qwen Image Edit, Flux Fill) keeps that variant,
+    unless the selected file is the same variant in another format (a GGUF of it).
+    """
+    from ruinedfooocus.backends.comfy import template_classes
+
+    rows = template_classes.load()
+    row = rows.get(template_id) or {}
+    own, model_class = row.get("file"), row.get("class")
+    if not own or not model_path:
+        return None
+    index = template_index()
+    base_files = {
+        other["file"]
+        for key, other in rows.items()
+        if other.get("class") == model_class
+        and "Text to Image" in ((index.get(key) or {}).get("tags") or [])
+    }
+    if own in base_files or _model_tokens(own) == _model_tokens(model_path):
+        return None
+    return own
+
+
 def model_workflows(model):
     """[(template id, title, input image count)] for every official template RF can run
     for the model's ComfyUI class, most used first. New ComfyUI templates appear here
@@ -1970,10 +2010,14 @@ def compose(template_id, model_path, data, loras=(), components=None):
     gguf = str(model_path).lower().endswith(".gguf") and folder == "diffusion_models"
     if gguf:
         folder = "unet_gguf"  # ComfyUI-GGUF's listing of .gguf files in diffusion_models
-    name = _relative(model_path, folder)
-    checkpoint = None if name is not None else _relative(model_path, "checkpoints")
-    if name is None and checkpoint is None:
-        raise ValueError(f"the model is not in ComfyUI's {folder} or checkpoints folder")
+    if own_model(template_id, model_path):
+        # The workflow needs its own model variant (an edit model); it keeps it.
+        gguf, name, checkpoint = False, None, None
+    else:
+        name = _relative(model_path, folder)
+        checkpoint = None if name is not None else _relative(model_path, "checkpoints")
+        if name is None and checkpoint is None:
+            raise ValueError(f"the model is not in ComfyUI's {folder} or checkpoints folder")
     values = {model.name: name} if name is not None else {}
     edit_images = data.get(EDIT_KEY)
     from ruinedfooocus.backends.comfy import template_classes

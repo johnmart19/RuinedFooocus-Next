@@ -2561,5 +2561,6 @@
   "desktop.choose_a_file": "Choose a file",
   "desktop.choose_workflow_other_images": "Choose the workflow's other images first.",
   "desktop.repair_and_restart": "Repair and restart",
-  "desktop.repair_reinstalls_every_package": "Reinstalls every package, then starts the backend. Takes several minutes."
+  "desktop.repair_reinstalls_every_package": "Reinstalls every package, then starts the backend. Takes several minutes.",
+  "desktop.runs_its_own_model": "Runs its own model:"
 }

@@ -2561,5 +2561,6 @@
   "desktop.choose_a_file": "选择文件",
   "desktop.choose_workflow_other_images": "请先选择工作流的其他图片。",
   "desktop.repair_and_restart": "修复并重启",
-  "desktop.repair_reinstalls_every_package": "重新安装所有软件包，然后启动后端。需要几分钟。"
+  "desktop.repair_reinstalls_every_package": "重新安装所有软件包，然后启动后端。需要几分钟。",
+  "desktop.runs_its_own_model": "使用自己的模型："
 }

@@ -2561,5 +2561,6 @@
   "desktop.choose_a_file": "Wybierz plik",
   "desktop.choose_workflow_other_images": "Najpierw wybierz pozostałe obrazy workflow.",
   "desktop.repair_and_restart": "Napraw i uruchom ponownie",
-  "desktop.repair_reinstalls_every_package": "Instaluje ponownie wszystkie pakiety, a potem uruchamia backend. Trwa kilka minut."
+  "desktop.repair_reinstalls_every_package": "Instaluje ponownie wszystkie pakiety, a potem uruchamia backend. Trwa kilka minut.",
+  "desktop.runs_its_own_model": "Używa własnego modelu:"
 }

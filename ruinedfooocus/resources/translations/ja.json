@@ -2561,5 +2561,6 @@
   "desktop.choose_a_file": "ファイルを選択",
   "desktop.choose_workflow_other_images": "先にワークフローの他の画像を選んでください。",
   "desktop.repair_and_restart": "修復して再起動",
-  "desktop.repair_reinstalls_every_package": "すべてのパッケージを再インストールしてからバックエンドを起動します。数分かかります。"
+  "desktop.repair_reinstalls_every_package": "すべてのパッケージを再インストールしてからバックエンドを起動します。数分かかります。",
+  "desktop.runs_its_own_model": "独自のモデルを使用:"
 }

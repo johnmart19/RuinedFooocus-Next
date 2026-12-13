@@ -130,7 +130,7 @@ def get_editor_workflows(checkpoint: str = ""):
     from ruinedfooocus.backends.comfy import template_classes
     from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
 
-    def row(template, title, tags, installed, source, missing=()):
+    def row(template, title, tags, installed, source, missing=(), model=None):
         return dict(
             template=template,
             title=title,
@@ -138,6 +138,7 @@ def get_editor_workflows(checkpoint: str = ""):
             images=len(comfy_templates.image_loaders(template)),
             installed=installed,
             missing=list(missing),
+            model=model,
             source=source,
             mask=bool(comfy_templates.mask_inputs(template)),
             options=comfy_templates.options(template),
@@ -149,9 +150,11 @@ def get_editor_workflows(checkpoint: str = ""):
         for template, title, images in comfy_templates.model_workflows(checkpoint):
             tags = (index.get(template) or {}).get("tags") or []
             if images >= 1:
-                # The workflow's own model file is replaced by the selected checkpoint;
-                # its other files (ControlNet, LoRA, encoder) download on the first run.
-                own = (template_classes.load().get(template) or {}).get("file")
+                # The selected checkpoint stands in for the workflow's base model; a
+                # dedicated variant (an edit model) is kept. Missing files (the variant,
+                # ControlNet, LoRA, encoder) download on the first run.
+                kept = comfy_templates.own_model(template, checkpoint)
+                own = None if kept else (template_classes.load().get(template) or {}).get("file")
                 loaded = comfy_templates.loaded_names(template)
                 missing = [
                     item["name"]
@@ -160,7 +163,9 @@ def get_editor_workflows(checkpoint: str = ""):
                     and item["name"] in loaded
                     and comfy_template_catalogue.installed_file(item, shared.path_manager) is None
                 ]
-                model_rows.append(row(template, title, tags, not missing, "model", missing))
+                model_rows.append(
+                    row(template, title, tags, not missing, "model", missing, model=kept)
+                )
     tool_rows = []
     for entry in comfy_template_catalogue.entries(category="Image tool templates"):
         tags = entry.get("tags") or []

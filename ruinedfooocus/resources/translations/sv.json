@@ -2561,5 +2561,6 @@
   "desktop.choose_a_file": "Välj en fil",
   "desktop.choose_workflow_other_images": "Välj arbetsflödets andra bilder först.",
   "desktop.repair_and_restart": "Reparera och starta om",
-  "desktop.repair_reinstalls_every_package": "Installerar om alla paket och startar sedan backend. Tar några minuter."
+  "desktop.repair_reinstalls_every_package": "Installerar om alla paket och startar sedan backend. Tar några minuter.",
+  "desktop.runs_its_own_model": "Använder sin egen modell:"
 }

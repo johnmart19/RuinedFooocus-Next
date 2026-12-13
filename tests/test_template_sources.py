@@ -675,3 +675,33 @@ class PaintedMaskResultTests(unittest.TestCase):
         self.assertEqual(prompt["final"]["inputs"]["images"], ["rf:keep-scale:final", 0])
         self.assertEqual(prompt["rf:keep-scale:final"]["inputs"]["image"], ["c", 0])
         self.assertNotIn("rf:keep:final", prompt)
+
+
+class OwnModelTests(unittest.TestCase):
+    ROWS = {
+        "t2i": {"class": "QwenImage", "file": "qwen_image_fp8_e4m3fn.safetensors"},
+        "inpaint": {"class": "QwenImage", "file": "qwen_image_fp8_e4m3fn.safetensors"},
+        "edit": {"class": "QwenImage", "file": "qwen_image_edit_2511_fp8mixed.safetensors"},
+    }
+    INDEX = {"t2i": {"tags": ["Text to Image"]}, "inpaint": {"tags": ["Inpaint"]}}
+
+    def own(self, template, model):
+        from ruinedfooocus.backends.comfy import template_classes
+
+        with (
+            patch.object(template_classes, "load", return_value=self.ROWS),
+            patch.object(ct, "template_index", return_value=self.INDEX),
+        ):
+            return ct.own_model(template, model)
+
+    def test_base_model_templates_run_the_selected_model(self):
+        self.assertIsNone(self.own("inpaint", "my_qwen_finetune.safetensors"))
+
+    def test_variant_templates_keep_their_model(self):
+        self.assertEqual(
+            self.own("edit", "qwen_image_fp8_e4m3fn.safetensors"),
+            "qwen_image_edit_2511_fp8mixed.safetensors",
+        )
+
+    def test_the_same_variant_in_another_format_stands_in(self):
+        self.assertIsNone(self.own("edit", "Qwen-Image-Edit-2511-Q4_K_M.gguf"))

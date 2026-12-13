@@ -2561,5 +2561,6 @@
   "desktop.choose_a_file": "Dosya seç",
   "desktop.choose_workflow_other_images": "Önce iş akışının diğer görsellerini seçin.",
   "desktop.repair_and_restart": "Onar ve yeniden başlat",
-  "desktop.repair_reinstalls_every_package": "Tüm paketleri yeniden kurar, ardından arka ucu başlatır. Birkaç dakika sürer."
+  "desktop.repair_reinstalls_every_package": "Tüm paketleri yeniden kurar, ardından arka ucu başlatır. Birkaç dakika sürer.",
+  "desktop.runs_its_own_model": "Kendi modelini kullanır:"
 }
