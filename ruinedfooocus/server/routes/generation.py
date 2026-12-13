@@ -692,8 +692,22 @@ def replay_image_metadata(payload: ReplayRequest):
     target = Path(payload.path).expanduser().resolve()
     if not target.is_file():
         raise HTTPException(404, "Image file not found.")
+    from ruinedfooocus.features.gallery.imagebrowser import get_media_metadata, get_png_metadata
+
     try:
-        setup = resolve_setup(str(target), shared.models)
-    except ValueError as error:
+        # resolve_setup reads the image's saved parameters, not its path.
+        info = (
+            get_png_metadata(str(target))
+            if target.suffix.lower() == ".png"
+            else get_media_metadata(target)
+        )
+        metadata, checkpoint, loras = resolve_setup(info.get("parameters", info), shared.models)
+    except (ValueError, OSError) as error:
         raise HTTPException(400, str(error)) from error
+    # The saved settings with the checkpoint and LoRAs resolved to installed files,
+    # LoRAs in the saved "weight - name" form the page reads.
+    setup = dict(metadata, base_model_name=checkpoint)
+    setup["loras"] = [["", f"{weight} - {name}"] for name, weight in loras]
+    if setup.get("steps") is not None:
+        setup["custom_steps"] = setup["steps"]
     return {"setup": setup}
