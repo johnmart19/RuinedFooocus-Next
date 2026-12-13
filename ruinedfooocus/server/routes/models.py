@@ -520,6 +520,71 @@ def _classify_in_background(entries, cache_dir, source, category):
     threading.Thread(target=run, name="rf-civitai-classes", daemon=True).start()
 
 
+_TASK_SIZES_ACTIVE = set()
+
+
+def _gpu_vram_bytes():
+    try:
+        import comfy.model_management as mm
+
+        return int(mm.get_total_memory(mm.get_torch_device()))
+    except Exception:
+        return None
+
+
+@router.get("/tasks", dependencies=[Depends(require_owner_mode)])
+def get_model_tasks(task: str = Query(""), q: str = Query("")):
+    """ComfyUI's image templates by task: files, sizes, VRAM estimate, options."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
+    from ruinedfooocus.integrations.media_paths import media_file_url
+
+    cache_dir = configured_cache_root(shared.path_manager) / "popular"
+    rows = model_tasks.items(task, shared.path_manager, cache_dir, options=comfy_templates.options)
+    query = q.strip().casefold()
+    if query:
+        rows = [
+            row
+            for row in rows
+            if query in row["title"].casefold()
+            or query in row["family"].casefold()
+            or query in row["template"].casefold()
+        ]
+    entries = [row.pop("_entry") for row in rows]
+    for row in rows:
+        thumb = comfy_template_catalogue.thumbnail(row["template"])
+        row["thumbnail_url"] = media_file_url(thumb) if thumb and thumb.is_file() else None
+        model = max(
+            (f for f in row["files"] if f["folder"] in model_tasks.DIFFUSION_FOLDERS),
+            key=lambda f: f["bytes"] or 0,
+            default=None,
+        )
+        row["model"] = model["name"] if model else None
+    unknown = [entry for entry, row in zip(entries, rows, strict=True) if row["vram_bytes"] is None]
+    key = task or "*"
+    if unknown and not shared.models.offline and key not in _TASK_SIZES_ACTIVE:
+        _TASK_SIZES_ACTIVE.add(key)
+
+        def fill():
+            try:
+                if model_tasks.fetch_sizes(unknown, cache_dir):
+                    ws_manager.broadcast_sync("models.artwork_updated", {"source": "tasks"})
+            except Exception:
+                pass
+            finally:
+                _TASK_SIZES_ACTIVE.discard(key)
+
+        threading.Thread(target=fill, name="rf-template-sizes", daemon=True).start()
+    return {
+        "tasks": [{"name": name, "count": count} for name, count in model_tasks.tasks()],
+        "task": task,
+        "items": rows,
+        "gpu_vram_bytes": _gpu_vram_bytes(),
+    }
+
+
 @router.get("/popular", dependencies=[Depends(require_owner_mode)])
 def get_popular_models(
     source: str = Query("ComfyUI"),

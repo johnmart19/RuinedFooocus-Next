@@ -645,3 +645,24 @@ class CivitaiKeyTests(unittest.TestCase):
                 self.assertEqual(secrets.auth_headers("https://civitai.com.evil.test/x"), {})
                 secrets.put(secrets.CIVITAI, "")
                 self.assertEqual(secrets.get(secrets.CIVITAI), "")
+
+
+class ModelTaskTests(unittest.TestCase):
+    def test_vram_estimate_uses_largest_model_plus_working_memory(self) -> None:
+        from ruinedfooocus.features.models import model_tasks
+
+        gib = 1024**3
+        files = [
+            {"folder": "diffusion_models", "bytes": 10 * gib},
+            {"folder": "vae", "bytes": gib},
+            {"folder": "clip", "bytes": 8 * gib},
+        ]
+        self.assertEqual(model_tasks.vram_estimate(files), 11 * gib + model_tasks.WORKING_BYTES)
+        files[0]["bytes"] = None
+        self.assertIsNone(model_tasks.vram_estimate(files))
+
+    def test_descriptive_tags_are_not_tasks(self) -> None:
+        from ruinedfooocus.features.models import model_tasks
+
+        entry = {"tags": ["Image", "Image Edit", "Int8"]}
+        self.assertEqual(model_tasks.task_tags(entry), ["Image Edit"])

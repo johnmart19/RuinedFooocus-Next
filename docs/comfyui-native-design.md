@@ -1,0 +1,84 @@
+# ComfyUI-native design
+
+RuinedFooocus (RF) runs every image model through ComfyUI's own official
+workflow templates. RF adds the interface (Create, Editor, Gallery, Chat),
+prompt tools, downloads and the API; it does not keep its own per-model
+knowledge. When ComfyUI or its template package updates, new models, sizes,
+steps and options appear in RF without RF changes.
+
+## Sources of truth
+
+| Question | Answered by | Updated by |
+| --- | --- | --- |
+| What models and tasks exist | `comfyui_workflow_templates` index (open-source image templates, their tags) | ComfyUI template package update |
+| Which files a task needs, where they go, their URLs and sizes | the template's model list (`properties.models`) and Hugging Face file sizes | template package update |
+| What class a model file is | ComfyUI's model detector (`comfy.model_detection`) on the file header: local files, Hugging Face and Civitai files via two range requests | ComfyUI update |
+| Which templates a model can run | the class map (`template_classes`): each template's model file classified by ComfyUI, regenerated when ComfyUI or the templates change | automatic |
+| Sizes, steps, CFG, sampler, scheduler | the template's own nodes (canvas, ResolutionSelector, sampler, scheduler) | template package update |
+| UI options for a model | the template's exposed inputs and its model-specific nodes, typed by ComfyUI's node schemas | template package / ComfyUI update |
+| Whether a model is supported | ComfyUI has a model class for it and ships an image template for that class | automatic |
+
+RF keeps no per-family tables of sizes, steps, encoders or options. Publisher
+sizes from a model's own Civitai or Hugging Face page are added after
+ComfyUI's.
+
+## Tasks
+
+Templates are grouped by the task tags ComfyUI gives them. RF shows a task
+when at least one open-source image template carries its tag:
+
+Text to image · Image edit · Style reference · Character reference ·
+Inpainting · Outpainting · ControlNet · Relight · Layer decompose ·
+Image upscale · Remove background · and any new tag ComfyUI adds.
+
+Create runs the Text to image task. The Editor offers every other task the
+chosen model's class has a template for, plus the model-independent tool
+templates (upscale, background removal). A model with no Image edit template
+edits through its Style reference template.
+
+## Model browser (Models → Download → By task)
+
+- Pick a task: the templates for it, with picture, title, total size and how
+  much is still missing.
+- Each template shows its files (folder, size, installed or not) and an
+  estimated VRAM need: the largest model file loaded at once plus working
+  memory at the template's canvas, compared with this PC's VRAM ("fits" or
+  "uses system RAM, slower").
+- **Download** queues every missing file (hash-checked, shared with other
+  templates that use it). **Use** opens Create or the Editor with that model
+  and workflow selected.
+- The template's options (magic prompt, turbo mode, style strength, prompt
+  enhancement, Snapback…) are listed, and appear in Create's Model options or
+  the Editor when the model is chosen.
+
+Civitai and Hugging Face models are classified by ComfyUI the same way and
+run on the templates of their class; a Civitai API key (Settings → Connections
+& API) lets RF download files Civitai serves only to signed-in users.
+
+## Running a job
+
+1. The request names a model file and a task.
+2. RF picks the class's template for the task (most used, matching the number
+   of source images).
+3. RF fills the template's inputs: prompt, seed, size, sampling (the template's
+   own unless the user chose Own settings), the user's option choices, source
+   images and masks.
+4. RF adds only what ComfyUI templates have no node for: user LoRAs, styles
+   and wildcards in the prompt, automatic upscale after decoding, Hires fix.
+5. Missing files are downloaded first; ComfyUI's executor runs the graph.
+
+## Updating
+
+ComfyUI, ComfyUI-GGUF and the template package follow the update channel set
+in Settings (latest stable release by default). After an update RF rebuilds
+the class map in the background; nothing else needs editing.
+
+## Moving off RF's own data
+
+Removed so far: RF family names (the detector's class is the family), RF
+size recipes, RF sampling recipes, SD 1.5 and SD 2.x support. Still to
+remove as the browser replaces them: the bundled catalogue and its model
+registry (`resources/model_catalogue`, `resources/model_metadata`), the
+per-family default files (`resources/defaults/image`), and hand-kept
+per-family code (guidance tweaks, scheduled-LoRA family list, per-family
+encoder and VAE choice).
