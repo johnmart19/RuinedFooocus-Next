@@ -21,6 +21,8 @@ sys.path.insert(0, str(ROOT))
 
 from ruinedfooocus.packaging.distribution import build_windows_portable
 
+DEFAULT_DESKTOP_EXE = ROOT / "frontend" / "src-tauri" / "target" / "release" / "ruinedfooocus.exe"
+
 # python.org's NuGet package; nuget.org catalog entry 2025.04.08.14.01.15.
 PYTHON_RUNTIME = dict(
     version="3.12.10",
@@ -66,10 +68,26 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--ref", default="HEAD")
     parser.add_argument("--package", type=Path, help="An already downloaded python nupkg")
+    parser.add_argument(
+        "--desktop-exe",
+        type=Path,
+        help="Path to built Tauri executable (defaults to release build when present)",
+    )
+    parser.add_argument(
+        "--no-desktop-exe",
+        action="store_true",
+        help="Omit RuinedFooocus.exe even when a release binary is present",
+    )
     args = parser.parse_args()
     if sys.platform != "win32":
         print("The Windows portable build must run on Windows.", file=sys.stderr)
         return 1
+    desktop_exe = None
+    if not args.no_desktop_exe:
+        if args.desktop_exe is not None:
+            desktop_exe = args.desktop_exe
+        elif DEFAULT_DESKTOP_EXE.is_file():
+            desktop_exe = DEFAULT_DESKTOP_EXE
     with tempfile.TemporaryDirectory() as folder:
         package = args.package or Path(folder) / "python.nupkg"
         if args.package is None:
@@ -80,11 +98,15 @@ def main():
         runtime = extract_runtime(package, Path(folder) / "python")
         source = {key: PYTHON_RUNTIME[key] for key in ("version", "url", "sha512", "publisher")}
         try:
-            result = build_windows_portable(ROOT, args.output, runtime, source, args.ref)
+            result = build_windows_portable(
+                ROOT, args.output, runtime, source, args.ref, desktop_exe=desktop_exe
+            )
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             print(error, file=sys.stderr)
             return 1
     print(f"Windows portable: {args.output} ({result['source_commit']})")
+    if result.get("desktop_app_bundled"):
+        print("Bundled desktop app: RuinedFooocus.exe")
     print(f"Bundled Python {PYTHON_RUNTIME['version']}; the GPU runtime installs on first start.")
     return 0
 

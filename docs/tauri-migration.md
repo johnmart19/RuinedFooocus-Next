@@ -70,7 +70,8 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   **Refresh chat runtime**, **Reasoning defaults** (synced to Chat), **Chat model diagnostics**,
   and **Documents and RAG** settings.
 - **Desktop shell:** starts its own backend, restarts, stops on close; MSI and NSIS
-  builds (`npx tauri build`); no CSP violations.
+  builds (`npx tauri build`), and Windows portable ZIP (`tools/build_windows_portable.py`,
+  bundling `RuinedFooocus.exe` when built); no CSP violations.
 - **Startup install:** old packages (Gradio, `spandrel_extra_arches`) are removed at
   startup; a full start with dependency installation reaches ready.
 - **Large edit models & VRAM budget:** DynamicVRAM tracks PyTorch allocations
@@ -101,8 +102,8 @@ Ordered by value. Each item names where to start.
 4. **SDXL partial-mask inpainting quality** with the SDXL base model (needs an inpaint
    model or workflow).
 5. **Release checks:** run `tools/update_template_classes.py` to refresh the bundled
-   class map; install the MSI on another PC; `tools/build_windows_portable.py` does not
-   include the desktop app yet; the scoped `pip check` has unit tests but no real
+   class map; install the MSI on another PC; test the `tools/build_windows_portable.py`
+   ZIP end-to-end on another PC; the scoped `pip check` has unit tests but no real
    failing-install run.
 6. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
    runtime install actions (`/api/v1/hardware/install`), narrow/mobile layouts.

@@ -137,8 +137,8 @@ PORTABLE_PYTHON = "python"
 PORTABLE_README = """RuinedFooocus portable for Windows
 ==================================
 
-Start RuinedFooocus.bat. No Python or Git installation is needed: this folder
-contains its own Python in the python folder.
+Start RuinedFooocus.exe (when included) or RuinedFooocus.bat. No Python or Git
+installation is needed: this folder contains its own Python in the python folder.
 
 The first start downloads and installs the image runtime for your graphics card
 (NVIDIA CUDA, AMD ROCm, Intel XPU or CPU) into that Python, which takes a while
@@ -152,15 +152,21 @@ application files and keep settings, outputs and models.
 """
 
 
-def build_windows_portable(root, output, runtime, runtime_source, ref="HEAD"):
+def build_windows_portable(root, output, runtime, runtime_source, ref="HEAD", desktop_exe=None):
     """Pack the exact-revision source with an extracted, verified CPython runtime.
 
     The GPU package stack is not bundled: it depends on the user's device, and the
     launcher installs the matching runtime into the bundled Python on first start.
+    When `desktop_exe` is given, it is bundled as `RuinedFooocus.exe` at the root.
     """
     import tempfile
 
     root, output, runtime = Path(root).resolve(), Path(output).resolve(), Path(runtime)
+    desktop_path = None
+    if desktop_exe is not None:
+        desktop_path = Path(desktop_exe)
+        if not desktop_path.is_file() or desktop_path.suffix.lower() != ".exe":
+            raise ValueError("The desktop app executable was not found.")
     if not (runtime / "python.exe").is_file() or not (runtime / "Lib/site-packages/pip").is_dir():
         raise ValueError("The portable runtime needs python.exe and its bundled pip.")
     if any(runtime.joinpath("Lib/site-packages").glob("torch*")):
@@ -174,9 +180,12 @@ def build_windows_portable(root, output, runtime, runtime_source, ref="HEAD"):
             manifest.update(
                 kind="windows-portable",
                 runtime_bundled=True,
+                desktop_app_bundled=desktop_path is not None,
                 python=dict(runtime_source, folder=PORTABLE_PYTHON),
                 gpu_runtime="installed into the bundled Python on first start",
             )
+            if desktop_path is not None:
+                manifest["desktop_exe"] = "RuinedFooocus.exe"
             with (
                 destination,
                 zipfile.ZipFile(source) as archive,
@@ -200,6 +209,8 @@ def build_windows_portable(root, output, runtime, runtime_source, ref="HEAD"):
                             f"{PORTABLE_PYTHON}/{path.relative_to(runtime).as_posix()}",
                             path.read_bytes(),
                         )
+                if desktop_path is not None:
+                    add("RuinedFooocus.exe", desktop_path.read_bytes())
                 add("PORTABLE.txt", PORTABLE_README.replace("\n", "\r\n"))
                 add("distribution.json", json.dumps(manifest, indent=2) + "\n")
                 names = portable.namelist()
