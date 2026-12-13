@@ -1,0 +1,5 @@
+# Dependabot resolves these shared manifests with Python 3.12 (see .python-version).
+# Lines whose python_version marker excludes 3.12 are skipped by this track.
+-r ../../../requirements_versions.txt
+-r ../../../requirements_api_versions.txt
+-r ../../../pip/modules.txt

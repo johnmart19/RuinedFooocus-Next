@@ -1,0 +1,2 @@
+# Dependabot resolves the formatter/developer tools with the format venv Python.
+-r ../../../tools/format/requirements.txt
