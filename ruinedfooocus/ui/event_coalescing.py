@@ -163,3 +163,35 @@ def coalesce(app, components, event="change", minimum=MINIMUM):
     if report:
         app.config = app.get_config_file()
     return report
+
+
+def run_directly(app):
+    """Run light listeners as direct requests instead of through Gradio's queue.
+
+    The client waits for each queued listener before it starts the next, which turns
+    the thirty-odd small reactions to a model change or a reused setup into thirty
+    queue round trips. A plain callback (no generator, progress tracker,
+    cancellation, batching or shared concurrency group, and not a cancel target) is
+    safe to answer directly. Returns how many listeners changed.
+    """
+    cancelled = {target for function in app.fns.values() for target in function.cancels or ()}
+    changed = 0
+    for identity, function in app.fns.items():
+        target = inspect.unwrap(function.fn) if function.fn is not None else None
+        if (
+            target is None
+            or not function.queue
+            or identity in cancelled
+            or function.cancels
+            or function.tracks_progress
+            or function.batch
+            or function.concurrency_id != str(id(function.fn))
+            or inspect.isgeneratorfunction(target)
+            or inspect.isasyncgenfunction(target)
+        ):
+            continue
+        function.queue = False
+        changed += 1
+    if changed:
+        app.config = app.get_config_file()
+    return changed

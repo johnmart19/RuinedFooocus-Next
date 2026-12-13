@@ -1072,8 +1072,10 @@ def launch_app(args):
         event="input",
     )
     from ruinedfooocus.ui import progress_policy
+    from ruinedfooocus.ui.event_coalescing import run_directly
 
     for root in {id(item): item for item in (main_tabs, shared.gradio_root) if item}.values():
+        run_directly(root)
         progress_policy.apply(root)
     normalize_hidden_progress(main_tabs)
     # Show the app's own ValueError/PermissionError/FileNotFoundError text in the
