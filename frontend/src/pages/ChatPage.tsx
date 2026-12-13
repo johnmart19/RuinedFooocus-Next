@@ -486,17 +486,26 @@ export const ChatPage: React.FC = () => {
               ...(models.length === 0 && catalogue.length === 0
                 ? [{ value: "", label: t("No local GGUF chat models") }]
                 : []),
-              ...models.map((m) => ({
-                value: m.name,
-                label: m.name,
-                group: t("Installed local GGUF"),
-              })),
+              // An installed catalogue model is listed once, under Installed, with
+              // its catalogue name.
+              ...models.map((m) => {
+                const known = catalogue
+                  .flatMap((group) => group.variants.map((v) => ({ group, v })))
+                  .find(({ v }) => v.installed && v.value === m.path);
+                return {
+                  value: m.name,
+                  label: known ? `${known.group.label} (${known.v.label})` : m.name,
+                  group: t("Installed local GGUF"),
+                };
+              }),
               ...catalogue.flatMap((group) =>
-                group.variants.map((v) => ({
-                  value: v.value,
-                  label: `${group.label} (${v.label})`,
-                  group: t("Chat GGUF Catalogue"),
-                }))
+                group.variants
+                  .filter((v) => !(v.installed && models.some((m) => m.path === v.value)))
+                  .map((v) => ({
+                    value: v.value,
+                    label: `${group.label} (${v.label})`,
+                    group: t("Chat GGUF Catalogue"),
+                  }))
               ),
             ]}
             className="max-w-[230px] min-w-[180px]"
