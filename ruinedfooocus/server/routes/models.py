@@ -640,6 +640,11 @@ def _enqueue_download(
 ):
     from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
 
+    # Two templates can share a file: one download serves both.
+    with _DOWNLOADS_LOCK:
+        for existing in _DOWNLOADS.values():
+            if existing["status"] == "downloading" and existing["destination"] == str(destination):
+                return existing["id"]
     dl_id = uuid.uuid4().hex[:12]
     record = {
         "id": dl_id,
