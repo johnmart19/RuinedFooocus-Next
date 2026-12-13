@@ -633,8 +633,6 @@ class Models:
         if model_type == "embeddings":
             return data
 
-        from ruinedfooocus.features.models.image_scope import retired_family
-
         from ruinedfooocus.features.models.utility_models import (
             IMAGE_UTILITY_CLASSES,
             passive_utility_file,
@@ -650,40 +648,11 @@ class Models:
             source_unchanged = file_signature(path) == signature
         except OSError:
             source_unchanged = False
-        corrected_hunyuan = (
-            data.get("baseModel") == "Hunyuan Video"
-            and base in ("HunyuanImage21", "HunyuanImage21Refiner")
-            and data.get("_rf_file_signature") == signature
-            and source_unchanged
-        )
-        if (
-            base
-            and source_unchanged
-            and (
-                retired_family(base)
-                or base in IMAGE_UTILITY_CLASSES
-                or base in ("Flux2Klein4B", "Flux2Klein9B")
-                or base
-                in (
-                    "Chroma",
-                    "ChromaRadiance",
-                    "MiniMaxH3Image",
-                    "BerniniImage",
-                    "LongCatImage",
-                    "SDXLRefiner",
-                    "SD_X4Upscaler",
-                    "Kandinsky5Image",
-                    "JoyImage",
-                    "Omnigen2",
-                    "Lens",
-                    "MingImage",
-                    "QwenImage21",
-                    "SenseNovaU15",
-                )
-                or corrected_hunyuan
-                or data.get("baseModel") in (None, "", "Unknown", "Other", "Lumina2")
-            )
-        ):
+        if base and source_unchanged:
+            # The family is the class ComfyUI detects in the file; the
+            # downloaded label (Civitai "SDXL 1.0", "Krea 2 Turbo") is kept for display.
+            if data.get("baseModel") not in (None, "", base):
+                data = data | {"sourceBaseModel": data["baseModel"]}
             data = data | {"baseModel": base}
         if model_type == "checkpoints" and source_unchanged and base in IMAGE_UTILITY_CLASSES:
             data = data | {
@@ -768,24 +737,7 @@ class Models:
         excluded = unsupported_tensor_family(tensors)
         if excluded:
             return excluded
-        if (
-            "conditioner.embedders.1.model.text_projection" in tensors
-            and "model.diffusion_model.input_blocks.0.0.weight" in tensors
-        ):
-            return "SDXL 1.0"
-        prefix = "model.diffusion_model."
-        for anima_prefix in (prefix, "net.", ""):
-            if (
-                anima_prefix + "blocks.0.mlp.layer1.weight" in tensors
-                and anima_prefix + "llm_adapter.blocks.0.cross_attn.q_proj.weight" in tensors
-            ):
-                return "Anima"
-        if (
-            prefix + "double_blocks.0.img_attn.qkv.weight" in tensors
-            and prefix + "single_blocks.0.linear1.weight" in tensors
-            and tensors.get(prefix + "img_in.weight", {}).get("shape") == [3072, 64]
-        ):
-            return "Flux.1 D" if prefix + "guidance_in.in_layer.weight" in tensors else "Flux.1 S"
+        # ComfyUI's own detector names the model class.
         try:
             from ruinedfooocus.features.models.model_architecture import detect_tensor_architecture
 

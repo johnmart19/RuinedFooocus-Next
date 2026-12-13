@@ -44,7 +44,7 @@ def render_prompt(instruction, data):
         family = ALIASES.get(family, family)
         mode = (
             "inpaint"
-            if family in ("SDXL", "BaseModel", "SD1", "SD2", "SD15", "SD20", "Flux")
+            if family in ("SDXL", "SD1", "SD2", "SD15", "SD20", "Flux")
             else "edit"
             if family == "QwenImage21"
             else None

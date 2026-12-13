@@ -19,7 +19,7 @@ def model_family(family):
 
     family = ALIASES.get(family, family)
     return {
-        "BaseModel": "SD",
+        "SD15": "SD",
         "SDXL 1.0": "SDXL",
         "SDXL": "SDXL",
         "Flux": "Flux",

@@ -17,7 +17,7 @@ MAX_BYTES = 64 * 1024
 MAX_NODES = 2048
 MAX_DEPTH = 32
 KEY = "_native_yaml_recipe"
-FAMILIES = frozenset({"BaseModel", "SD 1.5", "SD 2.0", "SDXL", "SDXL 1.0", "SDXLRefiner"})
+FAMILIES = frozenset({"SD15", "SD 1.5", "SD 2.0", "SDXL", "SDXL 1.0", "SDXLRefiner"})
 _DATA_TAGS = frozenset(
     "tag:yaml.org,2002:" + name for name in ("map", "seq", "str", "int", "float", "bool", "null")
 )

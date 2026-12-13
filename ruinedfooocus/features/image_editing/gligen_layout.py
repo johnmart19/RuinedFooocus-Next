@@ -15,7 +15,7 @@ from ruinedfooocus.features.image_editing.native_auxiliary_assets import (
 KEY = "_native_gligen_layout"
 FIELDS = ("gligen_model", "gligen_model_signature", "gligen_layout")
 RESETS = dict(gligen_model=None, gligen_model_signature=None, gligen_layout="[]")
-FAMILIES = frozenset(("BaseModel", "SD20", "SDXL", "SDXLRefiner"))
+FAMILIES = frozenset(("SD15", "SD20", "SDXL", "SDXLRefiner"))
 
 
 def guidance_header(path):

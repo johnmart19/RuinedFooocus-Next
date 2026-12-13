@@ -23,9 +23,7 @@ def modes_for_family(family):
     if family == "FluxInpaint":
         return ["none"]
     family = ALIASES.get(family, family)
-    return ["none"] + {"BaseModel": ["style"], "SDXL": ["photomaker"], "Flux": ["redux"]}.get(
-        family, []
-    )
+    return ["none"] + {"SD15": ["style"], "SDXL": ["photomaker"], "Flux": ["redux"]}.get(family, [])
 
 
 def _shape(header, key):

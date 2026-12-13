@@ -99,24 +99,8 @@ def inspect_tensor_model(header, *, include_config=False):
     errors = (KeyError, IndexError, ValueError, TypeError, RuntimeError, AttributeError)
 
     def label(supported):
-        name = type(supported).__name__
-        config = supported.unet_config
-        if name == "Lumina2" and "clip_text_dim" in config:
-            return "NewBieImage"
-        if name == "Flux2":
-            return {20: "Flux2Klein4B", 24: "Flux2Klein9B"}.get(
-                config.get("depth_single_blocks"), "Flux2"
-            )
-        return {
-            "SD15": "SD 1.5",
-            "SD20": "SD 2.0",
-            "SDXL": "SDXL 1.0",
-            "Flux": "Flux.1 D",
-            "FluxSchnell": "Flux.1 S",
-            "PixArtAlpha": "PixArt",
-            "PixArtSigma": "PixArt",
-            "HunyuanVideo": "Hunyuan Video",
-        }.get(name, name)
+        # The family is ComfyUI's own model class name (SDXL, SD15, Flux, Krea2, ...).
+        return type(supported).__name__
 
     def result(supported):
         details = {
