@@ -386,10 +386,6 @@ class MissingFileTests(unittest.TestCase):
         self.assertEqual(started, ["model.safetensors", "encoder.safetensors"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RunnerTests(unittest.TestCase):
     def test_retired_node_ids_are_replaced_before_validation(self):
         from ruinedfooocus.backends.comfy import workflow_runner as runner
@@ -500,3 +496,35 @@ class GgufRegistrationTests(unittest.TestCase):
             self.assertEqual(rf_nodes.register_gguf(registry), ("UnetLoaderGGUF",))
         self.assertIs(registry.NODE_CLASS_MAPPINGS["UnetLoaderGGUF"], Loader)
         self.assertEqual(registry.NODE_CLASS_MAPPINGS["CLIPLoader"], "comfy's own")
+
+
+class SamplingUsedTests(unittest.TestCase):
+    def test_one_sampler_gives_its_values(self):
+        prompt = {
+            "3": {
+                "class_type": "KSampler",
+                "inputs": {"steps": 25, "cfg": 4.0, "sampler_name": "euler", "scheduler": "simple"},
+            }
+        }
+        self.assertEqual(
+            ct.sampling_used(prompt),
+            dict(steps=25, custom_steps=25, cfg=4.0, sampler_name="euler", scheduler="simple"),
+        )
+
+    def test_values_from_primitive_nodes_are_read(self):
+        prompt = {
+            "3": {"class_type": "KSampler", "inputs": {"steps": ["7", 0], "cfg": 1.0}},
+            "7": {"class_type": "PrimitiveInt", "inputs": {"value": 12}},
+        }
+        self.assertEqual(ct.sampling_used(prompt), dict(steps=12, custom_steps=12, cfg=1.0))
+
+    def test_two_samplers_or_linked_values_are_left_out(self):
+        two = {
+            str(i): {"class_type": "KSampler", "inputs": {"steps": i, "cfg": ["9", 0]}}
+            for i in (1, 2)
+        }
+        self.assertEqual(ct.sampling_used(two), {})
+
+
+if __name__ == "__main__":
+    unittest.main()

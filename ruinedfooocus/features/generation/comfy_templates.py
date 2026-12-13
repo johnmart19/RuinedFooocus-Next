@@ -2856,6 +2856,41 @@ def staged_sources(data):
             (folder / name).unlink(missing_ok=True)
 
 
+# Where each sampling value lives in ComfyUI's sampler nodes.
+SAMPLING_SOURCES = {
+    "steps": (("KSampler", "KSamplerAdvanced", "BasicScheduler"), "steps"),
+    "cfg": (("KSampler", "KSamplerAdvanced", "CFGGuider"), "cfg"),
+    "sampler_name": (("KSampler", "KSamplerAdvanced", "KSamplerSelect"), "sampler_name"),
+    "scheduler": (("KSampler", "KSamplerAdvanced", "BasicScheduler"), "scheduler"),
+}
+
+
+def sampling_used(prompt):
+    """Steps, CFG, sampler and scheduler of a graph with one sampler, as plain values."""
+
+    def literal(value):
+        # A widget fed by a primitive node (the template's own setting) holds its value.
+        if isinstance(value, list) and len(value) == 2:
+            source = prompt.get(str(value[0]), {})
+            inputs = source.get("inputs", {})
+            if str(source.get("class_type", "")).startswith("Primitive") and "value" in inputs:
+                return literal(inputs["value"])
+        return value
+
+    found = {}
+    for key, (classes, field) in SAMPLING_SOURCES.items():
+        values = [
+            literal(node["inputs"][field])
+            for node in prompt.values()
+            if node.get("class_type") in classes and field in node.get("inputs", {})
+        ]
+        if len(values) == 1 and not isinstance(values[0], list):
+            found[key] = values[0]
+    if "steps" in found:
+        found["custom_steps"] = found["steps"]
+    return found
+
+
 class pipeline:
     """Generation through one official template; the worker drives it like any pipeline."""
 
@@ -2879,6 +2914,8 @@ class pipeline:
             prompt, outputs = build(
                 self.template_id, self.model_path, data, self.loras, self.components
             )
+            # Saved settings name what the workflow ran, so Reuse reproduces it.
+            gen_data.update(sampling_used(prompt))
             return self._run(gen_data, callback, prompt, outputs)
 
     def _run(self, gen_data, callback, prompt, outputs):
