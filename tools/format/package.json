@@ -1,0 +1,12 @@
+{
+  "name": "ruinedfooocus-format-tools",
+  "private": true,
+  "engines": {
+    "node": ">=22",
+    "npm": ">=9"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2",
+    "pyright": "1.1.414"
+  }
+}
