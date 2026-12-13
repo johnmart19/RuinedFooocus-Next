@@ -71,14 +71,23 @@ All of the following were verified after commit `77d9cff8` (isolated CPU test ha
    - **Models**: Loaded real installed models (`30` items across checkpoints/LoRAs/VAEs/CLIP/ControlNets/GGUF), ComfyUI template `.webp` artworks (`100/100`, HTTP `200`), and Bundled Catalogue artworks (`392/392`).
    - **Settings**: Displayed `"Supported on this PC"` matrix (`Image generation` with `Automatic`, `CUDA`, `ROCm 2.15.0+rocm10.2.0 Installed`, `XPU`, `CPU`; `Chat & prompt LLM` with `llama.cpp` `Vulkan Installed` & `xllamacpp`; `Background removal` `ONNX Runtime`), `Set as main` -> `POST /api/v1/hardware/select` (`HTTP 200`), and resolved paths inside `D:\RuinedFooocus\models\...` and `D:\RuinedFooocus\outputs`.
 
+## Verified on the GPU (RX 7900 XTX, ROCm, `--backend-only`)
+
+- **Create:** SDXL and Anima (with Turbo mode, 8 steps) generate through their ComfyUI templates with live WebSocket step previews and progress. Each model starts at its recommended size, and the Sampling table under Model Defaults shows the workflow's own values (SDXL: 25 steps, CFG 7, dpmpp_2m, karras).
+- **Failures:** a failing image job ends as `failed` with its reason, shown as an error toast.
+- **Gallery:** new images appear first under Newest as soon as they are saved.
+- **Editor:** Remove background (BiRefNet) runs on the latest image, with Undo.
+- **Chat:** choosing LFM3 and sending loads it and streams the reply.
+- **Describe image:** `/api/v1/prompting/caption` captions with the installed vision model.
+
 ## Remaining / Unverified Work for Next Chats
 
 These areas have **not yet been tested end-to-end** on physical hardware or in the packaged desktop shell and should be tackled next:
 
-1. **Real GPU Image Generation Acceptance (AMD RX 7900 XTX ROCm / NVIDIA CUDA / Intel XPU)**:
-   - Launch without `--cpu` and run real generations across ComfyUI template workflows (SDXL, Flux, Qwen, Anima, Ideogram): verify live WebSocket step previews, final PNG metadata, Hires fix, ControlNet, img2img/inpaint, SeedVR2, and VRAM release between model switches.
-2. **Real `llama.cpp` / `xllamacpp` Chat & Prompt Tools**:
-   - Load a local GGUF chat model (`Vulkan` / `ROCm` / CPU), verify streaming replies, `mmproj` vision image input, document attachment ingestion, Chat -> image generation handoff, and Create prompt rewrite / image captioning.
+1. **Remaining GPU image checks**:
+   - Qwen and Ideogram 4.6 through the new UI, final PNG metadata and Reuse, Hires fix, ControlNet, img2img/inpaint/outpaint with painted masks, guided workflows, SeedVR2, and VRAM release between model switches. NVIDIA CUDA and Intel XPU are untested.
+2. **Remaining Chat & Prompt Tools checks**:
+   - `mmproj` vision image input in Chat, document attachments, Chat -> image generation handoff, and Create prompt rewrite.
 3. **Native Tauri v2 Desktop App & Packaging**:
    - Launch via Tauri (`npm.cmd run tauri dev` / bundled `cargo tauri build`), verify Rust-managed backend sidecar spawn/restart/shutdown, native folder picker (`pickFolder`), `reveal_in_folder`, auth/session token wiring in Tauri IPC, and `tools/build_windows_portable.py` compatibility.
 4. **Online Mode Flows**:
