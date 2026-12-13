@@ -268,6 +268,10 @@ def render_values(metadata):
         for key, value in metadata.items()
         if key in RENDER_FIELDS or key in FIELD_SCHEMA or key.startswith(("cn_", "effective_"))
     }
+    # A sampling value the workflow did not have is saved empty; keep the current one.
+    for key in ("steps", "custom_steps", "cfg", "sampler_name", "scheduler"):
+        if values.get(key, "") is None:
+            del values[key]
     from ruinedfooocus.features.image_editing.native_auxiliary_assets import (
         replay_values as replay_auxiliary,
     )

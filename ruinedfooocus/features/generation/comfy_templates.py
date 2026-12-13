@@ -2895,7 +2895,12 @@ def sampling_used(prompt):
         values = [
             literal(node["inputs"][field])
             for node in prompt.values()
-            if node.get("class_type") in classes and field in node.get("inputs", {})
+            if field in node.get("inputs", {})
+            and (
+                node.get("class_type") in classes
+                # A model's own scheduler node (Ideogram4Scheduler, ...) sets its steps.
+                or (key == "steps" and str(node.get("class_type", "")).endswith("Scheduler"))
+            )
         ]
         if len(values) == 1 and not isinstance(values[0], list):
             found[key] = values[0]
@@ -2928,7 +2933,9 @@ class pipeline:
                 self.template_id, self.model_path, data, self.loras, self.components
             )
             # Saved settings name what the workflow ran, so Reuse reproduces it.
-            gen_data.update(sampling_used(prompt))
+            used = sampling_used(prompt)
+            # A value the workflow does not have was not used; keep RF's default out.
+            gen_data.update({key: used.get(key) for key in SAMPLING_SOURCES} | used)
             return self._run(gen_data, callback, prompt, outputs)
 
     def _run(self, gen_data, callback, prompt, outputs):

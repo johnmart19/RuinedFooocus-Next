@@ -131,7 +131,7 @@ def capture_sampling_replay(data, models, *, _literal_boundary=True):
         result["size_mode"] = "target" if "size_plan" in meta else "legacy_base"
     result["automatic_upscale"] = meta.get("automatic_upscale", "Off")
     result["automatic_upscale_target"] = "Generated image"
-    if "steps" in meta:
+    if meta.get("steps") is not None:
         result["custom_steps"] = int(meta["steps"])
     return result
 
@@ -149,6 +149,6 @@ def restore_utility_metadata(data, imported):
         automatic_upscale=imported.get("automatic_upscale", "Off"),
         automatic_upscale_target="Generated image",
     )
-    if "steps" in imported:
+    if imported.get("steps") is not None:
         result["custom_steps"] = int(imported["steps"])
     return result

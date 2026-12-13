@@ -525,6 +525,15 @@ class SamplingUsedTests(unittest.TestCase):
         }
         self.assertEqual(ct.sampling_used(two), {})
 
+    def test_a_model_scheduler_node_gives_the_steps(self):
+        prompt = {
+            "5": {"class_type": "Ideogram4Scheduler", "inputs": {"steps": 12, "mu": 1.0}},
+            "6": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
+        }
+        self.assertEqual(
+            ct.sampling_used(prompt), dict(steps=12, custom_steps=12, sampler_name="euler")
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
