@@ -62,7 +62,7 @@ def _image_category(header, gguf_arch=None):
     from ruinedfooocus.features.models.image_components import (
         ALIASES,
         GGUF_ARCHITECTURES,
-        IMAGE_COMPONENTS,
+        known_architecture,
     )
 
     from ruinedfooocus.features.models.model_architecture import native_detector_ready
@@ -76,7 +76,7 @@ def _image_category(header, gguf_arch=None):
             return LOCAL_UTILITY_CATEGORIES[native_class] if gguf_arch is None else None
         architecture = image["architecture"]
         family = ALIASES.get(architecture, architecture)
-        if family in IMAGE_COMPONENTS:
+        if known_architecture(family):
             if family in {"SD_X4Upscaler", "HunyuanImage21Refiner"}:
                 return "checkpoints"
             embedded = (*image["vae_prefixes"], *image["text_encoder_prefixes"])

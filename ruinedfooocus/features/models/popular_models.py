@@ -74,17 +74,20 @@ def _normal(value):
 
 def supported_family(base):
     """Native family for a Civitai base-model name, or None when it does not run here."""
+    from ruinedfooocus.backends.comfy import template_classes
     from ruinedfooocus.features.models.image_components import ALIASES, IMAGE_COMPONENTS
+    from ruinedfooocus.features.models.image_scope import retired_family
 
     if not isinstance(base, str) or not base.strip():
         return None
-    table = {_normal(name): name for name in IMAGE_COMPONENTS}
+    known = (set(IMAGE_COMPONENTS) | set(template_classes.known_classes())) - set()
+    table = {_normal(name): name for name in known}
     table.update({_normal(alias): family for alias, family in ALIASES.items()})
     table.update(_EXTRA_FAMILIES)
     names = [base, re.sub(r"(?i)\s*turbo$", "", base), re.sub(r"(?i)turbo$", "", base)]
     for name in names:
         family = table.get(_normal(name))
-        if family in IMAGE_COMPONENTS:
+        if family in known and not retired_family(family):
             return family
     return None
 

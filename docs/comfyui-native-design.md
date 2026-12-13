@@ -100,7 +100,11 @@ RF keeps no per-family model data for things ComfyUI ships:
 - Qwen Image Layered: ComfyUI's header detection.
 - Text encoder and VAE: the template's own files when installed. A file you
   chose, or one built into the checkpoint, takes their place; RF's automatic
-  choice is used only when the template's file is missing.
+  choice is used when a family defines legacy component slots and the template's
+  file is missing, and classes with no RF slot table read their encoder and VAE
+  inventory and download URLs directly from their primary ComfyUI template.
+- Model admission, inbox sorting and Civitai/HF family matching: accept every
+  non-retired ComfyUI template class alongside legacy RF families.
 - Model in a workflow: the selected checkpoint stands in for the class's base
   model; a workflow built on a dedicated variant (Qwen Image Edit, Flux Fill)
   keeps that variant.
@@ -109,6 +113,4 @@ RF keeps no per-family model data for things ComfyUI ships:
   image-edit/reference nodes or tags).
 
 Still to remove as the browser replaces them: the bundled catalogue and its
-model registry (`resources/model_catalogue`, `resources/model_metadata`), and
-the per-family encoder and VAE fallback table used when a template's file is missing
-(`features/models/image_components.py`).
+model registry (`resources/model_catalogue`, `resources/model_metadata`).

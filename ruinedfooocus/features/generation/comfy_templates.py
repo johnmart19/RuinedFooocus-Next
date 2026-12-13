@@ -1230,6 +1230,81 @@ def class_supports_multiple_refs(model_class) -> bool:
     return class_supports_native_edit(model_class)
 
 
+_CLIP_LOADER_TYPES = frozenset(
+    ("CLIPLoader", "DualCLIPLoader", "TripleCLIPLoader", "QuadrupleCLIPLoader")
+)
+
+
+@lru_cache(maxsize=128)
+def class_template_components(model_class) -> dict | None:
+    """Text encoders and VAE declared by the primary ComfyUI template for `model_class`."""
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.features.models import comfy_template_catalogue
+
+    if not model_class:
+        return None
+    tids = template_classes.templates_for(str(model_class))
+    if not tids:
+        return None
+    t2i = [tid for tid in tids if text_to_image(tid)]
+    chosen = _by_usage(t2i) if t2i else _by_usage(tids)
+    root = wt.templates_root()
+    if root is None:
+        return None
+    try:
+        document = json.loads((root / f"{chosen}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    req_files = comfy_template_catalogue.required_files(chosen, root) or ()
+    req_by_name = {item["name"]: dict(item) for item in req_files if item.get("name")}
+    loaded = _loaded_files(chosen)
+    nodes = _doc_nodes(document)
+    checkpoint_embedded = any(node.get("type") == "CheckpointLoaderSimple" for node in nodes)
+    pixel_space = class_is_pixel_space(model_class)
+    clips: list[dict] = []
+    vaes: list[dict] = []
+    seen_clips: set[str] = set()
+    seen_vaes: set[str] = set()
+
+    for node in nodes:
+        node_type = node.get("type")
+        for model in node.get("properties", {}).get("models") or ():
+            if not isinstance(model, dict):
+                continue
+            name = model.get("name")
+            directory = model.get("directory")
+            url = model.get("url")
+            if not isinstance(name, str) or not isinstance(directory, str):
+                continue
+            if loaded is not None and name not in loaded:
+                continue
+            raw_url = url.split("?", 1)[0] if isinstance(url, str) else ""
+            if node_type in _CLIP_LOADER_TYPES and directory in ("text_encoders", "clip"):
+                if name not in seen_clips:
+                    seen_clips.add(name)
+                    item = dict(
+                        req_by_name.get(name)
+                        or {"name": name, "url": raw_url, "directory": directory, "folder": "clip"}
+                    )
+                    clips.append(item)
+            elif node_type == "VAELoader" and not pixel_space and directory == "vae":
+                if name not in seen_vaes:
+                    seen_vaes.add(name)
+                    item = dict(
+                        req_by_name.get(name)
+                        or {"name": name, "url": raw_url, "directory": "vae", "folder": "vae"}
+                    )
+                    vaes.append(item)
+
+    return {
+        "template": chosen,
+        "pixel_space": pixel_space,
+        "checkpoint_embedded": checkpoint_embedded and not vaes,
+        "clips": tuple(clips),
+        "vaes": tuple(vaes),
+    }
+
+
 def model_workflows(model):
     """[(template id, title, input image count)] for every official template RF can run
     for the model's ComfyUI class, most used first. New ComfyUI templates appear here

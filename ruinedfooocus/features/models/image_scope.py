@@ -101,10 +101,12 @@ def require_image_family(family):
 
 def admitted_native_family(family):
     """Native registrations need a real RF image consumer before admission."""
-    from ruinedfooocus.features.models.image_components import ALIASES, IMAGE_COMPONENTS
+    from ruinedfooocus.features.models.image_components import known_architecture
     from ruinedfooocus.features.models.utility_models import IMAGE_UTILITY_CLASSES
 
-    return ALIASES.get(family, family) in IMAGE_COMPONENTS or family in IMAGE_UTILITY_CLASSES
+    return (
+        not retired_family(family) and known_architecture(family)
+    ) or family in IMAGE_UTILITY_CLASSES
 
 
 def require_image_operation(data):

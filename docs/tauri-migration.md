@@ -83,10 +83,10 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 Ordered by value. Each item names where to start.
 
 1. **Remaining RF-owned model data:** the bundled catalogue and model registry
-   (`resources/model_catalogue`, `resources/model_metadata`) and the per-family
-   encoder/VAE fallback table (`features/models/image_components.py`). Guidance
-   capabilities, scheduled-LoRA eligibility, and native-edit support already read
-   from ComfyUI template data; replace the remaining tables as in
+   (`resources/model_catalogue`, `resources/model_metadata`). Guidance capabilities,
+   scheduled-LoRA eligibility, native-edit support, unknown-class component inventory
+   and downloads, model admission, inbox sorting and popular-model family matching
+   now read from ComfyUI template data as in
    [ComfyUI-native design](comfyui-native-design.md#moving-off-rfs-own-data).
 2. **Retire Editor actions that ComfyUI workflows cover** (RF's own inpaint, outpaint,
    edit, upscale, background removal, depth) once each has a verified workflow

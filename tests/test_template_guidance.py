@@ -271,3 +271,162 @@ class TemplateCapabilitiesTests(unittest.TestCase):
                 ct.template_index.cache_clear()
                 ct._class_template_docs.cache_clear()
                 ct.class_node_types.cache_clear()
+
+
+class TemplateComponentsTests(unittest.TestCase):
+    def test_bundled_template_components_for_anima_and_pixel_space(self):
+        anima = ct.class_template_components("Anima")
+        self.assertIsNotNone(anima)
+        self.assertFalse(anima["pixel_space"])
+        self.assertEqual([c["name"] for c in anima["clips"]], ["qwen_3_06b_base.safetensors"])
+        self.assertEqual([v["name"] for v in anima["vaes"]], ["qwen_image_vae.safetensors"])
+
+        chroma_rad = ct.class_template_components("ChromaRadiance")
+        self.assertIsNotNone(chroma_rad)
+        self.assertTrue(chroma_rad["pixel_space"])
+        self.assertEqual(
+            [c["name"] for c in chroma_rad["clips"]], ["t5xxl_fp8_e4m3fn_scaled.safetensors"]
+        )
+        self.assertEqual(chroma_rad["vaes"], ())
+
+    def test_unknown_comfyui_class_works_in_inventory_admission_and_popular_models(self):
+        import json
+        import struct
+        import tempfile
+        from pathlib import Path
+        from ruinedfooocus.backends.comfy import template_classes, workflow_templates as wt
+        from ruinedfooocus.features.models import image_components, image_scope, popular_models
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tpl_root = root / "templates"
+            clip_dir = root / "clip"
+            vae_dir = root / "vae"
+            tpl_root.mkdir()
+            clip_dir.mkdir()
+            vae_dir.mkdir()
+
+            ckpt = root / "future_model.safetensors"
+            header = json.dumps({"weight": {"dtype": "BF16", "shape": [4, 4]}}).encode("utf-8")
+            ckpt.write_bytes(struct.pack("<Q", len(header)) + header)
+
+            tpl_id = "image_future_model_t2i"
+            (tpl_root / "index.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "title": "Image templates",
+                            "templates": [
+                                {
+                                    "name": tpl_id,
+                                    "mediaType": "image",
+                                    "tags": ["Text to Image"],
+                                }
+                            ],
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            (tpl_root / f"{tpl_id}.json").write_text(
+                json.dumps(
+                    {
+                        "nodes": [
+                            {
+                                "id": 1,
+                                "type": "CLIPLoader",
+                                "widgets_values": ["future_te.safetensors"],
+                                "properties": {
+                                    "models": [
+                                        {
+                                            "name": "future_te.safetensors",
+                                            "directory": "text_encoders",
+                                            "url": "https://huggingface.co/org/repo/resolve/main/future_te.safetensors",
+                                        }
+                                    ]
+                                },
+                            },
+                            {
+                                "id": 2,
+                                "type": "VAELoader",
+                                "widgets_values": ["future_vae.safetensors"],
+                                "properties": {
+                                    "models": [
+                                        {
+                                            "name": "future_vae.safetensors",
+                                            "directory": "vae",
+                                            "url": "https://huggingface.co/org/repo/resolve/main/future_vae.safetensors",
+                                        }
+                                    ]
+                                },
+                            },
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            folder_map = {
+                "path_clip": [str(clip_dir)],
+                "path_vae": [str(vae_dir)],
+            }
+            paths = SimpleNamespace(
+                paths=folder_map,
+                get_abspath=lambda folder: Path(folder),
+                DOWNLOADABLE_FILES={},
+                model_paths={},
+            )
+
+            for fn in (
+                ct.template_index,
+                ct._class_template_docs,
+                ct.class_node_types,
+                ct.class_template_components,
+            ):
+                fn.cache_clear()
+            try:
+                with (
+                    patch.object(wt, "templates_root", return_value=tpl_root),
+                    patch.object(template_classes, "templates_for", return_value=[tpl_id]),
+                    patch.object(
+                        template_classes, "known_classes", return_value=frozenset({"FutureModel"})
+                    ),
+                ):
+                    self.assertTrue(image_components.known_architecture("FutureModel"))
+                    self.assertTrue(image_scope.admitted_native_family("FutureModel"))
+                    self.assertEqual(popular_models.supported_family("FutureModel"), "FutureModel")
+
+                    missing_inv = image_components.inventory(ckpt, "FutureModel", {}, paths)
+                    self.assertEqual(missing_inv["architecture"], "FutureModel")
+                    self.assertEqual(len(missing_inv["rows"]), 2)
+                    self.assertEqual(
+                        [row["filename"] for row in missing_inv["rows"]],
+                        ["future_te.safetensors", "future_vae.safetensors"],
+                    )
+                    self.assertEqual(
+                        [row["status"] for row in missing_inv["rows"]],
+                        ["Missing", "Missing"],
+                    )
+                    self.assertTrue(all(row["download_available"] for row in missing_inv["rows"]))
+                    self.assertEqual(
+                        missing_inv["rows"][0]["template_item"]["repository"], "org/repo"
+                    )
+
+                    (clip_dir / "future_te.safetensors").write_bytes(b"ok")
+                    (vae_dir / "future_vae.safetensors").write_bytes(b"ok")
+                    installed_inv = image_components.inventory(ckpt, "FutureModel", {}, paths)
+                    self.assertEqual(
+                        [row["status"] for row in installed_inv["rows"]],
+                        ["Installed", "Installed"],
+                    )
+                    self.assertFalse(
+                        any(row["download_available"] for row in installed_inv["rows"])
+                    )
+            finally:
+                for fn in (
+                    ct.template_index,
+                    ct._class_template_docs,
+                    ct.class_node_types,
+                    ct.class_template_components,
+                ):
+                    fn.cache_clear()

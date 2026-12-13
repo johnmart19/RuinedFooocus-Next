@@ -249,3 +249,8 @@ def ensure_current(*, offline=None, start=threading.Thread):
 def templates_for(native_class: str) -> list[str]:
     ensure_current()
     return sorted(name for name, row in load().items() if row.get("class") == native_class)
+
+
+def known_classes() -> frozenset[str]:
+    """Every ComfyUI model class mapped to at least one official template."""
+    return frozenset(row["class"] for row in load().values() if row.get("class"))

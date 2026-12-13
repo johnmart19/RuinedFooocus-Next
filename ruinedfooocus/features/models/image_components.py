@@ -118,6 +118,16 @@ GGUF_ARCHITECTURES = {
 }
 
 
+def known_architecture(architecture) -> bool:
+    """Whether `architecture` has ComfyUI templates or legacy RF component slots."""
+    from ruinedfooocus.features.generation import comfy_templates
+
+    canonical = ALIASES.get(architecture, architecture)
+    return bool(canonical) and (
+        comfy_templates.class_has_templates(canonical) or canonical in IMAGE_COMPONENTS
+    )
+
+
 def native_edit_supported(family, name="", moss_format="Disabled"):
     """Whether a checkpoint can edit an image natively; shared by the UI and the API."""
     from ruinedfooocus.features.generation import comfy_templates
@@ -201,7 +211,7 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
         raise ValueError("This panel supports image checkpoints only")
     canonical = (detected or gguf_architecture) if is_gguf else (detected or family)
     architecture = ALIASES.get(canonical, canonical)
-    if architecture not in IMAGE_COMPONENTS:
+    if not known_architecture(architecture):
         if is_gguf:
             raise ValueError(
                 "GGUF architecture cannot be identified safely; component downloads are disabled"
@@ -234,6 +244,76 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
         bundled = verified_source.get("bundled_components", ())
         embedded_clip = "clip" in bundled
         embedded_vae = "vae" in bundled
+
+    from ruinedfooocus.features.generation import comfy_templates
+
+    tpl_comp = comfy_templates.class_template_components(architecture)
+    if architecture not in IMAGE_COMPONENTS:
+        pixel_space = bool(tpl_comp and tpl_comp.get("pixel_space"))
+        template_slots = []
+        if tpl_comp:
+            for idx, item in enumerate(tpl_comp.get("clips") or ()):
+                template_slots.append((f"template_clip_{idx}", "clip", item))
+            for idx, item in enumerate(tpl_comp.get("vaes") or ()):
+                vae_key = "template_vae" if idx == 0 else f"template_vae_{idx}"
+                template_slots.append((vae_key, "vae", item))
+        rows = []
+        for slot_key, category, item in template_slots:
+            embedded = embedded_clip if category == "clip" else embedded_vae
+            filename = "Built into checkpoint" if embedded else item["name"]
+            format_error = (
+                image_vae_format_error(filename) if category == "vae" and not embedded else None
+            )
+            roots = model_folders(paths.paths, category, paths.get_abspath)
+            found = (
+                None
+                if embedded
+                else next((root / filename for root in roots if (root / filename).is_file()), None)
+            )
+            download_available = bool(
+                not found and not embedded and not format_error and item.get("repository")
+            )
+            rows.append(
+                dict(
+                    key=slot_key,
+                    filename=filename,
+                    category=category,
+                    override=False,
+                    status="Embedded in checkpoint"
+                    if embedded
+                    else "Installed"
+                    if found
+                    else "Missing",
+                    location=str(
+                        checkpoint
+                        if embedded
+                        else found or (roots[0] / filename if roots else filename)
+                    ),
+                    source=item.get("url", "") if not embedded else "",
+                    bytes=found.stat().st_size if found else None,
+                    download_key=None,
+                    template_item=dict(item) if download_available else None,
+                    download_available=download_available,
+                    compatibility="embedded"
+                    if embedded
+                    else (
+                        "incompatible" if format_error else ("compatible" if found else "unknown")
+                    ),
+                    compatibility_reason=format_error or "",
+                    scaled_fp8=False,
+                    published_bytes=None,
+                )
+            )
+        return dict(
+            family=family,
+            architecture=architecture,
+            native_component_layout=None,
+            rows=rows,
+            missing_payload_bytes=None,
+            note=("Pixel-space model: no VAE required. " if pixel_space else "")
+            + "Components are read directly from ComfyUI's official workflow template.",
+        )
+
     clips, vae = (
         IMAGE_COMPONENTS[architecture]["clip_names"],
         IMAGE_COMPONENTS[architecture]["vae_name"],
@@ -276,12 +356,33 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
             target = (roots[0] / filename).resolve()
             if target.is_relative_to(roots[0]) and not embedded and not override:
                 download_key = catalog[0]
+        template_item = None
+        if tpl_comp and not embedded and not override and not format_error:
+            candidates = tpl_comp.get("clips" if category == "clip" else "vaes") or ()
+            template_item = next((c for c in candidates if c.get("name") == filename), None)
+            if template_item is None and len(candidates) == 1:
+                template_item = candidates[0]
         inspected = (
             {"compatibility": "incompatible", "reason": format_error}
             if format_error
             else inspect_local_component(key, found)
             if found
             else {}
+        )
+        source_url = ""
+        if not embedded:
+            source_url = (
+                catalog[1].get("url", "")
+                if catalog
+                else (template_item.get("url", "") if template_item else "")
+            )
+        download_available = bool(
+            not found
+            and not embedded
+            and not format_error
+            and (
+                download_key or (template_item and not override and template_item.get("repository"))
+            )
         )
         rows.append(
             dict(
@@ -299,10 +400,13 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
                     if embedded
                     else found or (roots[0] / filename if roots else filename)
                 ),
-                source=catalog[1].get("url", "") if catalog and not embedded else "",
+                source=source_url,
                 bytes=found.stat().st_size if found else None,
                 download_key=download_key,
-                download_available=bool(download_key and not found and not embedded),
+                template_item=dict(template_item)
+                if (download_available and not download_key and template_item)
+                else None,
+                download_available=download_available,
                 compatibility="embedded" if embedded else inspected.get("compatibility", "unknown"),
                 compatibility_reason=inspected.get("reason", ""),
                 scaled_fp8=inspected.get("scaled_fp8", False),
@@ -373,6 +477,15 @@ def download_missing(
                         received / total if total else 0, desc="Downloading " + row["filename"]
                     )
 
-            paths.download_file(row["download_key"], progress=update)
+            if row.get("download_key"):
+                paths.download_file(row["download_key"], progress=update)
+            elif row.get("template_item"):
+                from ruinedfooocus.features.models import comfy_template_catalogue
+
+                _, subscription = comfy_template_catalogue.start_download(
+                    row["template_item"], paths, progress=update
+                )
+                if subscription is not None:
+                    subscription.result()
             downloaded.append(row["filename"])
     return downloaded
