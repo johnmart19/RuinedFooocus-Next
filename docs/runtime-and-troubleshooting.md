@@ -234,12 +234,15 @@ launcher from changing PyTorch (for example after installing it yourself). Delet
 setup helpers and Conda environment file; reinstall/freeze marker files are created
 locally.
 
-The Windows portable ZIP (`tools/build_windows_portable.py`) is the source ZIP plus python.org's
-official Python 3.12.10 in a `python` folder, checked against nuget.org's published SHA-512. The
-launcher prefers that Python over a `venv`, so neither Python nor Git needs to be installed. The
-first start installs the PyTorch build for the detected GPU into it (about 7 GB with AMD ROCm); the
-folder keeps working after it is moved. A source ZIP without that folder still requires Python. Neither
-bundles models.
+The Windows portable ZIP (`tools/build_windows_portable.py`) bundles the source ZIP,
+python.org's official Python 3.12.10 in a `python` folder (checked against nuget.org's
+published SHA-512), and the built Tauri desktop app as `RuinedFooocus.exe` (pass
+`--desktop-exe` to pick a specific binary or `--no-desktop-exe` to omit it), alongside
+`RuinedFooocus.bat` for browser launches. The launcher prefers that Python over a
+`venv`, so neither Python nor Git needs to be installed. The first start installs the
+PyTorch build for the detected GPU into it (about 7 GB with AMD ROCm); the folder keeps
+working after it is moved. A source ZIP without that folder still requires Python.
+Neither bundles models.
 Set `RF_DATA_DIR` to keep settings, model paths, outputs and runtime caches in a separate writable folder.
 Reinstall/freeze markers can go there too; existing markers in the application folder remain supported.
 Git updates run only in a source checkout and skip local edits; upgrade a source ZIP by replacing application

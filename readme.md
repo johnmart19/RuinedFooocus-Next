@@ -45,7 +45,8 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 - **Editor**: run any ComfyUI workflow on the current image (edit, inpaint with a
   painted mask, style reference, ControlNet, relight, upscale, background removal,
   depth...), plus RF's own tools: compose onto a new background, paint and crop on
-  layers, resize with AMD FSR. Each step is recorded and **Undo** takes it back.
+  layers, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
+  step is recorded and **Undo** takes it back.
 - **Gallery**: every image with the settings that made it. Search it, reuse the
   settings, or open the image in the Editor.
 - **Models**: **By task** lists every task ComfyUI's workflows cover with the models
@@ -62,7 +63,8 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 **Windows, nothing else to install:** download
 `RuinedFooocus-<version>-windows-portable.zip` from the
 [latest release](https://github.com/johnmart19/RuinedFooocus-Next/releases/latest),
-extract it and start `RuinedFooocus.bat`. It carries its own Python; the first
+extract it and start `RuinedFooocus.exe` (desktop window, when bundled) or
+`RuinedFooocus.bat` (browser). It carries its own Python; the first
 start installs the image runtime for your NVIDIA, AMD or Intel GPU (or CPU) into
 that folder, which downloads several GB. A current GPU driver is still required.
 
