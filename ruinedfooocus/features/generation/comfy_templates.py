@@ -653,7 +653,67 @@ def _use_control(prompt, control):
     if control["kind"] == "depth" and control.get("depth_error"):
         raise ValueError(control["depth_error"])
     depth = control.get("depth")
-    if control["kind"] == "depth" and depth is not None:
+    if control["kind"] == "depth" and depth is not None and depth.get("kind") == "lotus":
+        # The official Lotus depth graph: one denoising step from sigma 999, inverted.
+        nodes.update(
+            {
+                "rf:lotus-model": {
+                    "class_type": "UNETLoader",
+                    "inputs": {"unet_name": depth["model"], "weight_dtype": "default"},
+                },
+                "rf:lotus-vae": {"class_type": "VAELoader", "inputs": {"vae_name": depth["vae"]}},
+                "rf:lotus-condition": {"class_type": "LotusConditioning", "inputs": {}},
+                "rf:lotus-guider": {
+                    "class_type": "BasicGuider",
+                    "inputs": {
+                        "model": ["rf:lotus-model", 0],
+                        "conditioning": ["rf:lotus-condition", 0],
+                    },
+                },
+                "rf:lotus-schedule": {
+                    "class_type": "BasicScheduler",
+                    "inputs": {
+                        "model": ["rf:lotus-model", 0],
+                        "scheduler": "normal",
+                        "steps": 1,
+                        "denoise": 1.0,
+                    },
+                },
+                "rf:lotus-sigmas": {
+                    "class_type": "SetFirstSigma",
+                    "inputs": {"sigmas": ["rf:lotus-schedule", 0], "sigma": 999.0},
+                },
+                "rf:lotus-noise": {"class_type": "DisableNoise", "inputs": {}},
+                "rf:lotus-sampler": {
+                    "class_type": "KSamplerSelect",
+                    "inputs": {"sampler_name": "euler"},
+                },
+                "rf:lotus-encode": {
+                    "class_type": "VAEEncode",
+                    "inputs": {"pixels": image, "vae": ["rf:lotus-vae", 0]},
+                },
+                "rf:lotus-sample": {
+                    "class_type": "SamplerCustomAdvanced",
+                    "inputs": {
+                        "noise": ["rf:lotus-noise", 0],
+                        "guider": ["rf:lotus-guider", 0],
+                        "sampler": ["rf:lotus-sampler", 0],
+                        "sigmas": ["rf:lotus-sigmas", 0],
+                        "latent_image": ["rf:lotus-encode", 0],
+                    },
+                },
+                "rf:lotus-decode": {
+                    "class_type": "VAEDecode",
+                    "inputs": {"samples": ["rf:lotus-sample", 0], "vae": ["rf:lotus-vae", 0]},
+                },
+                "rf:depth-map": {
+                    "class_type": "ImageInvert",
+                    "inputs": {"image": ["rf:lotus-decode", 0]},
+                },
+            }
+        )
+        image = ["rf:depth-map", 0]
+    elif control["kind"] == "depth" and depth is not None:
         nodes.update(
             {
                 "rf:depth-model": {
@@ -1937,7 +1997,16 @@ def _staged_depth(data, control):
     if options["depth_preprocess"] == "none":
         return None
     if options["depth_model"] == "lotus":
-        raise ValueError("Lotus depth runs on the native pipeline")
+        files = {}
+        for role, name, category, folder in (
+            ("lotus-depth", options["depth_lotus_model"], "checkpoints", "diffusion_models"),
+            ("lotus-vae", options["depth_lotus_vae"], "vae", "vae"),
+        ):
+            with prepared_asset(data, role, name, shared.path_manager, category) as path:
+                files[folder] = _relative(str(path), folder)
+            if files[folder] is None:
+                raise ValueError(f"Lotus depth needs its file in ComfyUI's {folder} folder")
+        return {"kind": "lotus", "model": files["diffusion_models"], "vae": files["vae"]}
     captured = data.get(KEY)
     name = (
         captured.depth_name

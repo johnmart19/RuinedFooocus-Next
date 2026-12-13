@@ -241,6 +241,17 @@ class ControlTemplateTests(unittest.TestCase):
         self.assertEqual(prompt["rf:depth"]["inputs"]["image"], ["rf:control-image", 0])
         self.assertEqual(prompt["rf:depth-model"]["inputs"]["model_name"], "da3.safetensors")
 
+    def test_lotus_depth_runs_the_official_one_step_graph(self):
+        prompt = copy.deepcopy(GRAPH)
+        prompt["2"]["inputs"].update(positive=["7", 0], negative=["8", 0])
+        depth = {"kind": "lotus", "model": "lotus.safetensors", "vae": "sd-vae.safetensors"}
+        ct._use_control(prompt, {**CONTROL, "kind": "depth", "depth": depth})
+        self.assertEqual(prompt["rf:control:0"]["inputs"]["image"], ["rf:depth-map", 0])
+        self.assertEqual(prompt["rf:depth-map"]["class_type"], "ImageInvert")
+        self.assertEqual(prompt["rf:lotus-sigmas"]["inputs"]["sigma"], 999.0)
+        self.assertEqual(prompt["rf:lotus-encode"]["inputs"]["pixels"], ["rf:control-image", 0])
+        self.assertEqual(prompt["rf:lotus-model"]["inputs"]["unet_name"], "lotus.safetensors")
+
     def test_depth_maps_given_as_guides_are_used_directly(self):
         prompt = copy.deepcopy(GRAPH)
         prompt["2"]["inputs"].update(positive=["7", 0], negative=["8", 0])

@@ -99,7 +99,9 @@ and its sampler or guider, with the tool's strength, start and stop. Depth estim
 the guide's depth with ComfyUI's Depth Anything 3 nodes (`LoadDA3Model`,
 `DA3Inference`, `DA3Render`) using the tool's depth model, resolution, resize method,
 normalization and dtype, or uses the guide as a depth map when preprocessing is off.
-Lotus depth and templates with a single-conditioning guider (`BasicGuider`, for
+With the Lotus depth model the guide's depth comes from the official Lotus graph instead
+(`UNETLoader`, `LotusConditioning`, one `SamplerCustomAdvanced` step from sigma 999,
+`ImageInvert`). Templates with a single-conditioning guider (`BasicGuider`, for
 example Ideogram 4.6) stay on the native pipeline. Previews of intermediate images
 (a Canny or depth map) are dropped from a template's results.
 
