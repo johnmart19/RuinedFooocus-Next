@@ -1582,23 +1582,6 @@ class pipeline:
                     **pair_options,
                 )
             else:
-                from ruinedfooocus.features.generation import ideogram_magic_prompt
-
-                positive_prompt = ideogram_magic_prompt.plain_prompt(gen_data, positive_prompt)
-                if "positive" not in tensor_conditions and ideogram_magic_prompt.requested(
-                    gen_data
-                ):
-                    positive_prompt = ideogram_magic_prompt.apply(
-                        self,
-                        gen_data,
-                        positive_prompt,
-                        gen_data.get("seed", 0),
-                        path_manager,
-                        lambda: worker.check_interrupt(gen_data),
-                        references=ordered_references.images
-                        if ordered_references is not None and ordered_recipe == "ideogram46-edit"
-                        else (),
-                    )
                 for sign, role, text in (
                     ("+", "positive", positive_prompt),
                     ("-", "negative", negative_prompt),
@@ -1610,8 +1593,7 @@ class pipeline:
 
             prompt_per_step = (
                 []
-                # A magic prompt caption is JSON written by the model, not prompt syntax.
-                if "positive" in tensor_conditions or gen_data.get("ideogram_magic_prompt_caption")
+                if "positive" in tensor_conditions
                 else prompt_switch_per_step(positive_prompt, gen_data["steps"])
             )
             if prompt_per_step:
@@ -1771,9 +1753,6 @@ class pipeline:
             else:
                 positive_conditioning = conditioned
         if ordered_references is not None and ordered_recipe in ATTACH_RECIPES:
-            if ordered_recipe == "ideogram46-edit":
-                # Read after decoding; request-local, never written to metadata.
-                gen_data["_ideogram_snapback_reference"] = ordered_references.images[0]
             conditioned, negative_conditioning, edit_latent = ordered_references.attach(
                 switched_prompt if switched_prompt else positive_conditioning, negative_conditioning
             )
@@ -2345,11 +2324,6 @@ class pipeline:
             ).astype(np.uint8)
         if qwen_references is not None:
             decoded_latent = qwen_references.finish(decoded_latent)
-        snapback_reference = gen_data.pop("_ideogram_snapback_reference", None)
-        if snapback_reference is not None:
-            from ruinedfooocus.features.generation.ideogram_magic_prompt import snapback
-
-            decoded_latent = snapback(decoded_latent, snapback_reference, gen_data)
         if native_control_recipes.has_source(gen_data):
             decoded_latent = native_control_recipes.finish(
                 decoded_latent, gen_data, reference_frame

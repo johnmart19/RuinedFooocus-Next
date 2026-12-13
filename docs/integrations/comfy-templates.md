@@ -120,8 +120,7 @@ When Create runs a model's template (`comfy_templates.template_roles`), Create s
 only what the template takes: the Sampling table keeps the steps, CFG, sampler and
 scheduler rows the template has (Clip skip is never a template input), the negative
 prompt appears only when the template has a negative prompt, and RF's native
-sampling panel (for example "Ideogram 4.6 options") is hidden because the template's
-own options replace it. Inputs a template does not promote are found on its single
+sampling panel is hidden because the template's own options replace it. Inputs a template does not promote are found on its single
 node of the right kind (sampler, scheduler, CFG guider, noise, empty latent, model
 loader, text encoder); a linked size such as a `ResolutionSelector` is replaced by
 RF's value. A template with two such nodes (Anima's turbo switch) keeps its own steps

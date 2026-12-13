@@ -90,8 +90,9 @@ flow so their links remain usable without covering another control.
   sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
   CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`
   sampler; VAE decoding is hidden for pixel-space models; the SDXL refiner export
-  shows only for SDXL. Ideogram 4.6 adds an **Ideogram 4.6 options** section after
-  Sampling with the magic prompt and Snapback; see [Ideogram 4.6](integrations/ideogram46.md).
+  shows only for SDXL. **Model options**, right after Sampling, lists what the
+  model's ComfyUI templates offer (for Ideogram 4.6 the magic prompt, and under
+  **Advanced** its Snapback settings); see [Ideogram 4.6](integrations/ideogram46.md).
 - Safetensors and GGUF checkpoints, including UNet-only files. **Models → Installed → Model → Image model components** lists
   and downloads the text encoders and VAE a checkpoint needs. The compact status view separates local/published sizes and reports unique required missing bytes; embedded components add no download. Paths and URLs are under **Component locations and sources**. Unknown/custom sizes keep totals unresolved; refresh does not download.
   ComfyUI detects checkpoint configuration directly. An explicitly selected local YAML recipe can override prediction and CLIP-layer settings for ordinary native Stable Diffusion; filenames do not attach recipes automatically. Merge-recipe files are not used.

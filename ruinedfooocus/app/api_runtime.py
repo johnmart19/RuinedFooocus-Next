@@ -398,7 +398,7 @@ def resolve_image_loras(requested, *, models=None):
         resolve_lora_name,
     )
 
-    from ruinedfooocus.features.generation.ideogram_magic_prompt import user_lora
+    from ruinedfooocus.features.prompting.prompt_weights import user_lora
 
     models = shared.models if models is None else models
     # Feature-managed LoRAs (the Ideogram 4.6 magic prompt) are not requestable by name.
@@ -420,7 +420,7 @@ def resolve_image_loras(requested, *, models=None):
 def capabilities():
     import ruinedfooocus.app.state as shared
     from comfy.samplers import KSampler
-    from ruinedfooocus.features.generation.ideogram_magic_prompt import user_lora
+    from ruinedfooocus.features.prompting.prompt_weights import user_lora
     from ruinedfooocus.features.generation.native_sampling import scheduler_choices
     from ruinedfooocus.features.prompting.sdxl_styles import load_styles
     from ruinedfooocus.features.models.approximate_codecs import (
@@ -2249,6 +2249,9 @@ def _image_operation(
         data["_native_tensor_requested_size"] = payload.get("size", "auto")
 
     requested_recipe = payload.get("native_edit_recipe", "auto")
+    if requested_recipe == "ideogram46-edit":
+        # Ideogram 4.6 edits run through its ComfyUI edit template.
+        requested_recipe = "auto"
     if requested_recipe not in RECIPE_CHOICES:
         raise ValueError("Choose an available native edit recipe.")
     data["native_edit_recipe"] = requested_recipe

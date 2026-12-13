@@ -85,7 +85,7 @@ def create_ui(
 ):
     """Build UI without loading weights, generation or network access."""
 
-    from ruinedfooocus.features.generation.ideogram_magic_prompt import user_lora
+    from ruinedfooocus.features.prompting.prompt_weights import user_lora
 
     def discover():
         embeddings, status = scan_embeddings(

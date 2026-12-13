@@ -13,10 +13,9 @@ RECIPES = {
     "qwen-edit-2511": ("QwenImage", 3, "TextEncodeQwenImageEditPlus", "index_timestep_zero"),
     "longcat-edit": ("LongCatImage", 1, "TextEncodeQwenImageEdit", "index"),
     "flux2-reference": ("Flux2", 16, "ReferenceMultiLatent", None),
-    "ideogram46-edit": ("Ideogram46", 16, "ReferenceMultiLatent", None),
 }
 # Recipes that append VAE reference latents to ordinary text conditioning.
-ATTACH_RECIPES = frozenset({"flux2-reference", "ideogram46-edit"})
+ATTACH_RECIPES = frozenset({"flux2-reference"})
 RECIPE_CHOICES = ("auto", *RECIPES)
 VARIANTS = {
     "boogu-edit": {"edit"},
@@ -57,8 +56,6 @@ def recipe_for(family, requested="auto", source=None):
             requested = "krea2-style"
         elif family in FLUX2_FAMILIES:
             requested = "flux2-reference"
-        elif family == "Ideogram46":
-            requested = "ideogram46-edit"
         elif family == "LongCatImage":
             if variant != "edit":
                 raise ValueError(

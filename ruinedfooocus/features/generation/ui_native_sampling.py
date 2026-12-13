@@ -9,15 +9,6 @@ from ruinedfooocus.features.generation.native_sampling import (
 )
 
 
-def is_ideogram46(selected):
-    return selected is not None and selected.family == "Ideogram46"
-
-
-def panel_label(selected):
-    # Ideogram 4.6's own options get a plain name and open where they are shown.
-    return t("Ideogram 4.6 options") if is_ideogram46(selected) else t("Native sampling")
-
-
 def create_ui(base_model, model_refresh=None):
     from ruinedfooocus.app import state as shared
 
@@ -48,8 +39,8 @@ def create_ui(base_model, model_refresh=None):
     if saved_negative not in {value for _, value in available}:
         saved_negative = None
     with gr.Accordion(
-        panel_label(initial),
-        open=is_ideogram46(initial),
+        t("Native sampling"),
+        open=False,
         visible=initial is not None,
         elem_id="generation-native-sampling",
     ) as panel:
@@ -59,58 +50,6 @@ def create_ui(base_model, model_refresh=None):
             value=saved_negative,
             visible=initial is not None and initial.guider == "DualModelGuider",
         )
-        magic = gr.Checkbox(
-            label=t("Magic prompt"),
-            info=t(
-                "Ideogram 4.6 rewrites your prompt into its detailed caption first. Turn off to use your exact words."
-            ),
-            value=bool(defaults.get("ideogram_magic_prompt", False))
-            and initial is not None
-            and initial.family == "Ideogram46",
-            visible=initial is not None and initial.family == "Ideogram46",
-        )
-        from ruinedfooocus.features.generation import ideogram_magic_prompt as ideogram
-
-        is_46 = initial is not None and initial.family == "Ideogram46"
-        with gr.Group(visible=is_46) as snapback_group:
-            snapback_controls = [
-                gr.Checkbox(
-                    label=t("Snapback"),
-                    info=t(
-                        "When editing with Ideogram 4.6, keep the original pixels wherever the edit changed little."
-                    ),
-                    value=defaults.get(ideogram.SNAPBACK_ENABLED, True) is not False,
-                )
-            ]
-            for key, label, info, (_, native, low, high) in zip(
-                (field[0] for field in ideogram.SNAPBACK_FIELDS),
-                (t("Snapback change threshold"), t("Snapback blur"), t("Snapback feather")),
-                (
-                    t(
-                        "Pixels whose blurred colour moved less than this (0-255) keep the original."
-                    ),
-                    t("Blur applied to the difference before the threshold."),
-                    t("Width in pixels of the blend between kept and edited areas."),
-                ),
-                ideogram.SNAPBACK_FIELDS,
-                strict=True,
-            ):
-                snapback_controls.append(
-                    gr.Number(
-                        label=label,
-                        info=info,
-                        value=defaults.get(key, ideogram.SNAPBACK_DEFAULTS[native]),
-                        minimum=low,
-                        maximum=high,
-                    )
-                )
-            snapback_controls.append(
-                gr.Checkbox(
-                    label=t("Snapback shade matching"),
-                    info=t("Match the edited area's shading to its surroundings."),
-                    value=defaults.get(ideogram.SNAPBACK_SHADE, True) is not False,
-                )
-            )
         gr.Markdown(t("Leave schedule parameters empty to use the model's defaults."))
         controls = []
         for key, label, minimum, maximum in (
@@ -129,32 +68,16 @@ def create_ui(base_model, model_refresh=None):
             shared.add_ctrl("native_schedule_" + key, control)
             controls.append(control)
     shared.add_ctrl("native_negative_model", negative)
-    shared.add_ctrl("ideogram_magic_prompt", magic)
-    for key, control in zip(
-        (
-            ideogram.SNAPBACK_ENABLED,
-            *(field[0] for field in ideogram.SNAPBACK_FIELDS),
-            ideogram.SNAPBACK_SHADE,
-        ),
-        snapback_controls,
-        strict=True,
-    ):
-        shared.add_ctrl(key, control)
     previous = gr.State(base_model.value)
 
     def context(name, previous_name, negative_name, *values):
-        *values, magic_value = values
         selected = None if runs_template(name) else plan(name)
         parameters = dict(selected.parameters) if selected is not None else {}
         available = choices(name, selected)
         if negative_name not in {value for _, value in available}:
             negative_name = None
         return [
-            gr.update(
-                visible=selected is not None,
-                label=panel_label(selected),
-                open=is_ideogram46(selected),
-            ),
+            gr.update(visible=selected is not None),
             gr.update(
                 visible=selected is not None and selected.guider == "DualModelGuider",
                 choices=available,
@@ -165,20 +88,14 @@ def create_ui(base_model, model_refresh=None):
                 for key, value in zip(("alpha", "beta", "mu", "std"), values, strict=False)
             ],
             name,
-            gr.update(
-                visible=selected is not None and selected.family == "Ideogram46",
-                value=bool(magic_value)
-                and selected is not None
-                and selected.family == "Ideogram46",
-            ),
         ]
 
     gr.on(
         triggers=[base_model.change]
         + ([model_refresh.change] if model_refresh is not None else []),
         fn=context,
-        inputs=[base_model, previous, negative, *controls, magic],
-        outputs=[panel, negative, *controls, previous, magic],
+        inputs=[base_model, previous, negative, *controls],
+        outputs=[panel, negative, *controls, previous],
         trigger_mode="always_last",
         show_progress="hidden",
         show_progress_on=[],
@@ -234,18 +151,4 @@ def create_ui(base_model, model_refresh=None):
             show_progress="hidden",
             api_visibility="undocumented",
         )
-    # Separate from the panel's context event so its inputs and outputs keep their order.
-    gr.on(
-        triggers=[base_model.change]
-        + ([model_refresh.change] if model_refresh is not None else []),
-        fn=lambda name: gr.update(
-            visible=not runs_template(name) and getattr(plan(name), "family", None) == "Ideogram46"
-        ),
-        inputs=[base_model],
-        outputs=[snapback_group],
-        trigger_mode="always_last",
-        show_progress="hidden",
-        show_progress_on=[],
-        api_visibility="undocumented",
-    )
     return panel

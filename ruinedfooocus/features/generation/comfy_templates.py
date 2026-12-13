@@ -1357,6 +1357,28 @@ def _advanced_options(flow, mapped):
     return result
 
 
+# Request and metadata fields from before Ideogram 4.6 ran through its template,
+# as the template options that replace them.
+LEGACY_OPTIONS = {
+    "ideogram_magic_prompt": "magic prompt",
+    "ideogram_snapback_threshold": "Ideogram 4.6 Snapback: change threshold",
+    "ideogram_snapback_blur": "Ideogram 4.6 Snapback: blur",
+    "ideogram_snapback_feather": "Ideogram 4.6 Snapback: feather",
+    "ideogram_snapback_shade_match": "Ideogram 4.6 Snapback: shade match",
+}
+
+
+def legacy_options(data):
+    """Template option choices for the legacy Ideogram 4.6 fields in ``data``."""
+    result = {
+        label: data[key] for key, label in LEGACY_OPTIONS.items() if data.get(key) is not None
+    }
+    if data.get("ideogram_snapback_enabled") is False:
+        # Snapback restores pixels that changed less than the threshold; 0 restores none.
+        result["Ideogram 4.6 Snapback: change threshold"] = 0
+    return result
+
+
 def _option_key(text):
     """Option names or labels as API clients write them: case and parentheses ignored."""
     return re.sub(r"\s*\(.*?\)", "", str(text)).strip().lower()
@@ -1495,6 +1517,12 @@ def compose(template_id, model_path, data, loras=(), components=None):
         raise ValueError(f"the model is not in ComfyUI's {folder} or checkpoints folder")
     values = {model.name: name} if name is not None else {}
     edit_images = data.get(EDIT_KEY)
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.features.prompting.prompt_weights import LITERAL_TEXT_CLASSES, strip_weights
+
+    literal_text = (template_classes.load().get(template_id) or {}).get(
+        "class"
+    ) in LITERAL_TEXT_CLASSES
     for role, key in (
         ("positive", "positive_prompt"),
         ("negative", "negative_prompt"),
@@ -1517,6 +1545,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
             flow.prompt[control.node], control.widget, value
         ):
             continue
+        if role in ("positive", "negative") and literal_text:
+            value = strip_weights(value)
         values[control.name] = value
     if "positive" not in found:
         raise ValueError("the template has no prompt input")
@@ -1524,6 +1554,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if any(isinstance(value, dict) for value in chosen.values()):
         # Choices are kept per template, so each mode applies its own.
         chosen = chosen.get(template_id) or {}
+    chosen = {**legacy_options(data), **chosen}
     keyed = {_option_key(key): value for key, value in chosen.items()}
     advanced = {}
     for option in options(template_id) if chosen else ():
