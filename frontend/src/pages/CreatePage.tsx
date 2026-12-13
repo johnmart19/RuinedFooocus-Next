@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { apiFetch, mediaUrl, revealInFolder, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { EvolvePanel } from "@/components/create/EvolvePanel";
+import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
 import type {
   GeneratedImageItem,
   GenerationJob,
@@ -149,7 +151,11 @@ export const CreatePage: React.FC = () => {
   } | null>(null);
   const [obpOverrides, setObpOverrides] = useState<Record<string, unknown>>({});
   const [obpMoreOpen, setObpMoreOpen] = useState(false);
-  const [variations, setVariations] = useState<string[]>([]);
+  const [savedSettings, setSavedSettings] = useState<{
+    path: string;
+    name: string;
+    url: string;
+  } | null>(null);
   const [wildcards, setWildcards] = useState<string[]>([]);
   const [rewritePresets, setRewritePresets] = useState<Array<{ name: string; path: string }>>([]);
   const [rewritePreset, setRewritePreset] = useState("");
@@ -461,6 +467,7 @@ export const CreatePage: React.FC = () => {
             typeof samplingVals.scheduler === "string" ? samplingVals.scheduler : undefined,
           clip_skip: typeof samplingVals.clip_skip === "number" ? samplingVals.clip_skip : undefined,
           seed: randomSeed ? -1 : seed,
+          preset_selection: savedSettings?.path,
           random_seed: randomSeed,
           image_number: imageNumber,
           styles: selectedStyles,
@@ -1297,6 +1304,8 @@ export const CreatePage: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              <SavedSettingsPanel value={savedSettings} onChange={setSavedSettings} />
 
               {/* Hires Fix */}
               <div className="rf-panel rounded-xl p-3 space-y-2">
@@ -2352,48 +2361,7 @@ export const CreatePage: React.FC = () => {
                 </button>
               </div>
 
-              <div className="rf-panel rounded-xl p-3 space-y-2.5">
-                <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                  {t("Prompt variations")}
-                </div>
-                <button
-                  disabled={promptToolBusy || !prompt.trim()}
-                  onClick={async () => {
-                    setPromptToolBusy(true);
-                    try {
-                      const res = await apiFetch<{ candidates: string[] }>(
-                        "/api/v1/prompting/variations",
-                        {
-                          method: "POST",
-                          body: JSON.stringify({ prompt, mode: "words", count: 3, checkpoint }),
-                        }
-                      );
-                      setVariations(res.candidates);
-                    } catch (err) {
-                      pushToast("error", err instanceof Error ? err.message : "Failed");
-                    } finally {
-                      setPromptToolBusy(false);
-                    }
-                  }}
-                  className="rf-btn-secondary w-full py-1.5 text-xs cursor-pointer"
-                >
-                  {t("Preview 3 variations")}
-                </button>
-                {variations.map((v, i) => (
-                  <div
-                    key={i}
-                    className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[11px] space-y-1.5"
-                  >
-                    <div>{v}</div>
-                    <button
-                      onClick={() => setPrompt(v)}
-                      className="text-[var(--rf-accent)] hover:underline cursor-pointer"
-                    >
-                      {t("Apply")}
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <EvolvePanel prompt={prompt} checkpoint={checkpoint} onPrompt={setPrompt} />
 
               <div className="rf-panel rounded-xl p-3 space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">

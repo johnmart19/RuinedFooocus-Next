@@ -68,6 +68,10 @@ def _allowed_roots():
         candidate = (cache / extra).resolve()
         if candidate.is_relative_to(cache) and candidate not in roots:
             roots.append(candidate)
+    for folder in shared.path_manager.preset_folders():
+        folder = Path(folder).resolve()
+        if folder.is_dir() and folder not in roots:
+            roots.append(folder)
     roots.extend(_template_media_roots())
     return roots
 

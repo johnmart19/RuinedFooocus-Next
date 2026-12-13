@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "寬度 (0=自動)",
   "desktop.llama_cpp_server_backend": "llama.cpp 伺服器後端",
   "desktop.original_image": "原始影像",
-  "desktop.step_n": "步驟 {n}"
+  "desktop.step_n": "步驟 {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "產生時，每個變體會產生一張影像。",
+  "desktop.use_all_as_a_batch": "全部作為批次使用",
+  "desktop.upload_failed": "上傳失敗",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "已儲存的 PNG 設定正在生效。清除預設即可使用目前設定。"
 }

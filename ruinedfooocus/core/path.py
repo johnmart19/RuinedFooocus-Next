@@ -333,14 +333,18 @@ class PathManager:
             ),
         )
 
-    def get_presets(self):
-        presets = {}
-        # User presets override the bundled example without copying either file.
-        for folder in (
+    def preset_folders(self):
+        """Folders holding saved-settings PNGs, bundled first, user folders last."""
+        return (
             resource_path("generation_presets"),
             APP_ROOT / "presets",
             data_path(self.paths["path_presets"]),
-        ):
+        )
+
+    def get_presets(self):
+        presets = {}
+        # User presets override the bundled example without copying either file.
+        for folder in self.preset_folders():
             if folder.is_dir():
                 for path in folder.rglob("*.png"):
                     presets[path.relative_to(folder)] = path

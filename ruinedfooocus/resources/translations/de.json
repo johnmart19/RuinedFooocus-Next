@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "Breite (0=automatisch)",
   "desktop.llama_cpp_server_backend": "llama.cpp-Server-Backend",
   "desktop.original_image": "Originalbild",
-  "desktop.step_n": "Schritt {n}"
+  "desktop.step_n": "Schritt {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "Beim Generieren wird jede Variante zu einem Bild.",
+  "desktop.use_all_as_a_batch": "Alle als Stapel verwenden",
+  "desktop.upload_failed": "Hochladen fehlgeschlagen",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Gespeicherte PNG-Einstellungen sind aktiv. Entferne die Vorlage, um deine aktuellen Einstellungen zu verwenden."
 }

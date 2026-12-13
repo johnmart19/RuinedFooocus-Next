@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "Bredd (0=automatiskt)",
   "desktop.llama_cpp_server_backend": "llama.cpp-serverbackend",
   "desktop.original_image": "Originalbild",
-  "desktop.step_n": "Steg {n}"
+  "desktop.step_n": "Steg {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "Vid generering blir varje variant en bild.",
+  "desktop.use_all_as_a_batch": "Använd alla som en batch",
+  "desktop.upload_failed": "Uppladdningen misslyckades",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Sparade PNG-inställningar är aktiva. Rensa förinställningen för att använda dina nuvarande inställningar."
 }

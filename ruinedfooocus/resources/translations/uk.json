@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "Ширина (0=авто)",
   "desktop.llama_cpp_server_backend": "Серверний бекенд llama.cpp",
   "desktop.original_image": "Оригінальне зображення",
-  "desktop.step_n": "Крок {n}"
+  "desktop.step_n": "Крок {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "Під час генерації кожен варіант стане окремим зображенням.",
+  "desktop.use_all_as_a_batch": "Використати всі як пакет",
+  "desktop.upload_failed": "Не вдалося завантажити",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Діють збережені налаштування PNG. Скиньте пресет, щоб використати поточні налаштування."
 }

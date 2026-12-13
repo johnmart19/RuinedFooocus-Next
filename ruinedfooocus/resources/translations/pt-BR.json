@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "Largura (0=automático)",
   "desktop.llama_cpp_server_backend": "Backend de servidor llama.cpp",
   "desktop.original_image": "Imagem original",
-  "desktop.step_n": "Etapa {n}"
+  "desktop.step_n": "Etapa {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "Ao gerar, cada variação vira uma imagem.",
+  "desktop.use_all_as_a_batch": "Usar todas como lote",
+  "desktop.upload_failed": "Falha no envio",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "As configurações salvas do PNG estão ativas. Limpe a predefinição para usar seus controles atuais."
 }

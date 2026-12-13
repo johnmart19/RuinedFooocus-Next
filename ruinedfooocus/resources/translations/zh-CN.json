@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "宽度 (0=自动)",
   "desktop.llama_cpp_server_backend": "llama.cpp 服务器后端",
   "desktop.original_image": "原始图像",
-  "desktop.step_n": "步骤 {n}"
+  "desktop.step_n": "步骤 {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "生成时，每个变体会生成一张图像。",
+  "desktop.use_all_as_a_batch": "全部作为批次使用",
+  "desktop.upload_failed": "上传失败",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "已保存的 PNG 设置正在生效。清除预设即可使用当前设置。"
 }

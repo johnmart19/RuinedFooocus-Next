@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "Breedte (0=automatisch)",
   "desktop.llama_cpp_server_backend": "llama.cpp-serverbackend",
   "desktop.original_image": "Originele afbeelding",
-  "desktop.step_n": "Stap {n}"
+  "desktop.step_n": "Stap {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "Bij het genereren wordt elke variant één afbeelding.",
+  "desktop.use_all_as_a_batch": "Alles als batch gebruiken",
+  "desktop.upload_failed": "Uploaden mislukt",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Opgeslagen PNG-instellingen zijn actief. Wis de preset om je huidige instellingen te gebruiken."
 }

@@ -2465,5 +2465,9 @@
   "Width (0=auto)": "desktop.width_0_auto",
   "llama.cpp server backend": "desktop.llama_cpp_server_backend",
   "Original image": "desktop.original_image",
-  "Step {n}": "desktop.step_n"
+  "Step {n}": "desktop.step_n",
+  "Each variation becomes one image when you generate.": "desktop.each_variation_becomes_one_image_when_you_generate",
+  "Use all as a batch": "desktop.use_all_as_a_batch",
+  "Upload failed": "desktop.upload_failed",
+  "Saved PNG settings are active. Clear the preset to use your current controls.": "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls"
 }

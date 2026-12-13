@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "너비 (0=자동)",
   "desktop.llama_cpp_server_backend": "llama.cpp 서버 백엔드",
   "desktop.original_image": "원본 이미지",
-  "desktop.step_n": "단계 {n}"
+  "desktop.step_n": "단계 {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "생성하면 각 변형이 이미지 한 장이 됩니다.",
+  "desktop.use_all_as_a_batch": "모두 배치로 사용",
+  "desktop.upload_failed": "업로드 실패",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "저장된 PNG 설정이 적용 중입니다. 현재 설정을 쓰려면 프리셋을 해제하세요."
 }

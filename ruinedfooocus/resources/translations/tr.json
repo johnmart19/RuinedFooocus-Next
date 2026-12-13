@@ -2527,5 +2527,9 @@
   "desktop.width_0_auto": "Genişlik (0=otomatik)",
   "desktop.llama_cpp_server_backend": "llama.cpp sunucu arka ucu",
   "desktop.original_image": "Orijinal görsel",
-  "desktop.step_n": "Adım {n}"
+  "desktop.step_n": "Adım {n}",
+  "desktop.each_variation_becomes_one_image_when_you_generate": "Oluşturduğunuzda her varyasyon bir görsel olur.",
+  "desktop.use_all_as_a_batch": "Tümünü toplu olarak kullan",
+  "desktop.upload_failed": "Yükleme başarısız",
+  "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Kayıtlı PNG ayarları etkin. Mevcut ayarlarınızı kullanmak için ön ayarı temizleyin."
 }
