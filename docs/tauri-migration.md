@@ -51,7 +51,9 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 
 - **Create:** Anima, SDXL, Qwen Image, Ideogram 4.6, Krea 2 and Qwen Image 2.1 (GGUF)
   generate through their templates with each workflow's own sampling; Hires fix,
-  ControlNet, automatic upscale, saved PNG settings, Reuse setup, prompt tools.
+  ControlNet, PhotoMaker/Redux reference adapters, local SDXL YAML checkpoint recipes,
+  per-embedding Positive/Negative targets, automatic upscale, saved PNG settings, Reuse setup,
+  prompt tools.
 - **Editor, ComfyUI workflow action:** Anima LLLite inpainting (only the painted area
   changes), Qwen Image InstantX inpainting (result kept at the source size), Qwen Image
   Edit 2511 with two images, BiRefNet background removal, Depth Anything 3, Krea 2
@@ -79,10 +81,8 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 
 Ordered by value. Each item names where to start.
 
-1. **UI for features the API already has:** WeVisOne detection and matting, PhotoMaker
-   references, RGB curves, the local YAML checkpoint recipe, and the per-embedding
-   Positive/Negative target. The [user guide](user-guide.md#not-yet-in-the-desktop-ui)
-   lists them.
+1. **UI for features the API already has:** WeVisOne detection and matting, and RGB
+   curves. The [user guide](user-guide.md#not-yet-in-the-desktop-ui) lists them.
 2. **Remaining RF-owned model data:** the bundled catalogue and model registry
    (`resources/model_catalogue`, `resources/model_metadata`), the per-family encoder/VAE
    fallback table (`features/models/image_components.py`), per-family flags in

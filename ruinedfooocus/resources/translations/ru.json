@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "Диагностика недоступна.",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "Модель эмбеддингов и устройство для индексации прикреплённых документов чата.",
   "desktop.embedding_model": "Модель эмбеддингов",
-  "desktop.embedding_device": "Устройство для эмбеддингов"
+  "desktop.embedding_device": "Устройство для эмбеддингов",
+  "desktop.add_to_negative_prompt": "Добавить в негативный промпт",
+  "desktop.add_to_positive_prompt": "Добавить в позитивный промпт",
+  "desktop.local_yaml_checkpoint_recipe": "Локальный YAML-рецепт чекпоинта",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "Необязательный локальный файл .yaml, переопределяющий тип предсказания или слой CLIP для чекпоинтов SDXL.",
+  "desktop.clip_layer_source": "Источник слоя CLIP",
+  "desktop.use_request_clip_skip": "Использовать Clip Skip запроса",
+  "desktop.use_recipe_layer_idx": "Использовать layer_idx из рецепта",
+  "desktop.select_adapter_model": "Выберите модель адаптера...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker использует встроенное кодирование внешности. Добавьте photomaker в ваш промпт.",
+  "desktop.select_vision_encoder": "Выберите энкодер зрения..."
 }

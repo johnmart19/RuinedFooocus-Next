@@ -156,7 +156,7 @@ flow so their links remain usable without covering another control.
 
 Open **Models → Installed → LoRAs & embeddings** for one preview-card list. Search by publisher name or filename; the optional All/LoRA/Embedding filter only narrows the list. LoRAs and embeddings can be active together.
 
-Double-click a card or drag it into the selected area to activate it. Select a LoRA card to change its weight or remove it. Each embedding has its own **Embedding target** (API only for now; see [Not yet in the desktop UI](#not-yet-in-the-desktop-ui)): **Automatic** recognizes negative embeddings such as `lazyneg`, `lazyhand`, `EasyNegative` and `badhandv4`; other embeddings default to Positive. Choose a different target and press **Activate** to move an unchanged reference inserted by this session. Other resources and prompt text remain intact. Manually typed, edited or replayed references stay under your control; edit those directly in the prompt.
+Double-click a card or drag it into the selected area to activate it. Select a LoRA card to change its weight or remove it. Each embedding under **Create → Models → Embeddings** has its own target selector (**Automatic**, **Positive**, **Negative**): **Automatic** recognizes negative embeddings such as `lazyneg`, `lazyhand`, `EasyNegative` and `badhandv4`; other embeddings default to Positive. Choose a different target and press **Activate** to move an unchanged reference inserted by this session. Other resources and prompt text remain intact. Manually typed, edited or replayed references stay under your control; edit those directly in the prompt.
 
 You can also type an installed embedding's name, for example `lazypos, 1girl` and `lazyneg, lazyhand` in the negative prompt. Readable triggers go at the start of the chosen prompt. The native CLIP encoding path resolves installed, unambiguous triggers to ComfyUI references internally; explicit `embedding:name` syntax remains supported. Selected cards show active LoRA weights and Positive/Negative references. **Remove** undoes only an unchanged insertion owned by this session.
 
@@ -195,13 +195,14 @@ handles the common editing steps; the same source, mask and generation controls 
 ### Not yet in the desktop UI
 
 The API still offers these; the desktop UI has no controls for them yet: WeVisOne
-detection and matting, PhotoMaker references, RGB curves, the local YAML checkpoint
-recipe, and the per-embedding Positive/Negative target.
+detection and matting, and RGB curves.
 
-Checkpoint tools (**Models → Installed** drawer: inspect weights and create
-FP16/BF16/INT8/FP8 copies), **Chat model diagnostics**, **Documents and RAG** settings,
-**Refresh chat runtime**, and saved **Reasoning defaults** are available under **Models**
-and **Settings → Hardware & Runtime**.
+Checkpoint tools (**Models → Installed** drawer), PhotoMaker references
+(**Create → Power-ups → Reference adapter**), local YAML checkpoint recipes
+(**Create → Models → Components**), per-embedding Positive/Negative targets
+(**Create → Models → Embeddings**), and **Chat model diagnostics**, **Documents and RAG**,
+**Refresh chat runtime**, and saved **Reasoning defaults** (**Settings → Hardware & Runtime**)
+are available in the desktop UI.
 
 Use **Latest generated** to open a completed image, or **Choose from Gallery** and
 select its tile. Before anything is generated in this session, an empty Editor
@@ -398,8 +399,9 @@ JSON example, configured folders, compatibility checks and exact replay.
 - **Sampling** lets you edit Steps, CFG, Sampler, Scheduler and Clip skip directly.
   Editing a value switches to **Own settings**. Use the reset button beside a
   changed value to restore its model default.
-- **Image tools → Image prompt adapter** adds a separate reference image: StyleAdapter for SD1,
-  Redux for Flux, or PhotoMaker for SDXL (API only for now; see [Not yet in the desktop UI](#not-yet-in-the-desktop-ui)). Choose installed local adapter/vision files; no download
+- **Power-ups → Reference adapter** adds a separate reference image: StyleAdapter for SD1,
+  Redux for Flux, or PhotoMaker for SDXL. Choose installed local adapter/vision files (PhotoMaker uses
+  its native identity encoding without a vision encoder or strength slider); no download
   starts here. PhotoMaker needs a prompt such as `portrait of person photomaker`. This reference
   does not select image-to-image or change your canvas. Library replay asks for a new reference.
   See the native adapter guide for supported files.

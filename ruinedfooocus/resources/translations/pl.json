@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "Diagnostyka niedostępna.",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "Model osadzania i urządzenie używane do indeksowania załączonych dokumentów czatu.",
   "desktop.embedding_model": "Model osadzania",
-  "desktop.embedding_device": "Urządzenie osadzania"
+  "desktop.embedding_device": "Urządzenie osadzania",
+  "desktop.add_to_negative_prompt": "Dodaj do promptu negatywnego",
+  "desktop.add_to_positive_prompt": "Dodaj do promptu pozytywnego",
+  "desktop.local_yaml_checkpoint_recipe": "Lokalny przepis YAML punktu kontrolnego",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "Opcjonalny lokalny plik .yaml nadpisujący typ predykcji lub warstwę CLIP dla punktów kontrolnych SDXL.",
+  "desktop.clip_layer_source": "Źródło warstwy CLIP",
+  "desktop.use_request_clip_skip": "Użyj Clip Skip żądania",
+  "desktop.use_recipe_layer_idx": "Użyj layer_idx przepisu",
+  "desktop.select_adapter_model": "Wybierz model adaptera...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker używa natywnego kodowania tożsamości. Dodaj photomaker do swojego promptu.",
+  "desktop.select_vision_encoder": "Wybierz enkoder wizyjny..."
 }

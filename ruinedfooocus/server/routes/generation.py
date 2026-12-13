@@ -155,6 +155,7 @@ def _model_config_payload(
         native_control_recipes,
         reference_adapters,
     )
+    from ruinedfooocus.features.models import yaml_recipes
     from ruinedfooocus.features.models.component_profiles import (
         component_inventory,
         session_choices,
@@ -222,7 +223,7 @@ def _model_config_payload(
     try:
         ref_modes = list(reference_adapters.modes_for_family(family))
         ref_models = {
-            mode: list(reference_adapters.local_choices(shared.path_manager, mode, "adapter"))
+            mode: list(reference_adapters.local_choices(shared.path_manager, mode, "model"))
             for mode in ref_modes
             if mode != "none"
         }
@@ -288,6 +289,7 @@ def _model_config_payload(
         "pixel_space": pixel_space,
         "is_sdxl": is_sdxl,
         "is_layered": layered,
+        "supports_yaml_recipe": family in yaml_recipes.FAMILIES,
         "family_flags": {
             "is_sdxl": is_sdxl,
             "is_krea": family == "Krea2",

@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "Diagnostik är inte tillgänglig.",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "Inbäddningsmodell och enhet som används för att indexera bifogade chattdokument.",
   "desktop.embedding_model": "Inbäddningsmodell",
-  "desktop.embedding_device": "Inbäddningsenhet"
+  "desktop.embedding_device": "Inbäddningsenhet",
+  "desktop.add_to_negative_prompt": "Lägg till i negativ prompt",
+  "desktop.add_to_positive_prompt": "Lägg till i positiv prompt",
+  "desktop.local_yaml_checkpoint_recipe": "Lokalt YAML-recept för checkpoint",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "Valfri lokal .yaml-fil som åsidosätter prediktionstyp eller CLIP-lager för SDXL-checkpoints.",
+  "desktop.clip_layer_source": "CLIP-lagerkälla",
+  "desktop.use_request_clip_skip": "Använd begärans Clip Skip",
+  "desktop.use_recipe_layer_idx": "Använd receptets layer_idx",
+  "desktop.select_adapter_model": "Välj adaptermodell...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker använder sin inbyggda identitetskodning. Inkludera photomaker i din prompt.",
+  "desktop.select_vision_encoder": "Välj synkodare..."
 }

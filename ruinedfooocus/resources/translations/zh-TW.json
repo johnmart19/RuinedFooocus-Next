@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "診斷資訊無法使用。",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "用於為附加聊天文件建立索引的嵌入模型與裝置。",
   "desktop.embedding_model": "嵌入模型",
-  "desktop.embedding_device": "嵌入裝置"
+  "desktop.embedding_device": "嵌入裝置",
+  "desktop.add_to_negative_prompt": "新增至負面提示詞",
+  "desktop.add_to_positive_prompt": "新增至正面提示詞",
+  "desktop.local_yaml_checkpoint_recipe": "本機 YAML 檢查點配方",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "選用的本機 .yaml 檔案，用於覆寫 SDXL 檢查點的預測類型或 CLIP 層。",
+  "desktop.clip_layer_source": "CLIP 層來源",
+  "desktop.use_request_clip_skip": "使用請求的 Clip Skip",
+  "desktop.use_recipe_layer_idx": "使用配方的 layer_idx",
+  "desktop.select_adapter_model": "選擇配接器模型...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker 使用其原生身分編碼。請在提示詞中加入 photomaker。",
+  "desktop.select_vision_encoder": "選擇視覺編碼器..."
 }

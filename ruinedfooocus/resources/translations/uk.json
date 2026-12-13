@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "Діагностика недоступна.",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "Модель вбудовування та пристрій для індексування прикріплених документів чату.",
   "desktop.embedding_model": "Модель вбудовування",
-  "desktop.embedding_device": "Пристрій вбудовування"
+  "desktop.embedding_device": "Пристрій вбудовування",
+  "desktop.add_to_negative_prompt": "Додати до негативної підказки",
+  "desktop.add_to_positive_prompt": "Додати до позитивної підказки",
+  "desktop.local_yaml_checkpoint_recipe": "Локальний YAML-рецепт контрольної точки",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "Необов’язковий локальний файл .yaml, що перевизначає тип прогнозування або шар CLIP для контрольних точок SDXL.",
+  "desktop.clip_layer_source": "Джерело шару CLIP",
+  "desktop.use_request_clip_skip": "Використовувати Clip Skip запиту",
+  "desktop.use_recipe_layer_idx": "Використовувати layer_idx рецепта",
+  "desktop.select_adapter_model": "Виберіть модель адаптера...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker використовує власне кодування ідентичності. Додайте photomaker до підказки.",
+  "desktop.select_vision_encoder": "Виберіть кодувальник зору..."
 }

@@ -2519,5 +2519,15 @@
   "Diagnostics unavailable.": "desktop.diagnostics_unavailable",
   "Embedding model and device used to index attached chat documents.": "desktop.embedding_model_and_device_used_to_index_attached_chat_documents",
   "Embedding model": "desktop.embedding_model",
-  "Embedding device": "desktop.embedding_device"
+  "Embedding device": "desktop.embedding_device",
+  "Add to negative prompt": "desktop.add_to_negative_prompt",
+  "Add to positive prompt": "desktop.add_to_positive_prompt",
+  "Local YAML checkpoint recipe": "desktop.local_yaml_checkpoint_recipe",
+  "Optional local .yaml file overriding prediction type or CLIP layer for SDXL checkpoints.": "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints",
+  "CLIP layer source": "desktop.clip_layer_source",
+  "Use request Clip Skip": "desktop.use_request_clip_skip",
+  "Use recipe layer_idx": "desktop.use_recipe_layer_idx",
+  "Select adapter model...": "desktop.select_adapter_model",
+  "PhotoMaker uses its native identity encoding. Include photomaker in your prompt.": "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt",
+  "Select vision encoder...": "desktop.select_vision_encoder"
 }

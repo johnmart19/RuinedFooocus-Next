@@ -95,6 +95,7 @@ export interface ModelConfigPayload {
   pixel_space: boolean;
   is_sdxl: boolean;
   is_layered?: boolean;
+  supports_yaml_recipe?: boolean;
   family_flags?: {
     is_sdxl?: boolean;
     is_krea?: boolean;

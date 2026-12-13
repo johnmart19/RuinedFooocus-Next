@@ -20,7 +20,7 @@ import {
   Layers,
   ImagePlus,
 } from "lucide-react";
-import { apiFetch, mediaUrl, revealInFolder, uploadMedia } from "@/api/client";
+import { apiFetch, mediaUrl, pickFile, revealInFolder, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { EvolvePanel } from "@/components/create/EvolvePanel";
 import { LayeredPanel, type LayerSource } from "@/components/create/LayeredPanel";
@@ -37,6 +37,10 @@ import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
 type InspectorTab = "main" | "models" | "powerups" | "prompt" | "details";
+type EmbeddingTargetChoice = "auto" | "positive" | "negative";
+
+const NEGATIVE_EMBEDDING_RE =
+  /^(?:(?:lazyneg|lazyhand|lazydn|easynegative|bad[-_]?prompt|bad[-_]?hands?|badhandv4|negative[-_]?hands?|neg[-_]?hands?|verybadimagenegative|negative|neg|unaesthetic)(?:[-_]?v?\d+(?:\.\d+)?)?|ng_deepnegative_v1_75t)$/i;
 
 export const CreatePage: React.FC = () => {
   const { t } = useI18n();
@@ -101,6 +105,14 @@ export const CreatePage: React.FC = () => {
   const [selectedLoras, setSelectedLoras] = useState<Array<{ name: string; strength: number }>>([]);
   const [loraSearch, setLoraSearch] = useState("");
   const [embeddingSearch, setEmbeddingSearch] = useState("");
+  const [embeddingTargets, setEmbeddingTargets] = useState<Record<string, EmbeddingTargetChoice>>(
+    {}
+  );
+  const [sessionEmbeddings, setSessionEmbeddings] = useState<
+    Record<string, { target: "positive" | "negative"; token: string }>
+  >({});
+  const [modelRecipePath, setModelRecipePath] = useState("");
+  const [clipLayerSource, setClipLayerSource] = useState<"request" | "recipe">("request");
   const [moreOpen, setMoreOpen] = useState(false);
   const [advancedOptsOpen, setAdvancedOptsOpen] = useState(false);
   const [outputFormat, setOutputFormat] = useState("png");
@@ -462,8 +474,11 @@ export const CreatePage: React.FC = () => {
           ? {
               reference_adapter: refAdapterMode,
               reference_adapter_model: refAdapterModel,
-              reference_adapter_vision: refAdapterVision,
-              reference_adapter_strength: refAdapterStrength,
+              ...(refAdapterMode !== "photomaker"
+                ? { reference_adapter_vision: refAdapterVision }
+                : {}),
+              reference_adapter_strength:
+                refAdapterMode === "photomaker" ? 1 : refAdapterStrength,
               reference_adapter_image: refAdapterImg?.path || "",
             }
           : undefined;
@@ -513,6 +528,15 @@ export const CreatePage: React.FC = () => {
           control_recipe: controlRecipe !== "ordinary" ? controlRecipe : undefined,
           guidance,
           reference_adapter: refAdapterPayload,
+          image_component_overrides: undefined,
+          model_recipe_path:
+            modelConfig?.supports_yaml_recipe && modelRecipePath.trim()
+              ? modelRecipePath.trim()
+              : undefined,
+          extra:
+            modelConfig?.supports_yaml_recipe && modelRecipePath.trim()
+              ? { clip_layer_source: clipLayerSource }
+              : undefined,
           qwen_layer_count: modelConfig?.is_layered ? qwenLayerCount : undefined,
           qwen_layer_source: modelConfig?.is_layered ? layerSource?.path : undefined,
           sdxl_refiner:
@@ -647,6 +671,63 @@ export const CreatePage: React.FC = () => {
     const q = embeddingSearch.trim().toLowerCase();
     return (bootstrap?.embeddings || []).filter((e) => !q || e.toLowerCase().includes(q)).slice(0, 80);
   }, [bootstrap?.embeddings, embeddingSearch]);
+
+  const embeddingStem = (name: string) =>
+    name.split(/[\\/]/).pop()?.replace(/\.[^/.]+$/, "") || name;
+
+  const resolveEmbeddingTarget = (
+    name: string,
+    choice: EmbeddingTargetChoice = "auto"
+  ): "positive" | "negative" => {
+    if (choice === "positive" || choice === "negative") return choice;
+    return NEGATIVE_EMBEDDING_RE.test(embeddingStem(name)) ? "negative" : "positive";
+  };
+
+  const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  const removeSessionToken = (text: string, token: string): string => {
+    const esc = escapeRegExp(token);
+    return text
+      .replace(new RegExp(`^\\s*${esc}(?:\\s*,\\s*|\\s+|$)`), "")
+      .replace(new RegExp(`,\\s*${esc}(?=\\s*,|\\s*$)`), "")
+      .trim();
+  };
+
+  const insertEmbeddingToken = (text: string, token: string): string => {
+    const esc = escapeRegExp(token);
+    if (new RegExp(`(?:^|[,\\s])${esc}(?:$|[,\\s])`).test(text)) return text;
+    return text.trim() ? `${token}, ${text}` : token;
+  };
+
+  const activateEmbedding = (name: string) => {
+    const token = embeddingStem(name);
+    const choice = embeddingTargets[name] ?? "auto";
+    const target = resolveEmbeddingTarget(name, choice);
+    const prev = sessionEmbeddings[name];
+    let nextPos = prompt;
+    let nextNeg = negativePrompt;
+    if (prev && prev.target !== target) {
+      if (prev.target === "positive") nextPos = removeSessionToken(nextPos, prev.token);
+      else nextNeg = removeSessionToken(nextNeg, prev.token);
+    }
+    if (target === "positive") nextPos = insertEmbeddingToken(nextPos, token);
+    else nextNeg = insertEmbeddingToken(nextNeg, token);
+    if (nextPos !== prompt) setPrompt(nextPos);
+    if (nextNeg !== negativePrompt) setNegativePrompt(nextNeg);
+    setSessionEmbeddings((cur) => ({ ...cur, [name]: { target, token } }));
+  };
+
+  const removeEmbedding = (name: string) => {
+    const prev = sessionEmbeddings[name];
+    if (!prev) return;
+    if (prev.target === "positive") setPrompt((p) => removeSessionToken(p, prev.token));
+    else setNegativePrompt((p) => removeSessionToken(p, prev.token));
+    setSessionEmbeddings((cur) => {
+      const next = { ...cur };
+      delete next[name];
+      return next;
+    });
+  };
 
   const currentImages: GeneratedImageItem[] = activeJob?.images || [];
   const activeImage: GeneratedImageItem | null = currentImages[selectedResultIdx] || null;
@@ -1749,30 +1830,58 @@ export const CreatePage: React.FC = () => {
                       </div>
                     )}
                     {filteredEmbeddings.map((name) => {
-                      const stem = name.replace(/\.[^/.]+$/, "");
+                      const choice = embeddingTargets[name] ?? "auto";
+                      const effectiveTarget = resolveEmbeddingTarget(name, choice);
+                      const sessionEntry = sessionEmbeddings[name];
                       return (
                         <div
                           key={name}
-                          className="rf-panel rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-xs"
+                          className="rf-panel rounded-lg px-2.5 py-2 space-y-1.5 text-xs"
                         >
-                          <span className="truncate">{name}</span>
-                          <div className="flex gap-1 shrink-0">
-                            <button
-                              onClick={() =>
-                                setPrompt((p) => (p ? `${stem}, ${p}` : stem))
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-medium" title={name}>
+                              {name}
+                            </span>
+                            {sessionEntry && (
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem] shrink-0">
+                                {sessionEntry.target === "negative" ? t("Negative") : t("Positive")}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <RfSelect
+                              size="sm"
+                              value={choice}
+                              onChange={(val) =>
+                                setEmbeddingTargets((cur) => ({
+                                  ...cur,
+                                  [name]: val as EmbeddingTargetChoice,
+                                }))
                               }
-                              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
-                            >
-                              +Pos
-                            </button>
+                              options={[
+                                { value: "auto", label: t("Automatic") },
+                                { value: "positive", label: t("Positive") },
+                                { value: "negative", label: t("Negative") },
+                              ]}
+                              className="flex-1"
+                            />
                             <button
-                              onClick={() =>
-                                setNegativePrompt((p) => (p ? `${stem}, ${p}` : stem))
-                              }
-                              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+                              type="button"
+                              onClick={() => activateEmbedding(name)}
+                              title={effectiveTarget === "negative" ? t("Add to negative prompt") : t("Add to positive prompt")}
+                              className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer shrink-0"
                             >
-                              +Neg
+                              {t("Activate")}
                             </button>
+                            {sessionEntry && (
+                              <button
+                                type="button"
+                                onClick={() => removeEmbedding(name)}
+                                className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer shrink-0"
+                              >
+                                {t("Remove")}
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -1816,6 +1925,69 @@ export const CreatePage: React.FC = () => {
                         </span>
                       </div>
                     ))
+                  )}
+                </div>
+              )}
+
+              {modelsSubTab === "components" && modelConfig?.supports_yaml_recipe && (
+                <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
+                  <div className="font-semibold text-[var(--rf-text-muted)]">
+                    {t("Local YAML checkpoint recipe")}
+                  </div>
+                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("Optional local .yaml file overriding prediction type or CLIP layer for SDXL checkpoints.")}
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={modelRecipePath}
+                      onChange={(e) => setModelRecipePath(e.target.value)}
+                      placeholder="/path/to/checkpoint.yaml"
+                      className="rf-input flex-1 min-w-0 px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const chosen = await pickFile(
+                          [{ name: "YAML", extensions: ["yaml", "yml"] }],
+                          modelRecipePath || undefined
+                        );
+                        if (chosen) setModelRecipePath(chosen);
+                      }}
+                      className="rf-btn-secondary px-2.5 py-1.5 text-xs cursor-pointer shrink-0"
+                    >
+                      {t("Browse")}
+                    </button>
+                    {modelRecipePath.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setModelRecipePath("");
+                          setClipLayerSource("request");
+                        }}
+                        className="rf-btn-secondary px-2 py-1.5 text-xs cursor-pointer shrink-0"
+                        title={t("Clear")}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {modelRecipePath.trim() && (
+                    <div className="space-y-1">
+                      <label className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t("CLIP layer source")}
+                      </label>
+                      <RfSelect
+                        size="sm"
+                        value={clipLayerSource}
+                        onChange={(val) => setClipLayerSource(val as "request" | "recipe")}
+                        options={[
+                          { value: "request", label: t("Use request Clip Skip") },
+                          { value: "recipe", label: t("Use recipe layer_idx") },
+                        ]}
+                        className="w-full"
+                      />
+                    </div>
                   )}
                 </div>
               )}
@@ -2042,27 +2214,43 @@ export const CreatePage: React.FC = () => {
                   <RfSelect
                     size="sm"
                     value={refAdapterMode}
-                    onChange={(val) => setRefAdapterMode(val)}
+                    onChange={(val) => {
+                      setRefAdapterMode(val);
+                      setRefAdapterModel("");
+                      setRefAdapterVision("");
+                    }}
                     options={modelConfig!.reference_adapter!.modes}
                     className="w-full"
                   />
                   {refAdapterMode !== "none" && (
                     <>
-                      <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>{t("Adapter reference image")}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const f = e.target.files?.[0];
-                            if (!f) return;
-                            const up = await uploadMedia(f);
-                            setRefAdapterImg({ path: up.path, url: mediaUrl(up.url) });
-                          }}
-                        />
-                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <label className="rf-btn-secondary flex-1 py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{t("Adapter reference image")}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const f = e.target.files?.[0];
+                              if (!f) return;
+                              const up = await uploadMedia(f);
+                              setRefAdapterImg({ path: up.path, url: mediaUrl(up.url) });
+                            }}
+                          />
+                        </label>
+                        {refAdapterImg && (
+                          <button
+                            type="button"
+                            onClick={() => setRefAdapterImg(null)}
+                            className="rf-btn-secondary px-2 py-1.5 text-xs cursor-pointer"
+                            title={t("Clear")}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                       {refAdapterImg && (
                         <img
                           src={refAdapterImg.url}
@@ -2075,40 +2263,48 @@ export const CreatePage: React.FC = () => {
                         value={refAdapterModel}
                         onChange={(val) => setRefAdapterModel(val)}
                         options={[
-                          { value: "", label: "Select adapter model..." },
+                          { value: "", label: t("Select adapter model...") },
                           ...(modelConfig!.reference_adapter!.models[refAdapterMode] || []).map(
                             (m) => ({ value: m, label: m })
                           ),
                         ]}
                         className="w-full"
                       />
-                      <RfSelect
-                        size="sm"
-                        value={refAdapterVision}
-                        onChange={(val) => setRefAdapterVision(val)}
-                        options={[
-                          { value: "", label: "Select vision encoder..." },
-                          ...(modelConfig!.reference_adapter!.visions[refAdapterMode] || []).map(
-                            (v) => ({ value: v, label: v })
-                          ),
-                        ]}
-                        className="w-full"
-                      />
-                      <div className="flex items-center gap-2">
-                        <span className="text-[var(--rf-text-muted)]">Strength</span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={4}
-                          step={0.05}
-                          value={refAdapterStrength}
-                          onChange={(e) => setRefAdapterStrength(Number(e.target.value))}
-                          className="flex-1"
-                        />
-                        <span className="w-10 text-right font-mono">
-                          {refAdapterStrength.toFixed(2)}
-                        </span>
-                      </div>
+                      {refAdapterMode === "photomaker" ? (
+                        <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                          {t("PhotoMaker uses its native identity encoding. Include photomaker in your prompt.")}
+                        </p>
+                      ) : (
+                        <>
+                          <RfSelect
+                            size="sm"
+                            value={refAdapterVision}
+                            onChange={(val) => setRefAdapterVision(val)}
+                            options={[
+                              { value: "", label: t("Select vision encoder...") },
+                              ...(modelConfig!.reference_adapter!.visions[refAdapterMode] || []).map(
+                                (v) => ({ value: v, label: v })
+                              ),
+                            ]}
+                            className="w-full"
+                          />
+                          <div className="flex items-center gap-2">
+                            <span className="text-[var(--rf-text-muted)]">{t("Strength")}</span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={4}
+                              step={0.05}
+                              value={refAdapterStrength}
+                              onChange={(e) => setRefAdapterStrength(Number(e.target.value))}
+                              className="flex-1"
+                            />
+                            <span className="w-10 text-right font-mono">
+                              {refAdapterStrength.toFixed(2)}
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </>
                   )}
                 </div>

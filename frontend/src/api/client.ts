@@ -86,6 +86,19 @@ export async function pickFolder(defaultPath?: string): Promise<string | null> {
   return entered ? entered.trim() : null;
 }
 
+export async function pickFile(
+  filters?: Array<{ name: string; extensions: string[] }>,
+  defaultPath?: string
+): Promise<string | null> {
+  if (isTauri()) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const selected = await open({ directory: false, multiple: false, defaultPath, filters });
+    return typeof selected === "string" ? selected : null;
+  }
+  const entered = window.prompt("Enter file path:", defaultPath || "");
+  return entered ? entered.trim() : null;
+}
+
 export async function revealInFolder(path: string): Promise<void> {
   if (isTauri()) {
     await invokeTauri("reveal_in_folder", { path });

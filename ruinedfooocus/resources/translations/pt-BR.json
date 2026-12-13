@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "Diagnósticos indisponíveis.",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "Modelo de embedding e dispositivo usados para indexar documentos anexados no chat.",
   "desktop.embedding_model": "Modelo de embedding",
-  "desktop.embedding_device": "Dispositivo de embedding"
+  "desktop.embedding_device": "Dispositivo de embedding",
+  "desktop.add_to_negative_prompt": "Adicionar ao prompt negativo",
+  "desktop.add_to_positive_prompt": "Adicionar ao prompt positivo",
+  "desktop.local_yaml_checkpoint_recipe": "Receita YAML local do checkpoint",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "Arquivo .yaml local opcional que substitui o tipo de predição ou camada CLIP para checkpoints SDXL.",
+  "desktop.clip_layer_source": "Origem da camada CLIP",
+  "desktop.use_request_clip_skip": "Usar Clip Skip da solicitação",
+  "desktop.use_recipe_layer_idx": "Usar layer_idx da receita",
+  "desktop.select_adapter_model": "Selecionar modelo adaptador...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "O PhotoMaker usa sua codificação de identidade nativa. Inclua photomaker no seu prompt.",
+  "desktop.select_vision_encoder": "Selecionar codificador de visão..."
 }

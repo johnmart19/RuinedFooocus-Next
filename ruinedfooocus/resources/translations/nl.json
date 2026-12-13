@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "Diagnostiek niet beschikbaar.",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "Embeddingmodel en apparaat voor het indexeren van bijgevoegde chatdocumenten.",
   "desktop.embedding_model": "Embeddingmodel",
-  "desktop.embedding_device": "Embeddingapparaat"
+  "desktop.embedding_device": "Embeddingapparaat",
+  "desktop.add_to_negative_prompt": "Toevoegen aan negatieve prompt",
+  "desktop.add_to_positive_prompt": "Toevoegen aan positieve prompt",
+  "desktop.local_yaml_checkpoint_recipe": "Lokaal YAML-checkpointrecept",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "Optioneel lokaal .yaml-bestand dat voorspellingstype of CLIP-laag voor SDXL-checkpoints overschrijft.",
+  "desktop.clip_layer_source": "CLIP-laagbron",
+  "desktop.use_request_clip_skip": "Gebruik Clip Skip van aanvraag",
+  "desktop.use_recipe_layer_idx": "Gebruik layer_idx van recept",
+  "desktop.select_adapter_model": "Selecteer adaptermodel...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker gebruikt zijn eigen identiteitscodering. Neem photomaker op in je prompt.",
+  "desktop.select_vision_encoder": "Selecteer vision-encoder..."
 }

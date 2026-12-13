@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "진단 정보를 사용할 수 없습니다.",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "첨부된 채팅 문서를 색인화하는 데 사용하는 임베딩 모델과 장치입니다.",
   "desktop.embedding_model": "임베딩 모델",
-  "desktop.embedding_device": "임베딩 장치"
+  "desktop.embedding_device": "임베딩 장치",
+  "desktop.add_to_negative_prompt": "부정 프롬프트에 추가",
+  "desktop.add_to_positive_prompt": "긍정 프롬프트에 추가",
+  "desktop.local_yaml_checkpoint_recipe": "로컬 YAML 체크포인트 레시피",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "SDXL 체크포인트의 예측 유형 또는 CLIP 레이어를 재정의하는 선택적 로컬 .yaml 파일입니다.",
+  "desktop.clip_layer_source": "CLIP 레이어 소스",
+  "desktop.use_request_clip_skip": "요청의 Clip Skip 사용",
+  "desktop.use_recipe_layer_idx": "레시피의 layer_idx 사용",
+  "desktop.select_adapter_model": "어댑터 모델 선택...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker는 기본 신원 인코딩을 사용합니다. 프롬프트에 photomaker를 포함하세요.",
+  "desktop.select_vision_encoder": "비전 인코더 선택..."
 }

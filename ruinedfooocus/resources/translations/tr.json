@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "Tanılama kullanılamıyor.",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "Eklenen sohbet belgelerini dizinlemek için kullanılan gömme modeli ve aygıtı.",
   "desktop.embedding_model": "Gömme modeli",
-  "desktop.embedding_device": "Gömme aygıtı"
+  "desktop.embedding_device": "Gömme aygıtı",
+  "desktop.add_to_negative_prompt": "Negatif isteme ekle",
+  "desktop.add_to_positive_prompt": "Pozitif isteme ekle",
+  "desktop.local_yaml_checkpoint_recipe": "Yerel YAML denetim noktası tarifi",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "SDXL denetim noktaları için tahmin türünü veya CLIP katmanını geçersiz kılan isteğe bağlı yerel .yaml dosyası.",
+  "desktop.clip_layer_source": "CLIP katmanı kaynağı",
+  "desktop.use_request_clip_skip": "İsteğin Clip Skip değerini kullan",
+  "desktop.use_recipe_layer_idx": "Tarifin layer_idx değerini kullan",
+  "desktop.select_adapter_model": "Bağdaştırıcı modeli seç...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker yerel kimlik kodlamasını kullanır. İsteminize photomaker ekleyin.",
+  "desktop.select_vision_encoder": "Görüş kodlayıcısı seç..."
 }

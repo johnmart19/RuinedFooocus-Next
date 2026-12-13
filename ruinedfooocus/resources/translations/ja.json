@@ -2581,5 +2581,15 @@
   "desktop.diagnostics_unavailable": "診断情報を利用できません。",
   "desktop.embedding_model_and_device_used_to_index_attached_chat_documents": "添付されたチャットドキュメントのインデックス作成に使用する埋め込みモデルとデバイスです。",
   "desktop.embedding_model": "埋め込みモデル",
-  "desktop.embedding_device": "埋め込みデバイス"
+  "desktop.embedding_device": "埋め込みデバイス",
+  "desktop.add_to_negative_prompt": "ネガティブプロンプトに追加",
+  "desktop.add_to_positive_prompt": "ポジティブプロンプトに追加",
+  "desktop.local_yaml_checkpoint_recipe": "ローカル YAML チェックポイントレシピ",
+  "desktop.optional_local_yaml_file_overriding_prediction_type_or_clip_layer_for_sdxl_checkpoints": "SDXL チェックポイントの予測タイプまたは CLIP レイヤーを上書きする任意のローカル .yaml ファイルです。",
+  "desktop.clip_layer_source": "CLIP レイヤーソース",
+  "desktop.use_request_clip_skip": "リクエストの Clip Skip を使用",
+  "desktop.use_recipe_layer_idx": "レシピの layer_idx を使用",
+  "desktop.select_adapter_model": "アダプターモデルを選択...",
+  "desktop.photomaker_uses_its_native_identity_encoding_include_photomaker_in_your_prompt": "PhotoMaker はネイティブの人物特徴エンコーディングを使用します。プロンプトに photomaker を含めてください。",
+  "desktop.select_vision_encoder": "ビジョンエンコーダーを選択..."
 }

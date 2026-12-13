@@ -693,3 +693,31 @@ class ModelTaskTests(unittest.TestCase):
 
         entry = {"tags": ["Image", "Image Edit", "Int8"]}
         self.assertEqual(model_tasks.task_tags(entry), ["Image Edit"])
+
+
+class GenerationRecipeAndReferenceTests(unittest.TestCase):
+    def test_model_config_and_job_settings_preserve_yaml_recipe_and_photomaker(self) -> None:
+        from ruinedfooocus.server.routes.generation import _model_config_payload, job_settings
+        from ruinedfooocus.server.schemas import GenerationJobRequest
+
+        payload_cfg = _model_config_payload("")
+        self.assertIn("supports_yaml_recipe", payload_cfg)
+        self.assertIsInstance(payload_cfg["supports_yaml_recipe"], bool)
+        self.assertIn("reference_adapter", payload_cfg)
+        self.assertIn("models", payload_cfg["reference_adapter"])
+
+        req = GenerationJobRequest(
+            prompt="portrait of person photomaker",
+            model_recipe_path="C:/recipes/sdxl.yaml",
+            extra={"clip_layer_source": "recipe"},
+            reference_adapter={
+                "reference_adapter": "photomaker",
+                "reference_adapter_model": "photomaker-v2.bin",
+                "reference_adapter_strength": 1.0,
+            },
+        )
+        gen = job_settings(req)
+        self.assertEqual(gen["model_recipe_path"], "C:/recipes/sdxl.yaml")
+        self.assertEqual(gen["clip_layer_source"], "recipe")
+        self.assertEqual(gen["reference_adapter"], "photomaker")
+        self.assertEqual(gen["reference_adapter_strength"], 1.0)
