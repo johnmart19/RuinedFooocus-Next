@@ -2311,32 +2311,8 @@
       "path": "families/generation_reviewed_extended_seedvr2_codec.json",
       "keys": ["title", "consumers", "license", "evidence_scope"]
     },
-    "generation:reviewed_extended_sd15_base": {
-      "path": "families/generation_reviewed_extended_sd15_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_sd20_wd_beta2_aesthetic": {
-      "path": "families/generation_reviewed_extended_sd20_wd_beta2_aesthetic.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
     "generation:reviewed_extended_sdxlrefiner_base": {
       "path": "families/generation_reviewed_extended_sdxlrefiner_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_ssd1b_base": {
-      "path": "families/generation_reviewed_extended_ssd1b_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_koala_700m_base": {
-      "path": "families/generation_reviewed_extended_koala_700m_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_koala_1b_base": {
-      "path": "families/generation_reviewed_extended_koala_1b_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
-    },
-    "generation:reviewed_extended_segmind_vega_base": {
-      "path": "families/generation_reviewed_extended_segmind_vega_base.json",
       "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:reviewed_extended_sd3_3.5_large": {
@@ -4915,54 +4891,12 @@
       "role": "image_codec",
       "profile_id": "generation:reviewed_extended_seedvr2_codec"
     },
-    "existing:diffusion_models/sd15_unet_fp16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/sd15_unet_fp16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_sd15_base"
-    },
-    "existing:checkpoints/wd-1-5-beta2-aesthetic-fp16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/wd-1-5-beta2-aesthetic-fp16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_sd20_wd_beta2_aesthetic"
-    },
     "existing:checkpoints/sd_xl_refiner_1.0.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
       "catalogue_key": "checkpoints/sd_xl_refiner_1.0.safetensors",
       "state": "existing",
       "role": "image_diffusion_checkpoint",
       "profile_id": "generation:reviewed_extended_sdxlrefiner_base"
-    },
-    "existing:diffusion_models/SSD-1B.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/SSD-1B.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_ssd1b_base"
-    },
-    "existing:diffusion_models/koala_700m_unet_fp16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/koala_700m_unet_fp16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_koala_700m_base"
-    },
-    "existing:diffusion_models/koala_1b_unet_fp16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/koala_1b_unet_fp16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_koala_1b_base"
-    },
-    "existing:diffusion_models/segmind-vega.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/segmind-vega.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_segmind_vega_base"
     },
     "existing:checkpoints/sd3.5_large_fp8_scaled.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
@@ -5982,26 +5916,8 @@
     "families/generation_reviewed_extended_seedvr2_codec.json": {
       "sha256": "a0c67adf09b5ea1bad4a13382d04f23cdfbf1dc5f1af25908fa6e97e0f76a9cf"
     },
-    "families/generation_reviewed_extended_sd15_base.json": {
-      "sha256": "0501b1b6625897d9cfdcb3eeb2b8bce404a2f95384dafe63d93d19718fef0dc0"
-    },
-    "families/generation_reviewed_extended_sd20_wd_beta2_aesthetic.json": {
-      "sha256": "1fda29e295334d5fbfd6c3d5a4a714a5623643170a44dd4194dd0c3d3ea50fce"
-    },
     "families/generation_reviewed_extended_sdxlrefiner_base.json": {
       "sha256": "181cb9370c2a5bd02196e984e3aaf65a192d59ed55744a65441f2129e2b3a14b"
-    },
-    "families/generation_reviewed_extended_ssd1b_base.json": {
-      "sha256": "ef2cd864878adaa3bef0c50b329dc5d7d08cb5a561ebedeeb22c80897554a8fd"
-    },
-    "families/generation_reviewed_extended_koala_700m_base.json": {
-      "sha256": "44dd61e4663a50c26107e0ba2fae1628965a2a736e01df7de91a640fac984773"
-    },
-    "families/generation_reviewed_extended_koala_1b_base.json": {
-      "sha256": "39d1fb2ad52676869eb9957b9ee41b93e6f35911d51ff00fd9643b4d1ffa754e"
-    },
-    "families/generation_reviewed_extended_segmind_vega_base.json": {
-      "sha256": "e89f9938307a2309f0a301c0680e9c0e534bdf30a559fe6ed6a51ebb17b45962"
     },
     "families/generation_reviewed_extended_sd3_3.5_large.json": {
       "sha256": "d2ec8bce766858f661eef5ed4261f075cd98100c1dc2e5db65e556b57ade9e00"
@@ -7201,7 +7117,7 @@
       "existing:checkpoints/lens_bf16.safetensors": "lens_bf16.safetensors",
       "existing:checkpoints/ming_image_0.1_design_int8_convrot.safetensors": "ming_image_0.1_design_int8_convrot.safetensors",
       "existing:checkpoints/qwen_image_2.1_int8_convrot.safetensors": "qwen_image_2.1_int8_convrot.safetensors",
-      "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors": "Stable Diffusion XL 1.0 base \u2014 0.9-VAE named checkpoint",
+      "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors": "Stable Diffusion XL 1.0 base — 0.9-VAE named checkpoint",
       "existing:checkpoints/x4-upscaler-ema.ckpt": "Native SD4x full checkpoint",
       "existing:clip/gemma-3-4b-it-Q5_K_M.gguf": "Gemma 3 4B for NewBieImage",
       "existing:clip/gemma_3_4b_it_bf16.safetensors": "Gemma 3 4B for NewBieImage",

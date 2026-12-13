@@ -17,7 +17,6 @@ from ruinedfooocus.features.models.image_scope import retired_family, unsupporte
 # Resource keys mirror the image backend's architecture configurations.
 _COMPONENT_KEYS = {
     "Anima": (("clip_qwen3_06b",), "vae_qwen_image"),
-    "SD20": (("clip_sd4x_h",), "vae_sd"),
     "Boogu": (("clip_qwen3vl_8b_scaled",), "vae_flux"),
     "Chroma": (("clip_t5",), "vae_flux"),
     "ChromaRadiance": (("clip_t5",), "pixel_space"),
@@ -63,7 +62,6 @@ ALIASES = {
     "joyimage": "JoyImage",
     "BaseModel": "SD15",
     "SD 1.5": "SD15",
-    "SD 2.0": "SD20",
     "FluxSchnell": "Flux",
     "SDXL 1.0": "SDXL",
     "SSD1B": "SDXL",
