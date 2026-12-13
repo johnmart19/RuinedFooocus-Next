@@ -39,6 +39,12 @@ def _select_image_pipeline(gen_data):
 
     values = getattr(getattr(shared, "settings", None), "default_settings", {})
     current = state["pipeline"]
+    try:
+        from ruinedfooocus.backends.comfy import vram_budget
+
+        vram_budget.apply()  # RF's own pipeline loads through the same ComfyUI manager.
+    except Exception:  # ComfyUI not initialised (CPU-only or tests): nothing to budget.
+        pass
     template = comfy_templates.select(gen_data, values)
     if template is not None:
         if (getattr(current, "template_id", None), getattr(current, "components", None)) == (

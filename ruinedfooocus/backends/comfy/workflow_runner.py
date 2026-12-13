@@ -164,6 +164,11 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None):
 
     with _lock:
         _use_rf_output_folder(folder_paths)
+        from ruinedfooocus.backends.comfy import vram_budget
+
+        # Other applications' VRAM, measured now: ComfyUI keeps out of it instead of
+        # the driver paging the overflow into shared system RAM.
+        vram_budget.apply()
         executor = _get_executor()
         previous = comfy.utils.PROGRESS_BAR_HOOK
         comfy.utils.set_progress_bar_global_hook(hook)
