@@ -612,6 +612,13 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
             raise HTTPException(400, str(error)) from error
         gen_data["preset_selection"] = payload.preset_selection
 
+    # Prompts separated by a line of --- make one batch, one prompt after another.
+    from ruinedfooocus.features.prompting.prompt_processing import get_promptlist
+
+    prompts = get_promptlist(gen_data) if gen_data.get("prompt") else [""]
+    gen_data["image_total"] = len(prompts) * max(int(gen_data.get("image_number") or 1), 1)
+    gen_data["prompt"] = prompts[0] if len(prompts) == 1 else prompts
+
     from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
 
     token = _REQUEST_OWNER.set(owner)
