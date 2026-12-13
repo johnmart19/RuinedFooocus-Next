@@ -2936,16 +2936,25 @@ def missing_downloads(data, values=None, manager=None):
     fetched.
     """
     try:
-        route = _candidate(data, values)
-        if isinstance(route, str):
-            return []
-        template, model_path, components = route
         from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
 
-        files = catalogue.required_files(template) or []
-        if not files:
-            return []
-        prompt, _ = compose(template, model_path, data, components=components)
+        chosen = str(data.get(WORKFLOW_KEY) or "")
+        if chosen and data.get(AS_IS_KEY):
+            # A tool workflow run as ComfyUI ships it loads all of its own files.
+            template = chosen
+            files = catalogue.required_files(template) or []
+            if not files:
+                return []
+            prompt, _ = compose_as_is(template, data, check=False)
+        else:
+            route = _candidate(data, values)
+            if isinstance(route, str):
+                return []
+            template, model_path, components = route
+            files = catalogue.required_files(template) or []
+            if not files:
+                return []
+            prompt, _ = compose(template, model_path, data, components=components)
         used = {
             value
             for node in prompt.values()
@@ -3460,8 +3469,9 @@ class pipeline:
 AS_IS_KEY = "comfy_as_is"
 
 
-def compose_as_is(template_id, data):
-    """The template's own graph with the image(s), prompt, seed and chosen options."""
+def compose_as_is(template_id, data, *, check=True):
+    """The template's own graph with the image(s), prompt, seed and chosen options.
+    ``check=False`` skips validation, to list the files a first run must fetch."""
     flow = workflow(template_id)
     found = roles(flow)
     values = {}
@@ -3501,7 +3511,7 @@ def compose_as_is(template_id, data):
     _use_painted_mask(prompt, data)
     outputs = result_outputs(flow.prompt, flow.outputs)
     prompt = wt.prune(prompt, outputs)
-    problems = workflow_runner.validation_errors(prompt, outputs)
+    problems = workflow_runner.validation_errors(prompt, outputs) if check else None
     if problems:
         raise ValueError("; ".join(problems[:3]))
     return prompt, outputs

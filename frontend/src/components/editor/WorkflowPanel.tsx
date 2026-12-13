@@ -56,19 +56,16 @@ export function WorkflowPanel({
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [extras, setExtras] = useState<string[]>([]);
 
-  // Model workflows fetch their missing files when they run; tools are downloaded in Models.
-  const runnable = (row: WorkflowRow) => row.installed || row.source === "model";
-
   const load = useEffectEvent(async () => {
     try {
       const res = await apiFetch<{ model: WorkflowRow[]; tools: WorkflowRow[] }>(
-        `/api/v1/editor/workflows?checkpoint=${encodeURIComponent(checkpoint)}`
+        `/api/v1/editor/workflows?checkpoint=${encodeURIComponent(checkpoint)}`,
       );
       const next = [...res.model, ...res.tools].filter((row) => row.images >= 1);
       setRows(next);
-      if (!next.some((row) => row.template === template && runnable(row))) {
-        const first = next.find(runnable);
-        setTemplate(first?.template || "");
+      // Every workflow fetches its missing files when it first runs.
+      if (!next.some((row) => row.template === template)) {
+        setTemplate(next[0]?.template || "");
         setValues({});
         setExtras([]);
       }
@@ -96,7 +93,7 @@ export function WorkflowPanel({
             extraImages: given,
             missingImages: extraSlots - given.length,
           }
-        : null
+        : null,
     );
   });
   useEffect(() => {
@@ -115,7 +112,8 @@ export function WorkflowPanel({
     reader.readAsDataURL(file);
   };
 
-  const set = (name: string, value: unknown) => setValues((current) => ({ ...current, [name]: value }));
+  const set = (name: string, value: unknown) =>
+    setValues((current) => ({ ...current, [name]: value }));
   const value = (option: WorkflowOption) =>
     option.name in values ? values[option.name] : option.default;
 
@@ -123,7 +121,11 @@ export function WorkflowPanel({
     const current = value(option);
     if (option.kind === "BOOLEAN") {
       return (
-        <label key={option.name} className="flex items-center gap-2 text-[0.6875rem] cursor-pointer" title={option.info}>
+        <label
+          key={option.name}
+          className="flex items-center gap-2 text-[0.6875rem] cursor-pointer"
+          title={option.info}
+        >
           <input
             type="checkbox"
             checked={Boolean(current)}
@@ -158,9 +160,7 @@ export function WorkflowPanel({
           min={option.min}
           max={option.max}
           step={option.step ?? (option.kind === "INT" ? 1 : "any")}
-          onChange={(e) =>
-            set(option.name, numeric ? Number(e.target.value) : e.target.value)
-          }
+          onChange={(e) => set(option.name, numeric ? Number(e.target.value) : e.target.value)}
           className="rf-input w-full px-2 py-1 text-xs"
         />
       </div>
@@ -169,11 +169,7 @@ export function WorkflowPanel({
 
   const label = (item: WorkflowRow) =>
     `${item.source === "model" ? t("Model") : t("Tool")}: ${item.title}${
-      item.installed
-        ? ""
-        : item.source === "model"
-          ? ` (${t("downloads its files on the first run")})`
-          : ` (${t("download in Models")})`
+      item.installed ? "" : ` (${t("downloads its files on the first run")})`
     }`;
 
   return (
@@ -183,8 +179,7 @@ export function WorkflowPanel({
         size="sm"
         value={template}
         onChange={(next) => {
-          const picked = rows.find((item) => item.template === next);
-          if (picked && runnable(picked)) {
+          if (rows.some((item) => item.template === next)) {
             setTemplate(next);
             setValues({});
             setExtras([]);

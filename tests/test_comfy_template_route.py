@@ -355,6 +355,19 @@ class MissingFileTests(unittest.TestCase):
             names = [item["name"] for item in ct.missing_downloads({}, {}, manager=object())]
         self.assertEqual(names, ["encoder.safetensors"])
 
+    def test_a_tool_workflow_run_as_shipped_fetches_its_own_files(self):
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        data = {ct.WORKFLOW_KEY: "utility_tool", ct.AS_IS_KEY: True}
+        with (
+            patch.object(ct, "compose_as_is", return_value=(self.PROMPT, [])) as composed,
+            patch.object(catalogue, "required_files", return_value=[dict(f) for f in self.FILES]),
+            patch.object(catalogue, "installed_file", return_value=None),
+        ):
+            names = [item["name"] for item in ct.missing_downloads(data, {}, manager=object())]
+        composed.assert_called_once_with("utility_tool", data, check=False)
+        self.assertEqual(names, ["model.safetensors", "encoder.safetensors"])
+
     def test_native_requests_and_failures_fetch_nothing(self):
         with patch.object(ct, "_candidate", return_value="inpainting is on"):
             self.assertEqual(ct.missing_downloads({}, {}, manager=object()), [])

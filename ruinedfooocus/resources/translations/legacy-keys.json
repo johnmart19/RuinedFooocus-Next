@@ -2485,7 +2485,6 @@
   "By task": "desktop.by_task",
   "Model selected.": "desktop.model_selected",
   "Tool": "desktop.tool",
-  "download in Models": "desktop.download_in_models",
   "Choose a ComfyUI workflow.": "desktop.choose_a_comfyui_workflow",
   "ComfyUI workflow": "desktop.comfyui_workflow",
   "Paint the area to change on the image.": "desktop.paint_the_area_to_change_on_the_image",

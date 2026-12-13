@@ -2490,7 +2490,6 @@
   "desktop.by_task": "Nach Aufgabe",
   "desktop.model_selected": "Modell ausgewählt.",
   "desktop.tool": "Werkzeug",
-  "desktop.download_in_models": "in Modelle herunterladen",
   "desktop.choose_a_comfyui_workflow": "Wähle einen ComfyUI-Workflow.",
   "desktop.comfyui_workflow": "ComfyUI-Workflow",
   "desktop.paint_the_area_to_change_on_the_image": "Male den Bereich, der sich ändern soll, auf das Bild.",
