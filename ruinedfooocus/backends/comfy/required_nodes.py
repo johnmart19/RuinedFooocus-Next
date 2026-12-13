@@ -35,6 +35,9 @@ GRAPH_EDIT_NODES = frozenset(
         # Models and model patches
         "CheckpointLoaderSimple",
         "UNETLoader",
+        "UnetLoaderGGUF",
+        "CLIPLoaderGGUF",
+        "VAELoaderGGUF",
         "VAELoader",
         "LoraLoaderModelOnly",
         "HypernetworkLoader",

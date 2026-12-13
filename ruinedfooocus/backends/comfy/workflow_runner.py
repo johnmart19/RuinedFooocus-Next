@@ -78,6 +78,7 @@ def ensure_builtin_nodes():
         from ruinedfooocus.backends.comfy import rf_nodes
 
         rf_nodes.register(nodes)
+        rf_nodes.register_gguf(nodes)
         _nodes_ready.set()
 
 

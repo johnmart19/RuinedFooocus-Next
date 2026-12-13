@@ -98,6 +98,8 @@ class RouteTests(unittest.TestCase):
             },
             "vae": {"vae.safetensors": "/m/vae/vae.safetensors"},
             "loras": {"style.safetensors": "/m/loras/style.safetensors"},
+            "unet_gguf": {"base-Q4_K_M.gguf": "/m/diffusion_models/base-Q4_K_M.gguf"},
+            "clip_gguf": {"te-Q5.gguf": "/m/te/te-Q5.gguf"},
         }
 
         def relative(path, folder):
@@ -438,3 +440,25 @@ class WorkflowChoiceTests(unittest.TestCase):
         self.assertEqual(choices[0][1], "")
         self.assertEqual(choices[1], ("X text to image", "image_x_t2i"))
         self.assertIn("1 input images", choices[2][0])
+
+
+class GgufRegistrationTests(unittest.TestCase):
+    def test_gguf_loaders_join_comfys_registry_without_replacing(self):
+        from ruinedfooocus.backends.comfy import rf_nodes
+
+        class Loader:
+            TITLE = "Unet Loader (GGUF)"
+
+        package = SimpleNamespace(
+            NODE_CLASS_MAPPINGS={"UnetLoaderGGUF": Loader, "CLIPLoader": object}
+        )
+        registry = SimpleNamespace(
+            NODE_CLASS_MAPPINGS={"CLIPLoader": "comfy's own"}, NODE_DISPLAY_NAME_MAPPINGS={}
+        )
+        with (
+            stand_in_module("molbal_comfyui_gguf", SimpleNamespace(nodes=package)),
+            stand_in_module("molbal_comfyui_gguf.nodes", package),
+        ):
+            self.assertEqual(rf_nodes.register_gguf(registry), ("UnetLoaderGGUF",))
+        self.assertIs(registry.NODE_CLASS_MAPPINGS["UnetLoaderGGUF"], Loader)
+        self.assertEqual(registry.NODE_CLASS_MAPPINGS["CLIPLoader"], "comfy's own")

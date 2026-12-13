@@ -51328,6 +51328,30 @@
         "static_choice": null,
         "unresolved": []
       },
+      "VAELoaderGGUF": {
+        "class": "VAELoaderGGUF",
+        "contract_sha256": "1b8a6cbcc96407caa861577b7c7a09e2e8cb452265fb78d484bf61f31b1a175f",
+        "inputs": [
+          {
+            "dynamic_choices": true,
+            "name": "vae_name",
+            "options": {},
+            "required": true,
+            "type": "COMBO",
+            "widget": true
+          }
+        ],
+        "literal_passthrough": null,
+        "outputs": [
+          "VAE",
+          "STRING"
+        ],
+        "owner": "VAELoaderGGUF",
+        "registration": "v1",
+        "source": "gguf/nodes.py",
+        "static_choice": null,
+        "unresolved": []
+      },
       "WeVisOneDetect": {
         "class": "WeVisOneDetect",
         "contract_sha256": "d2068d0ab04d86d479bebfcdab69404729ca1fb8dcd4d5643cfa5096d91a22f3",
@@ -51677,12 +51701,13 @@
         "VAEDecodeTiled",
         "VAEEncode",
         "VAEEncodeTiled",
-        "VAELoader"
+        "VAELoader",
+        "VAELoaderGGUF"
       ]
     },
     "schema_version": 1,
-    "snapshot_id": "788b931ec3440e33a70e77c6132d5e3937ca7d4761413f677ff7efcfff69a406",
-    "snapshot_sha256": "486020140134ae2fa5b3d5dccfa3649563ac4e4adce5dd2d1e52538abb3f72e0",
+    "snapshot_id": "310426143c31c3b0e4d1bee1709bc0c58669fec5c2985195e3cd1f2a770545fb",
+    "snapshot_sha256": "e2cfba150fd641fb1657a49554d502c7196c8e7e444c045321f6f117cc1802c6",
     "source_manifest": {
       "blueprints": {
         "blueprints/Brightness and Contrast.json": "6594ce612b1931e645740712efa34928adfa14f7cfd57930eb97be1955dcc711",

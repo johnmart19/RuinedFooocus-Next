@@ -48,3 +48,25 @@ def register(nodes_module):
     for name, node in NODE_CLASS_MAPPINGS.items():
         nodes_module.NODE_CLASS_MAPPINGS.setdefault(name, node)
         nodes_module.NODE_DISPLAY_NAME_MAPPINGS.setdefault(name, NODE_DISPLAY_NAME_MAPPINGS[name])
+
+
+def register_gguf(nodes_module):
+    """Register ComfyUI-GGUF's loaders, which RF ships beside ComfyUI.
+
+    Bootstrap puts ``repositories/`` on ``sys.path`` and RF imports the checkout as the
+    ``molbal_comfyui_gguf`` package, so it never sits in ComfyUI's custom_nodes folder
+    and ComfyUI's own loader does not see it. Registering the same module RF already
+    imports keeps one copy of its state, and lets templates load ``.gguf`` files.
+    Returns the registered node names, or () when the checkout is missing.
+    """
+    try:
+        import molbal_comfyui_gguf.nodes as gguf
+    except ImportError:
+        return ()
+    added = []
+    for name, node in gguf.NODE_CLASS_MAPPINGS.items():
+        if name not in nodes_module.NODE_CLASS_MAPPINGS:
+            nodes_module.NODE_CLASS_MAPPINGS[name] = node
+            nodes_module.NODE_DISPLAY_NAME_MAPPINGS.setdefault(name, getattr(node, "TITLE", name))
+            added.append(name)
+    return tuple(added)

@@ -1832,6 +1832,13 @@ COMPONENT_LOADERS = {
 }
 
 
+# ComfyUI-GGUF's loader for a .gguf component, with the folder it lists them from.
+GGUF_COMPONENT_LOADERS = {
+    "clip": ("CLIPLoaderGGUF", "clip_gguf"),
+    "vae": ("VAELoaderGGUF", "vae_gguf"),
+}
+
+
 def _components(plan):
     """{category: (embedded, path)} for the plan's active text encoder and VAE."""
     result = {}
@@ -1876,6 +1883,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
         raise ValueError("the template has no model input")
     components = components or {}
     folder = MODEL_LOADERS[flow.prompt[model.node]["class_type"]]
+    gguf = str(model_path).lower().endswith(".gguf") and folder == "diffusion_models"
+    if gguf:
+        folder = "unet_gguf"  # ComfyUI-GGUF's listing of .gguf files in diffusion_models
     name = _relative(model_path, folder)
     checkpoint = None if name is not None else _relative(model_path, "checkpoints")
     if name is None and checkpoint is None:
@@ -1931,6 +1941,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
         target = advanced if option.get("advanced") else values
         target[option["name"]] = option_value(option, found_value)
     prompt = json.loads(json.dumps(flow.prompt))
+    if gguf:
+        # The same diffusion model, through ComfyUI-GGUF's loader.
+        prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
     for name, value in advanced.items():
         node, widget = name.rsplit(".", 1)
         prompt[node]["inputs"][widget] = value
@@ -1943,11 +1956,17 @@ def compose(template_id, model_path, data, loras=(), components=None):
     # RF's chosen external text encoder / VAE replace the template defaults.
     for category, (embedded, path) in components.items():
         loader, widget, component_folder, _ = COMPONENT_LOADERS[category]
+        gguf_loader, gguf_folder = GGUF_COMPONENT_LOADERS[category]
+        component_gguf = bool(path) and str(path).lower().endswith(".gguf")
+        if component_gguf:
+            component_folder = gguf_folder
         file = None if embedded else _relative(path, component_folder) if path else None
         if file:
             for node in prompt.values():
                 if node["class_type"] == loader:
                     node["inputs"][widget] = file
+                    if component_gguf:
+                        node["class_type"] = gguf_loader
     if checkpoint is not None:
         _use_checkpoint(prompt, model.node, checkpoint, components)
     from ruinedfooocus.features.generation import layered, sdxl_refiner
