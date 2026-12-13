@@ -52,7 +52,6 @@ _INTENT_KEYS = (
     "native_edit_recipe",
     "krea_style_lora",
     "krea_style_strength",
-    "native_negative_model",
     "ideogram_magic_prompt",
     "ideogram_snapback_enabled",
     "ideogram_snapback_threshold",

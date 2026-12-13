@@ -401,10 +401,8 @@ def capture(data, manager, models, family):
         raise ValueError("This native still workflow has no saved tensor consumer.")
     if data.get("native_tensor_family") not in (None, "auto", family):
         raise ValueError("The declared tensor family differs from the selected native workflow.")
-    if data.get("reference_adapter") not in (None, "", "none") or data.get("native_negative_model"):
-        raise ValueError(
-            "IP-Adapter model patches and dual-model sampler objects need separate reconstruction contracts."
-        )
+    if data.get("reference_adapter") not in (None, "", "none"):
+        raise ValueError("IP-Adapter model patches need a separate reconstruction contract.")
     if ((data.get("controlnet") or {}).get("type") or "").lower() not in (
         "",
         "none",

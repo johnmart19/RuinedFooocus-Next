@@ -2064,7 +2064,6 @@ def _image_operation(
         "hypernetwork_model",
         "hypernetwork_model_signature",
         "hypernetwork_strength",
-        "native_negative_model",
         "ideogram_magic_prompt",
         "ideogram_snapback_enabled",
         "ideogram_snapback_threshold",

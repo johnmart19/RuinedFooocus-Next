@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "Model seçimi değişti. Dosyayı yeniden seçin.",
   "generation.native_sampling": "Yerel örnekleme",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Modelin varsayılanlarını kullanmak için zamanlama parametrelerini boş bırakın.",
-  "generation.unconditional_checkpoint": "Koşulsuz kontrol noktası",
   "generation.schedule_alpha": "Zamanlama alfa değeri",
   "generation.schedule_beta": "Zamanlama beta değeri",
   "generation.schedule_mean": "Zamanlama ortalaması",

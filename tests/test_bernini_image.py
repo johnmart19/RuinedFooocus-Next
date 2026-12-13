@@ -421,7 +421,6 @@ class BerniniImageTests(unittest.TestCase):
             "xl_base_patched",
             "conditions",
             "sdxl_refiner_cache",
-            "native_negative_model_cache",
             "reference_adapter_models",
             "_native_gligen",
             "_native_hypernetwork",

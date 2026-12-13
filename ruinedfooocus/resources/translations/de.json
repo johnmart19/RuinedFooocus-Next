@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "Die Modellauswahl hat sich geändert. Wählen Sie die Datei erneut aus.",
   "generation.native_sampling": "Natives Sampling",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Lassen Sie Ablaufparameter leer, um die Standardwerte des Modells zu verwenden.",
-  "generation.unconditional_checkpoint": "Unkonditionierter Checkpoint",
   "generation.schedule_alpha": "Ablauf-Alpha",
   "generation.schedule_beta": "Ablauf-Beta",
   "generation.schedule_mean": "Ablauf-Mittelwert",

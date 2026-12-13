@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "A seleção de modelo mudou. Selecione o arquivo novamente.",
   "generation.native_sampling": "Amostragem nativa",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Deixe os parâmetros de programação vazios para usar os padrões do modelo.",
-  "generation.unconditional_checkpoint": "Checkpoint incondicional",
   "generation.schedule_alpha": "Alfa da programação",
   "generation.schedule_beta": "Beta da programação",
   "generation.schedule_mean": "Média da programação",

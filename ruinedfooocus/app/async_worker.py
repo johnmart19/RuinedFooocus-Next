@@ -1119,7 +1119,6 @@ def _process(gen_data):
                 "native_component_layout",
                 "gligen_guidance",
                 "hypernetwork_guidance",
-                "native_negative_model",
                 "ideogram_magic_prompt",
                 "ideogram_snapback_enabled",
                 "ideogram_snapback_threshold",

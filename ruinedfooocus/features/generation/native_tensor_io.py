@@ -386,7 +386,6 @@ def capture_request(data, manager, models):
         or result.get("inpaint_toggle")
         or result.get("reference_images")
         or result.get("reference_adapter") not in (None, "", "none")
-        or result.get("native_negative_model")
         or result.get("gligen_model")
         or result.get("hypernetwork_model")
     ):

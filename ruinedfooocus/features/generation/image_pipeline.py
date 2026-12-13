@@ -2125,34 +2125,25 @@ class pipeline:
                 )
             elif native_plan is not None:
                 from ruinedfooocus.features.generation.native_sampling import (
-                    negative_model_scope,
                     sample as sample_native,
                 )
 
-                with negative_model_scope(
-                    self,
+                samples = sample_native(
                     native_plan,
-                    gen_data,
-                    path_manager,
-                    lambda: worker.check_interrupt(gen_data),
-                ) as negative_model:
-                    samples = sample_native(
-                        native_plan,
-                        model=sampling_model,
-                        negative_model=negative_model,
-                        noise=noise,
-                        cfg=cfg,
-                        sampler_name=sampler_name,
-                        sigmas=fixed_sigmas,
-                        positive=positive_cond,
-                        negative=negative_conditioning,
-                        latent_image=latent_image,
-                        noise_options=noise_options,
-                        noise_mask=noise_mask,
-                        callback=callback_function,
-                        disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED,
-                        seed=seed,
-                    )
+                    model=sampling_model,
+                    noise=noise,
+                    cfg=cfg,
+                    sampler_name=sampler_name,
+                    sigmas=fixed_sigmas,
+                    positive=positive_cond,
+                    negative=negative_conditioning,
+                    latent_image=latent_image,
+                    noise_options=noise_options,
+                    noise_mask=noise_mask,
+                    callback=callback_function,
+                    disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED,
+                    seed=seed,
+                )
             elif architecture == "Omnigen2":
                 from ruinedfooocus.features.generation.image_sampling import sample_omnigen2
 

@@ -170,7 +170,6 @@ RENDER_FIELDS = frozenset(
         "hypernetwork_model_signature",
         "hypernetwork_strength",
         "hypernetwork_guidance",
-        "native_negative_model",
         "ideogram_magic_prompt",
         "ideogram_snapback_enabled",
         "ideogram_snapback_threshold",

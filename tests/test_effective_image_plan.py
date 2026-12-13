@@ -127,7 +127,6 @@ class EffectiveImagePlanTests(unittest.TestCase):
             {"negative": "changed actual worker negative"},
             {"loras": []},
             {"custom_width": 999},
-            {"native_negative_model": "new.safetensors"},
             {"reference_adapter": "different"},
             {"inpaint_denoise": 0.8},
             {"cn_strength": 0.9},

@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "La sélection du modèle a changé. Sélectionnez à nouveau le fichier.",
   "generation.native_sampling": "Échantillonnage natif",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Laissez les paramètres du calendrier vides pour utiliser les valeurs par défaut du modèle.",
-  "generation.unconditional_checkpoint": "Checkpoint non conditionné",
   "generation.schedule_alpha": "Alpha du calendrier",
   "generation.schedule_beta": "Bêta du calendrier",
   "generation.schedule_mean": "Moyenne du calendrier",

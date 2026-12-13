@@ -1,11 +1,8 @@
 """Typed native still-image schedules and guiders, with request-owned assets."""
 
-from contextlib import contextmanager
 from dataclasses import dataclass, replace
 import math
-from pathlib import Path, PurePosixPath
 
-from ruinedfooocus.features.models.model_identity import file_signature
 
 KEY = "_native_sampling_plan"
 SCHEDULERS = ("Flux2Scheduler", "BetaSamplingScheduler", "Ideogram4Scheduler")
@@ -74,8 +71,9 @@ def plan_from_recipe(recipe):
         values["parameters"] = (("alpha", float(alpha)), ("beta", float(beta)))
         values["model_sampling_shift"] = float(_control(recipe, "ModelSamplingAuraFlow")[0])
     elif scheduler == "Ideogram4Scheduler" and family == "Ideogram4":
-        _, _, _, mu, std = _control(recipe, scheduler)
-        values.update(guider="DualModelGuider", parameters=(("mu", float(mu)), ("std", float(std))))
+        # Ideogram 4 runs through its ComfyUI template, which loads its unconditional
+        # model and samples with DualModelGuider itself.
+        return None
     elif scheduler == "Ideogram4Scheduler" and family == "Ideogram46":
         # Ideogram 4.6 samples one model through BasicGuider with its own schedule profile.
         _, _, _, mu, std, alpha = _control(recipe, scheduler)
@@ -116,16 +114,28 @@ def valid_scheduler(value, ordinary, plan=None):
     return value in ordinary or isinstance(plan, NativeSampling) and value == plan.scheduler
 
 
+def _runs_template(data, path):
+    if data.get("image_engine") == "native":
+        return False
+    from ruinedfooocus.features.generation import comfy_templates
+
+    try:
+        return not comfy_templates.comfy_engine_off() and bool(comfy_templates.template_for(path))
+    except Exception:  # ComfyUI not ready or an unreadable file: capture as before.
+        return False
+
+
 def capture_assets(data, manager, models):
     """Resolve the current recipe again and capture a secondary UNET before compute."""
-    from ruinedfooocus.features.generation.image_preparation import _artifact
     from ruinedfooocus.features.models.native_recipes import current_native_recipe
-    from ruinedfooocus.features.image_editing.ordered_native_references import current_source
 
     result = dict(data)
     supplied = result.pop(KEY, None)
     name = result.get("base_model_name")
     path = models.get_file("checkpoints", name) if models is not None and name else None
+    if path is not None and _runs_template(result, path):
+        # The model's ComfyUI template carries its own schedule and guider.
+        return result, ()
     recipe = {}
     if path is not None:
         metadata = models.get_models_by_path("checkpoints", name, fetch=False)
@@ -145,7 +155,7 @@ def capture_assets(data, manager, models):
             raise ValueError(
                 "Inspect this checkpoint to select its matching native sampling recipe."
             )
-        if result.get("native_negative_model") or any(
+        if any(
             result.get("native_schedule_" + key) is not None
             for key in ("alpha", "beta", "mu", "std")
         ):
@@ -162,73 +172,7 @@ def capture_assets(data, manager, models):
     result[KEY] = plan
     result["native_sampling"] = plan.metadata()
     artifacts = []
-    if plan.guider == "DualModelGuider":
-        source = current_source(name, models, manager)
-        explicit = result.get("native_negative_model")
-        key = None
-        if not explicit:
-            identity = (source or {}).get("component_contract", {}).get("secondary_model")
-            from ruinedfooocus.features.models.model_registry import load_registry
-
-            row = load_registry().artifact(identity) if identity else None
-            if (
-                row is None
-                or row.get("role") != "image_diffusion_companion"
-                or row.get("native_family") != "Ideogram4"
-                or row.get("behavioral_variant") != "unconditional-companion"
-            ):
-                raise ValueError("Select Ideogram 4's unconditional checkpoint in Native sampling.")
-            key = row["catalogue_key"]
-            explicit = manager.DOWNLOADABLE_FILES[key]["filename"]
-        if not isinstance(explicit, str) or not explicit:
-            raise ValueError(
-                "Select an unconditional checkpoint from the configured model folders."
-            )
-        relative = PurePosixPath(explicit.replace("\\", "/"))
-        if relative.is_absolute() or ".." in relative.parts or ":" in explicit:
-            raise ValueError(
-                "Select an unconditional checkpoint from the configured model folders."
-            )
-        explicit = relative.as_posix()
-        result["native_negative_model"] = str(explicit)
-        item = _artifact(manager, "native-negative-model", "checkpoints", explicit, key)
-        if path is not None and item.request.destination.resolve() == Path(path).resolve():
-            raise ValueError("Ideogram 4 needs its separate unconditional checkpoint.")
-        if item.signature is not None:
-            from ruinedfooocus.features.models.model_architecture import inspect_model_file
-
-            if inspect_model_file(item.request.destination).get("native_class") != "Ideogram4":
-                raise ValueError("Choose an Ideogram 4 unconditional diffusion checkpoint.")
-        artifacts.append(item)
-        result["_native_secondary_basis"] = (
-            "captured_catalogue_companion" if key else "explicit_unconditional_selection"
-        )
     return result, tuple(artifacts)
-
-
-def negative_model_choices(models, primary):
-    """Current bounded native headers, with no payload load or filename inference."""
-    from ruinedfooocus.features.models.model_architecture import inspect_model_file
-    from ruinedfooocus.features.models.model_identity import verified_native_source
-
-    selected = models.get_file("checkpoints", primary) if primary else None
-    selected = Path(selected).resolve() if selected is not None else None
-    names = []
-    for name in models.get_names("checkpoints"):
-        try:
-            path = models.get_file("checkpoints", name)
-            if path is None or Path(path).resolve() == selected:
-                continue
-            metadata = models.get_models_by_path("checkpoints", name, fetch=False)
-            if inspect_model_file(path).get("native_class") != "Ideogram4":
-                continue
-            source = verified_native_source(path, metadata)
-            if source is not None and source.get("behavioral_variant") != "unconditional-companion":
-                continue
-            names.append(str(name))
-        except (OSError, ValueError, TypeError, AttributeError, IndexError):
-            continue
-    return names
 
 
 def require_model(plan, model):
@@ -275,27 +219,6 @@ def condition(plan, positive):
     return positive
 
 
-def validate_secondary(primary, secondary):
-    if type(secondary.model).__name__ != "Ideogram4":
-        raise ValueError("The unconditional checkpoint must be native Ideogram 4.")
-    positive_config = primary.model.model_config.unet_config
-    negative_config = secondary.model.model_config.unet_config
-    if any(
-        positive_config.get(key) != negative_config.get(key)
-        for key in ("in_channels", "num_layers")
-    ):
-        raise ValueError("The conditional and unconditional Ideogram 4 configurations differ.")
-    dtypes = []
-    for model in (primary.model, secondary.model):
-        get_dtype = getattr(model, "get_dtype_inference", None)
-        dtype = get_dtype() if callable(get_dtype) else None
-        allowed = getattr(model.model_config, "supported_inference_dtypes", ())
-        if dtype is not None and allowed and dtype not in allowed:
-            raise ValueError("The Ideogram 4 model uses an unsupported native inference dtype.")
-        dtypes.append(str(dtype).removeprefix("torch.") if dtype is not None else None)
-    return dtypes
-
-
 def sigmas(plan, model, steps, width, height, denoise, scheduler):
     """Use native nodes and native partial-denoise slicing; never create KSampler."""
     from comfy_extras.nodes_custom_sampler import BasicScheduler
@@ -338,44 +261,10 @@ def sigmas(plan, model, steps, width, height, denoise, scheduler):
     return output[-(steps + 1) :]
 
 
-@contextmanager
-def negative_model_scope(owner, plan, data, manager, check_cancelled):
-    if plan.guider != "DualModelGuider":
-        yield None
-        return
-    from ruinedfooocus.features.generation.image_preparation import prepared_asset
-    from ruinedfooocus.features.generation.pipeline_utils import load_diffusion_model
-
-    name = data.get("native_negative_model")
-    if not name:
-        raise ValueError("Select Ideogram 4's unconditional checkpoint before sampling.")
-    with prepared_asset(data, "native-negative-model", name, manager, "checkpoints") as path:
-        check_cancelled()
-        signature = file_signature(path)
-        cached = getattr(owner, "native_negative_model_cache", None)
-        if cached is None or cached[0] != signature:
-            negative = load_diffusion_model(str(path))
-            validate_secondary(owner.xl_base_patched.unet, negative)
-            owner.native_negative_model_cache = (signature, negative)
-        negative = owner.native_negative_model_cache[1]
-        dtypes = validate_secondary(owner.xl_base_patched.unet, negative)
-        data.setdefault("native_sampling", plan.metadata())["secondary_model"] = dict(
-            name=name,
-            identity_basis=data.get("_native_secondary_basis", "explicit_unconditional_selection"),
-            conditional_inference_dtype=dtypes[0],
-            unconditional_inference_dtype=dtypes[1],
-        )
-        check_cancelled()
-        yield negative
-        if file_signature(path) != signature:
-            raise ValueError("The unconditional checkpoint changed while sampling. Submit again.")
-
-
 def sample(
     plan,
     *,
     model,
-    negative_model,
     noise,
     cfg,
     sampler_name,
@@ -393,7 +282,6 @@ def sample(
     from comfy_extras.nodes_custom_sampler import (
         BasicGuider,
         CFGGuider,
-        DualModelGuider,
         KSamplerSelect,
     )
 
@@ -404,11 +292,7 @@ def sample(
         sampler = SamplerLCM.execute(**(noise_options or {}))[0]
     else:
         sampler = KSamplerSelect.execute(sampler_name)[0]
-    if plan.guider == "DualModelGuider":
-        if negative_model is None:
-            raise ValueError("Ideogram 4 requires the captured unconditional checkpoint.")
-        guider = DualModelGuider.execute(model, positive, cfg, model_negative=negative_model)[0]
-    elif plan.guider == "BasicGuider":
+    if plan.guider == "BasicGuider":
         if cfg != 1:
             raise ValueError("This native recipe samples without CFG; set CFG to 1.")
         guider = BasicGuider.execute(model, positive)[0]

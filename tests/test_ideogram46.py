@@ -97,7 +97,6 @@ class Ideogram46Tests(unittest.TestCase):
             native_sampling.sample(
                 plan,
                 model=loaded("Ideogram46"),
-                negative_model=None,
                 noise=None,
                 cfg=4.0,
                 sampler_name="euler",

@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "模型選擇已更改。請重新選擇檔案。",
   "generation.native_sampling": "原生取樣",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "排程參數留空可使用模型預設值。",
-  "generation.unconditional_checkpoint": "無條件檢查點",
   "generation.schedule_alpha": "排程 alpha",
   "generation.schedule_beta": "排程 beta",
   "generation.schedule_mean": "排程均值",

@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "The model selection changed. Select the file again.",
   "generation.native_sampling": "Native sampling",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Leave schedule parameters empty to use the model's defaults.",
-  "generation.unconditional_checkpoint": "Unconditional checkpoint",
   "generation.schedule_alpha": "Schedule alpha",
   "generation.schedule_beta": "Schedule beta",
   "generation.schedule_mean": "Schedule mean",

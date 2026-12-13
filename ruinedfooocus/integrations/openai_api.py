@@ -873,7 +873,11 @@ class ImageRequest(_GenerationRequest):
         description="Ordered RGBA outputs per Qwen Layered generation; n remains the repetition count.",
     )
 
-    native_negative_model: str | None = Field(default=None, max_length=1024)
+    native_negative_model: str | None = Field(
+        default=None,
+        max_length=1024,
+        description="Ignored: Ideogram 4's ComfyUI template loads its unconditional model itself.",
+    )
     ideogram_magic_prompt: bool | None = Field(
         default=None,
         description="Ideogram 4.6 only: rewrite the prompt with the native magic prompt (Qwen3-VL 8B with the gated magic prompt LoRA) before encoding.",

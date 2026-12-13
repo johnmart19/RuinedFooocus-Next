@@ -39,8 +39,8 @@ artifact/device/output qualification. `auto_recipe_supported` concerns the five
 ordinary sampling controls, not end-to-end operation support. Specialized source
 requirements remain explicit instead of substituting generic defaults:
 
-- Flux2/Klein needs `Flux2Scheduler`; Ideogram 4 needs its dedicated scheduler and
-  `DualModelGuider` with the second checkpoint.
+- Flux2/Klein needs `Flux2Scheduler`; Ideogram 4 runs through its ComfyUI template,
+  which loads its second (unconditional) checkpoint and uses `DualModelGuider`.
 - ChromaRadiance uses beta alpha/beta 0.4/0.4, not the generic beta schedule.
 - Flux.1 sends CFG as its distilled guidance, so the Kontext recipe sets CFG 2.5
   and Fill CFG 30 (the templates' `FluxGuidance` values; the CFG range is 0–30).

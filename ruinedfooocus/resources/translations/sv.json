@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "Modellvalet ändrades. Välj filen igen.",
   "generation.native_sampling": "Inbyggd sampling",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Lämna schemaparametrarna tomma för att använda modellens standardvärden.",
-  "generation.unconditional_checkpoint": "Okonditionerad checkpoint",
   "generation.schedule_alpha": "Schemaalfa",
   "generation.schedule_beta": "Schemabeta",
   "generation.schedule_mean": "Schemamedelvärde",

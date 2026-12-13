@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "モデル選択が変わりました。ファイルを再選択してください。",
   "generation.native_sampling": "ネイティブサンプリング",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "モデルの既定値を使用するにはスケジュールパラメーターを空欄にします。",
-  "generation.unconditional_checkpoint": "無条件チェックポイント",
   "generation.schedule_alpha": "スケジュールのアルファ",
   "generation.schedule_beta": "スケジュールのベータ",
   "generation.schedule_mean": "スケジュールの平均",

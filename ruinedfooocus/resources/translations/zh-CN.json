@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "模型选择已更改。请重新选择文件。",
   "generation.native_sampling": "原生采样",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "调度参数留空可使用模型默认值。",
-  "generation.unconditional_checkpoint": "无条件检查点",
   "generation.schedule_alpha": "调度 alpha",
   "generation.schedule_beta": "调度 beta",
   "generation.schedule_mean": "调度均值",

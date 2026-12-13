@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "Выбор модели изменился. Выберите файл ещё раз.",
   "generation.native_sampling": "Нативное сэмплирование",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Оставьте параметры расписания пустыми для использования значений модели по умолчанию.",
-  "generation.unconditional_checkpoint": "Безусловный чекпойнт",
   "generation.schedule_alpha": "Альфа расписания",
   "generation.schedule_beta": "Бета расписания",
   "generation.schedule_mean": "Среднее расписания",

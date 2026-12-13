@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "De modelselectie is gewijzigd. Selecteer het bestand opnieuw.",
   "generation.native_sampling": "Native sampling",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Laat schemaparameters leeg om de standaardwaarden van het model te gebruiken.",
-  "generation.unconditional_checkpoint": "Ongeconditioneerd checkpoint",
   "generation.schedule_alpha": "Schema-alfa",
   "generation.schedule_beta": "Schema-bèta",
   "generation.schedule_mean": "Schemagemiddelde",

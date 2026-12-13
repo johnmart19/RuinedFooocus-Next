@@ -12,7 +12,6 @@ def reset_image_models(owner):
         "model_info",
         "load_error",
         "sdxl_refiner_cache",
-        "native_negative_model_cache",
         "native_model_patch_cache",
         "reference_adapter_models",
         "depth_model",

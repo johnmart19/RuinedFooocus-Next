@@ -16,7 +16,7 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
 import ruinedfooocus.app
-from ruinedfooocus.features.generation import layered, native_sampling
+from ruinedfooocus.features.generation import layered
 from ruinedfooocus.features.generation import ui_layered, ui_native_sampling
 from ruinedfooocus.features.models.resource_defaults import load_family_recipe
 from ui_test_helpers import function_from
@@ -47,13 +47,6 @@ class EffectiveNativePanelTests(unittest.TestCase):
         self.enterContext(
             patch.object(
                 ui_layered, "is_layered_recipe", side_effect=lambda path, _: path == "layered"
-            )
-        )
-        self.enterContext(
-            patch.object(
-                ui_native_sampling,
-                "negative_model_choices",
-                side_effect=lambda _, name: ["unconditional.safetensors"],
             )
         )
         source = ROOT / "ruinedfooocus/ui/app.py"
@@ -146,52 +139,6 @@ class EffectiveNativePanelTests(unittest.TestCase):
         )
         self.assertEqual(self.effective_model("ideogram"), "ideogram")
         self.assertEqual(self.base.value, "ordinary")
-
-    def test_png_model_replay_retains_only_compatible_native_parameters_and_choices(self):
-        selected = self.effective_model("ideogram")
-        first = self.invoke(
-            self.sampling_id, [selected, "ordinary", None, None, None, None, None, False]
-        )
-        self.assertTrue(first[0]["visible"])
-        self.assertTrue(first[1]["visible"])
-        self.assertIn(
-            ["unconditional.safetensors", "unconditional.safetensors"], first[1]["choices"]
-        )
-        selected = self.effective_model("ideogram-alternative")
-        for previous in ("ideogram", selected):
-            changed = self.invoke(
-                self.sampling_id,
-                [selected, previous, "unconditional.safetensors", None, None, 0.75, 1.5, False],
-            )
-            self.assertEqual(changed[1]["value"], "unconditional.safetensors")
-            self.assertEqual([value["value"] for value in changed[4:6]], [0.75, 1.5])
-        plan = native_sampling.plan_from_recipe(self.recipes[selected])
-        effective = native_sampling.apply_options(
-            plan, dict(native_schedule_mu=0.75, native_schedule_std=1.5)
-        )
-        self.assertEqual(dict(effective.parameters), dict(mu=0.75, std=1.5))
-        selected = self.effective_model("chroma")
-        incompatible = self.invoke(
-            self.sampling_id,
-            [
-                selected,
-                "ideogram-alternative",
-                "unconditional.safetensors",
-                None,
-                None,
-                0.75,
-                1.5,
-                False,
-            ],
-        )
-        self.assertFalse(incompatible[1]["visible"])
-        self.assertIsNone(incompatible[1]["value"])
-        self.assertTrue(all(value["value"] is None for value in incompatible[4:6]))
-        ordinary = self.invoke(
-            self.sampling_id, ["ordinary", selected, None, 0.4, 0.4, None, None, False]
-        )
-        self.assertFalse(ordinary[0]["visible"])
-        self.assertTrue(all(value["value"] is None for value in ordinary[2:6]))
 
     def test_png_layered_context_keeps_uploaded_source_when_hidden_and_shown(self):
         image = Image.new("RGBA", (13, 9), (11, 22, 33, 44))

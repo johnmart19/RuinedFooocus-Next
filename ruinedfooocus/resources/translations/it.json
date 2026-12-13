@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "La selezione del modello è cambiata. Seleziona di nuovo il file.",
   "generation.native_sampling": "Campionamento nativo",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Lascia vuoti i parametri di pianificazione per usare i valori predefiniti del modello.",
-  "generation.unconditional_checkpoint": "Checkpoint non condizionato",
   "generation.schedule_alpha": "Alfa pianificazione",
   "generation.schedule_beta": "Beta pianificazione",
   "generation.schedule_mean": "Media pianificazione",

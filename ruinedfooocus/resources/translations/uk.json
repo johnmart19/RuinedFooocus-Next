@@ -368,7 +368,6 @@
   "models.the_model_selection_changed_select_the_file_again": "Вибір моделі змінився. Виберіть файл знову.",
   "generation.native_sampling": "Нативне семплювання",
   "generation.leave_schedule_parameters_empty_to_use_the_model_s_defaults": "Залиште параметри розкладу порожніми, щоб використати типові значення моделі.",
-  "generation.unconditional_checkpoint": "Безумовна контрольна точка",
   "generation.schedule_alpha": "Альфа розкладу",
   "generation.schedule_beta": "Бета розкладу",
   "generation.schedule_mean": "Середнє розкладу",
