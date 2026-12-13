@@ -2534,5 +2534,12 @@
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Los ajustes guardados del PNG están activos. Quita el preajuste para usar tus controles actuales.",
   "desktop.choose_ruinedfooocus_folder": "Elegir la carpeta de RuinedFooocus",
   "desktop.needs_a_civitai_login": "Requiere iniciar sesión en Civitai",
-  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai solo sirve este archivo a usuarios con sesión iniciada."
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai solo sirve este archivo a usuarios con sesión iniciada.",
+  "desktop.civitai_api_key": "Clave de API de Civitai",
+  "desktop.civitai_api_key_saved": "Clave de API de Civitai guardada.",
+  "desktop.civitai_api_key_removed": "Clave de API de Civitai eliminada.",
+  "desktop.a_key_is_saved": "Hay una clave guardada.",
+  "desktop.no_key_saved": "No hay ninguna clave guardada.",
+  "desktop.paste_your_civitai_api_key": "Pega tu clave de API de Civitai",
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai ofrece muchos modelos solo a usuarios con sesión iniciada. Crea una clave en la configuración de tu cuenta de Civitai y pégala aquí. Se guarda en este PC y solo se envía a civitai.com."
 }

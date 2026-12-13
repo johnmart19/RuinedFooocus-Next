@@ -2534,5 +2534,12 @@
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Gespeicherte PNG-Einstellungen sind aktiv. Entferne die Vorlage, um deine aktuellen Einstellungen zu verwenden.",
   "desktop.choose_ruinedfooocus_folder": "RuinedFooocus-Ordner wählen",
   "desktop.needs_a_civitai_login": "Civitai-Anmeldung nötig",
-  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai liefert diese Datei nur an angemeldete Nutzer."
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai liefert diese Datei nur an angemeldete Nutzer.",
+  "desktop.civitai_api_key": "Civitai-API-Schlüssel",
+  "desktop.civitai_api_key_saved": "Civitai-API-Schlüssel gespeichert.",
+  "desktop.civitai_api_key_removed": "Civitai-API-Schlüssel entfernt.",
+  "desktop.a_key_is_saved": "Ein Schlüssel ist gespeichert.",
+  "desktop.no_key_saved": "Kein Schlüssel gespeichert.",
+  "desktop.paste_your_civitai_api_key": "Civitai-API-Schlüssel einfügen",
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai stellt viele Modelle nur angemeldeten Nutzern bereit. Erstelle in deinen Civitai-Kontoeinstellungen einen Schlüssel und füge ihn hier ein. Er wird auf diesem PC gespeichert und nur an civitai.com gesendet."
 }

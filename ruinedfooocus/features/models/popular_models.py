@@ -739,3 +739,12 @@ def apply_file_classes(entries, cache_dir):
             entry = entry | {"family": found["class"], "family_source": "file"}
         kept.append(entry)
     return kept, hidden
+
+
+def forget_login_results(cache_dir):
+    """Drop cached "needs a login" results so the files are checked again."""
+    with _CLASS_LOCK:
+        known = file_classes(cache_dir)
+        kept = {k: v for k, v in known.items() if v.get("error") != "login"}
+        if kept != known:
+            _class_cache_file(cache_dir).write_text(json.dumps(kept, indent=1), encoding="utf-8")

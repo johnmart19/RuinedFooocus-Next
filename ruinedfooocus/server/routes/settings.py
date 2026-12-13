@@ -1,6 +1,7 @@
 """Settings, profiles, and folder configuration routes."""
 
 from pathlib import Path
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException
 
 from ruinedfooocus.server.auth import require_owner_mode
@@ -78,6 +79,31 @@ def update_settings(payload: SettingsUpdateRequest):
         "saved": True,
         "values": dict(shared.settings.default_settings),
     }
+
+
+class CivitaiKeyRequest(BaseModel):
+    key: str = ""  # empty removes the saved key
+
+
+@router.get("/civitai-key", dependencies=[Depends(require_owner_mode)])
+def get_civitai_key():
+    """Whether a Civitai API key is saved; the key itself is never returned."""
+    from ruinedfooocus.core import secrets
+
+    return {"saved": bool(secrets.get(secrets.CIVITAI))}
+
+
+@router.put("/civitai-key", dependencies=[Depends(require_owner_mode)])
+def put_civitai_key(payload: CivitaiKeyRequest):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core import secrets
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.models import popular_models
+
+    secrets.put(secrets.CIVITAI, payload.key)
+    # Files that needed a login are checked again with the new key.
+    popular_models.forget_login_results(configured_cache_root(shared.path_manager) / "popular")
+    return {"saved": bool(secrets.get(secrets.CIVITAI))}
 
 
 @router.post("/profiles", dependencies=[Depends(require_owner_mode)])

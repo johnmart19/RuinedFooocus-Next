@@ -2534,5 +2534,12 @@
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Le impostazioni PNG salvate sono attive. Rimuovi il preset per usare i controlli attuali.",
   "desktop.choose_ruinedfooocus_folder": "Scegli la cartella di RuinedFooocus",
   "desktop.needs_a_civitai_login": "Richiede l'accesso a Civitai",
-  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai fornisce questo file solo agli utenti che hanno effettuato l'accesso."
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai fornisce questo file solo agli utenti che hanno effettuato l'accesso.",
+  "desktop.civitai_api_key": "Chiave API di Civitai",
+  "desktop.civitai_api_key_saved": "Chiave API di Civitai salvata.",
+  "desktop.civitai_api_key_removed": "Chiave API di Civitai rimossa.",
+  "desktop.a_key_is_saved": "È salvata una chiave.",
+  "desktop.no_key_saved": "Nessuna chiave salvata.",
+  "desktop.paste_your_civitai_api_key": "Incolla la tua chiave API di Civitai",
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai fornisce molti modelli solo agli utenti che hanno effettuato l'accesso. Crea una chiave nelle impostazioni del tuo account Civitai e incollala qui. Viene salvata su questo PC e inviata solo a civitai.com."
 }

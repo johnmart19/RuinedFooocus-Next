@@ -625,3 +625,23 @@ class CivitaiClassTests(unittest.TestCase):
         self.assertEqual(kept[0]["family_source"], "file")
         self.assertTrue(kept[1]["needs_login"])
         self.assertNotIn("family_source", kept[2])
+
+
+class CivitaiKeyTests(unittest.TestCase):
+    def test_key_is_sent_only_to_civitai(self) -> None:
+        import tempfile
+
+        from ruinedfooocus.core import secrets
+
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = SimpleNamespace(settings_path=Path(tmp) / "settings.json")
+            with patch("ruinedfooocus.app.state.settings", settings, create=True):
+                secrets.put(secrets.CIVITAI, "dummy-test-key")
+                self.assertEqual(
+                    secrets.auth_headers("https://civitai.com/api/download/models/1"),
+                    {"Authorization": "Bearer dummy-test-key"},
+                )
+                self.assertEqual(secrets.auth_headers("https://huggingface.co/x"), {})
+                self.assertEqual(secrets.auth_headers("https://civitai.com.evil.test/x"), {})
+                secrets.put(secrets.CIVITAI, "")
+                self.assertEqual(secrets.get(secrets.CIVITAI), "")

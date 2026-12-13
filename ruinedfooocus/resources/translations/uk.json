@@ -2534,5 +2534,12 @@
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "Діють збережені налаштування PNG. Скиньте пресет, щоб використати поточні налаштування.",
   "desktop.choose_ruinedfooocus_folder": "Вибрати папку RuinedFooocus",
   "desktop.needs_a_civitai_login": "Потрібен вхід у Civitai",
-  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai віддає цей файл лише користувачам, що увійшли."
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai віддає цей файл лише користувачам, що увійшли.",
+  "desktop.civitai_api_key": "API-ключ Civitai",
+  "desktop.civitai_api_key_saved": "API-ключ Civitai збережено.",
+  "desktop.civitai_api_key_removed": "API-ключ Civitai видалено.",
+  "desktop.a_key_is_saved": "Ключ збережено.",
+  "desktop.no_key_saved": "Ключ не збережено.",
+  "desktop.paste_your_civitai_api_key": "Вставте API-ключ Civitai",
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai віддає багато моделей лише користувачам, що увійшли. Створіть ключ у налаштуваннях облікового запису Civitai і вставте його сюди. Він зберігається на цьому ПК і надсилається лише на civitai.com."
 }

@@ -2534,5 +2534,12 @@
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "저장된 PNG 설정이 적용 중입니다. 현재 설정을 쓰려면 프리셋을 해제하세요.",
   "desktop.choose_ruinedfooocus_folder": "RuinedFooocus 폴더 선택",
   "desktop.needs_a_civitai_login": "Civitai 로그인 필요",
-  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai는 로그인한 사용자에게만 이 파일을 제공합니다."
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai는 로그인한 사용자에게만 이 파일을 제공합니다.",
+  "desktop.civitai_api_key": "Civitai API 키",
+  "desktop.civitai_api_key_saved": "Civitai API 키를 저장했습니다.",
+  "desktop.civitai_api_key_removed": "Civitai API 키를 삭제했습니다.",
+  "desktop.a_key_is_saved": "키가 저장되어 있습니다.",
+  "desktop.no_key_saved": "저장된 키가 없습니다.",
+  "desktop.paste_your_civitai_api_key": "Civitai API 키를 붙여넣으세요",
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai는 많은 모델을 로그인한 사용자에게만 제공합니다. Civitai 계정 설정에서 키를 만들어 여기에 붙여넣으세요. 키는 이 PC에 저장되며 civitai.com에만 전송됩니다."
 }

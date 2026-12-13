@@ -75,7 +75,12 @@ def remote_header(url: str, *, session=None, timeout=30) -> dict:
     # Hugging Face headers can carry the user's HF token: never send them elsewhere.
     host = (urlparse(url).hostname or "").lower()
     hf = host == "huggingface.co" or host.endswith(".huggingface.co")
-    headers = build_hf_headers() if hf else {}
+    if hf:
+        headers = build_hf_headers()
+    else:
+        from ruinedfooocus.core.secrets import auth_headers
+
+        headers = auth_headers(url)  # Civitai's key, only for civitai.com
     first = session.get(url, headers={**headers, "Range": "bytes=0-7"}, timeout=timeout)
     first.raise_for_status()
     size = struct.unpack("<Q", first.content[:8])[0]

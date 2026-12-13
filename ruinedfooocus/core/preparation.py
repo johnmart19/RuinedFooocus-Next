@@ -609,7 +609,7 @@ def transfer_file(request, staging, progress, cancelled):
                 min(15, request.download_seconds),
                 min(60 if request.max_bytes is None else 10, request.download_seconds),
             ),
-            headers={"Accept-Encoding": "identity"},
+            headers={"Accept-Encoding": "identity", **_service_auth(request.url)},
         ) as response:
             response.raise_for_status()
             last_update = check_transfer()
@@ -656,3 +656,13 @@ preparation_service = PreparationService()
 from ruinedfooocus.core.download_sync import install_default_sync as _install_default_sync
 
 _install_default_sync(preparation_service)
+
+
+def _service_auth(url):
+    """The user's saved key for this URL's service (Civitai), never for other hosts."""
+    try:
+        from ruinedfooocus.core.secrets import auth_headers
+
+        return auth_headers(url)
+    except Exception:
+        return {}

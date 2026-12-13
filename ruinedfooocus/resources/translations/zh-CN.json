@@ -2534,5 +2534,12 @@
   "desktop.saved_png_settings_are_active_clear_the_preset_to_use_your_current_controls": "已保存的 PNG 设置正在生效。清除预设即可使用当前设置。",
   "desktop.choose_ruinedfooocus_folder": "选择 RuinedFooocus 文件夹",
   "desktop.needs_a_civitai_login": "需要登录 Civitai",
-  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai 仅向已登录用户提供此文件。"
+  "desktop.civitai_only_serves_this_file_to_signed_in_users": "Civitai 仅向已登录用户提供此文件。",
+  "desktop.civitai_api_key": "Civitai API 密钥",
+  "desktop.civitai_api_key_saved": "已保存 Civitai API 密钥。",
+  "desktop.civitai_api_key_removed": "已删除 Civitai API 密钥。",
+  "desktop.a_key_is_saved": "已保存密钥。",
+  "desktop.no_key_saved": "未保存密钥。",
+  "desktop.paste_your_civitai_api_key": "粘贴您的 Civitai API 密钥",
+  "desktop.civitai_serves_many_models_only_to_signed_in_users_create_a_key_in_your_civitai_account_settings_and_paste_it_here_it_is_stored_on_this_pc_and_sent_only_to_civitai_com": "Civitai 的许多模型仅提供给已登录用户。请在 Civitai 账户设置中创建密钥并粘贴到此处。密钥保存在本机，只会发送到 civitai.com。"
 }
