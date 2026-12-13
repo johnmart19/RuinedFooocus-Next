@@ -1,0 +1,195 @@
+"""Execute a ComfyUI prompt with ComfyUI's own executor inside RF's process.
+
+The executor keeps its node cache between runs, so repeated generations with the
+same model reuse loaded weights exactly as ComfyUI does. Progress, cancellation and
+image outputs are adapted to RF's callers; ComfyUI itself is not modified.
+"""
+
+import asyncio
+from pathlib import Path
+import threading
+import uuid
+
+
+class WorkflowError(RuntimeError):
+    """The prompt failed validation or execution; the message is readable."""
+
+
+class _Server:
+    """The part of ComfyUI's PromptServer the executor uses."""
+
+    def __init__(self):
+        self._node_replace_manager = None
+        self.client_id = None
+        self.last_node_id = None
+        self.last_prompt_id = None
+        self.events = None
+
+    @property
+    def node_replace_manager(self):
+        """ComfyUI's registry of retired node ids and the nodes that replace them."""
+        if self._node_replace_manager is None:
+            from app.node_replace_manager import NodeReplaceManager
+
+            self._node_replace_manager = NodeReplaceManager()
+        return self._node_replace_manager
+
+    def queue_updated(self):
+        pass
+
+    def send_sync(self, event, data, sid=None):
+        if self.events is not None:
+            self.events(event, data)
+
+    def send_progress_text(self, text, node_id, sid=None):
+        """Nodes report status text (GetImageSize, text generation); RF shows none."""
+
+
+def _install_server():
+    """Nodes call ``PromptServer.instance`` directly; without ComfyUI's web server RF's
+    stand-in takes that place."""
+    import server
+
+    if getattr(server.PromptServer, "instance", None) is None:
+        server.PromptServer.instance = _server
+
+
+_lock = threading.Lock()
+_executor = None
+_server = _Server()
+_nodes_ready = threading.Event()
+
+
+def ensure_builtin_nodes():
+    """Register all of ComfyUI's built-in nodes once (RF imports only some itself)."""
+    if _nodes_ready.is_set():
+        return
+    with _lock:
+        if _nodes_ready.is_set():
+            return
+        import inspect
+        import nodes
+
+        # Extensions register with PromptServer.instance while loading.
+        _install_server()
+        result = nodes.init_builtin_extra_nodes()
+        if inspect.isawaitable(result):
+            asyncio.run(result)
+        from ruinedfooocus.backends.comfy import rf_nodes
+
+        rf_nodes.register(nodes)
+        rf_nodes.register_gguf(nodes)
+        _nodes_ready.set()
+
+
+def _get_executor():
+    global _executor
+    if _executor is None:
+        import execution
+
+        _install_server()
+
+        _executor = execution.PromptExecutor(
+            _server,
+            cache_type=execution.CacheType.CLASSIC,
+            cache_args={"lru": 0, "ram": 0.0, "ram_inactive": 0.0},
+        )
+    return _executor
+
+
+def release():
+    """Drop cached node outputs and unload models (Create switched to the native engine)."""
+    import comfy.model_management
+
+    with _lock:
+        if _executor is not None:
+            _executor.reset()
+        comfy.model_management.unload_all_models()
+        comfy.model_management.soft_empty_cache()
+
+
+def _use_rf_output_folder(folder_paths):
+    from ruinedfooocus.core.paths import data_path
+
+    folder = data_path("cache", "comfy-output")
+    folder.mkdir(parents=True, exist_ok=True)
+    folder_paths.set_output_directory(str(folder))
+
+
+def validation_errors(prompt, outputs):
+    """Readable validation problems; an empty list means the prompt can run."""
+    import execution
+
+    valid, error, good, node_errors = asyncio.run(
+        execution.validate_prompt(str(uuid.uuid4()), prompt, list(outputs))
+    )
+    if valid:
+        return []
+    problems = []
+    for node_id, detail in (node_errors or {}).items():
+        kind = detail.get("class_type", "?")
+        for item in detail.get("errors", []):
+            problems.append(
+                f"{kind} ({node_id}): {item.get('message')} {item.get('details', '')}".strip()
+            )
+    if not problems and error:
+        problems.append(f"{error.get('message', '')} {error.get('details', '')}".strip())
+    return problems
+
+
+def run(prompt, outputs, *, progress=None, check_cancelled=None):
+    """Run ``prompt`` and return the image files its ``outputs`` nodes wrote.
+
+    ``progress(step, total, preview)`` receives sampler progress and ComfyUI's step
+    preview image (or None); ``check_cancelled()`` returning True interrupts the run,
+    which then raises ``WorkflowError``. Images are written to RF's cache, not to
+    ComfyUI's output folder.
+    """
+    import comfy.model_management
+    import comfy.utils
+    import folder_paths
+
+    ensure_builtin_nodes()
+    # As ComfyUI's server does: retired node ids become their replacements first.
+    _server.node_replace_manager.apply_replacements(prompt)
+    problems = validation_errors(prompt, outputs)
+    if problems:
+        raise WorkflowError("; ".join(problems[:5]))
+
+    def hook(value, total, preview=None, node_id=None):
+        if check_cancelled is not None and check_cancelled():
+            comfy.model_management.interrupt_current_processing(True)
+        if progress is not None:
+            image = preview[1] if isinstance(preview, tuple) and len(preview) > 1 else None
+            progress(value, total, image)
+
+    with _lock:
+        _use_rf_output_folder(folder_paths)
+        from ruinedfooocus.backends.comfy import vram_budget
+
+        # Other applications' VRAM, measured now: ComfyUI keeps out of it instead of
+        # the driver paging the overflow into shared system RAM.
+        vram_budget.apply()
+        executor = _get_executor()
+        previous = comfy.utils.PROGRESS_BAR_HOOK
+        comfy.utils.set_progress_bar_global_hook(hook)
+        try:
+            result = executor.execute(prompt, str(uuid.uuid4()), {}, list(outputs))
+        finally:
+            comfy.utils.set_progress_bar_global_hook(previous)
+            comfy.model_management.interrupt_current_processing(False)
+    if not getattr(result, "success", False):
+        messages = [
+            data.get("exception_message") or data.get("message") or event
+            for event, data in getattr(result, "status_messages", [])
+            if event in ("execution_error", "execution_interrupted")
+        ]
+        raise WorkflowError(messages[0] if messages else "ComfyUI execution failed")
+    files = []
+    for node_id in outputs:
+        for image in (result.history_result.get("outputs", {}).get(node_id, {}) or {}).get(
+            "images", []
+        ):
+            directory = folder_paths.get_directory_by_type(image.get("type", "output"))
+            files.append(Path(directory) / image.get("subfolder", "") / image["filename"])
+    return files

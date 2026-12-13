@@ -1,0 +1,226 @@
+"""The ComfyUI model class each official template runs, from ComfyUI's own data.
+
+For every open-source image template, the safetensors header of the file in its main
+model loader (UNETLoader or CheckpointLoaderSimple) is read with an HTTP range request
+(no weights) and classified by ComfyUI's own detector (`model_detection` ->
+`supported_models`). Templates are then chosen by the class of the user's installed
+file, so a new ComfyUI model needs no RF code or name table.
+
+The result is generated data for one template-data version and ComfyUI revision:
+`resources/comfy_template_classes.json` is bundled for the pinned versions, and after
+an update a regenerated copy is written to the cache (`regenerate`).
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+import importlib.metadata
+import json
+from pathlib import Path
+import struct
+import threading
+
+MODEL_LOADERS = ("UNETLoader", "CheckpointLoaderSimple")
+MAX_HEADER = 64 * 1024 * 1024
+
+
+def versions() -> dict:
+    """The template data and ComfyUI revision this map belongs to."""
+    from ruinedfooocus.packaging import native_sources
+
+    try:
+        templates = importlib.metadata.version("comfyui-workflow-templates-json")
+    except importlib.metadata.PackageNotFoundError:
+        templates = None
+    comfy = None
+    try:
+        rows = native_sources.status().get("repos", [])
+        comfy = next((row["current"] for row in rows if row["name"] == "ComfyUI"), None)
+    except Exception:  # Status reads git state; an unusual checkout only loses the label.
+        comfy = None
+    if comfy is None:
+        # Before bootstrap registers the repositories (tools, tests): the checkout itself.
+        try:
+            from ruinedfooocus.packaging.launch_util import repo_dir
+
+            comfy = native_sources._head(Path(repo_dir("ComfyUI")))
+        except Exception:
+            comfy = None
+    return {"templates": templates, "comfy": comfy}
+
+
+def model_file(document) -> dict | None:
+    """The file in a template's main model loader, from its `models` property."""
+    nodes = list(document.get("nodes", []))
+    for subgraph in document.get("definitions", {}).get("subgraphs", []):
+        nodes.extend(subgraph.get("nodes", []))
+    for node in nodes:
+        if node.get("type") not in MODEL_LOADERS:
+            continue
+        for item in node.get("properties", {}).get("models") or []:
+            name, url = item.get("name"), item.get("url")
+            if isinstance(name, str) and isinstance(url, str) and name.endswith(".safetensors"):
+                return {"name": name, "url": url.split("?", 1)[0], "loader": node["type"]}
+    return None
+
+
+def remote_header(url: str, *, session=None, timeout=30) -> dict:
+    """The safetensors header of a remote file: two range requests, never weights."""
+    import requests
+    from huggingface_hub.utils import build_hf_headers
+
+    session = session or requests
+    headers = build_hf_headers()
+    first = session.get(url, headers={**headers, "Range": "bytes=0-7"}, timeout=timeout)
+    first.raise_for_status()
+    size = struct.unpack("<Q", first.content[:8])[0]
+    if not 0 < size <= MAX_HEADER:
+        raise ValueError(f"Implausible safetensors header size {size}")
+    body = session.get(url, headers={**headers, "Range": f"bytes=8-{7 + size}"}, timeout=timeout)
+    body.raise_for_status()
+    return json.loads(body.content[:size])
+
+
+def classify(header: dict) -> str | None:
+    """ComfyUI's supported-model class for a header (ComfyUI must be importable)."""
+    from ruinedfooocus.features.models.model_architecture import inspect_tensor_model
+
+    result = inspect_tensor_model(header, include_config=True)
+    return (result or {}).get("native_class")
+
+
+def generate(templates_root: Path, *, fetch=remote_header, classify=classify, log=print) -> dict:
+    """{template id: {"class", "file"}} for every open-source image template."""
+    index = json.loads((Path(templates_root) / "index.json").read_text(encoding="utf-8"))
+    rows, headers = {}, {}
+    for group in index:
+        for template in group.get("templates") or []:
+            name = template.get("name")
+            if template.get("mediaType") != "image" or not template.get("openSource"):
+                continue
+            try:
+                document = json.loads((Path(templates_root) / f"{name}.json").read_text("utf-8"))
+            except (OSError, ValueError):
+                continue
+            item = model_file(document)
+            if item is None:
+                continue
+            if item["url"] not in headers:
+                try:
+                    headers[item["url"]] = classify(fetch(item["url"]))
+                except Exception as error:  # A gated or moved file leaves only its template out.
+                    log(f"Template classes: {name}: {type(error).__name__}: {str(error)[:120]}")
+                    headers[item["url"]] = None
+            if headers[item["url"]]:
+                rows[name] = {"class": headers[item["url"]], "file": item["name"]}
+    return rows
+
+
+def bundled_path() -> Path:
+    from ruinedfooocus.core.paths import resource_path
+
+    return Path(resource_path("comfy_template_classes.json"))
+
+
+def cache_path(current: dict) -> Path:
+    from ruinedfooocus.core.paths import data_path
+
+    key = f"{current.get('templates')}-{str(current.get('comfy') or '')[:12]}"
+    return Path(data_path("cache", "native-snapshots")) / f"template-classes-{key}.json"
+
+
+@lru_cache(maxsize=1)
+def _loaded() -> tuple[dict, str]:
+    """(map, freshness): "current" for the installed versions, "comfy" when only the
+    ComfyUI revision differs, "stale" for an earlier template version, "missing"."""
+    current = versions()
+    paths = [cache_path(current), bundled_path()]
+    folder = cache_path(current).parent
+    if folder.is_dir():
+        earlier = sorted(
+            folder.glob("template-classes-*.json"), key=lambda p: p.stat().st_mtime, reverse=True
+        )
+        paths += [path for path in earlier if path not in paths]
+    best = None
+    for path in paths:
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        found = document.get("versions", {})
+        rows = document.get("templates", {})
+        if not rows:
+            continue
+        if found.get("templates") == current.get("templates"):
+            if found.get("comfy") == current.get("comfy") or current.get("comfy") is None:
+                return rows, "current"
+            best = (rows, "comfy")
+        elif best is None:
+            # An earlier map keeps models on their templates until the rebuild;
+            # templates it lists that ComfyUI no longer ships are simply not found.
+            best = (rows, "stale")
+    return best or ({}, "missing")
+
+
+def load() -> dict:
+    """{template id: {"class", "file"}} for the installed versions, else the closest
+    earlier map; {} when none exists."""
+    return _loaded()[0]
+
+
+def freshness() -> str:
+    return _loaded()[1]
+
+
+load.cache_clear = _loaded.cache_clear
+
+
+def regenerate(templates_root: Path, destination: Path | None = None, **options) -> Path:
+    """Write the map for the installed versions (after a ComfyUI or template update)."""
+    current = versions()
+    rows = generate(templates_root, **options)
+    destination = destination or cache_path(current)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"schema_version": 1, "versions": current, "templates": dict(sorted(rows.items()))}
+    temporary = destination.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(destination)
+    load.cache_clear()
+    return destination
+
+
+_refresh = {"started": False}
+_refresh_lock = threading.Lock()
+
+
+def ensure_current(*, offline=None, start=threading.Thread):
+    """After a ComfyUI or template-data update, rebuild the map once in the background
+    (online). Until then the closest earlier map stays in use."""
+    if freshness() == "current":
+        return False
+    if offline is None:
+        from ruinedfooocus.app.arguments import args
+
+        offline = bool(getattr(args, "offline", False))
+    with _refresh_lock:
+        if offline or _refresh["started"]:
+            return False
+        _refresh["started"] = True
+
+    def run():
+        from ruinedfooocus.backends.comfy.workflow_templates import templates_root
+
+        try:
+            print(
+                f"Template classes: rebuilt for this template data: {regenerate(templates_root())}"
+            )
+        except Exception as error:  # Templates then keep the native pipeline until next start.
+            print(f"Template classes: could not rebuild ({type(error).__name__}: {error})")
+
+    start(target=run, name="template-classes", daemon=True).start()
+    return True
+
+
+def templates_for(native_class: str) -> list[str]:
+    ensure_current()
+    return sorted(name for name, row in load().items() if row.get("class") == native_class)

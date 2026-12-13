@@ -1,0 +1,72 @@
+"""RF features with no ComfyUI node, registered as nodes so templates can use them.
+
+Each node keeps ComfyUI's own conventions (BHWC images in [0, 1], interruption
+through ``comfy.model_management``), so a template graph treats it like any
+built-in node. Registration happens once, after ComfyUI's built-in nodes.
+"""
+
+FSR_VERSIONS = ("fsr4", "fsr3", "fsr2", "fsr1")
+
+
+class RFAMDFSRUpscale:
+    """AMD FSR spatial upscaling of an image batch to an exact size."""
+
+    CATEGORY = "RuinedFooocus/image"
+    RETURN_TYPES = ("IMAGE",)
+    FUNCTION = "upscale"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "image": ("IMAGE",),
+                "version": (list(FSR_VERSIONS),),
+                "width": ("INT", {"default": 1024, "min": 8, "max": 16384}),
+                "height": ("INT", {"default": 1024, "min": 8, "max": 16384}),
+            }
+        }
+
+    def upscale(self, image, version, width, height):
+        import torch
+        import comfy.model_management
+        from ruinedfooocus.features.image_processing import amd_fsr
+
+        check = comfy.model_management.throw_exception_if_processing_interrupted
+        frames = [
+            amd_fsr.upscale(version, image[index : index + 1], width, height, check_cancelled=check)
+            for index in range(image.shape[0])
+        ]
+        return (torch.cat(frames, dim=0),)
+
+
+NODE_CLASS_MAPPINGS = {"RFAMDFSRUpscale": RFAMDFSRUpscale}
+NODE_DISPLAY_NAME_MAPPINGS = {"RFAMDFSRUpscale": "AMD FSR upscale (RuinedFooocus)"}
+
+
+def register(nodes_module):
+    """Add RF's nodes to ComfyUI's registry; ComfyUI's own names always win."""
+    for name, node in NODE_CLASS_MAPPINGS.items():
+        nodes_module.NODE_CLASS_MAPPINGS.setdefault(name, node)
+        nodes_module.NODE_DISPLAY_NAME_MAPPINGS.setdefault(name, NODE_DISPLAY_NAME_MAPPINGS[name])
+
+
+def register_gguf(nodes_module):
+    """Register ComfyUI-GGUF's loaders, which RF ships beside ComfyUI.
+
+    Bootstrap puts ``repositories/`` on ``sys.path`` and RF imports the checkout as the
+    ``molbal_comfyui_gguf`` package, so it never sits in ComfyUI's custom_nodes folder
+    and ComfyUI's own loader does not see it. Registering the same module RF already
+    imports keeps one copy of its state, and lets templates load ``.gguf`` files.
+    Returns the registered node names, or () when the checkout is missing.
+    """
+    try:
+        import molbal_comfyui_gguf.nodes as gguf
+    except ImportError:
+        return ()
+    added = []
+    for name, node in gguf.NODE_CLASS_MAPPINGS.items():
+        if name not in nodes_module.NODE_CLASS_MAPPINGS:
+            nodes_module.NODE_CLASS_MAPPINGS[name] = node
+            nodes_module.NODE_DISPLAY_NAME_MAPPINGS.setdefault(name, getattr(node, "TITLE", name))
+            added.append(name)
+    return tuple(added)
