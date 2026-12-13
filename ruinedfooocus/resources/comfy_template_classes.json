@@ -2,7 +2,8 @@
   "schema_version": 1,
   "versions": {
     "templates": "0.1.157",
-    "comfy": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca"
+    "comfy": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+    "rules": 2
   },
   "templates": {
     "3d_idol_image_to_gaussian_splat": {
@@ -81,6 +82,10 @@
       "class": "Flux",
       "file": "flux1-krea-dev_fp8_scaled.safetensors"
     },
+    "flux_canny_model_example": {
+      "class": "Flux",
+      "file": "flux1-canny-dev.safetensors"
+    },
     "flux_depth_lora_example": {
       "class": "LotusD",
       "file": "lotus-depth-d-v1-1.safetensors"
@@ -97,9 +102,21 @@
       "class": "FluxInpaint",
       "file": "flux1-fill-dev.safetensors"
     },
+    "flux_fill_outpaint_example": {
+      "class": "FluxInpaint",
+      "file": "flux1-fill-dev.safetensors"
+    },
     "flux_kontext_dev_basic": {
       "class": "Flux",
       "file": "flux1-dev-kontext_fp8_scaled.safetensors"
+    },
+    "flux_redux_model_example": {
+      "class": "Flux",
+      "file": "flux1-dev.safetensors"
+    },
+    "flux_schnell": {
+      "class": "FluxSchnell",
+      "file": "flux1-schnell-fp8.safetensors"
     },
     "flux_schnell_full_text_to_image": {
       "class": "FluxSchnell",
@@ -124,6 +141,10 @@
     "hidream_i1_full": {
       "class": "HiDream",
       "file": "hidream_i1_full_fp8.safetensors"
+    },
+    "hunyuan_video_text_to_video": {
+      "class": "HunyuanVideo",
+      "file": "hunyuan_video_t2v_720p_bf16.safetensors"
     },
     "image-qwen_image_edit_2511_lora_inflation": {
       "class": "QwenImage",
@@ -397,6 +418,10 @@
       "class": "Omnigen2",
       "file": "omnigen2_fp16.safetensors"
     },
+    "image_ovis_text_to_image": {
+      "class": "FluxSchnell",
+      "file": "ovis_image_bf16.safetensors"
+    },
     "image_p_h3_image_edit": {
       "class": "MiniMaxH3",
       "file": "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
@@ -445,11 +470,19 @@
       "class": "QwenImage21",
       "file": "qwen_image_2.1_turbo_int8_convrot.safetensors"
     },
+    "image_qwen_image_controlnet_patch": {
+      "class": "QwenImage",
+      "file": "qwen_image_fp8_e4m3fn.safetensors"
+    },
     "image_qwen_image_edit": {
       "class": "QwenImage",
       "file": "qwen_image_edit_fp8_e4m3fn.safetensors"
     },
     "image_qwen_image_edit_2509": {
+      "class": "QwenImage",
+      "file": "qwen_image_edit_2509_fp8_e4m3fn.safetensors"
+    },
+    "image_qwen_image_edit_2509_relight": {
       "class": "QwenImage",
       "file": "qwen_image_edit_2509_fp8_e4m3fn.safetensors"
     },
@@ -460,6 +493,14 @@
     "image_qwen_image_edit_2511_int8": {
       "class": "QwenImage",
       "file": "qwen_image_edit_2511_int8_convrot.safetensors"
+    },
+    "image_qwen_image_instantx_controlnet": {
+      "class": "QwenImage",
+      "file": "qwen_image_fp8_e4m3fn.safetensors"
+    },
+    "image_qwen_image_instantx_inpainting_controlnet": {
+      "class": "QwenImage",
+      "file": "qwen_image_fp8_e4m3fn.safetensors"
     },
     "image_qwen_image_layered": {
       "class": "QwenImage",
@@ -476,6 +517,10 @@
     "image_sdxl_simple": {
       "class": "SDXL",
       "file": "sd_xl_base_1.0.safetensors"
+    },
+    "image_to_video_wan": {
+      "class": "WAN21_I2V",
+      "file": "wan2.1_i2v_480p_14B_fp16.safetensors"
     },
     "image_z_image": {
       "class": "ZImage",
@@ -496,6 +541,46 @@
     "image_z_image_turbo_int8": {
       "class": "ZImage",
       "file": "z_image_turbo_int8_convrot.safetensors"
+    },
+    "ltxv_image_to_video": {
+      "class": "LTXV",
+      "file": "ltx-video-2b-v0.9.5.safetensors"
+    },
+    "ltxv_text_to_video": {
+      "class": "LTXV",
+      "file": "ltx-video-2b-v0.9.safetensors"
+    },
+    "sd3.5_large_blur": {
+      "class": "SD3",
+      "file": "sd3.5_large_fp8_scaled.safetensors"
+    },
+    "sd3.5_large_canny_controlnet_example": {
+      "class": "SD3",
+      "file": "sd3.5_large_fp8_scaled.safetensors"
+    },
+    "sd3.5_large_depth": {
+      "class": "SD3",
+      "file": "sd3.5_large_fp8_scaled.safetensors"
+    },
+    "sd3.5_simple_example": {
+      "class": "SD3",
+      "file": "sd3.5_large_fp8_scaled.safetensors"
+    },
+    "sdxl_refiner_prompt_example": {
+      "class": "SDXLRefiner",
+      "file": "sd_xl_refiner_1.0.safetensors"
+    },
+    "sdxl_revision_text_prompts": {
+      "class": "SDXL",
+      "file": "sd_xl_base_1.0.safetensors"
+    },
+    "sdxl_simple_example": {
+      "class": "SDXL",
+      "file": "sd_xl_base_1.0.safetensors"
+    },
+    "sdxlturbo_example": {
+      "class": "SDXL",
+      "file": "sd_xl_turbo_1.0_fp16.safetensors"
     },
     "template_ltx2_3_ic_lora_ingredients": {
       "class": "LTXAV",
@@ -529,6 +614,10 @@
       "class": "QwenImage",
       "file": "qwen_image_edit_2511_bf16.safetensors"
     },
+    "templates-1_click_multiple_scene_angles-v1.0": {
+      "class": "QwenImage",
+      "file": "qwen_image_edit_2509_fp8_e4m3fn.safetensors"
+    },
     "templates-6-key-frames": {
       "class": "WAN21_T2V",
       "file": "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
@@ -544,6 +633,14 @@
     "templates_rob_portrait_light_migration.app": {
       "class": "QwenImage",
       "file": "qwen_image_edit_2509_fp8_e4m3fn.safetensors"
+    },
+    "text_to_video_wan": {
+      "class": "WAN21_T2V",
+      "file": "wan2.1_t2v_1.3B_fp16.safetensors"
+    },
+    "txt_to_image_to_video": {
+      "class": "SDXL",
+      "file": "sd_xl_base_1.0.safetensors"
     },
     "utility_image_segment_sam3": {
       "class": "SAM31",
@@ -644,6 +741,14 @@
     "video_fastvideo_fasth3_t2v": {
       "class": "MiniMaxH3",
       "file": "fastvideo_fasth3_8step_v2_pruned_int8_convrot.safetensors"
+    },
+    "video_humo": {
+      "class": "WAN21_HuMo",
+      "file": "humo_17B_fp8_e4m3fn.safetensors"
+    },
+    "video_hunyuan_video_1.5_720p_i2v": {
+      "class": "HunyuanVideo15_SR_Distilled",
+      "file": "hunyuanvideo1.5_1080p_sr_distilled_fp16.safetensors"
     },
     "video_hunyuan_video_1.5_720p_t2v": {
       "class": "HunyuanVideo15_SR_Distilled",
@@ -757,6 +862,18 @@
       "class": "MiniMaxH3",
       "file": "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
     },
+    "video_wan2.1_alpha_t2v_14B": {
+      "class": "WAN21_T2V",
+      "file": "wan2.1_t2v_14B_fp8_scaled.safetensors"
+    },
+    "video_wan2.1_fun_camera_v1.1_1.3B": {
+      "class": "WAN21_Camera",
+      "file": "wan2.1_fun_camera_v1.1_1.3B_bf16.safetensors"
+    },
+    "video_wan2.1_fun_camera_v1.1_14B": {
+      "class": "WAN21_Camera",
+      "file": "wan2.1_fun_camera_v1.1_14B_bf16.safetensors"
+    },
     "video_wan21_scail2_character_replacement": {
       "class": "WAN21_SCAIL2",
       "file": "wan2.1_14B_SCAIL_2_fp16.safetensors"
@@ -769,9 +886,45 @@
       "class": "WAN21_I2V",
       "file": "Wan2_1-I2V-14B-480p_fp8_e4m3fn_scaled_KJ.safetensors"
     },
+    "video_wan2_2_14B_flf2v": {
+      "class": "WAN21_T2V",
+      "file": "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
+    },
+    "video_wan2_2_14B_fun_camera": {
+      "class": "WAN22_Camera",
+      "file": "wan2.2_fun_camera_high_noise_14B_fp8_scaled.safetensors"
+    },
+    "video_wan2_2_14B_fun_control": {
+      "class": "WAN21_T2V",
+      "file": "wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors"
+    },
+    "video_wan2_2_14B_fun_inpaint": {
+      "class": "WAN21_T2V",
+      "file": "wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors"
+    },
     "video_wan2_2_14B_i2v": {
       "class": "WAN21_T2V",
       "file": "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+    },
+    "video_wan2_2_14B_s2v": {
+      "class": "WAN22_S2V",
+      "file": "wan2.2_s2v_14B_fp8_scaled.safetensors"
+    },
+    "video_wan2_2_14B_t2v": {
+      "class": "WAN21_T2V",
+      "file": "wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors"
+    },
+    "video_wan2_2_5B_fun_control": {
+      "class": "WAN22_T2V",
+      "file": "wan2.2_fun_control_5B_bf16.safetensors"
+    },
+    "video_wan2_2_5B_fun_inpaint": {
+      "class": "WAN22_T2V",
+      "file": "wan2.2_fun_inpaint_5B_bf16.safetensors"
+    },
+    "video_wan2_2_5B_ti2v": {
+      "class": "WAN22_T2V",
+      "file": "wan2.2_ti2v_5B_fp16.safetensors"
     },
     "video_wan_animate2": {
       "class": "WAN_Animate2",
@@ -781,9 +934,25 @@
       "class": "WAN_Animate2",
       "file": "wan_animate_2_distill_int8_convrot.safetensors"
     },
+    "video_wan_ati": {
+      "class": "WAN21_I2V",
+      "file": "Wan2_1-I2V-ATI-14B_fp8_e4m3fn.safetensors"
+    },
     "video_wan_dancer": {
       "class": "WAN22_WanDancer",
       "file": "wan2.2_dancer_14b_global_fp8_scaled.safetensors"
+    },
+    "video_wan_vace_14B_ref2v": {
+      "class": "WAN21_Vace",
+      "file": "wan2.1_vace_1.3B_fp16.safetensors"
+    },
+    "video_wan_vace_14B_t2v": {
+      "class": "WAN21_Vace",
+      "file": "wan2.1_vace_1.3B_fp16.safetensors"
+    },
+    "video_wan_vace_14B_v2v": {
+      "class": "WAN21_Vace",
+      "file": "wan2.1_vace_14B_fp16.safetensors"
     },
     "video_wan_vace_flf2v": {
       "class": "WAN21_Vace",
@@ -793,9 +962,25 @@
       "class": "SAM31",
       "file": "sam3.1_multiplex_fp16.safetensors"
     },
+    "video_wan_vace_outpainting": {
+      "class": "WAN21_Vace",
+      "file": "wan2.1_vace_1.3B_fp16.safetensors"
+    },
     "video_wanmove_480p": {
       "class": "WAN21_I2V",
       "file": "Wan21-WanMove_fp8_scaled_e4m3fn_KJ.safetensors"
+    },
+    "wan2.1_flf2v_720_f16": {
+      "class": "WAN21_I2V",
+      "file": "wan2.1_flf2v_720p_14B_fp16.safetensors"
+    },
+    "wan2.1_fun_control": {
+      "class": "WAN21_FunControl2V",
+      "file": "wan2.1_fun_control_1.3B_bf16.safetensors"
+    },
+    "wan2.1_fun_inp": {
+      "class": "WAN21_I2V",
+      "file": "wan2.1_fun_inp_1.3B_bf16.safetensors"
     }
   }
 }

@@ -18,7 +18,8 @@ Gradio-based app and is not developed here.
   Text scale**.
 - **Backend:** FastAPI + WebSocket (`ruinedfooocus/server/`), REST under `/api/v1/*`,
   live job and download events on `/api/v1/ws`, OpenAI-compatible `/v1/*` with `--api`.
-- **Image generation:** ComfyUI only, through ComfyUI's official workflow templates.
+- **Image generation:** ComfyUI only, through ComfyUI's official workflow templates
+  (244 templates mapped in `resources/comfy_template_classes.json`).
   Families, sizes, sampling, tasks, model files and options all come from ComfyUI and
   update with it. See [ComfyUI-native design](comfyui-native-design.md).
 - **Chat:** llama.cpp (or xllamacpp) with GGUF models; replies render as Markdown.
@@ -101,8 +102,7 @@ Ordered by value. Each item names where to start.
 3. **Qwen Image Layered speed:** about 318 s per image with the Q5 GGUF.
 4. **SDXL partial-mask inpainting quality** with the SDXL base model (needs an inpaint
    model or workflow).
-5. **Release checks:** run `tools/update_template_classes.py` to refresh the bundled
-   class map; install the MSI on another PC; test the `tools/build_windows_portable.py`
+5. **Release checks:** install the MSI on another PC; test the `tools/build_windows_portable.py`
    ZIP end-to-end on another PC; the scoped `pip check` has unit tests but no real
    failing-install run.
 6. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
