@@ -358,16 +358,20 @@ def _start_chat(payload, owner, request):
         req_body["reasoning_effort"] = payload.reasoning_effort
     if payload.attachments:
         inline_attachments = []
-        for att in payload.attachments:
+        names = list(payload.attachment_names or [])
+        for index, att in enumerate(payload.attachments):
             if isinstance(att, dict):
                 inline_attachments.append(att)
                 continue
             p = _resolve_allowed_file(str(att))
             raw_bytes = p.read_bytes()
+            # The uploaded file's own name (only its last part), else the stored name.
+            given = Path(str(names[index])).name.strip() if index < len(names) else ""
+            name = given if given and Path(given).suffix.lower() == p.suffix.lower() else p.name
             if len(raw_bytes) > 256 * 1024:
-                raise HTTPException(400, f"Attachment '{p.name}' exceeds 256 KiB limit.")
+                raise HTTPException(400, f"Attachment '{name}' exceeds 256 KiB limit.")
             inline_attachments.append(
-                {"name": p.name, "data": base64.b64encode(raw_bytes).decode("ascii")}
+                {"name": name, "data": base64.b64encode(raw_bytes).decode("ascii")}
             )
         req_body["rf_attachments"] = inline_attachments
 

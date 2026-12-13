@@ -225,6 +225,8 @@ class ChatCompletionRequest(BaseModel):
     assistant: Optional[str] = None
     image_tool_mode: str = "text"  # text | preview | run
     attachments: list[str] = Field(default_factory=list)
+    # The files' own names, in attachment order (stored uploads are renamed).
+    attachment_names: list[str] = Field(default_factory=list)
     images: list[str] = Field(default_factory=list)
 
 

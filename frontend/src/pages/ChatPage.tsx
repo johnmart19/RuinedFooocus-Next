@@ -14,7 +14,6 @@ import {
   Pencil,
   Trash2,
   X,
-  ExternalLink,
   Copy,
   RotateCcw,
   MessageSquarePlus,
@@ -22,6 +21,7 @@ import {
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
 import type { AssistantItem, ChatModelItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
+import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -110,41 +110,7 @@ const renderMessageContent = (
       );
     }
 
-    // Parse inline markdown images ![alt](url)
-    const parts: React.ReactNode[] = [];
-    const imgRegex = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
-    let last = 0;
-    let m: RegExpExecArray | null;
-    while ((m = imgRegex.exec(seg.body)) !== null) {
-      if (m.index > last) {
-        parts.push(<span key={`t-${idx}-${last}`}>{seg.body.slice(last, m.index)}</span>);
-      }
-      const alt = m[1] || "Image";
-      const src = m[2];
-      const resolvedSrc = mediaUrl(src);
-      parts.push(
-        <div key={`img-${idx}-${m.index}`} className="my-2 space-y-1">
-          <img
-            src={resolvedSrc}
-            alt={alt}
-            className="max-w-sm max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
-          />
-          <button
-            type="button"
-            onClick={() => onOpenEditor(src)}
-            className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
-          >
-            <ExternalLink className="w-3 h-3" />
-            <span>Open in Editor</span>
-          </button>
-        </div>
-      );
-      last = m.index + m[0].length;
-    }
-    if (last < seg.body.length) {
-      parts.push(<span key={`t-${idx}-end`}>{seg.body.slice(last)}</span>);
-    }
-    return <React.Fragment key={idx}>{parts}</React.Fragment>;
+    return <ChatMarkdown key={idx} text={seg.body} onOpenEditor={onOpenEditor} />;
   });
 };
 
@@ -193,7 +159,8 @@ export const ChatPage: React.FC = () => {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
-  const [attachedDocs, setAttachedDocs] = useState<string[]>([]);
+  // Uploaded documents: the stored path and the file's own name (shown and cited).
+  const [attachedDocs, setAttachedDocs] = useState<Array<{ path: string; name: string }>>([]);
   const [streaming, setStreaming] = useState(false);
 
   const threadEndRef = useRef<HTMLDivElement | null>(null);
@@ -361,7 +328,11 @@ export const ChatPage: React.FC = () => {
     openInEditor(src);
   };
 
-  const streamCompletion = async (historyForApi: ChatMsg[], imgs: string[], docs: string[]) => {
+  const streamCompletion = async (
+    historyForApi: ChatMsg[],
+    imgs: string[],
+    docs: Array<{ path: string; name: string }>
+  ) => {
     setMessages([...historyForApi, { role: "assistant", content: "" }]);
     setStreaming(true);
 
@@ -380,7 +351,8 @@ export const ChatPage: React.FC = () => {
           assistant: selectedAssistant,
           image_tool_mode: imageToolMode,
           images: imgs,
-          attachments: docs,
+          attachments: docs.map((doc) => doc.path),
+          attachment_names: docs.map((doc) => doc.name),
           temperature,
           max_tokens: maxTokens,
           top_p: topP,
@@ -761,9 +733,9 @@ export const ChatPage: React.FC = () => {
             </div>
             <div className="space-y-1 min-w-0">
               <div
-                className={`rounded-xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words ${
+                className={`rounded-xl px-4 py-2.5 text-sm break-words ${
                   m.role === "user"
-                    ? "bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/30"
+                    ? "whitespace-pre-wrap bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/30"
                     : "rf-panel"
                 }`}
               >
@@ -840,12 +812,14 @@ export const ChatPage: React.FC = () => {
                 </button>
               </span>
             ))}
-            {attachedDocs.map((p) => (
-              <span key={p} className="rf-panel px-2 py-1 rounded flex items-center gap-1.5">
-                <span className="truncate max-w-36">{p.split(/[\\/]/).pop()}</span>
+            {attachedDocs.map((doc) => (
+              <span key={doc.path} className="rf-panel px-2 py-1 rounded flex items-center gap-1.5">
+                <span className="truncate max-w-36" title={doc.name}>
+                  {doc.name}
+                </span>
                 <button
                   type="button"
-                  onClick={() => setAttachedDocs((prev) => prev.filter((x) => x !== p))}
+                  onClick={() => setAttachedDocs((prev) => prev.filter((x) => x.path !== doc.path))}
                   className="text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
                 >
                   <X className="w-3 h-3" />
@@ -879,7 +853,7 @@ export const ChatPage: React.FC = () => {
                 const file = e.target.files?.[0];
                 if (!file) return;
                 const up = await uploadMedia(file);
-                setAttachedDocs((prev) => [...prev, up.path]);
+                setAttachedDocs((prev) => [...prev, { path: up.path, name: file.name }]);
               }}
             />
           </label>
