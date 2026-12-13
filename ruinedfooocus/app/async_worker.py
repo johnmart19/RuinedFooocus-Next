@@ -471,6 +471,8 @@ def image_handoff(gen_data, chat, original_model, original_vision):
 PNG_COMPRESS_LEVEL = 4
 # Longest side of an in-progress preview file; the viewer scales it to fit.
 STEP_PREVIEW_SIZE = 1024
+# Seconds between step preview images (about four a second).
+STEP_PREVIEW_INTERVAL = 0.25
 
 
 def _preview_path(gen_data):
@@ -808,7 +810,14 @@ def _process(gen_data):
                     (max(1, round(frame.width * scale)), max(1, round(frame.height * scale))),
                     Image.BILINEAR,
                 )
-            preview = _save_step_preview(frame, gen_data, final=final)
+            # Step previews are written at most a few times a second; the final
+            # frame always is. Progress still updates on every step.
+            now = time.monotonic()
+            if final or now - gen_data.get("_preview_written_at", 0.0) >= STEP_PREVIEW_INTERVAL:
+                gen_data["_preview_written_at"] = now
+                preview = _save_step_preview(frame, gen_data, final=final)
+            else:
+                preview = None
         else:
             preview = None
 
