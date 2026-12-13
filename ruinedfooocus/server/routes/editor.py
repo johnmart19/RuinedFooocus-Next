@@ -49,7 +49,9 @@ def _enrich_snapshot(snapshot) -> dict:
 
 
 def _decode_png_bytes(data_url: str) -> bytes:
-    raw = data_url.split(",", 1)[1] if "," in data_url and data_url.startswith("data:") else data_url
+    raw = (
+        data_url.split(",", 1)[1] if "," in data_url and data_url.startswith("data:") else data_url
+    )
     return base64.b64decode(raw, validate=True)
 
 
@@ -107,16 +109,22 @@ def get_editor_capabilities():
         "seedvr2_models": seedvr2_models,
         "coco_classes": coco,
         "depth_utilities": [
-            {"id": k, "label": depth_utilities.LABELS.get(k, k)}
-            for k in depth_utilities.KINDS
+            {"id": k, "label": depth_utilities.LABELS.get(k, k)} for k in depth_utilities.KINDS
         ],
         "filter_modes": [
-            {"id": k, "label": image_filters.LABELS.get(k, k)}
-            for k in image_filters.KINDS
+            {"id": k, "label": image_filters.LABELS.get(k, k)} for k in image_filters.KINDS
         ],
         "shader_effects": list(image_shaders.EFFECTS.keys()),
         "composition_modes": list(image_composition.KINDS),
-        "transform_operations": ["resize", "crop", "crop-to-mask", "pad", "rotate", "flip", "straighten"],
+        "transform_operations": [
+            "resize",
+            "crop",
+            "crop-to-mask",
+            "pad",
+            "rotate",
+            "flip",
+            "straighten",
+        ],
         "transform_fits": ["contain", "stretch", "center-crop"],
         "transform_interpolations": list(image_geometry_tools.INTERPOLATIONS),
         "transform_fsr_versions": ["fsr4", "fsr3", "fsr2", "fsr1"],
@@ -311,7 +319,11 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.features.gallery.editor_session import default_store
-    from ruinedfooocus.features.image_processing import depth_utilities, image_filters, image_shaders
+    from ruinedfooocus.features.image_processing import (
+        depth_utilities,
+        image_filters,
+        image_shaders,
+    )
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     owner = current_request_owner(request)
@@ -428,7 +440,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         grid_paths = opts.pop("grid_paths", None) or []
         encoded_images = []
         fg_path = Path(snap.current.path).resolve()
-        if fg_path.is_file() and str(fg_path) not in [str(Path(p).expanduser().resolve()) for p in grid_paths]:
+        if fg_path.is_file() and str(fg_path) not in [
+            str(Path(p).expanduser().resolve()) for p in grid_paths
+        ]:
             encoded_images.append(base64.b64encode(fg_path.read_bytes()).decode("ascii"))
         for gp in grid_paths:
             p = Path(gp).expanduser().resolve()
@@ -444,7 +458,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload.update(opts)
     elif action == "inpaint":
         if mask_id is None and not opts.get("borders"):
-            raise HTTPException(400, "Draw a mask or configure outpaint borders before running inpaint.")
+            raise HTTPException(
+                400, "Draw a mask or configure outpaint borders before running inpaint."
+            )
         if opts.get("borders"):
             api_payload["borders"] = opts["borders"]
         for k in ("inpaint_denoise", "inpaint_mask_grow", "image_resize_mode"):

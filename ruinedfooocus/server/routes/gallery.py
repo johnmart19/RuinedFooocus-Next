@@ -59,10 +59,17 @@ def list_gallery(
 
     with index_connection(browser) as conn:
         total = conn.execute(f"SELECT count(*) FROM images WHERE {where_sql}", params).fetchone()[0]
-        if total == 0 and not q.strip() and not folder.strip() and not getattr(browser, "_rf_empty_checked", False):
+        if (
+            total == 0
+            and not q.strip()
+            and not folder.strip()
+            and not getattr(browser, "_rf_empty_checked", False)
+        ):
             browser._rf_empty_checked = True
             browser.update_images()
-            total = conn.execute(f"SELECT count(*) FROM images WHERE {where_sql}", params).fetchone()[0]
+            total = conn.execute(
+                f"SELECT count(*) FROM images WHERE {where_sql}", params
+            ).fetchone()[0]
         pages = max(1, (total + page_size - 1) // page_size)
         safe_page = min(page, pages)
         offset = (safe_page - 1) * page_size
@@ -94,7 +101,11 @@ def list_gallery(
             or (params_meta.get("controlnet") or {}).get("type", "")
             or params_meta.get("kind", "")
         )
-        seed_val = params_meta.get("seed") if params_meta.get("seed") is not None else params_meta.get("Seed")
+        seed_val = (
+            params_meta.get("seed")
+            if params_meta.get("seed") is not None
+            else params_meta.get("Seed")
+        )
 
         items.append(
             {
@@ -135,7 +146,9 @@ def gallery_folders():
     import ruinedfooocus.app.state as shared
 
     outputs = Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve()
-    archives = [Path(p).resolve() for p in shared.settings.default_settings.get("archive_folders", [])]
+    archives = [
+        Path(p).resolve() for p in shared.settings.default_settings.get("archive_folders", [])
+    ]
     folders = [{"label": "Outputs", "path": str(outputs)}]
     for idx, folder in enumerate(archives):
         folders.append({"label": folder.name or f"Archive {idx + 1}", "path": str(folder)})

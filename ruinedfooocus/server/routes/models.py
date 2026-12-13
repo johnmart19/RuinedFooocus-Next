@@ -46,7 +46,12 @@ def _local_category_files(manager, category: str) -> list[str]:
 
 
 def _preview_for_model(
-    models_obj, kind: str, name: str, path: Path, family: str | None = None, cache_root: Path | None = None
+    models_obj,
+    kind: str,
+    name: str,
+    path: Path,
+    family: str | None = None,
+    cache_root: Path | None = None,
 ) -> str | None:
     from ruinedfooocus.core.model_cache import model_cache_file
     from ruinedfooocus.features.models.model_previews import SUFFIXES, local_preview, valid_preview
@@ -209,7 +214,10 @@ def list_installed_models(
 def get_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models.component_candidates import installed_candidates
-    from ruinedfooocus.features.models.component_profiles import component_inventory, session_choices
+    from ruinedfooocus.features.models.component_profiles import (
+        component_inventory,
+        session_choices,
+    )
 
     path = shared.models.get_file("checkpoints", name)
     if path is None:
@@ -267,11 +275,16 @@ def update_checkpoint_components(name: str, payload: ComponentOverridesRequest):
     return {"saved": True, "choices": choices, "inventory": inventory}
 
 
-@router.post("/checkpoints/{name:path}/components/download", dependencies=[Depends(require_owner_mode)])
+@router.post(
+    "/checkpoints/{name:path}/components/download", dependencies=[Depends(require_owner_mode)]
+)
 def download_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models.acquisition_actions import component_targets
-    from ruinedfooocus.features.models.component_profiles import component_inventory, session_choices
+    from ruinedfooocus.features.models.component_profiles import (
+        component_inventory,
+        session_choices,
+    )
 
     path = shared.models.get_file("checkpoints", name)
     if path is None:
@@ -399,7 +412,9 @@ def get_model_catalogue(
         p = asset_path(f"model-previews/{slug}.jpeg")
         return media_file_url(p) if p.is_file() else None
 
-    default_urls = {c: _cat_default(c) for c in ("checkpoint", "lora", "upscaler", "chat", "component")}
+    default_urls = {
+        c: _cat_default(c) for c in ("checkpoint", "lora", "upscaler", "chat", "component")
+    }
 
     installed_checkpoints = set(shared.models.get_names("checkpoints"))
     installed_loras = set(shared.models.get_names("loras"))
@@ -499,7 +514,11 @@ def get_popular_models(
     items = []
     for item in raw_items:
         title = str(item.get("title") or item.get("name") or item.get("filename") or "")
-        if query and query not in title.casefold() and query not in str(item.get("family", "")).casefold():
+        if (
+            query
+            and query not in title.casefold()
+            and query not in str(item.get("family", "")).casefold()
+        ):
             continue
         thumb = None
         if source == "ComfyUI":
@@ -616,7 +635,9 @@ def download_popular_model(payload: PopularDownloadRequest):
         return {"download": _DOWNLOADS[dl_id]}
 
 
-def _enqueue_download(*, url: str, destination: Path, filename: str, expected_size=None, sha256=None):
+def _enqueue_download(
+    *, url: str, destination: Path, filename: str, expected_size=None, sha256=None
+):
     from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
 
     dl_id = uuid.uuid4().hex[:12]
@@ -680,7 +701,8 @@ def _enqueue_download(*, url: str, destination: Path, filename: str, expected_si
             from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
             shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
-                shared.path_manager.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
+                shared.path_manager.model_paths["upscaler_path"],
+                extensions=NATIVE_STATE_DICT_SUFFIXES,
             )
             shared.models.update_all_models()
             invalidate_model_catalogue()

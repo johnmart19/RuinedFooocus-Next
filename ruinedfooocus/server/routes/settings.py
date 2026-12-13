@@ -4,7 +4,11 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 
 from ruinedfooocus.server.auth import require_owner_mode
-from ruinedfooocus.server.schemas import PathsUpdateRequest, ProfileActionRequest, SettingsUpdateRequest
+from ruinedfooocus.server.schemas import (
+    PathsUpdateRequest,
+    ProfileActionRequest,
+    SettingsUpdateRequest,
+)
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
@@ -92,8 +96,13 @@ def manage_profile(payload: ProfileActionRequest):
         if target.exists():
             raise HTTPException(409, f"Profile '{name}' already exists.")
         folder = ensure_profile_folder(None if name == "default" else name)
-        save_profile(folder, dict(shared.settings.default_settings), dict(shared.path_manager.paths))
-        return {"profiles": _available_profiles(), "active_profile": getattr(args, "settings", None) or "default"}
+        save_profile(
+            folder, dict(shared.settings.default_settings), dict(shared.path_manager.paths)
+        )
+        return {
+            "profiles": _available_profiles(),
+            "active_profile": getattr(args, "settings", None) or "default",
+        }
 
     if payload.action == "switch":
         target = settings_path(None if name == "default" else name)
@@ -105,7 +114,12 @@ def manage_profile(payload: ProfileActionRequest):
         args.settings = None if name == "default" else name
         shared.settings = SettingsManager(
             args.settings,
-            defaults={**STARTUP_DEFAULTS, "theme": "dark", "OBP_preset": "Standard", "hint_chance": 25},
+            defaults={
+                **STARTUP_DEFAULTS,
+                "theme": "dark",
+                "OBP_preset": "Standard",
+                "hint_chance": 25,
+            },
             on_change=shared.update_cfg,
         )
         return {
@@ -158,9 +172,7 @@ def get_paths():
             return [str(shared.path_manager.get_abspath(x)) for x in val]
         return str(shared.path_manager.get_abspath(val))
 
-    resolved = {
-        k: _fmt_path_value(_resolve_entry(v)) for k, v in shared.path_manager.paths.items()
-    }
+    resolved = {k: _fmt_path_value(_resolve_entry(v)) for k, v in shared.path_manager.paths.items()}
     return {
         "app_root": str(APP_ROOT),
         "data_root": str(data_path()),

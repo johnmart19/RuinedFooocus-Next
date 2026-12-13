@@ -1,7 +1,6 @@
 """System, bootstrap, localization, hardware, and maintenance routes."""
 
 import os
-from pathlib import Path
 import platform
 import shutil
 from typing import Optional
@@ -46,7 +45,9 @@ def _health_payload(request: Request):
         runtimes = {"torch": None, "kind": None}
     torch_kind = runtimes.get("kind")
     effective_platform = os.environ.get("TORCH_PLATFORM") or (
-        "cpu" if args.cpu else (torch_kind if torch_kind in ("rocm", "cuda", "xpu", "cpu") else "auto")
+        "cpu"
+        if args.cpu
+        else (torch_kind if torch_kind in ("rocm", "cuda", "xpu", "cpu") else "auto")
     )
     return {
         "status": "ok",
@@ -133,7 +134,9 @@ def get_bootstrap(request: Request):
     upscalers = list(shared.path_manager.upscaler_filenames)
 
     defaults = dict(shared.settings.default_settings)
-    meta_lookup = lambda name: shared.models.get_models_by_path("checkpoints", name, fetch=False) or {}
+    meta_lookup = lambda name: (
+        shared.models.get_models_by_path("checkpoints", name, fetch=False) or {}
+    )
     selected_ckpt = primary_checkpoint_selection(
         defaults.get("base_model"),
         meta_lookup,

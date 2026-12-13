@@ -2,7 +2,6 @@
 
 import io
 from pathlib import Path
-import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -191,7 +190,9 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
 
     def test_websocket_connection_and_ping_pong(self):
         # Missing token fails handshake
-        with self.assertRaises(Exception):
+        from starlette.websockets import WebSocketDisconnect
+
+        with self.assertRaises(WebSocketDisconnect):
             with self.client.websocket_connect("/api/v1/ws"):
                 pass
 

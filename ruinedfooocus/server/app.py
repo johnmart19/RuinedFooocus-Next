@@ -48,15 +48,19 @@ def _resolve_frontend_dist(args) -> Path | None:
 
 def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     """Build the FastAPI + WebSocket application without forcing GPU initialization."""
-    cfg = args if args is not None else SimpleNamespace(
-        auth=None,
-        session_token=os.environ.get("RF_SESSION_TOKEN"),
-        guest=False,
-        api=False,
-        api_key=None,
-        listen=None,
-        port=7860,
-        frontend_dist=None,
+    cfg = (
+        args
+        if args is not None
+        else SimpleNamespace(
+            auth=None,
+            session_token=os.environ.get("RF_SESSION_TOKEN"),
+            guest=False,
+            api=False,
+            api_key=None,
+            listen=None,
+            port=7860,
+            frontend_dist=None,
+        )
     )
 
     @asynccontextmanager
@@ -143,7 +147,10 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     if install_legacy_routes:
         import ruinedfooocus.app.state as shared
         from ruinedfooocus.app.api import add_fastapi
-        from ruinedfooocus.integrations.openai_api import install as install_openai, validate_options
+        from ruinedfooocus.integrations.openai_api import (
+            install as install_openai,
+            validate_options,
+        )
 
         shared.server_app = app
         if getattr(cfg, "api", False):
@@ -160,11 +167,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
             if full_path.startswith(("api/", "v1/", "tools/", "last_image", "gallery/")):
                 raise HTTPException(404, "Not found.")
             candidate = (dist_dir / full_path).resolve() if full_path else index_html
-            if (
-                full_path
-                and candidate.is_relative_to(dist_dir.resolve())
-                and candidate.is_file()
-            ):
+            if full_path and candidate.is_relative_to(dist_dir.resolve()) and candidate.is_file():
                 return FileResponse(str(candidate))
             return FileResponse(str(index_html))
 
@@ -206,9 +209,7 @@ def run_server(args=None):
         import threading
 
         threading.Thread(
-            target=lambda: shared.shared_cache["browser"].update_images(
-                only_if_uninitialized=True
-            ),
+            target=lambda: shared.shared_cache["browser"].update_images(only_if_uninitialized=True),
             name="rf-gallery-initial-scan",
             daemon=True,
         ).start()

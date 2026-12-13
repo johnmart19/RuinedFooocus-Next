@@ -22,7 +22,9 @@ def _parse_auth(raw: Optional[str]) -> Optional[tuple[str, str]]:
     return username.strip(), password
 
 
-def configure_auth(app, *, auth: Optional[str] = None, session_token: Optional[str] = None, guest: bool = False):
+def configure_auth(
+    app, *, auth: Optional[str] = None, session_token: Optional[str] = None, guest: bool = False
+):
     """Attach auth state to FastAPI app.state."""
     app.state.auth = _parse_auth(auth)
     app.state.session_token = session_token or None
@@ -59,7 +61,9 @@ def current_request_owner(request: Request) -> tuple:
     owner = authenticated_owner(request) or current_owner()
     if owner is not None:
         return owner
-    session_id = request.headers.get("x-rf-session") or request.cookies.get("rf_session") or "default"
+    session_id = (
+        request.headers.get("x-rf-session") or request.cookies.get("rf_session") or "default"
+    )
     return ("ui", "local", str(session_id))
 
 
@@ -83,7 +87,10 @@ def create_auth_router() -> APIRouter:
     def auth_login(payload: LoginRequest, request: Request, response: Response):
         auth_cfg = getattr(request.app.state, "auth", None)
         if auth_cfg is None:
-            return {"authenticated": True, "guest": bool(getattr(request.app.state, "guest", False))}
+            return {
+                "authenticated": True,
+                "guest": bool(getattr(request.app.state, "guest", False)),
+            }
         expected_user, expected_pass = auth_cfg
         user_ok = secrets.compare_digest(payload.username, expected_user)
         pass_ok = secrets.compare_digest(payload.password, expected_pass)
@@ -141,5 +148,7 @@ def owner_from_websocket(websocket) -> Optional[tuple]:
     if expected_token or auth_cfg is not None:
         return None
 
-    session_id = websocket.query_params.get("session") or websocket.headers.get("x-rf-session") or "default"
+    session_id = (
+        websocket.query_params.get("session") or websocket.headers.get("x-rf-session") or "default"
+    )
     return ("ui", "local", str(session_id))

@@ -1,5 +1,4 @@
 from ruinedfooocus.core.paths import asset_path
-import os
 import ruinedfooocus.app.async_worker as worker
 from PIL import Image
 import ruinedfooocus.app.state as shared

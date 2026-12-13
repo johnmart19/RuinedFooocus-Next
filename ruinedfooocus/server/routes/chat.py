@@ -111,10 +111,14 @@ def get_chat_models():
         for group_name, choices in raw_cat.items():
             variants = []
             for label, value in choices:
-                is_inst = value in models_map or (
-                    Path(str(value)).is_absolute()
-                    and str(Path(str(value)).resolve()) in local_paths
-                ) or any(Path(lp).name == str(value) for lp in local_paths)
+                is_inst = (
+                    value in models_map
+                    or (
+                        Path(str(value)).is_absolute()
+                        and str(Path(str(value)).resolve()) in local_paths
+                    )
+                    or any(Path(lp).name == str(value) for lp in local_paths)
+                )
                 variants.append({"label": label, "value": value, "installed": is_inst})
             catalogue_groups.append(
                 {
@@ -166,7 +170,11 @@ def get_chat_models():
 
 @router.get("/assistants", dependencies=[Depends(require_owner_mode)])
 def list_assistants():
-    from ruinedfooocus.features.chat.assistants import assistant_choices, assistant_info, assistant_revision
+    from ruinedfooocus.features.chat.assistants import (
+        assistant_choices,
+        assistant_info,
+        assistant_revision,
+    )
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     items = []
@@ -174,7 +182,11 @@ def list_assistants():
         info = assistant_info(identity)
         avatar = info.get("avatar")
         try:
-            rev = assistant_revision(identity) if identity == "__normal__" or str(identity).startswith("user:") else None
+            rev = (
+                assistant_revision(identity)
+                if identity == "__normal__" or str(identity).startswith("user:")
+                else None
+            )
         except OSError:
             rev = None
         items.append(
@@ -195,11 +207,18 @@ def list_assistants():
 def save_assistant(payload: AssistantSaveRequest):
     from PIL import Image
     import io
-    from ruinedfooocus.features.chat.assistants import assistant_revision, save_assistant as _save_assistant
+    from ruinedfooocus.features.chat.assistants import (
+        assistant_revision,
+        save_assistant as _save_assistant,
+    )
 
     avatar = None
     if payload.avatar_data:
-        raw = payload.avatar_data.split(",", 1)[1] if "," in payload.avatar_data else payload.avatar_data
+        raw = (
+            payload.avatar_data.split(",", 1)[1]
+            if "," in payload.avatar_data
+            else payload.avatar_data
+        )
         with Image.open(io.BytesIO(base64.b64decode(raw, validate=True))) as img:
             img.load()
             avatar = img.copy()
@@ -220,7 +239,10 @@ def save_assistant(payload: AssistantSaveRequest):
 
 @router.delete("/assistants/{identity}", dependencies=[Depends(require_owner_mode)])
 def delete_assistant(identity: str):
-    from ruinedfooocus.features.chat.assistants import assistant_revision, delete_assistant as _delete_assistant
+    from ruinedfooocus.features.chat.assistants import (
+        assistant_revision,
+        delete_assistant as _delete_assistant,
+    )
 
     try:
         rev = assistant_revision(identity) if identity.startswith("user:") else None
@@ -305,14 +327,17 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
                 p = Path(img_path).expanduser().resolve()
                 if p.is_file():
                     b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-                    parts.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+                    parts.append(
+                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}
+                    )
             last_user["content"] = parts
 
     req_body = {
         "model": model_id,
         "messages": messages,
         "stream": payload.stream,
-        "max_tokens": payload.max_tokens or shared.settings.default_settings.get("llm_n_predict", 1024),
+        "max_tokens": payload.max_tokens
+        or shared.settings.default_settings.get("llm_n_predict", 1024),
         "image_tool_intent": payload.image_tool_mode,
     }
     if payload.temperature is not None:

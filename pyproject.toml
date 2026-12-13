@@ -11,8 +11,8 @@ extend-exclude = ["ruinedfooocus/backends/vendor/**"]
 select = ["E9", "F", "B"]
 
 [tool.ruff.lint.flake8-bugbear]
-# FastAPI reads Depends defaults from the signature; that is its API.
-extend-immutable-calls = ["fastapi.Depends"]
+# FastAPI reads Depends, File and Body defaults from the signature; that is its API.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Body"]
 
 [tool.ruff.format]
 line-ending = "lf"

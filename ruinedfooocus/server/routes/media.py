@@ -11,7 +11,24 @@ from ruinedfooocus.server.auth import require_auth
 router = APIRouter(prefix="/api/v1/media", tags=["media"])
 
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
-ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".tif", ".avif", ".exr", ".txt", ".pdf", ".docx", ".md", ".csv", ".json"}
+ALLOWED_UPLOAD_EXTENSIONS = {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".bmp",
+    ".gif",
+    ".tiff",
+    ".tif",
+    ".avif",
+    ".exr",
+    ".txt",
+    ".pdf",
+    ".docx",
+    ".md",
+    ".csv",
+    ".json",
+}
 
 
 def _template_media_roots() -> list[Path]:
@@ -35,7 +52,9 @@ def _allowed_roots():
 
     roots = [
         Path(root).expanduser().resolve()
-        for root in owner_media_paths(shared.path_manager, shared.models, shared.settings.default_settings)
+        for root in owner_media_paths(
+            shared.path_manager, shared.models, shared.settings.default_settings
+        )
     ]
     # Also allow editor-inputs and model-previews subtrees under configured cache
     cache = configured_cache_root(shared.path_manager)
@@ -75,7 +94,17 @@ def get_media_file(
     max_side: int = Query(512, ge=64, le=2048),
 ):
     resolved = _resolve_allowed_file(path)
-    if thumb and resolved.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".tif", ".avif", ".exr"}:
+    if thumb and resolved.suffix.lower() in {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".bmp",
+        ".tiff",
+        ".tif",
+        ".avif",
+        ".exr",
+    }:
         import ruinedfooocus.app.state as shared
         from ruinedfooocus.core.cache_contract import configured_cache_root
         from ruinedfooocus.features.gallery.thumbnails import grid_thumbnail_batch

@@ -69,14 +69,18 @@ def get_prompting_presets():
 
     obp = OneButtonPresets()
     return {
-        "one_button_presets": sorted(obp.CUSTOM_OBP_PRESETS.keys()) if hasattr(obp, "CUSTOM_OBP_PRESETS") else ["Standard"],
+        "one_button_presets": sorted(obp.CUSTOM_OBP_PRESETS.keys())
+        if hasattr(obp, "CUSTOM_OBP_PRESETS")
+        else ["Standard"],
         "rewrite_presets": [{"name": name, "path": path} for name, path in rewrite_presets()],
     }
 
 
 @router.post("/one-button", dependencies=[Depends(require_owner_mode)])
 def generate_one_button_prompt(payload: OneButtonRequest):
-    from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import build_dynamic_prompt
+    from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import (
+        build_dynamic_prompt,
+    )
 
     prompt = build_dynamic_prompt(
         insanitylevel=payload.insanity_level,
@@ -126,7 +130,9 @@ def rewrite_prompt(payload: RewriteRequest):
         selected,
     )
     res = api_runtime.wait_for_result(job, timeout=180)
-    rewritten = (res.get("choices") or [{}])[0].get("message", {}).get("content", "") or payload.prompt
+    rewritten = (res.get("choices") or [{}])[0].get("message", {}).get(
+        "content", ""
+    ) or payload.prompt
     return {"prompt": rewritten.strip()}
 
 
@@ -146,13 +152,17 @@ def caption_image(payload: CaptionRequest):
         raise HTTPException(404, "Source image not found.")
     raw_b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
     data_url = f"data:image/png;base64,{raw_b64}"
-    messages = vlm_messages(data_url, style=payload.style, extra_instructions=payload.extra_instructions)
+    messages = vlm_messages(
+        data_url, style=payload.style, extra_instructions=payload.extra_instructions
+    )
 
     model_name = resolve_vision_model(manager=shared.path_manager)
     if not model_name:
         raise HTTPException(400, "No compatible local vision model is installed.")
     selected = api_runtime.resolve_model(f"vision/{model_name}", "vision")
-    job = api_runtime.chat({"model": f"vision/{model_name}", "messages": messages, "max_tokens": 384}, selected)
+    job = api_runtime.chat(
+        {"model": f"vision/{model_name}", "messages": messages, "max_tokens": 384}, selected
+    )
     res = api_runtime.wait_for_result(job, timeout=300)
     text = (res.get("choices") or [{}])[0].get("message", {}).get("content", "")
     return {"caption": clean_prompt_output(text, style=payload.style)}

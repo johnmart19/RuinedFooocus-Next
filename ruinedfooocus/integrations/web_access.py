@@ -34,7 +34,11 @@ def validate_web_access(args):
 
 
 def _session_registry(app):
-    return getattr(app.state, "rf_sessions", None) if app is not None and hasattr(app, "state") else None
+    return (
+        getattr(app.state, "rf_sessions", None)
+        if app is not None and hasattr(app, "state")
+        else None
+    )
 
 
 def login_token(request):
@@ -65,7 +69,10 @@ def require_ui_login(request):
     auth_required = bool(
         app is not None
         and hasattr(app, "state")
-        and (getattr(app.state, "auth", None) is not None or getattr(app.state, "session_token", None))
+        and (
+            getattr(app.state, "auth", None) is not None
+            or getattr(app.state, "session_token", None)
+        )
     )
     if auth_required and not login_token(request):
         raise HTTPException(401, "UI login required.")
@@ -84,7 +91,11 @@ def authenticated_owner(request):
         user = sessions.get(token, "local") if sessions else "local"
         return ("ui-login", str(user), hashlib.sha256(token.encode()).hexdigest())
     session_id = request.headers.get("x-rf-session") or request.cookies.get("rf_session")
-    if session_id and getattr(app.state, "auth", None) is None and not getattr(app.state, "session_token", None):
+    if (
+        session_id
+        and getattr(app.state, "auth", None) is None
+        and not getattr(app.state, "session_token", None)
+    ):
         return ("ui", "local", str(session_id))
     return None
 

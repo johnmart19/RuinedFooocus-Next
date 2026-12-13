@@ -7,7 +7,6 @@ from functools import lru_cache
 import locale
 from pathlib import Path
 import re
-from urllib.parse import quote
 
 from ruinedfooocus.core.paths import asset_path, data_path, resource_path
 

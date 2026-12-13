@@ -1280,7 +1280,6 @@ class pipeline:
                             if not isinstance(observation, str) or not observation.strip():
                                 raise RuntimeError("The vision reviewer returned no observation.")
                             return text + "\n\n**Vision model feedback:**\n\n" + observation
-                        from urllib.parse import quote
 
                         from ruinedfooocus.features.chat.llama_vision import remember_image
 
