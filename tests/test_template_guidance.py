@@ -158,3 +158,116 @@ class AutomaticUpscaleTests(unittest.TestCase):
         g = self.graph()
         ct._use_automatic_upscale(g, "Off")
         self.assertEqual(g, self.graph())
+
+
+class TemplateCapabilitiesTests(unittest.TestCase):
+    def test_bundled_templates_drive_guidance_hooks_and_edit_capabilities(self):
+        from ruinedfooocus.features.image_editing import image_guidance, lora_hooks
+        from ruinedfooocus.features.models.image_components import native_edit_supported
+
+        anima = image_guidance.capabilities("Anima")
+        self.assertTrue(anima["vae_decoding"])
+        self.assertTrue(anima["sampling_shift"])
+        self.assertTrue(anima["cfg_norm"])
+        self.assertFalse(anima["multiple_refs"])
+        self.assertEqual(
+            (lora_hooks.capabilities("Anima")["model"], lora_hooks.capabilities("Anima")["clip"]),
+            (True, True),
+        )
+
+        for cls in ("ChromaRadiance", "PixelDiTT2I", "HiDreamO1"):
+            self.assertFalse(image_guidance.capabilities(cls)["vae_decoding"], cls)
+
+        hidream_o1 = image_guidance.capabilities("HiDreamO1")
+        self.assertTrue(hidream_o1["hidream_o1"])
+        self.assertTrue(hidream_o1["multiple_refs"])
+
+        moss = image_guidance.capabilities("MOSSImage")
+        self.assertTrue(moss["moss_edit"])
+        self.assertTrue(moss["moss_slg"])
+        self.assertTrue(moss["sampling_shift"])
+        self.assertFalse(native_edit_supported("MOSSImage", moss_format="Disabled"))
+        self.assertTrue(native_edit_supported("MOSSImage", moss_format="Moss-Image-Edit"))
+
+        for cls in ("QwenImage", "QwenImage21", "Flux2", "Ideogram46", "Krea2"):
+            self.assertTrue(image_guidance.capabilities(cls)["multiple_refs"], cls)
+            self.assertTrue(native_edit_supported(cls), cls)
+        self.assertTrue(image_guidance.capabilities("QwenImage21")["qwen_image21"])
+
+        self.assertFalse(lora_hooks.capabilities("SeedVR2")["clip"])
+
+        sdxl = image_guidance.capabilities("SDXL")
+        self.assertTrue(sdxl["vae_decoding"])
+        self.assertFalse(sdxl["sampling_shift"])
+        self.assertFalse(sdxl["multiple_refs"])
+        self.assertFalse(native_edit_supported("SDXL"))
+        self.assertEqual(
+            (lora_hooks.capabilities("SDXL")["model"], lora_hooks.capabilities("SDXL")["clip"]),
+            (True, True),
+        )
+
+    def test_synthetic_comfyui_class_needs_no_rf_family_table(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from ruinedfooocus.backends.comfy import template_classes, workflow_templates as wt
+        from ruinedfooocus.features.image_editing import image_guidance, lora_hooks
+        from ruinedfooocus.features.models.image_components import native_edit_supported
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tpl_id = "image_future_model_edit"
+            (root / "index.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "title": "Image templates",
+                            "templates": [
+                                {
+                                    "name": tpl_id,
+                                    "mediaType": "image",
+                                    "tags": ["Image Edit"],
+                                }
+                            ],
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            (root / f"{tpl_id}.json").write_text(
+                json.dumps(
+                    {
+                        "nodes": [
+                            {"id": 1, "type": "CLIPLoader", "widgets_values": ["enc.safetensors"]},
+                            {"id": 2, "type": "VAELoader", "widgets_values": ["pixel_space"]},
+                            {"id": 3, "type": "ModelSamplingAuraFlow", "widgets_values": [2.0]},
+                            {"id": 4, "type": "LoadImage", "widgets_values": ["in.png"]},
+                            {"id": 5, "type": "ReferenceLatent", "widgets_values": []},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            ct.template_index.cache_clear()
+            ct._class_template_docs.cache_clear()
+            ct.class_node_types.cache_clear()
+            try:
+                with (
+                    patch.object(wt, "templates_root", return_value=root),
+                    patch.object(template_classes, "templates_for", return_value=[tpl_id]),
+                ):
+                    hooks = lora_hooks.capabilities("FutureModel")
+                    self.assertTrue(hooks["model"])
+                    self.assertTrue(hooks["clip"])
+
+                    caps = image_guidance.capabilities("FutureModel")
+                    self.assertFalse(caps["vae_decoding"])
+                    self.assertTrue(caps["sampling_shift"])
+                    self.assertTrue(caps["cfg_norm"])
+                    self.assertTrue(caps["multiple_refs"])
+                    self.assertTrue(native_edit_supported("FutureModel"))
+            finally:
+                ct.template_index.cache_clear()
+                ct._class_template_docs.cache_clear()
+                ct.class_node_types.cache_clear()

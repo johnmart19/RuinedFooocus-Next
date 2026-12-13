@@ -14,6 +14,7 @@ from functools import lru_cache
 import copy
 import json
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -1082,6 +1083,151 @@ def class_samples_without_cfg(model_class) -> bool:
             continue
         return any(node["class_type"] == "BasicGuider" for node in prompt.values())
     return False
+
+
+_CLIP_NODE_TYPES = frozenset(
+    (
+        "CLIPLoader",
+        "DualCLIPLoader",
+        "TripleCLIPLoader",
+        "QuadrupleCLIPLoader",
+        "CheckpointLoaderSimple",
+        "CLIPTextEncode",
+        "TextEncodeQwenImageEdit",
+        "TextEncodeQwenImageEditPlus",
+        "TextEncodeQwenImage21",
+        "TextEncodeMOSSImageEdit",
+    )
+)
+_EDIT_TEMPLATE_TAGS = frozenset(("Image Edit", "Style Reference", "Character Reference"))
+_MULTI_REF_NODES = frozenset(
+    (
+        "ReferenceLatent",
+        "ReferenceMultiLatent",
+        "TextEncodeQwenImageEditPlus",
+        "TextEncodeQwenImageEdit",
+        "TextEncodeMOSSImageEdit",
+        "HiDreamO1ReferenceImages",
+    )
+)
+_PIXEL_SPACE_NODES = frozenset(("EmptyHiDreamO1LatentImage", "HiDreamO1PatchSeamSmoothing"))
+# Flow-shift classes whose current ComfyUI templates rely on ComfyUI's
+# supported_models.sampling_settings rather than an explicit shift node.
+_IMPLICIT_SHIFT_NODES = {
+    "Anima": "ModelSamplingAuraFlow",
+    "AuraFlow": "ModelSamplingAuraFlow",
+    "ZImagePixelSpace": "ModelSamplingAuraFlow",
+    "NewBieImage": "ModelSamplingAuraFlow",
+    "MageFlow": "ModelSamplingAuraFlow",
+    "MingImage": "ModelSamplingAuraFlow",
+    "SD3": "ModelSamplingSD3",
+}
+
+
+def _doc_nodes(document) -> list[dict]:
+    nodes = list(document.get("nodes", []))
+    for subgraph in document.get("definitions", {}).get("subgraphs", []):
+        nodes.extend(subgraph.get("nodes", []))
+    return nodes
+
+
+@lru_cache(maxsize=128)
+def _class_template_docs(model_class) -> tuple[tuple[str, dict], ...]:
+    from ruinedfooocus.backends.comfy import template_classes
+
+    if not model_class:
+        return ()
+    root = wt.templates_root()
+    if root is None:
+        return ()
+    docs = []
+    for template_id in template_classes.templates_for(str(model_class)):
+        try:
+            document = json.loads((root / f"{template_id}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        docs.append((template_id, document))
+    return tuple(docs)
+
+
+def class_has_templates(model_class) -> bool:
+    from ruinedfooocus.backends.comfy import template_classes
+
+    return bool(model_class) and bool(template_classes.templates_for(str(model_class)))
+
+
+@lru_cache(maxsize=128)
+def class_node_types(model_class) -> frozenset[str]:
+    return frozenset(
+        str(node.get("type"))
+        for _tid, doc in _class_template_docs(model_class)
+        for node in _doc_nodes(doc)
+        if node.get("type")
+    )
+
+
+def class_has_clip(model_class) -> bool:
+    return bool(class_node_types(model_class) & _CLIP_NODE_TYPES)
+
+
+def _loaded_supported_model(model_class):
+    sm = sys.modules.get("comfy.supported_models")
+    if sm is None:
+        return None
+    target = str(model_class)
+    for cls in getattr(sm, "models", ()) or ():
+        if getattr(cls, "__name__", None) == target:
+            return cls
+    return None
+
+
+def class_is_pixel_space(model_class) -> bool:
+    for _tid, doc in _class_template_docs(model_class):
+        for node in _doc_nodes(doc):
+            if (
+                node.get("type") == "VAELoader"
+                and (node.get("widgets_values") or [None])[0] == "pixel_space"
+            ):
+                return True
+    if class_node_types(model_class) & _PIXEL_SPACE_NODES:
+        return True
+    cls = _loaded_supported_model(model_class)
+    if cls is not None:
+        ratio = getattr(getattr(cls, "latent_format", None), "spacial_downscale_ratio", None)
+        if ratio == 1:
+            return True
+    return False
+
+
+def class_shift_node(model_class) -> str | None:
+    nodes = class_node_types(model_class)
+    if "ModelSamplingAuraFlow" in nodes:
+        return "ModelSamplingAuraFlow"
+    if "ModelSamplingSD3" in nodes:
+        return "ModelSamplingSD3"
+    cls = _loaded_supported_model(model_class)
+    if cls is not None:
+        ss = getattr(cls, "sampling_settings", None) or {}
+        if "shift" in ss and ss.get("multiplier") == 1.0:
+            return "ModelSamplingAuraFlow"
+    return _IMPLICIT_SHIFT_NODES.get(str(model_class))
+
+
+def class_supports_native_edit(model_class) -> bool:
+    index = template_index()
+    for template_id, doc in _class_template_docs(model_class):
+        nodes = _doc_nodes(doc)
+        if not any(node.get("type") == "LoadImage" for node in nodes):
+            continue
+        tags = set((index.get(template_id) or {}).get("tags") or ())
+        node_types = {str(node.get("type")) for node in nodes}
+        if (tags & _EDIT_TEMPLATE_TAGS) or (node_types & _MULTI_REF_NODES):
+            return True
+    return False
+
+
+def class_supports_multiple_refs(model_class) -> bool:
+    return class_supports_native_edit(model_class)
 
 
 def model_workflows(model):
@@ -2293,11 +2439,11 @@ FREEU_FAMILIES = ("SDXL", "SDXLRefiner")
 
 def _guidance_patches(prompt, values, family):
     """ComfyUI model-patch nodes for Power-ups -> Image guidance, in RF's order."""
-    from ruinedfooocus.features.image_editing.image_guidance import ALIASES, SHIFT_FAMILIES
+    from ruinedfooocus.features.image_editing.image_guidance import ALIASES, shift_node_for
 
     family = ALIASES.get(family, family)
     patches = []
-    if family == "HiDreamO1":
+    if family == "HiDreamO1" or bool(class_node_types(family) & _PIXEL_SPACE_NODES):
         noise = values.get("hidream_o1_noise_scale")
         existing = [n for n in prompt.values() if n["class_type"] == "ModelNoiseScale"]
         if noise is not None:
@@ -2323,7 +2469,7 @@ def _guidance_patches(prompt, values, family):
                 )
             )
     shift = values.get("sampling_shift")
-    shift_node = SHIFT_NODES.get(SHIFT_FAMILIES.get(family))
+    shift_node = shift_node_for(family)
     if shift is not None and shift_node:
         # The template's own sampling node keeps its place; only its shift changes.
         existing = [n for n in prompt.values() if n["class_type"] in SHIFT_NODES.values()]

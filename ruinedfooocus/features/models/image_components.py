@@ -118,34 +118,17 @@ GGUF_ARCHITECTURES = {
 }
 
 
-# Families with an explicit native source-image editing caller.
-NATIVE_EDIT_FAMILIES = (
-    "Boogu",
-    "Krea2",
-    "MiniMaxH3Image",
-    "MageFlow",
-    "Fibo2",
-    "JoyImage",
-    "QwenImage",
-    "QwenImage21",
-    "HiDreamO1",
-    "SD_X4Upscaler",
-    "BerniniImage",
-    "Ideogram46",
-)
-
-
 def native_edit_supported(family, name="", moss_format="Disabled"):
     """Whether a checkpoint can edit an image natively; shared by the UI and the API."""
+    from ruinedfooocus.features.generation import comfy_templates
+
     family = family or ""
     canonical = ALIASES.get(family, family)
-    return (
-        canonical in NATIVE_EDIT_FAMILIES
-        or canonical in ("Flux2", "Flux2Klein4B", "Flux2Klein9B", "LongCatImage")
-        or canonical == "MOSSImage"
-        and moss_format != "Disabled"
-        or "kontext" in f"{name} {family}".lower()
-    )
+    if canonical == "MOSSImage":
+        return moss_format != "Disabled"
+    if "kontext" in f"{name} {family}".lower():
+        return True
+    return comfy_templates.class_supports_native_edit(canonical)
 
 
 IMG2IMG_DENOISE = 0.25  # Gentle default: keeps the source recognisable.

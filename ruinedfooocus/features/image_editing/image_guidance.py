@@ -71,21 +71,13 @@ GUIDANCE_RANGES = (
     ("moss_image_slg_start", "moss_image_slg_end", "SLG"),
     ("hidream_o1_seam_start", "hidream_o1_seam_end", "Seam smoothing"),
 )
-SHIFT_FAMILIES = {
-    "ChromaRadiance": "AuraFlow",
-    "Anima": "AuraFlow",
-    "AuraFlow": "AuraFlow",
-    "Lumina2": "AuraFlow",
-    "ZImage": "AuraFlow",
-    "ZImagePixelSpace": "AuraFlow",
-    "HiDream": "SD3",
-    "SD3": "SD3",
-    "NewBieImage": "AuraFlow",
-    "QwenImage": "AuraFlow",
-    "MOSSImage": "AuraFlow",
-    "MageFlow": "AuraFlow",
-    "MingImage": "AuraFlow",
-}
+
+
+def shift_node_for(family) -> str | None:
+    """ComfyUI sampling-shift node class for one model family, derived from templates."""
+    from ruinedfooocus.features.generation import comfy_templates
+
+    return comfy_templates.class_shift_node(ALIASES.get(family, family))
 
 
 # CFG normalization, the CFG guidance modes and PAG act on the CFG pass. Recipes
@@ -107,32 +99,27 @@ def samples_without_cfg(family):
 
 
 def capabilities(family):
+    from ruinedfooocus.features.generation import comfy_templates
+
     family = ALIASES.get(family, family)
+    nodes = comfy_templates.class_node_types(family)
+    has_templates = comfy_templates.class_has_templates(family)
+    pixel_space = (
+        comfy_templates.class_is_pixel_space(family)
+        or (IMAGE_COMPONENTS.get(family) or {}).get("vae_name") == "pixel_space"
+    )
     return {
         "cfg_patches": not samples_without_cfg(family),
         # Pixel-space models decode through a pass-through stand-in, not a VAE.
-        "vae_decoding": (IMAGE_COMPONENTS.get(family) or {}).get("vae_name") != "pixel_space",
-        "qwen_image21": family == "QwenImage21",
-        "moss_edit": family == "MOSSImage",
-        "moss_slg": family == "MOSSImage",
-        "hidream_o1": family == "HiDreamO1",
-        "sampling_shift": family in SHIFT_FAMILIES,
-        "cfg_norm": family in IMAGE_COMPONENTS,
-        "multiple_refs": family
-        in (
-            "Boogu",
-            "Krea2",
-            "MiniMaxH3Image",
-            "MOSSImage",
-            "MageFlow",
-            "Fibo2",
-            "HiDreamO1",
-            "QwenImage",
-            "QwenImage21",
-            "Flux2",
-            "Flux2Klein4B",
-            "Flux2Klein9B",
-        ),
+        "vae_decoding": not pixel_space,
+        "qwen_image21": "TextEncodeQwenImage21" in nodes or family == "QwenImage21",
+        "moss_edit": "TextEncodeMOSSImageEdit" in nodes or family == "MOSSImage",
+        "moss_slg": "SkipLayerGuidanceDiTSimple" in nodes or family == "MOSSImage",
+        "hidream_o1": bool(nodes & {"HiDreamO1PatchSeamSmoothing", "HiDreamO1ReferenceImages"})
+        or family == "HiDreamO1",
+        "sampling_shift": shift_node_for(family) is not None,
+        "cfg_norm": has_templates or family in IMAGE_COMPONENTS,
+        "multiple_refs": comfy_templates.class_supports_multiple_refs(family),
     }
 
 
@@ -328,7 +315,7 @@ def resolve_guidance(request, defaults, family, checkpoint=None):
         values["_model_sampling_flux"] = dict(
             recipe["model_sampling_flux"], width=width, height=height
         )
-    if values["sampling_shift"] is not None and family not in SHIFT_FAMILIES:
+    if values["sampling_shift"] is not None and shift_node_for(family) is None:
         raise ValueError("Sampling shift is not supported by this image model family.")
     return values
 

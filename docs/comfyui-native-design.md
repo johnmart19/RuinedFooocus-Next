@@ -104,8 +104,11 @@ RF keeps no per-family model data for things ComfyUI ships:
 - Model in a workflow: the selected checkpoint stands in for the class's base
   model; a workflow built on a dedicated variant (Qwen Image Edit, Flux Fill)
   keeps that variant.
+- Guidance, scheduled-LoRA and edit capabilities: derived from the class's ComfyUI
+  templates (VAE/pixel-space, shift node, model-specific patches, CLIP loaders, and
+  image-edit/reference nodes or tags).
 
 Still to remove as the browser replaces them: the bundled catalogue and its
 model registry (`resources/model_catalogue`, `resources/model_metadata`), and
-hand-kept per-family code (guidance tweaks, scheduled-LoRA family list, the
-per-family encoder and VAE table used when a template's file is missing).
+the per-family encoder and VAE fallback table used when a template's file is missing
+(`features/models/image_components.py`).

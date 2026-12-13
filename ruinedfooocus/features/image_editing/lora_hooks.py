@@ -28,46 +28,25 @@ DEFAULTS = {
     **source_recipes.DEFAULTS,
 }
 FIELDS = tuple(DEFAULTS)
-# Explicitly reviewed native scheduled text/reference callers. Families without an
-# external CLIP keep model-only hooks. New catalogue families need their own review.
-CLIP_FAMILIES = frozenset(
-    (
-        "Anima",
-        "Boogu",
-        "Chroma",
-        "ChromaRadiance",
-        "ErnieImage",
-        "Fibo2",
-        "Flux",
-        "Flux2",
-        "Flux2Klein4B",
-        "Flux2Klein9B",
-        "Flux3",
-        "HiDream",
-        "Ideogram4",
-        "Ideogram46",
-        "JoyImage",
-        "Kandinsky5Image",
-        "Krea2",
-        "Lens",
-        "LongCatImage",
-        "Lumina2",
-        "MageFlow",
-        "MOSSImage",
-        "MingImage",
-        "NewBieImage",
-        "Omnigen2",
-        "PixelDiTT2I",
-        "QwenImage",
-        "QwenImage21",
-        "SD20",
-        "SD3",
-        "SDXL",
-        "SDXLRefiner",
-        "SD_X4Upscaler",
-        "ZImage",
+
+
+def _supports_model(family):
+    from ruinedfooocus.features.generation.comfy_templates import class_has_templates
+    from ruinedfooocus.features.models.image_components import IMAGE_COMPONENTS
+
+    return class_has_templates(family) or family in IMAGE_COMPONENTS
+
+
+def _supports_clip(family):
+    from ruinedfooocus.features.generation.comfy_templates import (
+        class_has_clip,
+        class_has_templates,
     )
-)
+    from ruinedfooocus.features.models.image_components import IMAGE_COMPONENTS
+
+    if class_has_templates(family):
+        return class_has_clip(family)
+    return bool((IMAGE_COMPONENTS.get(family) or {}).get("clip_names"))
 
 
 def _number(value, low, high, name):
@@ -141,12 +120,12 @@ def replay_values(data):
 
 
 def capabilities(family):
-    from ruinedfooocus.features.models.image_components import ALIASES, IMAGE_COMPONENTS
+    from ruinedfooocus.features.models.image_components import ALIASES
 
     family = ALIASES.get(family, family)
     return dict(
-        model=family in IMAGE_COMPONENTS,
-        clip=family in CLIP_FAMILIES,
+        model=_supports_model(family),
+        clip=_supports_clip(family),
         modes=list(MODES),
         source_types=list(source_recipes.SOURCE_TYPES),
         max_sources=8,
@@ -214,21 +193,21 @@ def capture_assets(data, manager, models, controls):
         _artifact,
         _control_checkpoint_family,
     )
-    from ruinedfooocus.features.models.image_components import ALIASES, IMAGE_COMPONENTS
+    from ruinedfooocus.features.models.image_components import ALIASES
 
     checkpoint = models.get_file("checkpoints", result.get("base_model_name")) if models else None
     if checkpoint is None:
         raise ValueError("Choose an installed image checkpoint for LoRA hook scheduling.")
     family = _control_checkpoint_family(models, result.get("base_model_name"))
     family = ALIASES.get(family, family)
-    if family not in IMAGE_COMPONENTS:
+    if not _supports_model(family):
         raise ValueError("LoRA hook scheduling requires a native still-image diffusion checkpoint.")
     sources = []
     for index, spec in enumerate(specs):
         options = spec.settings()
         if not any(options[key] for key in ("lora_hook_model_strength", "lora_hook_clip_strength")):
             raise ValueError("Each scheduled source needs a nonzero model or CLIP strength.")
-        if options["lora_hook_clip_strength"] and family not in CLIP_FAMILIES:
+        if options["lora_hook_clip_strength"] and not _supports_clip(family):
             raise ValueError(
                 "This checkpoint has no external CLIP target. Set CLIP strength to 0 for model-only hooks."
             )

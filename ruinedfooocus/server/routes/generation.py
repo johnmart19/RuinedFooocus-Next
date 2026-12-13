@@ -202,13 +202,12 @@ def _model_config_payload(
     )
     recommended_size = shared.resolution_settings.aspect_ratios.get(recommended_resolution)
     uses_cfg = not without_cfg(shared.performance_settings, checkpoint)
-    pixel_space = family in ("PixelDiT",)
-    is_sdxl = "sdxl" in family.lower() or family in ("Pony", "Illustrious", "NoobAI")
-
     try:
         guidance_caps = image_guidance.capabilities(family)
     except Exception:
         guidance_caps = {}
+    pixel_space = not guidance_caps.get("vae_decoding", True)
+    is_sdxl = "sdxl" in family.lower() or family in ("Pony", "Illustrious", "NoobAI")
 
     try:
         control_recipes = list(native_control_recipes.recipes_for_family(family))
@@ -293,9 +292,9 @@ def _model_config_payload(
         "family_flags": {
             "is_sdxl": is_sdxl,
             "is_krea": family == "Krea2",
-            "is_moss": family == "MOSSImage",
-            "is_hidream_o1": family == "HiDreamO1",
-            "is_qwen21": family == "QwenImage21",
+            "is_moss": bool(guidance_caps.get("moss_edit")),
+            "is_hidream_o1": bool(guidance_caps.get("hidream_o1")),
+            "is_qwen21": bool(guidance_caps.get("qwen_image21")),
             "supports_gligen_hypernetwork": family in gligen_layout.FAMILIES,
             "cfg_guidance_modes": list(image_guidance.CFG_GUIDANCE_MODES),
             "moss_edit_formats": list(image_guidance.MOSS_EDIT_FORMATS),
