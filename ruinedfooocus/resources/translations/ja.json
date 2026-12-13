@@ -2554,5 +2554,6 @@
   "desktop.download_in_models": "モデルでダウンロード",
   "desktop.choose_a_comfyui_workflow": "ComfyUI ワークフローを選んでください。",
   "desktop.comfyui_workflow": "ComfyUI ワークフロー",
-  "desktop.paint_the_area_to_change_on_the_image": "画像上で変更したい部分を塗ってください。"
+  "desktop.paint_the_area_to_change_on_the_image": "画像上で変更したい部分を塗ってください。",
+  "desktop.downloads_on_first_run": "初回実行時にファイルをダウンロードします"
 }

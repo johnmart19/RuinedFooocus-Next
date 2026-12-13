@@ -2554,5 +2554,6 @@
   "desktop.download_in_models": "baixar em Modelos",
   "desktop.choose_a_comfyui_workflow": "Escolha um fluxo do ComfyUI.",
   "desktop.comfyui_workflow": "Fluxo do ComfyUI",
-  "desktop.paint_the_area_to_change_on_the_image": "Pinte na imagem a área a mudar."
+  "desktop.paint_the_area_to_change_on_the_image": "Pinte na imagem a área a mudar.",
+  "desktop.downloads_on_first_run": "baixa seus arquivos na primeira execução"
 }

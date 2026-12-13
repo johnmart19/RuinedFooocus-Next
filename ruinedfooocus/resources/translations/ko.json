@@ -2554,5 +2554,6 @@
   "desktop.download_in_models": "모델에서 다운로드",
   "desktop.choose_a_comfyui_workflow": "ComfyUI 워크플로를 선택하세요.",
   "desktop.comfyui_workflow": "ComfyUI 워크플로",
-  "desktop.paint_the_area_to_change_on_the_image": "이미지에서 바꿀 영역을 칠하세요."
+  "desktop.paint_the_area_to_change_on_the_image": "이미지에서 바꿀 영역을 칠하세요.",
+  "desktop.downloads_on_first_run": "첫 실행 시 파일을 다운로드합니다"
 }

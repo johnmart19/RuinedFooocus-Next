@@ -2554,5 +2554,6 @@
   "desktop.download_in_models": "завантажити в «Моделях»",
   "desktop.choose_a_comfyui_workflow": "Виберіть процес ComfyUI.",
   "desktop.comfyui_workflow": "Процес ComfyUI",
-  "desktop.paint_the_area_to_change_on_the_image": "Зафарбуйте на зображенні ділянку для зміни."
+  "desktop.paint_the_area_to_change_on_the_image": "Зафарбуйте на зображенні ділянку для зміни.",
+  "desktop.downloads_on_first_run": "завантажить свої файли під час першого запуску"
 }

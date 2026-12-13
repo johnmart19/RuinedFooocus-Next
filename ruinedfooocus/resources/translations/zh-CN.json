@@ -2554,5 +2554,6 @@
   "desktop.download_in_models": "在“模型”中下载",
   "desktop.choose_a_comfyui_workflow": "请选择一个 ComfyUI 工作流。",
   "desktop.comfyui_workflow": "ComfyUI 工作流",
-  "desktop.paint_the_area_to_change_on_the_image": "在图像上涂抹要更改的区域。"
+  "desktop.paint_the_area_to_change_on_the_image": "在图像上涂抹要更改的区域。",
+  "desktop.downloads_on_first_run": "首次运行时下载所需文件"
 }
