@@ -3,7 +3,7 @@
 import ast
 from inspect import unwrap
 from copy import deepcopy
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import json
 from pathlib import Path
 import sys
@@ -33,6 +33,22 @@ import test_library_editing_workflow as library_fixture
 import test_model_folders as folders_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@contextmanager
+def stand_in_module(name, module):
+    """Replace one sys.modules entry; patch.dict would also drop every module
+    imported meanwhile, breaking later imports in the same process."""
+    missing = object()
+    previous = sys.modules.get(name, missing)
+    sys.modules[name] = module
+    try:
+        yield module
+    finally:
+        if previous is missing:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = previous
 
 
 class AuxiliaryCallerTests(unittest.TestCase):
@@ -106,7 +122,7 @@ class AuxiliaryCallerTests(unittest.TestCase):
             self.assertFalse(first.exists())
             self.assertFalse(second.exists())
         register = Mock()
-        with patch.dict(sys.modules, {"folder_paths": NS(add_model_folder_path=register)}):
+        with stand_in_module("folder_paths", NS(add_model_folder_path=register)):
             register_image_model_paths(paths)
         for role in ("gligen", "hypernetworks"):
             calls = [call for call in register.call_args_list if call.args[0] == role]
@@ -241,7 +257,7 @@ class AuxiliaryCallerTests(unittest.TestCase):
         self.assertNotIn(str(files.root), encoded)
         self.assertNotIn(gligen.KEY, encoded)
 
-    def test_full_production_process_passes_native_boxes_and_request_clone_to_sampler(self):
+    def test_full_production_process_passes_hypernetwork_clone_and_refuses_gligen(self):
         from ruinedfooocus.features.image_editing.image_guidance import resolve_guidance
         from ruinedfooocus.features.image_editing.image_geometry import restore_reference_frame
 
@@ -258,6 +274,9 @@ class AuxiliaryCallerTests(unittest.TestCase):
             silent=True,
             show_preview=False,
         )
+        with_gligen = dict(data)
+        for key in (gligen.KEY, "gligen_model", "gligen_model_signature", "gligen_layout"):
+            data.pop(key, None)
         owner, native, clip = files.runtime()
         base = owner.xl_base_patched.unet
         base.model = type("BaseModel", (), {"model_config": NS(unet_config={})})()
@@ -277,12 +296,10 @@ class AuxiliaryCallerTests(unittest.TestCase):
         native.utils.PROGRESS_BAR_ENABLED = False
 
         def sample(**values):
-            self.assertIn("gligen", values["positive"][0][1])
-            self.assertNotIn("gligen", values["negative"][0][1])
             self.assertIsNot(values["model"], base)
             self.assertEqual(values["positive"][0][0], "overall literal scene")
             self.assertEqual(values["negative"][0][0], "literal negative")
-            for path in (files.gligen_file, files.hyper_file):
+            for path in (files.hyper_file,):
                 with (
                     self.assertRaises(PreparationBusy),
                     prep.preparation_service.artifact_lease(path, write=True, blocking=False),
@@ -331,14 +348,16 @@ class AuxiliaryCallerTests(unittest.TestCase):
         )
         worker = NS(check_interrupt=Mock())
         unwrap(process).__globals__["worker"] = worker
-        with patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}):
+        with stand_in_module("ruinedfooocus.app.async_worker", worker):
             output = process(owner, data)
         sampler.assert_called_once()
         self.assertEqual(output[0].shape, (48, 64, 3))
-        self.assertEqual(
-            [row["text"] for row in data["gligen_guidance"]["boxes"]],
-            [box["text"] for box in files.boxes],
-        )
+        # GLIGEN runs only inside ComfyUI templates.
+        with (
+            stand_in_module("ruinedfooocus.app.async_worker", worker),
+            self.assertRaisesRegex(ValueError, "GLIGEN layouts run through"),
+        ):
+            process(owner, with_gligen)
         self.assertEqual(data["hypernetwork_guidance"]["strength"], -0.5)
         self.assertNotIn("patches", base.model_options["transformer_options"])
         self.assertNotIn("gligen", owner.conditions["+"]["cache"][0][1])
@@ -364,7 +383,6 @@ class AuxiliaryCallerTests(unittest.TestCase):
             ),
             scope,
         )
-        self.assertEqual(scope["prompt"]["gligen_layout"], data["gligen_layout"])
         self.assertEqual(scope["prompt"]["hypernetwork_strength"], -0.5)
         json.dumps(scope["prompt"])
         # A subsequent Off request releases old auxiliary caches and uses the base.
@@ -377,11 +395,10 @@ class AuxiliaryCallerTests(unittest.TestCase):
         process(owner, plain)
         self.assertIs(sampler.call_args.kwargs["model"], base)
         self.assertNotIn("gligen", sampler.call_args.kwargs["positive"][0][1])
-        self.assertIsNone(owner._native_gligen)
         self.assertIsNone(owner._native_hypernetwork)
         native.sd.load_gligen.assert_not_called()
         native.utils.load_torch_file.assert_not_called()
-        native.model_management.unload_model_and_clones.assert_called_once()
+        native.model_management.unload_model_and_clones.assert_not_called()
 
     def test_unsupported_combinations_and_standalone_hidden_controls_fail_or_clear(self):
         files = self.fixture(guidance_fixture.AuxiliaryTests)

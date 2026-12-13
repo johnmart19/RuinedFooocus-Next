@@ -1,4 +1,4 @@
-"""Ordered literal text boxes through the pinned native GLIGEN conditioning node."""
+"""Ordered literal text boxes, applied by ComfyUI's GLIGEN nodes inside the template."""
 
 from dataclasses import dataclass
 import json
@@ -9,10 +9,7 @@ from ruinedfooocus.features.models.model_identity import cached_safetensors_head
 from ruinedfooocus.features.image_editing.native_auxiliary_assets import (
     AuxiliaryAsset,
     artifact,
-    attention_layout,
     selected_asset,
-    require_ordinary_codec,
-    safe_native_state,
 )
 
 KEY = "_native_gligen_layout"
@@ -259,96 +256,3 @@ def capture_assets(data, manager, models, family):
         }
     )
     return result, (artifact(asset),)
-
-
-def clear_cache(owner):
-    cached = getattr(owner, "_native_gligen", None)
-    if cached is not None:
-        from comfy.model_management import unload_model_and_clones
-
-        owner._native_gligen = None
-        unload_model_and_clones(cached[1])
-
-
-def apply(owner, positive, data, manager, check_cancelled):
-    from ruinedfooocus.features.generation.image_preparation import prepared_asset
-    from ruinedfooocus.features.models.yaml_recipes import apply_clip_recipe, captured_recipe
-    from ruinedfooocus.backends.comfy.text_encoder_warmup import warm_patched_text_encoder
-    from nodes import GLIGENTextBoxApply
-    from ruinedfooocus.features.image_editing.clip_hook_conditioning import direct_conditioning
-    import comfy.sd
-
-    plan = data.get(KEY)
-    if (
-        not isinstance(plan, GligenPlan)
-        or tuple(file_signature(plan.checkpoint_signature[0])) != plan.checkpoint_signature
-    ):
-        raise ValueError("Capture the current GLIGEN checkpoint and layout before generation.")
-    validate_canvas(plan, data["width"], data["height"])
-    require_ordinary_codec(owner.xl_base_patched.vae)
-    queries, contexts, _ = attention_layout(owner.xl_base_patched.unet)
-    check_cancelled()
-    with prepared_asset(data, "gligen", plan.asset.name, manager, "gligen") as path:
-        cached = getattr(owner, "_native_gligen", None)
-        if cached is None or cached[0] != plan.asset.signature:
-            clear_cache(owner)
-            if is_safetensors(path):
-                profile = header_profile(guidance_header(path))
-            else:
-                state = safe_native_state(path)
-                profile = header_profile(
-                    {
-                        key: {
-                            "shape": list(value.shape),
-                            "dtype": "F32" if value.is_floating_point() else None,
-                        }
-                        for key, value in state.items()
-                        if hasattr(value, "shape")
-                    }
-                )
-                del state
-            if profile[2] != queries or contexts != {profile[1]}:
-                raise ValueError("GLIGEN fuser positions or context width do not match this UNet.")
-            native = comfy.sd.load_gligen(str(path))
-            owner._native_gligen = cached = (plan.asset.signature, native, profile)
-        if cached[2][2] != queries or contexts != {cached[2][1]}:
-            raise ValueError("The cached GLIGEN model does not match this UNet's attention layout.")
-        if tuple(file_signature(path)) != plan.asset.signature:
-            clear_cache(owner)
-            raise ValueError("The GLIGEN file changed during loading. Submit the request again.")
-    check_cancelled()
-    clip = apply_clip_recipe(owner.xl_base_patched.clip, data["clip_skip"], captured_recipe(data))
-    warm_patched_text_encoder(clip)
-
-    class CheckedClip:
-        def __init__(self, current):
-            self.current = current
-
-        def tokenize(self, *args, **kwargs):
-            return self.current.tokenize(*args, **kwargs)
-
-        def encode_from_tokens(self, *args, **kwargs):
-            encoded, pooled = self.current.encode_from_tokens(*args, **kwargs)
-            if tuple(pooled.shape) != (1, cached[2][0]):
-                raise ValueError("GLIGEN needs the matching unprojected CLIP pooled width.")
-            return encoded, pooled
-
-    for box in plan.boxes:
-        positive = direct_conditioning(
-            clip,
-            lambda current, selected, box=box: GLIGENTextBoxApply().append(
-                selected, CheckedClip(current), cached[1], **box.metadata()
-            )[0],
-            positive,
-        )
-        check_cancelled()
-    data["gligen_guidance"] = dict(
-        recipe="native-gligen-layout-v1",
-        source=plan.asset.metadata(),
-        width=data["width"],
-        height=data["height"],
-        boxes=[box.metadata() for box in plan.boxes],
-        pooled_width=cached[2][0],
-        native_units="pixels-divided-by-eight",
-    )
-    return positive

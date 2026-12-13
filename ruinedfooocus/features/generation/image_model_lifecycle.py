@@ -16,15 +16,12 @@ def reset_image_models(owner):
         "depth_model",
         "depth_model_signature",
         "depth_model_name",
+        "_native_gligen",
         "_lotus_depth",
         "_bernini_plan",
         "_bernini_loras",
     ):
         setattr(owner, name, None)
-    if getattr(owner, "_native_gligen", None) is not None:
-        from ruinedfooocus.features.image_editing.gligen_layout import clear_cache
-
-        clear_cache(owner)
     if getattr(owner, "_native_hypernetwork", None) is not None:
         from ruinedfooocus.features.image_editing.native_hypernetwork import clear_cache
 

@@ -1823,7 +1823,15 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_yaml_recipe(prompt, data[yaml_recipes.KEY])
 
     if data.get(gligen_layout.KEY) is not None:
-        _use_gligen(prompt, data[gligen_layout.KEY])
+        plan = data[gligen_layout.KEY]
+        _use_gligen(prompt, plan)
+        data["gligen_guidance"] = dict(
+            recipe="comfy-gligen-layout-v1",
+            source=plan.asset.metadata(),
+            width=data.get("width"),
+            height=data.get("height"),
+            boxes=[box.metadata() for box in plan.boxes],
+        )
     if data.get(native_hypernetwork.KEY) is not None:
         _use_hypernetwork(prompt, data[native_hypernetwork.KEY])
     if data.get(CONTROL_KEY) is not None:

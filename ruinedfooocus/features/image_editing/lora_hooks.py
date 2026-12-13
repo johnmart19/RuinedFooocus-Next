@@ -268,8 +268,8 @@ def capture_assets(data, manager, models, controls):
 
 
 def template_only(function):
-    """Refuse scheduled LoRAs on the native pipeline: ComfyUI's hook nodes run them
-    inside the model's template (``comfy_templates._use_lora_hooks``)."""
+    """Refuse scheduled LoRAs and GLIGEN layouts on the native pipeline: ComfyUI's
+    nodes run them inside the model's template (``comfy_templates``)."""
 
     @wraps(function)
     def process(owner, gen_data=None, callback=None):
@@ -278,6 +278,11 @@ def template_only(function):
         ):
             raise ValueError(
                 "Scheduled LoRAs run through the model's ComfyUI template. This request "
+                f"stays on the native pipeline ({gen_data.get('image_engine_route') or 'see the console'})."
+            )
+        if gen_data and gen_data.get("_native_gligen_layout") is not None:
+            raise ValueError(
+                "GLIGEN layouts run through the model's ComfyUI template. This request "
                 f"stays on the native pipeline ({gen_data.get('image_engine_route') or 'see the console'})."
             )
         return function(owner, gen_data=gen_data, callback=callback)

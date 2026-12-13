@@ -31,34 +31,23 @@ the eight-aligned target. Use one through 30 boxes, at most 1,024 characters per
 box and 8,192 total text characters. The overall positive/negative prompts stay
 separate. Box text does not use RF prompt switching or style expansion.
 
-GLIGEN currently uses a fresh text-to-image canvas. Clear image tools, inpainting,
-reference adapters, automatic upscaling and the staged SDXL refiner first.
-Scheduled CLIP hooks use the native interval adapter for each box's pooled text.
-Each interval preserves matching input ranges, box order and geometry. Constant
-CLIP and model-only hooks keep their existing native scope. The
-[numeric tensor patch contract](native-tensor-patch-contexts.md) permits locally
-receipted GLIGEN latent-only reuse, while refusing executable position-model
-conditioning files.
-
-`gligen_layout.py` captures immutable ordered boxes and the selected checkpoint
-and guidance file identities. It requires complete native position-network and
-fuser shapes, matching UNet SpatialTransformer order/query/context widths, and
-the matching unprojected CLIP pooled width. The pinned GLIGEN position normalizer
-requires pooled/context widths to agree because it pads the object list using
-the context width. The codec must expose four latent channels, eight-times
-encode/decode compression and RGB output. Incompatible combinations fail before
-sampling; displaying an SDXL selector does not qualify arbitrary SDXL GLIGEN files.
-
-When the model runs through its ComfyUI template, `comfy_templates._use_gligen`
+GLIGEN runs inside the model's ComfyUI template (SD 1.x, SD 2.x and SDXL
+checkpoints run ComfyUI's basic checkpoint template): `comfy_templates._use_gligen`
 adds `GLIGENLoader` and one `GLIGENTextBoxApply` per box (text, x, y, width,
 height, in order) on the positive conditioning, with the CLIP of the template's
-positive text encoder. On the native pipeline the production path calls
-`comfy.sd.load_gligen`, then the pinned `nodes.GLIGENTextBoxApply.append` once per
-box. Native code converts pixels to
-latent units with division by eight and normalizes against the actual target
-latent canvas. RF preserves every conditioning entry and interval, leaves the
-cached text conditioning untouched and lets the native sampler own positive and
-empty-negative GLIGEN model handling.
+positive text encoder. The image metadata records the boxes under
+`gligen_guidance`. A request that has to stay on RF's own pipeline (for example
+one exporting latent or conditioning files) is refused with the reason instead
+of running without the layout.
+
+`gligen_layout.py` captures immutable ordered boxes and the selected checkpoint
+and guidance file identities, and checks the file's position-network and fuser
+shapes before generation.
+
+**Test:** `python tools/check_cpu.py test_template_sources.py
+test_native_auxiliary_callers.py`. On a GPU, generate the same seed with and
+without a two-box layout on SD 1.5 and `gligen_sd14_textbox_pruned.safetensors`;
+the objects should move to their boxes.
 
 ## Hypernetworks
 

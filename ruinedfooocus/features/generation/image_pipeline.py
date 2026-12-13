@@ -984,13 +984,6 @@ class pipeline:
                 self, gen_data, callback, lambda: worker.check_interrupt(gen_data)
             )
         if (
-            getattr(self, "_native_gligen", None) is not None
-            and gen_data.get("_native_gligen_layout") is None
-        ):
-            from ruinedfooocus.features.image_editing.gligen_layout import clear_cache
-
-            clear_cache(self)
-        if (
             getattr(self, "_native_hypernetwork", None) is not None
             and gen_data.get("_native_hypernetwork") is None
         ):
@@ -1938,16 +1931,6 @@ class pipeline:
         # The native Chroma and LongCat subclasses use sampler CFG. Chroma's
         # separate distilled guidance defaults to zero; LongCat removes it.
         positive_cond = switched_prompt if switched_prompt else positive_conditioning
-        if gen_data.get("_native_gligen_layout") is not None:
-            from ruinedfooocus.features.image_editing.gligen_layout import apply
-
-            positive_cond = apply(
-                self,
-                positive_cond,
-                gen_data,
-                path_manager,
-                lambda: worker.check_interrupt(gen_data),
-            )
         from ruinedfooocus.features.prompting.prompt_scheduling import bind_prompt_steps
 
         from ruinedfooocus.features.generation.text_encoder_residency import (

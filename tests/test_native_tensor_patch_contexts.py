@@ -100,35 +100,6 @@ class NumericPatchContextTests(unittest.TestCase):
                 native_latent_input=raw["latent"],
             )
 
-    def test_gligen_only_rebuilds_live_layout_for_latent_files_and_refuses_object_conditioning(
-        self,
-    ):
-        files, owner, backend, clip = self.guidance()
-        data = self.capture_guidance(files, hypernetwork_model=None, native_export_latent=True)
-        base = [[torch.ones(1, 2, 64), {}]]
-        positive = gligen.apply(owner, base, data, files.manager, lambda: None)
-        self.assertIn("gligen", positive[0][1])
-        output = native.export_tensors(
-            owner, data, {"samples": torch.zeros(1, 4, 6, 8)}, positive, base
-        )[0]
-        raw = Path(output.path).read_bytes()
-        self.assertNotIn(b"CoreModelPatcher", raw)
-        replay = self.capture_guidance(files, hypernetwork_model=None, native_latent_input=raw)
-        native.latent_input(owner, replay)
-        rebuilt = gligen.apply(owner, base, replay, files.manager, lambda: None)
-        self.assertEqual(len(rebuilt[0][1]["gligen"][2]), len(files.boxes))
-        for values in (
-            dict(native_export_conditioning=True),
-            dict(native_positive_input="untrusted"),
-        ):
-            with (
-                self.subTest(values=values),
-                self.assertRaisesRegex(ValueError, "executable position model"),
-            ):
-                self.capture_guidance(files, hypernetwork_model=None, **values)
-        self.assertTrue(clip.tokenize.called)
-        self.assertTrue(backend.sd.load_gligen.called)
-
     def test_real_asgi_capture_admits_numeric_hypernetwork_and_latent_only_gligen_cold(self):
         files = self.fixture(guidance_fixtures.AuxiliaryTests)
         api = self.fixture(api_fixtures.NativeInpaintApiTests)
