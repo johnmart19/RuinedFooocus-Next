@@ -128,13 +128,20 @@ def manage_profile(payload: ProfileActionRequest):
     raise HTTPException(400, f"Unknown profile action: {payload.action}")
 
 
+def _fmt_path_value(val) -> str:
+    if isinstance(val, (list, tuple)):
+        return ", ".join(str(x) for x in val)
+    return str(val)
+
+
 @router.get("/paths", dependencies=[Depends(require_owner_mode)])
 def get_paths():
     import ruinedfooocus.app.state as shared
 
     return {
         "paths": dict(shared.path_manager.paths),
-        "model_paths": {k: str(v) for k, v in shared.path_manager.model_paths.items()},
+        "editable_paths": {k: _fmt_path_value(v) for k, v in shared.path_manager.paths.items()},
+        "model_paths": {k: _fmt_path_value(v) for k, v in shared.path_manager.model_paths.items()},
         "archive_folders": list(shared.settings.default_settings.get("archive_folders", [])),
     }
 
@@ -142,16 +149,32 @@ def get_paths():
 @router.put("/paths", dependencies=[Depends(require_owner_mode)])
 def update_paths(payload: PathsUpdateRequest):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.core.config_io import save_json
-    from ruinedfooocus.core.paths import data_path
+    from ruinedfooocus.backends.comfy.model_paths import register_image_model_paths
+    from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
+    from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
-    paths_file = data_path("settings", "paths.json")
     current = dict(shared.path_manager.paths)
+    changed_model_paths = False
     for key, value in payload.paths.items():
         if key == "archive_folders" and isinstance(value, list):
             shared.settings.default_settings["archive_folders"] = [str(Path(p)) for p in value if p]
             shared.settings.save_settings()
         elif isinstance(key, str):
             current[key] = value
-    save_json(paths_file, current)
+            changed_model_paths = True
+
+    shared.path_manager.paths = current
+    shared.path_manager.save_paths()
+    if changed_model_paths:
+        shared.path_manager.model_paths = shared.path_manager.get_model_paths()
+        shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
+            shared.path_manager.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
+        )
+        try:
+            register_image_model_paths(shared.path_manager)
+        except Exception:
+            pass
+        shared.models.set_folders(shared.path_manager)
+        shared.models.update_all_models()
+        invalidate_model_catalogue()
     return {"saved": True, "paths": current}

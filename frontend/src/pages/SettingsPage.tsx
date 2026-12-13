@@ -33,6 +33,8 @@ export const SettingsPage: React.FC = () => {
   >("appearance");
   const [settingsData, setSettingsData] = useState<SettingsPayload | null>(null);
   const [pathsData, setPathsData] = useState<{
+    paths?: Record<string, unknown>;
+    editable_paths?: Record<string, string>;
     model_paths: Record<string, string>;
     archive_folders: string[];
   } | null>(null);
@@ -256,9 +258,9 @@ export const SettingsPage: React.FC = () => {
               <>
                 <div className="rf-panel rounded-xl p-5 space-y-3 text-xs">
                   <h2 className="text-sm font-semibold">{t("Model & Output Folders")}</h2>
-                  {Object.entries(pathsData.model_paths).map(([key, val]) => (
+                  {Object.entries(pathsData.editable_paths || pathsData.model_paths).map(([key, val]) => (
                     <div key={key} className="flex items-center gap-2">
-                      <span className="w-40 truncate text-[var(--rf-text-muted)]">{key}</span>
+                      <span className="w-44 truncate text-[var(--rf-text-muted)]">{key}</span>
                       <input
                         type="text"
                         value={val}
@@ -267,11 +269,13 @@ export const SettingsPage: React.FC = () => {
                       />
                       <button
                         onClick={async () => {
-                          const chosen = await pickFolder(val);
+                          const chosen = await pickFolder(val.split(",")[0]?.trim());
                           if (!chosen) return;
+                          const orig = pathsData.paths?.[key];
+                          const payloadVal = Array.isArray(orig) ? [chosen] : chosen;
                           await apiFetch("/api/v1/settings/paths", {
                             method: "PUT",
-                            body: JSON.stringify({ paths: { [key]: chosen } }),
+                            body: JSON.stringify({ paths: { [key]: payloadVal } }),
                           });
                           await loadAll();
                         }}

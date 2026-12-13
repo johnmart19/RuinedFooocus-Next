@@ -198,6 +198,16 @@ def run_server(args=None):
 
     worker.start_worker()
     generation._ensure_ws_listener()
+    shared.models.update_all_models()
+    if not shared.models.offline:
+        shared.models.start_metadata_updates()
+    shared.models.start_inbox_sorting()
+    if shared.settings.default_settings.get("preload_image_model", False):
+        import threading
+
+        threading.Thread(
+            target=worker.preload_startup_model, name="rf-preload-model", daemon=True
+        ).start()
 
     app = create_server_app(cfg, install_legacy_routes=True)
     ready_payload = {

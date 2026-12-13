@@ -21,6 +21,28 @@ router = APIRouter(prefix="/api/v1/models", tags=["models"])
 _DOWNLOADS_LOCK = threading.RLock()
 _DOWNLOADS: dict[str, dict] = {}
 _DOWNLOAD_HANDLES: dict[str, object] = {}
+_ARTWORK_LOCK = threading.Lock()
+_ARTWORK_ACTIVE: set[tuple[str, str, str, str]] = set()
+
+
+def _local_category_files(manager, category: str) -> list[str]:
+    from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
+
+    exts = {*NATIVE_STATE_DICT_SUFFIXES, ".gguf"}
+    seen, items = set(), []
+    try:
+        folders = manager.get_model_folders(category)
+    except Exception:
+        return []
+    for folder in folders:
+        try:
+            for name in manager.get_model_filenames(folder, extensions=exts):
+                if name not in seen:
+                    seen.add(name)
+                    items.append(name)
+        except Exception:
+            continue
+    return items
 
 
 def _preview_for_model(models_obj, kind: str, name: str, path: Path) -> str | None:
@@ -109,9 +131,9 @@ def list_installed_models(
 
     path_collections = [
         ("upscalers", shared.path_manager.upscaler_filenames),
-        ("controlnets", getattr(shared.path_manager, "controlnet_filenames", [])),
-        ("vae", getattr(shared.path_manager, "vae_filenames", [])),
-        ("text_encoders", getattr(shared.path_manager, "text_encoder_filenames", [])),
+        ("controlnets", _local_category_files(shared.path_manager, "controlnet")),
+        ("vae", _local_category_files(shared.path_manager, "vae")),
+        ("text_encoders", _local_category_files(shared.path_manager, "clip")),
     ]
     for col_kind, names_list in path_collections:
         if kind not in ("all", col_kind):
@@ -335,6 +357,7 @@ def get_model_catalogue(
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.model_catalogue import load_catalogue
     from ruinedfooocus.core.paths import asset_path
+    from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     entries, provenance = load_catalogue()
@@ -344,24 +367,32 @@ def get_model_catalogue(
 
     installed_checkpoints = set(shared.models.get_names("checkpoints"))
     installed_loras = set(shared.models.get_names("loras"))
+    installed_upscalers = set(shared.path_manager.upscaler_filenames)
+    installed_chat = {Path(p).name for p in local_chat_models().values()}
     items = []
     for key, info in entries.items():
         path_key = info.get("path", "")
-        cat = (
-            "checkpoint"
-            if "checkpoint" in path_key or "unet" in path_key
-            else "lora"
-            if "lora" in path_key
-            else "upscaler"
-            if "upscaler" in path_key
-            else "component"
-        )
+        if key.startswith(("llm/", "vision/")) or "llm" in path_key or "vision" in path_key:
+            cat = "chat"
+        elif "checkpoint" in path_key or "unet" in path_key:
+            cat = "checkpoint"
+        elif "lora" in path_key:
+            cat = "lora"
+        elif "upscaler" in path_key:
+            cat = "upscaler"
+        else:
+            cat = "component"
         if category != "all" and cat != category:
             continue
         filename = info.get("filename", key)
         if query and query not in key.casefold() and query not in filename.casefold():
             continue
-        installed = filename in installed_checkpoints or filename in installed_loras
+        installed = (
+            filename in installed_checkpoints
+            or filename in installed_loras
+            or filename in installed_upscalers
+            or filename in installed_chat
+        )
         items.append(
             {
                 "key": key,
@@ -448,6 +479,36 @@ def get_popular_models(
                 "installed": is_inst,
             }
         )
+
+    if source != "ComfyUI" and raw_items and not shared.models.offline:
+        missing_art = [
+            it
+            for it in raw_items[:36]
+            if not popular_models.thumbnail_path(it, cache_dir).is_file()
+        ]
+        if missing_art:
+            art_key = (source, cat, sort_name, period)
+            with _ARTWORK_LOCK:
+                if art_key not in _ARTWORK_ACTIVE:
+                    _ARTWORK_ACTIVE.add(art_key)
+
+                    def fetch_art():
+                        try:
+                            arrived = popular_models.fetch_artwork(missing_art, cache_dir)
+                            if arrived > 0:
+                                ws_manager.broadcast_sync(
+                                    "models.artwork_updated",
+                                    {"source": source, "category": cat, "count": arrived},
+                                )
+                        except Exception:
+                            pass
+                        finally:
+                            with _ARTWORK_LOCK:
+                                _ARTWORK_ACTIVE.discard(art_key)
+
+                    threading.Thread(
+                        target=fetch_art, name="rf-popular-artwork", daemon=True
+                    ).start()
 
     return {
         "source": source,
@@ -564,8 +625,14 @@ def _enqueue_download(*, url: str, destination: Path, filename: str, expected_si
                     _DOWNLOADS[dl_id]["status"] = "completed"
                     _DOWNLOADS[dl_id]["progress"] = 1.0
             import ruinedfooocus.app.state as shared
+            from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
+            from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
+            shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
+                shared.path_manager.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
+            )
             shared.models.update_all_models()
+            invalidate_model_catalogue()
             ws_manager.broadcast_sync(
                 "download.completed",
                 {"id": dl_id, "filename": filename, "destination": str(destination)},
@@ -621,17 +688,29 @@ def start_download(payload: DownloadStartRequest):
         raise HTTPException(400, "Invalid download filename.")
 
     dest_root = shared.path_manager.model_paths.get(path_key)
+    if isinstance(dest_root, list) and dest_root:
+        dest_root = dest_root[0]
+    if dest_root is None:
+        folder_name = path_key.removeprefix("path_")
+        try:
+            folders = shared.path_manager.get_model_folders(folder_name)
+            dest_root = folders[0] if folders else None
+        except Exception:
+            dest_root = None
     if dest_root is None:
         raise HTTPException(400, f"Unknown model path key: {path_key}")
     dest = Path(dest_root).expanduser().resolve() / filename
 
-    dl_id = _enqueue_download(
-        url=url,
-        destination=dest,
-        filename=filename,
-        expected_size=expected_size,
-        sha256=sha256,
-    )
+    try:
+        dl_id = _enqueue_download(
+            url=url,
+            destination=dest,
+            filename=filename,
+            expected_size=expected_size,
+            sha256=sha256,
+        )
+    except Exception as error:
+        raise HTTPException(400, str(error)) from error
     with _DOWNLOADS_LOCK:
         return {"download": _DOWNLOADS[dl_id]}
 
@@ -651,10 +730,19 @@ def cancel_download(download_id: str):
 @router.post("/refresh", dependencies=[Depends(require_owner_mode)])
 def refresh_models():
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
+    from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
+    shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
+        shared.path_manager.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
+    )
     shared.models.update_all_models()
+    invalidate_model_catalogue()
+    if not shared.models.offline:
+        shared.models.start_metadata_updates()
     return {
         "checkpoints": len(shared.models.get_names("checkpoints")),
         "loras": len(shared.models.get_names("loras")),
         "embeddings": len(shared.models.get_names("embeddings")),
+        "upscalers": len(shared.path_manager.upscaler_filenames),
     }

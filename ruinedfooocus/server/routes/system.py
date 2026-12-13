@@ -7,6 +7,8 @@ import shutil
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ruinedfooocus.server.auth import require_auth, require_owner_mode
+from ruinedfooocus.server.schemas import OfflineModeRequest
+from ruinedfooocus.server.ws import ws_manager
 
 router = APIRouter(prefix="/api/v1", tags=["system"])
 
@@ -21,16 +23,22 @@ def _safe_comfy_revision():
 
 
 def _health_payload(request: Request):
+    import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args
     import version
 
+    is_offline = bool(
+        args.offline
+        or os.environ.get("RF_OFFLINE") == "1"
+        or getattr(shared.models, "offline", False)
+    )
     return {
         "status": "ok",
         "version": getattr(version, "version", "unknown"),
         "comfy_revision": _safe_comfy_revision(),
         "torch_platform": os.environ.get("TORCH_PLATFORM", "cpu" if args.cpu else "auto"),
         "cpu": bool(args.cpu),
-        "offline": bool(args.offline or os.environ.get("RF_OFFLINE") == "1"),
+        "offline": is_offline,
         "guest": bool(getattr(request.app.state, "guest", False)),
         "api_enabled": bool(args.api),
     }
@@ -39,6 +47,33 @@ def _health_payload(request: Request):
 @router.get("/health")
 def get_health(request: Request):
     return _health_payload(request)
+
+
+@router.post("/system/offline", dependencies=[Depends(require_owner_mode)])
+def set_offline_mode(payload: OfflineModeRequest, request: Request):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.app.arguments import args
+
+    offline = bool(payload.offline)
+    args.offline = offline
+    if offline:
+        os.environ["RF_OFFLINE"] = "1"
+    else:
+        os.environ.pop("RF_OFFLINE", None)
+
+    shared.models_offline = offline
+    shared.models.offline = offline
+    if getattr(shared.performance_settings, "model_recommendations", None) is not None:
+        shared.performance_settings.model_recommendations.offline = offline
+    shared.settings.default_settings["startup_offline"] = offline
+    shared.settings.save_settings()
+
+    if not offline:
+        shared.models.start_metadata_updates()
+
+    health = _health_payload(request)
+    ws_manager.broadcast_sync("system.offline_changed", {"offline": offline, "health": health})
+    return health
 
 
 @router.get("/i18n")
@@ -90,13 +125,18 @@ def get_bootstrap(request: Request):
         selected_ckpt = checkpoints[0]
 
     try:
-        from comfy.samplers import KSampler
-
-        samplers = list(KSampler.SAMPLERS)
-        schedulers = list(KSampler.SCHEDULERS)
+        samplers, schedulers = shared.performance_settings.sampling_choices()
+        samplers = list(samplers)
+        schedulers = list(schedulers)
     except Exception:
-        samplers = ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"]
-        schedulers = ["normal", "karras", "exponential", "sgm_uniform", "simple", "beta"]
+        try:
+            from comfy.samplers import KSampler
+
+            samplers = list(KSampler.SAMPLERS)
+            schedulers = list(KSampler.SCHEDULERS)
+        except Exception:
+            samplers = ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"]
+            schedulers = ["normal", "karras", "exponential", "sgm_uniform", "simple", "beta"]
 
     try:
         styles = list(load_styles())

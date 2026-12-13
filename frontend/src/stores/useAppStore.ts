@@ -40,6 +40,8 @@ interface AppState {
   downloads: Record<string, DownloadItem>;
   pendingEditorPath: string | null;
   pendingCreateReplay: Record<string, unknown> | null;
+  artworkTick: number;
+  chatStatusTick: number;
 
   setTab: (tab: AppTab) => void;
   setTheme: (theme: ThemeId) => void;
@@ -48,6 +50,7 @@ interface AppState {
   setLoginRequired: (required: boolean) => void;
   pushToast: (kind: ToastItem["kind"], message: string) => void;
   dismissToast: (id: string) => void;
+  dismissDownload: (id: string) => void;
   openInEditor: (path: string) => void;
   clearPendingEditorPath: () => void;
   replayInCreate: (setup: Record<string, unknown>) => void;
@@ -55,6 +58,7 @@ interface AppState {
   changeLocale: (locale: string) => Promise<void>;
   initApp: () => Promise<void>;
   refreshBootstrap: () => Promise<void>;
+  toggleOffline: () => Promise<void>;
   setActiveJob: (job: GenerationJob | null) => void;
 }
 
@@ -90,6 +94,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   downloads: {},
   pendingEditorPath: null,
   pendingCreateReplay: null,
+  artworkTick: 0,
+  chatStatusTick: 0,
 
   setTab: (tab) => set({ activeTab: tab }),
 
@@ -116,6 +122,33 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+
+  dismissDownload: (id) =>
+    set((s) => {
+      const next = { ...s.downloads };
+      delete next[id];
+      return { downloads: next };
+    }),
+
+  toggleOffline: async () => {
+    const current = Boolean(get().bootstrap?.health?.offline);
+    try {
+      const health = await apiFetch<BootstrapPayload["health"]>("/api/v1/system/offline", {
+        method: "POST",
+        body: JSON.stringify({ offline: !current }),
+      });
+      set((s) => (s.bootstrap ? { bootstrap: { ...s.bootstrap, health } } : s));
+      get().pushToast(
+        "info",
+        health.offline ? "Switched to Offline mode." : "Switched to Online mode."
+      );
+      if (!health.offline) {
+        get().refreshBootstrap();
+      }
+    } catch (err) {
+      get().pushToast("error", err instanceof Error ? err.message : "Could not change mode.");
+    }
+  },
 
   openInEditor: (path) => set({ pendingEditorPath: path, activeTab: "editor" }),
   clearPendingEditorPath: () => set({ pendingEditorPath: null }),
@@ -297,6 +330,29 @@ export const useAppStore = create<AppState>((set, get) => ({
         if (type === "download.completed") {
           get().pushToast("success", `Downloaded ${String(payload.filename || "model")}`);
           get().refreshBootstrap();
+        } else if (type === "download.failed") {
+          get().pushToast(
+            "error",
+            `Download failed (${String(payload.filename || "file")}): ${String(payload.error || "error")}`
+          );
+        }
+      } else if (type === "system.offline_changed") {
+        const offline = Boolean(payload.offline);
+        set((s) =>
+          s.bootstrap
+            ? { bootstrap: { ...s.bootstrap, health: { ...s.bootstrap.health, offline } } }
+            : s
+        );
+      } else if (type === "models.artwork_updated") {
+        set((s) => ({ artworkTick: s.artworkTick + 1 }));
+      } else if (type.startsWith("chat.model_")) {
+        set((s) => ({ chatStatusTick: s.chatStatusTick + 1 }));
+        if (type === "chat.model_loaded") {
+          get().pushToast("success", "Chat model loaded.");
+        } else if (type === "chat.model_unloaded") {
+          get().pushToast("info", "Chat model unloaded.");
+        } else if (type === "chat.model_error" && payload.error) {
+          get().pushToast("error", String(payload.error));
         }
       }
     });

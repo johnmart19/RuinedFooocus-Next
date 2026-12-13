@@ -16,22 +16,83 @@ from ruinedfooocus.server.schemas import (
     ChatCompletionRequest,
     ChatLoadRequest,
 )
+from ruinedfooocus.server.ws import ws_manager
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
 _ACTIVE_CHAT_LOCK = threading.Lock()
 _ACTIVE_CHAT_JOBS: dict[tuple, object] = {}
+_CHAT_TASKS_LOCK = threading.Lock()
+_CHAT_TASKS: dict[int, tuple[str, object]] = {}
+_CHAT_LISTENER_INSTALLED = False
+
+
+def _ensure_chat_ws_listener():
+    global _CHAT_LISTENER_INSTALLED
+    if _CHAT_LISTENER_INSTALLED:
+        return
+    from ruinedfooocus.app import async_worker as worker
+
+    def on_worker_event(task_id, flag, product, owner):
+        with _CHAT_TASKS_LOCK:
+            entry = _CHAT_TASKS.get(task_id)
+        if entry is None:
+            return
+        kind, task_owner = entry
+        if flag == "download" and isinstance(product, (list, tuple)) and len(product) >= 3:
+            ws_manager.broadcast_sync(
+                "chat.download_progress",
+                {
+                    "task_id": task_id,
+                    "received_bytes": product[0],
+                    "total_bytes": product[1],
+                    "bytes_per_sec": product[2],
+                },
+                owner=task_owner,
+            )
+        elif flag == "results":
+            with _CHAT_TASKS_LOCK:
+                _CHAT_TASKS.pop(task_id, None)
+            if isinstance(product, dict) and product.get("error"):
+                ws_manager.broadcast_sync(
+                    "chat.model_error",
+                    {"task_id": task_id, "error": str(product["error"])},
+                    owner=task_owner,
+                )
+            elif kind == "unload":
+                ws_manager.broadcast_sync(
+                    "chat.model_unloaded", {"task_id": task_id}, owner=task_owner
+                )
+            else:
+                ws_manager.broadcast_sync(
+                    "chat.model_loaded",
+                    {
+                        "task_id": task_id,
+                        "result": product if isinstance(product, dict) else {},
+                    },
+                    owner=task_owner,
+                )
+
+    worker.register_event_listener(on_worker_event)
+    _CHAT_LISTENER_INSTALLED = True
 
 
 @router.get("/models", dependencies=[Depends(require_owner_mode)])
 def get_chat_models():
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.app.resource_lifecycle import service_pipeline
     from ruinedfooocus.backends.llama.moe_cache import public_moe_cache_state
-    from ruinedfooocus.features.chat.llama_models import local_models
+    from ruinedfooocus.features.chat.llama_models import (
+        local_models,
+        model_catalogue,
+        model_label,
+    )
     from ruinedfooocus.features.chat.llama_vision import vision_models
+    from ruinedfooocus.features.chat.model_preparation import initialized_runtime_status
     from ruinedfooocus.features.chat.sampling_sources import source_evidence
 
     models_map = local_models()
+    local_paths = {str(Path(p).resolve()) for p in models_map.values()}
     projectors = list(vision_models(shared.path_manager))
     items = []
     for name, path in models_map.items():
@@ -44,26 +105,62 @@ def get_chat_models():
             }
         )
 
+    catalogue_groups = []
+    try:
+        raw_cat = model_catalogue()
+        for group_name, choices in raw_cat.items():
+            variants = []
+            for label, value in choices:
+                is_inst = value in models_map or (
+                    Path(str(value)).is_absolute()
+                    and str(Path(str(value)).resolve()) in local_paths
+                ) or any(Path(lp).name == str(value) for lp in local_paths)
+                variants.append({"label": label, "value": value, "installed": is_inst})
+            catalogue_groups.append(
+                {
+                    "name": group_name,
+                    "label": model_label(group_name),
+                    "variants": variants,
+                }
+            )
+    except Exception:
+        catalogue_groups = []
+
     moe = {}
     try:
         moe = public_moe_cache_state(shared.settings.default_settings)
     except Exception:
         pass
 
-    active_pipeline = shared.state.get("pipeline")
-    is_llama = active_pipeline is not None and "llama" in getattr(
-        active_pipeline, "pipeline_type", ()
+    runtime = initialized_runtime_status()
+    owner_pipe = service_pipeline("chat")
+    vision_projector = (
+        getattr(owner_pipe, "vision_projector", None)
+        if owner_pipe is not None and getattr(owner_pipe, "llm", None) is not None
+        else None
     )
-    active_model = getattr(active_pipeline, "model_path", None) if is_llama else None
-    vision_projector = getattr(active_pipeline, "vision_projector", None) if is_llama else None
+
+    runtime_info = {}
+    try:
+        from ruinedfooocus.backends.llama.llama_runtime_info import runtime_metadata
+
+        runtime_info = runtime_metadata()
+    except Exception:
+        runtime_info = {}
 
     return {
         "models": items,
+        "catalogue": catalogue_groups,
         "projectors": projectors,
-        "selected": shared.settings.default_settings.get("llm_model", ""),
-        "active_model": str(active_model) if active_model else None,
+        "selected": shared.settings.default_settings.get("llama_localfile", ""),
+        "selected_projector": shared.settings.default_settings.get("llama_mmproj", "Auto"),
+        "active_model": runtime.get("active_model"),
+        "runtime_snapshot": runtime.get("runtime_snapshot"),
+        "load_state": runtime.get("load_state"),
         "vision_projector": str(vision_projector) if vision_projector else None,
         "moe_cache": moe,
+        "runtime_info": runtime_info,
+        "xllamacpp_backend": shared.settings.default_settings.get("xllamacpp_backend", "Auto"),
     }
 
 
@@ -134,28 +231,41 @@ def delete_assistant(identity: str):
 
 
 @router.post("/load", dependencies=[Depends(require_owner_mode)])
-def load_chat_model(payload: ChatLoadRequest):
+def load_chat_model(payload: ChatLoadRequest, request: Request):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app import async_worker as worker
 
-    shared.settings.default_settings["llm_model"] = payload.model
+    _ensure_chat_ws_listener()
+    owner = current_request_owner(request)
+    shared.settings.default_settings["llama_localfile"] = payload.model
+    shared.settings.default_settings["llama_mmproj"] = payload.projector or "Auto"
     shared.settings.save_settings()
-    task_id = worker.add_task(
-        {
-            "task_type": "llama",
-            "load_only": True,
-            "llm_model": payload.model,
-            "vision_projector": payload.projector,
-        }
-    )
+    vision_enabled = bool(payload.projector and payload.projector not in ("", "None"))
+    try:
+        task_id = worker.add_task(
+            {
+                "task_type": "llama",
+                "load_only": True,
+                "model": payload.model,
+                "vision_enabled": vision_enabled,
+            }
+        )
+    except (ValueError, RuntimeError) as error:
+        raise HTTPException(400, str(error)) from error
+    with _CHAT_TASKS_LOCK:
+        _CHAT_TASKS[task_id] = ("load", owner)
     return {"task_id": task_id, "model": payload.model, "status": "loading"}
 
 
 @router.post("/unload", dependencies=[Depends(require_owner_mode)])
-def unload_chat_model():
+def unload_chat_model(request: Request):
     from ruinedfooocus.app import async_worker as worker
 
+    _ensure_chat_ws_listener()
+    owner = current_request_owner(request)
     task_id = worker.add_task({"task_type": "llama", "unload": True})
+    with _CHAT_TASKS_LOCK:
+        _CHAT_TASKS[task_id] = ("unload", owner)
     return {"task_id": task_id, "status": "unloading"}
 
 
@@ -166,15 +276,16 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
     from ruinedfooocus.features.chat.assistants import assistant_info
 
     owner = current_request_owner(request)
-    if payload.model:
-        selected = api_runtime.resolve_model(
-            payload.model if "/" in payload.model else f"chat/{payload.model}", "chat"
-        )
-        model_id = payload.model if "/" in payload.model else f"chat/{payload.model}"
-    else:
-        model_id, selected = api_runtime.configured_chat_model()
+    try:
+        if payload.model:
+            model_id = payload.model if "/" in payload.model else f"chat/{payload.model}"
+            selected = api_runtime.resolve_model(model_id, "chat")
+        else:
+            model_id, selected = api_runtime.configured_chat_model()
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
 
-    messages = list(payload.messages)
+    messages = [dict(m) for m in payload.messages]
     if payload.assistant:
         info = assistant_info(payload.assistant)
         sys_prompt = info.get("system", "").strip()
@@ -217,9 +328,26 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
     if payload.reasoning_effort is not None:
         req_body["reasoning_effort"] = payload.reasoning_effort
     if payload.attachments:
-        req_body["rf_attachments"] = payload.attachments
+        inline_attachments = []
+        for att in payload.attachments:
+            if isinstance(att, dict):
+                inline_attachments.append(att)
+                continue
+            p = Path(str(att)).expanduser().resolve()
+            if not p.is_file():
+                raise HTTPException(404, f"Attached document not found: {p.name}")
+            raw_bytes = p.read_bytes()
+            if len(raw_bytes) > 256 * 1024:
+                raise HTTPException(400, f"Attachment '{p.name}' exceeds 256 KiB limit.")
+            inline_attachments.append(
+                {"name": p.name, "data": base64.b64encode(raw_bytes).decode("ascii")}
+            )
+        req_body["rf_attachments"] = inline_attachments
 
-    job = api_runtime.chat(req_body, selected)
+    try:
+        job = api_runtime.chat(req_body, selected)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
     with _ACTIVE_CHAT_LOCK:
         _ACTIVE_CHAT_JOBS[owner] = job
 

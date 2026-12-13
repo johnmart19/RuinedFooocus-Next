@@ -116,6 +116,10 @@ export const CreatePage: React.FC = () => {
 
   const [hypernetworkModel, setHypernetworkModel] = useState("");
   const [hypernetworkStrength, setHypernetworkStrength] = useState(1.0);
+  const [gligenModel, setGligenModel] = useState("");
+  const [gligenBoxes, setGligenBoxes] = useState<
+    Array<{ text: string; x: number; y: number; width: number; height: number }>
+  >([]);
 
   // Prompt tools
   const [obpPresets, setObpPresets] = useState<string[]>(["Standard"]);
@@ -123,6 +127,7 @@ export const CreatePage: React.FC = () => {
   const [obpSubject, setObpSubject] = useState("");
   const [obpInsanity, setObpInsanity] = useState(5);
   const [variations, setVariations] = useState<string[]>([]);
+  const [wildcards, setWildcards] = useState<string[]>([]);
   const [rewritePresets, setRewritePresets] = useState<Array<{ name: string; path: string }>>([]);
   const [rewritePreset, setRewritePreset] = useState("");
   const [rewritePreview, setRewritePreview] = useState("");
@@ -164,6 +169,10 @@ export const CreatePage: React.FC = () => {
         }
       })
       .catch(() => {});
+
+    apiFetch<{ wildcards: string[] }>("/api/v1/prompting/wildcards")
+      .then((res) => setWildcards(res.wildcards || []))
+      .catch(() => {});
   }, [bootstrap]);
 
   useEffect(() => {
@@ -172,6 +181,12 @@ export const CreatePage: React.FC = () => {
     if (typeof pendingReplay.negative === "string") setNegativePrompt(pendingReplay.negative);
     if (typeof pendingReplay.base_model_name === "string" && pendingReplay.base_model_name) {
       setCheckpoint(pendingReplay.base_model_name);
+    }
+    if (typeof pendingReplay.performance_selection === "string" && pendingReplay.performance_selection) {
+      setPerformancePreset(pendingReplay.performance_selection);
+    }
+    if (typeof pendingReplay.comfy_template === "string") {
+      setSelectedWorkflow(pendingReplay.comfy_template);
     }
     if (typeof pendingReplay.width === "number") setWidth(pendingReplay.width);
     if (typeof pendingReplay.height === "number") setHeight(pendingReplay.height);
@@ -182,6 +197,25 @@ export const CreatePage: React.FC = () => {
     if (Array.isArray(pendingReplay.style_selection)) {
       setSelectedStyles(pendingReplay.style_selection.map(String));
     }
+    if (Array.isArray(pendingReplay.loras)) {
+      const parsed: Array<{ name: string; strength: number }> = [];
+      for (const item of pendingReplay.loras) {
+        if (Array.isArray(item) && item.length >= 2 && typeof item[1] === "string") {
+          const [wStr, ...rest] = item[1].split(" - ");
+          const name = rest.join(" - ");
+          const strength = Number(wStr);
+          if (name && name !== "None" && Number.isFinite(strength)) {
+            parsed.push({ name, strength });
+          }
+        }
+      }
+      if (parsed.length > 0) setSelectedLoras(parsed);
+    }
+    if (typeof pendingReplay.hires_enabled === "boolean") setHiresEnabled(pendingReplay.hires_enabled);
+    if (typeof pendingReplay.hires_scale === "number") setHiresScale(pendingReplay.hires_scale);
+    if (typeof pendingReplay.hires_upscaler === "string") setHiresUpscaler(pendingReplay.hires_upscaler);
+    if (typeof pendingReplay.hires_steps === "number") setHiresSteps(pendingReplay.hires_steps);
+    if (typeof pendingReplay.hires_denoise === "number") setHiresDenoise(pendingReplay.hires_denoise);
     if (typeof pendingReplay.img2img_path === "string" && pendingReplay.img2img_path) {
       setImg2imgPath(pendingReplay.img2img_path);
       setImg2imgUrl(
@@ -316,6 +350,12 @@ export const CreatePage: React.FC = () => {
           hypernetwork: hypernetworkModel
             ? { hypernetwork_model: hypernetworkModel, hypernetwork_strength: hypernetworkStrength }
             : undefined,
+          gligen: gligenModel
+            ? {
+                gligen_model: gligenModel,
+                gligen_layout: JSON.stringify(gligenBoxes.filter((b) => b.text.trim())),
+              }
+            : undefined,
         }),
       });
       setActiveJob(job);
@@ -352,9 +392,12 @@ export const CreatePage: React.FC = () => {
     try {
       const updated = await apiFetch<ModelConfigPayload>("/api/v1/generation/model-overrides", {
         method: "PUT",
-        body: JSON.stringify({ checkpoint, action, field, value }),
+        body: JSON.stringify({ checkpoint, action, field, value, performance: performancePreset }),
       });
       setModelConfig(updated);
+      if (updated.selected_performance) {
+        setPerformancePreset(updated.selected_performance);
+      }
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Could not update sampling.");
     }
@@ -753,53 +796,82 @@ export const CreatePage: React.FC = () => {
                       )}
                     </div>
                   </div>
+                  {typeof modelConfig.sampling.notice === "string" && modelConfig.sampling.notice && (
+                    <p className="text-[11px] text-[var(--rf-warning)]">
+                      {modelConfig.sampling.notice}
+                    </p>
+                  )}
                   <div className="space-y-2">
-                    {modelConfig.sampling.rows.map((row: SamplingRow) => (
-                      <div key={row.key} className="grid grid-cols-12 items-center gap-2 text-xs">
-                        <div className="col-span-5 truncate" title={row.sourceTitle}>
-                          <div>{row.label}</div>
-                          <div className="text-[10px] text-[var(--rf-text-dim)]">
-                            {row.sourceLabel}
+                    {modelConfig.sampling.rows.map((row: SamplingRow) => {
+                      const isSelect = row.kind === "select" || row.kind === "combo";
+                      const isText = row.kind === "text";
+                      const choices = Array.from(
+                        new Set([
+                          ...(row.choices || []),
+                          ...(isSelect && row.value !== undefined && row.value !== ""
+                            ? [String(row.value)]
+                            : []),
+                        ])
+                      );
+                      const canReset = Boolean(
+                        row.canReset || row.sourceKind === "override" || row.sourceKind === "custom"
+                      );
+                      return (
+                        <div key={row.key} className="grid grid-cols-12 items-center gap-2 text-xs">
+                          <div className="col-span-5 truncate" title={row.info || row.sourceTitle}>
+                            <div>{row.label}</div>
+                            <div className="text-[10px] text-[var(--rf-text-dim)]">
+                              {row.sourceLabel}
+                            </div>
+                          </div>
+                          <div className="col-span-7 flex items-center gap-1">
+                            {isSelect ? (
+                              <select
+                                value={String(row.value ?? "")}
+                                onChange={(e) => handleSamplingChange("edit", row.key, e.target.value)}
+                                className="rf-input w-full px-2 py-1 text-xs"
+                              >
+                                {choices.map((c) => (
+                                  <option key={c} value={c}>
+                                    {c}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : isText ? (
+                              <span className="rf-input w-full px-2 py-1 text-xs text-[var(--rf-text-muted)]">
+                                {String(row.value ?? "")}
+                              </span>
+                            ) : (
+                              <input
+                                type="number"
+                                value={row.value ?? ""}
+                                min={row.min}
+                                max={row.max}
+                                step={row.step || (row.kind === "float" ? 0.5 : 1)}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  if (raw === "") return;
+                                  const num = Number(raw);
+                                  if (Number.isFinite(num)) {
+                                    handleSamplingChange("edit", row.key, num);
+                                  }
+                                }}
+                                className="rf-input w-full px-2 py-1 text-xs"
+                              />
+                            )}
+                            {canReset && (
+                              <button
+                                onClick={() => handleSamplingChange("reset_field", row.key)}
+                                title={t("Reset")}
+                                className="p-1 text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                              </button>
+                            )}
                           </div>
                         </div>
-                        <div className="col-span-7 flex items-center gap-1">
-                          {row.kind === "combo" ? (
-                            <select
-                              value={String(row.value)}
-                              onChange={(e) => handleSamplingChange("edit", row.key, e.target.value)}
-                              className="rf-input w-full px-2 py-1 text-xs"
-                            >
-                              {(row.choices || []).map((c) => (
-                                <option key={c} value={c}>
-                                  {c}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              type="number"
-                              value={Number(row.value)}
-                              min={row.min}
-                              max={row.max}
-                              step={row.step || (row.kind === "float" ? 0.5 : 1)}
-                              onChange={(e) =>
-                                handleSamplingChange("edit", row.key, Number(e.target.value))
-                              }
-                              className="rf-input w-full px-2 py-1 text-xs"
-                            />
-                          )}
-                          {row.sourceKind === "override" && (
-                            <button
-                              onClick={() => handleSamplingChange("reset_field", row.key)}
-                              title={t("Reset")}
-                              className="p-1 text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -985,6 +1057,21 @@ export const CreatePage: React.FC = () => {
                       >
                         <Dices className="w-3.5 h-3.5" />
                       </button>
+                      {lastMeta && (lastMeta.Seed !== undefined || lastMeta.seed !== undefined) && (
+                        <button
+                          onClick={() => {
+                            const lastVal = Number(lastMeta.Seed ?? lastMeta.seed);
+                            if (Number.isFinite(lastVal)) {
+                              setSeed(lastVal);
+                              setRandomSeed(false);
+                            }
+                          }}
+                          title={t("Reuse last seed")}
+                          className="p-1.5 rounded border rf-btn-secondary cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1614,7 +1701,7 @@ export const CreatePage: React.FC = () => {
                     </select>
                   </div>
                 </div>
-                {cnSelection !== "None" && (modelConfig?.controlnet_models || []).length > 0 && (
+                {(modelConfig?.controlnet_models || []).length > 0 && (
                   <div>
                     <label className="text-[11px] text-[var(--rf-text-muted)] block mb-1">
                       ControlNet model
@@ -1854,6 +1941,94 @@ export const CreatePage: React.FC = () => {
                     )}
                   </div>
                 )}
+
+              {/* GLIGEN Layout */}
+              {modelConfig?.family_flags?.supports_gligen_hypernetwork &&
+                (modelConfig.gligen_models || []).length > 0 && (
+                  <div className="rf-panel rounded-xl p-3 space-y-2">
+                    <div className="font-semibold text-[var(--rf-text-muted)]">
+                      {t("GLIGEN Grounded Layout")}
+                    </div>
+                    <select
+                      value={gligenModel}
+                      onChange={(e) => setGligenModel(e.target.value)}
+                      className="rf-input w-full px-2 py-1"
+                    >
+                      <option value="">Off</option>
+                      {(modelConfig.gligen_models || []).map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                    {gligenModel && (
+                      <div className="space-y-2">
+                        {gligenBoxes.map((box, idx) => (
+                          <div
+                            key={idx}
+                            className="p-2 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] space-y-1.5"
+                          >
+                            <div className="flex gap-1">
+                              <input
+                                type="text"
+                                value={box.text}
+                                placeholder="Subject phrase"
+                                onChange={(e) =>
+                                  setGligenBoxes((prev) =>
+                                    prev.map((b, i) => (i === idx ? { ...b, text: e.target.value } : b))
+                                  )
+                                }
+                                className="rf-input flex-1 px-2 py-1 text-[11px]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setGligenBoxes((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="p-1 text-[var(--rf-danger)] cursor-pointer"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-4 gap-1 text-[10px]">
+                              {(["x", "y", "width", "height"] as const).map((dim) => (
+                                <input
+                                  key={dim}
+                                  type="number"
+                                  value={box[dim]}
+                                  min={0}
+                                  max={2048}
+                                  step={16}
+                                  onChange={(e) =>
+                                    setGligenBoxes((prev) =>
+                                      prev.map((b, i) =>
+                                        i === idx ? { ...b, [dim]: Number(e.target.value) } : b
+                                      )
+                                    )
+                                  }
+                                  className="rf-input px-1.5 py-0.5"
+                                  title={dim}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGligenBoxes((prev) => [
+                              ...prev,
+                              { text: "", x: 128, y: 128, width: 384, height: 384 },
+                            ])
+                          }
+                          className="rf-btn-secondary w-full py-1 text-[11px] cursor-pointer"
+                        >
+                          {t("+ Add bounding box")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
             </div>
           )}
 
@@ -2080,6 +2255,37 @@ export const CreatePage: React.FC = () => {
                     >
                       {t("Apply to prompt")}
                     </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Wildcards Quick Insert */}
+              <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
+                <div className="font-semibold text-[var(--rf-text-muted)]">{t("Wildcards")}</div>
+                {wildcards.length === 0 ? (
+                  <div className="text-[11px] text-[var(--rf-text-dim)]">
+                    {t("No wildcard files found in wildcards folder.")}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+                    {wildcards.map((wc) => {
+                      const clean = wc
+                        .split(/[\\/]/)
+                        .pop()
+                        ?.replace(/\.txt$/i, "") || wc;
+                      const token = `__${clean}__`;
+                      return (
+                        <button
+                          key={wc}
+                          type="button"
+                          onClick={() => setPrompt((p) => (p ? `${p} ${token}` : token))}
+                          className="rf-btn-secondary px-2 py-1 text-[11px] font-mono cursor-pointer"
+                          title={`Insert ${token}`}
+                        >
+                          {token}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>

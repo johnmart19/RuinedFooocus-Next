@@ -305,6 +305,113 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             headers=self.headers,
         )
 
+    def test_sampling_overrides_offline_toggle_and_chat_catalogue(self):
+        # Sampling table returns valid choices and PUT /model-overrides updates & resets
+        cfg = self.client.get("/api/v1/generation/model-config", headers=self.headers)
+        self.assertEqual(cfg.status_code, 200)
+        rows = cfg.json()["sampling"]["rows"]
+        sampler_row = next((r for r in rows if r["key"] == "sampler_name"), None)
+        scheduler_row = next((r for r in rows if r["key"] == "scheduler"), None)
+        self.assertIsNotNone(sampler_row)
+        self.assertEqual(sampler_row["kind"], "select")
+        self.assertGreater(len(sampler_row["choices"]), 1)
+        self.assertIsNotNone(scheduler_row)
+        self.assertEqual(scheduler_row["kind"], "select")
+        self.assertGreater(len(scheduler_row["choices"]), 1)
+
+        alt_sampler = sampler_row["choices"][-1]
+        edited = self.client.put(
+            "/api/v1/generation/model-overrides",
+            json={"checkpoint": "", "action": "edit", "field": "sampler_name", "value": alt_sampler},
+            headers=self.headers,
+        )
+        self.assertEqual(edited.status_code, 200)
+        edited_sampler = next(r for r in edited.json()["sampling"]["rows"] if r["key"] == "sampler_name")
+        self.assertEqual(edited_sampler["value"], alt_sampler)
+
+        reset = self.client.put(
+            "/api/v1/generation/model-overrides",
+            json={"checkpoint": "", "action": "reset_all"},
+            headers=self.headers,
+        )
+        self.assertEqual(reset.status_code, 200)
+
+        # Offline / Online toggle
+        import ruinedfooocus.app.state as shared
+
+        orig_offline = bool(shared.models.offline)
+        try:
+            with patch.object(shared.models, "start_metadata_updates"):
+                online = self.client.post(
+                    "/api/v1/system/offline",
+                    json={"offline": False},
+                    headers=self.headers,
+                )
+                self.assertEqual(online.status_code, 200)
+                self.assertFalse(online.json()["offline"])
+                self.assertFalse(self.client.get("/api/v1/health").json()["offline"])
+
+                offline = self.client.post(
+                    "/api/v1/system/offline",
+                    json={"offline": True},
+                    headers=self.headers,
+                )
+                self.assertEqual(offline.status_code, 200)
+                self.assertTrue(offline.json()["offline"])
+        finally:
+            self.client.post(
+                "/api/v1/system/offline",
+                json={"offline": orig_offline},
+                headers=self.headers,
+            )
+
+        # Chat models includes GGUF catalogue and runtime info
+        cm = self.client.get("/api/v1/chat/models", headers=self.headers)
+        self.assertEqual(cm.status_code, 200)
+        cm_body = cm.json()
+        for key in ("models", "catalogue", "active_model", "runtime_info", "selected"):
+            self.assertIn(key, cm_body)
+
+        # Model catalogue categorizes chat entries and refresh works
+        chat_cat = self.client.get(
+            "/api/v1/models/catalogue", params={"category": "chat"}, headers=self.headers
+        )
+        self.assertEqual(chat_cat.status_code, 200)
+        self.assertTrue(all(item["category"] == "chat" for item in chat_cat.json()["items"]))
+
+        refreshed = self.client.post("/api/v1/models/refresh", headers=self.headers)
+        self.assertEqual(refreshed.status_code, 200)
+        self.assertIn("upscalers", refreshed.json())
+
+        # Editor validation errors return 400 cleanly
+        buf = io.BytesIO()
+        Image.new("RGB", (32, 32), (40, 50, 60)).save(buf, format="PNG")
+        buf.seek(0)
+        up = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("ed_val.png", buf, "image/png")},
+            headers=self.headers,
+        ).json()
+        sid = self.client.post(
+            "/api/v1/editor/sessions",
+            json={"source": "upload", "path": up["path"]},
+            headers=self.headers,
+        ).json()["session_id"]
+
+        bad_outpaint = self.client.post(
+            f"/api/v1/editor/sessions/{sid}/run",
+            json={"action": "outpaint", "options": {"top": 0, "bottom": 0, "left": 0, "right": 0}},
+            headers=self.headers,
+        )
+        self.assertEqual(bad_outpaint.status_code, 400)
+
+        bad_compose = self.client.post(
+            f"/api/v1/editor/sessions/{sid}/run",
+            json={"action": "compose", "options": {}},
+            headers=self.headers,
+        )
+        self.assertEqual(bad_compose.status_code, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

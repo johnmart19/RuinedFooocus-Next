@@ -76,6 +76,7 @@ class ModelOverrideRequest(BaseModel):
     action: str = "edit"
     field: Optional[str] = None
     value: Any = None
+    performance: Optional[str] = None
 
 
 class GenerationDefaultsUpdate(BaseModel):
@@ -207,3 +208,7 @@ class ProfileActionRequest(BaseModel):
 
 class PathsUpdateRequest(BaseModel):
     paths: dict[str, Any] = Field(default_factory=dict)
+
+
+class OfflineModeRequest(BaseModel):
+    offline: bool

@@ -11,7 +11,7 @@ from ruinedfooocus.server.auth import require_auth
 router = APIRouter(prefix="/api/v1/media", tags=["media"])
 
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
-ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".tif", ".avif", ".exr", ".txt", ".pdf", ".md", ".csv", ".json"}
+ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".tif", ".avif", ".exr", ".txt", ".pdf", ".docx", ".md", ".csv", ".json"}
 
 
 def _allowed_roots():
@@ -25,7 +25,13 @@ def _allowed_roots():
     ]
     # Also allow editor-inputs and model-previews subtrees under configured cache
     cache = configured_cache_root(shared.path_manager)
-    for extra in ("editor-inputs", "editor-sessions", "library-thumbnails"):
+    for extra in (
+        "editor-inputs",
+        "editor-sessions",
+        "library-thumbnails",
+        "popular",
+        "catalogue-previews",
+    ):
         candidate = (cache / extra).resolve()
         if candidate.is_relative_to(cache) and candidate not in roots:
             roots.append(candidate)

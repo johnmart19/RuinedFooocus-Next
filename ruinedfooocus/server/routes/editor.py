@@ -323,12 +323,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     if mask_id:
         context["mask_id"] = mask_id
 
-    checkpoint = payload.checkpoint or shared.settings.default_settings.get("base_model") or ""
-    selected = (
-        api_runtime.resolve_model(f"image/{checkpoint}", "image")
-        if checkpoint
-        else {"kind": "image", "name": "", "family": "SDXL"}
-    )
+    action = payload.action
+    opts = dict(payload.options or {})
 
     api_payload = {
         "editor_context": context,
@@ -339,10 +335,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     if payload.upscale_width and payload.upscale_height:
         api_payload["size"] = f"{payload.upscale_width}x{payload.upscale_height}"
 
-    action = payload.action
-    opts = dict(payload.options or {})
-
-    compose_manual_record = False
+    compose_manual_record = None
     if action == "upscale":
         api_payload["controlnet"] = {"type": "upscale"}
         if payload.tool_resource:
@@ -368,6 +361,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload["controlnet"] = {"type": "edit"}
         if payload.strength is not None:
             api_payload["cn_strength"] = payload.strength
+        for k in ("image_resize_mode",):
+            if k in opts:
+                api_payload[k] = opts[k]
     elif action == "outpaint":
         borders = opts.get("borders") or {
             "top": int(opts.get("top", 0)),
@@ -406,16 +402,59 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload.pop("editor_context", None)
         api_payload["controlnet"] = {"type": "image-composite"}
         api_payload["composition_images"] = [b64_bg, b64_fg]
-        compose_manual_record = True
+        compose_manual_record = "image-composite"
+        api_payload.update(opts)
+    elif action == "image-grid":
+        grid_paths = opts.pop("grid_paths", None) or []
+        encoded_images = []
+        fg_path = Path(snap.current.path).resolve()
+        if fg_path.is_file() and str(fg_path) not in [str(Path(p).expanduser().resolve()) for p in grid_paths]:
+            encoded_images.append(base64.b64encode(fg_path.read_bytes()).decode("ascii"))
+        for gp in grid_paths:
+            p = Path(gp).expanduser().resolve()
+            if not p.is_file():
+                raise HTTPException(404, f"Grid image not found: {p.name}")
+            encoded_images.append(base64.b64encode(p.read_bytes()).decode("ascii"))
+        if not encoded_images:
+            raise HTTPException(400, "Select at least one image for Image Grid.")
+        api_payload.pop("editor_context", None)
+        api_payload["controlnet"] = {"type": "image-grid"}
+        api_payload["composition_images"] = encoded_images
+        compose_manual_record = "image-grid"
         api_payload.update(opts)
     elif action == "inpaint":
         if mask_id is None and not opts.get("borders"):
             raise HTTPException(400, "Draw a mask or configure outpaint borders before running inpaint.")
         if opts.get("borders"):
             api_payload["borders"] = opts["borders"]
+        for k in ("inpaint_denoise", "inpaint_mask_grow", "image_resize_mode"):
+            if k in opts and opts[k] is not None:
+                api_payload[k] = opts[k]
     else:
         for k, v in opts.items():
             api_payload.setdefault(k, v)
+
+    needs_checkpoint = action in ("edit", "inpaint", "outpaint")
+    if needs_checkpoint:
+        checkpoint = payload.checkpoint or shared.settings.default_settings.get("base_model") or ""
+        if checkpoint and not shared.models.get_file("checkpoints", checkpoint):
+            installed = shared.models.get_names("checkpoints")
+            if installed and not payload.checkpoint:
+                checkpoint = installed[0]
+        elif not checkpoint:
+            installed = shared.models.get_names("checkpoints")
+            if installed:
+                checkpoint = installed[0]
+        try:
+            selected = (
+                api_runtime.resolve_model(f"image/{checkpoint}", "image")
+                if checkpoint
+                else {"kind": "image", "name": "", "family": "SDXL"}
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+    else:
+        selected = {"kind": "image", "name": "", "family": "SDXL"}
 
     try:
         job = api_runtime.images(api_payload, selected, owner=owner)
@@ -432,12 +471,12 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             ticket = store.capture(
                 session_id,
                 snap.revision,
-                "image-composite",
+                compose_manual_record,
                 {},
                 source_id=snap.current.artifact_id,
                 owner=owner,
             )
-            store.complete(ticket, out_path, execution={"kind": "image-composite"}, owner=owner)
+            store.complete(ticket, out_path, execution={"kind": compose_manual_record}, owner=owner)
 
     updated_snap = store.snapshot(session_id, owner=owner)
     with _WORKFLOW_LOCK:

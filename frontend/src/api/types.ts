@@ -54,12 +54,14 @@ export interface BootstrapPayload {
 export interface SamplingRow {
   key: string;
   label: string;
-  kind: "int" | "float" | "combo";
+  kind: "select" | "number" | "text" | "int" | "float" | "combo";
   value: string | number;
   choices?: string[];
   min?: number;
   max?: number;
   step?: number;
+  info?: string;
+  canReset?: boolean;
   sourceKind: string;
   sourceLabel: string;
   sourceTitle: string;

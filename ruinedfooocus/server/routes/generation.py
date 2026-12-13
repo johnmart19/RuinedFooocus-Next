@@ -101,6 +101,34 @@ def _ensure_ws_listener():
     _LISTENER_INSTALLED = True
 
 
+def _sampling_choices(shared):
+    try:
+        samplers, schedulers = shared.performance_settings.sampling_choices()
+        return list(samplers), list(schedulers)
+    except Exception:
+        try:
+            from comfy.samplers import KSampler
+
+            return list(KSampler.SAMPLERS), list(KSampler.SCHEDULERS)
+        except Exception:
+            return (
+                ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"],
+                ["normal", "karras", "exponential", "sgm_uniform", "simple", "beta"],
+            )
+
+
+def _current_sampling_values(shared):
+    from ruinedfooocus.features.models.sampling_table import SAMPLING_FIELDS
+
+    defaults = shared.settings.default_settings
+    fallback = shared.performance_settings.default_settings
+    return {
+        field: defaults.get(field, fallback.get(field))
+        for field in SAMPLING_FIELDS
+        if defaults.get(field, fallback.get(field)) is not None
+    }
+
+
 def _model_config_payload(
     checkpoint: str, workflow: str = "", performance: str | None = None, locale: str = "en"
 ):
@@ -122,14 +150,7 @@ def _model_config_payload(
         without_cfg,
     )
 
-    try:
-        from comfy.samplers import KSampler
-
-        samplers = list(KSampler.SAMPLERS)
-        schedulers = list(KSampler.SCHEDULERS)
-    except Exception:
-        samplers = ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"]
-        schedulers = ["normal", "karras", "exponential", "sgm_uniform", "simple", "beta"]
+    samplers, schedulers = _sampling_choices(shared)
 
     ckpt_path = shared.models.get_file("checkpoints", checkpoint) if checkpoint else None
     metadata = (
@@ -153,13 +174,25 @@ def _model_config_payload(
         selected_perf,
         family,
         checkpoint,
-        {},
+        _current_sampling_values(shared),
         samplers,
         schedulers,
         locale=locale,
     )
+    sampling["hasOverrides"] = (
+        selected_perf == shared.performance_settings.CUSTOM_PERFORMANCE
+        or any(bool(r.get("canReset")) for r in sampling.get("rows", []))
+    )
     templates = build_model_template_payload(checkpoint, picked=workflow, locale=locale)
-    resolutions = list(shared.resolution_settings.choices_for_model(family))
+    base_resolutions = list(shared.resolution_settings.choices_for_model(family))
+    try:
+        pub_sizes, _ = shared.performance_settings.model_recommendations.cached_resolutions(
+            checkpoint
+        )
+        pub_labels = [f"{w}×{h}" for w, h in pub_sizes]
+    except Exception:
+        pub_labels = []
+    resolutions = list(dict.fromkeys([*pub_labels, *base_resolutions]))
     uses_cfg = not without_cfg(shared.performance_settings, checkpoint)
     pixel_space = family in ("PixelDiT",)
     is_sdxl = "sdxl" in family.lower() or family in ("Pony", "Illustrious", "NoobAI")
@@ -195,21 +228,30 @@ def _model_config_payload(
         ref_modes, ref_models, ref_visions = ["none"], {}, {}
 
     try:
+        from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
+        from ruinedfooocus.features.image_editing import native_auxiliary_assets
+
+        gligen_models = list(native_auxiliary_assets.local_choices(shared.path_manager, "gligen"))
+        hypernetwork_models = list(
+            native_auxiliary_assets.local_choices(shared.path_manager, "hypernetwork")
+        )
+        cn_seen, cn_models = set(), []
+        for root in shared.path_manager.get_model_folders("controlnet"):
+            for fname in shared.path_manager.get_model_filenames(
+                root, extensions={*NATIVE_STATE_DICT_SUFFIXES, ".gguf"}
+            ):
+                if fname not in cn_seen:
+                    cn_seen.add(fname)
+                    cn_models.append(fname)
         cn_presets = list(cn_mod.load_cnsettings().keys())
-        cn_models = list(shared.path_manager.controlnet_filenames)
     except Exception:
         cn_presets, cn_models = ["None", "Img2Img"], []
+        gligen_models, hypernetwork_models = [], []
 
     try:
         hires_upscalers = list(hires_upscaler_choices())
     except Exception:
         hires_upscalers = ["Latent"]
-
-    try:
-        gligen_models = list(shared.path_manager.gligen_filenames)
-        hypernetwork_models = list(shared.path_manager.hypernetwork_filenames)
-    except Exception:
-        gligen_models, hypernetwork_models = [], []
 
     layered = False
     if ckpt_path and family == "QwenImage":
@@ -291,34 +333,53 @@ def get_model_config(
 def update_model_overrides(payload: ModelOverrideRequest):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.translation_manager import request_locale
-    from ruinedfooocus.features.models.sampling_table import apply_sampling_table_action
+    from ruinedfooocus.features.models.sampling_table import (
+        SAMPLING_FIELDS,
+        apply_sampling_table_action,
+    )
 
-    try:
-        from comfy.samplers import KSampler
-
-        samplers = list(KSampler.SAMPLERS)
-        schedulers = list(KSampler.SCHEDULERS)
-    except Exception:
-        samplers = ["euler"]
-        schedulers = ["normal"]
-
-    metadata = shared.models.get_models_by_path("checkpoints", payload.checkpoint, fetch=False)
+    samplers, schedulers = _sampling_choices(shared)
+    ckpt_path = shared.models.get_file("checkpoints", payload.checkpoint) if payload.checkpoint else None
+    metadata = (
+        shared.models.get_models_by_path("checkpoints", ckpt_path or payload.checkpoint, fetch=False)
+        if payload.checkpoint
+        else None
+    )
     family = shared.models.get_model_base(metadata) if metadata else "Unknown"
-    perf = shared.settings.default_settings.get(
-        "performance", shared.performance_settings.MODEL_PERFORMANCE
+    perf = (
+        payload.performance
+        or shared.settings.default_settings.get(
+            "performance", shared.performance_settings.MODEL_PERFORMANCE
+        )
     )
-    apply_sampling_table_action(
-        shared.performance_settings,
-        perf,
-        family,
-        payload.checkpoint,
-        {},
-        samplers,
-        schedulers,
-        {"action": payload.action, "field": payload.field, "value": payload.value},
-        locale=request_locale(),
+    current_values = _current_sampling_values(shared)
+
+    if payload.action == "reset_all":
+        model_opts = shared.performance_settings.control_options(
+            shared.performance_settings.MODEL_PERFORMANCE, payload.checkpoint, family
+        )
+        updated = {k: model_opts[k] for k in SAMPLING_FIELDS if k in model_opts}
+        new_selection = shared.performance_settings.MODEL_PERFORMANCE
+    else:
+        new_selection, updated = apply_sampling_table_action(
+            {"action": payload.action, "field": payload.field, "value": payload.value},
+            shared.performance_settings,
+            perf,
+            family,
+            payload.checkpoint,
+            current_values,
+            samplers,
+            schedulers,
+        )
+
+    shared.settings.default_settings["performance"] = new_selection
+    for field in SAMPLING_FIELDS:
+        if field in updated and updated[field] is not None:
+            shared.settings.default_settings[field] = updated[field]
+    shared.settings.save_settings()
+    return _model_config_payload(
+        payload.checkpoint, performance=new_selection, locale=request_locale()
     )
-    return _model_config_payload(payload.checkpoint, locale=request_locale())
 
 
 @router.get("/defaults", dependencies=[Depends(require_owner_mode)])
@@ -441,10 +502,22 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
 
     if payload.img2img_image:
         gen_data["input_image"] = _load_pil(payload.img2img_image)
-        gen_data["cn_selection"] = payload.cn_selection or "Img2Img"
+        if not payload.cn_selection or payload.cn_selection == "None":
+            gen_data["cn_selection"] = "Img2Img"
+        else:
+            gen_data["cn_selection"] = payload.cn_selection
         gen_data["cn_type"] = payload.cn_type or "Img2Img"
         if payload.img2img_strength is not None:
             gen_data["cn_strength"] = payload.img2img_strength
+
+    if gen_data.get("cn_selection") == "Custom...":
+        gen_data.setdefault("cn_type", payload.cn_type or "Img2Img")
+        gen_data.setdefault("cn_edge_low", 100)
+        gen_data.setdefault("cn_edge_high", 200)
+        gen_data.setdefault("cn_upscale", "Off")
+        gen_data.setdefault("cn_start", 0.0)
+        gen_data.setdefault("cn_stop", 1.0)
+        gen_data.setdefault("cn_strength", 1.0)
 
     if payload.cn_type and payload.cn_type != "None":
         gen_data["cn_type"] = payload.cn_type

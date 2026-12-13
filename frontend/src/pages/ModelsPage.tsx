@@ -9,6 +9,7 @@ import {
   Layers,
   Loader2,
   ExternalLink,
+  Link2,
 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
@@ -66,10 +67,13 @@ const INSTALLED_KINDS = [
 export const ModelsPage: React.FC = () => {
   const { t } = useI18n();
   const downloads = useAppStore((s) => s.downloads);
+  const dismissDownload = useAppStore((s) => s.dismissDownload);
+  const artworkTick = useAppStore((s) => s.artworkTick);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [subTab, setSubTab] = useState<"installed" | "download">("installed");
   const [downloadSource, setDownloadSource] = useState<DownloadTabSource>("ComfyUI");
+  const [catalogueCategory, setCatalogueCategory] = useState("all");
   const [kind, setKind] = useState("all");
   const [query, setQuery] = useState("");
   const [installed, setInstalled] = useState<InstalledModelItem[]>([]);
@@ -80,6 +84,12 @@ export const ModelsPage: React.FC = () => {
   const [popularPeriod, setPopularPeriod] = useState("This month");
   const [includeMature, setIncludeMature] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Download from URL modal
+  const [urlModalOpen, setUrlModalOpen] = useState(false);
+  const [customUrl, setCustomUrl] = useState("");
+  const [customFilename, setCustomFilename] = useState("");
+  const [customPathKey, setCustomPathKey] = useState("modelfile_path");
 
   const [selectedModel, setSelectedModel] = useState<InstalledModelItem | null>(null);
   const [inspectSummary, setInspectSummary] = useState<string | null>(null);
@@ -102,11 +112,11 @@ export const ModelsPage: React.FC = () => {
     }
   };
 
-  const loadCatalogue = async () => {
+  const loadCatalogue = async (cat = catalogueCategory) => {
     setLoading(true);
     try {
       const res = await apiFetch<{ items: CatalogueModelItem[] }>(
-        `/api/v1/models/catalogue?q=${encodeURIComponent(query)}`
+        `/api/v1/models/catalogue?category=${encodeURIComponent(cat)}&q=${encodeURIComponent(query)}`
       );
       setCatalogue(res.items);
     } catch (err) {
@@ -152,11 +162,17 @@ export const ModelsPage: React.FC = () => {
     if (subTab === "installed") {
       loadInstalled();
     } else if (downloadSource === "Catalogue") {
-      loadCatalogue();
+      loadCatalogue(catalogueCategory);
     } else {
       loadPopular(downloadSource, "", "", popularPeriod, includeMature);
     }
-  }, [subTab, kind, downloadSource]);
+  }, [subTab, kind, downloadSource, catalogueCategory]);
+
+  useEffect(() => {
+    if (artworkTick > 0 && subTab === "download" && downloadSource !== "Catalogue") {
+      loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, includeMature);
+    }
+  }, [artworkTick]);
 
   const loadCheckpointDetails = async (name: string) => {
     try {
@@ -224,6 +240,37 @@ export const ModelsPage: React.FC = () => {
   };
 
   const activeDownloads = Object.values(downloads).filter((d) => d.status === "downloading");
+  const finishedDownloads = Object.values(downloads).filter((d) => d.status !== "downloading");
+
+  const handleCustomUrlDownload = async () => {
+    const cleanUrl = customUrl.trim();
+    if (!cleanUrl) return;
+    let derivedName = customFilename.trim();
+    if (!derivedName) {
+      try {
+        const parsed = new URL(cleanUrl);
+        derivedName = parsed.pathname.split("/").pop() || "model.safetensors";
+      } catch {
+        derivedName = "model.safetensors";
+      }
+    }
+    try {
+      await apiFetch("/api/v1/models/downloads", {
+        method: "POST",
+        body: JSON.stringify({
+          url: cleanUrl,
+          filename: derivedName,
+          path_key: customPathKey,
+        }),
+      });
+      pushToast("info", `Started download: ${derivedName}`);
+      setUrlModalOpen(false);
+      setCustomUrl("");
+      setCustomFilename("");
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Could not start URL download.");
+    }
+  };
 
   const formatBytes = (bytes: number | null | undefined) => {
     if (!bytes) return "";
@@ -336,6 +383,31 @@ export const ModelsPage: React.FC = () => {
             )}
           </div>
 
+          {downloadSource === "Catalogue" && (
+            <div className="flex flex-wrap items-center gap-1">
+              {(["all", "checkpoint", "lora", "upscaler", "chat", "component"] as const).map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setCatalogueCategory(cat)}
+                  className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
+                    catalogueCategory === cat
+                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                      : "rf-btn-secondary"
+                  }`}
+                >
+                  {t(cat === "all" ? "All" : cat)}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setUrlModalOpen(true)}
+            className="rf-btn-secondary px-2.5 py-1 rounded-md flex items-center gap-1 cursor-pointer"
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            <span>{t("Download from URL")}</span>
+          </button>
           {downloadSource !== "Catalogue" && popular && (
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -404,8 +476,8 @@ export const ModelsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Active Downloads Bar */}
-      {activeDownloads.length > 0 && (
+      {/* Active & Finished Downloads Bar */}
+      {(activeDownloads.length > 0 || finishedDownloads.length > 0) && (
         <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 space-y-1.5 shrink-0">
           {activeDownloads.map((dl) => (
             <div key={dl.id} className="flex items-center gap-3 text-xs">
@@ -425,6 +497,33 @@ export const ModelsPage: React.FC = () => {
                 className="text-[var(--rf-danger)] hover:underline cursor-pointer"
               >
                 {t("Cancel")}
+              </button>
+            </div>
+          ))}
+          {finishedDownloads.map((dl) => (
+            <div key={dl.id} className="flex items-center justify-between gap-3 text-xs">
+              <span className="truncate">
+                <span
+                  className={`font-semibold uppercase mr-2 ${
+                    dl.status === "completed"
+                      ? "text-emerald-400"
+                      : dl.status === "failed"
+                        ? "text-[var(--rf-danger)]"
+                        : "text-[var(--rf-text-muted)]"
+                  }`}
+                >
+                  {dl.status}
+                </span>
+                <span>{dl.filename}</span>
+                {dl.error && (
+                  <span className="ml-2 text-[var(--rf-danger)]">— {dl.error}</span>
+                )}
+              </span>
+              <button
+                onClick={() => dismissDownload(dl.id)}
+                className="text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           ))}
@@ -774,6 +873,89 @@ export const ModelsPage: React.FC = () => {
           </aside>
         )}
       </div>
+
+      {/* Download from URL Modal */}
+      {urlModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setUrlModalOpen(false)}
+        >
+          <div
+            className="rf-elevated rounded-2xl max-w-lg w-full border overflow-hidden text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b flex items-center justify-between">
+              <span className="font-semibold text-sm">{t("Download model from URL")}</span>
+              <button
+                onClick={() => setUrlModalOpen(false)}
+                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-3">
+              <div>
+                <label className="block text-[var(--rf-text-muted)] mb-1">{t("Direct file URL")}</label>
+                <input
+                  type="url"
+                  value={customUrl}
+                  onChange={(e) => setCustomUrl(e.target.value)}
+                  placeholder="https://huggingface.co/.../resolve/main/model.safetensors"
+                  className="rf-input w-full px-3 py-2"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[var(--rf-text-muted)] mb-1">{t("Save folder")}</label>
+                  <select
+                    value={customPathKey}
+                    onChange={(e) => setCustomPathKey(e.target.value)}
+                    className="rf-input w-full px-2.5 py-2"
+                  >
+                    <option value="checkpoints">{t("Checkpoints")}</option>
+                    <option value="diffusion_models">{t("Diffusion Models / UNET")}</option>
+                    <option value="loras">{t("LoRAs")}</option>
+                    <option value="controlnet">{t("ControlNets")}</option>
+                    <option value="vae">{t("VAE")}</option>
+                    <option value="clip">{t("Text Encoders (CLIP)")}</option>
+                    <option value="upscalers">{t("Upscalers")}</option>
+                    <option value="embeddings">{t("Embeddings")}</option>
+                    <option value="llm">{t("Chat Models (GGUF)")}</option>
+                    <option value="vision">{t("Vision Projectors (GGUF)")}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[var(--rf-text-muted)] mb-1">
+                    {t("Filename (optional)")}
+                  </label>
+                  <input
+                    type="text"
+                    value={customFilename}
+                    onChange={(e) => setCustomFilename(e.target.value)}
+                    placeholder="Auto from URL"
+                    className="rf-input w-full px-3 py-2"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="px-4 py-3 border-t flex justify-end gap-2">
+              <button
+                onClick={() => setUrlModalOpen(false)}
+                className="rf-btn-secondary px-3 py-1.5 cursor-pointer"
+              >
+                {t("Cancel")}
+              </button>
+              <button
+                disabled={!customUrl.trim()}
+                onClick={handleCustomUrlDownload}
+                className="rf-btn-primary px-4 py-1.5 cursor-pointer"
+              >
+                {t("Start download")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

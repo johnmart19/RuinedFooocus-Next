@@ -15,32 +15,67 @@ import {
   Trash2,
   X,
   ExternalLink,
+  Copy,
+  RotateCcw,
+  MessageSquarePlus,
 } from "lucide-react";
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
 import type { AssistantItem, ChatModelItem } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
+interface AttachmentSourceRef {
+  id?: string;
+  name?: string;
+  start?: number;
+  end?: number;
+  page?: number;
+}
+
 interface ChatMsg {
   role: "user" | "assistant";
   content: string;
+  reasoning?: string;
+  sources?: AttachmentSourceRef[];
+}
+
+interface CatalogueVariant {
+  label: string;
+  value: string;
+  installed: boolean;
+}
+
+interface CatalogueGroup {
+  name: string;
+  label: string;
+  variants: CatalogueVariant[];
 }
 
 interface ChatModelsResponse {
   models: ChatModelItem[];
+  catalogue?: CatalogueGroup[];
   projectors: string[];
   selected: string;
+  selected_projector?: string;
   active_model: string | null;
+  runtime_snapshot?: Record<string, unknown> | null;
+  load_state?: Record<string, unknown> | null;
   vision_projector: string | null;
   moe_cache?: Record<string, unknown>;
+  runtime_info?: Record<string, unknown>;
+  xllamacpp_backend?: string;
 }
 
 const renderMessageContent = (
   content: string,
+  reasoning: string | undefined,
   onOpenEditor: (pathOrUrl: string) => void
 ): React.ReactNode => {
   // Split <think>...</think> reasoning sections (also handles unclosed streaming <think>)
   const segments: Array<{ kind: "text" | "think"; body: string }> = [];
+  if (reasoning && reasoning.trim()) {
+    segments.push({ kind: "think", body: reasoning });
+  }
   let rest = content;
   while (rest.length > 0) {
     const startIdx = rest.indexOf("<think>");
@@ -116,14 +151,17 @@ export const ChatPage: React.FC = () => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const openInEditor = useAppStore((s) => s.openInEditor);
+  const chatStatusTick = useAppStore((s) => s.chatStatusTick);
 
   const [models, setModels] = useState<ChatModelItem[]>([]);
+  const [catalogue, setCatalogue] = useState<CatalogueGroup[]>([]);
   const [projectors, setProjectors] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
-  const [selectedProjector, setSelectedProjector] = useState("");
+  const [selectedProjector, setSelectedProjector] = useState("Auto");
   const [activeModel, setActiveModel] = useState<string | null>(null);
   const [activeProjector, setActiveProjector] = useState<string | null>(null);
   const [moeCache, setMoeCache] = useState<Record<string, unknown> | null>(null);
+  const [llamaBackend, setLlamaBackend] = useState("Auto");
   const [modelBusy, setModelBusy] = useState(false);
 
   const [assistants, setAssistants] = useState<AssistantItem[]>([]);
@@ -160,11 +198,15 @@ export const ChatPage: React.FC = () => {
     try {
       const res = await apiFetch<ChatModelsResponse>("/api/v1/chat/models");
       setModels(res.models || []);
+      setCatalogue(res.catalogue || []);
       setProjectors(res.projectors || []);
       setActiveModel(res.active_model || null);
       setActiveProjector(res.vision_projector || null);
       setMoeCache(res.moe_cache || null);
-      setSelectedModel((prev) => prev || res.selected || res.models[0]?.name || "");
+      if (res.xllamacpp_backend) setLlamaBackend(res.xllamacpp_backend);
+      if (res.selected_projector) setSelectedProjector(res.selected_projector);
+      const firstCatVal = res.catalogue?.[0]?.variants?.[0]?.value || "";
+      setSelectedModel((prev) => prev || res.selected || res.models[0]?.name || firstCatVal || "");
     } catch {
       // keep existing
     }
@@ -185,10 +227,20 @@ export const ChatPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (chatStatusTick > 0) {
+      setModelBusy(false);
+      refreshModels();
+    }
+  }, [chatStatusTick]);
+
+  useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   const currentAssistantObj = assistants.find((a) => a.identity === selectedAssistant);
+  const selectedIsInstalled =
+    models.some((m) => m.name === selectedModel || m.path === selectedModel) ||
+    catalogue.some((g) => g.variants.some((v) => v.value === selectedModel && v.installed));
 
   const handleLoadModel = async () => {
     if (!selectedModel || modelBusy) return;
@@ -198,15 +250,19 @@ export const ChatPage: React.FC = () => {
         method: "POST",
         body: JSON.stringify({
           model: selectedModel,
-          projector: selectedProjector || null,
+          projector: selectedProjector === "Auto" ? "Auto" : selectedProjector || null,
         }),
       });
-      pushToast("info", `${t("Loading chat model")}: ${selectedModel}`);
-      setTimeout(refreshModels, 1500);
+      pushToast(
+        "info",
+        selectedIsInstalled
+          ? `${t("Loading chat model")}: ${selectedModel}`
+          : `${t("Preparing & loading GGUF")}: ${selectedModel}`
+      );
+      setTimeout(refreshModels, 2000);
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Failed to load chat model.");
-    } finally {
       setModelBusy(false);
+      pushToast("error", err instanceof Error ? err.message : "Failed to load chat model.");
     }
   };
 
@@ -276,7 +332,6 @@ export const ChatPage: React.FC = () => {
   };
 
   const handleOpenImageInEditor = (src: string) => {
-    // Extract `path=` query param if URL points to /api/v1/media
     try {
       if (src.includes("path=")) {
         const parsed = new URL(src, "http://localhost");
@@ -292,18 +347,9 @@ export const ChatPage: React.FC = () => {
     openInEditor(src);
   };
 
-  const handleSend = async () => {
-    if (!input.trim() || streaming) return;
-    const userMsg: ChatMsg = { role: "user", content: input.trim() };
-    const nextHistory = [...messages, userMsg];
-    setMessages([...nextHistory, { role: "assistant", content: "" }]);
-    setInput("");
+  const streamCompletion = async (historyForApi: ChatMsg[], imgs: string[], docs: string[]) => {
+    setMessages([...historyForApi, { role: "assistant", content: "" }]);
     setStreaming(true);
-
-    const imgs = [...attachedImages];
-    const docs = [...attachedDocs];
-    setAttachedImages([]);
-    setAttachedDocs([]);
 
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -316,7 +362,7 @@ export const ChatPage: React.FC = () => {
         credentials: "include",
         body: JSON.stringify({
           model: selectedModel || undefined,
-          messages: nextHistory,
+          messages: historyForApi.map((m) => ({ role: m.role, content: m.content })),
           assistant: selectedAssistant,
           image_tool_mode: imageToolMode,
           images: imgs,
@@ -332,13 +378,22 @@ export const ChatPage: React.FC = () => {
         }),
       });
       if (!resp.ok || !resp.body) {
-        throw new Error(`Chat failed (${resp.status})`);
+        let detail = `Chat failed (${resp.status})`;
+        try {
+          const errJson = await resp.json();
+          if (errJson?.detail) detail = String(errJson.detail);
+        } catch {
+          // keep status message
+        }
+        throw new Error(detail);
       }
 
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
       let accumulated = "";
+      let accumulatedReasoning = "";
+      let sources: AttachmentSourceRef[] | undefined;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -356,27 +411,33 @@ export const ChatPage: React.FC = () => {
             if (parsed.error) {
               throw new Error(parsed.error);
             }
-            const delta = parsed?.choices?.[0]?.delta?.content;
-            if (typeof delta === "string") {
-              accumulated += delta;
-              setMessages((prev) => {
-                const copy = [...prev];
-                copy[copy.length - 1] = { role: "assistant", content: accumulated };
-                return copy;
-              });
+            if (Array.isArray(parsed.rf_attachment_sources)) {
+              sources = parsed.rf_attachment_sources;
+            }
+            const deltaObj = parsed?.choices?.[0]?.delta;
+            if (typeof deltaObj?.reasoning_content === "string") {
+              accumulatedReasoning += deltaObj.reasoning_content;
+            }
+            if (typeof deltaObj?.content === "string") {
+              accumulated += deltaObj.content;
             }
             const finalContent = parsed?.result?.choices?.[0]?.message?.content;
             if (parsed.done && typeof finalContent === "string") {
               accumulated = finalContent;
-              setMessages((prev) => {
-                const copy = [...prev];
-                copy[copy.length - 1] = { role: "assistant", content: accumulated };
-                return copy;
-              });
             }
+            setMessages((prev) => {
+              const copy = [...prev];
+              copy[copy.length - 1] = {
+                role: "assistant",
+                content: accumulated,
+                reasoning: accumulatedReasoning || undefined,
+                sources,
+              };
+              return copy;
+            });
           } catch (e) {
             if (e instanceof Error && e.message !== "Unexpected end of JSON input") {
-              // ignore partial chunks
+              throw e;
             }
           }
         }
@@ -389,6 +450,26 @@ export const ChatPage: React.FC = () => {
     }
   };
 
+  const handleSend = async () => {
+    if (!input.trim() || streaming) return;
+    const userMsg: ChatMsg = { role: "user", content: input.trim() };
+    const nextHistory = [...messages, userMsg];
+    setInput("");
+    const imgs = [...attachedImages];
+    const docs = [...attachedDocs];
+    setAttachedImages([]);
+    setAttachedDocs([]);
+    await streamCompletion(nextHistory, imgs, docs);
+  };
+
+  const handleRegenerate = async () => {
+    if (streaming || messages.length === 0) return;
+    const base =
+      messages[messages.length - 1].role === "assistant" ? messages.slice(0, -1) : [...messages];
+    if (base.length === 0) return;
+    await streamCompletion(base, [], []);
+  };
+
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
       {/* Top Bar */}
@@ -397,40 +478,60 @@ export const ChatPage: React.FC = () => {
           <select
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            className="rf-input px-2.5 py-1.5 text-xs max-w-[210px]"
-            title={t("GGUF Chat Model")}
+            className="rf-input px-2.5 py-1.5 text-xs max-w-[230px]"
+            title={t("GGUF Chat Model (llama.cpp)")}
           >
-            {models.length === 0 && <option value="">{t("No local GGUF chat models")}</option>}
-            {models.map((m) => (
-              <option key={m.name} value={m.name}>
-                {m.name}
+            {models.length === 0 && catalogue.length === 0 && (
+              <option value="">{t("No local GGUF chat models")}</option>
+            )}
+            {models.length > 0 && (
+              <optgroup label={t("Installed local GGUF")}>
+                {models.map((m) => (
+                  <option key={`local-${m.name}`} value={m.name}>
+                    {m.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {catalogue.length > 0 && (
+              <optgroup label={t("Chat GGUF Catalogue")}>
+                {catalogue.flatMap((group) =>
+                  group.variants.map((v) => (
+                    <option key={`cat-${group.name}-${v.value}`} value={v.value}>
+                      {group.label} ({v.label})
+                    </option>
+                  ))
+                )}
+              </optgroup>
+            )}
+          </select>
+
+          <select
+            value={selectedProjector}
+            onChange={(e) => setSelectedProjector(e.target.value)}
+            className="rf-input px-2.5 py-1.5 text-xs max-w-[160px]"
+            title={t("Vision projector (mmproj)")}
+          >
+            <option value="Auto">{t("Projector: Auto")}</option>
+            <option value="None">{t("No vision projector")}</option>
+            {projectors.map((p) => (
+              <option key={p} value={p}>
+                {p}
               </option>
             ))}
           </select>
-
-          {projectors.length > 0 && (
-            <select
-              value={selectedProjector}
-              onChange={(e) => setSelectedProjector(e.target.value)}
-              className="rf-input px-2.5 py-1.5 text-xs max-w-[160px]"
-              title={t("Vision projector (mmproj)")}
-            >
-              <option value="">{t("No vision projector")}</option>
-              {projectors.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          )}
 
           <button
             onClick={handleLoadModel}
             disabled={!selectedModel || modelBusy}
             className="rf-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
           >
-            <Play className="w-3.5 h-3.5" />
-            <span>{t("Load")}</span>
+            {modelBusy ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Play className="w-3.5 h-3.5" />
+            )}
+            <span>{selectedIsInstalled ? t("Load") : t("Download & Load")}</span>
           </button>
 
           <div className="flex items-center gap-1">
@@ -483,17 +584,36 @@ export const ChatPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {activeModel && (
-            <span className="px-2 py-1 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] max-w-[180px] truncate">
-              {activeModel.split(/[\\/]/).pop()}
-              {activeProjector ? " + Vision" : ""}
-            </span>
-          )}
+          <span
+            className={`px-2 py-1 rounded border text-[11px] max-w-[210px] truncate ${
+              activeModel
+                ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)]"
+            }`}
+            title={`llama.cpp backend: ${llamaBackend}`}
+          >
+            {activeModel
+              ? `${activeModel.split(/[\\/]/).pop()}${activeProjector ? " + Vision" : ""}`
+              : `llama.cpp (${llamaBackend}) · Idle`}
+          </span>
           {Boolean(moeCache?.enabled) && (
             <span className="px-2 py-1 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[11px] text-[var(--rf-text-muted)]">
               MoE Cache
             </span>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              setMessages([]);
+              setAttachedImages([]);
+              setAttachedDocs([]);
+            }}
+            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+            title={t("New chat")}
+          >
+            <MessageSquarePlus className="w-3.5 h-3.5" />
+            <span>{t("New chat")}</span>
+          </button>
           <button
             type="button"
             onClick={() => setSamplingOpen((v) => !v)}
@@ -611,13 +731,13 @@ export const ChatPage: React.FC = () => {
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
             <Bot className="w-10 h-10 opacity-30" />
-            <div>{t("Chat locally with your installed GGUF models.")}</div>
+            <div>{t("Chat locally with your installed GGUF models (llama.cpp).")}</div>
           </div>
         )}
         {messages.map((m, idx) => (
           <div
             key={idx}
-            className={`flex gap-3 max-w-3xl ${m.role === "user" ? "ml-auto flex-row-reverse" : ""}`}
+            className={`flex gap-3 max-w-3xl group ${m.role === "user" ? "ml-auto flex-row-reverse" : ""}`}
           >
             <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
               {m.role === "user" ? (
@@ -626,18 +746,64 @@ export const ChatPage: React.FC = () => {
                 <Bot className="w-4 h-4 text-[var(--rf-accent)]" />
               )}
             </div>
-            <div
-              className={`rounded-xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words ${
-                m.role === "user"
-                  ? "bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/30"
-                  : "rf-panel"
-              }`}
-            >
-              {m.content
-                ? m.role === "assistant"
-                  ? renderMessageContent(m.content, handleOpenImageInEditor)
-                  : m.content
-                : streaming && idx === messages.length - 1 && <Loader2 className="w-4 h-4 animate-spin" />}
+            <div className="space-y-1 min-w-0">
+              <div
+                className={`rounded-xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words ${
+                  m.role === "user"
+                    ? "bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/30"
+                    : "rf-panel"
+                }`}
+              >
+                {m.content || m.reasoning ? (
+                  m.role === "assistant" ? (
+                    renderMessageContent(m.content, m.reasoning, handleOpenImageInEditor)
+                  ) : (
+                    m.content
+                  )
+                ) : (
+                  streaming && idx === messages.length - 1 && (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  )
+                )}
+              </div>
+              {m.sources && m.sources.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 text-[11px] text-[var(--rf-text-dim)]">
+                  {m.sources.map((src, sIdx) => (
+                    <span
+                      key={sIdx}
+                      className="px-2 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)]"
+                    >
+                      [{src.id || sIdx + 1}] {src.name}
+                      {src.page ? ` p.${src.page}` : ""}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {m.content && !streaming && (
+                <div className="flex items-center gap-2 text-[11px] text-[var(--rf-text-dim)] opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(m.content);
+                      pushToast("info", t("Copied message"));
+                    }}
+                    className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>{t("Copy")}</span>
+                  </button>
+                  {m.role === "assistant" && idx === messages.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={handleRegenerate}
+                      className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>{t("Regenerate")}</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -652,11 +818,25 @@ export const ChatPage: React.FC = () => {
               <span key={p} className="rf-panel px-2 py-1 rounded flex items-center gap-1.5">
                 <img src={mediaUrl(p)} alt="" className="w-5 h-5 object-cover rounded" />
                 <span className="truncate max-w-32">{p.split(/[\\/]/).pop()}</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachedImages((prev) => prev.filter((x) => x !== p))}
+                  className="text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               </span>
             ))}
             {attachedDocs.map((p) => (
-              <span key={p} className="rf-panel px-2 py-1 rounded">
-                {p.split(/[\\/]/).pop()}
+              <span key={p} className="rf-panel px-2 py-1 rounded flex items-center gap-1.5">
+                <span className="truncate max-w-36">{p.split(/[\\/]/).pop()}</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachedDocs((prev) => prev.filter((x) => x !== p))}
+                  className="text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               </span>
             ))}
           </div>
@@ -680,7 +860,7 @@ export const ChatPage: React.FC = () => {
             <Paperclip className="w-4 h-4" />
             <input
               type="file"
-              accept=".txt,.md,.pdf,.csv,.json"
+              accept=".txt,.md,.pdf,.docx,.csv,.json"
               className="hidden"
               onChange={async (e) => {
                 const file = e.target.files?.[0];

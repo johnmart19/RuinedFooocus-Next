@@ -15,6 +15,8 @@ import {
   Info,
   Loader2,
   Lock,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo } from "@/api/types";
@@ -43,6 +45,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
   const loginRequired = useAppStore((s) => s.loginRequired);
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
+  const toggleOffline = useAppStore((s) => s.toggleOffline);
   const toasts = useAppStore((s) => s.toasts);
   const dismissToast = useAppStore((s) => s.dismissToast);
   const pushToast = useAppStore((s) => s.pushToast);
@@ -177,7 +180,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             </button>
           )}
 
-          <div className="flex items-center justify-between text-xs px-1.5 text-[var(--rf-text-muted)]">
+          <div className="flex items-center justify-between text-xs px-1.5 text-[var(--rf-text-muted)] gap-1">
             <span className="flex items-center gap-1.5 truncate">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
@@ -196,13 +199,42 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     : bootstrap?.health?.torch_platform?.toUpperCase() || t("Starting")}
               </span>
             </span>
-            <button
-              onClick={() => setConsoleOpen(!consoleOpen)}
-              title="Backend console"
-              className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
-            >
-              <Terminal className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              {bootstrap && !isGuest && (
+                <button
+                  onClick={toggleOffline}
+                  title={
+                    bootstrap.health?.offline
+                      ? t("Offline mode (click to go Online)")
+                      : t("Online mode (click to go Offline)")
+                  }
+                  className={`px-1.5 py-0.5 rounded flex items-center gap-1 text-[10px] border cursor-pointer ${
+                    bootstrap.health?.offline
+                      ? "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-dim)]"
+                      : "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                  }`}
+                >
+                  {bootstrap.health?.offline ? (
+                    <>
+                      <WifiOff className="w-3 h-3" />
+                      <span>{t("Offline")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Wifi className="w-3 h-3" />
+                      <span>{t("Online")}</span>
+                    </>
+                  )}
+                </button>
+              )}
+              <button
+                onClick={() => setConsoleOpen(!consoleOpen)}
+                title="Backend console"
+                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+              >
+                <Terminal className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
