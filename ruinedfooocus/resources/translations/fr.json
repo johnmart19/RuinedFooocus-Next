@@ -2555,5 +2555,9 @@
   "desktop.choose_a_comfyui_workflow": "Choisissez un workflow ComfyUI.",
   "desktop.comfyui_workflow": "Workflow ComfyUI",
   "desktop.paint_the_area_to_change_on_the_image": "Peignez sur l'image la zone à modifier.",
-  "desktop.downloads_on_first_run": "télécharge ses fichiers à la première exécution"
+  "desktop.downloads_on_first_run": "télécharge ses fichiers à la première exécution",
+  "desktop.workflow_takes_these_images": "Ce workflow utilise aussi ces images :",
+  "desktop.change": "Changer",
+  "desktop.choose_a_file": "Choisir un fichier",
+  "desktop.choose_workflow_other_images": "Choisissez d'abord les autres images du workflow."
 }

@@ -346,10 +346,15 @@ export const EditorPage: React.FC = () => {
         pushToast("error", t("Choose a ComfyUI workflow."));
         return;
       }
+      if (workflowChoice.missingImages > 0) {
+        pushToast("warning", t("Choose the workflow's other images first."));
+        return;
+      }
       options = {
         ...workflowChoice.values,
         template: workflowChoice.template,
         as_is: workflowChoice.as_is,
+        ...(workflowChoice.extraImages.length ? { reference_images: workflowChoice.extraImages } : {}),
       };
     } else if (action === "edit") {
       options = { image_resize_mode: imageResizeMode };

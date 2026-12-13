@@ -34,6 +34,10 @@ export interface WorkflowChoice {
   values: Record<string, unknown>;
   needsPrompt: boolean;
   usesMask: boolean;
+  /** Images after the current one, for workflows that take several (data URLs). */
+  extraImages: string[];
+  /** How many more images the workflow needs before it can run. */
+  missingImages: number;
 }
 
 /** ComfyUI workflows that run on the current image, with their own options. */
@@ -48,6 +52,7 @@ export function WorkflowPanel({
   const [rows, setRows] = useState<WorkflowRow[]>([]);
   const [template, setTemplate] = useState("");
   const [values, setValues] = useState<Record<string, unknown>>({});
+  const [extras, setExtras] = useState<string[]>([]);
 
   // Model workflows fetch their missing files when they run; tools are downloaded in Models.
   const runnable = (row: WorkflowRow) => row.installed || row.source === "model";
@@ -57,13 +62,13 @@ export function WorkflowPanel({
       const res = await apiFetch<{ model: WorkflowRow[]; tools: WorkflowRow[] }>(
         `/api/v1/editor/workflows?checkpoint=${encodeURIComponent(checkpoint)}`
       );
-      // Workflows that need more images than the Editor holds are left out.
-      const next = [...res.model, ...res.tools].filter((row) => row.images === 1);
+      const next = [...res.model, ...res.tools].filter((row) => row.images >= 1);
       setRows(next);
       if (!next.some((row) => row.template === template && runnable(row))) {
         const first = next.find(runnable);
         setTemplate(first?.template || "");
         setValues({});
+        setExtras([]);
       }
     } catch {
       setRows([]);
@@ -75,7 +80,9 @@ export function WorkflowPanel({
   }, [checkpoint]);
 
   const row = rows.find((item) => item.template === template) || null;
+  const extraSlots = row ? Math.max(0, row.images - 1) : 0;
   const report = useEffectEvent(() => {
+    const given = extras.slice(0, extraSlots).filter(Boolean);
     onChange(
       row
         ? {
@@ -84,13 +91,27 @@ export function WorkflowPanel({
             values,
             needsPrompt: row.source === "model",
             usesMask: row.mask,
+            extraImages: given,
+            missingImages: extraSlots - given.length,
           }
         : null
     );
   });
   useEffect(() => {
     report();
-  }, [row, values]);
+  }, [row, values, extras]);
+
+  const pickExtra = (index: number, file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () =>
+      setExtras((current) => {
+        const next = [...current];
+        next[index] = String(reader.result || "");
+        return next;
+      });
+    reader.readAsDataURL(file);
+  };
 
   const set = (name: string, value: unknown) => setValues((current) => ({ ...current, [name]: value }));
   const value = (option: WorkflowOption) =>
@@ -164,6 +185,7 @@ export function WorkflowPanel({
           if (picked && runnable(picked)) {
             setTemplate(next);
             setValues({});
+            setExtras([]);
           }
         }}
         searchable
@@ -174,6 +196,32 @@ export function WorkflowPanel({
         <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
           {t("Paint the area to change on the image.")}
         </p>
+      )}
+      {extraSlots > 0 && (
+        <div className="space-y-1">
+          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+            {t("This workflow also takes these images:")}
+          </p>
+          {Array.from({ length: extraSlots }, (_, index) => (
+            <label
+              key={index}
+              className="flex items-center gap-2 text-[0.6875rem] cursor-pointer rf-input px-2 py-1"
+            >
+              {extras[index] ? (
+                <img src={extras[index]} alt="" className="h-8 w-8 object-cover rounded" />
+              ) : null}
+              <span>
+                {t("Image")} {index + 2}: {extras[index] ? t("Change") : t("Choose a file")}
+              </span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(e) => pickExtra(index, e.target.files?.[0])}
+              />
+            </label>
+          ))}
+        </div>
       )}
       {row && row.tasks.length > 0 && (
         <div className="flex flex-wrap gap-1 text-[0.625rem]">

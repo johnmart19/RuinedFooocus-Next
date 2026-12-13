@@ -502,6 +502,12 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             api_payload["controlnet"] = {"type": "edit"}
         api_payload["workflow"] = template
         api_payload["as_is"] = bool(opts.pop("as_is", False))
+        # Workflows that take several images get the others after the current one.
+        extra = opts.pop("reference_images", None) or []
+        if not isinstance(extra, list) or not all(isinstance(item, str) for item in extra):
+            raise HTTPException(400, "reference_images must be a list of images.")
+        if extra:
+            api_payload["reference_images"] = extra
         if opts:
             api_payload["model_options"] = {template: opts}
     elif action == "rembg":
