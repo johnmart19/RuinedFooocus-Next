@@ -40,11 +40,6 @@ os.environ["CMAKE_POLICY_VERSION_MINIMUM"] = "3.5"
 warnings.filterwarnings(
     "ignore", category=UserWarning, message="TypedStorage is deprecated", module=r"torch(\..*)?"
 )
-# spandrel_extra_arches (ComfyUI's optional upscale architectures) decorates CodeFormer
-# with torch.jit.script, which PyTorch now reports as deprecated on every start.
-warnings.filterwarnings(
-    "ignore", category=FutureWarning, message="`torch.jit.script` is deprecated"
-)
 
 from ruinedfooocus.packaging.launch_util import (
     run,
@@ -126,7 +121,9 @@ def prepare_environment(skip_install=False):
             install_bootstrap(script_path, force=REINSTALL_ALL)
         if maintenance_needed:
             run(
-                f'"{python}" -m pip uninstall --quiet -y llama-cpp-python',
+                # Modules RF no longer uses. spandrel_extra_arches (ComfyUI's optional
+                # non-commercial upscale architectures) uses the deprecated torch.jit.script.
+                f'"{python}" -m pip uninstall --quiet -y llama-cpp-python spandrel_extra_arches',
                 "Check for old modules",
                 "Couldn't check old modules",
                 live=False,
