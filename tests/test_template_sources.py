@@ -1,3 +1,6 @@
+import sys
+from contextlib import contextmanager
+
 """Inpaint, outpaint and image-to-image run on the model's own ComfyUI template."""
 
 import copy
@@ -9,6 +12,23 @@ from unittest.mock import patch
 from PIL import Image
 
 from ruinedfooocus.features.generation import comfy_templates as ct
+
+
+@contextmanager
+def stand_in_module(name, module):
+    """Replace one sys.modules entry; patch.dict would also drop every module
+    imported meanwhile, breaking later imports in the same process."""
+    missing = object()
+    previous = sys.modules.get(name, missing)
+    sys.modules[name] = module
+    try:
+        yield module
+    finally:
+        if previous is missing:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = previous
+
 
 GRAPH = {
     "1": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 1024}},
@@ -411,13 +431,9 @@ class SourceRoutingTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as folder,
             patch.object(ct, "image_request", return_value=request),
             patch.object(ct, "edit_request", return_value=False),
-            patch.dict(
-                "sys.modules",
-                {
-                    "folder_paths": type(
-                        "F", (), {"get_input_directory": staticmethod(lambda: folder)}
-                    )
-                },
+            stand_in_module(
+                "folder_paths",
+                type("F", (), {"get_input_directory": staticmethod(lambda: folder)}),
             ),
         ):
             with ct.staged_sources({"inpaint_toggle": True}) as data:

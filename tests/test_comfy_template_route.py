@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 """Create's template route: model mapping, role binding, checkpoints, components, LoRAs."""
 
 import json
@@ -10,6 +12,22 @@ from unittest.mock import patch
 
 from ruinedfooocus.backends.comfy import workflow_templates as wt
 from ruinedfooocus.features.generation import comfy_templates as ct
+
+
+@contextmanager
+def stand_in_module(name, module):
+    """Replace one sys.modules entry; patch.dict would also drop every module
+    imported meanwhile, breaking later imports in the same process."""
+    missing = object()
+    previous = sys.modules.get(name, missing)
+    sys.modules[name] = module
+    try:
+        yield module
+    finally:
+        if previous is missing:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = previous
 
 
 def flow():
@@ -93,17 +111,15 @@ class RouteTests(unittest.TestCase):
             patch.object(ct, "_relative", side_effect=relative),
             patch.object(ct, "_valid_choice", return_value=True),
             patch.object(ct.workflow_runner, "validation_errors", return_value=[]),
-            patch.dict(
-                sys.modules,
-                {
-                    "folder_paths": SimpleNamespace(
-                        get_filename_list=lambda folder: list(files.get(folder, {}))
-                    )
-                },
-            ),
         ):
             item.start()
             self.addCleanup(item.stop)
+        self.enterContext(
+            stand_in_module(
+                "folder_paths",
+                SimpleNamespace(get_filename_list=lambda folder: list(files.get(folder, {}))),
+            )
+        )
 
     def test_roles_trace_positive_and_negative_through_the_graph(self):
         roles = ct.roles(flow())

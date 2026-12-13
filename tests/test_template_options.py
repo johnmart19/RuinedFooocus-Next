@@ -1,3 +1,6 @@
+import sys
+from contextlib import contextmanager
+
 """Create's Model options come from the selected model's ComfyUI template inputs."""
 
 from pathlib import Path
@@ -9,6 +12,23 @@ import gradio as gr
 from ruinedfooocus.backends.comfy.workflow_templates import Control, Workflow
 from ruinedfooocus.features.generation import comfy_templates as ct
 from ruinedfooocus.features.generation import ui_template_options as ui
+
+
+@contextmanager
+def stand_in_module(name, module):
+    """Replace one sys.modules entry; patch.dict would also drop every module
+    imported meanwhile, breaking later imports in the same process."""
+    missing = object()
+    previous = sys.modules.get(name, missing)
+    sys.modules[name] = module
+    try:
+        yield module
+    finally:
+        if previous is missing:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = previous
+
 
 PROMPT = {
     "1": {"class_type": "CLIPTextEncode", "inputs": {"text": "x", "clip": ["9", 0]}},
@@ -232,7 +252,6 @@ class EditTemplateTests(unittest.TestCase):
             input_image=Image.new("RGB", (8, 8)),
             controlnet={"type": "edit"},
         )
-        import sys
         import tempfile
         from types import SimpleNamespace
 
@@ -242,10 +261,7 @@ class EditTemplateTests(unittest.TestCase):
             patch.object(ct, "_relative", return_value="m.safetensors"),
             patch.object(ct.wt, "prune", side_effect=lambda graph, outputs: graph),
             patch.object(ct, "edit_request", return_value=True),
-            patch.dict(
-                sys.modules,
-                {"folder_paths": SimpleNamespace(get_input_directory=lambda: directory)},
-            ),
+            stand_in_module("folder_paths", SimpleNamespace(get_input_directory=lambda: directory)),
         ):
             with ct.staged_sources(data) as staged:
                 names = staged[ct.EDIT_KEY]
