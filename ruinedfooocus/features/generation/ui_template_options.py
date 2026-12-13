@@ -112,11 +112,10 @@ def component(option, value):
     return gr.Textbox(value=value, lines=3 if option.get("multiline") else 1, **common)
 
 
-def _bind(control, chosen, template, option):
+def _bind(control, chosen, targets):
+    """Store a control's value for every (template, input name) it stands for."""
     control.change(
-        lambda new, current, template=template, key=option["name"]: _store(
-            current, template, key, new
-        ),
+        lambda new, current, targets=tuple(targets): _store_all(current, targets, new),
         inputs=[control, chosen],
         outputs=chosen,
         queue=False,
@@ -125,9 +124,27 @@ def _bind(control, chosen, template, option):
     )
 
 
-def _store(current, template, key, new):
+def merged(groups):
+    """One entry per option across modes: (option, [(template, name), ...], modes).
+
+    Templates of the same model often share an input (Ideogram's magic prompt is in
+    both its text-to-image and edit templates); one control then sets it for all.
+    """
+    entries = {}
+    for mode, template, options in groups:
+        for option in options:
+            key = (option["label"], option["kind"], bool(option.get("advanced")))
+            entry = entries.setdefault(key, (option, [], []))
+            entry[1].append((template, option["name"]))
+            if mode and mode not in entry[2]:
+                entry[2].append(mode)
+    return list(entries.values())
+
+
+def _store_all(current, targets, new):
     current = dict(current or {})
-    current[template] = {**(current.get(template) or {}), key: new}
+    for template, key in targets:
+        current[template] = {**(current.get(template) or {}), key: new}
     return current
 
 
@@ -165,17 +182,26 @@ def create_ui(model, model_refresh=None):
                 groups = [("", picked, options)] if options else []
             else:
                 groups = template_options(name)
-            for mode, template, options in groups:
-                if len(groups) > 1 and mode:
-                    gr.Markdown(f"**{mode_label(mode, locale)}**")
-                main = [option for option in options if not option.get("advanced")]
-                advanced = [option for option in options if option.get("advanced")]
-                for option in main:
-                    _bind(component(option, option["default"]), chosen, template, option)
-                if advanced:
-                    with gr.Accordion(t("Advanced"), open=False):
-                        for option in advanced:
-                            _bind(component(option, option["default"]), chosen, template, option)
+            entries = merged(groups)
+            several = len({mode for mode, _, _ in groups if mode}) > 1
+
+            def show(option, targets, modes):
+                info = option.get("info")
+                if several and modes and len(modes) < len(groups):
+                    # Name the modes when an option applies to only some of them.
+                    where = ", ".join(mode_label(mode, locale) for mode in modes)
+                    info = f"{info} · {where}" if info else where
+                control = component({**option, "info": info}, option["default"])
+                _bind(control, chosen, targets)
+
+            for option, targets, modes in entries:
+                if not option.get("advanced"):
+                    show(option, targets, modes)
+            advanced = [entry for entry in entries if entry[0].get("advanced")]
+            if advanced:
+                with gr.Accordion(t("Advanced"), open=False):
+                    for option, targets, modes in advanced:
+                        show(option, targets, modes)
 
     def changed(name):
         shown = bool(model_modes(name))

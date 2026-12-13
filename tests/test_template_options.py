@@ -126,7 +126,21 @@ class TemplateOptionTests(unittest.TestCase):
             self.assertEqual(ct.modes("m"), ["Text to Image", "Image Edit"])
 
     def test_choices_are_kept_and_applied_per_template(self):
-        self.assertEqual(ui._store({"t": {"a": 1}}, "e", "b", 2), {"t": {"a": 1}, "e": {"b": 2}})
+        self.assertEqual(
+            ui._store_all({"t": {"a": 1}}, [("e", "b")], 2), {"t": {"a": 1}, "e": {"b": 2}}
+        )
+
+    def test_an_option_shared_by_modes_is_one_control(self):
+        magic = dict(name="magic", label="Magic prompt", kind="BOOLEAN", default=True)
+        entries = ui.merged(
+            [
+                ("Text to Image", "t2i", [magic]),
+                ("Image Edit", "edit", [dict(magic, name="magic_edit")]),
+            ]
+        )
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0][1], [("t2i", "magic"), ("edit", "magic_edit")])
+        self.assertEqual(entries[0][2], ["Text to Image", "Image Edit"])
 
 
 class AdvancedOptionTests(unittest.TestCase):
