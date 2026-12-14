@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Настройки модели",
   "desktop.option_group_model_settings_hint": "Изменение перезагружает модель перед следующим запуском.",
   "desktop.timings": "Тайминги",
-  "desktop.speaker_name": "Говорящий {name}"
+  "desktop.speaker_name": "Говорящий {name}",
+  "desktop.optional_video_with_image": "Необязательное видео (вместе с изображением)",
+  "desktop.optional_audio_with_image": "Необязательное аудио (вместе с изображением)",
+  "desktop.optional_image_with_video": "Необязательное изображение (вместе с видео)",
+  "desktop.optional_image_with_audio": "Необязательное изображение (вместе с аудио)",
+  "desktop.optional_audio_with_video": "Необязательное аудио (вместе с видео)",
+  "desktop.optional_video_with_audio": "Необязательное видео (вместе с аудио)"
 }

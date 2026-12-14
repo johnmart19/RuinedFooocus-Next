@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Modellinställningar",
   "desktop.option_group_model_settings_hint": "Att ändra dem laddar om modellen före nästa körning.",
   "desktop.timings": "Tider",
-  "desktop.speaker_name": "Talare {name}"
+  "desktop.speaker_name": "Talare {name}",
+  "desktop.optional_video_with_image": "Valfri video (med en bild)",
+  "desktop.optional_audio_with_image": "Valfritt ljud (med en bild)",
+  "desktop.optional_image_with_video": "Valfri bild (med en video)",
+  "desktop.optional_image_with_audio": "Valfri bild (med ljud)",
+  "desktop.optional_audio_with_video": "Valfritt ljud (med en video)",
+  "desktop.optional_video_with_audio": "Valfri video (med ljud)"
 }

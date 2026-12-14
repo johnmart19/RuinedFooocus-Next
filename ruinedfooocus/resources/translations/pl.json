@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Ustawienia modelu",
   "desktop.option_group_model_settings_hint": "Zmiana wczytuje model ponownie przed następnym uruchomieniem.",
   "desktop.timings": "Znaczniki czasu",
-  "desktop.speaker_name": "Mówca {name}"
+  "desktop.speaker_name": "Mówca {name}",
+  "desktop.optional_video_with_image": "Opcjonalne wideo (z obrazem)",
+  "desktop.optional_audio_with_image": "Opcjonalny dźwięk (z obrazem)",
+  "desktop.optional_image_with_video": "Opcjonalny obraz (z wideo)",
+  "desktop.optional_image_with_audio": "Opcjonalny obraz (z dźwiękiem)",
+  "desktop.optional_audio_with_video": "Opcjonalny dźwięk (z wideo)",
+  "desktop.optional_video_with_audio": "Opcjonalne wideo (z dźwiękiem)"
 }

@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Model ayarları",
   "desktop.option_group_model_settings_hint": "Değiştirmek, sonraki çalıştırmadan önce modeli yeniden yükler.",
   "desktop.timings": "Zamanlamalar",
-  "desktop.speaker_name": "Konuşmacı {name}"
+  "desktop.speaker_name": "Konuşmacı {name}",
+  "desktop.optional_video_with_image": "İsteğe bağlı video (bir görselle)",
+  "desktop.optional_audio_with_image": "İsteğe bağlı ses (bir görselle)",
+  "desktop.optional_image_with_video": "İsteğe bağlı görsel (bir videoyla)",
+  "desktop.optional_image_with_audio": "İsteğe bağlı görsel (sesle)",
+  "desktop.optional_audio_with_video": "İsteğe bağlı ses (bir videoyla)",
+  "desktop.optional_video_with_audio": "İsteğe bağlı video (sesle)"
 }

@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Modelinstellingen",
   "desktop.option_group_model_settings_hint": "Wijzigen laadt het model opnieuw vóór de volgende run.",
   "desktop.timings": "Tijden",
-  "desktop.speaker_name": "Spreker {name}"
+  "desktop.speaker_name": "Spreker {name}",
+  "desktop.optional_video_with_image": "Optionele video (met een afbeelding)",
+  "desktop.optional_audio_with_image": "Optionele audio (met een afbeelding)",
+  "desktop.optional_image_with_video": "Optionele afbeelding (met een video)",
+  "desktop.optional_image_with_audio": "Optionele afbeelding (met audio)",
+  "desktop.optional_audio_with_video": "Optionele audio (met een video)",
+  "desktop.optional_video_with_audio": "Optionele video (met audio)"
 }

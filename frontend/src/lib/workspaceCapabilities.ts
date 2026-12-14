@@ -482,10 +482,34 @@ export function inputLabels(entry: MediaEntry, takesPrompt: boolean): string[] {
     labels.push("Needs one of these inputs");
     return labels;
   }
-  for (const kind of entry?.accepts ?? [])
-    if (!needs.includes(kind) && OPTIONAL_LABELS[kind]) labels.push(OPTIONAL_LABELS[kind]);
+  for (const kind of entry?.accepts ?? []) {
+    if (needs.includes(kind) || !OPTIONAL_LABELS[kind]) continue;
+    // An input every workflow takes only together with another (Wan 2.2's
+    // control video needs a start image too).
+    const ways = (entry?.ways ?? []).filter((way) => way.includes(kind));
+    const partner = ways.length
+      ? ["image", "video", "audio"].find(
+          (other) =>
+            other !== kind && !needs.includes(other) && ways.every((w) => w.includes(other)),
+        )
+      : undefined;
+    labels.push(
+      partner
+        ? (OPTIONAL_WITH[`${kind}+${partner}`] ?? OPTIONAL_LABELS[kind])
+        : OPTIONAL_LABELS[kind],
+    );
+  }
   return labels;
 }
+
+const OPTIONAL_WITH: Record<string, string> = {
+  "video+image": "Optional video (with an image)",
+  "audio+image": "Optional audio (with an image)",
+  "image+video": "Optional image (with a video)",
+  "image+audio": "Optional image (with audio)",
+  "audio+video": "Optional audio (with a video)",
+  "video+audio": "Optional video (with audio)",
+};
 
 /** English labels of the input media a model always needs, for its name in a list. */
 export function needsLabels(entry: MediaEntry): string[] {

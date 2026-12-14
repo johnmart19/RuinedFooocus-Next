@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Impostazioni del modello",
   "desktop.option_group_model_settings_hint": "Modificarle ricarica il modello prima della prossima esecuzione.",
   "desktop.timings": "Tempi",
-  "desktop.speaker_name": "Parlante {name}"
+  "desktop.speaker_name": "Parlante {name}",
+  "desktop.optional_video_with_image": "Video facoltativo (con un'immagine)",
+  "desktop.optional_audio_with_image": "Audio facoltativo (con un'immagine)",
+  "desktop.optional_image_with_video": "Immagine facoltativa (con un video)",
+  "desktop.optional_image_with_audio": "Immagine facoltativa (con audio)",
+  "desktop.optional_audio_with_video": "Audio facoltativo (con un video)",
+  "desktop.optional_video_with_audio": "Video facoltativo (con audio)"
 }

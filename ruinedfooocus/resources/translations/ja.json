@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "モデル設定",
   "desktop.option_group_model_settings_hint": "変更すると次の実行前にモデルを再読み込みします。",
   "desktop.timings": "タイミング",
-  "desktop.speaker_name": "話者 {name}"
+  "desktop.speaker_name": "話者 {name}",
+  "desktop.optional_video_with_image": "動画は任意（画像と併用）",
+  "desktop.optional_audio_with_image": "音声は任意（画像と併用）",
+  "desktop.optional_image_with_video": "画像は任意（動画と併用）",
+  "desktop.optional_image_with_audio": "画像は任意（音声と併用）",
+  "desktop.optional_audio_with_video": "音声は任意（動画と併用）",
+  "desktop.optional_video_with_audio": "動画は任意（音声と併用）"
 }

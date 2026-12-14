@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "모델 설정",
   "desktop.option_group_model_settings_hint": "바꾸면 다음 실행 전에 모델을 다시 불러옵니다.",
   "desktop.timings": "시간 정보",
-  "desktop.speaker_name": "화자 {name}"
+  "desktop.speaker_name": "화자 {name}",
+  "desktop.optional_video_with_image": "선택 동영상 (이미지와 함께)",
+  "desktop.optional_audio_with_image": "선택 오디오 (이미지와 함께)",
+  "desktop.optional_image_with_video": "선택 이미지 (동영상과 함께)",
+  "desktop.optional_image_with_audio": "선택 이미지 (오디오와 함께)",
+  "desktop.optional_audio_with_video": "선택 오디오 (동영상과 함께)",
+  "desktop.optional_video_with_audio": "선택 동영상 (오디오와 함께)"
 }

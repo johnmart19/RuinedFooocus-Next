@@ -149,3 +149,18 @@ describe("ComfyUI media models that take one input or another", () => {
     assert.equal(matchesWay(undefined, ["image"]), true);
   });
 });
+
+describe("inputs only taken together with another", () => {
+  it("says a control video needs a start image too", () => {
+    const wan = {
+      needs: [],
+      accepts: ["image", "video"],
+      ways: [[], ["image"], ["image", "video"]],
+    };
+    assert.deepEqual(inputLabels(wan, true), [
+      "Text prompt",
+      "Optional image",
+      "Optional video (with an image)",
+    ]);
+  });
+});

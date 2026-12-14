@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Réglages du modèle",
   "desktop.option_group_model_settings_hint": "Les modifier recharge le modèle avant l’exécution suivante.",
   "desktop.timings": "Horodatages",
-  "desktop.speaker_name": "Locuteur {name}"
+  "desktop.speaker_name": "Locuteur {name}",
+  "desktop.optional_video_with_image": "Vidéo facultative (avec une image)",
+  "desktop.optional_audio_with_image": "Audio facultatif (avec une image)",
+  "desktop.optional_image_with_video": "Image facultative (avec une vidéo)",
+  "desktop.optional_image_with_audio": "Image facultative (avec de l’audio)",
+  "desktop.optional_audio_with_video": "Audio facultatif (avec une vidéo)",
+  "desktop.optional_video_with_audio": "Vidéo facultative (avec de l’audio)"
 }

@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Model settings",
   "desktop.option_group_model_settings_hint": "Changing these reloads the model before the next run.",
   "desktop.timings": "Timings",
-  "desktop.speaker_name": "Speaker {name}"
+  "desktop.speaker_name": "Speaker {name}",
+  "desktop.optional_video_with_image": "Optional video (with an image)",
+  "desktop.optional_audio_with_image": "Optional audio (with an image)",
+  "desktop.optional_image_with_video": "Optional image (with a video)",
+  "desktop.optional_image_with_audio": "Optional image (with audio)",
+  "desktop.optional_audio_with_video": "Optional audio (with a video)",
+  "desktop.optional_video_with_audio": "Optional video (with audio)"
 }

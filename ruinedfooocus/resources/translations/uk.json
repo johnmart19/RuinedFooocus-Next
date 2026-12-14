@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "Налаштування моделі",
   "desktop.option_group_model_settings_hint": "Зміна перезавантажує модель перед наступним запуском.",
   "desktop.timings": "Позначки часу",
-  "desktop.speaker_name": "Мовець {name}"
+  "desktop.speaker_name": "Мовець {name}",
+  "desktop.optional_video_with_image": "Необов’язкове відео (разом із зображенням)",
+  "desktop.optional_audio_with_image": "Необов’язкове аудіо (разом із зображенням)",
+  "desktop.optional_image_with_video": "Необов’язкове зображення (разом із відео)",
+  "desktop.optional_image_with_audio": "Необов’язкове зображення (разом з аудіо)",
+  "desktop.optional_audio_with_video": "Необов’язкове аудіо (разом із відео)",
+  "desktop.optional_video_with_audio": "Необов’язкове відео (разом з аудіо)"
 }

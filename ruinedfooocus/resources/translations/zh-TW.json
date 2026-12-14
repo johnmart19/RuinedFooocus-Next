@@ -2890,5 +2890,11 @@
   "desktop.option_group_model_settings": "模型設定",
   "desktop.option_group_model_settings_hint": "變更後會在下次執行前重新載入模型。",
   "desktop.timings": "時間資訊",
-  "desktop.speaker_name": "說話者 {name}"
+  "desktop.speaker_name": "說話者 {name}",
+  "desktop.optional_video_with_image": "選用影片（需搭配圖像）",
+  "desktop.optional_audio_with_image": "選用音訊（需搭配圖像）",
+  "desktop.optional_image_with_video": "選用圖像（需搭配影片）",
+  "desktop.optional_image_with_audio": "選用圖像（需搭配音訊）",
+  "desktop.optional_audio_with_video": "選用音訊（需搭配影片）",
+  "desktop.optional_video_with_audio": "選用影片（需搭配音訊）"
 }
