@@ -131,6 +131,9 @@ export function MediaEditor({
     filename: string;
   } | null>(null);
   const [job, setJob] = useState<JobRecord | null>(null);
+  // The workflow the shown job ran, so its result keeps its own title after the
+  // selection changes.
+  const [jobRow, setJobRow] = useState<MediaWorkflowSummary | null>(null);
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryLoading, setGalleryLoading] = useState(false);
@@ -262,6 +265,7 @@ export function MediaEditor({
         body: JSON.stringify(payload),
       });
       setJob(record);
+      setJobRow(row);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     }
@@ -401,9 +405,10 @@ export function MediaEditor({
           <section className="rf-panel rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[var(--rf-text-muted)]">
-                {row?.tasks[0] === "Speech Recognition" || !row?.template.startsWith("audiocpp:")
+                {jobRow?.tasks[0] === "Speech Recognition" ||
+                !jobRow?.template.startsWith("audiocpp:")
                   ? t("Recognized text")
-                  : `${t("Result")} · ${t(row.tasks[0] || "")}`}
+                  : `${t("Result")} · ${t(jobRow.tasks[0] || "")}`}
               </span>
               <button
                 type="button"

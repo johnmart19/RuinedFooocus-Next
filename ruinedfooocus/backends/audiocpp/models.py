@@ -692,6 +692,22 @@ def model_settings(package_id: str) -> dict | None:
         for entry in (spec.get("options") or {}).get("request") or []
         if (option := _option(entry)) is not None
     ]
+    # A family that lists its languages but declares no language option takes the
+    # language as the request's own field (TaskRequest/SpeechRequest.language);
+    # alignment needs it (Qwen3 forced aligner).
+    languages = [str(item) for item in spec.get("languages") or [] if item != "multilingual"]
+    if languages and not any(option["name"] == "language" for option in options):
+        options.insert(
+            0,
+            dict(
+                _option({"name": "language", "type": "enum", "values": languages}),
+                label="Language",
+                info="The language of the text and speech.",
+                required=task == "align",
+                advanced=False,
+                field="language",
+            ),
+        )
     voices = (spec.get("ui") or {}).get("builtin_voices") or []
     for option in options:
         if option["name"] == "voice_id" and voices and not option["choices"]:

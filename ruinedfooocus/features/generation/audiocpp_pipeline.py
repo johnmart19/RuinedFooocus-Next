@@ -171,6 +171,12 @@ class pipeline:
             raise ValueError(" ".join(problems))
         settings = models.model_settings(server_id)
         options = request_options(gen_data, settings)
+        # Controls RF adds for the request's own fields (language) leave the options.
+        fields = {
+            option["field"]: options.pop(option["name"])
+            for option in settings["options"]
+            if option.get("field") and option["name"] in options
+        }
         session, load = session_scopes(gen_data, settings)
         _unload_comfy()
         server.use_session(server_id, session, load)
@@ -223,7 +229,7 @@ class pipeline:
                 if value and option["kind"] == "FILE" and option.get("accept") == "audio/*":
                     options[option["name"]] = str(wav_of(value).resolve())
             if task == "tts":
-                wav = server.speech(server_id, prompt_text, options=options, seed=seed)
+                wav = server.speech(server_id, prompt_text, options=options, seed=seed, **fields)
                 path = cache / f"speech-{uuid.uuid4().hex}.wav"
                 path.write_bytes(wav)
                 report()
@@ -239,6 +245,7 @@ class pipeline:
             if settings["source"] and wav_source is None:
                 raise ValueError(f"{settings['task_label']} needs an audio or video source.")
             request: dict = {} if seed is None else {"seed": seed}
+            request.update(fields)
             if prompt_text:
                 request["text"] = prompt_text
             elif settings["text"] == "transcript":

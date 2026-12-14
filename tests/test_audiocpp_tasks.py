@@ -133,8 +133,12 @@ class AudioCppTaskTests(unittest.TestCase):
         ):
             item.start()
             self.addCleanup(item.stop)
-        for task in [*CASES, "ditto"]:
-            folder = "ditto" if task == "ditto" else f"fam_{task}"
+        # The Qwen3 forced aligner's spec: languages listed, no language option.
+        aligner = _spec("aligner", "align", [{"name": "clamp_timestamps_to_audio", "type": "bool"}])
+        aligner["languages"] = ["zh", "en", "ja"]
+        specs.append(aligner)
+        for task in [*CASES, "ditto", "aligner"]:
+            folder = task if task in ("ditto", "aligner") else f"fam_{task}"
             target = self.root / folder / f"{folder}.gguf"
             target.parent.mkdir(parents=True)
             target.write_bytes(b"gguf")
@@ -235,6 +239,37 @@ class AudioCppTaskTests(unittest.TestCase):
         self.assertEqual([item.kind for item in produced], ["video"])
         self.assertEqual(produced[0].path.suffix, ".mp4")
         self.assertEqual(produced[0].info["frames"], 5)
+
+    def test_alignment_sends_the_language_as_the_request_field(self):
+        settings = models.model_settings("aligner_q8_0@align")
+        language = next(o for o in settings["options"] if o["name"] == "language")
+        self.assertEqual((language["kind"], language["choices"]), ("COMBO", ["zh", "en", "ja"]))
+        self.assertTrue(language["required"])
+        self.assertEqual(
+            models.validate("aligner_q8_0@align", {}), ["'language' is required for this model."]
+        )
+        sent = []
+        worker = SimpleNamespace(add_result=lambda *args: None)
+        gen_data = {
+            "task_id": 1,
+            audiocpp_pipeline.MODEL_KEY: "aligner_q8_0@align",
+            "prompt": "This voice was cloned.",
+            "media_audio_path": str(self.source),
+            "comfy_template_options": {
+                "audiocpp": {"language": "en", "clamp_timestamps_to_audio": True}
+            },
+        }
+        with (
+            patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
+            patch.object(
+                server, "run_task", side_effect=lambda m, r: sent.append(r) or {"text": "ok"}
+            ),
+        ):
+            audiocpp_pipeline.pipeline().process(gen_data)
+        request = sent[0]
+        self.assertEqual(request["language"], "en")
+        self.assertEqual(request["text"], "This voice was cloned.")
+        self.assertEqual(request["options"], {"clamp_timestamps_to_audio": True})
 
     def test_tasks_route_to_audiocpp_codes(self):
         routes = {

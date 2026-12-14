@@ -545,7 +545,9 @@ def ensure_running() -> int:
     raise RuntimeError("audio.cpp's server did not start in time.")
 
 
-def speech(model_id: str, text: str, *, options=None, seed=None, voice=None) -> bytes:
+def speech(
+    model_id: str, text: str, *, options=None, seed=None, voice=None, language=None
+) -> bytes:
     """WAV bytes for ``text`` spoken by an installed text-to-speech model."""
     import requests
 
@@ -556,6 +558,8 @@ def speech(model_id: str, text: str, *, options=None, seed=None, voice=None) -> 
         body["options"] = options
     if voice:
         body["voice"] = voice
+    if language:
+        body["language"] = language
     if seed is not None:
         body["seed"] = str(seed)
     response = requests.post(f"http://127.0.0.1:{port}/v1/audio/speech", json=body, timeout=1800)

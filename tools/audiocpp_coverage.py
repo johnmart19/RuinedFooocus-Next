@@ -420,8 +420,9 @@ def request_shapes(entries, cases, results, files_folder):
             sent.append(request)
             return reply
 
-        def speech(_model, _text, options=None, seed=None, sent=sent):
-            sent.append({"options": options or {}, **({} if seed is None else {"seed": seed})})
+        def speech(_model, _text, options=None, seed=None, sent=sent, **fields):
+            seeded = {} if seed is None else {"seed": seed}
+            sent.append({"options": options or {}, **seeded, **fields})
             return b"RIFF"
 
         picked = [c for c in cases[ref] if c[0] == "defaults" or c[0].startswith("set:audiocpp.")]
