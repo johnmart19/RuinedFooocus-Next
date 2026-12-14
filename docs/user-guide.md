@@ -203,14 +203,31 @@ checkpoint tools (**Models → Installed** drawer), PhotoMaker references
 (**Create → Models → Embeddings**), **Chat model diagnostics**, **Documents and RAG**,
 **Refresh chat runtime**, and saved **Reasoning defaults** (**Settings → Hardware & Runtime**),
 WeVisOne detection and matting (**Editor → Image action**), and **RGB curves**
-(**Editor → Adjust image**). Some per-model guidance and ControlNet preprocessing options are
-still API-only; see the API reference.
+(**Editor → Adjust image**).
+
+Create shows each model's own guidance options and hides the ones that do nothing for it:
+
+- **Native sampling & guidance:** CFG normalisation (strength, before-CFG, and Lens's recipe
+  strength), the Qwen Image 2.1 schedule, MOSS edit format/strength and skip layer guidance,
+  HiDream O1 noise scale and seam smoothing. LCM noise options appear while the sampler is `lcm`;
+  VAE tile size and overlap appear with **Tiled VAE** (not for pixel-space models).
+- **Hires fix:** the seed of the second pass, and the latent upscale method with the Latent upscaler.
+- **Power-ups → Img2Img / ControlNet:** Canny thresholds for the Canny presets; for the Depth presets,
+  whether the image is a photo (estimate depth with Depth Anything 3 small/base or Lotus, at a
+  chosen resolution) or already a depth map. **Control recipe → union** picks the Union control type;
+  **alimama-inpaint** (Qwen Image, with the **ControlNet / T2I adapter** preset) takes its own source
+  image and either a mask (white changes, black keeps) or canvas extension per edge.
+- **More options → Output format:** PNG, EXR or AVIF, with bit depth and colour space (EXR HDR and
+  linear spaces) and AVIF quality.
+- **Upscale:** the factor filter (2× or 4×) lists only upscalers that enlarge by that factor.
+
+Blank number fields mean the model's own value (or Off).
 
 Use **Latest generated** to open a completed image, or **Choose from Gallery** and
 select its tile. Before anything is generated in this session, an empty Editor
 opens the newest Gallery image; an image that is already open is never replaced.
 In **Power-ups → Image tool**, choose **Detect objects** to find objects or
-**Segment by points** to make selection masks for the next edit.
+**Segment (SAM)** to make selection masks for the next edit.
 Choose **Inpaint selected area** on an open image to bring up the mask brush.
 With automatic size and Preserve framing, prompt edits and inpainting keep the
 source dimensions; an explicit size, Pad or Crop remains your choice.
@@ -219,7 +236,9 @@ source dimensions; an explicit size, Pad or Crop remains your choice.
 BiRefNet and Qwen/Krea edit workflows. **Remove background**, **Upscale selected image** and
 **Adjust image** run without a diffusion checkpoint. **Compose foreground and background** keeps
 the whole background with transparent bands under Preserve or Pad framing; choose **Crop** to fill
-the frame. Depth, pose and landmark results are guides for a later edit, not finished images.
+the frame. Tick **Composition mask** and paint on the current image (the overlay) to show it
+only where painted. **Mask tools** grow or shrink a mask with optional **Tapered corners**, and
+**feather** softens it by a separate margin on each edge. Depth, pose and landmark results are guides for a later edit, not finished images.
 **Image workspace → Paint and crop** loads the current image into a canvas with a
 brush, eraser, colour picker, layers and crop handles. **Apply painting** flattens
 what you see, saves it to Gallery and records it as a step that **Undo** takes back.
@@ -368,8 +387,11 @@ JSON example, configured folders, compatibility checks and exact replay.
   the original upload remain intact. Masked edits and source-preserving generation keep their own geometry.
   **Saved settings (PNG)** is at the bottom of Generation; its active-preset notice stays near the model.
 - **Detect objects** uses an installed RT-DETR v4 checkpoint to draw object boxes.
-  **Segment by points** uses SAM 3 or 3.1: click the input image to add points to
-  keep or exclude, then choose a transparent cutout or black-and-white mask.
+  **Segment (SAM)** uses SAM 3 or 3.1. **Segment by** chooses the prompt: **Points** (click the
+  image to add points to keep or exclude), **Boxes** (drag a box around each object) or
+  **Text (SAM 3)** (categories such as `person:2, dog`). Boxes and text take a maximum number of
+  instances and can return one image per object. Then choose a transparent cutout or
+  black-and-white mask.
   **Undo last point** and **Clear points** affect only the markers. The separate
   marker preview leaves the input pixels intact; replacing the input clears its
   points. Advanced coordinates are source-image pixels, with at most 256 points

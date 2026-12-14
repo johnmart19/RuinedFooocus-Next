@@ -118,19 +118,11 @@ Ordered by value. Each item names where to start.
 2. **Gated templates:** licence-gated files (FLUX.2 Klein 9B) need the user's Hugging Face
    token with the licence accepted before they download; their class comes from sibling
    templates with the same ComfyUI model labels.
-3. **Controls the desktop UI still lacks** (the API has them):
-   - **Create:** per-model guidance (CFG normalisation strength/auto/pre-CFG, Qwen
-     Image 2.1 schedule, MOSS edit format/strength and SLG, HiDream O1 noise scale and
-     seam smoothing, LCM noise); ControlNet depth preprocessing (Depth Anything
-     size, Lotus model and VAE, resolution) and Canny thresholds; ControlNet Union
-     type and inpaint/outpaint control; scheduled-LoRA keyframes beyond mode, model
-     and strength; Hires fix upscale method and seed; VAE tile size and overlap;
-     EXR/HDR output bit depth and colour space; automatic upscale factor.
-     `image_guidance.FIELD_SCHEMA` already holds ranges and defaults for most of
-     these, and `capabilities()` says which apply to a model, so one generic panel
-     can cover them; each needs a translated label.
-   - **Editor:** segmentation by text or boxes (points only today; ComfyUI's SAM 3
-     workflow takes text), mask tool margins and tapered corners, a composition mask.
+3. **Controls the desktop UI still lacks** (the API has them): scheduled-LoRA keyframes
+   beyond mode, model and strength (`lora_hooks.FIELDS`). Per-model guidance comes from
+   `guidance_fields.fields_for`, which model-config returns as `guidance_fields`; the
+   Create page renders that list (`components/create/GuidanceFields.tsx`), so a new
+   `FIELD_SCHEMA` entry needs a key in `_keys_for`, a translated label and nothing in React.
 4. **ComfyUI media beyond still images:** ComfyUI ships video (about 60 workflows:
    LTX, Wan, HunyuanVideo), 3D (Hunyuan3D, MoGe meshes, TripoSplat), music/speech and
    LLM text-generation workflows. RF turns their models away in Create
