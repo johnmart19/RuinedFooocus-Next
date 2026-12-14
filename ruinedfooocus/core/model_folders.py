@@ -106,7 +106,8 @@ def model_folders(paths, folder, resolve):
     does not silently fall back to a model in the application's local folders.
     """
     folder = FOLDER_SETTINGS.get(folder, folder)
-    configured = paths.get("path_" + folder, [])
+    # A folder without a setting (one ComfyUI adds) is the app's models/<name>.
+    configured = paths.get("path_" + folder, [f"../models/{folder}/"])
     configured = configured if isinstance(configured, list) else [configured]
     roots = list(dict.fromkeys(resolve(value) for value in configured if value))
     aliases = [resolve(f"../models/{name}/") for name in LOCAL_ALIASES.get(folder, ())]

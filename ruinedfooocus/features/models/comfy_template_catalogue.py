@@ -60,7 +60,20 @@ def _folder(directory):
     """
     from ruinedfooocus.backends.comfy.model_paths import NATIVE_IMAGE_FOLDERS
 
-    return FOLDERS.get(directory) or NATIVE_IMAGE_FOLDERS.get(directory)
+    found = FOLDERS.get(directory) or NATIVE_IMAGE_FOLDERS.get(directory)
+    if found:
+        return found
+    # Any other model folder ComfyUI defines downloads to RF's models/<name>.
+    try:
+        import folder_paths
+
+        roots = folder_paths.folder_names_and_paths.get(directory, ([], None))[0]
+        models_dir = Path(folder_paths.models_dir).resolve()
+        if any(Path(root).resolve().is_relative_to(models_dir) for root in roots):
+            return directory
+    except ImportError:
+        pass
+    return None
 
 
 _HF_FILE = re.compile(

@@ -3167,10 +3167,11 @@ def free_before(prompt, kind):
 
 
 def _use_video_decode(prompt):
-    """Tiled decoding (ComfyUI's VAEDecodeTiled) for every video VAE decode."""
+    """Tiled decoding and encoding (ComfyUI's VAEDecodeTiled and VAEEncodeTiled) for
+    every video VAE pass: a whole clip at once pages into system RAM."""
     for node in prompt.values():
-        if node["class_type"] == "VAEDecode":
-            node["class_type"] = "VAEDecodeTiled"
+        if node["class_type"] in ("VAEDecode", "VAEEncode"):
+            node["class_type"] += "Tiled"
             node["inputs"].update(VIDEO_DECODE_TILES)
 
 
@@ -4022,7 +4023,9 @@ class pipeline:
                 outputs,
                 progress=progress,
                 check_cancelled=lambda: bool(stopped),
-                free_before=free_before(prompt, gen_data.get(MEDIA_KEY)),
+                free_before=free_before(
+                    prompt, gen_data.get(MEDIA_KEY) or safe_template_kind(self.template_id)
+                ),
             )
         except workflow_runner.WorkflowError:
             if stopped:
@@ -4121,6 +4124,8 @@ def compose_as_is(template_id, data, *, check=True):
     for control_name, value in values.items():
         control = by_name[control_name]
         prompt[control.node]["inputs"][control.widget] = value
+    if safe_template_kind(template_id) == "video":
+        _use_video_decode(prompt)
     images = data.get(EDIT_KEY) or ([data[MEDIA_IMAGE_KEY]] if data.get(MEDIA_IMAGE_KEY) else ())
     for key, image in zip(image_loaders(template_id), images, strict=False):
         prompt[key]["inputs"]["image"] = image
