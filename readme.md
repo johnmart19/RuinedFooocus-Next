@@ -38,17 +38,19 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 </p>
 
 - **Create**: prompt, model and size, then Generate. Each model runs its official
-  ComfyUI workflow with that workflow's own sizes, steps and options (turbo mode,
-  magic prompt...). Styles, LoRAs and embeddings, image prompts and other
-  Power-ups, and a 2× or 4× upscale switch. One Button Prompt and wildcards write
-  random prompts without an LLM.
+  ComfyUI workflow across images, video, audio and 3D with that workflow's own sizes,
+  steps, options, and optional input image, video, or audio. Styles, LoRAs (including
+  Scheduled LoRA keyframes), embeddings, image prompts and other Power-ups, and a
+  2× or 4× upscale switch. One Button Prompt and wildcards write random prompts
+  without an LLM.
 - **Editor**: run any ComfyUI workflow on the current image (edit, inpaint with a
   painted mask, style reference, ControlNet, relight, upscale, background removal,
   depth...), plus RF's own tools: compose onto a new background, paint and crop on
   layers, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
   step is recorded and **Undo** takes it back.
-- **Gallery**: every image with the settings that made it. Search it, reuse the
-  settings, or open the image in the Editor.
+- **Gallery**: images, videos, audio playback, and interactive GLB 3D previews with the
+  settings that made them. Search them, filter by kind, reuse the settings, or open
+  images in the Editor.
 - **Models**: **By task** lists every task ComfyUI's workflows cover with the models
   that can do it and their size; plus your installed checkpoints, LoRAs and
   embeddings, and a download catalogue with Civitai and Hugging Face models.
@@ -56,7 +58,8 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 - **Chat**: local assistants with vision, file attachments, Markdown replies and
   optional image actions. The same model can rewrite your prompts for Create.
 - **Settings**: profiles, themes, interface languages, image and Chat runtimes,
-  local connections and maintenance, all searchable.
+  local connections, Civitai API key and Hugging Face token for gated models, and
+  maintenance, all searchable.
 
 ## Quick start
 

@@ -84,9 +84,11 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   them and reaches ready in ~285 s; `--repair` runs the same check first.
 - **Narrow windows:** at 820 px wide the Create and Editor panels take the lower half and
   scroll, keeping preview, prompt and Generate visible; no page overflows sideways.
-- **Models:** By task browser, catalogue downloads with progress and cancel, Civitai
-  downloads that need login (with an API key), checkpoint inspect & quantization/FP16/BF16
-  conversion drawer.
+- **Models:** By task browser (live verified `Text to Image`, `Image Edit`, linked-canvas
+  templates fixed), catalogue downloads with progress and cancel, live popular feeds
+  (ComfyUI Templates 100 items, Civitai 95 items, Hugging Face 60 items returning HTTP 200),
+  Civitai downloads that need login (with an API key), checkpoint inspect &
+  quantization/FP16/BF16 conversion drawer.
 - **Chat:** GPT-OSS 20B and LFM3 load on send and stream; Markdown tables, lists, code
   and `<br>` render; attachments are cited by their file names; vision questions work
   with built-in GGUF vision projectors or fallback Vision LLMs / Florence-2 / BLIP /
@@ -147,8 +149,8 @@ Ordered by value. Each item names where to start.
    remain to be exercised with downloaded weights.
 4. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-5. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
-   install actions (`/api/v1/hardware/install`), FLUX.2 Klein 9B (gated download).
+5. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
+   (`/api/v1/hardware/install`), FLUX.2 Klein 9B (gated download).
 
 ## Rules for working here
 

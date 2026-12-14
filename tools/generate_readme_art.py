@@ -128,7 +128,7 @@ def hero():
     s += t(
         148,
         100,
-        "Make and edit images, and chat, on your own GPU. Nothing leaves your machine.",
+        "Make images, video, audio and 3D, and chat, on your own GPU. Nothing leaves your machine.",
         14.5,
         BODY,
     )
@@ -230,7 +230,7 @@ def workspace():
         (
             "Create",
             ORANGE,
-            "Prompt, model and size, then Generate.",
+            "Image, video, audio & 3D workflows.",
             "Each model runs its ComfyUI workflow.",
         ),
         (
@@ -242,7 +242,7 @@ def workspace():
         (
             "Gallery",
             GOLD,
-            "Every image with its settings.",
+            "Images, videos, audio & 3D preview.",
             "Search, reuse the setup, open in Editor.",
         ),
         (
@@ -261,7 +261,7 @@ def workspace():
             "Settings",
             "#94a3b8",
             "Profiles, themes, 16 languages, runtimes,",
-            "API, Civitai key, Repair and restart.",
+            "API, Civitai & HF keys, Repair and restart.",
         ),
     ]
     cx, cy = 516, 60
@@ -296,15 +296,12 @@ def models():
         if i < 3:
             s += f'<line x1="{x + 189}" y1="84" x2="{x + 209}" y2="84" stroke="#8a5a32" stroke-width="2" marker-end="url(#arrow)"/>'
         x += 212
-    s += t(30, 140, "IMAGE MODELS (examples)", 11, DIM, 700, extra=' letter-spacing="0.6"')
+    s += t(30, 140, "MEDIA MODELS (examples)", 11, DIM, 700, extra=' letter-spacing="0.6"')
     img = [
         "SDXL",
         "Pony · Illustrious · NoobAI",
         "Anima (default)",
-        "Qwen Image",
-        "Qwen Image 2.1",
-        "Qwen Image Edit",
-        "Qwen Image Layered",
+        "Qwen Image · 2.1 · Edit · Layered",
         "Flux 2",
         "Krea 2",
         "Z-Image",
@@ -313,7 +310,10 @@ def models():
         "HiDream",
         "Ideogram 4.6",
         "MOSS Image",
-        "Your Civitai checkpoints",
+        "Wan 2.2 Video",
+        "ACE-Step · Stable Audio",
+        "Hunyuan3D · TripoSplat",
+        "Civitai checkpoints",
     ]
     p, y = pills(30, 150, img, ORANGE, 820)
     s += p
@@ -325,6 +325,9 @@ def models():
         "Outpaint",
         "Style reference",
         "ControlNet",
+        "Text / Image to video",
+        "Audio / Music",
+        "Image to 3D",
         "Relight",
         "Layer decompose",
         "Upscale",
@@ -522,7 +525,7 @@ def architecture():
     data = [
         ("models/", "weights"),
         ("outputs/", "images"),
-        ("settings/", "profiles, Civitai key"),
+        ("settings/", "profiles, API keys"),
         ("cache/", "ComfyUI class map, previews"),
     ]
     x = 44
