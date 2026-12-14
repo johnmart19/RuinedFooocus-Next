@@ -69,6 +69,41 @@ LIVE = {
         "2026-12-14 · rev a247c0f7 · v0.9.8-mr3-acemusic Vulkan · Editor, standalone, "
         "language en: two timed spans"
     ),
+    (
+        "dbs_tiger_f32",
+        "sep",
+    ): "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: 3 stems",
+    (
+        "ced_tiny_f32",
+        "classify",
+    ): "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: Speech synthesizer 65.3%",
+    (
+        "smart_turn_v3_2_f32",
+        "turn",
+    ): "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: end of turn, 98.9%",
+    (
+        "open_wake_word_alexa_f32",
+        "wake_word",
+    ): "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: nothing found (no 'Alexa')",
+    (
+        "reuse_f32",
+        "s2s",
+    ): "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: enhanced WAV",
+    (
+        "tone_color_vc_f16",
+        "vc",
+    ): "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: converted WAV, Kokoro clip as target voice",
+    (
+        "dettato_f16",
+        "midi",
+    ): "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: .mid in the Library",
+    (
+        "nemotron_3_diar_q8_0",
+        "diar",
+    ): "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: speaker_0 0.00-2.52 s",
+    ("talkinghead_realtime_f16", "talking"): (
+        "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: 768x768 25 fps MP4, 63 frames (2.52 s) with 2.51 s AAC, Krea 2 portrait"
+    ),
 }
 STALE = "old_setting_from_a_preset"
 # The server's own request schema (GET /openapi.json of the installed release),
