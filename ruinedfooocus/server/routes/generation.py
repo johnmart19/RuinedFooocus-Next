@@ -429,6 +429,8 @@ def _audiocpp_model_config(checkpoint):
             "from_prompt": bool(settings.get("needs_prompt", True)),
             "from_video": False,
             "from_audio": False,
+            "needs": [],
+            "accepts": [],
         },
     }
 

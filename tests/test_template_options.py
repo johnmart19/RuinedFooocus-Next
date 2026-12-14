@@ -267,6 +267,48 @@ class UnpromotedRoleTests(unittest.TestCase):
         self.assertNotIn("cfg", found)
         self.assertEqual((found["width"].node, found["height"].node), ("5", "5"))
 
+    def test_a_promoted_seed_box_feeding_the_samplers_is_the_seed(self):
+        # SenseNova: two samplers whose seeds are computed from one promoted int box;
+        # turbo and normal steps are boxes behind a promoted switch.
+        prompt = {
+            "1": {"class_type": "PrimitiveInt", "inputs": {"value": 42}},
+            "2": {"class_type": "ComfyMathExpression", "inputs": {"values.b": ["1", 0]}},
+            "3": {"class_type": "KSampler", "inputs": {"seed": ["2", 0], "steps": ["6", 0]}},
+            "4": {"class_type": "KSampler", "inputs": {"seed": ["2", 0], "steps": 20}},
+            "5": {"class_type": "PrimitiveBoolean", "inputs": {"value": False}},
+            "6": {
+                "class_type": "ComfySwitchNode",
+                "inputs": {"switch": ["5", 0], "on_true": ["7", 0], "on_false": ["8", 0]},
+            },
+            "7": {"class_type": "PrimitiveInt", "inputs": {"value": 8}},
+            "8": {"class_type": "PrimitiveInt", "inputs": {"value": 50}},
+        }
+        controls = [
+            Control("seed_box", "1", "value", 42, label="Int (Seed)", kind="INT"),
+            Control("turbo", "5", "value", False, label="Turbo Mode?", kind="BOOLEAN"),
+            Control("fast", "7", "value", 8, label="Int (Steps)", kind="INT"),
+            Control("slow", "8", "value", 50, label="Int (Steps)", kind="INT"),
+        ]
+        flow = Workflow(prompt, controls, ["3"])
+        self.assertEqual(ct.roles(flow)["seed"].node, "1")
+        with patch.object(ct, "workflow", return_value=flow):
+            labels = [option["label"] for option in ct.options("t")]
+        self.assertEqual(
+            labels, ["Turbo mode?", "Steps (Turbo Mode: on)", "Steps (Turbo Mode: off)"]
+        )
+
+    def test_media_needs_are_what_every_runnable_template_loads(self):
+        # Fun Control style: runs from a control video, with or without a start image.
+        runnable = {(False, True, False), (True, True, False)}
+
+        def media_template_for(model, image, with_video=False, with_audio=False):
+            return "t" if (image, with_video, with_audio) in runnable else None
+
+        with patch.object(ct, "media_template_for", side_effect=media_template_for):
+            self.assertEqual(ct.media_needs("m"), (["video"], ["image", "video"]))
+        with patch.object(ct, "media_template_for", return_value=None):
+            self.assertEqual(ct.media_needs("m"), ([], []))
+
     def test_template_roles_list_what_the_template_takes(self):
         with (
             patch.object(ct, "template_for", return_value="t"),

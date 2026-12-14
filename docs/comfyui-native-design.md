@@ -300,6 +300,15 @@ image upscaling is not affected.
   (`audio`) input are selected automatically when Create attaches an image, video, or
   audio file (`media_loader_specs`, `media_template_for`, `from_image`, `from_video`,
   `from_audio`), covering video-to-video, lip sync, frame interpolation, and music editing.
+- `media_needs` lists the input media every runnable template of a model loads
+  (`needs`) and all it can take (`accepts`). Bootstrap and the model config carry both:
+  the workspace marks those inputs Required or optional, the model list names what a
+  model needs, and a workspace with no chosen model opens on one that works from a
+  prompt. The prompt box follows the template's own prompt input, so a model that
+  needs a control video still takes a prompt.
+- A promoted integer box that feeds every sampler's seed (SenseNova adds each pass's
+  index to it) is RF's seed. Promoted values behind a switch are labelled with the
+  switch state they apply to, such as "Steps (Turbo Mode: on)".
 - Staged input files are copied into ComfyUI's input directory for the run (3D models
   into its `3d` folder, which `Load3D` lists) and removed afterwards; their paths are
   stored in `<file>.json` sidecars for Reuse setup. A workflow run as shipped

@@ -194,6 +194,8 @@ def get_bootstrap(request: Request):
             if choice["kind"] != "image":
                 settings = media_settings(path) or {}
                 choice["from_prompt"] = bool(settings.get("from_prompt"))
+                choice["needs"] = settings.get("needs") or []
+                choice["accepts"] = settings.get("accepts") or []
     except Exception:
         pass
     try:

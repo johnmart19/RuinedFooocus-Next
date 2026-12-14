@@ -434,6 +434,27 @@ def media_template_for(model, with_image, with_video=False, with_audio=False):
     return _by_usage(candidates) if candidates else None
 
 
+def media_needs(model):
+    """(needs, accepts): the input media ("image", "video", "audio") every runnable
+    template of the model loads, and those at least one of them loads. A model with
+    no runnable template returns ([], [])."""
+    ways = []
+    for image in (False, True):
+        for video in (False, True):
+            for audio in (False, True):
+                if media_template_for(model, image, with_video=video, with_audio=audio):
+                    ways.append(
+                        {
+                            name
+                            for name, used in (("image", image), ("video", video), ("audio", audio))
+                            if used
+                        }
+                    )
+    if not ways:
+        return [], []
+    return sorted(set.intersection(*ways)), sorted(set.union(*ways))
+
+
 def media_settings(model):
     """What Create shows for a video, audio or 3D model, or None for an image model."""
     try:
@@ -481,6 +502,8 @@ def media_settings(model):
             media_template_for(model, False, with_audio=True) is not None
             or media_template_for(model, True, with_audio=True) is not None
         ),
+        # The input media the model always needs, and all it can take.
+        **dict(zip(("needs", "accepts"), media_needs(model), strict=True)),
     }
 
 
@@ -2257,6 +2280,20 @@ def roles(flow):
                 stack.append(target)
         return None
 
+    def feeds(start, names):
+        """Whether the node's value reaches a sampler input called one of ``names``."""
+        seen, stack = set(), [start]
+        while stack:
+            key = stack.pop()
+            if key in seen:
+                continue
+            seen.add(key)
+            for target, name in consumers.get(key, []):
+                if name in names and "Sampler" in flow.prompt[target]["class_type"]:
+                    return True
+                stack.append(target)
+        return False
+
     found = {}
     for control in flow.controls:
         widget, kind = control.widget, flow.prompt[control.node]["class_type"]
@@ -2274,6 +2311,14 @@ def roles(flow):
             if role is None:
                 continue
         elif widget in ("seed", "noise_seed"):
+            role = "seed"
+        elif (
+            kind.startswith("PrimitiveInt")
+            and widget == "value"
+            and feeds(control.node, ("seed", "noise_seed"))
+        ):
+            # A promoted seed box that the samplers' seeds are computed from
+            # (SenseNova adds each pass's index to it).
             role = "seed"
         elif widget in ("width", "height", "steps", "cfg", "sampler_name", "scheduler", "denoise"):
             role = widget
@@ -2391,6 +2436,18 @@ OPTION_KINDS = ("BOOLEAN", "INT", "FLOAT", "STRING", "COMBO")
 MODEL_FILE_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft")
 
 
+# Template authors title primitive boxes after their type: "Int (Steps)", "Boolean(Enable PE)".
+TYPED_TITLE = re.compile(r"^(?:Int|Float|Boolean|Bool|Text|String)\s*\((.+)\)$", re.IGNORECASE)
+
+
+def _control_label(control):
+    label = str(control.label or control.name).replace("_", " ").strip()
+    match = TYPED_TITLE.match(label)
+    if match:
+        label = match.group(1).strip()
+    return label[:1].upper() + label[1:].lower() if label else label
+
+
 def options(template_id):
     """The template's own feature inputs (turbo mode, prompt enhancement, ...).
 
@@ -2404,6 +2461,22 @@ def options(template_id):
     except Exception:  # No template data or ComfyUI not initialised: no options.
         return []
     mapped = {control.name for control in roles(flow).values()}
+    # A value that only matters on one side of a switch (turbo vs normal steps) is
+    # labelled with the promoted switch and the state it applies to.
+    by_node = {control.node: control for control in flow.controls}
+    branch = {}
+    for node in flow.prompt.values():
+        if "Switch" not in node["class_type"]:
+            continue
+        switch = node["inputs"].get("switch")
+        toggle = by_node.get(str(switch[0])) if isinstance(switch, list) else None
+        if toggle is None or toggle.kind != "BOOLEAN":
+            continue
+        name = str(toggle.label or toggle.name).rstrip("?").strip()
+        for side, state in (("on_true", "on"), ("on_false", "off")):
+            source = node["inputs"].get(side)
+            if isinstance(source, list):
+                branch.setdefault(str(source[0]), f"{name}: {state}")
     result = []
     for control in flow.controls:
         if control.name in mapped or control.kind not in OPTION_KINDS:
@@ -2417,7 +2490,8 @@ def options(template_id):
         result.append(
             dict(
                 name=control.name,
-                label=str(control.label or control.name).replace("_", " ").capitalize(),
+                label=_control_label(control)
+                + (f" ({branch[control.node]})" if control.node in branch else ""),
                 kind=control.kind,
                 default=control.default,
                 **{k: v for k, v in control.options.items() if k != "tooltip"},
@@ -2493,17 +2567,21 @@ def _advanced_options(flow, mapped):
                 kind == "COMBO" and str(value).lower().endswith(MODEL_FILE_SUFFIXES)
             ):
                 continue
+            # Free text a text encoder takes besides the prompt (ACE Step's lyrics)
+            # is shown with the main options, under the input's own name.
+            main_text = kind == "STRING" and schema.get("multiline") and "TextEncode" in kind_name
+            input_name = str(schema.get("display_name") or widget).replace("_", " ")
             result.append(
                 dict(
                     name=f"{key}.{widget}",
-                    label=f"{_display_name(kind_name)}: {widget.replace('_', ' ')}",
+                    label=(
+                        input_name.capitalize()
+                        if main_text
+                        else f"{_display_name(kind_name)}: {input_name}"
+                    ),
                     kind=kind,
                     default=value,
-                    # Free text a text encoder takes besides the prompt (ACE Step's
-                    # lyrics) is shown with the main options.
-                    advanced=not (
-                        kind == "STRING" and schema.get("multiline") and "TextEncode" in kind_name
-                    ),
+                    advanced=not main_text,
                     **{k: v for k, v in schema.items() if k != "tooltip"},
                     info=schema.get("tooltip", ""),
                 )
