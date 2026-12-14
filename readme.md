@@ -47,10 +47,12 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   painted mask, style reference, ControlNet, relight, upscale, background removal,
   depth...), plus RF's own tools: compose onto a new background, paint and crop on
   layers, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
-  step is recorded and **Undo** takes it back.
-- **Gallery**: images, videos, audio playback, and interactive 3D previews with the
-  settings that made them. Search them, filter by kind, reuse the settings, or open
-  images in the Editor.
+  step is recorded and **Undo** takes it back. Videos, audio and 3D models open with
+  every ComfyUI workflow that takes them: video upscale, frame interpolation, video
+  depth and inpainting, audio editing, music cover, 3D texturing.
+- **Gallery**: images, videos, audio (waveform player) and 3D models (meshes and
+  Gaussian splats in an orbit viewer) with the settings that made them. Search them,
+  filter by kind, reuse the settings, or open any of them in the Editor.
 - **Models**: **By task** lists every task ComfyUI's workflows cover with the models
   that can do it and their size; plus your installed checkpoints, LoRAs and
   embeddings, and a download catalogue with Civitai and Hugging Face models.

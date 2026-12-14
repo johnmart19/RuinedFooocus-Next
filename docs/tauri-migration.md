@@ -121,7 +121,7 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   `Models → ComfyUI Templates`. Verified live on RX 7900 XTX ROCm GPU:
   - Audio T2A (`ace_step_v1_3.5b.safetensors` via
     `audio_ace_step_1_t2a_instrumentals`, 8 s, 20 steps): 14.05 s, +244.6 MB peak
-    shared memory, `.mp3` + `.mp3.json` sidecar, `<audio controls>` playback in
+    shared memory, `.mp3` + `.mp3.json` sidecar, waveform playback in
     Gallery.
   - Image-to-3D (`triposplat_fp16.safetensors` via
     `3d_triposplat_image_to_gaussian_splat`, promptless, 15 steps): 109.78 s,
@@ -136,6 +136,15 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   prompt and start image. Decoding runs in tiles after the diffusion model is freed
   (a whole-clip decode paged ~30 GB into shared memory; a tiled decode beside the
   loaded model took 80–140 s).
+- **Media in Create, Editor and Gallery (2026-12-14, RX 7900 XTX):** Create shows
+  only the panels each kind's template uses (checked in the browser for Image,
+  Video, Audio and 3D). ACE Step text to music, 10 s: 13.8 s; the Editor's ACE Step
+  audio edit run as shipped on that clip: 6.2 s, same 9.94 s length; TripoSplat
+  image to 3D: 88.7 s (`.spz` + turntable video), rendered by the Spark splat
+  viewer in Gallery; Wan 2.2 5B text to video, 25 frames at 1280×704: 76.6 s;
+  Editor → Depth Anything 3 video depth on a clip, from the UI. Anima and Ideogram
+  4.6 still images: 32 s and 44 s. Shared memory stayed within 0.25 GB of idle in
+  every run.
 - **Large edit models & VRAM budget:** DynamicVRAM tracks PyTorch allocations
   (`expandable_segments:False`) with scaled Windows ROCm headroom (`total_vram // 6`,
   capped at 4 GiB). Qwen Image Edit 2511 (19.12 GB + 8.74 GB text encoder + two
@@ -161,7 +170,14 @@ Ordered by value. Each item names where to start.
    untested until run with a user account that accepted the licence.
 3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-4. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
+4. **More audio runtimes:** [audio.cpp](https://github.com/0xShug0/audio.cpp) for
+   audio models ComfyUI does not run; not started. ComfyUI's audio templates (ACE
+   Step, Stable Audio, YuE) run today.
+5. **Media workflows not yet run here:** the Editor lists every installed
+   ComfyUI workflow for videos, audio and 3D models; video upscale (RelayVSR,
+   SeedVR2), frame interpolation, VOID video inpainting, Wan VACE and UltraTex
+   (needs the gated FLUX.2 Klein 9B) have not been run end to end.
+6. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & API → Hugging Face token** with licence
    accepted).

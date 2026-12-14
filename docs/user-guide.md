@@ -196,6 +196,28 @@ handles the common editing steps; the same source, mask and generation controls 
 - Each workflow's own options (turbo mode, strengths, steps...) appear under it, with
   rarely used ones under **Advanced**.
 
+### Videos, audio and 3D models in the Editor
+
+Open a video, audio clip or 3D model from **Gallery**, **Create** (**Edit**) or
+**Upload**, and the Editor shows it with every installed ComfyUI workflow that takes
+that kind of file: for videos upscale, frame interpolation, depth and pose maps,
+inpainting, editing and video-to-video; for audio ACE Step editing and music cover;
+for 3D models texturing. Pick a workflow, describe the change if it takes a prompt,
+add the extra image it asks for, set its options and **Run**. The workflow runs as
+ComfyUI ships it with its own models, downloading missing files on the first run.
+**Edit this result** continues from the result. Uploads accept videos, audio and 3D
+files up to 2 GiB.
+
+### Making videos, audio and 3D models in Create
+
+The switch above Create's model list picks **Image**, **Video**, **Audio** or **3D**
+(kinds with an installed model). Each shows only what its ComfyUI workflow uses:
+video models take a prompt, size, length, frame rate and an optional start image;
+audio models a description, duration, lyrics (ACE Step) and an optional input clip;
+3D models an input image and no prompt. Audio plays in a waveform player with seek
+and zoom; 3D models (glTF, OBJ, STL, PLY and Gaussian splats) open in a viewer you
+can orbit and zoom.
+
 ### Desktop feature coverage
 
 These capabilities have controls in the desktop UI:

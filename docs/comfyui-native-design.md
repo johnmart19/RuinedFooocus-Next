@@ -180,21 +180,48 @@ way image models run through image templates.
 
 ### Interface
 
-- **Create:** an Image · Video switch above the model list when a video model is
-  installed; each kind lists its own models (`/bootstrap` gives each checkpoint a
-  `kind`). A video model shows the **Video** panel: length, frame rate (defaults and
-  ranges from the template, `/generation/model-config` → `media`) and an optional
-  start image. The result plays in the preview area. Model options lists only the
-  video tasks Create runs (Text to video, Image to video) and the model's runnable
-  video workflows; Upscale is hidden.
-- **Gallery:** videos carry a play badge with their length, play in the details
-  panel and the slideshow; **Images and videos / Images / Videos** filters the list.
-  Edit and Expand are for still images only.
-- **Models → By task:** ComfyUI's Video and Video Tools templates are listed and
-  downloaded like image templates; **Use in Create** opens Text to Video and Image
-  to Video workflows.
-- **API:** `POST /api/v1/generation/jobs` takes `video_length`, `video_frame_rate`
-  and `media_image` (the start image); each result has a `kind`.
+- **Create:** an Image · Video · Audio · 3D switch above the model list for the kinds
+  with an installed model; each kind lists its own models (`/bootstrap` gives each
+  checkpoint a `kind`). `/generation/model-config` → `media` gives the template's
+  length, frame rate and duration (defaults and ranges) and `inputs`, the Create
+  inputs the template takes (`positive`, `negative`, `width`, `steps`, `cfg`...).
+  Create shows only those: Size needs `width`, the prompt box `positive`, the
+  negative prompt `negative`; Styles show for prompted images and videos; Upscale,
+  Hires fix, PNG settings, output formats, native guidance and Power-ups are for
+  still images; Prompt tools need a prompt. A 3D template's frame rate (its
+  turntable preview) is not offered. Before the first result the stage shows a
+  hint for the chosen kind; results play in the stage (video player, waveform
+  player, 3D viewer).
+- **Template options** (`comfy_templates.options`) leave out ComfyUI plumbing
+  (filename prefixes, `Load*` file names) and every widget a main control already
+  sets (the prompt, e.g. ACE Step's `tags`; length; each frame rate). Free text a
+  text encoder takes besides the prompt (ACE Step's lyrics) is a main option; the
+  other model-node settings are Advanced. One control renders them in Create and
+  the Editor (`components/templates/TemplateOptionField.tsx`).
+- **Previews:** audio plays in a wavesurfer.js waveform player with seek, zoom and
+  download (`AudioPreview.tsx`). The 3D viewer (`Model3DPreview.tsx`,
+  `model3dScene.ts`) loads glTF/GLB, OBJ, STL and PLY with three.js loaders and
+  Gaussian splats (`.spz`, `.splat`, `.ksplat`, `.sog` and a `.ply` with Gaussian
+  properties) with Spark; a `.ply` without faces is a point cloud. three.js and
+  Spark load only when a 3D result is shown.
+- **Editor:** opening a video, audio clip or 3D model (Gallery, Create, Upload)
+  shows the media editor (`MediaEditor.tsx`). `GET /api/v1/editor/media-workflows
+?kind=video|audio|3d` lists every template that loads one file of that kind
+  (`comfy_templates.edit_inputs`: `LoadVideo`, `LoadAudio`, `Load3D`,
+  `Load3DAdvanced`), with its description, whether it takes a prompt or an extra
+  image, its missing files and options. A run is a generation job with
+  `comfy_as_is` and the source (`media_video`, `media_audio` or `media_model`): the
+  workflow runs as shipped with its own models (missing files download first), and
+  the result can be edited again.
+- **Gallery:** videos and audio carry their length; 3D models show their format.
+  All four kinds play or render in the details panel and the slideshow, filter by
+  kind, and open in the Editor.
+- **Models → By task:** ComfyUI's Video, Audio and 3D templates are listed and
+  downloaded like image templates; **Use in Create** opens their Create mode.
+- **API:** `POST /api/v1/generation/jobs` takes `video_length`, `video_frame_rate`,
+  `audio_duration`, `media_image`, `media_video`, `media_audio`, `media_model` and
+  `comfy_as_is`; each result has a `kind`. Uploads stream to disk: 64 MiB for images
+  and documents, 2 GiB for video, audio and 3D files.
 
 ### VRAM
 
@@ -208,22 +235,22 @@ video frames per latent frame), so long or large clips show "uses system RAM".
   TripoSplat) workflows run in **Create** alongside image and video templates
   (`RUNNABLE_KINDS` in `comfy_templates.py`).
 - Audio templates bind `duration` (`audio_duration`) to `seconds` / `duration` inputs
-  (`EmptyLatentAudio`, `EmptyAceStep1.5LatentAudio`, `TextEncodeAceStepAudio1.5`), and
-  play in Create's stage and Gallery using `<audio controls>`.
-- Image-to-3D templates accept an input image (`LoadImage`). `.glb`, `.gltf`, `.obj`,
-  `.stl` and `.ply` results (a `.ply` without faces as a point cloud) open in a three.js
-  viewer with orbit, zoom and download (`Model3DPreview.tsx`, `model3dScene.ts`; three.js
-  loads only when a 3D result is shown). Other formats (`.spz`, `.splat`) get a download
-  card.
+  (`EmptyLatentAudio`, `EmptyAceStep1.5LatentAudio`, `TextEncodeAceStepAudio1.5`).
+- Image-to-3D templates accept an input image (`LoadImage`); TripoSplat saves a
+  Gaussian splat (`.spz`) and a turntable video.
 - The Library indexes `VIDEO_SUFFIXES`, `AUDIO_SUFFIXES`, and `MODEL_3D_SUFFIXES`
   together (`core/media_files.py`), reading audio duration via PyAV (`audio_info`) and
   3D file sizes (`mesh_info`), and storing `<file>.json` sidecars for Reuse setup.
 
-### Media inputs (`LoadImage`, `LoadVideo`, `LoadAudio`)
+### Media inputs (`LoadImage`, `LoadVideo`, `LoadAudio`, `Load3D`)
 
 - Templates taking a single `LoadImage`, `LoadVideo` (`file`), and/or `LoadAudio`
   (`audio`) input are selected automatically when Create attaches an image, video, or
   audio file (`media_loader_specs`, `media_template_for`, `from_image`, `from_video`,
   `from_audio`), covering video-to-video, lip sync, frame interpolation, and music editing.
-- Staged input files are copied into ComfyUI's input directory for the run and cleaned up
-  afterward; their paths are stored in `<file>.json` sidecars for Reuse setup.
+- Staged input files are copied into ComfyUI's input directory for the run (3D models
+  into its `3d` folder, which `Load3D` lists) and removed afterwards; their paths are
+  stored in `<file>.json` sidecars for Reuse setup. A workflow run as shipped
+  (`compose_as_is`, the Editor's media workflows) binds the same staged files to its
+  `LoadVideo`, `LoadAudio`, `Load3D` and `Load3DAdvanced` nodes and records the
+  workflow as the result's model.
