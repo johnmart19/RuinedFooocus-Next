@@ -118,9 +118,15 @@ Ordered by value. Each item names where to start.
 2. **Gated templates:** licence-gated files (FLUX.2 Klein 9B) need the user's Hugging Face
    token with the licence accepted before they download; their class comes from sibling
    templates with the same ComfyUI model labels.
-3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
+3. **RF's own still-image utilities that duplicate ComfyUI workflows:** Lotus depth,
+   MoGe, Marigold albedo and whole-body pose (`features/image_processing/utility_*.py`,
+   `image_editing/lotus_depth.py`). The Editor lists them only when their components
+   resolve; ComfyUI's own workflows cover them. Retiring the code also means moving
+   Lotus/MoGe ControlNet depth preprocessing (`guide_control_compat.py`) and the
+   `controlnet.type` values in the API to the ComfyUI workflows.
+4. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-4. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
+5. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
    install actions (`/api/v1/hardware/install`), FLUX.2 Klein 9B (gated download).
 
 ## Rules for working here
@@ -147,5 +153,9 @@ Ordered by value. Each item names where to start.
   architecture change, edit the content in `tools/generate_readme_art.py`, run
   `venv\Scripts\python.exe tools\generate_readme_art.py` and check the five SVGs in
   `.github/assets` render without overlapping text.
+- **Dead-code removal:** check for names built at runtime before deleting code that
+  looks unused; `depth_utilities._module` imports `utility_<kind>` by a computed name,
+  and ComfyUI calls `send_sync`, `queue_updated` and `send_progress_text` on RF's server
+  stand-in. Import every module afterwards and run the affected feature.
 - **Docs:** describe the current state only (what it is, how to use, test and update
   it), never history. Update the doc for every change.
