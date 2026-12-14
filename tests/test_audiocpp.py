@@ -68,7 +68,12 @@ ASR = {
     "display_name": "Qwen3-ASR",
     "category": "asr",
     "tasks": ["asr"],
-    "options": {"request": [{"name": "language", "type": "string"}]},
+    "options": {
+        "request": [
+            {"name": "language", "type": "string"},
+            {"name": "return_timestamps", "type": "bool"},
+        ]
+    },
     "packages": [
         {
             "id": "qwen3_asr_0_6b_q8_0",
@@ -150,6 +155,9 @@ CLONE = {
                 "default": "tag_aware",
             },
             {"name": "seed", "type": "int"},
+            {"name": "temperature", "type": "float", "min": 0},
+            {"name": "top_k", "type": "int", "min": 0},
+            {"name": "encode_reference_only", "type": "bool"},
         ]
     },
     "packages": [
@@ -377,6 +385,7 @@ class AudioCppTests(unittest.TestCase):
                 ],
             ) as mock_run,
             patch.object(media_files, "audio_info", return_value={"duration": 0.01}),
+            patch.object(models, "is_installed", return_value=True),
         ):
             sep_res = pipe.process(
                 {
@@ -491,6 +500,7 @@ class AudioCppTests(unittest.TestCase):
                 side_effect=lambda url, json, timeout: sent.append((url, json)) or Response(),
             ),
             patch.object(media_files, "audio_info", return_value={"duration": 0.01}),
+            patch.object(models, "is_installed", return_value=True),
         ):
             audiocpp_pipeline.pipeline().process(
                 {

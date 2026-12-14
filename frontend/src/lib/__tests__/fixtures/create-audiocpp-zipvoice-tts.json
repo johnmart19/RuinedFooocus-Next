@@ -1,0 +1,356 @@
+{
+  "checkpoint": "audiocpp:zipvoice_distill_q8_0@tts",
+  "family": "ZipVoice",
+  "uses_cfg": false,
+  "pixel_space": false,
+  "is_sdxl": false,
+  "is_layered": false,
+  "supports_yaml_recipe": false,
+  "family_flags": {},
+  "performance_choices": [],
+  "selected_performance": "",
+  "templates": {
+    "modes": [],
+    "mode_labels": [],
+    "summary": "Community ZipVoice / ZipVoice-Distill flow-matching TTS with a TTSZipformer backbone (U-Net downsampling stacks, compact relative position attention), duration prediction from prompt ratio, Euler solver with t-shift and classifier-free guidance, and Vocos mel-24kHz vocoder (k2-fsa/ZipVoice).",
+    "workflows": [],
+    "options": [
+      {
+        "name": "reference_text",
+        "label": "Reference text",
+        "kind": "STRING",
+        "scope": "request",
+        "spec_type": "string",
+        "default": null,
+        "info": "Transcript matching the reference voice audio; required for zero-shot cloning.",
+        "required": true,
+        "advanced": false,
+        "min": null,
+        "max": null,
+        "exclusive_min": false,
+        "step": null,
+        "choices": [],
+        "multiline": true,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "reference_text"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "text_chunk_size",
+        "label": "Text chunk size",
+        "kind": "INT",
+        "scope": "request",
+        "spec_type": "int",
+        "default": 128,
+        "info": "Maximum characters per generated text chunk; default 128.",
+        "required": false,
+        "advanced": true,
+        "min": 1,
+        "max": null,
+        "exclusive_min": false,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "text_chunk_size"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "text_chunk_mode",
+        "label": "Text chunk mode",
+        "kind": "COMBO",
+        "scope": "request",
+        "spec_type": "enum",
+        "default": "word_budget",
+        "info": "Framework text chunking mode.",
+        "required": false,
+        "advanced": true,
+        "min": null,
+        "max": null,
+        "exclusive_min": false,
+        "step": null,
+        "choices": ["word_budget", "tag_aware", "japanese", "endline"],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "text_chunk_mode"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "guidance_scale",
+        "label": "Guidance scale (this run)",
+        "kind": "FLOAT",
+        "scope": "request",
+        "spec_type": "float",
+        "default": 3,
+        "info": "Guidance scale; inherits the session default (3.0 for both variants). ZipVoice-Distill uses a guidance-scale embedding; ZipVoice uses batched CFG. Zero disables guidance. Any finite nonnegative value is accepted.",
+        "required": false,
+        "advanced": true,
+        "min": 0,
+        "max": null,
+        "exclusive_min": false,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "guidance_scale"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "num_inference_steps",
+        "label": "Num inference steps (this run)",
+        "kind": "INT",
+        "scope": "request",
+        "spec_type": "int",
+        "default": 8,
+        "info": "Euler ODE steps; inherits the session default (8 for both variants).",
+        "required": false,
+        "advanced": true,
+        "min": 1,
+        "max": 64,
+        "exclusive_min": false,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "num_inference_steps"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "shift",
+        "label": "Shift (this run)",
+        "kind": "FLOAT",
+        "scope": "request",
+        "spec_type": "float",
+        "default": 0.5,
+        "info": "Shift timesteps toward low SNR (smaller = stronger shift); default 0.5. Must be finite and positive.",
+        "required": false,
+        "advanced": true,
+        "min": 0,
+        "max": null,
+        "exclusive_min": true,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "shift"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "speed",
+        "label": "Speed",
+        "kind": "FLOAT",
+        "scope": "request",
+        "spec_type": "float",
+        "default": 1,
+        "info": "Speech speed multiplier applied through the prompt-duration ratio; default 1.0. Must be finite and positive.",
+        "required": false,
+        "advanced": false,
+        "min": 0,
+        "max": null,
+        "exclusive_min": true,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "speed"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "feat_scale",
+        "label": "Feat scale",
+        "kind": "FLOAT",
+        "scope": "request",
+        "spec_type": "float",
+        "default": 0.1,
+        "info": "Feature scale applied to log-mel features; default 0.1 (reference default). Must be finite and positive.",
+        "required": false,
+        "advanced": true,
+        "min": 0,
+        "max": null,
+        "exclusive_min": true,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "feat_scale"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "target_rms",
+        "label": "Target rms",
+        "kind": "FLOAT",
+        "scope": "request",
+        "spec_type": "float",
+        "default": 0.1,
+        "info": "Target RMS for prompt loudness normalization; 0 disables. Default 0.1. Negative values disable normalization; values above 1 are accepted.",
+        "required": false,
+        "advanced": true,
+        "min": null,
+        "max": null,
+        "exclusive_min": false,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "target_rms"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "language",
+        "label": "Language",
+        "kind": "STRING",
+        "scope": "request",
+        "spec_type": "string",
+        "default": "en-us",
+        "info": "espeak language for phonemization; default en-us.",
+        "required": false,
+        "advanced": false,
+        "min": null,
+        "max": null,
+        "exclusive_min": false,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp",
+            "key": "language"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "guidance_scale",
+        "label": "Guidance scale (model default)",
+        "kind": "FLOAT",
+        "scope": "session",
+        "spec_type": "float",
+        "default": 3.0,
+        "info": "Default guidance scale for requests that do not set it; must be finite and nonnegative. Reloads the model.",
+        "required": false,
+        "advanced": true,
+        "min": 0.0,
+        "max": null,
+        "exclusive_min": false,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp_session",
+            "key": "guidance_scale"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "num_inference_steps",
+        "label": "Num inference steps (model default)",
+        "kind": "INT",
+        "scope": "session",
+        "spec_type": "int",
+        "default": 8,
+        "info": "Default Euler steps for requests that do not set it. Reloads the model.",
+        "required": false,
+        "advanced": true,
+        "min": 1,
+        "max": 64,
+        "exclusive_min": false,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp_session",
+            "key": "num_inference_steps"
+          }
+        ],
+        "modes": []
+      },
+      {
+        "name": "shift",
+        "label": "Shift (model default)",
+        "kind": "FLOAT",
+        "scope": "session",
+        "spec_type": "float",
+        "default": 0.5,
+        "info": "Default timestep shift for requests that do not set it; must be finite and positive. Reloads the model.",
+        "required": false,
+        "advanced": true,
+        "min": 0,
+        "max": null,
+        "exclusive_min": true,
+        "step": null,
+        "choices": [],
+        "multiline": false,
+        "targets": [
+          {
+            "template": "audiocpp_session",
+            "key": "shift"
+          }
+        ],
+        "modes": []
+      }
+    ]
+  },
+  "resolutions": [],
+  "samplers": [],
+  "schedulers": [],
+  "guidance_fields": [],
+  "media": {
+    "kind": "audio",
+    "template": "",
+    "length": null,
+    "frame_rate": null,
+    "duration": null,
+    "inputs": ["positive", "seed"],
+    "from_image": false,
+    "from_prompt": true,
+    "from_video": false,
+    "from_audio": false,
+    "needs": [],
+    "accepts": []
+  },
+  "audiocpp": {
+    "task": "tts",
+    "task_label": "Text to Speech",
+    "required": ["reference_text"],
+    "output": "audio"
+  }
+}

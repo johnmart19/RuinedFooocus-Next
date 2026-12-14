@@ -96,6 +96,8 @@ export interface TemplateOptionItem {
   advanced: boolean;
   min: number | null;
   max: number | null;
+  /** audio.cpp: the value must be greater than min, not equal to it. */
+  exclusive_min?: boolean;
   step: number | null;
   choices: string[];
   multiline: boolean;

@@ -1,0 +1,192 @@
+{
+  "workflows": [
+    {
+      "template": "audiocpp:sortformer_diar_4spk_v1_q8_0@diar",
+      "title": "Sortformer Diar 4spk v1 Q8_0 GGUF \u00b7 audio.cpp",
+      "description": "NVIDIA Transformer-based end-to-end speaker diarization model trained primarily on English speech, predicting speaker labels directly from audio and resolving speaker ordering by arrival time for up to four speakers.",
+      "tasks": ["Speaker Diarization"],
+      "makes": "text",
+      "images": 0,
+      "videos": 0,
+      "audios": 1,
+      "models": 0,
+      "prompt": false,
+      "prompt_role": null,
+      "negative": false,
+      "voice_ref": false,
+      "required": [],
+      "installed": true,
+      "missing": [],
+      "options": [
+        {
+          "name": "speaker_threshold",
+          "label": "Speaker threshold (this run)",
+          "kind": "FLOAT",
+          "scope": "request",
+          "spec_type": "float",
+          "default": 0.5,
+          "info": "Speaker activity probability threshold used when decoding speaker turns; default 0.5.",
+          "required": false,
+          "advanced": true,
+          "min": 0.0,
+          "max": 1.0,
+          "exclusive_min": false,
+          "step": null,
+          "choices": [],
+          "multiline": false,
+          "targets": [
+            {
+              "template": "audiocpp",
+              "key": "speaker_threshold"
+            }
+          ],
+          "modes": []
+        },
+        {
+          "name": "speaker_min_frames",
+          "label": "Speaker min frames (this run)",
+          "kind": "INT",
+          "scope": "request",
+          "spec_type": "int",
+          "default": 0,
+          "info": "Minimum decoded segment length in model output frames; default 0 disables short-segment filtering.",
+          "required": false,
+          "advanced": true,
+          "min": 0,
+          "max": null,
+          "exclusive_min": false,
+          "step": null,
+          "choices": [],
+          "multiline": false,
+          "targets": [
+            {
+              "template": "audiocpp",
+              "key": "speaker_min_frames"
+            }
+          ],
+          "modes": []
+        },
+        {
+          "name": "speaker_pad_frames",
+          "label": "Speaker pad frames (this run)",
+          "kind": "INT",
+          "scope": "request",
+          "spec_type": "int",
+          "default": 0,
+          "info": "Pad each decoded speaker segment by this many model output frames before filtering and merging; default 0.",
+          "required": false,
+          "advanced": true,
+          "min": 0,
+          "max": null,
+          "exclusive_min": false,
+          "step": null,
+          "choices": [],
+          "multiline": false,
+          "targets": [
+            {
+              "template": "audiocpp",
+              "key": "speaker_pad_frames"
+            }
+          ],
+          "modes": []
+        },
+        {
+          "name": "session_len_sec",
+          "label": "Session len sec",
+          "kind": "FLOAT",
+          "scope": "session",
+          "spec_type": "float",
+          "default": 20.0,
+          "info": "Base offline graph context length in seconds; must be > 0, default 20. Reloads the model.",
+          "required": false,
+          "advanced": true,
+          "min": 0,
+          "max": null,
+          "exclusive_min": true,
+          "step": null,
+          "choices": [],
+          "multiline": false,
+          "targets": [
+            {
+              "template": "audiocpp_session",
+              "key": "session_len_sec"
+            }
+          ],
+          "modes": []
+        },
+        {
+          "name": "speaker_threshold",
+          "label": "Speaker threshold (model default)",
+          "kind": "FLOAT",
+          "scope": "session",
+          "spec_type": "float",
+          "default": 0.5,
+          "info": "Default speaker activity probability threshold for decoded speaker turns; default 0.5. Reloads the model.",
+          "required": false,
+          "advanced": true,
+          "min": 0.0,
+          "max": 1.0,
+          "exclusive_min": false,
+          "step": null,
+          "choices": [],
+          "multiline": false,
+          "targets": [
+            {
+              "template": "audiocpp_session",
+              "key": "speaker_threshold"
+            }
+          ],
+          "modes": []
+        },
+        {
+          "name": "speaker_min_frames",
+          "label": "Speaker min frames (model default)",
+          "kind": "INT",
+          "scope": "session",
+          "spec_type": "int",
+          "default": 0,
+          "info": "Default minimum decoded segment length in model output frames; default 0 disables short-segment filtering. Reloads the model.",
+          "required": false,
+          "advanced": true,
+          "min": 0,
+          "max": null,
+          "exclusive_min": false,
+          "step": null,
+          "choices": [],
+          "multiline": false,
+          "targets": [
+            {
+              "template": "audiocpp_session",
+              "key": "speaker_min_frames"
+            }
+          ],
+          "modes": []
+        },
+        {
+          "name": "speaker_pad_frames",
+          "label": "Speaker pad frames (model default)",
+          "kind": "INT",
+          "scope": "session",
+          "spec_type": "int",
+          "default": 0,
+          "info": "Default decoded segment padding in model output frames; default 0. Reloads the model.",
+          "required": false,
+          "advanced": true,
+          "min": 0,
+          "max": null,
+          "exclusive_min": false,
+          "step": null,
+          "choices": [],
+          "multiline": false,
+          "targets": [
+            {
+              "template": "audiocpp_session",
+              "key": "speaker_pad_frames"
+            }
+          ],
+          "modes": []
+        }
+      ]
+    }
+  ]
+}

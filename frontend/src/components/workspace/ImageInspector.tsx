@@ -29,6 +29,7 @@ import {
   countSectionOverrides,
   filterCheckpointsForWorkspace,
   getTemplateOptionValue,
+  optionId,
   setTemplateOptionValue,
   type DerivedCapabilities,
   type WorkspaceDraft,
@@ -363,7 +364,7 @@ export const ImageInspector: React.FC<{
               >
                 {caps.primaryTemplateOptions.map((opt) => (
                   <TemplateOptionField
-                    key={`${opt.name}-${opt.label}`}
+                    key={optionId(opt)}
                     option={opt}
                     value={getTemplateOptionValue(draft.templateValues, opt)}
                     onChange={(val) =>
@@ -377,7 +378,7 @@ export const ImageInspector: React.FC<{
                   <CollapsibleSection title={t("Advanced options")}>
                     {caps.advancedTemplateOptions.map((opt) => (
                       <TemplateOptionField
-                        key={`${opt.name}-${opt.label}`}
+                        key={optionId(opt)}
                         option={opt}
                         value={getTemplateOptionValue(draft.templateValues, opt)}
                         onChange={(val) =>

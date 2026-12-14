@@ -2865,5 +2865,12 @@
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp l'indique pour {backends} ; il peut ne pas fonctionner sur {backend}.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "Renseignez les options marquées * ; ce modèle en a besoin.",
   "desktop.enter_the_transcript_to_align": "Saisissez la transcription à aligner.",
-  "desktop.a_part_this_family_s_models_load": "Un composant chargé par les modèles de cette famille ; téléchargez-le avec un modèle."
+  "desktop.a_part_this_family_s_models_load": "Un composant chargé par les modèles de cette famille ; téléchargez-le avec un modèle.",
+  "desktop.option_must_be_a_number": "Doit être un nombre.",
+  "desktop.option_must_be_a_whole_number": "Doit être un nombre entier.",
+  "desktop.option_must_be_greater_than_min": "Doit être supérieur à {min}.",
+  "desktop.option_must_be_at_least_min": "Doit être au moins {min}.",
+  "desktop.option_must_be_at_most_max": "Doit être au plus {max}.",
+  "desktop.option_pick_one_of_the_listed_choices": "Choisissez l’une des options proposées.",
+  "desktop.some_options_have_values_this_model_does_not_accept": "Certaines options ont des valeurs que ce modèle n’accepte pas ; corrigez celles marquées en rouge."
 }

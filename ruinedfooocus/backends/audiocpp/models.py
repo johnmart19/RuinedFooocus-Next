@@ -11,6 +11,7 @@ runs (audio.cpp decides that from the weights' own config), and which families
 return video RF cannot encode yet.
 """
 
+import math
 import re
 import shutil
 import threading
@@ -188,6 +189,8 @@ DEPENDENCY_OPTIONS = {
     "vad_model_path": ("vad", "Voice activity model", "VAD"),
 }
 NO_MODEL = "None"
+# An adapter picker's "no adapter" choice: the base model runs.
+NO_ADAPTER = "None"
 # A request option whose description says it "requires <session path option>".
 _REQUIRES = re.compile(r"requires (\w+_path)")
 # Adapter slots: a path option and its strength, e.g. lora/lora_scale or YuE2's
@@ -296,6 +299,36 @@ def unrouted(spec) -> str | None:
     return None
 
 
+# Limits the specs state only in prose ("Must be finite and positive."). A rule that
+# applies only in some cases ("positive when sampling") is left to the server.
+_POSITIVE = re.compile(
+    r"must be (?:finite and )?(?:strictly )?(?:positive|> ?0)"
+    r"(?![^.;]*\b(?:when|if|unless|including)\b)",
+    re.I,
+)
+_NONNEGATIVE = re.compile(
+    r"must be (?:finite and )?non-?negative(?![^.;]*\b(?:when|if|unless|and)\b)", re.I
+)
+_UNIT_INTERVAL = re.compile(r"must be in \(0, ?1\](?![^.;]*\bwhen\b)", re.I)
+
+
+def _limits(entry):
+    """``(min, max, exclusive_min)`` from the spec's fields and its stated rules."""
+    low, high, exclusive = entry.get("min"), entry.get("max"), False
+    text = entry.get("description") or ""
+    if _UNIT_INTERVAL.search(text):
+        low, exclusive = 0, True
+        high = 1 if high is None else min(high, 1)
+    elif _POSITIVE.search(text) and (low is None or low <= 0):
+        if entry.get("type") == "int":
+            low = 1
+        else:
+            low, exclusive = 0, True
+    elif _NONNEGATIVE.search(text) and (low is None or low < 0):
+        low = 0
+    return low, high, exclusive
+
+
 def _option(entry, scope="request"):
     kind = _OPTION_KINDS.get(entry.get("type"))
     name = entry.get("name") or ""
@@ -312,13 +345,16 @@ def _option(entry, scope="request"):
         "info": entry.get("description") or "",
         "required": bool(entry.get("required")),
         "advanced": scope != "request" or not (name in _PRIMARY_OPTIONS or entry.get("required")),
-        "min": entry.get("min"),
-        "max": entry.get("max"),
+        "min": None,
+        "max": None,
+        "exclusive_min": False,
         "step": None,
         "choices": [str(value) for value in raw_choices],
         "multiline": kind == "STRING"
         and (name in _MULTILINE_OPTIONS or entry.get("type") in ("string_list", "path_list")),
     }
+    if kind in ("INT", "FLOAT"):
+        option["min"], option["max"], option["exclusive_min"] = _limits(entry)
     if entry.get("type") in ("string_list", "path_list"):
         option["list"] = True
         option["info"] = (option["info"] + " One entry per line.").strip()
@@ -583,40 +619,161 @@ def dependency_path(package_id: str) -> str:
     return str(model_path(package, spec))
 
 
-def validate(package_id: str, request_options: dict, session_options=None) -> list[str]:
-    """Problems with a job's audio.cpp options before it is queued."""
+def eligibility(package_id: str) -> list[str]:
+    """Why a package/task cannot run here now (empty when it can): known, routed,
+    a task its variant runs, and every file on disk. The catalogue (model_settings)
+    describes any declared package; this decides whether a job may start."""
+    clean_id, task = parse_model_id(package_id)
+    spec, package = find_package(clean_id)
+    if spec is None:
+        return [f"Unknown audio.cpp model: {clean_id}."]
+    name = package.get("display_name") or spec.get("display_name") or spec["family"]
+    reason = unrouted(spec)
+    if reason:
+        return [f"{name} can't run in RF: {reason}"]
+    if not _downloadable(spec, package):
+        return [f"{name} ({clean_id}) has no download RF can use, so it can't run."]
+    tasks = package_tasks(spec, package)
+    if not tasks:
+        return [f"{clean_id} is a part of another model, not a model RF runs on its own."]
+    if task is not None and task not in tasks:
+        runs = ", ".join(TASKS[item]["label"] for item in tasks)
+        label = TASKS[task]["label"] if task in TASKS else task
+        return [f"{clean_id} does not run {label}; it runs: {runs}."]
+    if not is_installed(package):
+        missing = [path.name for path in package_files(package) if not path.is_file()]
+        detail = f" Missing: {', '.join(missing[:3])}." if missing else ""
+        return [f"{name} ({clean_id}) is not installed. Install it in Models → Audio.{detail}"]
+    return []
+
+
+def check_value(option, value) -> str | None:
+    """Why ``value`` does not fit the option (type, choices, finite, limits), or None."""
+    label = f"'{option['name']}'"
+    kind = option["kind"]
+    if kind == "BOOLEAN":
+        return None if isinstance(value, bool) else f"{label} must be true or false."
+    if kind in ("INT", "FLOAT"):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return f"{label} must be a number."
+        if not math.isfinite(value):
+            return f"{label} must be a finite number."
+        if kind == "INT" and float(value) != int(value):
+            return f"{label} must be a whole number."
+        low, high = option.get("min"), option.get("max")
+        if low is not None:
+            if option.get("exclusive_min") and value <= low:
+                return f"{label} must be greater than {low}."
+            if value < low:
+                return f"{label} must be at least {low}."
+        if high is not None and value > high:
+            return f"{label} must be at most {high}."
+        return None
+    if kind == "COMBO":
+        choices = option.get("choices") or []
+        if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            return f"{label} must be one of {', '.join(choices)}."
+        if choices and str(value) not in choices:
+            return f"{label} must be one of {', '.join(choices)}."
+        return None
+    if option.get("list"):
+        if isinstance(value, list) and all(isinstance(item, str) for item in value):
+            return None
+        return None if isinstance(value, str) else f"{label} must be text, one entry per line."
+    return None if isinstance(value, str) else f"{label} must be text."
+
+
+def _unknown(names, scope) -> list[str]:
+    if not names:
+        return []
+    listed = ", ".join(f"'{name}'" for name in sorted(names))
+    return [
+        f"This model has no {scope} option {listed}; it may come from an older preset or "
+        "another model. Reset the options and try again."
+    ]
+
+
+def validate(
+    package_id: str,
+    request_options: dict,
+    session_options=None,
+    adapter_options=None,
+    *,
+    check_install=True,
+) -> list[str]:
+    """Every problem with a job's audio.cpp model and options before it is queued
+    (and again when it starts): eligibility, unknown names, types, finite numbers,
+    limits, required values, adapters and the models an option needs."""
+    problems = eligibility(package_id) if check_install else []
+    if problems:
+        return problems
     settings = model_settings(package_id)
     if settings is None:
         return [f"Unknown audio.cpp model: {package_id}"]
-    problems = []
-    session_options = session_options or {}
-    dependencies = {o["name"]: o for o in settings["session_options"] if o.get("dependency")}
+    request_options = {k: v for k, v in (request_options or {}).items() if v is not None}
+    session_values = {k: v for k, v in (session_options or {}).items() if v is not None}
+    adapter_values = {k: v for k, v in (adapter_options or {}).items() if v is not None}
+
+    known = {option["name"]: option for option in settings["options"]}
+    problems += _unknown(set(request_options) - set(known), "request")
+    for name, value in request_options.items():
+        if name in known and (problem := check_value(known[name], value)):
+            problems.append(problem)
+    for name in settings["required"]:
+        value = request_options.get(name)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            problems.append(f"'{name}' is required for this model.")
+
+    session_known = {option["name"]: option for option in settings["session_options"]}
+    problems += _unknown(set(session_values) - set(session_known), "model")
+    for name, value in session_values.items():
+        option = session_known.get(name)
+        if option is None:
+            continue
+        if option.get("dependency"):
+            if value != NO_MODEL and value not in option["choices"]:
+                problems.append(
+                    f"'{option['label']}' is set to {value}, which is not installed. "
+                    "Install it in Models → Audio or pick another."
+                )
+            continue
+        if problem := check_value(option, value):
+            problems.append(problem)
+    dependencies = {name: o for name, o in session_known.items() if o.get("dependency")}
     for option in settings["options"]:
         if not request_options.get(option["name"]):
             continue
         for needed in _REQUIRES.findall(option.get("info") or ""):
-            chosen = session_options.get(needed)
+            chosen = session_values.get(needed)
             if needed in dependencies and (not chosen or chosen == NO_MODEL):
                 problems.append(
                     f"'{option['label']}' needs a {dependencies[needed]['label'].lower()}: "
                     f"install one in Models → audio.cpp and pick it."
                 )
-    for name in settings["required"]:
-        value = request_options.get(name)
-        if value is None or (isinstance(value, str) and not value.strip()):
-            problems.append(f"'{name}' is required for this model.")
-    known = {option["name"]: option for option in settings["options"]}
-    for name, value in request_options.items():
-        option = known.get(name)
-        if option is None or value is None:
-            continue
-        if option["kind"] in ("INT", "FLOAT") and isinstance(value, (int, float)):
-            if option["min"] is not None and value < option["min"]:
-                problems.append(f"'{name}' must be at least {option['min']}.")
-            if option["max"] is not None and value > option["max"]:
-                problems.append(f"'{name}' must be at most {option['max']}.")
-        if option["kind"] == "COMBO" and option["choices"] and str(value) not in option["choices"]:
-            problems.append(f"'{name}' must be one of {', '.join(option['choices'])}.")
+
+    slots = {slot["name"]: slot for slot in settings["adapters"]}
+    scales = {slot["scale"]: slot for slot in settings["adapters"] if slot["scale"]}
+    problems += _unknown(set(adapter_values) - set(slots) - set(scales), "adapter")
+    for name, value in adapter_values.items():
+        if name in slots:
+            if not isinstance(value, str):
+                problems.append(f"'{name}' must name an adapter file.")
+            elif value not in (NO_ADAPTER, "") and value not in slots[name]["files"]:
+                problems.append(
+                    f"Adapter '{value}' is not installed for {settings['family']} "
+                    f"(models/audio_cpp/loras/{settings['family_id']})."
+                )
+        elif name in scales:
+            slot = scales[name]
+            limits = dict(
+                name=name,
+                kind="FLOAT",
+                min=slot["scale_min"],
+                max=slot["scale_max"],
+                exclusive_min=False,
+            )
+            if problem := check_value(limits, value):
+                problems.append(problem)
     return problems
 
 

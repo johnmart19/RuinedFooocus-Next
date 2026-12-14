@@ -4,6 +4,10 @@ import { guidancePayload } from "../components/create/guidanceValues.ts";
 import { buildScheduledLoraPayload } from "../components/create/scheduledLoraState.ts";
 import {
   getTemplateOptionValue,
+  isFilled,
+  OPTION_VALUES_MESSAGE,
+  optionId,
+  optionProblem,
   type DerivedCapabilities,
   type WorkspaceDraft,
 } from "./workspaceCapabilities.ts";
@@ -297,11 +301,13 @@ export function validateMediaWorkflow(
   if (row.voice_ref && !inputs.voiceRefPath) return "Select a reference voice recording.";
   if (row.prompt_role === "transcript" && !inputs.prompt.trim())
     return "Enter the transcript to align.";
-  for (const name of row.required || []) {
-    const value = inputs.values[name];
-    if (value === undefined || value === null || (typeof value === "string" && !value.trim()))
+  const group = row.template.startsWith("audiocpp:") ? "audiocpp" : row.template;
+  for (const opt of row.options) {
+    if (opt.required && !isFilled(inputs.values[optionId(opt, group)]))
       return "Fill in the options marked *; this model needs them.";
   }
+  if (row.options.some((opt) => optionProblem(opt, inputs.values[optionId(opt, group)])))
+    return OPTION_VALUES_MESSAGE;
   return null;
 }
 
@@ -316,9 +322,11 @@ export function buildMediaWorkflowPayload(
   // a ComfyUI workflow's template id), so no value is dropped.
   const group = isAudioCpp ? "audiocpp" : row.template;
   const options: Record<string, Record<string, unknown>> = {};
+  // Values are keyed by each control's own identity (scope + target), so a
+  // one-run override and the model default of the same name stay separate.
   for (const opt of row.options) {
-    if (!(opt.name in inputs.values)) continue;
-    const val = inputs.values[opt.name];
+    const val = inputs.values[optionId(opt, group)];
+    if (val === undefined) continue;
     const targets = opt.targets?.length ? opt.targets : [{ template: group, key: opt.name }];
     for (const target of targets) {
       options[target.template] = {

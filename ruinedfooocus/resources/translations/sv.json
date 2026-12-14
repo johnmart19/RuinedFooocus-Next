@@ -2865,5 +2865,12 @@
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp anger den för {backends}; den kanske inte körs på {backend}.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "Fyll i alternativen markerade med *; modellen behöver dem.",
   "desktop.enter_the_transcript_to_align": "Ange transkriptet som ska justeras.",
-  "desktop.a_part_this_family_s_models_load": "En del som familjens modeller läser in; ladda ned den tillsammans med en modell."
+  "desktop.a_part_this_family_s_models_load": "En del som familjens modeller läser in; ladda ned den tillsammans med en modell.",
+  "desktop.option_must_be_a_number": "Måste vara ett tal.",
+  "desktop.option_must_be_a_whole_number": "Måste vara ett heltal.",
+  "desktop.option_must_be_greater_than_min": "Måste vara större än {min}.",
+  "desktop.option_must_be_at_least_min": "Måste vara minst {min}.",
+  "desktop.option_must_be_at_most_max": "Får vara högst {max}.",
+  "desktop.option_pick_one_of_the_listed_choices": "Välj ett av de listade alternativen.",
+  "desktop.some_options_have_values_this_model_does_not_accept": "Vissa alternativ har värden som den här modellen inte accepterar; rätta de som är markerade i rött."
 }

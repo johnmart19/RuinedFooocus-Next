@@ -2865,5 +2865,12 @@
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp는 {backends}용으로 표시합니다. {backend}에서는 실행되지 않을 수 있습니다.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "*로 표시된 옵션을 입력하세요. 이 모델에 필요합니다.",
   "desktop.enter_the_transcript_to_align": "정렬할 대본을 입력하세요.",
-  "desktop.a_part_this_family_s_models_load": "이 계열 모델이 불러오는 구성 요소입니다. 모델과 함께 다운로드하세요."
+  "desktop.a_part_this_family_s_models_load": "이 계열 모델이 불러오는 구성 요소입니다. 모델과 함께 다운로드하세요.",
+  "desktop.option_must_be_a_number": "숫자여야 합니다.",
+  "desktop.option_must_be_a_whole_number": "정수여야 합니다.",
+  "desktop.option_must_be_greater_than_min": "{min}보다 커야 합니다.",
+  "desktop.option_must_be_at_least_min": "{min} 이상이어야 합니다.",
+  "desktop.option_must_be_at_most_max": "{max} 이하여야 합니다.",
+  "desktop.option_pick_one_of_the_listed_choices": "목록에 있는 값 중 하나를 선택하세요.",
+  "desktop.some_options_have_values_this_model_does_not_accept": "이 모델이 받지 않는 값이 있는 옵션이 있습니다. 빨간색으로 표시된 항목을 고치세요."
 }

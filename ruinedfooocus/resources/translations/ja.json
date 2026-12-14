@@ -2865,5 +2865,12 @@
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp では {backends} 向けとされています。{backend} では動かない可能性があります。",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "* の付いたオプションを入力してください。このモデルに必要です。",
   "desktop.enter_the_transcript_to_align": "位置合わせする文字起こしを入力してください。",
-  "desktop.a_part_this_family_s_models_load": "このファミリーのモデルが読み込む部品です。モデルと一緒にダウンロードしてください。"
+  "desktop.a_part_this_family_s_models_load": "このファミリーのモデルが読み込む部品です。モデルと一緒にダウンロードしてください。",
+  "desktop.option_must_be_a_number": "数値を入力してください。",
+  "desktop.option_must_be_a_whole_number": "整数を入力してください。",
+  "desktop.option_must_be_greater_than_min": "{min} より大きい値にしてください。",
+  "desktop.option_must_be_at_least_min": "{min} 以上にしてください。",
+  "desktop.option_must_be_at_most_max": "{max} 以下にしてください。",
+  "desktop.option_pick_one_of_the_listed_choices": "一覧から選んでください。",
+  "desktop.some_options_have_values_this_model_does_not_accept": "このモデルが受け付けない値のオプションがあります。赤で示された項目を修正してください。"
 }

@@ -2865,5 +2865,12 @@
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp vermeldt het voor {backends}; op {backend} werkt het mogelijk niet.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "Vul de opties met * in; dit model heeft ze nodig.",
   "desktop.enter_the_transcript_to_align": "Voer het transcript in dat moet worden uitgelijnd.",
-  "desktop.a_part_this_family_s_models_load": "Een onderdeel dat de modellen van deze familie laden; download het samen met een model."
+  "desktop.a_part_this_family_s_models_load": "Een onderdeel dat de modellen van deze familie laden; download het samen met een model.",
+  "desktop.option_must_be_a_number": "Moet een getal zijn.",
+  "desktop.option_must_be_a_whole_number": "Moet een geheel getal zijn.",
+  "desktop.option_must_be_greater_than_min": "Moet groter zijn dan {min}.",
+  "desktop.option_must_be_at_least_min": "Moet minstens {min} zijn.",
+  "desktop.option_must_be_at_most_max": "Mag hoogstens {max} zijn.",
+  "desktop.option_pick_one_of_the_listed_choices": "Kies een van de vermelde opties.",
+  "desktop.some_options_have_values_this_model_does_not_accept": "Sommige opties hebben waarden die dit model niet accepteert; corrigeer de rood gemarkeerde."
 }

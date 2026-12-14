@@ -215,6 +215,7 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertTrue(words["list"])
 
     def test_validation_rejects_missing_required_and_out_of_range(self):
+        self.install("YuE2/yue2.gguf", "Qwen3-TTS-Design/design.gguf")
         self.assertEqual(
             models.validate("yue2_q8_0@music", {}), ["'style' is required for this model."]
         )

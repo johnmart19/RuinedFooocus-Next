@@ -28,6 +28,7 @@ import {
   validateMediaWorkflow,
   type MediaWorkflowSummary,
 } from "@/lib/requestBuilder";
+import { optionId } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 
 export type MediaKind = "video" | "audio" | "3d";
@@ -175,8 +176,20 @@ export function MediaEditor({
   }, [running, jobId]);
 
   const row = workflows?.find((item) => item.template === activeTemplate) || null;
-  const optionValue = (option: MediaWorkflowSummary["options"][number]) =>
-    option.name in values ? values[option.name] : option.default;
+  const optionGroup = activeTemplate.startsWith("audiocpp:") ? "audiocpp" : activeTemplate;
+  const idOf = (option: MediaWorkflowSummary["options"][number]) => optionId(option, optionGroup);
+  const optionValue = (option: MediaWorkflowSummary["options"][number]) => {
+    const value = values[idOf(option)];
+    return value === undefined ? option.default : value;
+  };
+  // Clearing a control (undefined) removes its value so the engine default applies.
+  const setOption = (option: MediaWorkflowSummary["options"][number], next: unknown) =>
+    setValues((cur) => {
+      const out = { ...cur };
+      if (next === undefined) delete out[idOf(option)];
+      else out[idOf(option)] = next;
+      return out;
+    });
 
   const openLatest = async () => {
     try {
@@ -558,10 +571,10 @@ export function MediaEditor({
           <div className="space-y-2.5">
             {primaryOpts.map((option) => (
               <TemplateOptionField
-                key={option.name}
+                key={idOf(option)}
                 option={option}
                 value={optionValue(option)}
-                onChange={(next) => setValues((cur) => ({ ...cur, [option.name]: next }))}
+                onChange={(next) => setOption(option, next)}
               />
             ))}
           </div>
@@ -570,23 +583,21 @@ export function MediaEditor({
         {row && advancedOpts.length > 0 && (
           <CollapsibleSection
             title={t("Advanced options")}
-            badgeCount={
-              Object.keys(values).filter((k) => advancedOpts.some((o) => o.name === k)).length
-            }
+            badgeCount={advancedOpts.filter((o) => values[idOf(o)] !== undefined).length}
             onReset={() =>
               setValues((cur) => {
                 const next = { ...cur };
-                for (const opt of advancedOpts) delete next[opt.name];
+                for (const opt of advancedOpts) delete next[idOf(opt)];
                 return next;
               })
             }
           >
             {advancedOpts.map((option) => (
               <TemplateOptionField
-                key={option.name}
+                key={idOf(option)}
                 option={option}
                 value={optionValue(option)}
-                onChange={(next) => setValues((cur) => ({ ...cur, [option.name]: next }))}
+                onChange={(next) => setOption(option, next)}
               />
             ))}
           </CollapsibleSection>

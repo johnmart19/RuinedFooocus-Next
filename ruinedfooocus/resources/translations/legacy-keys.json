@@ -2858,5 +2858,12 @@
   "audio.cpp lists it for {backends}; it may not run on {backend}.": "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend",
   "Fill in the options marked *; this model needs them.": "desktop.fill_in_the_options_marked_this_model_needs_them",
   "Enter the transcript to align.": "desktop.enter_the_transcript_to_align",
-  "A part this family's models load; download it together with a model.": "desktop.a_part_this_family_s_models_load"
+  "A part this family's models load; download it together with a model.": "desktop.a_part_this_family_s_models_load",
+  "Must be a number.": "desktop.option_must_be_a_number",
+  "Must be a whole number.": "desktop.option_must_be_a_whole_number",
+  "Must be greater than {min}.": "desktop.option_must_be_greater_than_min",
+  "Must be at least {min}.": "desktop.option_must_be_at_least_min",
+  "Must be at most {max}.": "desktop.option_must_be_at_most_max",
+  "Pick one of the listed choices.": "desktop.option_pick_one_of_the_listed_choices",
+  "Some options have values this model does not accept; fix the ones marked in red.": "desktop.some_options_have_values_this_model_does_not_accept"
 }

@@ -13,6 +13,7 @@ import {
   getTemplateOptionValue,
   inputLabels,
   needsLabels,
+  optionId,
   setTemplateOptionValue,
   type DerivedCapabilities,
   type WorkspaceDraft,
@@ -197,7 +198,7 @@ export const MediaInspector: React.FC<{
           </div>
           {caps.primaryTemplateOptions.map((opt) => (
             <TemplateOptionField
-              key={`${opt.name}-${opt.label}`}
+              key={optionId(opt)}
               option={opt}
               value={getTemplateOptionValue(draft.templateValues, opt)}
               onChange={(val) =>
@@ -306,7 +307,7 @@ export const MediaInspector: React.FC<{
         >
           {caps.advancedTemplateOptions.map((opt) => (
             <TemplateOptionField
-              key={`${opt.name}-${opt.label}`}
+              key={optionId(opt)}
               option={opt}
               value={getTemplateOptionValue(draft.templateValues, opt)}
               onChange={(val) =>

@@ -66,11 +66,31 @@ def audiocpp_options(settings):
     request options (``audiocpp``), session options that reload the model
     (``audiocpp_session``) and one picker plus strength per adapter slot
     (``audiocpp_adapters``)."""
-    request = with_targets(settings["options"], AUDIOCPP_GROUP)
+    # Some families declare the same setting in both scopes: a session value is
+    # the model's default (changing it reloads the model) and a request value
+    # overrides it for one run. Both stay as separate controls, labelled so.
+    shared = {o["name"] for o in settings["options"]} & {
+        o["name"] for o in settings.get("session_options") or []
+    }
+    request = with_targets(
+        [
+            dict(option, label=f"{option['label']} (this run)")
+            if option["name"] in shared
+            else option
+            for option in settings["options"]
+        ],
+        AUDIOCPP_GROUP,
+    )
     session = with_targets(
         [
             dict(
-                option, label=option["label"], info=(option["info"] + " Reloads the model.").strip()
+                option,
+                label=(
+                    f"{option['label']} (model default)"
+                    if option["name"] in shared
+                    else option["label"]
+                ),
+                info=(option["info"] + " Reloads the model.").strip(),
             )
             for option in settings.get("session_options") or []
         ],

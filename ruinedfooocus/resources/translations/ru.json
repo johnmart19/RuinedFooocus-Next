@@ -2865,5 +2865,12 @@
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp указывает его для {backends}; на {backend} он может не работать.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "Заполните параметры, отмеченные *; они нужны этой модели.",
   "desktop.enter_the_transcript_to_align": "Введите текст для выравнивания.",
-  "desktop.a_part_this_family_s_models_load": "Компонент, который загружают модели этого семейства; скачайте его вместе с моделью."
+  "desktop.a_part_this_family_s_models_load": "Компонент, который загружают модели этого семейства; скачайте его вместе с моделью.",
+  "desktop.option_must_be_a_number": "Должно быть числом.",
+  "desktop.option_must_be_a_whole_number": "Должно быть целым числом.",
+  "desktop.option_must_be_greater_than_min": "Должно быть больше {min}.",
+  "desktop.option_must_be_at_least_min": "Должно быть не меньше {min}.",
+  "desktop.option_must_be_at_most_max": "Должно быть не больше {max}.",
+  "desktop.option_pick_one_of_the_listed_choices": "Выберите один из предложенных вариантов.",
+  "desktop.some_options_have_values_this_model_does_not_accept": "У некоторых параметров значения, которые эта модель не принимает; исправьте отмеченные красным."
 }

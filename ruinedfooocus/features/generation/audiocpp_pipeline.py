@@ -41,8 +41,10 @@ def _group(gen_data, name) -> dict:
 
 
 def request_options(gen_data, settings) -> dict:
-    """The request options to send, with list options split into lists."""
-    options = _group(gen_data, REQUEST_GROUP)
+    """The request options to send, with list options split into lists. Only the
+    model's own options are kept; anything else was rejected before queuing."""
+    known = {option["name"] for option in settings["options"]}
+    options = {k: v for k, v in _group(gen_data, REQUEST_GROUP).items() if k in known}
     lists = {option["name"] for option in settings["options"] if option.get("list")}
     for name in lists & set(options):
         value = options[name]
@@ -129,13 +131,18 @@ class pipeline:
 
         model_ref = str(gen_data[MODEL_KEY])
         server_id, task = server.resolve_server_id(model_ref)
-        settings = models.model_settings(server_id)
-        if settings is None:
-            raise ValueError(f"audio.cpp model {model_ref} is not installed.")
-        options = request_options(gen_data, settings)
-        problems = models.validate(server_id, options, _group(gen_data, SESSION_GROUP))
+        # Checked again here: the model, an adapter or a dependency may have been
+        # removed while the job waited in the queue.
+        problems = models.validate(
+            server_id,
+            _group(gen_data, REQUEST_GROUP),
+            _group(gen_data, SESSION_GROUP),
+            _group(gen_data, ADAPTER_GROUP),
+        )
         if problems:
             raise ValueError(" ".join(problems))
+        settings = models.model_settings(server_id)
+        options = request_options(gen_data, settings)
         session, load = session_scopes(gen_data, settings)
         _unload_comfy()
         server.use_session(server_id, session, load)

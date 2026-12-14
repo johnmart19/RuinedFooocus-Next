@@ -14,6 +14,7 @@ import {
   classifyCheckpoint,
   deriveCapabilities,
   filterCheckpointsForWorkspace,
+  templateValuesFromReplay,
   validateGeneration,
   type WorkspaceDraft,
   type WorkspaceId,
@@ -110,6 +111,11 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     if (typeof replay.prompt === "string") patch.prompt = replay.prompt;
     if (typeof replay.negative === "string") patch.negativePrompt = replay.negative;
     if (typeof replay.comfy_template === "string") patch.selectedWorkflow = replay.comfy_template;
+    // Model-specific values (a workflow's options, audio.cpp's request, model and
+    // adapter settings), grouped by where each goes. The model's options, once
+    // loaded, drop any that no longer apply.
+    const savedOptions = templateValuesFromReplay(replay.comfy_template_options);
+    if (savedOptions) patch.templateValues = savedOptions;
     if (typeof replay.width === "number") {
       patch.width = replay.width;
       patch.aspectRatio = "Custom...";

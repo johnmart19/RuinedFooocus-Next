@@ -2865,5 +2865,12 @@
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp bunu {backends} için listeler; {backend} üzerinde çalışmayabilir.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "* ile işaretli seçenekleri doldurun; bu model bunlara ihtiyaç duyar.",
   "desktop.enter_the_transcript_to_align": "Hizalanacak metni girin.",
-  "desktop.a_part_this_family_s_models_load": "Bu ailenin modellerinin yüklediği bir parça; bir modelle birlikte indirin."
+  "desktop.a_part_this_family_s_models_load": "Bu ailenin modellerinin yüklediği bir parça; bir modelle birlikte indirin.",
+  "desktop.option_must_be_a_number": "Bir sayı olmalıdır.",
+  "desktop.option_must_be_a_whole_number": "Tam sayı olmalıdır.",
+  "desktop.option_must_be_greater_than_min": "{min} değerinden büyük olmalıdır.",
+  "desktop.option_must_be_at_least_min": "En az {min} olmalıdır.",
+  "desktop.option_must_be_at_most_max": "En fazla {max} olmalıdır.",
+  "desktop.option_pick_one_of_the_listed_choices": "Listelenen seçeneklerden birini seçin.",
+  "desktop.some_options_have_values_this_model_does_not_accept": "Bazı seçeneklerin değerleri bu model tarafından kabul edilmiyor; kırmızıyla işaretlenenleri düzeltin."
 }

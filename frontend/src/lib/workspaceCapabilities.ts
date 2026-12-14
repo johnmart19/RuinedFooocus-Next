@@ -291,6 +291,89 @@ export function filterCheckpointsForWorkspace(
   return list.filter((c) => !c.value.startsWith("audiocpp:") && (!c.kind || c.kind === "image"));
 }
 
+/**
+ * A stable identity for one control: its scope and target keys, not its name.
+ * Two controls may share a backend name (an audio.cpp request override and the
+ * session default it overrides), and each must keep its own value. `group` is
+ * used for a control that names no target.
+ */
+export function optionId(opt: TemplateOptionItem, group = ""): string {
+  const targets = opt.targets?.length ? opt.targets : [{ template: group, key: opt.name }];
+  return targets.map((target) => `${target.template}:${target.key}`).join("|");
+}
+
+/** True when the value counts as filled in for a required control (false and 0 do). */
+export function isFilled(value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value === "string") return value.trim() !== "";
+  if (Array.isArray(value)) return value.length > 0;
+  return true;
+}
+
+export interface OptionProblem {
+  message: string;
+  vars?: Record<string, string | number>;
+}
+
+/**
+ * Why a value does not fit its option (the same rules the backend checks before
+ * queuing), or null. Unset values are fine: the engine's default applies.
+ */
+export function optionProblem(
+  opt: {
+    kind: string;
+    min?: number | null;
+    max?: number | null;
+    exclusive_min?: boolean;
+    choices?: string[];
+  },
+  value: unknown,
+): OptionProblem | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (opt.kind === "INT" || opt.kind === "FLOAT") {
+    if (typeof value !== "number" || !Number.isFinite(value))
+      return { message: "Must be a number." };
+    if (opt.kind === "INT" && !Number.isInteger(value))
+      return { message: "Must be a whole number." };
+    if (opt.min !== null && opt.min !== undefined) {
+      if (opt.exclusive_min && value <= opt.min)
+        return { message: "Must be greater than {min}.", vars: { min: opt.min } };
+      if (value < opt.min) return { message: "Must be at least {min}.", vars: { min: opt.min } };
+    }
+    if (opt.max !== null && opt.max !== undefined && value > opt.max)
+      return { message: "Must be at most {max}.", vars: { max: opt.max } };
+    return null;
+  }
+  if (opt.kind === "COMBO" && opt.choices?.length && !opt.choices.includes(String(value)))
+    return { message: "Pick one of the listed choices." };
+  return null;
+}
+
+/** The message a run shows when any set option has a value its model rejects. */
+export const OPTION_VALUES_MESSAGE =
+  "Some options have values this model does not accept; fix the ones marked in red.";
+
+/**
+ * Saved option values (``comfy_template_options``) as a draft's template values:
+ * ``{group: {key: value}}``. Anything else (a legacy flat map, a non-object) is
+ * ignored so a malformed file can't fill the draft with junk.
+ */
+export function templateValuesFromReplay(
+  saved: unknown,
+): Record<string, Record<string, unknown>> | null {
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return null;
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const [group, values] of Object.entries(saved as Record<string, unknown>)) {
+    if (!values || typeof values !== "object" || Array.isArray(values)) continue;
+    const kept: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(values as Record<string, unknown>)) {
+      if (value !== undefined && value !== null) kept[key] = value;
+    }
+    if (Object.keys(kept).length) out[group] = kept;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 export function getTemplateOptionValue(
   templateValues: Record<string, Record<string, unknown>>,
   opt: TemplateOptionItem,
@@ -672,16 +755,31 @@ export function validateGeneration(
   if (caps.isAudioCpp && caps.supportsPrompt && !draft.prompt.trim()) {
     issues.push({ field: "prompt", message: "Enter text or a prompt to synthesize." });
   }
-  const missing = (config.audiocpp?.required || []).some((name) => {
-    const value = draft.templateValues.audiocpp?.[name];
-    return value === undefined || value === null || (typeof value === "string" && !value.trim());
-  });
+  const options = config.templates?.options || [];
+  const missing = options.some(
+    (opt) =>
+      opt.required &&
+      !isFilled(
+        opt.targets
+          .map((target) => draft.templateValues[target.template]?.[target.key])
+          .find((value) => value !== undefined),
+      ),
+  );
   if (missing) {
     issues.push({
       field: "templateOptions",
       message: "Fill in the options marked *; this model needs them.",
     });
   }
+  const invalid = options.some((opt) =>
+    optionProblem(
+      opt,
+      opt.targets
+        .map((target) => draft.templateValues[target.template]?.[target.key])
+        .find((value) => value !== undefined),
+    ),
+  );
+  if (invalid) issues.push({ field: "templateOptions", message: OPTION_VALUES_MESSAGE });
   if (caps.supportsSize && (draft.width < 64 || draft.height < 64)) {
     issues.push({ field: "size", message: "Width and height must be at least 64 px." });
   }

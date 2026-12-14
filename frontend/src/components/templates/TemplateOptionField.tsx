@@ -3,6 +3,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
+import { optionProblem } from "@/lib/workspaceCapabilities";
 
 /** One option of a ComfyUI template (a widget the template or a model node exposes). */
 export interface TemplateOptionLike {
@@ -16,6 +17,8 @@ export interface TemplateOptionLike {
   accept?: string;
   min?: number | null;
   max?: number | null;
+  /** The value must be greater than min, not equal to it. */
+  exclusive_min?: boolean;
   step?: number | null;
   choices?: string[];
   info?: string | null;
@@ -46,9 +49,19 @@ export function TemplateOptionField({
   onChange: (value: unknown) => void;
 }) {
   const { t } = useI18n();
-  const info = option.info ? (
-    <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{option.info}</div>
-  ) : null;
+  const problem = optionProblem(option, value);
+  const info = (
+    <>
+      {option.info ? (
+        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{option.info}</div>
+      ) : null}
+      {problem ? (
+        <div role="alert" className="text-[0.625rem] text-[var(--rf-danger)]">
+          {t(problem.message, problem.vars)}
+        </div>
+      ) : null}
+    </>
+  );
 
   if (option.kind === "BOOLEAN") {
     return (

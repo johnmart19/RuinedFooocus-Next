@@ -2865,5 +2865,12 @@
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp 将其列为适用于 {backends}；在 {backend} 上可能无法运行。",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "请填写标有 * 的选项；此模型需要它们。",
   "desktop.enter_the_transcript_to_align": "请输入要对齐的文稿。",
-  "desktop.a_part_this_family_s_models_load": "此系列模型加载的组件；请与模型一起下载。"
+  "desktop.a_part_this_family_s_models_load": "此系列模型加载的组件；请与模型一起下载。",
+  "desktop.option_must_be_a_number": "必须是数字。",
+  "desktop.option_must_be_a_whole_number": "必须是整数。",
+  "desktop.option_must_be_greater_than_min": "必须大于 {min}。",
+  "desktop.option_must_be_at_least_min": "必须至少为 {min}。",
+  "desktop.option_must_be_at_most_max": "不能超过 {max}。",
+  "desktop.option_pick_one_of_the_listed_choices": "请从列出的选项中选择一个。",
+  "desktop.some_options_have_values_this_model_does_not_accept": "部分选项的值此模型不接受；请修改标红的选项。"
 }
