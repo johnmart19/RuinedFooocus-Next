@@ -148,7 +148,7 @@ class DepthMapRequest(BaseModel):
 
 class DepthUtilityRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    type: Literal["lotus-depth", "moge-depth", "face-landmarks", "pose-map", "marigold-albedo"]
+    type: Literal["face-landmarks"]
 
 
 class CompositionRequest(BaseModel):
@@ -377,17 +377,6 @@ class _GenerationRequest(BaseModel):
         description="Installed safetensors model for detect (RT-DETR v4), segment (SAM 3 / 3.1), or depth-map (Depth Anything 3).",
     )
     image_utility_model: str | None = Field(default=None, max_length=1024)
-    image_utility_vae: str | None = Field(default=None, max_length=1024)
-    image_utility_lora: str | None = Field(default=None, max_length=1024)
-    image_utility_conditioning: str | None = Field(default=None, max_length=1024)
-    moge_resolution_level: int | None = Field(default=None, ge=0, le=9, strict=True)
-    moge_refine_steps: int | None = Field(default=None, ge=0, le=8, strict=True)
-    moge_output: Literal["depth", "normal"] | None = None
-    moge_projection: Literal["perspective", "panorama"] | None = None
-    moge_normal_convention: Literal["opengl", "directx"] | None = None
-    moge_split_resolution: int | None = Field(default=None, ge=256, le=1024, strict=True)
-    moge_merge_resolution: int | None = Field(default=None, ge=256, le=8192, strict=True)
-    moge_panorama_batch_size: int | None = Field(default=None, ge=1, le=12, strict=True)
     face_detector_variant: Literal["short", "full", "both"] | None = None
     face_max_count: int | None = Field(default=None, ge=1, le=16, strict=True)
     face_output: Literal["overlay", "region-mask"] | None = None
@@ -398,9 +387,6 @@ class _GenerationRequest(BaseModel):
     face_mask_right_eye: bool | None = Field(default=None, strict=True)
     face_mask_irises: bool | None = Field(default=None, strict=True)
     face_min_confidence: float | None = Field(
-        default=None, ge=0, le=1, strict=True, allow_inf_nan=False
-    )
-    pose_score_threshold: float | None = Field(
         default=None, ge=0, le=1, strict=True, allow_inf_nan=False
     )
     vision_threshold: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
@@ -1031,16 +1017,6 @@ class ImageRequest(_GenerationRequest):
                 )
             if self.n != 1:
                 raise ValueError("A still-image utility returns one image per request.")
-            if (
-                self.controlnet.type in ("lotus-depth", "marigold-albedo")
-                and not (self.image_utility_vae or "").strip()
-            ):
-                raise ValueError("Select the utility's required VAE.")
-            if self.controlnet.type == "marigold-albedo" and not all(
-                (value or "").strip()
-                for value in (self.image_utility_lora, self.image_utility_conditioning)
-            ):
-                raise ValueError("Marigold albedo requires its albedo LoRA and saved conditioning.")
         if isinstance(self.controlnet, DepthMapRequest):
             if not self.input_image or not (self.native_vision_model or "").strip():
                 raise ValueError(
@@ -1084,23 +1060,14 @@ class ImageRequest(_GenerationRequest):
 
     @model_validator(mode="after")
     def validate_utility_outputs(self):
-        from ruinedfooocus.features.image_processing.depth_utilities import (
-            MOGE_OUTPUT_DEFAULTS,
-            FACE_OUTPUT_DEFAULTS,
-        )
-        from ruinedfooocus.features.image_processing import utility_moge, utility_face
+        from ruinedfooocus.features.image_processing.depth_utilities import FACE_OUTPUT_DEFAULTS
+        from ruinedfooocus.features.image_processing import utility_face
 
         kind = self.controlnet.type if self.controlnet is not None else None
-        for selected, fields, owner in (
-            ("moge-depth", MOGE_OUTPUT_DEFAULTS, utility_moge),
-            ("face-landmarks", FACE_OUTPUT_DEFAULTS, utility_face),
-        ):
-            if self.model_fields_set & set(fields) and kind != selected:
-                raise ValueError(
-                    "Utility output controls require their matching MoGe or face tool."
-                )
-            if kind == selected:
-                owner.parameters(self.model_dump(exclude_none=True))
+        if self.model_fields_set & set(FACE_OUTPUT_DEFAULTS) and kind != "face-landmarks":
+            raise ValueError("Face output controls require the face-landmarks tool.")
+        if kind == "face-landmarks":
+            utility_face.parameters(self.model_dump(exclude_none=True))
         return self
 
     @model_validator(mode="after")

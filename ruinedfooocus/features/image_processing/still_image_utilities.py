@@ -124,10 +124,7 @@ def worker_data(data):
 
 
 def clear_model(owner):
-    if (
-        getattr(owner, "_lotus_depth", None) is not None
-        or getattr(owner, "_depth_utility_cache", None) is not None
-    ):
+    if getattr(owner, "_depth_utility_cache", None) is not None:
         depth_utilities.clear_model(owner)
 
 

@@ -52,11 +52,7 @@ _DEPTH_CONVENTIONS = frozenset(
 def _spec_values(spec):
     values = tuple(getattr(spec, name, None) for name in _SPEC_FIELDS)
     kind, convention, projection, producer, source_id, guide_id, width, height = values
-    if (
-        producer not in ("moge-depth", "lotus-depth", "depth-map", "explicit-upload")
-        or not source_id
-        or not guide_id
-    ):
+    if producer not in ("depth-map", "explicit-upload") or not source_id or not guide_id:
         raise ValueError("Choose an owned depth or normal guide with its original source.")
     if type(width) is not int or type(height) is not int or min(width, height) <= 0:
         raise ValueError("The guide must retain its exact positive source dimensions.")
@@ -85,9 +81,7 @@ def _spec_values(spec):
     if kind == "depth" and convention in _DEPTH_CONVENTIONS:
         return values
     if kind == "normal":
-        if producer != "moge-depth" or convention not in ("native-opengl", "native-directx"):
-            raise ValueError("Choose an owned MoGe normal with its exact native camera convention.")
-        return values
+        raise ValueError("Upload a normal map with its declared camera convention.")
     raise ValueError("The selected result has no supported white-near depth convention.")
 
 

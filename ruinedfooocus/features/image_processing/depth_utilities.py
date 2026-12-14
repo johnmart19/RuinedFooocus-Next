@@ -1,4 +1,5 @@
-"""Frozen still-image depth, landmark, pose and intrinsic utility contracts."""
+"""Frozen still-image utility contracts (face landmarks). Depth, pose and albedo
+estimation run as ComfyUI's own workflows."""
 
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
@@ -6,23 +7,9 @@ from pathlib import Path
 
 from ruinedfooocus.features.models.model_identity import file_signature
 
-KINDS = ("lotus-depth", "moge-depth", "face-landmarks", "pose-map", "marigold-albedo")
-LABELS = {
-    "lotus-depth": "Lotus depth",
-    "moge-depth": "MoGe depth",
-    "face-landmarks": "Face landmarks",
-    "pose-map": "Whole-body pose",
-    "marigold-albedo": "Marigold albedo",
-}
+KINDS = ("face-landmarks",)
+LABELS = {"face-landmarks": "Face landmarks"}
 KEY = "_depth_utility_request"
-MOGE_OUTPUT_DEFAULTS = dict(
-    moge_output="depth",
-    moge_projection="perspective",
-    moge_normal_convention="opengl",
-    moge_split_resolution=512,
-    moge_merge_resolution=1920,
-    moge_panorama_batch_size=1,
-)
 FACE_OUTPUT_DEFAULTS = dict(
     face_output="overlay",
     face_mask_regions="all",
@@ -32,19 +19,13 @@ FACE_OUTPUT_DEFAULTS = dict(
     face_mask_right_eye=False,
     face_mask_irises=False,
 )
-EXTRA_UTILITY_DEFAULTS = {**MOGE_OUTPUT_DEFAULTS, **FACE_OUTPUT_DEFAULTS}
+EXTRA_UTILITY_DEFAULTS = dict(FACE_OUTPUT_DEFAULTS)
 DEFAULTS = {
     **EXTRA_UTILITY_DEFAULTS,
     "image_utility_model": "",
-    "image_utility_vae": "",
-    "image_utility_lora": "",
-    "image_utility_conditioning": "",
-    "moge_resolution_level": 2,
-    "moge_refine_steps": 3,
     "face_detector_variant": "short",
     "face_max_count": 1,
     "face_min_confidence": 0.5,
-    "pose_score_threshold": 0.5,
 }
 FIELDS = tuple(DEFAULTS)
 REPLAY_RESETS = {key: None for key in FIELDS if key.startswith("image_utility_")}
@@ -122,13 +103,7 @@ def output_metadata(data):
 def _module(kind):
     from importlib import import_module
 
-    suffix = {
-        "lotus-depth": "lotus",
-        "moge-depth": "moge",
-        "face-landmarks": "face",
-        "pose-map": "pose",
-        "marigold-albedo": "marigold",
-    }[kind]
+    suffix = {"face-landmarks": "face"}[kind]
     return import_module(f"ruinedfooocus.features.image_processing.utility_{suffix}")
 
 
@@ -264,23 +239,14 @@ def capture_assets(data, manager, models=None):
     parameters = module.parameters(result)
     files, artifacts = [], []
     for field, role, categories, validate in module.COMPONENTS:
-        identities = {
-            "lotus-depth": ("LotusD",),
-            "sdpose-checkpoint": ("SDPose",),
-            "moge-model": ("MoGe", "MoGe2"),
-            "face-landmarker": ("FaceLandmarker",),
-        }.get(role, ())
+        identities = {"face-landmarker": ("FaceLandmarker",)}.get(role, ())
         item = selected_image_artifact(
             manager,
             result.get(field),
             role,
             categories,
             identities=identities,
-            source_roles=("depth_estimation", "image_utility_model")
-            if role == "moge-model"
-            else ("depth_estimation",)
-            if role == "lotus-depth"
-            else ("image_utility_model",),
+            source_roles=("image_utility_model",),
         )
         path, signature = item.request.destination, item.signature
         name = next(
@@ -296,8 +262,7 @@ def capture_assets(data, manager, models=None):
         if signature is not None and signature != tuple(file_signature(path)):
             raise ValueError("A utility component changed during capture. Select it again.")
         result[field] = str(path)
-        # The native Lotus ControlNet helper retains its established role/name contract.
-        artifact_name = name if kind == "lotus-depth" else str(path)
+        artifact_name = str(path)
         files.append(
             UtilityFile(
                 field, role, categories[0], name, path, signature, tuple((provenance or {}).items())
@@ -374,11 +339,6 @@ def cached_model(owner, request, loader, check_cancelled, *, source_identity=())
 def clear_model(owner):
     from comfy.model_management import unload_model_and_clones
 
-    lotus = getattr(owner, "_lotus_depth", None)
-    if lotus is not None:
-        owner._lotus_depth = None
-        unload_model_and_clones(lotus[1])
-        unload_model_and_clones(lotus[2].patcher)
     cached = getattr(owner, "_depth_utility_cache", None)
     if cached is not None:
         owner._depth_utility_cache = None
@@ -401,14 +361,8 @@ def process(owner, data, manager, check_cancelled):
     image = Image.frombytes("RGBA", request.size, request.rgba)
     pixels = torch.from_numpy(np.asarray(image.convert("RGB"), dtype=np.float32) / 255)[None]
     check_cancelled()
-    if kind == "lotus-depth" and getattr(owner, "_depth_utility_cache", None) is not None:
-        clear_model(owner)
     with ExitStack() as leases:
         for item in request.files:
-            if kind == "lotus-depth":
-                # The reused Lotus helper owns both read leases for its entire
-                # native run. A second read behind a waiting writer can deadlock.
-                continue
             name = str(item.path)
             path = leases.enter_context(
                 prepared_asset(data, item.role, name, manager, item.category)

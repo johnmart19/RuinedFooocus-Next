@@ -207,8 +207,10 @@ def automatic_source_size(data):
 
 
 # Depth Anything 3 is the estimator behind the stock Depth tool, so its saved
-# white-near map is the same guide that tool would have computed for itself.
-GUIDE_PRODUCERS = ("moge-depth", "lotus-depth", "depth-map")
+# white-near map is the same guide that tool would have computed for itself. Other
+# depth and normal maps (ComfyUI's MoGe, Lotus or Marigold workflows) are uploaded
+# with their declared convention.
+GUIDE_PRODUCERS = ("depth-map",)
 
 
 def depth_map_facts(execution, size):
@@ -240,30 +242,17 @@ def classify_map_metadata(metadata):
     width, height = info.get("width"), info.get("height")
     if type(width) is not int or type(height) is not int or min(width, height) < 1:
         raise ValueError("The saved guide has no valid source dimensions.")
-    kind = info.get("moge_output", "depth") if producer == "moge-depth" else "depth"
+    kind = "depth"
     convention = info.get("convention")
     projection = info.get("projection", "perspective")
-    if kind == "normal":
-        if (
-            convention not in ("native-opengl", "native-directx")
-            or projection != "perspective"
-            or info.get("normal_frame") != "native-camera"
-            or info.get("normalization") != "native-normal*0.5+0.5"
-        ):
-            raise ValueError(
-                "This normal result has no supported encoded camera-normal convention."
-            )
-    elif kind == "depth":
-        if convention not in (
-            "white-near",
-            "white-near; invalid-black",
-            "white-near; uncovered-native-far-fill",
-        ):
-            raise ValueError("This depth result has no supported white-near convention.")
-        if projection not in ("perspective", "equirectangular"):
-            raise ValueError("This depth result has no supported projection.")
-    else:
-        raise ValueError("Choose an explicit depth or normal map result.")
+    if convention not in (
+        "white-near",
+        "white-near; invalid-black",
+        "white-near; uncovered-native-far-fill",
+    ):
+        raise ValueError("This depth result has no supported white-near convention.")
+    if projection not in ("perspective", "equirectangular"):
+        raise ValueError("This depth result has no supported projection.")
     return dict(
         kind=kind,
         convention=convention,

@@ -52,8 +52,6 @@ INTEGER_RANGES = {
     "qwen_layer_count": (1, 16),
     "shader_levels": (2, 32),
     "filter_radius": (1, 31),
-    "moge_resolution_level": (0, 9),
-    "moge_refine_steps": (0, 8),
     "face_max_count": (1, 16),
     "image_number": (0, None),
     "image_number_max": (1, None),
@@ -80,7 +78,6 @@ FLOAT_RANGES = {
     "filter_strength": (0, 5),
     "filter_factor": (0, 2),
     "face_min_confidence": (0, 1),
-    "pose_score_threshold": (0, 1),
     "reference_adapter_strength": (0, 10),
     "update_interval": (0.01, None),
     "hypernetwork_strength": (-10, 10),
@@ -297,17 +294,10 @@ def validate_known(values):
         if any(key in result for key in feature.DEFAULTS):
             validated = feature.parameters(result)
             result.update((key, validated[key]) for key in feature.DEFAULTS if key in result)
-    from ruinedfooocus.features.image_processing.depth_utilities import (
-        MOGE_OUTPUT_DEFAULTS,
-        FACE_OUTPUT_DEFAULTS,
-    )
-    from ruinedfooocus.features.image_processing import utility_moge, utility_face
+    from ruinedfooocus.features.image_processing.depth_utilities import FACE_OUTPUT_DEFAULTS
+    from ruinedfooocus.features.image_processing import utility_face
 
-    for defaults, owner in (
-        (MOGE_OUTPUT_DEFAULTS, utility_moge),
-        (FACE_OUTPUT_DEFAULTS, utility_face),
-    ):
-        if any(key in result for key in defaults):
-            validated = owner.parameters(result)
-            result.update((key, validated[key]) for key in defaults if key in result)
+    if any(key in result for key in FACE_OUTPUT_DEFAULTS):
+        validated = utility_face.parameters(result)
+        result.update((key, validated[key]) for key in FACE_OUTPUT_DEFAULTS if key in result)
     return result

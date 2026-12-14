@@ -48,13 +48,6 @@ PREFERENCES = {
             ("image_utility_model",),
         ),
     },
-    "pose-map": {
-        "image_utility_model": (
-            "checkpoints/sdpose_wholebody_fp16.safetensors",
-            ("SDPose",),
-            ("image_utility_model",),
-        ),
-    },
 }
 
 

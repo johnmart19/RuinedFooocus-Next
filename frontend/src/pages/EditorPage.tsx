@@ -161,12 +161,9 @@ export const EditorPage: React.FC = () => {
   const [seedvr2Seed, setSeedvr2Seed] = useState(0);
 
   // Depth Utility & per-mode options
-  const [depthUtilityKind, setDepthUtilityKind] = useState("lotus-depth");
-  const [mogeResLevel, setMogeResLevel] = useState(5);
-  const [mogeRefineSteps, setMogeRefineSteps] = useState(2);
+  const [depthUtilityKind, setDepthUtilityKind] = useState("face-landmarks");
   const [faceMaxCount, setFaceMaxCount] = useState(4);
   const [faceMinConf, setFaceMinConf] = useState(0.5);
-  const [poseScoreThresh, setPoseScoreThresh] = useState(0.3);
 
   // Mask & Segment points
   const [maskData, setMaskData] = useState<string | null>(null);
@@ -463,18 +460,11 @@ export const EditorPage: React.FC = () => {
       };
     } else if (action === "depth-utility") {
       apiAction = depthUtilityKind;
-      if (depthUtilityKind === "moge-depth") {
-        options = {
-          moge_resolution_level: mogeResLevel,
-          moge_refine_steps: mogeRefineSteps,
-        };
-      } else if (depthUtilityKind === "face-landmarks") {
+      if (depthUtilityKind === "face-landmarks") {
         options = {
           face_max_count: faceMaxCount,
           face_min_confidence: faceMinConf,
         };
-      } else if (depthUtilityKind === "pose-map") {
-        options = { pose_score_threshold: poseScoreThresh };
       }
     } else if (action === "adjust-image") {
       if (utilityType === "image-curves") {
@@ -861,7 +851,7 @@ export const EditorPage: React.FC = () => {
               { value: "wevisone-detect", label: t("Detect objects (WeVisOne)") },
               { value: "wevisone-matte", label: t("Matte subject (WeVisOne)") },
               ...(capabilities?.depth_utilities?.length
-                ? [{ value: "depth-utility", label: t("Geometry / Pose / Albedo") }]
+                ? [{ value: "depth-utility", label: t("Face landmarks") }]
                 : []),
               { value: "restore-seedvr2", label: t("Restore (SeedVR2)") },
               { value: "adjust-image", label: t("Adjust image (Filters & Shaders)") },
@@ -1213,36 +1203,6 @@ export const EditorPage: React.FC = () => {
                 )}
               </p>
             </div>
-            {depthUtilityKind === "moge-depth" && (
-              <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-1">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Resolution (0-9)")}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={9}
-                    value={mogeResLevel}
-                    onChange={(e) => setMogeResLevel(Number(e.target.value))}
-                    className="rf-input w-full px-2 py-1"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Refine steps (0-8)")}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={8}
-                    value={mogeRefineSteps}
-                    onChange={(e) => setMogeRefineSteps(Number(e.target.value))}
-                    className="rf-input w-full px-2 py-1"
-                  />
-                </label>
-              </div>
-            )}
             {depthUtilityKind === "face-landmarks" && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-1">
@@ -1273,23 +1233,6 @@ export const EditorPage: React.FC = () => {
                   />
                 </label>
               </div>
-            )}
-            {depthUtilityKind === "pose-map" && (
-              <label className="flex items-center gap-2">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Pose threshold")}
-                </span>
-                <input
-                  type="range"
-                  min={0.05}
-                  max={0.95}
-                  step={0.05}
-                  value={poseScoreThresh}
-                  onChange={(e) => setPoseScoreThresh(Number(e.target.value))}
-                  className="flex-1"
-                />
-                <span className="w-9 text-right font-mono">{poseScoreThresh.toFixed(2)}</span>
-              </label>
             )}
           </div>
         )}

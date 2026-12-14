@@ -44,13 +44,7 @@ def output_role(metadata):
         return "guide"
     if str(data.get("data", "")).lower() in ("preview grid", "preview", "placeholder"):
         return "preview"
-    if operation in ("moge-depth", "lotus-depth", "pose-map", "marigold-albedo") or kind in (
-        "depth-map",
-        "detect",
-        "normal-map",
-        "pose-map",
-        "marigold-albedo",
-    ):
+    if kind in ("depth-map", "detect", "normal-map"):
         return "guide"
     if kind == "segment" and data.get("segment_output", "cutout") == "cutout":
         return "image"
