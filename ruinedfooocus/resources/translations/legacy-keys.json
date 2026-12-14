@@ -2857,5 +2857,6 @@
   "Makes a video as raw frames that RF does not encode into a playable file yet; use audio.cpp's own CLI for it.": "desktop.makes_a_video_as_raw_frames_that_rf_does_not_encode_into_a_p",
   "audio.cpp lists it for {backends}; it may not run on {backend}.": "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend",
   "Fill in the options marked *; this model needs them.": "desktop.fill_in_the_options_marked_this_model_needs_them",
-  "Enter the transcript to align.": "desktop.enter_the_transcript_to_align"
+  "Enter the transcript to align.": "desktop.enter_the_transcript_to_align",
+  "A part this family's models load; download it together with a model.": "desktop.a_part_this_family_s_models_load"
 }

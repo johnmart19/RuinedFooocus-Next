@@ -2864,5 +2864,6 @@
   "desktop.makes_a_video_as_raw_frames_that_rf_does_not_encode_into_a_p": "產生原始影格形式的影片，RF 尚無法將其編碼為可播放檔案；請使用 audio.cpp 內建的 CLI。",
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp 將其列為適用於 {backends}；在 {backend} 上可能無法執行。",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "請填寫標有 * 的選項；此模型需要它們。",
-  "desktop.enter_the_transcript_to_align": "請輸入要對齊的文稿。"
+  "desktop.enter_the_transcript_to_align": "請輸入要對齊的文稿。",
+  "desktop.a_part_this_family_s_models_load": "此系列模型載入的元件；請與模型一起下載。"
 }

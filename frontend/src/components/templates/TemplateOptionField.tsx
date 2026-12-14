@@ -2,6 +2,7 @@ import { mediaUrl } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
+import { useI18n } from "@/i18n/useI18n";
 
 /** One option of a ComfyUI template (a widget the template or a model node exposes). */
 export interface TemplateOptionLike {
@@ -44,6 +45,7 @@ export function TemplateOptionField({
   value: unknown;
   onChange: (value: unknown) => void;
 }) {
+  const { t } = useI18n();
   const info = option.info ? (
     <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{option.info}</div>
   ) : null;
@@ -106,6 +108,29 @@ export function TemplateOptionField({
           onChange={(next) => onChange(next)}
           options={option.choices || []}
           className="w-full"
+        />
+        {info}
+      </div>
+    );
+  }
+
+  if (
+    (option.kind === "INT" || option.kind === "FLOAT") &&
+    (value === undefined || value === null || value === "") &&
+    (option.default === undefined || option.default === null)
+  ) {
+    // No value and no default: the engine decides. Empty, not a misleading 0.
+    return (
+      <div className="space-y-1 text-xs">
+        {label}
+        <input
+          type="number"
+          placeholder={t("Auto")}
+          min={option.min ?? undefined}
+          max={option.max ?? undefined}
+          step={option.step ?? (option.kind === "INT" ? 1 : 0.01)}
+          onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
+          className="rf-input w-full px-2.5 py-1.5 text-xs"
         />
         {info}
       </div>

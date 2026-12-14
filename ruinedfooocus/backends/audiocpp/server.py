@@ -69,8 +69,9 @@ def _entry(entry):
         "mode": "offline",
     }
     scopes = _SESSIONS.get(entry["id"]) or {}
-    if scopes.get("session"):
-        model["session_options"] = _namespaced(entry["family"], scopes["session"])
+    session = {**(entry.get("session") or {}), **(scopes.get("session") or {})}
+    if session:
+        model["session_options"] = _namespaced(entry["family"], session)
     if scopes.get("load"):
         model["load_options"] = _namespaced(entry["family"], scopes["load"])
     return model

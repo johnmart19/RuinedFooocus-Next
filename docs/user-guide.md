@@ -191,14 +191,28 @@ ComfyUI ships it with its own models, downloading missing files on the first run
 **Edit this result** continues from the result. Uploads accept videos, audio and 3D
 files up to 2 GiB.
 
-### Text to speech with audio.cpp
+### Audio with audio.cpp
 
 **Models → audio.cpp → Install audio.cpp** downloads audio.cpp for your GPU and
-lists its models by kind. Download a text-to-speech model (for example Kokoro 82M)
-and it appears in **Create → Audio** marked "(audio.cpp)": type the text, pick a
-voice, language and speed, and Generate. Results play in the waveform player and
-keep their settings for Reuse. **Update audio.cpp** installs its newest release
-and model list.
+lists its models by kind. Each package says what it does and where before you
+download it (for example "Voice Cloning (Editor)"), with its status, adapter
+support, components and backend caveats.
+
+- **Create → Audio → Audio.cpp:** text to speech, voice design, music and sound
+  effects. Type the text, set the model's options and Generate.
+- **Audio → Process & Clone → Audio.cpp:** with a clip open, clone its voice,
+  edit, separate stems, convert or enhance it, transcribe it (also a video's
+  sound), align a transcript, find speakers, voice activity, labels, wake words,
+  turns or MIDI. Text results show in the panel with timestamps.
+- Options marked * are required. A model that needs another (Qwen3-ASR's
+  timestamps need a forced aligner and a voice activity model) shows a picker of
+  the installed ones and says what needs it.
+- **Adapters:** put a family's audio.cpp adapters in
+  `models/audio_cpp/loras/<family>/`; pick one and its strength in the model's
+  options (None runs the base model).
+
+Results play in the waveform player and keep their settings for Reuse.
+**Update audio.cpp** installs its newest release and model list.
 
 ### Making videos, audio and 3D models in Create
 

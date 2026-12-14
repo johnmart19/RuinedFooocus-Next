@@ -2864,5 +2864,6 @@
   "desktop.makes_a_video_as_raw_frames_that_rf_does_not_encode_into_a_p": "Genera un video come fotogrammi grezzi che RF non codifica ancora in un file riproducibile; usa la CLI di audio.cpp.",
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp lo indica per {backends}; potrebbe non funzionare su {backend}.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "Compila le opzioni contrassegnate con *; questo modello ne ha bisogno.",
-  "desktop.enter_the_transcript_to_align": "Inserisci la trascrizione da allineare."
+  "desktop.enter_the_transcript_to_align": "Inserisci la trascrizione da allineare.",
+  "desktop.a_part_this_family_s_models_load": "Un componente caricato dai modelli di questa famiglia; scaricalo insieme a un modello."
 }

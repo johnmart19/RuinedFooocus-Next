@@ -117,6 +117,10 @@ VARIANT_TASKS = {
     # Base only clones; Instruct runs tts, clone and voice design.
     "fireredtts3": (("instruct", ("tts", "clone", "design")), ("base", ("clone",))),
 }
+# Packages that are parts other packages of the family load (a VAE, a text model,
+# a vocoder), not models of their own: marker in the package id, by family.
+COMPONENTS = {"auk": ("_vae_", "_qwen_"), "f5_tts": ("vocos",), "yue2": ("_vae_",)}
+COMPONENT_NOTE = "A part this family's models load; download it together with a model."
 # Families whose result is a video (raw RGB frames plus their size and frame rate)
 # that RF does not encode yet; their tasks are listed but not routed.
 VIDEO_OUTPUT_FAMILIES = frozenset(
@@ -226,11 +230,31 @@ def package_files(package) -> list[Path]:
     return [directory / _local_name(package, name) for name in package.get("files") or []]
 
 
-def model_path(package) -> Path:
+def _names_model_file(spec) -> bool:
+    """Whether the family loads its folder and names the model GGUF in a session
+    option (AuK, YuE2, LFM2): its components sit beside the model file."""
+    return any(
+        entry.get("name") == "model_gguf"
+        for entry in (spec or {}).get("options", {}).get("session") or []
+    )
+
+
+def model_path(package, spec=None) -> Path:
     """What the server loads: the package's own GGUF when it has exactly one (a folder
-    holding several precisions is ambiguous to audio.cpp), else its folder."""
+    holding several precisions is ambiguous to audio.cpp), else its folder. A family
+    that names its model file (``model_gguf``) gets the folder."""
     ggufs = [path for path in package_files(package) if path.suffix.lower() == ".gguf"]
-    return ggufs[0] if len(ggufs) == 1 else package_directory(package)
+    if len(ggufs) == 1 and not _names_model_file(spec):
+        return ggufs[0]
+    return package_directory(package)
+
+
+def model_file_option(spec, package) -> dict:
+    """``{"model_gguf": <file in the folder>}`` for a family that names its model file."""
+    ggufs = [path for path in package_files(package) if path.suffix.lower() == ".gguf"]
+    if _names_model_file(spec) and len(ggufs) == 1:
+        return {"model_gguf": ggufs[0].relative_to(package_directory(package)).as_posix()}
+    return {}
 
 
 def is_installed(package) -> bool:
@@ -248,8 +272,15 @@ def _downloadable(spec, package) -> bool:
     )
 
 
+def is_component(spec, package) -> bool:
+    package_id = f"_{str(package.get('id') or '').lower()}_"
+    return any(marker in package_id for marker in COMPONENTS.get(spec.get("family"), ()))
+
+
 def package_tasks(spec, package) -> list[str]:
     """The spec tasks this package runs: its variant's, where audio.cpp restricts them."""
+    if is_component(spec, package):
+        return []
     tasks = [task for task in spec.get("tasks") or [] if task in TASKS]
     package_id = str(package.get("id") or "").lower()
     for marker, allowed in VARIANT_TASKS.get(spec.get("family"), ()):
@@ -365,6 +396,7 @@ def catalogue(category: str | None = None) -> list[dict]:
                     gated=bool(_download_source(spec, package).get("gated")),
                     tasks=[] if reason else tasks,
                     uses=[] if reason else [_use(task) for task in tasks],
+                    component=is_component(spec, package),
                 )
             )
         if not packages:
@@ -440,7 +472,8 @@ def installed_models(tasks=CREATE_TASKS) -> list[dict]:
                         task=task,
                         task_label=TASK_LABELS[task],
                         route=TASKS[task]["route"],
-                        path=str(model_path(package)),
+                        path=str(model_path(package, spec)),
+                        session=model_file_option(spec, package),
                     )
                 )
     return result
@@ -547,7 +580,7 @@ def dependency_path(package_id: str) -> str:
     spec, package = find_package(package_id)
     if spec is None or not is_installed(package):
         raise ValueError(f"The audio.cpp model {package_id} is not installed.")
-    return str(model_path(package))
+    return str(model_path(package, spec))
 
 
 def validate(package_id: str, request_options: dict, session_options=None) -> list[str]:

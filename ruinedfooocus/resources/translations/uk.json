@@ -2864,5 +2864,6 @@
   "desktop.makes_a_video_as_raw_frames_that_rf_does_not_encode_into_a_p": "Створює відео як сирі кадри, які RF ще не кодує у файл для відтворення; скористайтеся CLI audio.cpp.",
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp вказує його для {backends}; на {backend} він може не працювати.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "Заповніть параметри, позначені *; вони потрібні цій моделі.",
-  "desktop.enter_the_transcript_to_align": "Введіть текст для вирівнювання."
+  "desktop.enter_the_transcript_to_align": "Введіть текст для вирівнювання.",
+  "desktop.a_part_this_family_s_models_load": "Компонент, який завантажують моделі цього сімейства; завантажте його разом із моделлю."
 }

@@ -136,22 +136,54 @@ not (`ruinedfooocus/backends/audiocpp/`):
   package's files download from its Hugging Face repository into
   `models/audio_cpp/<target folder>` (a saved Hugging Face token is used for
   gated ones). New models arrive with audio.cpp releases.
-- **Create & Editor:** every installed package is registered per supported task as
-  `<package>@<task>` in `audiocpp_server`'s config (`models.installed_models`), mapping
-  human spec task names to server short codes (`clone` → `clon`, `music`/`sfx`/`edit`
-  → `gen`, `design` → `vdes`, `classify` → `cls`, `wake_word` → `wake`). Create
-  lists text-to-speech (`tts`), music (`music`) and sound-effect (`sfx`) packages under
-  **Audio**, showing each spec's `options.request` controls (`voice_id`, `lyrics`,
-  `tags`, `duration_sec`, enum presets such as `text_chunk_mode_full`, ...). Editor
-  **Media Workflows** lists voice cloning (`clone`, using the open audio clip as
-  `voice_ref` and surfacing `reference_text`), separation (`sep`, saving each stem),
-  voice conversion (`vc`/`svc` with reference-voice upload `media_voice`), enhancement
-  (`s2s`), editing (`edit`), and speech recognition (`asr` on both audio files and
-  video sound tracks, showing the transcript in the panel). Jobs call
-  `/v1/audio/speech`, `/v1/tasks/run` or `/v1/audio/transcriptions` after freeing
-  ComfyUI's VRAM, converting non-WAV inputs to WAV via PyAV (`server.to_wav`). Beforee any other GPU job RF stops
-  the server, so audio.cpp and ComfyUI never hold VRAM at once. eSpeak-ng (for Kokoro
-  and other phonemizing models) comes from the `espeakng-loader` package.
+- **Tasks:** all 18 spec task names have a place (`models.TASKS`), routed by the
+  server's own task codes (audio.cpp `task_vocabulary.cpp`: `clone`→`clon`,
+  `music`/`sfx`/`edit`→`gen`, `design`→`vdes`, `classify`→`cls`, `wake_word`→`wake`,
+  others unchanged). **Create → Audio** runs `tts`, `design`, `music`, `sfx`; the
+  Editor's audio tools run `clone` (the open clip is the voice), `edit`, `sep`
+  (one result per stem), `vc`/`svc` (target voice clip), `s2s`, `asr`, `align`
+  (transcript in the prompt box), `diar`, `vad`, `classify`, `wake_word`, `turn`
+  (timed text results) and `midi` (`.mid` results); `asr`, `diar`, `vad` and
+  `classify` also run on a video's sound. Every package is registered per task it
+  runs as `<package>@<task>`.
+- **Variants:** a package runs its variant's tasks where audio.cpp decides them from
+  the weights' config (`VARIANT_TASKS`: Qwen3-TTS Base → clone, CustomVoice → tts,
+  VoiceDesign → design; M5-TTS VoiceClone/CustomVoice; FireRedTTS3 Base/Instruct).
+  Component packages (AuK VAE/Qwen, F5-TTS Vocos, YuE2 VAE; `COMPONENTS`) are listed
+  as parts, not models. LatentSync, LiveAvatar, FlashHead, TalkingHead and Ditto
+  return raw video frames RF does not encode, so they are listed with that limit
+  and not routed (`VIDEO_OUTPUT_FAMILIES`).
+- **Model files:** the server loads each package's own GGUF (a folder holding
+  several precisions is ambiguous to audio.cpp); families that name their model
+  file (`model_gguf`: AuK, YuE2, LFM2) load their folder with that option set.
+- **Options:** request options keep the spec's types, ranges, presets and
+  `required` flags; `path`/`audio_path` options are uploads (allowed-folder checked;
+  audio converted to WAV), `string_list`/`path_list` are one entry per line.
+  User-facing session options (`audiocpp_session`), adapters (`audiocpp_adapters`)
+  and request options (`audiocpp`) are separate option groups; a session change
+  reloads that model. Technical session settings (arenas, kernels, weight storage,
+  caches) keep audio.cpp's defaults. Session and load keys are sent as
+  `<family>.<name>`, the form the server reads. Only values the user set are sent.
+- **Dependencies:** a model that loads another (Qwen3-ASR's `forced_aligner_path`
+  for timestamps, `vad_model_path` for VAD chunking) gets a picker of installed
+  models of that task; an option whose spec says it "requires" one is checked
+  before queuing.
+- **Adapters:** spec adapter slots (`lora`/`lora_scale`, YuE2 `ar_lora`/`nar_lora`,
+  VibeVoice's session slot) are a picker plus strength per slot, listing files in
+  `models/audio_cpp/loras/<family>/` (image LoRAs never reach audio.cpp). None
+  runs the base model. The installed release's Fish Drama 3 spec has no adapter
+  slot; one appears when a release declares it.
+- **Results:** `/v1/audio/speech` for `tts`, `/v1/tasks/run` for the rest. Words,
+  segments and speaker turns become timed text in the panel and job `details`;
+  speech analysis input is resampled to 16 kHz mono (the VAD models require it).
+- **Checks:** jobs are validated before queuing (required options, ranges,
+  sources, voice clips, installed adapters and dependencies).
+  `tools/audiocpp_coverage.py` builds every package/task's settings from the
+  installed release with simulated installs and reports coverage by state
+  (declared, downloadable, routed, installed, fixture, live) and failures by reason.
+- **Runtime:** with `--cpu` audio.cpp runs on its CPU backend. RF frees ComfyUI's
+  VRAM before an audio.cpp job and stops the server before other GPU work.
+  eSpeak-ng (for Kokoro and other phonemizing models) comes from `espeakng-loader`.
 
 ## Media (Video, Audio, 3D)
 

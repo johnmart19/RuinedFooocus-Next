@@ -14,6 +14,8 @@ interface AudioCppPackage {
   gated: boolean;
   /** What the package does in RF and where: Create or the Editor's audio tools. */
   uses: { task: string; label: string; place: "create" | "editor" }[];
+  /** A part the family's models load (VAE, text model, vocoder), not a model. */
+  component: boolean;
 }
 
 interface AudioCppFamily {
@@ -266,6 +268,13 @@ export function AudioCppBrowser({ query }: { query: string }) {
                             {pkg.name}
                             {pkg.gated ? ` · ${t("needs a Hugging Face token")}` : ""}
                           </span>
+                          {pkg.component && (
+                            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+                              {t(
+                                "A part this family's models load; download it together with a model.",
+                              )}
+                            </span>
+                          )}
                           {pkg.uses.length > 0 && (
                             <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
                               {pkg.uses

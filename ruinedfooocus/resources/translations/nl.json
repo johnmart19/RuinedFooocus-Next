@@ -2864,5 +2864,6 @@
   "desktop.makes_a_video_as_raw_frames_that_rf_does_not_encode_into_a_p": "Maakt een video als ruwe frames die RF nog niet tot een afspeelbaar bestand codeert; gebruik de CLI van audio.cpp.",
   "desktop.audio_cpp_lists_it_for_backends_it_may_not_run_on_backend": "audio.cpp vermeldt het voor {backends}; op {backend} werkt het mogelijk niet.",
   "desktop.fill_in_the_options_marked_this_model_needs_them": "Vul de opties met * in; dit model heeft ze nodig.",
-  "desktop.enter_the_transcript_to_align": "Voer het transcript in dat moet worden uitgelijnd."
+  "desktop.enter_the_transcript_to_align": "Voer het transcript in dat moet worden uitgelijnd.",
+  "desktop.a_part_this_family_s_models_load": "Een onderdeel dat de modellen van deze familie laden; download het samen met een model."
 }

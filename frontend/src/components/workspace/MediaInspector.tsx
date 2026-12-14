@@ -87,7 +87,7 @@ export const MediaInspector: React.FC<{
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{modelLabel}</label>
-          {models.length === 0 && (
+          {bootstrap && models.length === 0 && (
             <button
               type="button"
               onClick={() => setTab("models")}
@@ -103,10 +103,10 @@ export const MediaInspector: React.FC<{
           value={draft.checkpoint}
           onChange={onSelectCheckpoint}
           searchable
-          placeholder={emptyModelsLabel}
+          placeholder={bootstrap ? emptyModelsLabel : t("Loading...")}
           options={
             models.length === 0
-              ? [{ value: "", label: emptyModelsLabel }]
+              ? [{ value: "", label: bootstrap ? emptyModelsLabel : t("Loading...") }]
               : models.map((m) => {
                   const needs = needsLabels(m).map((label) => t(label));
                   return {

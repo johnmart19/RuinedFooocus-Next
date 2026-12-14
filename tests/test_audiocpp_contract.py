@@ -386,6 +386,33 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertIn("asr", models.ANALYSIS_TASKS)
         self.assertNotIn("sep", models.ANALYSIS_TASKS)
 
+    def test_components_are_not_models_and_named_model_files_load_their_folder(self):
+        spec = {
+            "family": "auk",
+            "tasks": ["tts"],
+            "options": {"session": [{"name": "model_gguf", "type": "string"}]},
+            "packages": [
+                _package("auk_base_q8_0", "AuK", "auk-base-q8_0.gguf"),
+                _package("auk_vae_f32", "AuK", "auk-vae-f32.gguf"),
+            ],
+        }
+        base, vae = spec["packages"]
+        self.assertEqual(models.package_tasks(spec, vae), [])
+        self.assertTrue(models.is_component(spec, vae))
+        self.assertEqual(models.package_tasks(spec, base), ["tts"])
+        self.assertEqual(models.model_path(base, spec), self.root / "AuK")
+        self.assertEqual(models.model_file_option(spec, base), {"model_gguf": "auk-base-q8_0.gguf"})
+        entry = server._entry(
+            {
+                "id": "auk_base_q8_0@tts",
+                "family": "auk",
+                "path": str(self.root / "AuK"),
+                "task": "tts",
+                "session": {"model_gguf": "auk-base-q8_0.gguf"},
+            }
+        )
+        self.assertEqual(entry["session_options"], {"auk.model_gguf": "auk-base-q8_0.gguf"})
+
     def test_cpu_mode_keeps_audiocpp_off_the_gpu(self):
         with patch.dict("os.environ", {"TORCH_PLATFORM": "cpu"}):
             self.assertEqual(server.backend(), "cpu")

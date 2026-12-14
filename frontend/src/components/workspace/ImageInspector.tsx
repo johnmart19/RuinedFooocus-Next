@@ -306,7 +306,7 @@ export const ImageInspector: React.FC<{
                 <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("Image model")}
                 </label>
-                {models.length === 0 && (
+                {bootstrap && models.length === 0 && (
                   <button
                     type="button"
                     onClick={() => setTab("models")}
@@ -321,10 +321,15 @@ export const ImageInspector: React.FC<{
                 value={draft.checkpoint}
                 onChange={onSelectCheckpoint}
                 searchable
-                placeholder={t("No image models installed")}
+                placeholder={bootstrap ? t("No image models installed") : t("Loading...")}
                 options={
                   models.length === 0
-                    ? [{ value: "", label: t("No image models installed") }]
+                    ? [
+                        {
+                          value: "",
+                          label: bootstrap ? t("No image models installed") : t("Loading..."),
+                        },
+                      ]
                     : models.map((c) => ({ value: c.value, label: c.label }))
                 }
                 className="w-full"
