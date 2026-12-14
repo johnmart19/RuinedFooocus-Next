@@ -243,6 +243,39 @@ class Converter:
                 return self._source(scope, item["link"])
         return None
 
+    def _subgraph_scalar(self, scope, link_id):
+        """Scalar widget value shared by siblings when an unlinked subgraph input fans out."""
+        link = scope.links.get(link_id)
+        if link is None or link[1] != -10 or scope.instance is None:
+            return None
+        _, _, definition = scope.instance
+        def_inputs = definition.get("inputs") or []
+        if link[2] >= len(def_inputs):
+            return None
+        for sibling_id in def_inputs[link[2]].get("linkIds") or []:
+            sibling = scope.links.get(sibling_id)
+            target = scope.nodes.get(sibling[3]) if sibling else None
+            if target is None or target["type"] in self.subgraphs:
+                continue
+            node_class = self.classes.get(target["type"])
+            if node_class is None:
+                continue
+            target_inputs = target.get("inputs") or []
+            slot = target_inputs[sibling[4]] if sibling[4] < len(target_inputs) else {}
+            widget = (slot.get("widget") or {}).get("name")
+            if not widget:
+                continue
+            raw = target.get("widgets_values")
+            if isinstance(raw, dict):
+                if widget in raw and not isinstance(raw[widget], (dict, list)):
+                    return raw[widget]
+                continue
+            values = list(raw or [])
+            for wname, wvalue in zip(widget_names(node_class, values), values, strict=False):
+                if wname == widget:
+                    return wvalue
+        return None
+
     # --- node emission ---------------------------------------------------------------
     def _emit(self, scope, node):
         key = scope.node_id(node)
@@ -265,9 +298,14 @@ class Converter:
         for item in node.get("inputs", []):
             if item.get("link") is None:
                 continue
+            target_name = (item.get("widget") or {}).get("name") or item["name"]
             resolved = self._source(scope, item["link"])
             if resolved is not None:
-                inputs[(item.get("widget") or {}).get("name") or item["name"]] = resolved
+                inputs[target_name] = resolved
+            elif target_name not in inputs:
+                scalar = self._subgraph_scalar(scope, item["link"])
+                if scalar is not None:
+                    inputs[target_name] = scalar
         self.prompt[key] = {"class_type": node["type"], "inputs": inputs}
 
     def _walk_outputs(self, scope, outputs):
