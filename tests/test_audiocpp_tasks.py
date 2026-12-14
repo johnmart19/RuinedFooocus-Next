@@ -173,6 +173,8 @@ class AudioCppTaskTests(unittest.TestCase):
                 model, request = sent[0]
                 self.assertEqual(model, f"fam_{task}_q8_0@{task}")
                 self.assertEqual(request["options"], CASES[task][1])  # zero and false kept
+                # None of these specs declares a seed; servers refuse one they don't.
+                self.assertNotIn("seed", request)
                 if task == "sfx":
                     self.assertEqual(request["text"], "hello")
                     self.assertNotIn("audio", request)  # made from the prompt

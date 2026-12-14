@@ -398,7 +398,10 @@ def _audiocpp_model_config(checkpoint):
     from ruinedfooocus.features.generation.template_options import audiocpp_options
 
     options = audiocpp_options(settings)
-    inputs = ["positive", "seed"] if settings.get("needs_prompt", True) else ["seed"]
+    # The seed control only for models whose spec takes one.
+    inputs = (["positive"] if settings.get("needs_prompt", True) else []) + (
+        ["seed"] if settings.get("takes_seed") else []
+    )
     return {
         "checkpoint": checkpoint,
         "family": settings["family"],

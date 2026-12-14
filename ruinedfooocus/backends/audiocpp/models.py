@@ -752,6 +752,11 @@ def model_settings(package_id: str) -> dict | None:
         output=info["output"],
         needs_prompt=info.get("text") is not None,
         needs_voice_ref=bool(info.get("voice_ref")),
+        # Some servers refuse a seed the spec does not declare (FireRed VAD).
+        takes_seed=any(
+            entry.get("name") == "seed"
+            for entry in (spec.get("options") or {}).get("request") or []
+        ),
         returns_text=info["output"] == "text",
         options=options,
         session_options=session,

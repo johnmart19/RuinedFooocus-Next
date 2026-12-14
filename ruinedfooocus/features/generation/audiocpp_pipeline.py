@@ -179,7 +179,7 @@ class pipeline:
             "preview",
             (-1, f"Running {settings['task_label']} with audio.cpp ...", None),
         )
-        seed = _seed(gen_data)
+        seed = _seed(gen_data) if settings["takes_seed"] else None
         cache = Path(shared.path_manager.model_paths["cache_path"]) / "audio.cpp"
         cache.mkdir(parents=True, exist_ok=True)
         gen_data["image_engine"] = "audio.cpp"
@@ -238,7 +238,7 @@ class pipeline:
             wav_source = wav_of(source_media) if source_media else None
             if settings["source"] and wav_source is None:
                 raise ValueError(f"{settings['task_label']} needs an audio or video source.")
-            request: dict = {"seed": seed}
+            request: dict = {} if seed is None else {"seed": seed}
             if prompt_text:
                 request["text"] = prompt_text
             elif settings["text"] == "transcript":

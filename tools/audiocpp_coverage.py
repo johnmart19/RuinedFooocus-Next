@@ -373,6 +373,96 @@ def check(entries, cases, results, files_folder):
     return failures
 
 
+def request_shapes(entries, cases, results, files_folder):
+    """Run each package/task through the real pipeline with a stand-in server and
+    check what reaches audio.cpp: only options the spec declares, and a seed only
+    when it declares one (a server refuses anything else, as FireRed VAD does)."""
+    import base64
+    import types
+
+    from ruinedfooocus.backends.audiocpp import server
+    from ruinedfooocus.core import media_files
+    from ruinedfooocus.features.generation import audiocpp_pipeline
+
+    wav = files_folder / "fixture.wav"
+    frames = {
+        "format": "rgb24",
+        "width": "2",
+        "height": "2",
+        "frames": "1",
+        "fps": "25",
+    }
+    replies = {
+        "audio": {"audio": base64.b64encode(b"RIFF").decode()},
+        "text": {"text": "ok"},
+        "midi": {"artifacts": [{"id": "m", "kind": "midi", "payload": "TVRoZA=="}]},
+        "video": {
+            "artifacts": [
+                {
+                    "id": "v",
+                    "kind": "custom",
+                    "payload": base64.b64encode(b"\0" * 12).decode(),
+                    "meta": frames,
+                }
+            ]
+        },
+    }
+    failures = collections.defaultdict(list)
+    worker = types.SimpleNamespace(add_result=lambda *args: None)
+    for ref in entries:
+        spec, _package = models.find_package(ref)
+        declared = {e.get("name") for e in (spec.get("options") or {}).get("request") or []}
+        settings = models.model_settings(ref)
+        reply = replies[settings["output"]]
+        sent = []
+
+        def run_task(_model, request, sent=sent, reply=reply):
+            sent.append(request)
+            return reply
+
+        def speech(_model, _text, options=None, seed=None, sent=sent):
+            sent.append({"options": options or {}, **({} if seed is None else {"seed": seed})})
+            return b"RIFF"
+
+        picked = [c for c in cases[ref] if c[0] == "defaults" or c[0].startswith("set:audiocpp.")]
+        for name, _values, _expect, _flags in picked:
+            payload = (results.get(f"{ref}|{name}") or {}).get("payload") or {}
+            gen_data = {
+                "task_id": 1,
+                audiocpp_pipeline.MODEL_KEY: ref,
+                "prompt": "Hello there.",
+                "seed": 5,
+                "media_audio_path": str(wav),
+                "media_voice_path": str(wav),
+                "comfy_template_options": payload.get("comfy_template_options") or {},
+            }
+            sent.clear()
+            with (
+                patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
+                patch.object(server, "run_task", side_effect=run_task),
+                patch.object(server, "speech", side_effect=speech),
+                patch.object(server, "to_wav", side_effect=lambda p, *a, **k: (Path(p), False)),
+                patch.object(server, "use_session"),
+                patch.object(server, "save_video", return_value=wav),
+                patch.object(media_files, "audio_info", return_value={}),
+                patch.object(media_files, "video_info", return_value={}),
+            ):
+                try:
+                    audiocpp_pipeline.pipeline().process(dict(gen_data))
+                except Exception as error:
+                    failures[ref].append((f"run {name}", f"{type(error).__name__}: {error}"))
+                    continue
+            for request in sent:
+                unknown = set(request.get("options") or {}) - declared
+                if unknown:
+                    failures[ref].append(
+                        (f"run {name}", f"sends undeclared options {sorted(unknown)}")
+                    )
+                if "seed" in request and "seed" not in declared:
+                    failures[ref].append((f"run {name}", "sends a seed the spec does not declare"))
+    return failures
+
+
 def collect():
     # Found before the checks below stand in for FFmpeg.
     node = shutil.which("node") or shutil.which("node.exe")
@@ -438,6 +528,8 @@ def collect():
                     )
             results = run_payloads(payload_cases, folder, node)
             failures = check(entries, cases, results, files_folder)
+            for ref, problems in request_shapes(entries, cases, results, files_folder).items():
+                failures[ref].extend(problems)
     tests = task_tests()
     for row in rows:
         ref = f"{row['package']}@{row['task']}"
