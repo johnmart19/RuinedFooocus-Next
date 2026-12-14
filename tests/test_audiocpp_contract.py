@@ -182,12 +182,96 @@ class AudioCppContractTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"gguf")
 
+    def test_options_a_task_cannot_use_are_not_shown(self):
+        stable_audio = {
+            "family": "stable_audio",
+            "tasks": ["music", "edit"],
+            "languages": ["en"],
+            "options": {
+                "request": [
+                    {
+                        "name": "prompt",
+                        "type": "string",
+                        "description": "Fallback text prompt when text_input is absent.",
+                    },
+                    {
+                        "name": "init_noise_level",
+                        "type": "float",
+                        "description": "Audio-conditioned generation strength.",
+                    },
+                    {
+                        "name": "audio_input_kind",
+                        "type": "enum",
+                        "values": ["init_audio"],
+                        "description": "How to use audio_input.",
+                    },
+                    {
+                        "name": "inpaint_mask_start_sec",
+                        "type": "string",
+                        "description": "Inpaint region starts.",
+                    },
+                    {"name": "duration_sec", "type": "float", "description": "Length."},
+                ],
+            },
+            "package_defaults": HF,
+            "packages": [_package("stable_audio_q8_0", "StableAudio", "sa.gguf")],
+        }
+        with patch.object(runtime, "specs", return_value=[*SPECS, stable_audio]):
+            music = models.model_settings("stable_audio_q8_0@music")
+            edit = models.model_settings("stable_audio_q8_0@edit")
+        names = lambda settings: [o["name"] for o in settings["options"]]  # noqa: E731
+        # No input audio in Create, RF sends the text itself, and "en" is no choice.
+        self.assertEqual(names(music), ["duration_sec"])
+        self.assertEqual(
+            names(edit),
+            ["init_noise_level", "audio_input_kind", "inpaint_mask_start_sec", "duration_sec"],
+        )
+
+    def test_options_the_runtime_always_ignores_are_not_shown(self):
+        ignored = (
+            {
+                "name": "max_batch",
+                "type": "int",
+                "description": "Deprecated compatibility option; ignored with a warning.",
+            },
+            {
+                "name": "language",
+                "type": "string",
+                "description": "Accepted and ignored. Granite has no language input.",
+            },
+        )
+        for entry in ignored:
+            self.assertIsNone(models._option(entry), entry["name"])
+        kept = {
+            "name": "cfg",
+            "type": "float",
+            "description": "Diffusion CFG; ignored by turbo checkpoints.",
+        }
+        self.assertIsNotNone(models._option(kept))
+
     def test_package_variants_run_only_their_own_tasks(self):
         spec = QWEN3_TTS
         tasks = {p["id"]: models.package_tasks(spec, p) for p in spec["packages"]}
         self.assertEqual(tasks["qwen3_tts_1_7b_base_q8_0"], ["clone"])
         self.assertEqual(tasks["qwen3_tts_1_7b_customvoice_q8_0"], ["tts"])
         self.assertEqual(tasks["qwen3_tts_1_7b_voicedesign_q8_0"], ["design"])
+        soulx = {
+            "family": "soulx_singer",
+            "tasks": ["music", "svc"],
+            "packages": [{"id": "soulx_singer_svs_q8_0"}, {"id": "soulx_singer_svc_q8_0"}],
+        }
+        self.assertEqual(
+            [models.package_tasks(soulx, p) for p in soulx["packages"]], [["music"], ["svc"]]
+        )
+        irodori = {
+            "family": "irodori_tts",
+            "tasks": ["tts", "clone", "design"],
+            "packages": [{"id": "irodori_tts_500m_v3_q8_0"}, {"id": "irodori_tts_v4_small_q8_0"}],
+        }
+        self.assertEqual(
+            [models.package_tasks(irodori, p) for p in irodori["packages"]],
+            [["tts", "clone"], ["tts", "clone", "design"]],
+        )
         self.install("Qwen3-TTS-Custom/custom.gguf", "Qwen3-TTS-Design/design.gguf")
         ids = {entry["id"]: entry["route"] for entry in models.installed_models(models.ALL_TASKS)}
         self.assertEqual(

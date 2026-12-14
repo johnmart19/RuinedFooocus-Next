@@ -131,6 +131,10 @@ VARIANT_TASKS = {
     "m5_tts": (("customvoice", ("tts",)), ("voiceclone", ("clone",))),
     # Base only clones; Instruct runs tts, clone and voice design.
     "fireredtts3": (("instruct", ("tts", "clone", "design")), ("base", ("clone",))),
+    # Separate upstream checkpoints: SVS sings from a score (task gen), SVC converts vocals.
+    "soulx_singer": (("_svs_", ("music",)), ("_svc_", ("svc",))),
+    # 500M v3 has no caption weights: speech and cloning only (v4 and VoiceDesign design).
+    "irodori_tts": (("_500m_", ("tts", "clone")),),
 }
 # Packages that are parts other packages of the family load (a VAE, a text model,
 # a vocoder), not models of their own: marker in the package id, by family.
@@ -160,6 +164,21 @@ DYNAMIC_ADAPTER_NOTE = (
 )
 # The adapter-group key that turns on per-request switching for a slot.
 SWITCHING = "{slot}_switching"
+
+
+# Options the spec says the runtime always ignores ("Deprecated compatibility option;
+# ignored", "Accepted and ignored."): a control for one would have no effect.
+_ALWAYS_IGNORED = re.compile(r"^\s*(?:deprecated\b[^.]*\bignored|accepted and ignored)", re.I)
+
+
+# A fallback for the text RF always sends, and settings for input audio: moot for a
+# task with a text box, and for one with no input audio.
+_TEXT_FALLBACK = re.compile(r"when text_input is absent", re.I)
+_AUDIO_INPUT = re.compile(r"^(?:inpaint_|init_)|\baudio_input\b|audio-conditioned", re.I)
+
+
+def always_ignored(entry) -> bool:
+    return bool(_ALWAYS_IGNORED.search(entry.get("description") or ""))
 
 
 def streaming_only(entry) -> bool:
@@ -553,7 +572,7 @@ def _option(entry, scope="request"):
         entry = {**entry, "type": "path"}
     kind = _OPTION_KINDS.get(entry.get("type"))
     name = entry.get("name") or ""
-    if kind is None or name in _RF_OPTIONS or streaming_only(entry):
+    if kind is None or name in _RF_OPTIONS or streaming_only(entry) or always_ignored(entry):
         return None
     if _DYNAMIC_ADAPTER.search(name):
         return None
@@ -913,10 +932,17 @@ def model_settings(package_id: str) -> dict | None:
     # alignment needs it (Qwen3 forced aligner).
     # Only real language codes: specs also list markers (auto, multilingual,
     # language_agnostic, music), which are not choices.
+    if info.get("text"):
+        options = [o for o in options if not _TEXT_FALLBACK.search(o.get("info") or "")]
+    if info.get("source") != "audio":
+        options = [o for o in options if not _AUDIO_INPUT.search(f"{o['name']} {o['info']}")]
     languages = [
         str(item) for item in spec.get("languages") or [] if _LANGUAGE_CODE.match(str(item))
     ]
-    if languages and not any(option["name"] == "language" for option in options):
+    # One listed language is no choice, except for alignment, which must send it.
+    if (len(languages) > 1 or (languages and task == "align")) and not any(
+        option["name"] == "language" for option in options
+    ):
         options.insert(
             0,
             dict(
