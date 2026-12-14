@@ -196,14 +196,15 @@ handles the common editing steps; the same source, mask and generation controls 
 
 ### Desktop feature coverage
 
-All current image, chat, model, and settings capabilities have controls in the desktop UI:
+These capabilities have controls in the desktop UI:
 checkpoint tools (**Models → Installed** drawer), PhotoMaker references
 (**Create → Power-ups → Reference adapter**), local YAML checkpoint recipes
 (**Create → Models → Components**), per-embedding Positive/Negative targets
 (**Create → Models → Embeddings**), **Chat model diagnostics**, **Documents and RAG**,
 **Refresh chat runtime**, and saved **Reasoning defaults** (**Settings → Hardware & Runtime**),
 WeVisOne detection and matting (**Editor → Image action**), and **RGB curves**
-(**Editor → Adjust image**).
+(**Editor → Adjust image**). Some per-model guidance and ControlNet preprocessing options are
+still API-only; see the API reference.
 
 Use **Latest generated** to open a completed image, or **Choose from Gallery** and
 select its tile. Before anything is generated in this session, an empty Editor
@@ -516,6 +517,12 @@ JSON example, configured folders, compatibility checks and exact replay.
   see the [MoE cache contract](integrations/llama-moe-cache.md).
 
 ## Settings and access
+
+In the desktop app, dropping an image file onto the window opens it in the Editor.
+Starting the app again while it runs brings the open window forward instead of
+starting a second backend. The window keeps its size and position between
+launches, and a finished or failed generation shows a system notification while
+the window is in the background.
 
 - Defaults for the UI in `settings/settings.json`, custom resolutions in `settings/resolutions.json`, custom
   performance presets, UI themes and [UI translations](localization.md).
