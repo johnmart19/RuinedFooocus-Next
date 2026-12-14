@@ -1895,7 +1895,7 @@
   "settings.tokens_processed_per_prompt_evaluation_batch_0_uses_the_llama_cpp_default_e_g_2048": "프롬프트 평가 배치당 처리 토큰 수. 0은 llama.cpp 기본값(예: 2048)을 사용합니다.",
   "settings.memory_mapped_weights_mmap": "메모리 매핑 가중치 (mmap)",
   "settings.auto_uses_llama_cpp_default_mmap_loading_disable_if_loading_from_slow_drives_or_troubleshooting_ram_pressure": "자동은 llama.cpp 기본 mmap 로딩을 사용합니다. 느린 드라이브나 RAM 부족 시 비활성화하세요.",
-  "settings.native_pytorch_sdpa_flash_sage_amd_composable_kernel_ck_split_or_quad_attention": "네이티브 PyTorch SDPA, Flash, Sage, AMD Composable Kernel(CK), Split 또는 Quad 어텐션.",
+  "settings.attention_implementation_choices_with_package_requirement": "PyTorch SDPA, Flash, Sage, Comfy Kitchen(CK), split 또는 quad 어텐션. Flash와 Sage는 패키지가 설치되어 있어야 하며, 없으면 RF는 Auto를 유지합니다.",
   "settings.fast_matrix_optimizations": "고속 행렬 최적화",
   "settings.optional_comfyui_fast_kernels_fp16_accumulation_fp8_matmul_or_all_may_slightly_alter_output_determinism": "선택적 ComfyUI --fast 커널(FP16 누적, FP8 행렬곱 또는 전체). 출력 결정론이 약간 달라질 수 있습니다.",
   "models.create_bf16_copy": "BF16 복사본 만들기",
@@ -2558,5 +2558,18 @@
   "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "텍스트 전용 모델: 이미지 첨부 시 비전 대체 모델을 사용합니다.",
   "desktop.apply_prompt_to_create": "만들기에 프롬프트 적용",
   "desktop.attach_latest_generated_image": "최근 생성 이미지 첨부",
-  "desktop.attach_image_from_gallery": "갤러리에서 이미지 첨부"
+  "desktop.attach_image_from_gallery": "갤러리에서 이미지 첨부",
+  "desktop.your_images_are_ready": "이미지가 준비되었습니다.",
+  "desktop.generation_failed": "생성 실패",
+  "settings.image_device": "이미지 장치",
+  "settings.auto_uses_the_gpu_when_one_is_available_cpu_runs_image_generation_on_the_process": "Auto는 GPU가 있으면 사용하고, CPU는 프로세서에서 이미지를 생성합니다.",
+  "settings.the_pytorch_backend_for_image_generation_auto_picks_the_one_installed_for_your_g": "이미지 생성용 PyTorch 백엔드입니다. Auto는 그래픽 카드에 설치된 것을 고릅니다.",
+  "settings.auto_lets_comfyui_keep_part_of_a_large_model_in_system_ram_and_stream_it_instead": "Auto는 그래픽 메모리가 부족해지는 대신 ComfyUI가 큰 모델의 일부를 시스템 RAM에 두고 스트리밍하게 합니다.",
+  "settings.async_offload_streams": "비동기 오프로드 스트림",
+  "settings.how_many_streams_move_model_weights_between_system_ram_and_the_gpu_in_the_backgr": "백그라운드에서 시스템 RAM과 GPU 사이로 모델 가중치를 옮기는 스트림 수입니다. Auto는 ComfyUI를 따릅니다.",
+  "settings.fast_model_loading": "빠른 모델 로딩",
+  "settings.auto_lets_comfyui_read_model_files_with_its_fast_loader_on_fast_drives_disabled_": "Auto는 빠른 드라이브에서 ComfyUI의 빠른 로더로 모델을 읽게 하고, 비활성화는 일반 읽기를 사용합니다.",
+  "settings.cpu_decodes_images_on_the_processor_to_save_graphics_memory_at_the_cost_of_speed": "CPU는 그래픽 메모리를 아끼기 위해 프로세서에서 이미지를 디코딩하지만 느려집니다.",
+  "settings.live_preview": "실시간 미리보기",
+  "settings.how_the_in_progress_image_is_previewed_latent2rgb_is_fast_and_rough_taesd_sharpe": "생성 중인 이미지 미리보기 방식: latent2rgb는 빠르고 거칠며, taesd는 더 선명하고, none은 미리보기를 끕니다."
 }

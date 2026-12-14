@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { notifyInBackground } from "@/api/notify";
 import {
   apiFetch,
   getBackendInfo,
@@ -140,7 +141,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((s) => (s.bootstrap ? { bootstrap: { ...s.bootstrap, health } } : s));
       get().pushToast(
         "info",
-        health.offline ? "Switched to Offline mode." : "Switched to Online mode."
+        health.offline ? "Switched to Offline mode." : "Switched to Online mode.",
       );
       if (!health.offline) {
         get().refreshBootstrap();
@@ -163,7 +164,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     setApiLocale(locale);
     try {
       const cat = await apiFetch<{ locale: string; messages: Record<string, string> }>(
-        `/api/v1/i18n/${encodeURIComponent(locale)}`
+        `/api/v1/i18n/${encodeURIComponent(locale)}`,
       );
       set({ locale: cat.locale, messages: cat.messages });
     } catch {
@@ -175,7 +176,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ bootstrapping: true });
     try {
       const me = await apiFetch<{ authenticated: boolean; login_required: boolean }>(
-        "/api/v1/auth/me"
+        "/api/v1/auth/me",
       );
       if (me.login_required) {
         set({ loginRequired: true, bootstrapping: false });
@@ -191,7 +192,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       backendWs.connect();
     } catch (err) {
       set({ bootstrapping: false });
-      get().pushToast("error", err instanceof Error ? err.message : "Failed to connect to backend.");
+      get().pushToast(
+        "error",
+        err instanceof Error ? err.message : "Failed to connect to backend.",
+      );
     }
   },
 
@@ -215,7 +219,7 @@ export const useAppStore = create<AppState>((set, get) => ({
                           ? [{ ...s.activeJob, ...fresh }, ...s.recentJobs.slice(0, 19)]
                           : s.recentJobs,
                     }
-                  : s
+                  : s,
               );
             })
             .catch(() => {});
@@ -247,8 +251,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             activeJob: {
               ...cur,
               status: "running",
-              progress:
-                typeof payload.progress === "number" ? payload.progress : cur.progress,
+              progress: typeof payload.progress === "number" ? payload.progress : cur.progress,
               status_text: String(payload.status_text || cur.status_text),
               preview_url:
                 typeof payload.preview_url === "string" ? payload.preview_url : cur.preview_url,
@@ -283,6 +286,8 @@ export const useAppStore = create<AppState>((set, get) => ({
             recentJobs: [updated, ...s.recentJobs.slice(0, 19)],
           };
         });
+        const t = (text: string) => get().messages[text] ?? text;
+        void notifyInBackground("RuinedFooocus", t("Your images are ready."));
       } else if (type === "job.failed" || type === "job.cancelled") {
         const err = String(payload.error || (type === "job.cancelled" ? "Cancelled" : "Failed"));
         set((s) => {
@@ -298,6 +303,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         });
         if (type === "job.failed") {
           get().pushToast("error", err);
+          const t = (text: string) => get().messages[text] ?? text;
+          void notifyInBackground(t("Generation failed"), err);
         }
       } else if (type.startsWith("download.")) {
         const id = String(payload.id || "");
@@ -353,7 +360,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         } else if (type === "download.failed") {
           get().pushToast(
             "error",
-            `Download failed (${String(payload.filename || "file")}): ${String(payload.error || "error")}`
+            `Download failed (${String(payload.filename || "file")}): ${String(payload.error || "error")}`,
           );
         }
       } else if (type === "system.offline_changed") {
@@ -361,7 +368,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         set((s) =>
           s.bootstrap
             ? { bootstrap: { ...s.bootstrap, health: { ...s.bootstrap.health, offline } } }
-            : s
+            : s,
         );
       } else if (type === "models.artwork_updated") {
         set((s) => ({ artworkTick: s.artworkTick + 1 }));

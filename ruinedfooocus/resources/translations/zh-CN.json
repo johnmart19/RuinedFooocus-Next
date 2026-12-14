@@ -1895,7 +1895,7 @@
   "settings.tokens_processed_per_prompt_evaluation_batch_0_uses_the_llama_cpp_default_e_g_2048": "每次提示词评估批次处理的 token 数。0 使用 llama.cpp 默认值（如 2048）。",
   "settings.memory_mapped_weights_mmap": "内存映射权重 (mmap)",
   "settings.auto_uses_llama_cpp_default_mmap_loading_disable_if_loading_from_slow_drives_or_troubleshooting_ram_pressure": "自动使用 llama.cpp 默认 mmap 加载。若磁盘较慢或内存吃紧可禁用。",
-  "settings.native_pytorch_sdpa_flash_sage_amd_composable_kernel_ck_split_or_quad_attention": "原生 PyTorch SDPA、Flash、Sage、AMD Composable Kernel (CK)、Split 或 Quad 注意力。",
+  "settings.attention_implementation_choices_with_package_requirement": "PyTorch SDPA、Flash、Sage、Comfy Kitchen（CK）、split 或 quad 注意力。Flash 和 Sage 需要安装对应软件包，否则 RF 保持自动。",
   "settings.fast_matrix_optimizations": "快速矩阵优化",
   "settings.optional_comfyui_fast_kernels_fp16_accumulation_fp8_matmul_or_all_may_slightly_alter_output_determinism": "可选 ComfyUI --fast 内核（FP16 累加、FP8 矩阵乘法或全部）。可能略微影响输出确定性。",
   "models.create_bf16_copy": "创建 BF16 副本",
@@ -2558,5 +2558,18 @@
   "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "纯文本模型：附带的图像将使用您的视觉回退方案。",
   "desktop.apply_prompt_to_create": "应用提示词到创作",
   "desktop.attach_latest_generated_image": "附加最新生成的图像",
-  "desktop.attach_image_from_gallery": "从图库附加图像"
+  "desktop.attach_image_from_gallery": "从图库附加图像",
+  "desktop.your_images_are_ready": "图像已生成。",
+  "desktop.generation_failed": "生成失败",
+  "settings.image_device": "图像设备",
+  "settings.auto_uses_the_gpu_when_one_is_available_cpu_runs_image_generation_on_the_process": "自动在有 GPU 时使用 GPU；CPU 在处理器上生成图像。",
+  "settings.the_pytorch_backend_for_image_generation_auto_picks_the_one_installed_for_your_g": "用于图像生成的 PyTorch 后端；自动选择为你的显卡安装的后端。",
+  "settings.auto_lets_comfyui_keep_part_of_a_large_model_in_system_ram_and_stream_it_instead": "自动允许 ComfyUI 将大模型的一部分放在系统内存中按需传输，而不是耗尽显存。",
+  "settings.async_offload_streams": "异步卸载流",
+  "settings.how_many_streams_move_model_weights_between_system_ram_and_the_gpu_in_the_backgr": "在后台于系统内存和 GPU 之间移动模型权重的流数量；自动遵循 ComfyUI。",
+  "settings.fast_model_loading": "快速模型加载",
+  "settings.auto_lets_comfyui_read_model_files_with_its_fast_loader_on_fast_drives_disabled_": "自动在高速磁盘上使用 ComfyUI 的快速加载器读取模型；禁用则使用普通读取。",
+  "settings.cpu_decodes_images_on_the_processor_to_save_graphics_memory_at_the_cost_of_speed": "CPU 在处理器上解码图像以节省显存，但速度较慢。",
+  "settings.live_preview": "实时预览",
+  "settings.how_the_in_progress_image_is_previewed_latent2rgb_is_fast_and_rough_taesd_sharpe": "生成中图像的预览方式：latent2rgb 快速但粗糙，taesd 更清晰，none 关闭预览。"
 }

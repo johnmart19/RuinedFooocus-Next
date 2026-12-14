@@ -1895,7 +1895,7 @@
   "settings.tokens_processed_per_prompt_evaluation_batch_0_uses_the_llama_cpp_default_e_g_2048": "Токенів за один батч обробки промпта. 0 — типове значення llama.cpp (напр. 2048).",
   "settings.memory_mapped_weights_mmap": "Відображення ваг у пам'ять (mmap)",
   "settings.auto_uses_llama_cpp_default_mmap_loading_disable_if_loading_from_slow_drives_or_troubleshooting_ram_pressure": "Авто використовує стандартне завантаження mmap у llama.cpp. Вимкніть для повільних дисків або нестачі ОЗП.",
-  "settings.native_pytorch_sdpa_flash_sage_amd_composable_kernel_ck_split_or_quad_attention": "Нативний PyTorch SDPA, Flash, Sage, AMD Composable Kernel (CK), split або quad attention.",
+  "settings.attention_implementation_choices_with_package_requirement": "Увага PyTorch SDPA, Flash, Sage, Comfy Kitchen (CK), split або quad. Для Flash і Sage потрібен встановлений пакет; без нього RF залишає «Авто».",
   "settings.fast_matrix_optimizations": "Швидкі матричні оптимізації",
   "settings.optional_comfyui_fast_kernels_fp16_accumulation_fp8_matmul_or_all_may_slightly_alter_output_determinism": "Опційні ядра ComfyUI --fast (FP16 accumulation, FP8 matmul або всі). Може трохи змінити детермінізм.",
   "models.create_bf16_copy": "Створити копію BF16",
@@ -2558,5 +2558,18 @@
   "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Лише текстова модель: прикріплені зображення використовують резервний зір.",
   "desktop.apply_prompt_to_create": "Застосувати промпт у Створити",
   "desktop.attach_latest_generated_image": "Прикріпити останнє зображення",
-  "desktop.attach_image_from_gallery": "Прикріпити з Галереї"
+  "desktop.attach_image_from_gallery": "Прикріпити з Галереї",
+  "desktop.your_images_are_ready": "Зображення готові.",
+  "desktop.generation_failed": "Генерація не вдалася",
+  "settings.image_device": "Пристрій для зображень",
+  "settings.auto_uses_the_gpu_when_one_is_available_cpu_runs_image_generation_on_the_process": "«Авто» використовує GPU, якщо він є; CPU генерує зображення на процесорі.",
+  "settings.the_pytorch_backend_for_image_generation_auto_picks_the_one_installed_for_your_g": "Бекенд PyTorch для генерації зображень; «Авто» вибирає встановлений для вашої відеокарти.",
+  "settings.auto_lets_comfyui_keep_part_of_a_large_model_in_system_ram_and_stream_it_instead": "«Авто» дозволяє ComfyUI тримати частину великої моделі в ОЗП і підвантажувати її, а не переповнювати відеопам’ять.",
+  "settings.async_offload_streams": "Потоки асинхронного вивантаження",
+  "settings.how_many_streams_move_model_weights_between_system_ram_and_the_gpu_in_the_backgr": "Скільки потоків переносять ваги моделі між ОЗП і GPU у фоні; «Авто» слідує ComfyUI.",
+  "settings.fast_model_loading": "Швидке завантаження моделей",
+  "settings.auto_lets_comfyui_read_model_files_with_its_fast_loader_on_fast_drives_disabled_": "«Авто» дозволяє ComfyUI читати моделі швидким завантажувачем на швидких дисках; «Вимкнено» використовує звичайне читання.",
+  "settings.cpu_decodes_images_on_the_processor_to_save_graphics_memory_at_the_cost_of_speed": "CPU декодує зображення на процесорі, заощаджуючи відеопам’ять ціною швидкості.",
+  "settings.live_preview": "Живий попередній перегляд",
+  "settings.how_the_in_progress_image_is_previewed_latent2rgb_is_fast_and_rough_taesd_sharpe": "Як показується зображення, що створюється: latent2rgb швидко й грубо, taesd чіткіше, none вимикає перегляд."
 }

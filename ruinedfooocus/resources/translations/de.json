@@ -1895,7 +1895,7 @@
   "settings.tokens_processed_per_prompt_evaluation_batch_0_uses_the_llama_cpp_default_e_g_2048": "Token pro Prompt-Auswertungs-Batch. 0 verwendet den llama.cpp-Standard (z. B. 2048).",
   "settings.memory_mapped_weights_mmap": "Speicherabgebildete Gewichte (mmap)",
   "settings.auto_uses_llama_cpp_default_mmap_loading_disable_if_loading_from_slow_drives_or_troubleshooting_ram_pressure": "Auto nutzt das Standard-mmap-Laden von llama.cpp. Deaktivieren bei langsamen Laufwerken oder RAM-Engpässen.",
-  "settings.native_pytorch_sdpa_flash_sage_amd_composable_kernel_ck_split_or_quad_attention": "Natives PyTorch SDPA, Flash, Sage, AMD Composable Kernel (CK), Split- oder Quad-Attention.",
+  "settings.attention_implementation_choices_with_package_requirement": "PyTorch SDPA, Flash, Sage, Comfy Kitchen (CK), Split- oder Quad-Attention. Flash und Sage brauchen ihr installiertes Paket; sonst bleibt RF bei Auto.",
   "settings.fast_matrix_optimizations": "Schnelle Matrix-Optimierungen",
   "settings.optional_comfyui_fast_kernels_fp16_accumulation_fp8_matmul_or_all_may_slightly_alter_output_determinism": "Optionale ComfyUI --fast-Kernel (FP16-Akkumulation, FP8-Matmul oder alle). Kann Determinismus leicht verändern.",
   "models.create_bf16_copy": "BF16-Kopie erstellen",
@@ -2558,5 +2558,18 @@
   "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Reines Text-Chat-Modell: Bildanhänge nutzen Ihr Vision-Ausweichmodell.",
   "desktop.apply_prompt_to_create": "Prompt auf Erstellen anwenden",
   "desktop.attach_latest_generated_image": "Zuletzt erzeugtes Bild anhängen",
-  "desktop.attach_image_from_gallery": "Bild aus der Galerie anhängen"
+  "desktop.attach_image_from_gallery": "Bild aus der Galerie anhängen",
+  "desktop.your_images_are_ready": "Deine Bilder sind fertig.",
+  "desktop.generation_failed": "Generierung fehlgeschlagen",
+  "settings.image_device": "Bildgerät",
+  "settings.auto_uses_the_gpu_when_one_is_available_cpu_runs_image_generation_on_the_process": "Auto nutzt die GPU, wenn vorhanden; CPU erzeugt Bilder auf dem Prozessor.",
+  "settings.the_pytorch_backend_for_image_generation_auto_picks_the_one_installed_for_your_g": "Das PyTorch-Backend für die Bilderzeugung; Auto wählt das für deine Grafikkarte installierte.",
+  "settings.auto_lets_comfyui_keep_part_of_a_large_model_in_system_ram_and_stream_it_instead": "Auto lässt ComfyUI einen Teil großer Modelle im Arbeitsspeicher halten und streamen, statt den Grafikspeicher zu überlaufen.",
+  "settings.async_offload_streams": "Async-Offload-Streams",
+  "settings.how_many_streams_move_model_weights_between_system_ram_and_the_gpu_in_the_backgr": "Wie viele Streams Modellgewichte im Hintergrund zwischen RAM und GPU verschieben; Auto folgt ComfyUI.",
+  "settings.fast_model_loading": "Schnelles Modellladen",
+  "settings.auto_lets_comfyui_read_model_files_with_its_fast_loader_on_fast_drives_disabled_": "Auto lässt ComfyUI Modelldateien auf schnellen Laufwerken mit seinem Schnell-Lader lesen; Deaktiviert nutzt normales Lesen.",
+  "settings.cpu_decodes_images_on_the_processor_to_save_graphics_memory_at_the_cost_of_speed": "CPU dekodiert Bilder auf dem Prozessor, um Grafikspeicher zu sparen, ist aber langsamer.",
+  "settings.live_preview": "Live-Vorschau",
+  "settings.how_the_in_progress_image_is_previewed_latent2rgb_is_fast_and_rough_taesd_sharpe": "Wie das entstehende Bild angezeigt wird: latent2rgb ist schnell und grob, taesd schärfer, none schaltet die Vorschau aus."
 }

@@ -1895,7 +1895,7 @@
   "settings.tokens_processed_per_prompt_evaluation_batch_0_uses_the_llama_cpp_default_e_g_2048": "Tokens per promptutvärderingsbatch. 0 använder llama.cpp:s standardvärde (t.ex. 2048).",
   "settings.memory_mapped_weights_mmap": "Minnesmappade vikter (mmap)",
   "settings.auto_uses_llama_cpp_default_mmap_loading_disable_if_loading_from_slow_drives_or_troubleshooting_ram_pressure": "Auto använder llama.cpp:s standard-mmap. Inaktivera vid långsamma diskar eller RAM-brist.",
-  "settings.native_pytorch_sdpa_flash_sage_amd_composable_kernel_ck_split_or_quad_attention": "Inbyggd PyTorch SDPA, Flash, Sage, AMD Composable Kernel (CK), split- eller quad-attention.",
+  "settings.attention_implementation_choices_with_package_requirement": "PyTorch SDPA-, Flash-, Sage-, Comfy Kitchen (CK)-, split- eller quad-attention. Flash och Sage kräver sitt paket; utan det behåller RF Auto.",
   "settings.fast_matrix_optimizations": "Snabba matrisoptimeringar",
   "settings.optional_comfyui_fast_kernels_fp16_accumulation_fp8_matmul_or_all_may_slightly_alter_output_determinism": "Valfria ComfyUI --fast-kärnor (FP16-ackumulering, FP8-matmul eller alla). Kan lätt påverka determinism.",
   "models.create_bf16_copy": "Skapa BF16-kopia",
@@ -2558,5 +2558,18 @@
   "desktop.text_only_chat_model_image_attachments_use_your_vision_fallback": "Endast textmodell: bifogade bilder använder din visionsreserv.",
   "desktop.apply_prompt_to_create": "Använd prompt i Skapa",
   "desktop.attach_latest_generated_image": "Bifoga senast genererade bild",
-  "desktop.attach_image_from_gallery": "Bifoga bild från Galleriet"
+  "desktop.attach_image_from_gallery": "Bifoga bild från Galleriet",
+  "desktop.your_images_are_ready": "Dina bilder är klara.",
+  "desktop.generation_failed": "Genereringen misslyckades",
+  "settings.image_device": "Bildenhet",
+  "settings.auto_uses_the_gpu_when_one_is_available_cpu_runs_image_generation_on_the_process": "Auto använder GPU:n om den finns; CPU skapar bilder på processorn.",
+  "settings.the_pytorch_backend_for_image_generation_auto_picks_the_one_installed_for_your_g": "PyTorch-backend för bildgenerering; Auto väljer den som är installerad för ditt grafikkort.",
+  "settings.auto_lets_comfyui_keep_part_of_a_large_model_in_system_ram_and_stream_it_instead": "Auto låter ComfyUI hålla en del av en stor modell i RAM och strömma den i stället för att fylla grafikminnet.",
+  "settings.async_offload_streams": "Asynkrona avlastningsströmmar",
+  "settings.how_many_streams_move_model_weights_between_system_ram_and_the_gpu_in_the_backgr": "Hur många strömmar som flyttar modellvikter mellan RAM och GPU i bakgrunden; Auto följer ComfyUI.",
+  "settings.fast_model_loading": "Snabb modelladdning",
+  "settings.auto_lets_comfyui_read_model_files_with_its_fast_loader_on_fast_drives_disabled_": "Auto låter ComfyUI läsa modeller med sin snabba laddare på snabba enheter; Inaktiverad använder vanlig läsning.",
+  "settings.cpu_decodes_images_on_the_processor_to_save_graphics_memory_at_the_cost_of_speed": "CPU avkodar bilder på processorn för att spara grafikminne, på bekostnad av hastighet.",
+  "settings.live_preview": "Liveförhandsvisning",
+  "settings.how_the_in_progress_image_is_previewed_latent2rgb_is_fast_and_rough_taesd_sharpe": "Hur bilden under arbete visas: latent2rgb är snabb och grov, taesd skarpare, none stänger av förhandsvisning."
 }

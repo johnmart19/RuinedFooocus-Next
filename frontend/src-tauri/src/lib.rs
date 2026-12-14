@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -174,6 +174,9 @@ impl BackendProcessManager {
             )
             .args(if repair { vec!["--repair"] } else { vec![] })
             .env("RF_SESSION_TOKEN", &token)
+            // UTF-8 output on every Windows code page; the readers below decode lossily.
+            .env("PYTHONUTF8", "1")
+            .env("PYTHONIOENCODING", "utf-8")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
 
@@ -197,8 +200,7 @@ impl BackendProcessManager {
                     let mgr = self.clone();
                     let app_handle = app.clone();
                     std::thread::spawn(move || {
-                        let reader = BufReader::new(out);
-                        for line in reader.lines().map_while(Result::ok) {
+                        for line in lossy_lines(out) {
                             if let Some(rest) = line.strip_prefix("RF_SERVER_READY ") {
                                 if let Ok(val) = serde_json::from_str::<serde_json::Value>(rest) {
                                     let ready_url = val
@@ -222,7 +224,8 @@ impl BackendProcessManager {
                         let mut state = mgr.inner.lock().unwrap();
                         if state.generation == generation && state.info.status == "starting" {
                             state.info.status = "error".into();
-                            state.info.error = Some("Backend process exited before becoming ready.".into());
+                            state.info.error =
+                                Some("Backend process exited before becoming ready.".into());
                             drop(state);
                             mgr.emit_status(&app_handle);
                         }
@@ -233,15 +236,18 @@ impl BackendProcessManager {
                     let mgr = self.clone();
                     let app_handle = app.clone();
                     std::thread::spawn(move || {
-                        let reader = BufReader::new(err);
-                        for line in reader.lines().map_while(Result::ok) {
+                        for line in lossy_lines(err) {
                             mgr.push_log(&app_handle, format!("[stderr] {}", line));
                         }
                     });
                 }
             }
             Err(err) => {
-                let msg = format!("Failed to spawn Python backend ({}): {}", python.display(), err);
+                let msg = format!(
+                    "Failed to spawn Python backend ({}): {}",
+                    python.display(),
+                    err
+                );
                 {
                     let mut state = self.inner.lock().unwrap();
                     if state.generation == generation {
@@ -256,9 +262,29 @@ impl BackendProcessManager {
     }
 }
 
+/// Lines of a child's output, decoded lossily: one invalid byte must not stop the
+/// reader, or the pipe fills and the backend blocks on its next write.
+fn lossy_lines<R: Read>(stream: R) -> impl Iterator<Item = String> {
+    let mut reader = BufReader::new(stream);
+    std::iter::from_fn(move || {
+        let mut buf = Vec::new();
+        match reader.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => None,
+            Ok(_) => Some(
+                String::from_utf8_lossy(&buf)
+                    .trim_end_matches(['\r', '\n'])
+                    .to_string(),
+            ),
+        }
+    })
+}
+
 /// Where the folder chosen with "Choose RuinedFooocus folder" is remembered.
 fn saved_root_file(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|dir| dir.join("app_root.txt"))
+    app.path()
+        .app_config_dir()
+        .ok()
+        .map(|dir| dir.join("app_root.txt"))
 }
 
 fn find_repo_root(app: &AppHandle) -> Option<PathBuf> {
@@ -327,33 +353,47 @@ fn get_backend_info(state: tauri::State<BackendProcessManager>) -> BackendInfo {
     state.snapshot()
 }
 
-#[tauri::command]
-fn connect_remote_backend(
-    app: AppHandle,
-    state: tauri::State<BackendProcessManager>,
-    url: String,
-    token: String,
-) -> BackendInfo {
-    state.kill_child();
-    {
-        let mut inner = state.inner.lock().unwrap();
-        inner.info = BackendInfo {
-            url: url.trim().trim_end_matches('/').to_string(),
-            token: token.trim().to_string(),
-            status: "ready".into(),
-            is_remote: true,
-            error: None,
-            logs: Vec::new(),
-        };
-    }
-    state.emit_status(&app);
-    state.snapshot()
+/// Run blocking process work (stopping the old backend waits for it to exit) off the
+/// main thread, so the window stays responsive.
+async fn off_main_thread<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn set_app_root(
+async fn connect_remote_backend(
     app: AppHandle,
-    state: tauri::State<BackendProcessManager>,
+    state: tauri::State<'_, BackendProcessManager>,
+    url: String,
+    token: String,
+) -> Result<BackendInfo, String> {
+    let mgr = state.inner().clone();
+    off_main_thread(move || {
+        mgr.kill_child();
+        {
+            let mut inner = mgr.inner.lock().unwrap();
+            inner.info = BackendInfo {
+                url: url.trim().trim_end_matches('/').to_string(),
+                token: token.trim().to_string(),
+                status: "ready".into(),
+                is_remote: true,
+                error: None,
+                logs: Vec::new(),
+            };
+        }
+        mgr.emit_status(&app);
+        mgr.snapshot()
+    })
+    .await
+}
+
+#[tauri::command]
+async fn set_app_root(
+    app: AppHandle,
+    state: tauri::State<'_, BackendProcessManager>,
     path: String,
 ) -> Result<BackendInfo, String> {
     let root = PathBuf::from(path.trim());
@@ -365,21 +405,39 @@ fn set_app_root(
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
     std::fs::write(&file, root.display().to_string()).map_err(|e| e.to_string())?;
-    state.start_local(app);
-    Ok(state.snapshot())
+    let mgr = state.inner().clone();
+    off_main_thread(move || {
+        mgr.start_local(app);
+        mgr.snapshot()
+    })
+    .await
 }
 
 #[tauri::command]
-fn restart_backend(app: AppHandle, state: tauri::State<BackendProcessManager>) -> BackendInfo {
-    state.start_local(app);
-    state.snapshot()
+async fn restart_backend(
+    app: AppHandle,
+    state: tauri::State<'_, BackendProcessManager>,
+) -> Result<BackendInfo, String> {
+    let mgr = state.inner().clone();
+    off_main_thread(move || {
+        mgr.start_local(app);
+        mgr.snapshot()
+    })
+    .await
 }
 
 /// Restart the backend after reinstalling every package (a failed or broken install).
 #[tauri::command]
-fn repair_backend(app: AppHandle, state: tauri::State<BackendProcessManager>) -> BackendInfo {
-    state.start_backend(app, true);
-    state.snapshot()
+async fn repair_backend(
+    app: AppHandle,
+    state: tauri::State<'_, BackendProcessManager>,
+) -> Result<BackendInfo, String> {
+    let mgr = state.inner().clone();
+    off_main_thread(move || {
+        mgr.start_backend(app, true);
+        mgr.snapshot()
+    })
+    .await
 }
 
 #[tauri::command]
@@ -429,6 +487,17 @@ pub fn run() {
     let mgr_exit = manager.clone();
 
     let app = tauri::Builder::default()
+        // First: a second launch focuses this window instead of starting another
+        // backend on the same GPU.
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(manager)

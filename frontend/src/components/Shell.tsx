@@ -24,8 +24,13 @@ import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { useImageDrop } from "@/hooks/useImageDrop";
 
-const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+const NAV_ITEMS: Array<{
+  id: AppTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
   { id: "create", label: "Create", icon: Sparkles },
   { id: "editor", label: "Editor", icon: PenTool },
   { id: "gallery", label: "Gallery", icon: Images },
@@ -51,6 +56,11 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const toasts = useAppStore((s) => s.toasts);
   const dismissToast = useAppStore((s) => s.dismissToast);
   const pushToast = useAppStore((s) => s.pushToast);
+  const reportDropError = React.useCallback(
+    (message: string) => pushToast("error", message),
+    [pushToast],
+  );
+  useImageDrop(reportDropError);
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -60,7 +70,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:7860");
   const [remoteToken, setRemoteToken] = useState("");
 
-  const activeDownloadCount = Object.values(downloads).filter((d) => d.status === "downloading").length;
+  const activeDownloadCount = Object.values(downloads).filter(
+    (d) => d.status === "downloading",
+  ).length;
   const isGuest = Boolean(bootstrap?.health?.guest);
   const visibleNav = isGuest ? NAV_ITEMS.filter((i) => i.id === "create") : NAV_ITEMS;
 
@@ -224,8 +236,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   : bootstrap?.health?.cpu
                     ? "CPU"
                     : (
-                        bootstrap?.health?.installed_torch_kind ||
-                        bootstrap?.health?.torch_platform
+                        bootstrap?.health?.installed_torch_kind || bootstrap?.health?.torch_platform
                       )?.toUpperCase() || t("Starting")}
               </span>
             </span>
@@ -290,7 +301,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       : t("Starting RuinedFooocus backend...")}
                   </h2>
                   <p className="text-xs text-[var(--rf-text-muted)]">
-                    {backend.error || t("Initializing ComfyUI image runtime and model catalogue...")}
+                    {backend.error ||
+                      t("Initializing ComfyUI image runtime and model catalogue...")}
                   </p>
                 </div>
               </div>
@@ -327,7 +339,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 {isTauri() && backend.status === "error" && (
                   <button
                     onClick={() => void handleRepairBackend()}
-                    title={t("Reinstalls every package, then starts the backend. Takes several minutes.")}
+                    title={t(
+                      "Reinstalls every package, then starts the backend. Takes several minutes.",
+                    )}
                     className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
                   >
                     <Wrench className="w-3.5 h-3.5" />
@@ -388,7 +402,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             <div className="flex-1 overflow-y-auto p-3 font-mono text-[0.6875rem] text-[var(--rf-text-muted)] bg-[var(--rf-bg-input)] space-y-0.5">
               {backend.logs.length === 0 ? (
                 <div className="text-[var(--rf-text-dim)]">
-                  {isTauri() ? "No backend logs captured yet." : "Logs are shown in the server terminal in browser mode."}
+                  {isTauri()
+                    ? "No backend logs captured yet."
+                    : "Logs are shown in the server terminal in browser mode."}
                 </div>
               ) : (
                 backend.logs.map((line, i) => (
@@ -404,7 +420,10 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         {/* Login Modal */}
         {loginRequired && (
           <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <form onSubmit={handleLogin} className="rf-panel rounded-2xl w-full max-w-sm p-6 space-y-4">
+            <form
+              onSubmit={handleLogin}
+              className="rf-panel rounded-2xl w-full max-w-sm p-6 space-y-4"
+            >
               <div className="flex items-center gap-2.5">
                 <Lock className="w-5 h-5 text-[var(--rf-accent)]" />
                 <h2 className="text-base font-semibold">{t("Sign in to RuinedFooocus")}</h2>
@@ -441,7 +460,10 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         {/* Remote Backend Modal */}
         {remoteModal && (
           <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <form onSubmit={handleConnectRemote} className="rf-panel rounded-2xl w-full max-w-md p-6 space-y-4">
+            <form
+              onSubmit={handleConnectRemote}
+              className="rf-panel rounded-2xl w-full max-w-md p-6 space-y-4"
+            >
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-semibold">{t("Connect to Remote Backend")}</h2>
                 <button
@@ -454,7 +476,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               </div>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs text-[var(--rf-text-muted)] mb-1">Backend URL</label>
+                  <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
+                    Backend URL
+                  </label>
                   <input
                     type="url"
                     value={remoteUrl}
@@ -465,7 +489,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[var(--rf-text-muted)] mb-1">Session / API Token (optional)</label>
+                  <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
+                    Session / API Token (optional)
+                  </label>
                   <input
                     type="password"
                     value={remoteToken}
