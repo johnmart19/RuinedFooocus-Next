@@ -15,7 +15,7 @@ import { readableInfo } from "@/lib/optionInfo";
 export interface TemplateOptionLike {
   name: string;
   label: string;
-  kind: "BOOLEAN" | "INT" | "FLOAT" | "STRING" | "COMBO" | "FILE";
+  kind: "BOOLEAN" | "INT" | "FLOAT" | "STRING" | "COMBO" | "COLOR" | "FILE";
   default?: unknown;
   /** The model needs this value (audio.cpp's required options). */
   required?: boolean;
