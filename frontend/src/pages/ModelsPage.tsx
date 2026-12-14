@@ -190,7 +190,8 @@ export const ModelsPage: React.FC = () => {
   const searchView = useEffectEvent(() => {
     if (subTab === "installed") loadInstalled();
     else if (downloadSource === "Catalogue") loadCatalogue();
-    else if (downloadSource !== "Tasks") loadPopular();
+    // The task view and audio.cpp's list filter on the client as you type.
+    else if (downloadSource !== "Tasks" && downloadSource !== "AudioCpp") loadPopular();
   });
   const searched = useRef(query);
   useEffect(() => {

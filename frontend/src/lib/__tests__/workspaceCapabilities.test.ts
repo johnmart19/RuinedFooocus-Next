@@ -444,6 +444,31 @@ describe("deriveCapabilities and stale guard", () => {
 });
 
 describe("reconcileDraftOnModelChange", () => {
+  it("leaves unset options unset when a model loads", () => {
+    const option = (name: string, def: unknown) => ({
+      name,
+      label: name,
+      kind: "FLOAT" as const,
+      default: def,
+      info: null,
+      advanced: false,
+      min: 0,
+      max: 2,
+      step: null,
+      choices: [],
+      multiline: false,
+      targets: [{ template: "audiocpp", key: name }],
+      modes: [],
+    });
+    const config = makeBaseConfig();
+    config.templates.options = [option("speed", 1), option("language", null)];
+    const draft = { ...createDefaultDraft(), templateValues: { audiocpp: { speed: 1.2 } } };
+    const { draft: next } = reconcileDraftOnModelChange(draft, config);
+    assert.deepEqual(next.templateValues, { audiocpp: { speed: 1.2 } });
+    const fresh = reconcileDraftOnModelChange(createDefaultDraft(), config);
+    assert.deepEqual(fresh.draft.templateValues, {});
+  });
+
   it("selects the preset that matches a reused size", () => {
     const config = makeBaseConfig({ resolutions: ["1024x1024 (1:1)", "1152x896", "Custom..."] });
     const draft = {

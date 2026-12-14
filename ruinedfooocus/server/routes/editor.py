@@ -250,7 +250,8 @@ def get_media_workflows(kind: str):
                 rows.append(
                     dict(
                         template=PREFIX + entry["id"],
-                        title=f"{entry['name']} · {entry['task_label']} (audio.cpp)",
+                        # The Editor adds the task: "Qwen3-ASR … · audio.cpp (Speech Recognition)".
+                        title=f"{entry['name']} · audio.cpp",
                         description=entry.get("description") or "",
                         tasks=[entry["task_label"]],
                         makes=settings["output"],

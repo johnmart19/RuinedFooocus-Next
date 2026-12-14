@@ -605,7 +605,9 @@ def _check_audiocpp_job(model_ref, gen_data):
             audiocpp_pipeline.REQUEST_GROUP: chosen,
         }
     present = {key: value for key, value in chosen.items() if value not in (None, "")}
-    problems = audiocpp_models.validate(model_ref, present)
+    problems = audiocpp_models.validate(
+        model_ref, present, groups.get(audiocpp_pipeline.SESSION_GROUP) or {}
+    )
     if settings["text"] == "transcript" and not str(gen_data.get("prompt") or "").strip():
         problems.append("Enter the transcript to align.")
     if settings["source"] and not (
@@ -839,6 +841,11 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
     owner = current_request_owner(request)
     gen_data = job_settings(payload)
     checkpoint, width, height = gen_data["base_model_name"], gen_data["width"], gen_data["height"]
+    from ruinedfooocus.features.generation import audiocpp_pipeline
+
+    if gen_data.get(audiocpp_pipeline.MODEL_KEY):
+        # The model the job runs, so its result shows in the Audio workspace.
+        checkpoint = audiocpp_pipeline.PREFIX + gen_data[audiocpp_pipeline.MODEL_KEY]
     if payload.preset_selection:
         from ruinedfooocus.features.generation import png_preset
 

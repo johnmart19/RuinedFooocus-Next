@@ -162,7 +162,7 @@ export function MediaEditor({
     try {
       const next = await apiFetch<JobRecord>(`/api/v1/generation/jobs/${id}`);
       setJob(next);
-      if (next.status === "failed") pushToast("error", next.error || t("Failed"));
+      // A failure is shown in the result panel (and once by the app's job toast).
     } catch {
       /* next interval retries */
     }
@@ -363,6 +363,15 @@ export function MediaEditor({
                 className="h-full bg-[var(--rf-accent)] transition-all duration-200"
                 style={{ width: `${Math.round((job.progress || 0.05) * 100)}%` }}
               />
+            </div>
+          </section>
+        )}
+
+        {job?.status === "failed" && job.error && (
+          <section className="rf-panel rounded-xl p-3 text-xs border border-[var(--rf-danger)] space-y-1">
+            <div className="font-semibold text-[var(--rf-danger)]">{t("Failed")}</div>
+            <div className="text-[var(--rf-text-muted)] whitespace-pre-wrap break-words">
+              {job.error}
             </div>
           </section>
         )}

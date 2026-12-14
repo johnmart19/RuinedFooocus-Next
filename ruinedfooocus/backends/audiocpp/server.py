@@ -70,10 +70,16 @@ def _entry(entry):
     }
     scopes = _SESSIONS.get(entry["id"]) or {}
     if scopes.get("session"):
-        model["session_options"] = dict(scopes["session"])
+        model["session_options"] = _namespaced(entry["family"], scopes["session"])
     if scopes.get("load"):
-        model["load_options"] = dict(scopes["load"])
+        model["load_options"] = _namespaced(entry["family"], scopes["load"])
     return model
+
+
+def _namespaced(family, options):
+    """Session and load options as the server reads them: keyed ``<family>.<name>``
+    (the specs list them without the family; a bare key is silently ignored)."""
+    return {(name if "." in name else f"{family}.{name}"): value for name, value in options.items()}
 
 
 def use_session(model_ref: str, session: dict | None = None, load: dict | None = None):
@@ -186,11 +192,29 @@ def _raise_for_error(response):
     raise RuntimeError(f"audio.cpp: {message or response.status_code}")
 
 
-def to_wav(source: Path, cache_dir: Path) -> tuple[Path, bool]:
-    """Ensure ``source`` is a local WAV file, converting other media with PyAV."""
+def _wav_format(path: Path):
+    try:
+        with wave.open(str(path), "rb") as clip:
+            return clip.getframerate(), clip.getnchannels(), clip.getsampwidth()
+    except Exception:  # Compressed or float WAV: convert it.
+        return None
+
+
+def to_wav(
+    source: Path, cache_dir: Path, rate: int | None = None, mono: bool = False
+) -> tuple[Path, bool]:
+    """A local 16-bit PCM WAV of ``source`` (converted with PyAV), at ``rate`` and
+    mono when asked: speech analysis models and their VAD read 16 kHz mono."""
     source = Path(source)
     if source.suffix.lower() == ".wav":
-        return source, False
+        found = _wav_format(source)
+        if (
+            found
+            and found[2] == 2
+            and (rate is None or found[0] == rate)
+            and (not mono or found[1] == 1)
+        ):
+            return source, False
     import av
 
     cache_dir = Path(cache_dir)
@@ -206,10 +230,10 @@ def to_wav(source: Path, cache_dir: Path) -> tuple[Path, bool]:
             if not audio_streams:
                 raise ValueError("This file has no audio track.")
             stream = audio_streams[0]
-            rate = int(stream.rate or 16000)
+            rate = int(rate or stream.rate or 16000)
             layout = getattr(stream, "layout", None)
             ch = len(layout.channels) if layout and getattr(layout, "channels", None) else 1
-            layout_name = "mono" if ch == 1 else "stereo"
+            layout_name = "mono" if ch == 1 or mono else "stereo"
             resampler = av.AudioResampler(format="s16", layout=layout_name, rate=rate)
             channels = 1 if layout_name == "mono" else 2
             sample_rate = rate
@@ -452,8 +476,16 @@ def readable(text: str | None, found: dict) -> str:
             f"[{stamp(seg.get('start'))}–{stamp(seg.get('end'))}] {(seg.get('text') or '').strip()}".rstrip()
             for seg in segments
         ]
-    elif found.get("words") and not lines:
-        lines.append(" ".join(word.get("word", "") for word in found["words"]))
+    elif found.get("words"):
+        # Word timestamps, a line of up to 8 words at a time.
+        words = found["words"]
+        lines.append("")
+        for start in range(0, len(words), 8):
+            group = words[start : start + 8]
+            text_line = " ".join(word.get("word", "") for word in group)
+            lines.append(
+                f"[{stamp(group[0].get('start'))}–{stamp(group[-1].get('end'))}] {text_line}"
+            )
     if found.get("output") and not lines:
         lines.append(json.dumps(found["output"], ensure_ascii=False, indent=2))
     return "\n".join(lines).strip()

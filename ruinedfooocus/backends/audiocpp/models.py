@@ -100,6 +100,9 @@ EDITOR_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "e
 ALL_TASKS = tuple(TASKS)
 TASK_LABELS = {task: info["label"] for task, info in TASKS.items()}
 TEXT_OUTPUT_TASKS = frozenset(task for task, info in TASKS.items() if info["output"] == "text")
+# Speech analysis tasks read 16 kHz mono (as do the VAD models they chunk with).
+ANALYSIS_RATE = 16000
+ANALYSIS_TASKS = frozenset({"asr", "align", "diar", "vad", "classify", "wake_word", "turn"})
 # The tasks whose Editor source is a video's sound as well as an audio clip.
 VIDEO_SOURCE_TASKS = frozenset({"asr", "diar", "vad", "classify"})
 
@@ -174,6 +177,15 @@ _OPTION_PRESETS = {
     "perf_mode_flash_attention": ("off", "flash_attention"),
     "best_of_n_language": ("auto", "en", "ja"),
 }
+# Session options that name another audio.cpp model, by the task that model runs:
+# Qwen3-ASR's word timestamps need a forced aligner, VAD chunking a VAD model.
+DEPENDENCY_OPTIONS = {
+    "forced_aligner_path": ("align", "Forced aligner", "aligner"),
+    "vad_model_path": ("vad", "Voice activity model", "VAD"),
+}
+NO_MODEL = "None"
+# A request option whose description says it "requires <session path option>".
+_REQUIRES = re.compile(r"requires (\w+_path)")
 # Adapter slots: a path option and its strength, e.g. lora/lora_scale or YuE2's
 # separate ar_lora and nar_lora.
 _ADAPTER = re.compile(r"^(?:(?P<part>[a-z0-9]+)_)?lora$")
@@ -460,6 +472,9 @@ def model_settings(package_id: str) -> dict | None:
     for option in options:
         if option["name"] == "voice_id" and voices and not option["choices"]:
             option["choices"] = list(voices)
+        # The reference transcript belongs with a reference clip: cloning only.
+        if option["name"] == "reference_text" and task != "clone" and not option["required"]:
+            option["advanced"] = True
     slots = adapter_slots(spec)
     adapter_names = {slot["name"] for slot in slots} | {
         slot["scale"] for slot in slots if slot["scale"]
@@ -472,6 +487,34 @@ def model_settings(package_id: str) -> dict | None:
         and entry.get("type") in ("enum", "int", "float", "bool")
         and (option := _option(entry, "session")) is not None
     ]
+    # Models this one uses, picked from the installed ones that run their task.
+    for entry in (spec.get("options") or {}).get("session") or []:
+        dependency = DEPENDENCY_OPTIONS.get(entry.get("name"))
+        if dependency is None:
+            continue
+        # Options that need it (or use it, as VAD chunking does) bring it up front.
+        needed_by = [
+            option["label"]
+            for option in options
+            if entry["name"] in _REQUIRES.findall(option.get("info") or "")
+            or dependency[2] in (option.get("info") or "")
+        ]
+        help_text = entry.get("description") or ""
+        if needed_by:
+            help_text = f"Needed for: {', '.join(needed_by)}. {help_text}"
+        session.insert(
+            0,
+            dict(
+                _option({**entry, "type": "enum"}, "session"),
+                label=dependency[1],
+                kind="COMBO",
+                default=NO_MODEL,
+                choices=[NO_MODEL, *installed_for(dependency[0])],
+                info=help_text.strip(),
+                advanced=not needed_by,
+                dependency=dependency[0],
+            ),
+        )
     return dict(
         family=spec.get("display_name") or spec["family"],
         family_id=spec["family"],
@@ -492,12 +535,39 @@ def model_settings(package_id: str) -> dict | None:
     )
 
 
-def validate(package_id: str, request_options: dict) -> list[str]:
+def installed_for(task: str) -> list[str]:
+    """Installed package ids that run ``task`` (a dependency picker's choices)."""
+    return sorted(
+        {entry["package_id"] for entry in installed_models((task,)) if entry["task"] == task}
+    )
+
+
+def dependency_path(package_id: str) -> str:
+    """The file the server loads for an installed dependency package."""
+    spec, package = find_package(package_id)
+    if spec is None or not is_installed(package):
+        raise ValueError(f"The audio.cpp model {package_id} is not installed.")
+    return str(model_path(package))
+
+
+def validate(package_id: str, request_options: dict, session_options=None) -> list[str]:
     """Problems with a job's audio.cpp options before it is queued."""
     settings = model_settings(package_id)
     if settings is None:
         return [f"Unknown audio.cpp model: {package_id}"]
     problems = []
+    session_options = session_options or {}
+    dependencies = {o["name"]: o for o in settings["session_options"] if o.get("dependency")}
+    for option in settings["options"]:
+        if not request_options.get(option["name"]):
+            continue
+        for needed in _REQUIRES.findall(option.get("info") or ""):
+            chosen = session_options.get(needed)
+            if needed in dependencies and (not chosen or chosen == NO_MODEL):
+                problems.append(
+                    f"'{option['label']}' needs a {dependencies[needed]['label'].lower()}: "
+                    f"install one in Models → audio.cpp and pick it."
+                )
     for name in settings["required"]:
         value = request_options.get(name)
         if value is None or (isinstance(value, str) and not value.strip()):

@@ -111,7 +111,30 @@ AUK = {
         },
     ],
 }
-SPECS = [QWEN3_TTS, YUE2, LATENTSYNC, DIAR, MIDI, AUK]
+QWEN3_ASR = {
+    "family": "qwen3_asr",
+    "tasks": ["asr"],
+    "options": {
+        "request": [
+            {
+                "name": "return_timestamps",
+                "type": "bool",
+                "description": "Word timestamps; requires forced_aligner_path when enabled.",
+            }
+        ],
+        "session": [{"name": "forced_aligner_path", "type": "path", "description": "Aligner."}],
+    },
+    "package_defaults": HF,
+    "packages": [_package("qwen3_asr_q8_0", "Qwen3-ASR", "asr.gguf")],
+}
+ALIGNER = {
+    "family": "qwen3_forced_aligner",
+    "tasks": ["align"],
+    "options": {"request": []},
+    "package_defaults": HF,
+    "packages": [_package("aligner_q8_0", "Aligner", "aligner.gguf")],
+}
+SPECS = [QWEN3_TTS, YUE2, LATENTSYNC, DIAR, MIDI, AUK, QWEN3_ASR, ALIGNER]
 
 
 class AudioCppContractTests(unittest.TestCase):
@@ -222,14 +245,15 @@ class AudioCppContractTests(unittest.TestCase):
 
         self.assertNotIn("session_options", entry_for({}))
         a = entry_for({"lora": "a.safetensors", "lora_scale": 0.5})
-        self.assertEqual(Path(a["session_options"]["lora"]).name, "a.safetensors")
-        self.assertEqual(a["session_options"]["lora_scale"], 0.5)
+        # The server only reads session options keyed by family.
+        self.assertEqual(Path(a["session_options"]["qwen3_tts.lora"]).name, "a.safetensors")
+        self.assertEqual(a["session_options"]["qwen3_tts.lora_scale"], 0.5)
         b = entry_for({"lora": "b.safetensors"})
-        self.assertEqual(Path(b["session_options"]["lora"]).name, "b.safetensors")
-        self.assertNotIn("lora_scale", b["session_options"])
+        self.assertEqual(Path(b["session_options"]["qwen3_tts.lora"]).name, "b.safetensors")
+        self.assertNotIn("qwen3_tts.lora_scale", b["session_options"])
         self.assertEqual(
-            entry_for({"lora": "a.safetensors"})["session_options"]["lora"],
-            a["session_options"]["lora"],
+            entry_for({"lora": "a.safetensors"})["session_options"]["qwen3_tts.lora"],
+            a["session_options"]["qwen3_tts.lora"],
         )
         self.assertNotIn("session_options", entry_for({"lora": "None"}))
         with self.assertRaisesRegex(ValueError, "not installed"):
@@ -261,6 +285,18 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertEqual(
             server.readable("", found),
             "[00:00.00–00:01.50] spk0: Hi\n[00:01.50–00:03.00] spk1",
+        )
+        words = server.details(
+            {
+                "words": [
+                    {"word": "Hello", "start_sample": 0, "end_sample": 8000, "confidence": 0},
+                    {"word": "there", "start_sample": 8000, "end_sample": 16000, "confidence": 0},
+                ]
+            },
+            sample_rate=16000,
+        )
+        self.assertEqual(
+            server.readable("Hello there", words), "Hello there\n\n[00:00.00–00:01.00] Hello there"
         )
         labels = server.details({"custom_schema_output": {"labels": [["Speech", 0.9]]}})
         self.assertEqual(json.loads(server.readable(None, labels)), {"labels": [["Speech", 0.9]]})
@@ -307,6 +343,48 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertTrue((self.root / "AuK/tokenizer.json").exists())
         self.assertEqual(models.download_status("auk_small")["phase"], "failed")
         self.assertFalse(any(p.name.startswith(".staging") for p in self.root.iterdir()))
+
+    def test_pipeline_takes_the_worker_calls_and_ignores_image_loras(self):
+        # async_worker calls these on every pipeline before process().
+        pipe = audiocpp_pipeline.pipeline()
+        pipe.load_base_model("sd_xl_base.safetensors", hash="abc")
+        self.assertIsNone(pipe.load_loras([("image_style.safetensors", 0.8)]))
+
+    def test_timestamps_need_an_installed_aligner_which_loads_by_file(self):
+        self.install("Qwen3-ASR/asr.gguf")
+        ref = "qwen3_asr_q8_0@asr"
+        picker = models.model_settings(ref)["session_options"][0]
+        self.assertEqual((picker["name"], picker["choices"]), ("forced_aligner_path", ["None"]))
+        self.assertFalse(picker["advanced"])  # Return timestamps needs it.
+        self.assertIn("forced aligner", models.validate(ref, {"return_timestamps": True})[0])
+        self.assertEqual(models.validate(ref, {"return_timestamps": False}), [])
+        self.install("Aligner/aligner.gguf")
+        settings = models.model_settings(ref)
+        self.assertEqual(settings["session_options"][0]["choices"], ["None", "aligner_q8_0"])
+        chosen = {"forced_aligner_path": "aligner_q8_0"}
+        self.assertEqual(models.validate(ref, {"return_timestamps": True}, chosen), [])
+        session, _ = audiocpp_pipeline.session_scopes(
+            {"comfy_template_options": {"audiocpp_session": chosen}}, settings
+        )
+        self.assertTrue(session["forced_aligner_path"].endswith("aligner.gguf"))
+
+    def test_analysis_input_is_resampled_to_16k_mono(self):
+        import wave
+
+        clip = self.root / "clip.wav"
+        with wave.open(str(clip), "wb") as out:
+            out.setnchannels(2)
+            out.setsampwidth(2)
+            out.setframerate(24000)
+            out.writeframes(bytes(4 * 2400))
+        same, created = server.to_wav(clip, self.root / "cache")
+        self.assertEqual((same, created), (clip, False))
+        converted, created = server.to_wav(clip, self.root / "cache", rate=16000, mono=True)
+        self.assertTrue(created)
+        with wave.open(str(converted), "rb") as result:
+            self.assertEqual((result.getframerate(), result.getnchannels()), (16000, 1))
+        self.assertIn("asr", models.ANALYSIS_TASKS)
+        self.assertNotIn("sep", models.ANALYSIS_TASKS)
 
     def test_cpu_mode_keeps_audiocpp_off_the_gpu(self):
         with patch.dict("os.environ", {"TORCH_PLATFORM": "cpu"}):

@@ -56,8 +56,18 @@ def session_scopes(gen_data, settings) -> tuple[dict, dict]:
     Only adapters installed for the model's family are accepted."""
     from ruinedfooocus.backends.audiocpp import models
 
-    allowed = {option["name"] for option in settings["session_options"]}
-    session = {k: v for k, v in _group(gen_data, SESSION_GROUP).items() if k in allowed}
+    allowed = {option["name"]: option for option in settings["session_options"]}
+    session = {}
+    for name, value in _group(gen_data, SESSION_GROUP).items():
+        option = allowed.get(name)
+        if option is None:
+            continue
+        if option.get("dependency"):
+            # Another installed model: the server loads it from its file.
+            if value != models.NO_MODEL:
+                session[name] = models.dependency_path(value)
+            continue
+        session[name] = value
     load = {}
     chosen = _group(gen_data, ADAPTER_GROUP)
     for slot in settings["adapters"]:
@@ -104,7 +114,11 @@ class pipeline:
     def parse_gen_data(self, gen_data):
         return gen_data
 
-    def load_base_model(self, name, unet_only=False, input_unet=None):
+    def load_base_model(self, name, hash=None):
+        return
+
+    def load_loras(self, loras):
+        # Image LoRAs never reach audio.cpp: its adapters are picked per model.
         return
 
     def process(self, gen_data=None, callback=None):
@@ -119,7 +133,7 @@ class pipeline:
         if settings is None:
             raise ValueError(f"audio.cpp model {model_ref} is not installed.")
         options = request_options(gen_data, settings)
-        problems = models.validate(server_id, options)
+        problems = models.validate(server_id, options, _group(gen_data, SESSION_GROUP))
         if problems:
             raise ValueError(" ".join(problems))
         session, load = session_scopes(gen_data, settings)
@@ -146,8 +160,15 @@ class pipeline:
 
         temp_wavs: list[Path] = []
 
+        analysis = task in models.ANALYSIS_TASKS
+
         def wav_of(source):
-            wav, created = server.to_wav(Path(source), cache)
+            wav, created = server.to_wav(
+                Path(source),
+                cache,
+                rate=models.ANALYSIS_RATE if analysis else None,
+                mono=analysis,
+            )
             if created:
                 temp_wavs.append(wav)
             return wav

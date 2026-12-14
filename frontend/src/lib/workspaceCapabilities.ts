@@ -493,7 +493,11 @@ export function reconcileDraftOnModelChange(
   const filteredTemplateValues: Record<string, Record<string, unknown>> = {};
   let templateReset = false;
   for (const opt of validOptions) {
-    const existing = getTemplateOptionValue(prev.templateValues, opt);
+    // Only values the user set are carried over; a default stays unset so the
+    // engine keeps applying its own.
+    const existing = opt.targets
+      .map((target) => prev.templateValues[target.template]?.[target.key])
+      .find((value) => value !== undefined);
     if (existing === undefined) continue;
     let normalized = existing;
     if (opt.kind === "COMBO" && opt.choices.length > 0 && !opt.choices.includes(String(existing))) {
