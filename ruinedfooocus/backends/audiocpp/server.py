@@ -92,6 +92,10 @@ def _entry(entry):
         "mode": "offline",
     }
     scopes = _SESSIONS.get(entry["id"]) or {}
+    # Per-request adapter switching runs in a streaming session (audio.cpp serves
+    # ordinary requests from it too).
+    if scopes.get("mode"):
+        model["mode"] = scopes["mode"]
     session = {**(entry.get("session") or {}), **(scopes.get("session") or {})}
     if session:
         model["session_options"] = _namespaced(entry["family"], session)
@@ -106,11 +110,17 @@ def _namespaced(family, options):
     return {(name if "." in name else f"{family}.{name}"): value for name, value in options.items()}
 
 
-def use_session(model_ref: str, session: dict | None = None, load: dict | None = None):
-    """Set the session and load options (adapters included) the model runs with.
-    Omitted or empty clears them, so the next run uses the base model again."""
+def use_session(
+    model_ref: str, session: dict | None = None, load: dict | None = None, mode: str = ""
+):
+    """Set the session and load options (adapters included) and the run mode the
+    model loads with. Omitted or empty clears them, so the next run uses the base
+    model again; a change restarts the server, so callers pass the same values to
+    keep the loaded model."""
     server_id, _ = resolve_server_id(model_ref)
     scopes = {"session": dict(session or {}), "load": dict(load or {})}
+    if mode and mode != "offline":
+        scopes["mode"] = mode
     if any(scopes.values()):
         _SESSIONS[server_id] = scopes
     else:

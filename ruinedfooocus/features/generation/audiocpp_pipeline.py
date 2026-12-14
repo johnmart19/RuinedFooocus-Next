@@ -94,7 +94,28 @@ def session_scopes(gen_data, settings) -> tuple[dict, dict]:
     load = {}
     chosen = _group(gen_data, ADAPTER_GROUP)
     for slot in settings["adapters"]:
+        target = session if slot["scope"] == "session" else load
         name = chosen.get(slot["name"])
+        scale = chosen.get(slot["scale"]) if slot["scale"] else None
+        rank = chosen.get(slot.get("max_rank")) if slot.get("max_rank") else None
+        if chosen.get(models.SWITCHING.format(slot=slot["name"])) and slot.get("switch_root"):
+            # Per-request switching: the session holds every installed adapter by
+            # digest and reserves room for the largest rank; the request picks one
+            # (adapter_request), so changing it does not reload the model.
+            target[slot["switch_root"]] = str(models.prepare_switch_root(settings["family_id"]))
+            largest = max(
+                (
+                    info["rank"]
+                    for info in (slot.get("details") or {}).values()
+                    if info.get("rank") and not info.get("problem")
+                ),
+                default=None,
+            )
+            if rank or largest:
+                target[slot["max_rank"]] = rank or largest
+            if scale is not None:
+                target[slot["scale"]] = scale
+            continue
         if not name or name == "None":  # None runs the base model.
             continue
         if name not in slot["files"]:
@@ -102,12 +123,42 @@ def session_scopes(gen_data, settings) -> tuple[dict, dict]:
                 f"Adapter '{name}' is not installed for {settings['family']}; "
                 "pick another or clear the adapter."
             )
-        target = session if slot["scope"] == "session" else load
         target[slot["name"]] = str(models.adapters_root(settings["family_id"]) / name)
-        scale = chosen.get(slot["scale"]) if slot["scale"] else None
         if scale is not None:
             target[slot["scale"]] = scale
+        if rank is not None:
+            target[slot["max_rank"]] = rank
     return session, load
+
+
+def run_mode(gen_data, settings) -> str:
+    """ "streaming" when an adapter slot switches per request, else "offline"."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    chosen = _group(gen_data, ADAPTER_GROUP)
+    for slot in settings["adapters"]:
+        if slot.get("switch_root") and chosen.get(models.SWITCHING.format(slot=slot["name"])):
+            return "streaming"
+    return "offline"
+
+
+def adapter_request(gen_data, settings) -> dict:
+    """Request options that pick a switched adapter (its descriptor digest); none
+    runs the base model without reloading."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    chosen = _group(gen_data, ADAPTER_GROUP)
+    picked = {}
+    for slot in settings["adapters"]:
+        if not (slot.get("switch_root") and chosen.get(models.SWITCHING.format(slot=slot["name"]))):
+            continue
+        name = chosen.get(slot["name"])
+        if name and name != models.NO_ADAPTER:
+            digest = ((slot.get("details") or {}).get(name) or {}).get("digest")
+            if not digest:
+                raise ValueError(f"Adapter '{name}' has no valid descriptor to switch to.")
+            picked[slot["switch_id"]] = digest
+    return picked
 
 
 def _seed(gen_data) -> int:
@@ -178,8 +229,9 @@ class pipeline:
             if option.get("field") and option["name"] in options
         }
         session, load = session_scopes(gen_data, settings)
+        options.update(adapter_request(gen_data, settings))
         _unload_comfy()
-        server.use_session(server_id, session, load)
+        server.use_session(server_id, session, load, run_mode(gen_data, settings))
         worker.add_result(
             gen_data["task_id"],
             "preview",

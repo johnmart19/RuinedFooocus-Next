@@ -106,9 +106,34 @@ def audiocpp_options(settings):
         "audiocpp_session",
     )
     adapters = []
+    from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+
     for slot in settings.get("adapters") or []:
         part = f"{slot['part']} " if slot["part"] else ""
         folder = f"models/audio_cpp/loras/{settings['family_id']}"
+        if slot.get("switch_root"):
+            # Only when the runtime declares it (Fish Drama 3 after v0.9.8).
+            adapters.append(
+                dict(
+                    name=audiocpp_models.SWITCHING.format(slot=slot["name"]),
+                    label=f"{part}Switch adapters without reloading".strip(),
+                    kind="BOOLEAN",
+                    scope="adapter",
+                    default=False,
+                    choices=[],
+                    info=(
+                        "Keeps every installed adapter ready and picks one per run, so "
+                        "changing it does not reload the model. Reserves room for the "
+                        "largest rank on every run, including runs without an adapter."
+                    ),
+                    advanced=False,
+                    required=False,
+                    min=None,
+                    max=None,
+                    step=None,
+                    multiline=False,
+                )
+            )
         adapters.append(
             dict(
                 name=slot["name"],
@@ -118,8 +143,18 @@ def audiocpp_options(settings):
                 default=NO_ADAPTER,
                 choices=[NO_ADAPTER, *slot["files"]],
                 info=(
-                    f"An audio.cpp adapter for this family, from {folder}. "
-                    "Changing it reloads the model; None runs the base model."
+                    f"An audio.cpp adapter for this family, from {folder}"
+                    + (
+                        " (folders with adapter.json and adapter.safetensors). "
+                        if slot.get("layout") == "tower"
+                        else ". "
+                    )
+                    + (
+                        "With switching on, changing it does not reload the model; "
+                        if slot.get("switch_root")
+                        else "Changing it reloads the model; "
+                    )
+                    + "None runs the base model."
                 ),
                 advanced=False,
                 required=False,
@@ -130,6 +165,27 @@ def audiocpp_options(settings):
                 adapter=True,
             )
         )
+        if slot.get("max_rank"):
+            adapters.append(
+                dict(
+                    name=slot["max_rank"],
+                    label=f"{part}Maximum adapter rank".strip(),
+                    kind="INT",
+                    scope="adapter",
+                    default=slot.get("max_rank_default"),
+                    choices=[],
+                    info=(
+                        "The highest rank an adapter may have. When switching, it sets "
+                        "the reserved size; left empty, RF uses the largest installed rank."
+                    ),
+                    advanced=True,
+                    required=False,
+                    min=slot.get("max_rank_min"),
+                    max=slot.get("max_rank_max"),
+                    step=1,
+                    multiline=False,
+                )
+            )
         if slot["scale"]:
             adapters.append(
                 dict(

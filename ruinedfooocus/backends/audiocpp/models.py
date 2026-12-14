@@ -144,11 +144,13 @@ _STREAMING_ONLY = re.compile(
 )
 # Adapters chosen per request by a descriptor (a lora root plus an id) switch while
 # a session streams; RF loads fixed adapters only (see adapter_slots).
-_DYNAMIC_ADAPTER = re.compile(r"(?:^|_)lora_(?:root|id|ids|descriptor)s?$")
+_DYNAMIC_ADAPTER = re.compile(r"(?:^|_)lora_(?:root|id|ids|descriptor|max_rank)s?$")
 DYNAMIC_ADAPTER_NOTE = (
-    "Switching adapters per request (lora_root and lora_id) is not available in RF; "
-    "it runs each model offline with a fixed adapter where the model has one."
+    "This audio.cpp release declares per-request adapter options without the adapter "
+    "slot they belong to; RF loads fixed adapters only for this family."
 )
+# The adapter-group key that turns on per-request switching for a slot.
+SWITCHING = "{slot}_switching"
 
 
 def streaming_only(entry) -> bool:
@@ -509,8 +511,15 @@ def _option(entry, scope="request"):
 
 def adapter_slots(spec) -> list[dict]:
     """The spec's adapter slots: ``{name, scale, scope, part, scale_default, ...}``.
-    Session slots are preferred (a change reloads the session, not the weights)."""
+    Session slots are preferred (a change reloads the session, not the weights).
+
+    A slot whose family also declares ``<slot>_root`` (session) and ``<slot>_id``
+    (request) can switch adapters per request (Fish Drama 3's tower adapters): the
+    session holds a root of adapters named by their descriptor's SHA-256 and each
+    request names one, so switching does not reload the model. ``<slot>_max_rank``
+    caps the rank (and sizes the switching buffers)."""
     options = spec.get("options") or {}
+    request_names = {entry.get("name") for entry in options.get("request") or []}
     slots = {}
     for scope in ("load", "session"):
         entries = {entry["name"]: entry for entry in options.get(scope) or []}
@@ -534,18 +543,132 @@ def adapter_slots(spec) -> list[dict]:
                 scale_min=0 if low is None else low,
                 scale_max=high,
                 scale_exclusive=exclusive,
+                layout=adapter_layout(spec.get("family")),
             )
+            rank = entries.get(f"{name}_max_rank")
+            if rank:
+                slots[name].update(
+                    max_rank=rank["name"],
+                    max_rank_min=rank.get("min", 1),
+                    max_rank_max=rank.get("max"),
+                    max_rank_default=rank.get("default"),
+                )
+            root = entries.get(f"{name}_root")
+            if scope == "session" and root and f"{name}_id" in request_names:
+                slots[name].update(switch_root=root["name"], switch_id=f"{name}_id")
     return list(slots.values())
 
 
+# Adapter layouts the families' loaders read (audio.cpp docs/lora.md). Drama 3's
+# tower reads a folder holding adapter.json (its descriptor) and
+# adapter.safetensors; the others read tensor files (safetensors or PyTorch
+# checkpoints) or a folder holding them with their configuration.
+TOWER_FAMILIES = frozenset({"fish_drama3"})
+TOWER_FORMAT = "drama3-tower-qkv-o-v1"
+WEIGHT_SUFFIXES = (".safetensors", ".pt", ".pth", ".bin", ".ckpt")
+_ADAPTER_INFO: dict[tuple, dict] = {}
+
+
+def adapter_layout(family) -> str:
+    return "tower" if family in TOWER_FAMILIES else "weights"
+
+
+def adapter_info(family: str, name: str) -> dict:
+    """``{"rank", "digest", "problem"}`` for an installed adapter. ``digest`` is the
+    SHA-256 of a tower descriptor's exact bytes (the id per-request switching
+    uses); ``problem`` says why the loader would refuse it, or is None."""
+    import hashlib
+    import json
+
+    path = adapters_root(family) / name
+    try:
+        stamp = tuple(
+            (item.name, item.stat().st_mtime_ns, item.stat().st_size)
+            for item in (sorted(path.iterdir()) if path.is_dir() else [path])
+        )
+    except OSError:
+        return {"rank": None, "digest": None, "problem": "The adapter is gone."}
+    key = (family, name, stamp)
+    if key in _ADAPTER_INFO:
+        return _ADAPTER_INFO[key]
+    info = {"rank": None, "digest": None, "problem": None}
+    if adapter_layout(family) == "tower":
+        descriptor, weights = path / "adapter.json", path / "adapter.safetensors"
+        if not (descriptor.is_file() and weights.is_file()):
+            info["problem"] = "A tower adapter folder needs adapter.json and adapter.safetensors."
+        else:
+            raw = descriptor.read_bytes()
+            info["digest"] = hashlib.sha256(raw).hexdigest()
+            try:
+                meta = json.loads(raw)
+            except ValueError:
+                meta = None
+            rank = meta.get("rank") if isinstance(meta, dict) else None
+            alpha = meta.get("alpha") if isinstance(meta, dict) else None
+            if not isinstance(meta, dict) or meta.get("format") != TOWER_FORMAT:
+                info["problem"] = f"adapter.json is not a {TOWER_FORMAT} descriptor."
+            elif not isinstance(rank, int) or isinstance(rank, bool) or not 1 <= rank <= 64:
+                info["problem"] = "adapter.json's rank must be a whole number from 1 to 64."
+            elif not isinstance(alpha, (int, float)) or not 0 < alpha <= 256:
+                info["problem"] = "adapter.json's alpha must be above 0 and at most 256."
+            else:
+                info["rank"] = rank
+                digest = hashlib.sha256()
+                with weights.open("rb") as handle:
+                    for block in iter(lambda: handle.read(1 << 20), b""):
+                        digest.update(block)
+                if str(meta.get("sha256") or "").lower() != digest.hexdigest():
+                    info["problem"] = "adapter.safetensors does not match adapter.json's sha256."
+    _ADAPTER_INFO[key] = info
+    return info
+
+
+def switch_root(family: str) -> Path:
+    """The trusted root RF prepares for per-request switching: one folder per
+    adapter, named by its descriptor's SHA-256, holding its two files."""
+    return adapters_root(family) / ".by-digest"
+
+
+def prepare_switch_root(family: str) -> Path:
+    """Fill the switching root from the family's installed, valid tower adapters.
+    Published folders are kept as they are (audio.cpp expects them immutable)."""
+    root = switch_root(family)
+    root.mkdir(parents=True, exist_ok=True)
+    for name in adapters(family):
+        info = adapter_info(family, name)
+        if info["problem"] or not info["digest"]:
+            continue
+        target = root / info["digest"]
+        if target.is_dir():
+            continue
+        staging = root / f".{info['digest']}.part"
+        shutil.rmtree(staging, ignore_errors=True)
+        staging.mkdir()
+        for part in ("adapter.json", "adapter.safetensors"):
+            shutil.copy2(adapters_root(family) / name / part, staging / part)
+        staging.replace(target)
+    return root
+
+
 def adapters(family: str) -> list[str]:
-    """Adapter files and PEFT folders installed for the family."""
+    """Adapters installed for the family, in the layout its loader reads: tower
+    folders (adapter.json + adapter.safetensors) for Drama 3, otherwise tensor
+    files and folders holding them (PEFT, native lora_weights, prepared Fish)."""
     root = adapters_root(family)
     if not root.is_dir():
         return []
     found = []
     for path in sorted(root.iterdir()):
-        if path.is_dir() or path.suffix.lower() in (".safetensors", ".gguf", ".pt", ".bin"):
+        if path.name.startswith("."):
+            continue  # RF's own switching root and staging folders.
+        if adapter_layout(family) == "tower":
+            if path.is_dir() and (path / "adapter.json").is_file():
+                found.append(path.name)
+        elif path.is_file() and path.suffix.lower() in WEIGHT_SUFFIXES:
+            found.append(path.name)
+        elif path.is_dir() and any(
+            item.suffix.lower() in WEIGHT_SUFFIXES for item in path.iterdir() if item.is_file()
+        ):
             found.append(path.name)
     return found
 
@@ -554,7 +677,8 @@ def _note(spec) -> str | None:
     """What a family offers that RF leaves out, said before downloading."""
     options = spec.get("options") or {}
     names = [e.get("name") or "" for scope in options.values() for e in scope or []]
-    if any(_DYNAMIC_ADAPTER.search(name) for name in names):
+    dynamic = any(re.search(r"(?:^|_)lora_(?:root|id)$", name) for name in names)
+    if dynamic and not any(slot.get("switch_root") for slot in adapter_slots(spec)):
         return DYNAMIC_ADAPTER_NOTE
     return None
 
@@ -776,7 +900,18 @@ def model_settings(package_id: str) -> dict | None:
         returns_text=info["output"] == "text",
         options=options,
         session_options=session,
-        adapters=[dict(slot, files=adapters(spec["family"])) for slot in slots],
+        adapters=[
+            dict(
+                slot,
+                files=adapters(spec["family"]),
+                details={
+                    name: adapter_info(spec["family"], name) for name in adapters(spec["family"])
+                }
+                if slot.get("layout") == "tower"
+                else {},
+            )
+            for slot in slots
+        ],
         required=[option["name"] for option in options if option["required"]],
     )
 
@@ -954,8 +1089,44 @@ def validate(
 
     slots = {slot["name"]: slot for slot in settings["adapters"]}
     scales = {slot["scale"]: slot for slot in settings["adapters"] if slot["scale"]}
-    problems += _unknown(set(adapter_values) - set(slots) - set(scales), "adapter")
+    ranks = {slot["max_rank"]: slot for slot in settings["adapters"] if slot.get("max_rank")}
+    switching = {
+        SWITCHING.format(slot=slot["name"]): slot
+        for slot in settings["adapters"]
+        if slot.get("switch_root")
+    }
+    problems += _unknown(
+        set(adapter_values) - set(slots) - set(scales) - set(ranks) - set(switching), "adapter"
+    )
+    for name, slot in slots.items():
+        chosen = adapter_values.get(name)
+        if not isinstance(chosen, str) or chosen in (NO_ADAPTER, "") or chosen not in slot["files"]:
+            continue
+        info = (slot.get("details") or {}).get(chosen) or {}
+        if info.get("problem"):
+            problems.append(f"Adapter '{chosen}': {info['problem']}")
+        limit = adapter_values.get(slot.get("max_rank")) or slot.get("max_rank_default")
+        if info.get("rank") and limit and info["rank"] > limit:
+            problems.append(
+                f"Adapter '{chosen}' has rank {info['rank']}, above the maximum rank {limit}."
+            )
     for name, value in adapter_values.items():
+        if name in switching:
+            if not isinstance(value, bool):
+                problems.append(f"'{name}' must be true or false.")
+            continue
+        if name in ranks:
+            slot = ranks[name]
+            limits = dict(
+                name=name,
+                kind="INT",
+                min=slot.get("max_rank_min"),
+                max=slot.get("max_rank_max"),
+                exclusive_min=False,
+            )
+            if problem := check_value(limits, value):
+                problems.append(problem)
+            continue
         if name in slots:
             if not isinstance(value, str):
                 problems.append(f"'{name}' must name an adapter file.")

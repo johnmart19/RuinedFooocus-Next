@@ -324,7 +324,7 @@ class AudioCppPreflightTests(unittest.TestCase):
         self.install("LoraTTS/model.gguf")
         adapters = models.adapters_root("qwen3_tts_lora")
         adapters.mkdir(parents=True)
-        (adapters / "warm.gguf").write_bytes(b"gguf")
+        (adapters / "warm.safetensors").write_bytes(b"gguf")
         self.assertRejected(
             self.post("lora_tts_q8_0@tts", {"audiocpp_adapters": {"lora": "gone.gguf"}}),
             "Adapter 'gone.gguf' is not installed",
@@ -332,12 +332,13 @@ class AudioCppPreflightTests(unittest.TestCase):
         self.assertRejected(
             self.post(
                 "lora_tts_q8_0@tts",
-                {"audiocpp_adapters": {"lora": "warm.gguf", "lora_scale": 5}},
+                {"audiocpp_adapters": {"lora": "warm.safetensors", "lora_scale": 5}},
             ),
             "'lora_scale' must be at most 2",
         )
         ok = self.post(
-            "lora_tts_q8_0@tts", {"audiocpp_adapters": {"lora": "warm.gguf", "lora_scale": 0}}
+            "lora_tts_q8_0@tts",
+            {"audiocpp_adapters": {"lora": "warm.safetensors", "lora_scale": 0}},
         )
         self.assertEqual(ok.status_code, 200, ok.text)
 
