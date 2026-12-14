@@ -2974,7 +2974,7 @@ def _use_tiled_decode(prompt, values):
 
 
 # A video decoded in one piece needs more memory than most GPUs have (ComfyUI
-# estimates ~35 GB for 25 frames at 1280x704 with the Wan 2.2 VAE). ComfyUI tiles only
+# estimates ~14 GB for 25 frames at 1280x704 with the Wan 2.2 VAE). ComfyUI tiles only
 # after an out-of-memory error, and the Windows driver pages into system RAM instead of
 # raising one, so RF decodes video in spatial and temporal tiles from the start.
 VIDEO_DECODE_TILES = {"tile_size": 512, "overlap": 64, "temporal_size": 16, "temporal_overlap": 4}

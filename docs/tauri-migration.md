@@ -98,12 +98,14 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   bundling `RuinedFooocus.exe` when built); no CSP violations.
 - **Startup install:** old packages (Gradio, `spandrel_extra_arches`) are removed at
   startup; a full start with dependency installation reaches ready.
-- **Video (Wan 2.2 5B TI2V, `video_wan2_2_5B_ti2v`):** through the jobs API, 25 frames
-  at 1280×704 sample at ~3.5 s/step (20 steps) with no shared-memory spill while
-  sampling; tiled decoding replaced a whole-clip decode that paged ~30 GB into shared
-  memory. The MP4, its settings sidecar and its Library entry (size, length, poster)
-  were checked. During tiled decoding ComfyUI moved ~3 GB of the diffusion model into
-  pinned RAM, which Windows reports as shared memory.
+- **Video (Wan 2.2 5B TI2V, `video_wan2_2_5B_ti2v`):** from the desktop UI, text to
+  video and image to video (Create's start image), 25 frames at 1280×704, Model
+  Defaults: sampling 62 s (3.1 s/step) with the model fully in VRAM (shared memory
+  +0.2 GB); the clip plays in Create and Gallery, and Reuse setup restores model,
+  length, frame rate, size, prompt and start image. Tiled decoding replaced a
+  whole-clip decode that paged ~30 GB into shared memory, but it still takes 90–140 s
+  (17 s for the same decode run alone): ComfyUI's dynamic VRAM pages ~2–3.5 GB to
+  pinned RAM and the decode waits on the GPU throughout.
 - **Large edit models & VRAM budget:** DynamicVRAM tracks PyTorch allocations
   (`expandable_segments:False`) with scaled Windows ROCm headroom (`total_vram // 6`,
   capped at 4 GiB). Qwen Image Edit 2511 (19.12 GB + 8.74 GB text encoder + two
@@ -132,9 +134,9 @@ Ordered by value. Each item names where to start.
    `FIELD_SCHEMA` entry needs a key in `_keys_for`, a translated label and nothing in React.
 4. **ComfyUI media beyond still images:** video runs (see
    [ComfyUI-native design → Video](comfyui-native-design.md#video)). Still open: the
-   desktop UI check of Create's Video panel, Gallery playback and Reuse setup for a
-   video; unloading the diffusion model before video decoding so nothing moves into
-   pinned RAM; audio (ACE-Step, Stable Audio) and 3D (Hunyuan3D, MoGe, TripoSplat)
+   slow video decode under ComfyUI's dynamic VRAM (try the VAE with
+   `disable_dynamic`, or freeing the diffusion model before decoding, and compare with
+   the 17 s standalone decode); audio (ACE-Step, Stable Audio) and 3D (Hunyuan3D, MoGe, TripoSplat)
    outputs and viewers; video/audio inputs (`LoadVideo`, `LoadAudio`).
 5. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
