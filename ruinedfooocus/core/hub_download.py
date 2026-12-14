@@ -20,6 +20,17 @@ _HUB = "https://huggingface.co"
 _HTTP_TIMEOUT = 15
 
 
+def _saved_token():
+    """The token saved in Settings, or None so huggingface_hub uses its own login
+    (hf auth login, HF_TOKEN). Only huggingface.co requests reach this module."""
+    try:
+        from ruinedfooocus.core.secrets import HUGGINGFACE, get
+
+        return get(HUGGINGFACE) or None
+    except Exception:
+        return None
+
+
 def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None, sha256=None):
     """Keep downloads in destination-owned staging."""
     from ruinedfooocus.core.preparation import (
@@ -92,14 +103,16 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
                 revision=revision,
                 local_dir=staging,
                 tqdm_class=DownloadProgress,
+                token=_saved_token(),
             )
         )
     except HfHubHTTPError as error:
         if error.response is not None and error.response.status_code in (401, 403):
             raise RuntimeError(
                 f"Cannot download {relative.name}: Hugging Face access is required. "
-                f"Request access at https://huggingface.co/{repository}, then use hf auth login "
-                "or HF_TOKEN. Alternatively, place the file in its configured model folder."
+                f"Accept the licence at https://huggingface.co/{repository}, then save your "
+                "Hugging Face token in Settings → Connections & API (or use hf auth login or "
+                "HF_TOKEN). Alternatively, place the file in its configured model folder."
             ) from error
         raise
     _check_cancelled(cancelled)
@@ -113,7 +126,7 @@ def _download_verified_http(url, revision, size, sha256, staging, progress, canc
     receipt = staging / "hub-http.json"
     etag = f'"{sha256}"'
     identity = {"url": url, "etag": etag, "size": size}
-    headers = build_hf_headers()
+    headers = build_hf_headers(token=_saved_token())
     headers["accept-encoding"] = "identity"
     client = get_session()
     # Multiple RF processes can share a data root. The stable partial has one writer.

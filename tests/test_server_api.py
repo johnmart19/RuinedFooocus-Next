@@ -860,6 +860,21 @@ class CivitaiKeyTests(unittest.TestCase):
                 secrets.put(secrets.CIVITAI, "")
                 self.assertEqual(secrets.get(secrets.CIVITAI), "")
 
+    def test_hub_downloads_use_the_saved_huggingface_token(self) -> None:
+        import tempfile
+
+        from ruinedfooocus.core import hub_download, secrets
+
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = SimpleNamespace(settings_path=Path(tmp) / "settings.json")
+            with patch("ruinedfooocus.app.state.settings", settings, create=True):
+                self.assertIsNone(hub_download._saved_token())
+                secrets.put(secrets.HUGGINGFACE, "hf_dummy")
+                self.assertEqual(hub_download._saved_token(), "hf_dummy")
+                source = Path(hub_download.__file__).read_text(encoding="utf-8")
+                self.assertIn("build_hf_headers(token=_saved_token())", source)
+                self.assertIn("token=_saved_token(),", source)
+
     def test_huggingface_token_is_sent_only_to_huggingface_and_route_saves_status(self) -> None:
         import tempfile
 
