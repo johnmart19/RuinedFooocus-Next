@@ -134,6 +134,35 @@ VC = {
 }
 
 
+CLONE = {
+    **SPEC,
+    "family": "fish_drama3",
+    "display_name": "Fish Audio Drama 3",
+    "category": "tts",
+    "tasks": ["tts", "clone"],
+    "options": {
+        "request": [
+            {"name": "reference_text", "type": "string"},
+            {
+                "name": "text_chunk_mode",
+                "type": "enum",
+                "preset": "text_chunk_mode_full",
+                "default": "tag_aware",
+            },
+            {"name": "seed", "type": "int"},
+        ]
+    },
+    "packages": [
+        {
+            "id": "fish_drama3_small_iq3_xxs",
+            "format": "gguf",
+            "target_directory": "Drama3-small-GGUF",
+            "files": ["drama3-small-IQ3_XXS.gguf"],
+        }
+    ],
+}
+
+
 def _wav_bytes() -> bytes:
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
@@ -153,7 +182,7 @@ class AudioCppTests(unittest.TestCase):
         )
         patches = [
             patch("ruinedfooocus.app.state.path_manager", self.manager, create=True),
-            patch.object(runtime, "specs", return_value=[SPEC, ASR, MUSIC_EDIT, SEP, VC]),
+            patch.object(runtime, "specs", return_value=[SPEC, ASR, MUSIC_EDIT, SEP, VC, CLONE]),
         ]
         for item in patches:
             item.start()
@@ -182,14 +211,18 @@ class AudioCppTests(unittest.TestCase):
 
     def test_catalogue_lists_downloadable_packages_and_install_state(self):
         rows = models.catalogue(category="tts")
-        self.assertEqual([row["family"] for row in rows], ["kokoro_tts"])
-        self.assertEqual(len(models.catalogue()), 5)
-        self.assertEqual([package["id"] for package in rows[0]["packages"]], ["kokoro_82m_q8_0"])
-        self.assertFalse(rows[0]["packages"][0]["installed"])
+        self.assertEqual([row["family"] for row in rows], ["fish_drama3", "kokoro_tts"])
+        self.assertEqual(len(models.catalogue()), 6)
+        kokoro = next(row for row in rows if row["family"] == "kokoro_tts")
+        self.assertEqual([package["id"] for package in kokoro["packages"]], ["kokoro_82m_q8_0"])
+        self.assertFalse(kokoro["packages"][0]["installed"])
         target = self.root / "Kokoro-82M-GGUF" / "kokoro-82m-q8_0.gguf"
         target.parent.mkdir(parents=True)
         target.write_bytes(b"gguf")
-        self.assertTrue(models.catalogue(category="tts")[0]["packages"][0]["installed"])
+        kokoro = next(
+            row for row in models.catalogue(category="tts") if row["family"] == "kokoro_tts"
+        )
+        self.assertTrue(kokoro["packages"][0]["installed"])
         installed = models.installed_models()
         self.assertEqual(installed[0]["id"], "kokoro_82m_q8_0@tts")
         self.assertEqual(installed[0]["package_id"], "kokoro_82m_q8_0")
@@ -212,6 +245,16 @@ class AudioCppTests(unittest.TestCase):
         self.assertFalse(mopts["duration_sec"]["advanced"])
         self.assertTrue(models.model_settings("seed_vc_base@vc")["needs_voice_ref"])
         self.assertTrue(models.model_settings("qwen3_asr_0_6b_q8_0@asr")["returns_text"])
+
+        clone_settings = models.model_settings("fish_drama3_small_iq3_xxs@clone")
+        copts = {option["name"]: option for option in clone_settings["options"]}
+        self.assertEqual(
+            copts["text_chunk_mode"]["choices"],
+            ["word_budget", "tag_aware", "japanese", "endline"],
+        )
+        self.assertFalse(copts["reference_text"]["advanced"])
+        self.assertTrue(clone_settings["needs_prompt"])
+        self.assertFalse(clone_settings["needs_voice_ref"])
 
     def test_installed_models_register_each_task_separately(self):
         for rel in (
@@ -297,6 +340,7 @@ class AudioCppTests(unittest.TestCase):
                 side_effect=[
                     {"named_audio_outputs": {"vocals": b64, "other": b64}},
                     {"audio": b64},
+                    {"audio": b64},
                 ],
             ) as mock_run,
             patch.object(server, "transcribe", return_value="hello world") as mock_asr,
@@ -324,6 +368,20 @@ class AudioCppTests(unittest.TestCase):
             self.assertEqual(
                 mock_run.call_args_list[1].args[1]["voice_ref"], str(wav_path.resolve())
             )
+            clone_res = pipe.process(
+                {
+                    "task_id": 4,
+                    audiocpp_pipeline.MODEL_KEY: "fish_drama3_small_iq3_xxs@clone",
+                    "prompt": "Speak with warmth.",
+                    "media_audio_path": str(wav_path),
+                    "seed": 42,
+                }
+            )
+            self.assertEqual(len(clone_res), 1)
+            clone_req = mock_run.call_args_list[2].args[1]
+            self.assertEqual(clone_req["voice_ref"], str(wav_path.resolve()))
+            self.assertNotIn("audio", clone_req)
+            self.assertEqual(clone_req["text"], "Speak with warmth.")
             asr_res = pipe.process(
                 {
                     "task_id": 3,
@@ -344,6 +402,7 @@ class AudioCppTests(unittest.TestCase):
             Path("htdemucs/htdemucs.gguf"),
             Path("seed-vc/seedvc.gguf"),
             Path("Qwen3-ASR-0.6B-GGUF/qwen3-asr.gguf"),
+            Path("Drama3-small-GGUF/drama3-small-IQ3_XXS.gguf"),
         ):
             p = self.root / rel
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -359,6 +418,9 @@ class AudioCppTests(unittest.TestCase):
         self.assertIn("audiocpp:htdemucs_f32@sep", by_id)
         self.assertEqual(by_id["audiocpp:htdemucs_f32@sep"]["makes"], "audio")
         self.assertTrue(by_id["audiocpp:seed_vc_base@vc"]["voice_ref"])
+        self.assertIn("audiocpp:fish_drama3_small_iq3_xxs@clone", by_id)
+        self.assertFalse(by_id["audiocpp:fish_drama3_small_iq3_xxs@clone"]["voice_ref"])
+        self.assertEqual(by_id["audiocpp:fish_drama3_small_iq3_xxs@clone"]["makes"], "audio")
         self.assertEqual(by_id["audiocpp:qwen3_asr_0_6b_q8_0@asr"]["makes"], "text")
         self.assertEqual([r["template"] for r in video_rows], ["audiocpp:qwen3_asr_0_6b_q8_0@asr"])
 

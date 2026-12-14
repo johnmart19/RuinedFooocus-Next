@@ -14,15 +14,16 @@ from ruinedfooocus.backends.audiocpp import runtime
 
 # The audio.cpp tasks Create runs, and the tasks Editor media workflows run.
 CREATE_TASKS = ("tts", "music", "sfx")
-EDITOR_TASKS = ("sep", "vc", "svc", "s2s", "edit", "asr")
+EDITOR_TASKS = ("clone", "sep", "vc", "svc", "s2s", "edit", "asr")
 ALL_TASKS = CREATE_TASKS + EDITOR_TASKS
 VOICE_REF_TASKS = frozenset({"vc", "svc"})
-PROMPT_TASKS = frozenset({"tts", "music", "sfx", "edit"})
+PROMPT_TASKS = frozenset({"tts", "music", "sfx", "clone", "edit"})
 TEXT_OUTPUT_TASKS = frozenset({"asr"})
 TASK_LABELS = {
     "tts": "Text to Speech",
     "music": "Music",
     "sfx": "Sound Effects",
+    "clone": "Voice Cloning",
     "sep": "Audio Separation",
     "vc": "Voice Conversion",
     "svc": "Singing Voice Conversion",
@@ -52,6 +53,14 @@ _OPTION_KINDS = {
     "float": "FLOAT",
     "bool": "BOOLEAN",
     "string": "STRING",
+}
+_OPTION_PRESETS = {
+    "weight_type_full": ("native", "f32", "f16", "bf16", "q8_0"),
+    "weight_type_conv": ("native", "f32", "f16"),
+    "weight_type_codec_q8": ("native", "f32", "f16", "q8_0"),
+    "text_chunk_mode_full": ("word_budget", "tag_aware", "japanese", "endline"),
+    "perf_mode_flash_attention": ("off", "flash_attention"),
+    "best_of_n_language": ("auto", "en", "ja"),
 }
 # Request options RF sets itself, or that only streaming and the CLI use.
 _RF_OPTIONS = {"seed", "stream_chunk_policy", "stream_frames_per_event", "phonemes"}
@@ -102,6 +111,7 @@ def _option(entry):
     kind = _OPTION_KINDS.get(entry.get("type"))
     if kind is None or entry.get("name") in _RF_OPTIONS:
         return None
+    raw_choices = entry.get("values") or _OPTION_PRESETS.get(entry.get("preset") or "") or ()
     option = {
         "name": entry["name"],
         "label": entry["name"].replace("_", " ").capitalize(),
@@ -112,7 +122,7 @@ def _option(entry):
         "min": entry.get("min"),
         "max": entry.get("max"),
         "step": None,
-        "choices": [str(value) for value in entry.get("values") or []],
+        "choices": [str(value) for value in raw_choices],
         "multiline": False,
     }
     if kind == "STRING" and entry["name"] in _MULTILINE_OPTIONS:
@@ -220,6 +230,8 @@ def model_settings(package_id: str) -> dict | None:
     for option in options:
         if option["name"] == "voice_id" and voices and not option["choices"]:
             option["choices"] = list(voices)
+        elif task == "clone" and option["name"] == "reference_text":
+            option["advanced"] = False
     return dict(
         family=spec.get("display_name") or spec["family"],
         description=spec.get("description") or "",

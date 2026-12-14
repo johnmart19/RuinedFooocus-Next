@@ -115,7 +115,10 @@ class pipeline:
             if prompt_text:
                 request["text"] = prompt_text
             if wav_source is not None:
-                request["audio"] = str(wav_source.resolve())
+                if task == "clone":
+                    request["voice_ref"] = str(wav_source.resolve())
+                else:
+                    request["audio"] = str(wav_source.resolve())
             voice_media = gen_data.get("media_voice_path")
             if voice_media:
                 voice_wav, created = server.to_wav(Path(voice_media), cache)
