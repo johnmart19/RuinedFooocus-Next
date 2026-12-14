@@ -134,6 +134,28 @@ VIDEO_OUTPUT_FAMILIES = frozenset(
 )
 # Options RF sets itself, or that only streaming and the CLI use.
 _RF_OPTIONS = {"seed", "stream_chunk_policy", "stream_frames_per_event", "phonemes"}
+# RF runs each model in offline mode (one request, one result), so options that only
+# streaming reads are left out rather than shown with no effect.
+_STREAMING_ONLY = re.compile(
+    r"^streaming(?:\s+only)?[:\s]|^zapformer streaming|streaming only|used by streaming|"
+    r"before streaming emission|progressively emitted streaming|stream-vad start|"
+    r"request a streaming run|provisional transcript snapshots",
+    re.I,
+)
+# Adapters chosen per request by a descriptor (a lora root plus an id) switch while
+# a session streams; RF loads fixed adapters only (see adapter_slots).
+_DYNAMIC_ADAPTER = re.compile(r"(?:^|_)lora_(?:root|id|ids|descriptor)s?$")
+DYNAMIC_ADAPTER_NOTE = (
+    "Switching adapters per request (lora_root and lora_id) is not available in RF; "
+    "it runs each model offline with a fixed adapter where the model has one."
+)
+
+
+def streaming_only(entry) -> bool:
+    name = entry.get("name") or ""
+    return name.startswith("stream") or bool(_STREAMING_ONLY.search(entry.get("description") or ""))
+
+
 # Session settings that tune memory layout and kernels rather than the result; they
 # are left to audio.cpp's defaults (see docs/comfyui-native-design.md).
 _TECHNICAL_SESSION = re.compile(
@@ -438,7 +460,9 @@ def _option(entry, scope="request"):
         entry = {**entry, "type": "path"}
     kind = _OPTION_KINDS.get(entry.get("type"))
     name = entry.get("name") or ""
-    if kind is None or name in _RF_OPTIONS:
+    if kind is None or name in _RF_OPTIONS or streaming_only(entry):
+        return None
+    if _DYNAMIC_ADAPTER.search(name):
         return None
     raw_choices = entry.get("values") or _OPTION_PRESETS.get(entry.get("preset") or "") or ()
     option = {
@@ -495,6 +519,11 @@ def adapter_slots(spec) -> list[dict]:
             if not match or entry.get("type") not in ("path", "string"):
                 continue
             scale = entries.get(f"{name}_scale") or {}
+            # A strength below zero inverts an adapter; the specs that state a rule
+            # ("strictly positive") make zero invalid too.
+            low, high, exclusive = (
+                _limits({**scale, "type": "float"}) if scale else (0, None, False)
+            )
             slots[name] = dict(
                 name=name,
                 part=(match.group("part") or "").upper(),
@@ -502,8 +531,9 @@ def adapter_slots(spec) -> list[dict]:
                 info=entry.get("description") or "",
                 scale=scale.get("name"),
                 scale_default=scale.get("default", 1.0),
-                scale_min=scale.get("min"),
-                scale_max=scale.get("max"),
+                scale_min=0 if low is None else low,
+                scale_max=high,
+                scale_exclusive=exclusive,
             )
     return list(slots.values())
 
@@ -518,6 +548,15 @@ def adapters(family: str) -> list[str]:
         if path.is_dir() or path.suffix.lower() in (".safetensors", ".gguf", ".pt", ".bin"):
             found.append(path.name)
     return found
+
+
+def _note(spec) -> str | None:
+    """What a family offers that RF leaves out, said before downloading."""
+    options = spec.get("options") or {}
+    names = [e.get("name") or "" for scope in options.values() for e in scope or []]
+    if any(_DYNAMIC_ADAPTER.search(name) for name in names):
+        return DYNAMIC_ADAPTER_NOTE
+    return None
 
 
 def catalogue(category: str | None = None) -> list[dict]:
@@ -566,7 +605,7 @@ def catalogue(category: str | None = None) -> list[dict]:
                     if tag in ("cpu", "cuda", "vulkan", "metal", "rocm", "hip")
                 ],
                 adapters=bool(adapter_slots(spec)),
-                limitation=reason,
+                limitation=reason or _note(spec),
                 packages=packages,
             )
         )
@@ -909,7 +948,7 @@ def validate(
                 kind="FLOAT",
                 min=slot["scale_min"],
                 max=slot["scale_max"],
-                exclusive_min=False,
+                exclusive_min=slot.get("scale_exclusive", False),
             )
             if problem := check_value(limits, value):
                 problems.append(problem)

@@ -370,6 +370,34 @@ def save_artifacts(result: dict, cache_dir: Path, prefix: str, kinds: dict) -> l
     return paths
 
 
+_ARTIFACT_SUFFIX = re.compile(r"\.(safetensors|npy|json|bin|txt|csv|mid)$", re.I)
+
+
+def save_data_artifacts(result: dict, folder: Path, prefix: str) -> list[Path]:
+    """Write the result's data artifacts (speaker probabilities, embeddings, voice
+    states...) into ``folder``: everything but video frames and MIDI, which have
+    their own results. The file type comes from the artifact's meta or id."""
+    folder = Path(folder)
+    paths = []
+    for index, artifact in enumerate(result.get("artifacts") or []):
+        if not isinstance(artifact, dict) or not artifact.get("payload"):
+            continue
+        meta = artifact.get("meta") if isinstance(artifact.get("meta"), dict) else {}
+        if meta.get("format") == "rgb24" or artifact.get("kind") == "midi":
+            continue
+        ident = str(artifact.get("id") or index)
+        found = _ARTIFACT_SUFFIX.search(ident)
+        suffix = "." + str(meta.get("extension") or (found.group(1) if found else "bin")).lstrip(
+            "."
+        )
+        stem = _SAFE_STEM_RE.sub("_", _ARTIFACT_SUFFIX.sub("", ident)).strip("._") or str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        out = folder / f"{prefix}-{stem}-{uuid.uuid4().hex[:6]}{suffix.lower()}"
+        out.write_bytes(_decode_b64_bytes(artifact["payload"]))
+        paths.append(out)
+    return paths
+
+
 def video_frames(result: dict) -> list[dict]:
     """The result's raw video artifacts (``meta.format == "rgb24"``), in chunk order."""
     found = []

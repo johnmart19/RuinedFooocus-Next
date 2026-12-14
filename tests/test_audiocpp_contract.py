@@ -543,6 +543,77 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertEqual(media_files.midi_info(self.root / "broken.mid"), {})
         self.assertIn("mid", str(KIND_ROWS["audio"]))
 
+    def test_adapters_switch_a_b_a_base_with_a_reload_each_time(self):
+        self.install("Qwen3-TTS-Design/design.gguf")
+        root = models.adapters_root("qwen3_tts")
+        root.mkdir(parents=True)
+        for name in ("a.safetensors", "b.safetensors"):
+            (root / name).write_bytes(b"x")
+        ref = "qwen3_tts_1_7b_voicedesign_q8_0@design"
+        settings = models.model_settings(ref)
+        signatures = []
+        for chosen in ("a.safetensors", "b.safetensors", "a.safetensors", "None"):
+            gen_data = {"comfy_template_options": {"audiocpp_adapters": {"lora": chosen}}}
+            self.assertEqual(models.validate(ref, {}, None, {"lora": chosen}), [])
+            session, load = audiocpp_pipeline.session_scopes(gen_data, settings)
+            server.use_session(ref, session, load)
+            entry = server._entry(
+                next(e for e in models.installed_models(models.ALL_TASKS) if e["id"] == ref)
+            )
+            signatures.append(json.dumps(entry.get("session_options"), sort_keys=True))
+        self.assertTrue(signatures[0].endswith('a.safetensors"}'))
+        self.assertNotEqual(signatures[0], signatures[1])
+        self.assertEqual(signatures[0], signatures[2])  # back to A: the same session
+        self.assertEqual(signatures[3], "null")  # None runs the base model
+        # A missing file, a negative strength and an unknown slot are refused.
+        self.assertIn("not installed", models.validate(ref, {}, None, {"lora": "gone"})[0])
+        self.assertIn(
+            "at least 0",
+            models.validate(ref, {}, None, {"lora": "a.safetensors", "lora_scale": -1})[0],
+        )
+        self.assertIn("no adapter option", models.validate(ref, {}, None, {"lora_id": "x"})[0])
+
+    def test_streaming_only_and_per_request_adapter_options_are_left_out(self):
+        entries = [
+            {"name": "stream_lookahead_margin", "type": "int"},
+            {"name": "streaming", "type": "bool", "description": "Request a streaming run."},
+            {
+                "name": "speaker_segment_max_sec",
+                "type": "float",
+                "description": "Streaming only: close.",
+            },
+            {"name": "lora_root", "type": "path"},
+            {"name": "lora_id", "type": "string"},
+            {
+                "name": "temperature",
+                "type": "float",
+                "description": "Sampling; streaming uses it too.",
+            },
+        ]
+        kept = [e["name"] for e in entries if models._option(e) is not None]
+        self.assertEqual(kept, ["temperature"])
+        spec = {"family": "drama", "options": {"request": entries}}
+        self.assertEqual(models._note(spec), models.DYNAMIC_ADAPTER_NOTE)
+
+    def test_data_artifacts_are_saved_with_their_type(self):
+        payload = base64.b64encode(b"\x00" * 8).decode()
+        result = {
+            "artifacts": [
+                {"id": "speaker_probabilities.safetensors", "kind": "custom", "payload": payload},
+                {
+                    "id": "embedding",
+                    "kind": "speaker_embedding",
+                    "payload": payload,
+                    "meta": {"extension": "npy"},
+                },
+                {"id": "frames", "kind": "custom", "payload": payload, "meta": {"format": "rgb24"}},
+                {"id": "notes", "kind": "midi", "payload": payload},
+            ]
+        }
+        saved = server.save_data_artifacts(result, self.root / "outputs", "2026-12-14-diar")
+        self.assertEqual(sorted(p.suffix for p in saved), [".npy", ".safetensors"])
+        self.assertTrue(all(p.read_bytes() == b"\x00" * 8 for p in saved))
+
     def test_pipeline_takes_the_worker_calls_and_ignores_image_loras(self):
         # async_worker calls these on every pipeline before process().
         pipe = audiocpp_pipeline.pipeline()

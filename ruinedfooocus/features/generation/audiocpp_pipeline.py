@@ -3,6 +3,7 @@ package runs (speech, voice design, music, sound effects, cloning, editing,
 separation, conversion, enhancement, transcription, alignment, diarization, voice
 activity, classification, wake words, turns and MIDI)."""
 
+import time
 import uuid
 from pathlib import Path
 
@@ -250,6 +251,16 @@ class pipeline:
                 request["options"] = options
 
             result = server.run_task(server_id, request)
+            # Data the model returns besides its result (speaker probabilities,
+            # embeddings): saved in outputs and named with the result.
+            outputs = Path(shared.path_manager.model_paths.get("temp_outputs_path") or cache)
+            exports.extend(
+                server.save_data_artifacts(
+                    result,
+                    outputs / time.strftime("%Y-%m-%d"),
+                    f"{time.strftime('%Y-%m-%d_%H-%M-%S')}-{settings['family_id']}",
+                )
+            )
             found = server.details(result, _wav_rate(wav_source) if wav_source else None)
             if found:
                 worker.add_result(gen_data["task_id"], "details", found)
@@ -258,7 +269,7 @@ class pipeline:
                 text = server.readable(result.get("text"), found)
                 if not text:
                     raise RuntimeError("audio.cpp returned no result for this clip.")
-                worker.add_result(gen_data["task_id"], "text", text)
+                report(text)
                 if callback is not None:
                     callback(1, 0, 0, 1, None)
                 return []
