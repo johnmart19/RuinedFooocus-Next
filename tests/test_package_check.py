@@ -53,7 +53,10 @@ class WindowsPortableTests(unittest.TestCase):
             fake_exe.write_bytes(b"MZ-tauri")
             out_zip = root / "portable.zip"
 
-            def fake_source_archive(_root, dest, _ref="HEAD"):
+            excluded = []
+
+            def fake_source_archive(_root, dest, _ref="HEAD", *, exclude=()):
+                excluded.extend(exclude)
                 with zipfile.ZipFile(dest, "w") as zf:
                     zf.writestr("launch.py", "print('ok')\n")
                 return {"kind": "source-archive", "source_commit": "abc123"}
@@ -71,6 +74,8 @@ class WindowsPortableTests(unittest.TestCase):
 
             self.assertTrue(manifest["desktop_app_bundled"])
             self.assertEqual(manifest["desktop_exe"], "RuinedFooocus.exe")
+            # Users get no developer folders.
+            self.assertEqual(set(excluded), {"tests", "tools", ".github"})
             with zipfile.ZipFile(out_zip) as zf:
                 names = set(zf.namelist())
                 self.assertIn("RuinedFooocus/RuinedFooocus.exe", names)

@@ -59,7 +59,11 @@ def _append_model_documentation(root, commit, archive):
                 archive.writestr(entry, source.read(entry))
 
 
-def build_source_archive(root, output, ref="HEAD"):
+# Developer-only folders the end-user portable build leaves out.
+DEVELOPER_DIRECTORIES = ("tests", "tools", ".github")
+
+
+def build_source_archive(root, output, ref="HEAD", *, exclude=()):
     root, output = Path(root).resolve(), Path(output).resolve()
     commit = git(root, "rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
     bootstrap = git(root, "show", f"{commit}:ruinedfooocus/app/bootstrap.py").decode("utf-8")
@@ -85,6 +89,7 @@ def build_source_archive(root, output, ref="HEAD"):
     exclusions += [f":(exclude,icase)*{suffix}" for suffix in WEIGHT_SUFFIXES]
     exclusions += [":(exclude)AGENTS.md", ":(exclude)CLAUDE.md", ":(exclude)distribution.json"]
     exclusions += [f":(exclude){name}" for name in ("reinstall", "reinstalltorch", "freezetorch")]
+    exclusions += [f":(exclude){name}" for name in exclude]
     output.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation is outside cleanup: an existing artifact is never removed.
     destination = output.open("x+b")
@@ -176,7 +181,7 @@ def build_windows_portable(root, output, runtime, runtime_source, ref="HEAD", de
     try:
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "source.zip"
-            manifest = build_source_archive(root, source, ref)
+            manifest = build_source_archive(root, source, ref, exclude=DEVELOPER_DIRECTORIES)
             manifest.update(
                 kind="windows-portable",
                 runtime_bundled=True,
