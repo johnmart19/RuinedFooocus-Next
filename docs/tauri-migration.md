@@ -53,9 +53,10 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 
 - **Create:** Anima, SDXL, Qwen Image, Ideogram 4.6, Krea 2 and Qwen Image 2.1 (GGUF)
   generate through their templates with each workflow's own sampling; Hires fix,
-  ControlNet, PhotoMaker/Redux reference adapters, local SDXL YAML checkpoint recipes,
-  per-embedding Positive/Negative targets, automatic upscale, saved PNG settings, Reuse setup,
-  prompt tools.
+  ControlNet, PhotoMaker/Redux reference adapters, Scheduled LoRA keyframes
+  (keyframes, interpolated, strength list, CLIP scheduling, and additional LoRA/checkpoint
+  sources), local SDXL YAML checkpoint recipes, per-embedding Positive/Negative targets,
+  automatic upscale, saved PNG settings, Reuse setup, prompt tools.
 - **Editor, ComfyUI workflow action & still tools:** Anima LLLite inpainting (only the painted area
   changes), Qwen Image InstantX inpainting (result kept at the source size), Qwen Image
   Edit 2511 with two images, BiRefNet and BiRefNet v2 background removal, Depth Anything
@@ -127,18 +128,13 @@ Ordered by value. Each item names where to start.
 2. **Gated templates:** licence-gated files (FLUX.2 Klein 9B) need the user's Hugging Face
    token with the licence accepted before they download; their class comes from sibling
    templates with the same ComfyUI model labels.
-3. **Controls the desktop UI still lacks** (the API has them): scheduled-LoRA keyframes
-   beyond mode, model and strength (`lora_hooks.FIELDS`). Per-model guidance comes from
-   `guidance_fields.fields_for`, which model-config returns as `guidance_fields`; the
-   Create page renders that list (`components/create/GuidanceFields.tsx`), so a new
-   `FIELD_SCHEMA` entry needs a key in `_keys_for`, a translated label and nothing in React.
-4. **ComfyUI media beyond still images:** video runs (see
+3. **ComfyUI media beyond still images:** video runs (see
    [ComfyUI-native design → Video](comfyui-native-design.md#video)). Still open: audio
    (ACE-Step, Stable Audio) and 3D (Hunyuan3D, MoGe, TripoSplat) outputs and viewers;
    video/audio inputs (`LoadVideo`, `LoadAudio`).
-5. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
+4. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-6. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
+5. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
    install actions (`/api/v1/hardware/install`), FLUX.2 Klein 9B (gated download).
 
 ## Rules for working here

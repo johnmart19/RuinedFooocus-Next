@@ -134,11 +134,13 @@ flow so their links remain usable without covering another control.
   prompt is applied once, with the prompt's weight. Trigger words are read from a `.txt`
   file next to the LoRA or downloaded from Civitai; enable **Append LoRA trigger words** to include them.
 - Put `---` on its own line to queue several prompts. Automatic negative prompt is available.
-- **Image tools → Scheduled LoRA** adds one local LoRA with manual or interpolated
-  strength keyframes. It starts Off and applies after the selected/prompt LoRAs.
-  Model and CLIP strengths are separate; CLIP keyframes are optional. See
-  scheduled LoRA behavior for intervals,
-  compatible targets and explicit full-setup replay.
+- **Power-ups → Scheduled LoRA** adds up to eight local LoRA or checkpoint sources
+  with **Keyframes** (manual step starts `0–1` and strengths), **Interpolated** (`Linear`,
+  `Ease in`, `Ease out`, `Ease in / out`, start/end steps, start/end strengths, and
+  keyframe count), or **Strength list** schedules. It starts **Off** and applies after
+  the selected/prompt LoRAs; Model and CLIP strengths are separate, and **Schedule
+  CLIP** is optional for models with an external CLIP target. Replaying a saved setup
+  restores its full Scheduled LoRA configuration.
 - **Prompt tools** has [One Button Prompt](https://github.com/AIrjen/OneButtonPrompt) for random prompts. Its
   **Generate prompt** action puts text in your draft; the main **Generate** starts the image separately.
   Choose a preset and optionally enter a subject. Custom options and optional enhancement stay collapsed.

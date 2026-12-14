@@ -34,6 +34,13 @@ import { guidancePayload, type GuidanceValues } from "@/components/create/guidan
 import { LayeredPanel, type LayerSource } from "@/components/create/LayeredPanel";
 import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
 import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
+import { ScheduledLoraPanel } from "@/components/create/ScheduledLoraPanel";
+import {
+  buildScheduledLoraPayload,
+  DEFAULT_SCHEDULED_LORA,
+  scheduledLoraFromReplay,
+  type ScheduledLoraState,
+} from "@/components/create/scheduledLoraState";
 import { VideoPanel, type StartImage } from "@/components/create/VideoPanel";
 import type {
   GeneratedImageItem,
@@ -180,9 +187,7 @@ export const CreatePage: React.FC = () => {
   const [refAdapterStrength, setRefAdapterStrength] = useState(1.0);
   const [refAdapterImg, setRefAdapterImg] = useState<{ path: string; url: string } | null>(null);
 
-  const [schedLoraMode, setSchedLoraMode] = useState("off");
-  const [schedLoraName, setSchedLoraName] = useState("");
-  const [schedLoraWeight, setSchedLoraWeight] = useState(0.8);
+  const [schedLora, setSchedLora] = useState<ScheduledLoraState>(DEFAULT_SCHEDULED_LORA);
 
   const [hypernetworkModel, setHypernetworkModel] = useState("");
   const [hypernetworkStrength, setHypernetworkStrength] = useState(1.0);
@@ -264,7 +269,10 @@ export const CreatePage: React.FC = () => {
     if (typeof defs.seed === "number") setSeed(defs.seed);
     if (typeof defs.auto_negative_prompt === "boolean") setAutoNegative(defs.auto_negative_prompt);
     // Saved formats the image writer no longer offers fall back to PNG.
-    if (typeof defs.output_format === "string" && ["png", "exr", "avif"].includes(defs.output_format))
+    if (
+      typeof defs.output_format === "string" &&
+      ["png", "exr", "avif"].includes(defs.output_format)
+    )
       setOutputFormat(defs.output_format);
     if (typeof defs.output_bit_depth === "string") setOutputBitDepth(defs.output_bit_depth);
     if (typeof defs.output_color_space === "string") setOutputColorSpace(defs.output_color_space);
@@ -375,7 +383,7 @@ export const CreatePage: React.FC = () => {
     } else if (typeof replay.base_model_name === "string") {
       setStartImage(null);
     }
-        if (typeof replay.hires_enabled === "boolean") setHiresEnabled(replay.hires_enabled);
+    if (typeof replay.hires_enabled === "boolean") setHiresEnabled(replay.hires_enabled);
     if (typeof replay.hires_scale === "number") setHiresScale(replay.hires_scale);
     if (typeof replay.hires_upscaler === "string") setHiresUpscaler(replay.hires_upscaler);
     if (typeof replay.hires_steps === "number") setHiresSteps(replay.hires_steps);
@@ -385,6 +393,10 @@ export const CreatePage: React.FC = () => {
       setImg2imgUrl(typeof replay.img2img_url === "string" ? replay.img2img_url : null);
       setCnSelection("Img2Img");
       setInspectorTab("powerups");
+    }
+    const replayedSchedLora = scheduledLoraFromReplay(replay as Record<string, unknown>);
+    if (replayedSchedLora) {
+      setSchedLora(replayedSchedLora);
     }
     clearPendingReplay();
     pushToast(
@@ -539,14 +551,10 @@ export const CreatePage: React.FC = () => {
         ]),
       );
 
-      const scheduledLora =
-        schedLoraMode !== "off" && schedLoraName
-          ? {
-              lora_hook_mode: schedLoraMode,
-              lora_hook_model: schedLoraName,
-              lora_hook_strength: schedLoraWeight,
-            }
-          : undefined;
+      const scheduledLora = buildScheduledLoraPayload(
+        schedLora,
+        modelConfig?.lora_hooks?.clip !== false,
+      );
 
       const refAdapterPayload =
         refAdapterMode !== "none"
@@ -2592,52 +2600,16 @@ export const CreatePage: React.FC = () => {
               )}
 
               {/* Scheduled LoRA */}
-              <div className="rf-panel rounded-xl p-3 space-y-2">
-                <div className="font-semibold text-[var(--rf-text-muted)]">
-                  {t("Scheduled LoRA")}
-                </div>
-                <RfSelect
-                  size="sm"
-                  value={schedLoraMode}
-                  onChange={(val) => setSchedLoraMode(val)}
-                  options={[
-                    { value: "off", label: "Off" },
-                    { value: "keyframes", label: "Keyframes" },
-                    { value: "interpolated", label: "Interpolated" },
-                  ]}
-                  className="w-full"
+              {modelConfig?.lora_hooks?.model !== false && (
+                <ScheduledLoraPanel
+                  value={schedLora}
+                  onChange={setSchedLora}
+                  caps={modelConfig?.lora_hooks}
+                  fallbackLoras={bootstrap?.loras || []}
+                  fallbackCheckpoints={(bootstrap?.checkpoints || []).map((c) => c.value)}
+                  t={t}
                 />
-                {schedLoraMode !== "off" && (
-                  <>
-                    <RfSelect
-                      size="sm"
-                      value={schedLoraName}
-                      onChange={(val) => setSchedLoraName(val)}
-                      searchable
-                      options={[
-                        { value: "", label: "Select LoRA..." },
-                        ...(bootstrap?.loras || []).map((l) => ({ value: l, label: l })),
-                      ]}
-                      className="w-full"
-                    />
-                    <div className="flex items-center gap-2">
-                      <span className="text-[var(--rf-text-muted)]">Strength</span>
-                      <input
-                        type="range"
-                        min={-2}
-                        max={2}
-                        step={0.05}
-                        value={schedLoraWeight}
-                        onChange={(e) => setSchedLoraWeight(Number(e.target.value))}
-                        className="flex-1"
-                      />
-                      <span className="w-10 text-right font-mono">
-                        {schedLoraWeight.toFixed(2)}
-                      </span>
-                    </div>
-                  </>
-                )}
-              </div>
+              )}
 
               {/* Hypernetwork */}
               {modelConfig?.family_flags?.supports_gligen_hypernetwork &&

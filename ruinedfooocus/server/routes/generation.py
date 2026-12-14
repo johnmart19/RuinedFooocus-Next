@@ -228,6 +228,12 @@ def _model_config_payload(
 
     try:
         lora_hook_caps = lora_hooks.capabilities(family)
+        lora_hook_caps["interpolations"] = list(lora_hooks.INTERPOLATIONS)
+        if lora_hook_caps.get("model"):
+            lora_hook_caps["choices"] = {
+                "lora": list(lora_hooks.choices(shared.path_manager, "lora")),
+                "checkpoint": list(lora_hooks.choices(shared.path_manager, "checkpoint")),
+            }
     except Exception:
         lora_hook_caps = {}
 

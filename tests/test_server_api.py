@@ -908,3 +908,52 @@ class GenerationRecipeAndReferenceTests(unittest.TestCase):
         self.assertEqual(gen["clip_layer_source"], "recipe")
         self.assertEqual(gen["reference_adapter"], "photomaker")
         self.assertEqual(gen["reference_adapter_strength"], 1.0)
+
+    def test_model_config_and_job_settings_scheduled_lora_fields(self) -> None:
+        from ruinedfooocus.features.image_editing import lora_hooks
+        from ruinedfooocus.server.routes.generation import _model_config_payload, job_settings
+        from ruinedfooocus.server.schemas import GenerationJobRequest
+
+        import ruinedfooocus.app.state as shared
+
+        with (
+            patch.object(shared.models, "get_models_by_path", return_value={"base": "SDXL"}),
+            patch.object(shared.models, "get_model_base", return_value="SDXL"),
+        ):
+            payload_cfg = _model_config_payload("fake-sdxl.safetensors")
+        hooks = payload_cfg["lora_hooks"]
+        self.assertTrue(hooks["model"])
+        self.assertIn("interpolations", hooks)
+        self.assertEqual(hooks["interpolations"], list(lora_hooks.INTERPOLATIONS))
+        self.assertIn("choices", hooks)
+        self.assertIn("lora", hooks["choices"])
+        self.assertIn("checkpoint", hooks["choices"])
+
+        sched = {
+            "lora_hook_mode": "keyframes",
+            "lora_hook_source_type": "lora",
+            "lora_hook_model": "detail.safetensors",
+            "lora_hook_model_strength": 0.75,
+            "lora_hook_clip_strength": 0.25,
+            "lora_hook_schedule_clip": True,
+            "lora_hook_keyframes": '[{"start":0,"strength":1},{"start":0.5,"strength":0.25}]',
+            "lora_hook_interpolation": "ease_in_out",
+            "lora_hook_start": 0.1,
+            "lora_hook_end": 0.9,
+            "lora_hook_strength_start": 1.0,
+            "lora_hook_strength_end": 0.0,
+            "lora_hook_keyframe_count": 6,
+            "lora_hook_strengths": "[1,0.5,0]",
+            "lora_hook_sources": (
+                '[{"type":"checkpoint","name":"alt.safetensors",'
+                '"model_strength":0.5,"clip_strength":0}]'
+            ),
+        }
+        normalized, frames = lora_hooks.settings(sched)
+        self.assertEqual(normalized["lora_hook_model_strength"], 0.75)
+        self.assertTrue(normalized["lora_hook_schedule_clip"])
+        self.assertEqual(frames, ((0.0, 1.0), (0.5, 0.25)))
+
+        gen = job_settings(GenerationJobRequest(prompt="test", scheduled_lora=sched))
+        for key in lora_hooks.FIELDS:
+            self.assertIn(key, gen)

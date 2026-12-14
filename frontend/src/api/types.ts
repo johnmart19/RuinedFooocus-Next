@@ -132,7 +132,15 @@ export interface ModelConfigPayload {
   control_recipes?: string[];
   controlnet_presets?: string[];
   controlnet_models?: string[];
-  lora_hooks?: Record<string, unknown>;
+  lora_hooks?: {
+    model?: boolean;
+    clip?: boolean;
+    modes?: string[];
+    source_types?: string[];
+    interpolations?: string[];
+    max_sources?: number;
+    choices?: Record<string, string[]>;
+  };
   reference_adapter?: {
     modes: string[];
     models: Record<string, string[]>;
