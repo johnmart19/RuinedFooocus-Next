@@ -31,6 +31,9 @@ export interface ToastItem {
 
 interface AppState {
   activeTab: AppTab;
+  /** The image Editor is running an action (its runs are requests, not jobs). */
+  editorBusy: boolean;
+  setEditorBusy: (busy: boolean) => void;
   theme: ThemeId;
   fontScale: number;
   locale: string;
@@ -113,6 +116,8 @@ setApiLocale(savedLocale);
 
 export const useAppStore = create<AppState>((set, get) => ({
   activeTab: savedTab(),
+  editorBusy: false,
+  setEditorBusy: (busy) => set({ editorBusy: busy }),
   theme: savedTheme,
   fontScale: savedScale,
   locale: savedLocale,

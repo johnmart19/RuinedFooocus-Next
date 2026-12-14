@@ -108,8 +108,6 @@ export async function pickFile(
   return entered ? entered.trim() : null;
 }
 
-
-
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers || {});
   if (sessionToken) {
@@ -138,7 +136,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     } catch {
       // ignore non-json error
     }
-    throw new Error(message);
+    // The status lets callers tell a missing file (404) from other failures.
+    throw Object.assign(new Error(message), { status: resp.status });
   }
   if (resp.status === 204) {
     return undefined as T;

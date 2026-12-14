@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useState } from "react";
+import React, { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import {
   Search,
   RefreshCw,
@@ -27,6 +27,8 @@ import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { SettingsList } from "@/components/gallery/SettingsList";
 import { modelName } from "@/lib/modelName";
+import { latestOnly } from "@/lib/latest";
+import { useGalleryStore } from "@/stores/useGalleryStore";
 
 export const GalleryPage: React.FC = () => {
   const { t } = useI18n();
@@ -38,18 +40,31 @@ export const GalleryPage: React.FC = () => {
 
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  // Search, filters, page, scroll and selection outlive a visit to another page.
+  const [saved] = useState(() => useGalleryStore.getState());
+  const setView = useGalleryStore((s) => s.setView);
+  const [page, setPage] = useState(saved.page);
   const [pages, setPages] = useState(1);
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("newest");
-  const [folder, setFolder] = useState("");
-  const [kind, setKind] = useState("");
+  const [query, setQuery] = useState(saved.query);
+  const [sort, setSort] = useState(saved.sort);
+  const [folder, setFolder] = useState(saved.folder);
+  const [kind, setKind] = useState(saved.kind);
   const [outputsRoot, setOutputsRoot] = useState("");
   const [folders, setFolders] = useState<Array<{ label: string; path: string }>>([]);
   const [loading, setLoading] = useState(false);
 
-  const [selected, setSelected] = useState<GalleryItem | null>(null);
-  const [loadedMeta, setLoadedMeta] = useState<Record<string, unknown> | null>(null);
+  const [selected, setSelected] = useState<GalleryItem | null>(saved.selected);
+  // The metadata answer and the file it belongs to: a slow answer for an earlier
+  // selection never shows under a newer one.
+  const [loadedMeta, setLoadedMeta] = useState<{
+    path: string;
+    meta: Record<string, unknown> | null;
+    missing?: boolean;
+  } | null>(null);
+  const [listRequests] = useState(latestOnly);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const scrollTop = useRef(saved.scrollTop);
+  const restoreScroll = useRef(saved.scrollTop > 0);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowIdx, setSlideshowIdx] = useState(0);
   const [slideshowPaused, setSlideshowPaused] = useState(false);
@@ -74,6 +89,7 @@ export const GalleryPage: React.FC = () => {
     const qVal = opts?.q !== undefined ? opts.q : query;
     const folderVal = opts?.folder !== undefined ? opts.folder : folder;
     const sortVal = opts?.sort !== undefined ? opts.sort : sort;
+    const request = listRequests.start();
     setLoading(true);
     try {
       const res = await apiFetch<{
@@ -85,25 +101,28 @@ export const GalleryPage: React.FC = () => {
       }>(
         `/api/v1/gallery?q=${encodeURIComponent(qVal)}&folder=${encodeURIComponent(folderVal)}&sort=${encodeURIComponent(sortVal)}&kind=${encodeURIComponent(kindVal)}&page=${targetPage}&page_size=48`,
       );
+      if (!listRequests.isCurrent(request)) return; // a newer search or page won
       setItems(res.items);
       setTotal(res.total);
       setPage(res.page);
       setPages(res.pages);
       if (res.outputs_root) setOutputsRoot(res.outputs_root);
     } catch (err) {
+      if (!listRequests.isCurrent(request)) return;
       pushToast("error", err instanceof Error ? err.message : "Failed to load Gallery.");
     } finally {
-      setLoading(false);
+      if (listRequests.isCurrent(request)) setLoading(false);
     }
   };
 
   // Loaders read the current filters, so the Effects call them as Effect Events.
   const loadOnOpen = useEffectEvent(() => {
     loadFolders();
-    loadGallery(1);
+    loadGallery(page);
   });
-  const reloadFirstPage = useEffectEvent(() => {
-    loadGallery(1);
+  // A finished job refreshes the page being viewed, without moving away from it.
+  const reloadCurrentPage = useEffectEvent(() => {
+    loadGallery(page);
   });
 
   useEffect(() => {
@@ -115,21 +134,47 @@ export const GalleryPage: React.FC = () => {
   useEffect(() => {
     if (recentJobsCount > 0) {
       // oxlint-disable-next-line react/set-state-in-effect -- loadGallery raises its loading flag before fetching
-      reloadFirstPage();
+      reloadCurrentPage();
     }
   }, [recentJobsCount]);
 
   const selectedPath = selected?.path;
-  // Metadata is only shown while an image is selected.
-  const detailMeta = selectedPath ? loadedMeta : null;
+  const metaForSelection = selectedPath && loadedMeta?.path === selectedPath ? loadedMeta : null;
+  const detailMeta = metaForSelection?.meta ?? null;
+  const metaLoading = Boolean(selectedPath) && !metaForSelection;
   useEffect(() => {
     if (!selectedPath) return;
+    let live = true; // false once another file is selected
     apiFetch<{ metadata: Record<string, unknown> }>(
       `/api/v1/gallery/item?path=${encodeURIComponent(selectedPath)}`,
     )
-      .then((res) => setLoadedMeta(res.metadata))
-      .catch(() => setLoadedMeta(null));
+      .then((res) => {
+        if (live) setLoadedMeta({ path: selectedPath, meta: res.metadata });
+      })
+      .catch((err: unknown) => {
+        const status = (err as { status?: number })?.status;
+        if (live) setLoadedMeta({ path: selectedPath, meta: null, missing: status === 404 });
+      });
+    return () => {
+      live = false;
+    };
   }, [selectedPath]);
+
+  // Remember where the Gallery was left.
+  useEffect(() => {
+    setView({ query, folder, kind, sort, page, selected });
+  }, [query, folder, kind, sort, page, selected, setView]);
+  useEffect(
+    () => () => {
+      setView({ scrollTop: scrollTop.current });
+    },
+    [setView],
+  );
+  useLayoutEffect(() => {
+    if (!restoreScroll.current || items.length === 0 || !gridRef.current) return;
+    restoreScroll.current = false;
+    gridRef.current.scrollTop = scrollTop.current;
+  }, [items]);
 
   useEffect(() => {
     if (!slideshowOpen || slideshowPaused || items.length === 0) return;
@@ -300,7 +345,13 @@ export const GalleryPage: React.FC = () => {
 
       {/* Main Content */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        <div className="flex-1 overflow-y-auto p-4">
+        <div
+          ref={gridRef}
+          onScroll={(e) => {
+            scrollTop.current = e.currentTarget.scrollTop;
+          }}
+          className="flex-1 overflow-y-auto p-4"
+        >
           {items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
               <div>{loading ? t("Scanning library...") : t("No images found")}</div>
@@ -516,6 +567,28 @@ export const GalleryPage: React.FC = () => {
               </button>
             </div>
 
+            {metaLoading && (
+              <div
+                className="rf-panel rounded-xl p-3 text-xs text-[var(--rf-text-dim)]"
+                role="status"
+              >
+                {t("Reading settings...")}
+              </div>
+            )}
+            {metaForSelection?.missing && (
+              <div className="rf-panel rounded-xl p-3 text-xs space-y-2" role="status">
+                <div>{t("This file is no longer in the library.")}</div>
+                <button
+                  onClick={() => {
+                    setSelected(null);
+                    void loadGallery(page);
+                  }}
+                  className="rf-btn-secondary px-2.5 py-1 cursor-pointer"
+                >
+                  {t("Close and refresh")}
+                </button>
+              </div>
+            )}
             {detailMeta && (
               <div className="rf-panel rounded-xl p-3 text-xs space-y-2">
                 {Boolean(detailMeta.Prompt) && (

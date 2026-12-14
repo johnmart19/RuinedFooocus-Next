@@ -53,6 +53,7 @@ const TOOLS_NAV_ITEMS: NavItem[] = [
 export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useI18n();
   const activeTab = useAppStore((s) => s.activeTab);
+  const editorBusy = useAppStore((s) => s.editorBusy);
   const setTab = useAppStore((s) => s.setTab);
   const backend = useAppStore((s) => s.backend);
   const bootstrap = useAppStore((s) => s.bootstrap);
@@ -205,7 +206,16 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <span className="relative shrink-0">
+                  <Icon className="w-4 h-4" />
+                  {item.id === "images" && editorBusy && (
+                    <span
+                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--rf-accent)] animate-pulse"
+                      role="status"
+                      aria-label={t("The Editor is working")}
+                    />
+                  )}
+                </span>
                 <span className="md:hidden xl:inline">{t(item.label)}</span>
               </button>
             );

@@ -655,6 +655,7 @@ export const EditorPage: React.FC = () => {
     }
 
     setBusy(true);
+    useAppStore.getState().setEditorBusy(true);
     try {
       const res = await apiFetch<{ snapshot: EditorSnapshot }>(
         `/api/v1/editor/sessions/${snapshot.session_id}/run`,
@@ -687,6 +688,10 @@ export const EditorPage: React.FC = () => {
       pushToast("error", err instanceof Error ? err.message : "Edit failed.");
     } finally {
       setBusy(false);
+      const app = useAppStore.getState();
+      app.setEditorBusy(false);
+      // Finished while another page was open: say where the result is.
+      if (app.activeTab !== "images") app.pushToast("info", t("The edit is ready in Images."));
     }
   };
 

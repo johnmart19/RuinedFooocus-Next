@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from "react";
+import React, { Activity, Suspense, lazy, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Shell } from "@/components/Shell";
 import { useAppStore } from "@/stores/useAppStore";
@@ -21,9 +21,34 @@ const SettingsPage = lazy(() =>
   import("@/pages/SettingsPage").then((module) => ({ default: module.SettingsPage })),
 );
 
+const WORKSPACES = new Set(["images", "video", "3d", "audio"]);
+
+function renderPage(page: string) {
+  if (WORKSPACES.has(page)) {
+    return <WorkspacePage workspace={page as "images" | "video" | "3d" | "audio"} />;
+  }
+  if (page === "gallery") return <GalleryPage />;
+  if (page === "models") return <ModelsPage />;
+  if (page === "chat") return <ChatPage />;
+  if (page === "settings") return <SettingsPage />;
+  return null;
+}
+
 export const App: React.FC = () => {
   const activeTab = useAppStore((s) => s.activeTab);
   const initApp = useAppStore((s) => s.initApp);
+
+  const [visited, setVisited] = useState<string[]>([activeTab]);
+  if (!visited.includes(activeTab)) setVisited([...visited, activeTab]);
+
+  // Media on a page that was just hidden stops playing.
+  useEffect(() => {
+    for (const media of document.querySelectorAll<HTMLMediaElement>(
+      "[data-rf-page] video, [data-rf-page] audio",
+    )) {
+      if (!media.closest(`[data-rf-page="${activeTab}"]`) && !media.paused) media.pause();
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     initApp();
@@ -41,14 +66,16 @@ export const App: React.FC = () => {
           </div>
         }
       >
-        {(activeTab === "images" ||
-          activeTab === "video" ||
-          activeTab === "3d" ||
-          activeTab === "audio") && <WorkspacePage workspace={activeTab} />}
-        {activeTab === "gallery" && <GalleryPage />}
-        {activeTab === "models" && <ModelsPage />}
-        {activeTab === "chat" && <ChatPage />}
-        {activeTab === "settings" && <SettingsPage />}
+        {visited.map((page) => (
+          // A page once opened stays alive while hidden: going to the Gallery and back
+          // keeps the Editor's sources, mask, prompt and options. Its Effects (polling,
+          // shortcuts) stop while it is hidden.
+          <Activity key={page} mode={page === activeTab ? "visible" : "hidden"}>
+            <div data-rf-page={page} className="contents">
+              {renderPage(page)}
+            </div>
+          </Activity>
+        ))}
       </Suspense>
     </Shell>
   );
