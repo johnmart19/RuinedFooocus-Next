@@ -24,6 +24,9 @@ class _Server:
         self.last_node_id = None
         self.last_prompt_id = None
         self.events = None
+        # Nodes before which every loaded model is freed (see ``run``), and the prompt
+        # they belong to.
+        self.free_before = frozenset()
 
     @property
     def node_replace_manager(self):
@@ -38,6 +41,11 @@ class _Server:
         pass
 
     def send_sync(self, event, data, sid=None):
+        if event == "executing" and isinstance(data, dict) and data.get("node") in self.free_before:
+            import comfy.model_management
+
+            comfy.model_management.unload_all_models()
+            comfy.model_management.soft_empty_cache()
         if self.events is not None:
             self.events(event, data)
 
@@ -158,14 +166,15 @@ def writes_text(prompt, node_id=None):
     return bool(types) and all(kind == "STRING" for kind in types)
 
 
-def run(prompt, outputs, *, progress=None, check_cancelled=None):
+def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=()):
     """Run ``prompt`` and return the files (images, videos, audio, 3D models) its
     ``outputs`` nodes wrote.
 
     ``progress(step, total, preview, text)`` receives sampler progress, ComfyUI's step
     preview image (or None) and whether a text-writing node (a magic prompt) sent it; ``check_cancelled()`` returning True interrupts the run,
     which then raises ``WorkflowError``. Images are written to RF's cache, not to
-    ComfyUI's output folder.
+    ComfyUI's output folder. Every loaded model is freed when a node in
+    ``free_before`` starts (a video decode: see ``comfy_templates.free_before``).
     """
     import comfy.model_management
     import comfy.utils
@@ -203,8 +212,12 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None):
         previous = comfy.utils.PROGRESS_BAR_HOOK
         comfy.utils.set_progress_bar_global_hook(hook)
         try:
-            result = executor.execute(prompt, str(uuid.uuid4()), {}, list(outputs))
+            # A client id makes the executor announce each node it starts.
+            _server.free_before = frozenset(str(node) for node in free_before)
+            extra = {"client_id": "rf"} if free_before else {}
+            result = executor.execute(prompt, str(uuid.uuid4()), extra, list(outputs))
         finally:
+            _server.free_before = frozenset()
             comfy.utils.set_progress_bar_global_hook(previous)
             comfy.model_management.interrupt_current_processing(False)
     if not getattr(result, "success", False):

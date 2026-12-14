@@ -131,6 +131,42 @@ class BindingTests(unittest.TestCase):
         self.assertEqual(prompt["d"]["class_type"], "VAEDecodeTiled")
         self.assertEqual(prompt["d"]["inputs"]["temporal_size"], 16)
 
+    def test_the_model_is_freed_before_a_video_decode_only(self):
+        prompt = {
+            "d": {"class_type": "VAEDecodeTiled", "inputs": {}},
+            "s": {"class_type": "KSampler", "inputs": {}},
+        }
+        self.assertEqual(ct.free_before(prompt, "video"), ("d",))
+        self.assertEqual(ct.free_before(prompt, None), ())
+
+    def test_the_runner_frees_models_when_a_listed_node_starts(self):
+        from ruinedfooocus.backends.comfy import workflow_runner
+
+        import sys
+        import types
+        from unittest.mock import MagicMock
+
+        management = types.SimpleNamespace(
+            unload_all_models=MagicMock(), soft_empty_cache=MagicMock()
+        )
+        comfy = types.ModuleType("comfy")
+        comfy.model_management = management
+        server = workflow_runner._Server()
+        server.free_before = frozenset({"d"})
+        saved = {name: sys.modules.get(name) for name in ("comfy", "comfy.model_management")}
+        sys.modules.update({"comfy": comfy, "comfy.model_management": management})
+        try:
+            server.send_sync("executing", {"node": "s"})
+            management.unload_all_models.assert_not_called()
+            server.send_sync("executing", {"node": "d"})
+            management.unload_all_models.assert_called_once()
+        finally:
+            for name, module in saved.items():
+                if module is None:
+                    sys.modules.pop(name, None)
+                else:
+                    sys.modules[name] = module
+
     def test_previews_are_not_results(self):
         prompt = {
             "save": {"class_type": "SaveGLB", "inputs": {}},

@@ -154,6 +154,12 @@ through image templates. Audio and 3D templates are recognised but not run yet.
   ~14 GB for 25 frames at 1280×704 with the Wan 2.2 VAE), and on Windows the driver
   pages the overflow into shared memory instead of raising the out-of-memory error
   that makes ComfyUI tile. Tiled decoding of that clip peaks at ~10.8 GB.
+- When a video decode node starts, the runner frees every loaded model
+  (`comfy_templates.free_before`, `workflow_runner.run(free_before=...)`). The
+  diffusion model is finished by then; left loaded, ComfyUI's dynamic VRAM keeps it
+  and streams the VAE's weights in for every tile, paging ~2.6 GB into system RAM.
+  With Wan 2.2 5B at 1280×704 and 25 frames, decoding takes ~14 s instead of ~80 s,
+  and the next run samples no slower.
 - `workflow_runner.run` returns the files ComfyUI's save nodes report (`images`,
   `audio`, `3d`); a video result is a `media_files.MediaResult`.
 

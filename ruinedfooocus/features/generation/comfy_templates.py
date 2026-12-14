@@ -2980,6 +2980,20 @@ def _use_tiled_decode(prompt, values):
 VIDEO_DECODE_TILES = {"tile_size": 512, "overlap": 64, "temporal_size": 16, "temporal_overlap": 4}
 
 
+def free_before(prompt, kind):
+    """Video decode nodes: before each, the runner frees the finished diffusion model.
+
+    Under ComfyUI's dynamic VRAM the model otherwise stays loaded and the VAE's
+    weights stream in for every tile: measured with Wan 2.2 5B at 1280x704, 25 frames,
+    decoding took ~80 s with ~2.6 GB paged to system RAM, and ~14 s with nothing paged
+    once the model was freed (the next run's sampling started no slower)."""
+    if kind != "video":
+        return ()
+    return tuple(
+        key for key, node in prompt.items() if node["class_type"] in ("VAEDecode", "VAEDecodeTiled")
+    )
+
+
 def _use_video_decode(prompt):
     """Tiled decoding (ComfyUI's VAEDecodeTiled) for every video VAE decode."""
     for node in prompt.values():
@@ -3788,7 +3802,11 @@ class pipeline:
 
         try:
             files = workflow_runner.run(
-                prompt, outputs, progress=progress, check_cancelled=lambda: bool(stopped)
+                prompt,
+                outputs,
+                progress=progress,
+                check_cancelled=lambda: bool(stopped),
+                free_before=free_before(prompt, gen_data.get(MEDIA_KEY)),
             )
         except workflow_runner.WorkflowError:
             if stopped:
