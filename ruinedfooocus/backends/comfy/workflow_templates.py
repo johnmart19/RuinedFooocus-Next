@@ -18,8 +18,6 @@ from dataclasses import dataclass, field
 import json
 from pathlib import Path
 
-FRONTEND_ONLY = frozenset({"MarkdownNote", "Note", "Reroute", "PrimitiveNode"})
-PREVIEW_ONLY = frozenset({"PreviewAny", "ImageCompare"})
 IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage", "SaveImageAdvanced"})
 # Output nodes RF runs as a plain SaveImage: RF writes its own files and metadata.
 PLAIN_SAVE = frozenset({"SaveImageAdvanced"})

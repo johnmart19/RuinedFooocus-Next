@@ -3,26 +3,9 @@
 from pathlib import Path
 import re
 
-PROMPT_STYLES = (
-    ("Tags (Anime / Booru)", "tags"),
-    ("Detailed", "detailed"),
-    ("Concise", "concise"),
-    ("Cinematic", "cinematic"),
-    ("FLUX / DiT", "flux"),
-)
 
-PROMPT_STYLE_KEYS = tuple(value for _, value in PROMPT_STYLES)
 DEFAULT_STYLE = "tags"
 
-ENGINE_CHOICES = (
-    ("Auto (Anime tagger / Vision LLM / Florence)", "auto"),
-    ("Anime tagger (PixAI, knows characters)", "anime"),
-    ("Vision LLM (Local)", "vlm"),
-    ("Florence-2", "florence"),
-    ("Florence-2 Large", "florence-large"),
-    ("BrainBLIP", "brainblip"),
-    ("CLIP", "clip"),
-)
 
 _SYSTEM_BASE = (
     "You are an expert AI image-to-prompt engineer. "
@@ -234,7 +217,6 @@ ANIME_VISION_FILES = (
     "vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
     "vision/Llama-Joycaption-Beta-One-Hf-Llava-Q4_K.gguf",
 )
-ANIME_VISION_LABEL = "JoyCaption Beta One, 5.8 GB"
 
 
 def installed_anime_vision(candidates):

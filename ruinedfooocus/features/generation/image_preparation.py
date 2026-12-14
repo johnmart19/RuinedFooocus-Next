@@ -2,7 +2,6 @@
 
 from concurrent.futures import TimeoutError
 from contextlib import contextmanager, ExitStack
-from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from copy import deepcopy
 import math
@@ -16,7 +15,6 @@ from ruinedfooocus.features.models.model_identity import file_signature
 
 KEY = "_native_image_assets"
 PENDING_KEY = "_pending_image_selection"
-_component_leases = ContextVar("native_image_component_leases", default=None)
 CONTROL_MODELS = {
     "canny": "control-lora-canny-rank128.safetensors",
     "depth": "control-lora-depth-rank128.safetensors",

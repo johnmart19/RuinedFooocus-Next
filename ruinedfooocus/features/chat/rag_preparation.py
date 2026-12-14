@@ -19,8 +19,6 @@ from ruinedfooocus.features.chat.model_preparation import ModelPreparation, Mode
 from ruinedfooocus.features.models.model_identity import cached_file_sha256, file_signature
 
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
-MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
-MODEL_DIMENSIONS = 384
 
 
 @dataclass(frozen=True)

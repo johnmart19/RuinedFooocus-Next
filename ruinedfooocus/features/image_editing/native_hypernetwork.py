@@ -14,9 +14,6 @@ from ruinedfooocus.features.image_editing.native_auxiliary_assets import (
 KEY = "_native_hypernetwork"
 FIELDS = ("hypernetwork_model", "hypernetwork_model_signature", "hypernetwork_strength")
 RESETS = dict(hypernetwork_model=None, hypernetwork_model_signature=None, hypernetwork_strength=1.0)
-ACTIVATIONS = frozenset(
-    ("linear", "relu", "leakyrelu", "elu", "swish", "tanh", "sigmoid", "softsign", "mish")
-)
 
 
 @dataclass(frozen=True)

@@ -19,7 +19,6 @@ import tempfile
 import threading
 
 REPOSITORY = "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK"
-SDK_VERSION = "2.4.0"
 SDK_COMMIT = "7539ae8b6568ad29ed78a753404351daf3b5cca7"
 RAW = "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/" + SDK_COMMIT
 # Path in the SDK: (bytes, SHA256). Checked against the published tag v2.4.0.

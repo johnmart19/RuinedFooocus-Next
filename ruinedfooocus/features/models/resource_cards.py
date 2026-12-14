@@ -6,7 +6,6 @@ Metadata sidecars and the existing preview cache remain the source of publisher 
 
 from functools import lru_cache
 import hashlib
-import threading
 import io
 from pathlib import Path
 
@@ -101,9 +100,6 @@ def _placeholder_image(data):
 def _placeholder(kind):
     """Conceptual category artwork; the UI supplies its localized default label."""
     return _placeholder_image(_default_artwork(kind)[1])
-
-
-_default_lock = threading.Lock()
 
 
 def resource_preview(path, kind, cache_dir=None):

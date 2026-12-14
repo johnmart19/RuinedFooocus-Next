@@ -2,12 +2,6 @@
 
 import math
 
-FRAMING_CHOICES = [
-    ("Preserve proportions", "preserve"),
-    ("Fit selected size (pad)", "pad"),
-    ("Crop to selected size", "crop"),
-]
-
 
 def canvas_plan(size, multiple=16):
     width, height = map(int, size)

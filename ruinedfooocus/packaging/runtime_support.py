@@ -453,12 +453,6 @@ def select_capability(
     )
 
 
-AMD_GUIDES = {
-    "rdna35-apu-memory": "https://rocm.docs.amd.com/en/docs-10.1.0/reference/"
-    "system-optimization/rdna3-5.html",
-}
-
-
 def _read_installed_torch(backend="rocm"):
     from packaging.requirements import Requirement
     from packaging.utils import canonicalize_name

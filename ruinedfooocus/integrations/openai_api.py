@@ -253,14 +253,6 @@ class ImageEditSources(BaseModel):
     mask: ImageEditReference | None = None
 
 
-MiniMaxFileIdentity = tuple[
-    Annotated[str, Field(min_length=1, max_length=1024)],
-    Annotated[int, Field(strict=True, ge=1)],
-    Annotated[str, Field(pattern=r"^[0-9]{1,30}$")],
-    Annotated[str, Field(pattern=r"^[0-9]{1,30}$")],
-]
-
-
 class EditorContext(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     session_id: str = Field(pattern=r"^[0-9a-f]{32}$")

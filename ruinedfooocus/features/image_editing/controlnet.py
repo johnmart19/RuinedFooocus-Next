@@ -185,4 +185,3 @@ def get_settings(gen_data):
 
 
 controlnet_settings = load_cnsettings()
-cn_options = {f"{k}": v for k, v in controlnet_settings.items()}

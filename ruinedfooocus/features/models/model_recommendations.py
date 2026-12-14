@@ -20,10 +20,6 @@ FIELDS = ("custom_steps", "cfg", "sampler_name", "scheduler", "clip_skip")
 RECOMMENDATION_SCHEMA = 8
 QWEN_IMAGE21_FAMILIES = ("QwenImage21", "Qwen Image 2.1")
 _QWEN_IMAGE21_WORKFLOW = "https://comfy.org/hub/workflows/qwen-image-2-1-image-edit-5fbe136ba6f9/"
-_QWEN_IMAGE21_TURBO_WORKFLOW = (
-    "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/"
-    "image_qwen_image_2_1_turbo_t2i.json"
-)
 QWEN_IMAGE21_TURBO_SIGMAS = (
     1.0,
     0.978453,

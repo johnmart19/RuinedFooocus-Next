@@ -12,11 +12,6 @@ from ruinedfooocus.features.models.model_identity import file_signature
 # native loader open .pth/.ckpt files without its extension fallback.
 EXTENSIONS = frozenset((".ckpt", ".pt", ".pt2", ".bin", ".pth", ".safetensors", ".pkl", ".sft"))
 _WEIGHT = r":[+-]?(?:\d+(?:\.\d*)?|\.\d+)\)"
-_WORD = re.compile(r"[\w-]+")
-_PROMPT_TOKENS = re.compile(
-    r""""(?:\\.|[^"\\])*"|(?<!\w)'(?:\\.|[^'\\])*'|`[^`\n]*`|"""
-    r"(?<!\S)\#[^\n]*|<[^>\n]*>|\[[^\]\n]*\]|\\.|(?P<word>[\w-]+)"
-)
 
 
 @dataclass(frozen=True)
@@ -110,11 +105,3 @@ def scan_embeddings(directories):
         subject = "file or folder" if unavailable == 1 else "files or folders"
         status += f" {unavailable} {subject} could not be read."
     return records, status
-
-
-_NEGATIVE_NAME = re.compile(
-    r"(?:lazyneg|lazyhand|lazydn|easynegative|bad[-_]?prompt|bad[-_]?hands?|"
-    r"negative[-_]?hands?|neg[-_]?hands?|verybadimagenegative|negative|neg|unaesthetic)"
-    r"(?:[-_]?v?\d+(?:\.\d+)?)?|ng_deepnegative_v1_75t",
-    re.IGNORECASE,
-)

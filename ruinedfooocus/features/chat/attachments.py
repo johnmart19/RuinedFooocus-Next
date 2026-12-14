@@ -6,7 +6,6 @@ from concurrent.futures import CancelledError
 from dataclasses import dataclass, field
 import json
 from pathlib import PurePath
-import re
 from threading import RLock
 from unicodedata import category
 from weakref import WeakSet
@@ -24,7 +23,6 @@ ATTACHMENT_SUFFIXES = TEXT_FILE_SUFFIXES + DOCUMENT_SUFFIXES
 _TEXT_FILENAME_ERROR = (
     "Attach a .txt, .md, .csv, .json, text PDF or DOCX file with a plain filename."
 )
-_KEY = re.compile(r"[0-9a-f]{32}")
 
 
 @dataclass(frozen=True)

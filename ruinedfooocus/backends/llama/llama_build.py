@@ -4,13 +4,11 @@ import json
 import os
 import platform
 import subprocess
-import threading
 import time
 
 
 LABEL = "CUDA (local build)"
 TOOLKIT = "13.5.0"
-_build_lock = threading.Lock()
 
 
 def build_capabilities():

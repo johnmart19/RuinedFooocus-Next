@@ -6,7 +6,6 @@ import threading
 from ruinedfooocus.app.state import path_manager, settings
 from ruinedfooocus.features.chat.gguf_metadata import is_projector
 
-GPT_OSS_MODEL = "gpt-oss-20b-MXFP4.gguf"
 DEFAULT_MODEL = "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf"
 _catalogue_revision = 0
 _catalogue_lock = threading.Lock()

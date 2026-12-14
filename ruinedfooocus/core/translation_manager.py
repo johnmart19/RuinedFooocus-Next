@@ -222,6 +222,3 @@ def localize(text, locale=None, /, **values):
     Use literal text so tools/check_translations.py registers it.
     """
     return catalogue().translate(text, values or None, locale=locale or "en")
-
-
-_LOCALIZED_OUTPUTS = []

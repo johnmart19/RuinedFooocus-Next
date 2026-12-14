@@ -83,13 +83,6 @@ ADVANCED_CONTROLS = (
     ),
 )
 MEMORY_FIELDS = COMPUTE_MEMORY_FIELDS
-# Attention choices that need an optional package; PyTorch, Split and Quad are built in.
-ATTENTION_PACKAGES = {"Flash": "flash_attn", "Sage": "sageattention", "CK": "comfy_kitchen"}
-MISSING_ATTENTION_TEXT = {
-    "Flash": "Flash attention is not installed on this PC; choosing it has no effect.",
-    "Sage": "Sage attention is not installed on this PC; choosing it has no effect.",
-    "CK": "Composable Kernel (CK) attention is not installed on this PC; choosing it has no effect.",
-}
 
 
 def validate_compute(values):

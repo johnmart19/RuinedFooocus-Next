@@ -133,9 +133,6 @@ def projector_path(settings, model=None, progress=None):
     return path.resolve()
 
 
-IMAGE_DETAILS = (("Standard (1024 px)", "standard"), ("High detail (2048 px PNG)", "high"))
-
-
 def image_content(image_path, *, detail="standard", lossless=False):
     if detail not in ("standard", "high"):
         raise ValueError("Choose standard or high image detail.")

@@ -5,9 +5,7 @@ on the GPU (`amd_fsr4.py`). FSR 1 is the spatial EASU + RCAS pair, ported to
 tensors, and runs on any device including CPU (`amd_fsr1.py`).
 """
 
-INTERPOLATION = "amd-fsr"
 VERSIONS = ("fsr4", "fsr3", "fsr2", "fsr1")
-DEFAULT_VERSION = "fsr4"
 
 
 def check(version, *, dtype, color_space, source_size, target_size, cpu):

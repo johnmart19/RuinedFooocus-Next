@@ -18,8 +18,6 @@ PUBLIC_CACHE_MEDIA = (
     "thumbnails",
     "chat-attachments",
 )
-# Model artwork caches the owner interface serves through `Models.cache_paths`.
-MODEL_CACHE_MEDIA = ("checkpoints", "loras", "embeddings")
 
 
 def upload_folder(manager=None):
