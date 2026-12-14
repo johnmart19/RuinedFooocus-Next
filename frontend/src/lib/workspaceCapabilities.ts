@@ -317,7 +317,9 @@ export function isOptionActive(
   if (!opt.requires?.length) return true;
   return opt.requires.some((target) => {
     const value = read(target.template, target.key);
-    return value !== undefined && value !== null && value !== "" && value !== "None" && value !== false;
+    return (
+      value !== undefined && value !== null && value !== "" && value !== "None" && value !== false
+    );
   });
 }
 
