@@ -172,6 +172,19 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   Editor → Depth Anything 3 video depth on a clip, from the UI. Anima and Ideogram
   4.6 still images: 32 s and 44 s. Shared memory stayed within 0.25 GB of idle in
   every run.
+- **audio.cpp contract and checks (2026-12-14, `a247c0f7`):** request and model
+  settings of the same name are separate controls; jobs are refused before
+  queuing for a package that isn't installed, a task its variant doesn't run,
+  unknown or stale options, wrong types, non-finite numbers and out-of-range
+  values (Kokoro speed must be > 0); data-file uploads are type-checked;
+  downloads cancel mid-file, retry and check Hugging Face first (Chatterbox Turbo
+  F16 is not published); MIDI results are in the Library; talking-portrait
+  families encode their frames to MP4. Live runs found and fixed two server
+  refusals the stand-in checks could not see: an undeclared `seed` (FireRed VAD)
+  and a missing request `language` (Qwen3 forced aligner). Then, on the RX 7900
+  XTX from the Editor UI: FireRed VAD on a 2.7 s clip → one speech segment
+  0.00–2.71 s; the Qwen3 forced aligner with its transcript and `en` → two timed
+  spans covering the sentence.
 - **audio.cpp (2026-12-14):** installed from **Models → audio.cpp** (release
   v0.9.8-mr3-acemusic, Vulkan build, SHA-256 checked; 165 model families listed).
   Kokoro 82M Q8_0 from Create → Audio, voice `bm_george`: 9.7 s including server
@@ -232,18 +245,22 @@ Ordered by value. Each item names where to start.
    untested until run with a user account that accepted the licence.
 3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-4. **audio.cpp beyond what ran live:** live on the RX 7900 XTX: Kokoro `tts`
-   (Create), Drama 3 `clone` (Editor) and Qwen3-ASR `asr` with timestamps (FireRed
-   VAD + Qwen3 ForcedAligner). Every other task and adapter path is fixture-tested
-   only (`tests/test_audiocpp_contract.py`); `tools/audiocpp_coverage.py` reports
-   the counts. Open: a live run per remaining task (`music`, `sfx`, `design`, `sep`,
-   `vc`/`svc`, `s2s`, `edit`, `align`, `diar`, `vad`, `classify`, `wake_word`, `turn`,
-   `midi`) and one adapter; video-output families (LatentSync, LiveAvatar,
-   FlashHead, TalkingHead, Ditto) need RF to encode their raw RGB frames; Fish
-   Drama 3 adapters (`lora`/`lora_root`, `lora_id`) need an audio.cpp release
-   newer than v0.9.8-mr3-acemusic (upstream c40ecd1); the Library does not list
-   `.mid` results yet; Chatterbox Turbo F16 points at a file missing from the
-   Hugging Face repository (its download fails with the hub's error).
+4. **audio.cpp beyond what ran live:** live on the RX 7900 XTX (Vulkan,
+   v0.9.8-mr3-acemusic): Kokoro `tts` (Create), Drama 3 `clone`, Qwen3-ASR `asr`
+   with timestamps, FireRed VAD `vad` on its own and the Qwen3 forced aligner
+   `align` on its own (Editor). `tools/audiocpp_coverage.py` checks every other
+   routed package/task (803 of 870 declared; the rest are variant, component or
+   format exclusions) with 25,977 generated cases through the frontend's payload
+   code, the backend preflight and the pipeline with a stand-in server; every
+   task type also has a pipeline test. Simulated installs are not live runs. Open:
+   a live run per remaining task (`music`, `sfx`, `design`, `sep`, `vc`/`svc`,
+   `s2s`, `edit`, `diar`, `classify`, `wake_word`, `turn`, `midi`, Talking Video),
+   each needing its model downloaded (several GB for most), and one adapter (no
+   family installed here has adapter files). Fish Drama 3 adapters: upstream
+   c40ecd1 is not readable here, and audio.cpp `main` at 4dd866ba (2026-11-29)
+   declares no `lora_root`/`lora_id`, so per-request adapters stay unavailable
+   with a stated reason. Talking Video is verified on synthetic frames only;
+   LatentSync also needs FFmpeg on PATH.
 5. **Whole-clip / large-workspace VAE passes on Windows ROCm** page into system
    RAM because the AMD Windows driver pages over-commits instead of raising an
    out-of-memory error for ComfyUI's tiling fallback (affecting whole-clip SeedVR2
