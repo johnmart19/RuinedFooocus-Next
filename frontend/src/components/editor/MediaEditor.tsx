@@ -271,7 +271,7 @@ export function MediaEditor({
       });
       const record = await apiFetch<JobRecord>("/api/v1/generation/jobs", {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, origin: "editor" }),
       });
       setJob(record);
       setJobRow(row);

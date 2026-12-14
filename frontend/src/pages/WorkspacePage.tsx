@@ -24,6 +24,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { cancelJob } from "@/lib/stopJob";
 import { isActive, latestJob } from "@/lib/jobs";
+import { jobPlace, placeKey } from "@/lib/jobPlace";
 
 export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace }) => {
   const { t } = useI18n();
@@ -260,17 +261,12 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     [draft, caps, activeConfig],
   );
 
-  // This workspace's own latest job: another workspace's or an API client's job
-  // neither shows here nor blocks Generate, and Stop never reaches it.
+  // The latest job Create started here, for this workspace and audio engine. The
+  // Editor's, another engine's and API clients' jobs neither show here nor block
+  // Generate, and Stop never reaches them.
   const activeJob = useMemo(
-    () =>
-      latestJob(
-        jobs,
-        (job) =>
-          Boolean(job.checkpoint) &&
-          classifyCheckpoint(job.checkpoint, bootstrap).workspace === workspace,
-      ),
-    [jobs, bootstrap, workspace],
+    () => latestJob(jobs, (job) => jobPlace(job, bootstrap) === placeKey(workspace, audioEngine)),
+    [jobs, bootstrap, workspace, audioEngine],
   );
   const isRunning = isActive(activeJob);
 
@@ -295,7 +291,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       const payload = buildGenerationPayload(draft, caps, activeConfig);
       const job = await apiFetch<GenerationJob>("/api/v1/generation/jobs", {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, origin: "create" }),
       });
       trackJob(job);
     } catch (err) {

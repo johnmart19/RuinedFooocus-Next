@@ -219,7 +219,7 @@ class AudioCppPreflightTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"gguf")
 
-    def post(self, model, options=None, prompt="Hello there."):
+    def post(self, model, options=None, prompt="Hello there.", **extra):
         """POST a job; returns the response. The engine must never start here."""
 
         def add_task(gen_data):
@@ -239,6 +239,7 @@ class AudioCppPreflightTests(unittest.TestCase):
                     "checkpoint": f"audiocpp:{model}",
                     "prompt": prompt,
                     "comfy_template_options": options or {},
+                    **extra,
                 },
                 headers={"X-RF-Token": self.token},
             )
@@ -264,6 +265,15 @@ class AudioCppPreflightTests(unittest.TestCase):
         response = self.post("kokoro_82m_q8_0@tts", {"audiocpp": {"speed": 1.2}})
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(len(self.queued), 1)
+
+    def test_a_job_records_which_page_started_it(self):
+        self.install("Kokoro-82M-GGUF/kokoro.gguf")
+        for origin, expected in (("create", "create"), ("editor", "editor"), (None, "api")):
+            extra = {"origin": origin} if origin else {}
+            response = self.post("kokoro_82m_q8_0@tts", **extra)
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["origin"], expected)
+        self.assertEqual(self.post("kokoro_82m_q8_0@tts", origin="other").status_code, 422)
 
     # --- types, finite numbers and limits ----------------------------------
     def test_kokoro_speed_must_be_a_positive_finite_number(self):

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addJob, applyJobEvent, headlineJob, latestJob, type JobMap } from "../jobs.ts";
+import { addJob, applyJobEvent, headlineJob, latestJob, refreshJob, type JobMap } from "../jobs.ts";
+import { jobPlace, jobPlaceOf, placeKey } from "../jobPlace.ts";
 
 const queued = (jobs: JobMap, id: number, checkpoint: string, at: number) =>
   applyJobEvent(jobs, "job.queued", { job_id: id, checkpoint, prompt: `p${id}` }, at);
@@ -60,5 +61,79 @@ describe("jobs by id", () => {
     }
     assert.equal(Object.keys(jobs).length, 31);
     assert.equal(jobs[0].status, "queued");
+  });
+
+  it("a late refresh with an older snapshot keeps a finished job and its file", () => {
+    let jobs = queued({}, 9, "a", 100);
+    const stale = { ...jobs[9] };
+    jobs = applyJobEvent(jobs, "job.completed", { job_id: 9, images: [{ path: "x.png" }] }, 105);
+    jobs = refreshJob(jobs, stale);
+    assert.equal(jobs[9].status, "completed");
+    assert.deepEqual(jobs[9].images, [{ path: "x.png" }]);
+  });
+
+  it("a newer refresh still moves a job forward", () => {
+    let jobs = queued({}, 9, "a", 100);
+    jobs = refreshJob(jobs, { ...jobs[9], status: "failed", error: "boom" });
+    assert.equal(jobs[9].status, "failed");
+  });
+
+  it("a server restart that reuses an id starts a new job", () => {
+    let jobs = queued({}, 1, "a", 100);
+    jobs = applyJobEvent(jobs, "job.completed", { job_id: 1, images: [{ path: "old.png" }] }, 101);
+    jobs = queued(jobs, 1, "b", 5000);
+    assert.equal(jobs[1].status, "queued");
+    assert.equal(jobs[1].checkpoint, "b");
+    assert.deepEqual(jobs[1].images, []);
+    const reply = { ...jobs[1], created_at: 9000, checkpoint: "c" };
+    jobs = addJob(jobs, reply);
+    assert.equal(jobs[1].checkpoint, "c");
+    jobs = refreshJob(jobs, { ...reply, created_at: 20000, status: "running" });
+    assert.equal(jobs[1].created_at, 20000);
+  });
+});
+
+describe("which page a job belongs to", () => {
+  const bootstrap = {
+    checkpoints: [
+      { value: "ace.safetensors", label: "ACE", kind: "audio" },
+      { value: "wan.safetensors", label: "Wan", kind: "video" },
+    ],
+  } as never;
+  const job = (checkpoint: string, origin: "create" | "editor" | "api") => ({
+    ...queued({}, 1, checkpoint, 1)[1],
+    origin,
+  });
+
+  it("separates the two audio engines", () => {
+    assert.equal(
+      jobPlace(job("ace.safetensors", "create"), bootstrap),
+      placeKey("audio", "comfyui"),
+    );
+    assert.equal(jobPlace(job("audiocpp:kokoro@tts", "create"), bootstrap), "audio:audiocpp");
+  });
+
+  it("shows only Create's own jobs on Create", () => {
+    assert.equal(jobPlace(job("wan.safetensors", "editor"), bootstrap), null);
+    assert.equal(jobPlace(job("wan.safetensors", "api"), bootstrap), null);
+    assert.equal(jobPlace(job("wan.safetensors", "create"), bootstrap), "video");
+  });
+
+  it("the indicator opens Process for an Editor job, with its engine", () => {
+    assert.deepEqual(jobPlaceOf(job("audiocpp:x@vc", "editor"), bootstrap), {
+      workspace: "audio",
+      audioEngine: "audiocpp",
+      task: "process",
+    });
+  });
+
+  it("a queued event records the origin", () => {
+    const jobs = applyJobEvent(
+      {},
+      "job.queued",
+      { job_id: 3, checkpoint: "a", origin: "editor" },
+      1,
+    );
+    assert.equal(jobs[3].origin, "editor");
   });
 });

@@ -263,6 +263,8 @@ export interface GenerationJob {
   status: "queued" | "running" | "completed" | "failed" | "cancelled";
   prompt: string;
   checkpoint: string;
+  /** The page that started it; "api" for API clients. */
+  origin?: "create" | "editor" | "api";
   width: number;
   height: number;
   image_number: number;

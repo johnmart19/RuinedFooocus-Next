@@ -43,6 +43,9 @@ class GenerationJobRequest(BaseModel):
     audio_duration: Optional[float] = Field(default=None, gt=0, le=600)
     # audio.cpp speech: play while it generates (models with a streaming mode).
     stream_audio: bool = False
+    # Which page started the job ("create", "editor"); API clients leave it out.
+    # Pages show and stop only their own jobs.
+    origin: Optional[str] = Field(default=None, pattern=r"^(create|editor)$")
     media_image: Optional[str] = None
     media_video: Optional[str] = None
     media_audio: Optional[str] = None

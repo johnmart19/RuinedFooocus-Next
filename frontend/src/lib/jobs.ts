@@ -10,6 +10,18 @@ export function isActive(job: GenerationJob | null | undefined): job is Generati
   return !!job && (job.status === "queued" || job.status === "running");
 }
 
+/** How far along a status is: a job only ever moves forward. */
+function stage(job: GenerationJob): number {
+  return job.status === "queued" ? 0 : job.status === "running" ? 1 : 2;
+}
+
+/** Whether ``other`` describes the same run as ``known``. A server restart reuses
+ * job ids, so an id alone is not enough: the creation times must agree (a job
+ * seen only by its events has no reliable creation time yet). */
+function sameRun(known: GenerationJob, other: { created_at: number }): boolean {
+  return !known.checkpoint || Math.abs(known.created_at - other.created_at) < 60;
+}
+
 function blank(id: number, timestamp: number): GenerationJob {
   return {
     job_id: id,
@@ -50,13 +62,21 @@ export function applyJobEvent(
 ): JobMap {
   const id = Number(payload.job_id);
   if (!type.startsWith("job.") || !Number.isFinite(id)) return jobs;
-  const current = jobs[id] || blank(id, timestamp);
+  const known = jobs[id];
+  // A queued event always starts a run: an older finished job with the same id
+  // (from before a server restart) is replaced, not continued.
+  const current =
+    known &&
+    (type !== "job.queued" || (isActive(known) && sameRun(known, { created_at: timestamp })))
+      ? known
+      : blank(id, timestamp);
   let next: GenerationJob;
   if (type === "job.queued") {
     next = {
       ...current,
       prompt: current.prompt || String(payload.prompt || ""),
       checkpoint: current.checkpoint || String(payload.checkpoint || ""),
+      origin: current.origin || (payload.origin as GenerationJob["origin"]) || "api",
     };
   } else if (type === "job.progress") {
     next = {
@@ -93,13 +113,22 @@ export function applyJobEvent(
 /** A job the page started (the server's reply), merged under what events
  * already reported, so a late reply never takes a job back to "queued". */
 export function addJob(jobs: JobMap, job: GenerationJob): JobMap {
-  return prune({ ...jobs, [job.job_id]: { ...job, ...jobs[job.job_id] } });
+  const known = jobs[job.job_id];
+  const merged = known && sameRun(known, job) ? { ...job, ...known } : job;
+  return prune({ ...jobs, [job.job_id]: merged });
 }
 
-/** A fresh copy from the server (after a reconnect or for a job seen only by
- * its events); it replaces what the events left. */
+/** A copy from the server (after a reconnect, or for a job seen only by its
+ * events). A copy older than what events already reported never takes the job
+ * back (a finished job keeps its status and files); a different run with the
+ * same id replaces it. */
 export function refreshJob(jobs: JobMap, job: GenerationJob): JobMap {
-  return prune({ ...jobs, [job.job_id]: { ...jobs[job.job_id], ...job } });
+  const known = jobs[job.job_id];
+  if (!known || !sameRun(known, job)) return prune({ ...jobs, [job.job_id]: job });
+  if (stage(job) < stage(known)) return jobs;
+  const merged = { ...known, ...job };
+  if (!job.images?.length && known.images.length) merged.images = known.images;
+  return prune({ ...jobs, [job.job_id]: merged });
 }
 
 /** The newest job that passes ``accept``. */

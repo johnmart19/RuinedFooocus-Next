@@ -934,6 +934,7 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
         "status": "queued",
         "prompt": payload.prompt,
         "checkpoint": checkpoint,
+        "origin": payload.origin or "api",
         "width": width,
         "height": height,
         "image_number": payload.image_number,
@@ -956,7 +957,12 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
 
     ws_manager.broadcast_sync(
         "job.queued",
-        {"job_id": task_id, "checkpoint": checkpoint, "prompt": payload.prompt},
+        {
+            "job_id": task_id,
+            "checkpoint": checkpoint,
+            "prompt": payload.prompt,
+            "origin": payload.origin or "api",
+        },
         owner=owner,
     )
     return {k: v for k, v in record.items() if k != "owner"}

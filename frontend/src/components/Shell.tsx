@@ -25,9 +25,10 @@ import {
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
-import { classifyCheckpoint } from "@/lib/workspaceCapabilities";
+import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
+import { jobPlaceOf } from "@/lib/jobPlace";
 
 type NavItem = {
   id: AppTab;
@@ -88,9 +89,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     ? WORKSPACE_NAV_ITEMS.filter((i) => i.id === "images")
     : WORKSPACE_NAV_ITEMS;
   const toolsNav = isGuest ? [] : TOOLS_NAV_ITEMS;
-  const activeJobWorkspace = activeJob?.checkpoint
-    ? classifyCheckpoint(activeJob.checkpoint, bootstrap).workspace
-    : "images";
+  // The running job's own page: its workspace, engine and Generate or Process.
+  const openActiveJob = () => {
+    const place = activeJob ? jobPlaceOf(activeJob, bootstrap) : null;
+    if (!place) return setTab("images");
+    const workspaces = useWorkspaceStore.getState();
+    if (place.audioEngine) workspaces.setAudioEngine(place.audioEngine);
+    workspaces.setWorkspaceTask(place.workspace, place.task);
+    setTab(place.workspace);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,7 +244,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         <div className="hidden md:flex flex-col gap-2 pt-3 border-t border-[var(--rf-border)]">
           {activeJob && (activeJob.status === "running" || activeJob.status === "queued") && (
             <button
-              onClick={() => setTab(activeJobWorkspace)}
+              onClick={openActiveJob}
               title={t("Generating")}
               className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors cursor-pointer"
             >
