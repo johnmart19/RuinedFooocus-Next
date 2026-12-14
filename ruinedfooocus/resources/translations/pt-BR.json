@@ -2739,7 +2739,7 @@
   "desktop.download_only": "somente download",
   "desktop.duration": "Duração",
   "desktop.length": "Comprimento",
-  "desktop.frames": "quadros",
+  "desktop.frames": "Quadros",
   "desktop.no_file_selected": "Nenhum arquivo selecionado",
   "desktop.select_or_drop_source_media": "Selecionar ou soltar mídia de origem",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "Nenhum modelo de edição ou análise do Audio.cpp instalado ainda.",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "Opcional; usado somente junto com um vídeo de entrada.",
   "desktop.hint_with_audio": "Opcional; usado somente junto com áudio de entrada.",
   "desktop.hint_one_of": "Uma das entradas de que este modelo precisa.",
-  "desktop.file_elsewhere": "O arquivo está em outro computador."
+  "desktop.file_elsewhere": "O arquivo está em outro computador.",
+  "desktop.loaded_result_settings": "As configurações usadas neste resultado foram carregadas.",
+  "desktop.all_settings": "Todas as configurações"
 }

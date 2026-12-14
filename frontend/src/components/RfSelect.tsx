@@ -276,7 +276,10 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                                 : "text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer"
                         }`}
                       >
-                        <span className="truncate">{opt.label}</span>
+                        {/* Long names (model files) wrap rather than lose their end. */}
+                        <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">
+                          {opt.label}
+                        </span>
                         {isSelected && (
                           <Check className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
                         )}
@@ -306,7 +309,10 @@ export const RfSelect: React.FC<RfSelectProps> = ({
         onKeyDown={handleKeyDown}
         className={`rf-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${className}`}
       >
-        <span className={`truncate ${selectedOption ? "" : "text-[var(--rf-text-dim)]"}`}>
+        <span
+          title={selectedOption?.label}
+          className={`truncate ${selectedOption ? "" : "text-[var(--rf-text-dim)]"}`}
+        >
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronDown

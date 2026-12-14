@@ -108,11 +108,7 @@ export async function pickFile(
   return entered ? entered.trim() : null;
 }
 
-export async function revealInFolder(path: string): Promise<void> {
-  if (isTauri()) {
-    await invokeTauri("reveal_in_folder", { path });
-  }
-}
+
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers || {});

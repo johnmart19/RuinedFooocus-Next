@@ -2739,7 +2739,7 @@
   "desktop.download_only": "ダウンロードのみ",
   "desktop.duration": "長さ",
   "desktop.length": "長さ",
-  "desktop.frames": "フレーム",
+  "desktop.frames": "フレーム数",
   "desktop.no_file_selected": "ファイルが選択されていません",
   "desktop.select_or_drop_source_media": "ソースメディアを選択またはドロップ",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "Audio.cpp の編集・解析モデルはまだインストールされていません。",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "任意。入力動画と一緒の場合のみ使われます。",
   "desktop.hint_with_audio": "任意。入力音声と一緒の場合のみ使われます。",
   "desktop.hint_one_of": "このモデルに必要な入力のひとつです。",
-  "desktop.file_elsewhere": "このファイルは別のコンピューターにあります。"
+  "desktop.file_elsewhere": "このファイルは別のコンピューターにあります。",
+  "desktop.loaded_result_settings": "この結果を作った設定を読み込みました。",
+  "desktop.all_settings": "すべての設定"
 }

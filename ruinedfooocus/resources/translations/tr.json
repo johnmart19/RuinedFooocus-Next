@@ -2739,7 +2739,7 @@
   "desktop.download_only": "yalnızca indirme",
   "desktop.duration": "Süre",
   "desktop.length": "Uzunluk",
-  "desktop.frames": "kare",
+  "desktop.frames": "Kare",
   "desktop.no_file_selected": "Dosya seçilmedi",
   "desktop.select_or_drop_source_media": "Kaynak medyayı seçin veya bırakın",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "Henüz Audio.cpp düzenleme veya analiz modeli yüklenmedi.",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "İsteğe bağlı; yalnızca bir girdi videosuyla birlikte kullanılır.",
   "desktop.hint_with_audio": "İsteğe bağlı; yalnızca girdi sesiyle birlikte kullanılır.",
   "desktop.hint_one_of": "Bu modelin ihtiyaç duyduğu girdilerden biri.",
-  "desktop.file_elsewhere": "Dosya başka bir bilgisayarda."
+  "desktop.file_elsewhere": "Dosya başka bir bilgisayarda.",
+  "desktop.loaded_result_settings": "Bu sonucun oluşturulduğu ayarlar yüklendi.",
+  "desktop.all_settings": "Tüm ayarlar"
 }

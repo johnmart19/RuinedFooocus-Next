@@ -2739,7 +2739,7 @@
   "desktop.download_only": "仅限下载",
   "desktop.duration": "时长",
   "desktop.length": "长度",
-  "desktop.frames": "帧",
+  "desktop.frames": "帧数",
   "desktop.no_file_selected": "未选择文件",
   "desktop.select_or_drop_source_media": "选择或拖放源媒体",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "尚未安装 Audio.cpp 编辑或分析模型。",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "可选；仅与输入视频一起使用。",
   "desktop.hint_with_audio": "可选；仅与输入音频一起使用。",
   "desktop.hint_one_of": "此模型所需的输入之一。",
-  "desktop.file_elsewhere": "该文件在另一台电脑上。"
+  "desktop.file_elsewhere": "该文件在另一台电脑上。",
+  "desktop.loaded_result_settings": "已载入生成此结果时的设置。",
+  "desktop.all_settings": "全部设置"
 }

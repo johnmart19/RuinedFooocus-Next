@@ -35,6 +35,7 @@ import {
 import { isOptionActive, optionId } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { cancelJob } from "@/lib/stopJob";
+import { useResultActions } from "@/hooks/useResultActions";
 
 /** The last workflow list per kind: shown at once when the Editor opens again,
  * then refreshed (what is installed may have changed). */
@@ -128,6 +129,7 @@ export function MediaEditor({
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const actions = useResultActions();
   const effectiveKind: MediaKind = source?.kind || kind || "video";
 
   const [allWorkflows, setAllWorkflows] = useState<MediaWorkflowSummary[] | null>(
@@ -434,10 +436,7 @@ export function MediaEditor({
               </span>
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(transcript);
-                  pushToast("info", t("Copied"));
-                }}
+                onClick={() => void actions.copy(transcript)}
                 className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
               >
                 <Copy className="w-3 h-3" />

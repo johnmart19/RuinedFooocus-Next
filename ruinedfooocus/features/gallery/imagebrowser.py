@@ -50,6 +50,17 @@ def format_metadata(metadata: Dict) -> Dict:
                 if key in params and params[key] is not None:
                     settings[key.capitalize()] = params[key]
             formatted["Settings"].update(settings)
+            # Video, audio and 3D results: their length, frame rate, and the
+            # model's own options (audio.cpp voice and speed, workflow options).
+            for key, label in (
+                ("duration", "Duration"),
+                ("video_length", "Frames"),
+                ("video_frame_rate", "Frame_rate"),
+            ):
+                if params.get(key) is not None:
+                    formatted["Settings"][label] = params[key]
+            if params.get("comfy_template_options"):
+                formatted["Options"] = params["comfy_template_options"]
 
             if params.get("generation_width") and params.get("generation_height"):
                 formatted["Generation size"] = (

@@ -2921,5 +2921,8 @@
   "Optional; used only together with an input video.": "desktop.hint_with_video",
   "Optional; used only together with input audio.": "desktop.hint_with_audio",
   "One of the inputs this model needs.": "desktop.hint_one_of",
-  "The file is on another computer.": "desktop.file_elsewhere"
+  "The file is on another computer.": "desktop.file_elsewhere",
+  "Loaded the settings this result was made with.": "desktop.loaded_result_settings",
+  "All settings": "desktop.all_settings",
+  "Frames": "desktop.frames"
 }

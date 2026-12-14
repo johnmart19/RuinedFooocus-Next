@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "Optional; wird nur zusammen mit einem Eingabevideo verwendet.",
   "desktop.hint_with_audio": "Optional; wird nur zusammen mit Eingabe-Audio verwendet.",
   "desktop.hint_one_of": "Eine der Eingaben, die dieses Modell braucht.",
-  "desktop.file_elsewhere": "Die Datei liegt auf einem anderen Computer."
+  "desktop.file_elsewhere": "Die Datei liegt auf einem anderen Computer.",
+  "desktop.loaded_result_settings": "Die Einstellungen dieses Ergebnisses wurden geladen.",
+  "desktop.all_settings": "Alle Einstellungen"
 }

@@ -2739,7 +2739,7 @@
   "desktop.download_only": "только загрузка",
   "desktop.duration": "Длительность",
   "desktop.length": "Длина",
-  "desktop.frames": "кадры",
+  "desktop.frames": "Кадры",
   "desktop.no_file_selected": "Файл не выбран",
   "desktop.select_or_drop_source_media": "Выберите или перетащите исходный файл",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "Модели редактирования или анализа Audio.cpp ещё не установлены.",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "Необязательно; используется только вместе с входным видео.",
   "desktop.hint_with_audio": "Необязательно; используется только вместе с входным аудио.",
   "desktop.hint_one_of": "Одно из входных данных, нужных этой модели.",
-  "desktop.file_elsewhere": "Файл находится на другом компьютере."
+  "desktop.file_elsewhere": "Файл находится на другом компьютере.",
+  "desktop.loaded_result_settings": "Загружены настройки, с которыми создан этот результат.",
+  "desktop.all_settings": "Все настройки"
 }

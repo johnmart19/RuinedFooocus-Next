@@ -2739,7 +2739,7 @@
   "desktop.download_only": "다운로드 전용",
   "desktop.duration": "길이",
   "desktop.length": "길이",
-  "desktop.frames": "프레임",
+  "desktop.frames": "프레임 수",
   "desktop.no_file_selected": "선택된 파일 없음",
   "desktop.select_or_drop_source_media": "소스 미디어 선택 또는 드롭",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "설치된 Audio.cpp 편집 또는 분석 모델이 아직 없습니다.",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "선택 사항이며 입력 동영상과 함께일 때만 사용됩니다.",
   "desktop.hint_with_audio": "선택 사항이며 입력 오디오와 함께일 때만 사용됩니다.",
   "desktop.hint_one_of": "이 모델에 필요한 입력 중 하나입니다.",
-  "desktop.file_elsewhere": "이 파일은 다른 컴퓨터에 있습니다."
+  "desktop.file_elsewhere": "이 파일은 다른 컴퓨터에 있습니다.",
+  "desktop.loaded_result_settings": "이 결과를 만든 설정을 불러왔습니다.",
+  "desktop.all_settings": "모든 설정"
 }

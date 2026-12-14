@@ -1,0 +1,65 @@
+import { useI18n } from "@/i18n/useI18n";
+import { modelName } from "@/lib/modelName";
+
+type Meta = Record<string, unknown>;
+
+const present = (value: unknown) => value !== undefined && value !== null && value !== "";
+
+/** The settings a result was made with, as a short list a person can read;
+ * everything saved stays under "All settings". */
+export function SettingsList({ meta }: { meta: Meta }) {
+  const { t } = useI18n();
+  // The Library's summary (Settings, Model, Options) or a result's saved file.
+  const settings = (meta.Settings as Meta | undefined) || {};
+  const get = (...keys: string[]) =>
+    keys.flatMap((key) => [settings[key], meta[key]]).find(present);
+  const rows: Array<[string, string]> = [];
+  const add = (label: string, value: unknown, unit = "") => {
+    if (present(value)) rows.push([label, `${String(value)}${unit}`]);
+  };
+  add(t("Model"), modelName(get("Model", "base_model_name")));
+  add(t("Seed"), get("seed", "Seed"));
+  const width = get("width", "Width");
+  const height = get("height", "Height");
+  if (present(width) && present(height)) rows.push([t("Size"), `${width} × ${height}`]);
+  add(t("Steps"), get("Steps", "steps"));
+  add(t("CFG"), get("cfg", "Cfg"));
+  add(t("Sampler"), get("sampler_name", "Sampler_name"));
+  add(t("Scheduler"), get("scheduler", "Scheduler"));
+  const duration = get("Duration", "duration");
+  if (typeof duration === "number") rows.push([t("Length"), `${duration.toFixed(1)} s`]);
+  add(t("Frames"), get("Frames", "video_length", "frames"));
+  add(t("Frame rate"), get("Frame_rate", "video_frame_rate", "frame_rate"), " fps");
+  const options = (meta.Options || meta.comfy_template_options) as Record<string, Meta> | undefined;
+  for (const group of Object.values(options || {})) {
+    for (const [name, value] of Object.entries(group || {})) {
+      if (present(value) && typeof value !== "object")
+        rows.push([name.replace(/_/g, " "), String(value)]);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      {rows.length > 0 && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.6875rem]">
+          {rows.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-[var(--rf-text-muted)] whitespace-nowrap">{label}</dt>
+              <dd className="min-w-0 [overflow-wrap:anywhere]" title={value}>
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <details className="text-[0.625rem]">
+        <summary className="cursor-pointer text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]">
+          {t("All settings")}
+        </summary>
+        <pre className="mt-1 text-[var(--rf-text-dim)] whitespace-pre-wrap break-all">
+          {JSON.stringify(meta, null, 2)}
+        </pre>
+      </details>
+    </div>
+  );
+}

@@ -2739,7 +2739,7 @@
   "desktop.download_only": "alleen downloaden",
   "desktop.duration": "Duur",
   "desktop.length": "Lengte",
-  "desktop.frames": "frames",
+  "desktop.frames": "Frames",
   "desktop.no_file_selected": "Geen bestand geselecteerd",
   "desktop.select_or_drop_source_media": "Selecteer of sleep bronmedia",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "Nog geen Audio.cpp-bewerkings- of analysemodellen geïnstalleerd.",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "Optioneel; alleen gebruikt samen met een invoervideo.",
   "desktop.hint_with_audio": "Optioneel; alleen gebruikt samen met invoeraudio.",
   "desktop.hint_one_of": "Een van de invoeren die dit model nodig heeft.",
-  "desktop.file_elsewhere": "Het bestand staat op een andere computer."
+  "desktop.file_elsewhere": "Het bestand staat op een andere computer.",
+  "desktop.loaded_result_settings": "De instellingen waarmee dit resultaat is gemaakt, zijn geladen.",
+  "desktop.all_settings": "Alle instellingen"
 }

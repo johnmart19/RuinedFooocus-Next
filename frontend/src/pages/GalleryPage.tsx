@@ -17,13 +17,16 @@ import {
   FileMusic,
   Box,
 } from "lucide-react";
-import { apiFetch, mediaUrl, revealInFolder } from "@/api/client";
+import { apiFetch, mediaUrl } from "@/api/client";
+import { useResultActions } from "@/hooks/useResultActions";
 import type { GalleryItem } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { SettingsList } from "@/components/gallery/SettingsList";
+import { modelName } from "@/lib/modelName";
 
 export const GalleryPage: React.FC = () => {
   const { t } = useI18n();
@@ -31,6 +34,7 @@ export const GalleryPage: React.FC = () => {
   const replayInCreate = useAppStore((s) => s.replayInCreate);
   const recentJobsCount = useAppStore((s) => s.recentJobs.length);
   const pushToast = useAppStore((s) => s.pushToast);
+  const actions = useResultActions();
 
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -310,11 +314,14 @@ export const GalleryPage: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
               {items.map((item) => (
                 <button
                   key={item.path}
                   onClick={() => setSelected(item)}
+                  title={item.prompt || item.filename}
+                  aria-label={item.prompt ? `${item.filename}: ${item.prompt}` : item.filename}
+                  aria-pressed={selected?.path === item.path}
                   className={`group rf-panel rounded-xl overflow-hidden text-left transition-all cursor-pointer ${
                     selected?.path === item.path
                       ? "ring-2 ring-[var(--rf-accent)]"
@@ -334,6 +341,7 @@ export const GalleryPage: React.FC = () => {
                         <span className="text-[0.625rem] font-medium">
                           {item.duration ? `${item.duration.toFixed(1)} s` : t("Audio")}
                         </span>
+                        {item.prompt && <PromptQuote text={item.prompt} />}
                       </div>
                     ) : item.kind === "midi" ? (
                       <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
@@ -341,6 +349,7 @@ export const GalleryPage: React.FC = () => {
                         <span className="text-[0.625rem] font-medium">
                           {item.duration ? `MIDI · ${item.duration.toFixed(1)} s` : "MIDI"}
                         </span>
+                        {item.prompt && <PromptQuote text={item.prompt} />}
                       </div>
                     ) : item.kind === "3d" ? (
                       <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
@@ -348,6 +357,7 @@ export const GalleryPage: React.FC = () => {
                         <span className="text-[0.625rem] font-medium uppercase">
                           {item.filename.split(".").pop() || t("3D")}
                         </span>
+                        {item.prompt && <PromptQuote text={item.prompt} />}
                       </div>
                     ) : (
                       <img
@@ -367,7 +377,7 @@ export const GalleryPage: React.FC = () => {
                   <div className="p-2">
                     <div className="text-[0.6875rem] font-medium truncate">{item.filename}</div>
                     <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate">
-                      {item.model || `${item.width || "?"}×${item.height || "?"}`}
+                      {modelName(item.model) || `${item.width || "?"}×${item.height || "?"}`}
                     </div>
                   </div>
                 </button>
@@ -427,6 +437,7 @@ export const GalleryPage: React.FC = () => {
                 key={selected.path}
                 url={selected.image_url}
                 filename={selected.filename}
+                bare
               />
             ) : selected.kind === "midi" ? (
               <MidiCard item={selected} />
@@ -464,21 +475,38 @@ export const GalleryPage: React.FC = () => {
                   <span>{t("Open in Editor")}</span>
                 </button>
               )}
-              <a
-                href={mediaUrl(selected.image_url)}
-                download={selected.filename}
-                className="rf-btn-secondary py-1.5 px-2.5 flex items-center justify-center gap-1.5"
+              <button
+                type="button"
+                onClick={() =>
+                  void actions.save({
+                    path: selected.path,
+                    url: selected.image_url,
+                    filename: selected.filename,
+                  })
+                }
+                className={`rf-btn-secondary py-1.5 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer ${
+                  actions.canReveal ? "" : "col-span-2"
+                }`}
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>{t("Download")}</span>
-              </a>
-              <button
-                onClick={() => revealInFolder(selected.path)}
-                className="rf-btn-secondary py-1.5 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <FolderOpen className="w-3.5 h-3.5" />
-                <span>{t("Reveal")}</span>
+                <span>{t("Save a copy")}</span>
               </button>
+              {actions.canReveal && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void actions.reveal({
+                      path: selected.path,
+                      url: selected.image_url,
+                      filename: selected.filename,
+                    })
+                  }
+                  className="rf-btn-secondary py-1.5 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  <span>{t("Show in folder")}</span>
+                </button>
+              )}
               <button
                 onClick={() => handleDelete(selected)}
                 className="col-span-2 rf-btn-secondary py-1.5 px-2.5 text-[var(--rf-danger)] flex items-center justify-center gap-1.5 cursor-pointer"
@@ -494,13 +522,12 @@ export const GalleryPage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between mb-0.5">
                       <span className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
-                        Prompt
+                        {t("Prompt")}
                       </span>
                       <button
-                        onClick={() => {
-                          navigator.clipboard.writeText(String(detailMeta.Prompt));
-                          pushToast("info", t("Copied prompt"));
-                        }}
+                        onClick={() =>
+                          void actions.copy(String(detailMeta.Prompt), "Copied prompt")
+                        }
                         className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
@@ -515,16 +542,14 @@ export const GalleryPage: React.FC = () => {
                 {Boolean(detailMeta["Negative Prompt"]) && (
                   <div>
                     <div className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
-                      Negative Prompt
+                      {t("Negative prompt")}
                     </div>
                     <div className="text-[0.6875rem] break-words whitespace-pre-wrap">
                       {String(detailMeta["Negative Prompt"])}
                     </div>
                   </div>
                 )}
-                <pre className="text-[0.625rem] text-[var(--rf-text-dim)] whitespace-pre-wrap break-all">
-                  {JSON.stringify(detailMeta.Settings || detailMeta, null, 2)}
-                </pre>
+                <SettingsList meta={detailMeta} />
               </div>
             )}
           </aside>
@@ -643,5 +668,14 @@ function MidiCard({ item }: { item: GalleryItem }) {
         <span>{t("Download")}</span>
       </a>
     </div>
+  );
+}
+
+/** A sound's or model's prompt on its card: what it is, since they all share an icon. */
+function PromptQuote({ text }: { text: string }) {
+  return (
+    <span className="text-[0.6875rem] leading-snug text-[var(--rf-text-muted)] text-center line-clamp-3 px-1 [overflow-wrap:anywhere]">
+      “{text}”
+    </span>
   );
 }

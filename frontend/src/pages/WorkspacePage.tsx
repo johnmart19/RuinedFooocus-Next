@@ -193,7 +193,11 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     clearPendingReplay();
     pushToast(
       "success",
-      replay.from_browser ? t("Model selected.") : t("Loaded generation settings from image."),
+      replay.from_browser
+        ? t("Model selected.")
+        : workspace === "images"
+          ? t("Loaded generation settings from image.")
+          : t("Loaded the settings this result was made with."),
     );
   });
 

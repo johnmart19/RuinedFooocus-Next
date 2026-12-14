@@ -65,6 +65,26 @@ _active_job = None
 _startup_preloaded = False
 
 
+# Image-pipeline settings that an audio.cpp run does not use.
+AUDIOCPP_UNUSED_SETTINGS = (
+    "steps",
+    "cfg",
+    "width",
+    "height",
+    "sampler_name",
+    "scheduler",
+    "loras",
+    "start_step",
+    "denoise",
+    "clip_skip",
+    "image_component_overrides",
+    "sampling_defaults_source",
+    "clip_layer_source",
+    "control_recipe",
+    "style_provenance",
+)
+
+
 def _image_progress(gen_data, index, step, steps, total_steps, image_number):
     """Share of this batch done, moving forward through a Hires fix pass too.
 
@@ -1188,6 +1208,10 @@ def _process(gen_data):
                 prompt["image_engine"] = "audio.cpp"
                 prompt["base_model_name"] = f"audiocpp:{gen_data['audiocpp_model']}"
                 prompt["base_model_hash"] = ""
+                # The image pipeline's settings never reached audio.cpp: saved with
+                # the clip they would show in the Library and Reuse as if they had.
+                for key in AUDIOCPP_UNUSED_SETTINGS:
+                    prompt.pop(key, None)
                 if gen_data.get("comfy_template_options"):
                     prompt["comfy_template_options"] = dict(gen_data["comfy_template_options"])
             if "upscale" in pipeline.pipeline_type:
@@ -1261,6 +1285,10 @@ def _process(gen_data):
                         "height": media.info.get("height", prompt.get("height")),
                     }
                 )
+                # Sound has no size.
+                for key in ("width", "height"):
+                    if prompt.get(key) is None:
+                        prompt.pop(key)
                 for key, field in (
                     (comfy_templates.LENGTH_KEY, "frames"),
                     (comfy_templates.FRAME_RATE_KEY, "frame_rate"),

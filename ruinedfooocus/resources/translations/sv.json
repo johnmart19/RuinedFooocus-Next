@@ -2739,7 +2739,7 @@
   "desktop.download_only": "endast nedladdning",
   "desktop.duration": "Längd",
   "desktop.length": "Längd",
-  "desktop.frames": "bildrutor",
+  "desktop.frames": "Bildrutor",
   "desktop.no_file_selected": "Ingen fil vald",
   "desktop.select_or_drop_source_media": "Välj eller släpp källmedia",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "Inga Audio.cpp-modeller för redigering eller analys är installerade ännu.",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "Valfritt; används bara tillsammans med en indatavideo.",
   "desktop.hint_with_audio": "Valfritt; används bara tillsammans med indataljud.",
   "desktop.hint_one_of": "En av de indata modellen behöver.",
-  "desktop.file_elsewhere": "Filen finns på en annan dator."
+  "desktop.file_elsewhere": "Filen finns på en annan dator.",
+  "desktop.loaded_result_settings": "Inställningarna som resultatet skapades med har lästs in.",
+  "desktop.all_settings": "Alla inställningar"
 }

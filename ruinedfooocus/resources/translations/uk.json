@@ -2739,7 +2739,7 @@
   "desktop.download_only": "лише завантаження",
   "desktop.duration": "Тривалість",
   "desktop.length": "Довжина",
-  "desktop.frames": "кадри",
+  "desktop.frames": "Кадри",
   "desktop.no_file_selected": "Файл не вибрано",
   "desktop.select_or_drop_source_media": "Виберіть або перетягніть вихідний файл",
   "desktop.no_audio_cpp_editing_or_analysis_models_installed_yet": "Моделі редагування або аналізу Audio.cpp ще не встановлено.",
@@ -2928,5 +2928,7 @@
   "desktop.hint_with_video": "Необов'язково; використовується лише разом із вхідним відео.",
   "desktop.hint_with_audio": "Необов'язково; використовується лише разом із вхідним аудіо.",
   "desktop.hint_one_of": "Одне з вхідних даних, потрібних цій моделі.",
-  "desktop.file_elsewhere": "Файл розташований на іншому комп'ютері."
+  "desktop.file_elsewhere": "Файл розташований на іншому комп'ютері.",
+  "desktop.loaded_result_settings": "Завантажено налаштування, з якими створено цей результат.",
+  "desktop.all_settings": "Усі налаштування"
 }

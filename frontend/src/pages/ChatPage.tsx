@@ -27,6 +27,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { useResultActions } from "@/hooks/useResultActions";
 
 interface AttachmentSourceRef {
   id?: string;
@@ -132,6 +133,7 @@ const renderMessageContent = (
 export const ChatPage: React.FC = () => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const actions = useResultActions();
   const bootstrap = useAppStore((s) => s.bootstrap);
   const openInEditor = useAppStore((s) => s.openInEditor);
   const replayInCreate = useAppStore((s) => s.replayInCreate);
@@ -945,10 +947,7 @@ export const ChatPage: React.FC = () => {
                 <div className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-dim)] opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(m.content);
-                      pushToast("info", t("Copied message"));
-                    }}
+                    onClick={() => void actions.copy(m.content, "Copied message")}
                     className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
