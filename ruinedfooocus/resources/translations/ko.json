@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "라벨이 있는 GLIGEN 상자를 하나 이상 추가하세요.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "비디오 프레임 수가 허용 범위를 벗어났습니다.",
   "desktop.frame_rate_is_outside_allowed_bounds": "프레임 속도가 허용 범위를 벗어났습니다.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "오디오 길이가 허용 범위를 벗어났습니다."
+  "desktop.audio_duration_is_outside_allowed_bounds": "오디오 길이가 허용 범위를 벗어났습니다.",
+  "desktop.ai_edit": "AI 편집",
+  "desktop.mask_cutout": "마스크 및 누끼",
+  "desktop.restore_upscale": "복원 및 업스케일",
+  "desktop.adjust_compose": "조정 및 합성",
+  "desktop.add_an_image_to_split_into_layers": "레이어로 분할할 이미지를 추가하세요."
 }

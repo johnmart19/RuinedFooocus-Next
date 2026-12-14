@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "Add at least one labelled GLIGEN box.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "Video frame count is outside allowed bounds.",
   "desktop.frame_rate_is_outside_allowed_bounds": "Frame rate is outside allowed bounds.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "Audio duration is outside allowed bounds."
+  "desktop.audio_duration_is_outside_allowed_bounds": "Audio duration is outside allowed bounds.",
+  "desktop.ai_edit": "AI Edit",
+  "desktop.mask_cutout": "Mask & Cutout",
+  "desktop.restore_upscale": "Restore & Upscale",
+  "desktop.adjust_compose": "Adjust & Compose",
+  "desktop.add_an_image_to_split_into_layers": "Add an image to split into layers."
 }

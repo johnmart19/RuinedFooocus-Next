@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "En az bir etiketli GLIGEN kutusu ekleyin.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "Video kare sayısı izin verilen sınırların dışında.",
   "desktop.frame_rate_is_outside_allowed_bounds": "Kare hızı izin verilen sınırların dışında.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "Ses süresi izin verilen sınırların dışında."
+  "desktop.audio_duration_is_outside_allowed_bounds": "Ses süresi izin verilen sınırların dışında.",
+  "desktop.ai_edit": "Yapay Zekâ Düzenleme",
+  "desktop.mask_cutout": "Maske ve Dekupe",
+  "desktop.restore_upscale": "Onarım ve Büyütme",
+  "desktop.adjust_compose": "Ayarla ve Birleştir",
+  "desktop.add_an_image_to_split_into_layers": "Katmanlara ayırmak için bir görsel ekleyin."
 }

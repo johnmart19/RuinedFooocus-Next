@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "Додайте принаймні одну підписану рамку GLIGEN.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "Кількість кадрів відео виходить за допустимі межі.",
   "desktop.frame_rate_is_outside_allowed_bounds": "Частота кадрів виходить за допустимі межі.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "Тривалість аудіо виходить за допустимі межі."
+  "desktop.audio_duration_is_outside_allowed_bounds": "Тривалість аудіо виходить за допустимі межі.",
+  "desktop.ai_edit": "ШІ-редагування",
+  "desktop.mask_cutout": "Маска та вирізання",
+  "desktop.restore_upscale": "Відновлення та апскейл",
+  "desktop.adjust_compose": "Корекція та композиція",
+  "desktop.add_an_image_to_split_into_layers": "Додайте зображення для розділення на шари."
 }

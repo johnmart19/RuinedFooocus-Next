@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "Voeg ten minste één gelabeld GLIGEN-vak toe.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "Aantal videoframes valt buiten de toegestane grenzen.",
   "desktop.frame_rate_is_outside_allowed_bounds": "Framesnelheid valt buiten de toegestane grenzen.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "Audioduur valt buiten de toegestane grenzen."
+  "desktop.audio_duration_is_outside_allowed_bounds": "Audioduur valt buiten de toegestane grenzen.",
+  "desktop.ai_edit": "AI-bewerking",
+  "desktop.mask_cutout": "Masker & uitsnijden",
+  "desktop.restore_upscale": "Herstellen & opschalen",
+  "desktop.adjust_compose": "Aanpassen & samenstellen",
+  "desktop.add_an_image_to_split_into_layers": "Voeg een afbeelding toe om in lagen te splitsen."
 }

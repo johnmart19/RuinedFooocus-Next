@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "Lägg till minst en märkt GLIGEN-ruta.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "Antal bildrutor ligger utanför tillåtna gränser.",
   "desktop.frame_rate_is_outside_allowed_bounds": "Bildfrekvensen ligger utanför tillåtna gränser.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "Ljudets längd ligger utanför tillåtna gränser."
+  "desktop.audio_duration_is_outside_allowed_bounds": "Ljudets längd ligger utanför tillåtna gränser.",
+  "desktop.ai_edit": "AI-redigering",
+  "desktop.mask_cutout": "Mask & urklipp",
+  "desktop.restore_upscale": "Återställ & skala upp",
+  "desktop.adjust_compose": "Justera & komponera",
+  "desktop.add_an_image_to_split_into_layers": "Lägg till en bild att dela upp i lager."
 }

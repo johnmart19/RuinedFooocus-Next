@@ -28,6 +28,7 @@ export const WorkspaceStage: React.FC<{
   isRunning: boolean;
   defaultImageUrl: string | null;
   results: GeneratedImageItem[];
+  jobText?: string | null;
   selectedResultIdx: number;
   onSelectResult: (idx: number) => void;
   onUpdateDraft: (patch: Partial<WorkspaceDraft>) => void;
@@ -39,6 +40,7 @@ export const WorkspaceStage: React.FC<{
   isRunning,
   defaultImageUrl,
   results,
+  jobText,
   selectedResultIdx,
   onSelectResult,
   onUpdateDraft,
@@ -326,6 +328,30 @@ export const WorkspaceStage: React.FC<{
               )}
             </button>
           ))}
+        </div>
+      )}
+
+      {!isRunning && jobText && jobText.trim() && (
+        <div className="rf-panel rounded-xl p-2.5 space-y-1.5 shrink-0">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-[var(--rf-text-muted)]">
+              {t("Recognized text")}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(jobText.trim());
+                pushToast("info", t("Copied"));
+              }}
+              className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 cursor-pointer"
+            >
+              <Copy className="w-3 h-3" />
+              {t("Copy")}
+            </button>
+          </div>
+          <pre className="rf-input p-2 text-xs whitespace-pre-wrap break-words max-h-28 overflow-y-auto font-sans">
+            {jobText.trim()}
+          </pre>
         </div>
       )}
 

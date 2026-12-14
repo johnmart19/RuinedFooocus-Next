@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "请至少添加一个带标签的 GLIGEN 边界框。",
   "desktop.video_frame_count_is_outside_allowed_bounds": "视频帧数超出允许范围。",
   "desktop.frame_rate_is_outside_allowed_bounds": "帧率超出允许范围。",
-  "desktop.audio_duration_is_outside_allowed_bounds": "音频时长超出允许范围。"
+  "desktop.audio_duration_is_outside_allowed_bounds": "音频时长超出允许范围。",
+  "desktop.ai_edit": "AI 编辑",
+  "desktop.mask_cutout": "蒙版与抠图",
+  "desktop.restore_upscale": "修复与放大",
+  "desktop.adjust_compose": "调整与合成",
+  "desktop.add_an_image_to_split_into_layers": "请添加要拆分为图层的图像。"
 }

@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "Добавьте хотя бы одну подписанную рамку GLIGEN.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "Количество кадров видео выходит за допустимые пределы.",
   "desktop.frame_rate_is_outside_allowed_bounds": "Частота кадров выходит за допустимые пределы.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "Длительность аудио выходит за допустимые пределы."
+  "desktop.audio_duration_is_outside_allowed_bounds": "Длительность аудио выходит за допустимые пределы.",
+  "desktop.ai_edit": "ИИ-редактирование",
+  "desktop.mask_cutout": "Маска и вырезка",
+  "desktop.restore_upscale": "Восстановление и апскейл",
+  "desktop.adjust_compose": "Коррекция и композиция",
+  "desktop.add_an_image_to_split_into_layers": "Добавьте изображение для разделения на слои."
 }

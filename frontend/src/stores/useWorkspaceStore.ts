@@ -170,6 +170,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           referenceImages: [],
           refAdapterMode: "none",
           refAdapterImg: null,
+          gligenModel: "",
+          gligenBoxes: [{ text: "", x: 0, y: 0, width: 512, height: 512 }],
         };
       } else if (section === "guidance") {
         patch = {
@@ -189,15 +191,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           schedLora: DEFAULT_SCHEDULED_LORA,
           modelRecipePath: "",
           clipLayerSource: "request",
-        };
-      } else if (section === "extras") {
-        patch = {
           refinerModel: "",
           refinerSwitch: 0.8,
           hypernetworkModel: "",
           hypernetworkStrength: 1.0,
-          gligenModel: "",
-          gligenBoxes: [{ text: "", x: 0, y: 0, width: 512, height: 512 }],
+        };
+      } else if (section === "extras") {
+        patch = {
+          autoNegative: false,
           outputFormat: "png",
           outputBitDepth: "",
           outputColorSpace: "",

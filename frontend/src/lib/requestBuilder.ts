@@ -131,20 +131,24 @@ export function buildGenerationPayload(
 
   const guidanceFieldList = config?.guidance_fields || [];
   const guidance: Record<string, unknown> = {
-    cfg_guidance_mode: draft.cfgGuidanceMode,
+    cfg_guidance_mode: caps.supportsUsesCfg ? draft.cfgGuidanceMode : "Off",
     freeu_v2: draft.freeuV2,
     differential_diffusion: draft.diffDiffusion,
-    vae_tiled: draft.vaeTiled,
+    vae_tiled: caps.supportsTiledVae && draft.vaeTiled,
     image_resize_mode: draft.imageResizeMode,
   };
-  if (draft.samplingShift.trim()) guidance.sampling_shift = Number(draft.samplingShift);
-  if (draft.pagScale.trim()) guidance.pag_scale = Number(draft.pagScale);
+  if (caps.supportsSamplingShift && draft.samplingShift.trim()) {
+    guidance.sampling_shift = Number(draft.samplingShift);
+  }
+  if (caps.supportsUsesCfg && draft.pagScale.trim()) {
+    guidance.pag_scale = Number(draft.pagScale);
+  }
   Object.assign(
     guidance,
     guidancePayload(guidanceFieldList, draft.guidanceValues, [
       "model",
-      ...(draft.lcmSampler ? (["lcm"] as const) : []),
-      ...(draft.vaeTiled ? (["vae"] as const) : []),
+      ...(caps.isLcmSampler ? (["lcm"] as const) : []),
+      ...(caps.supportsTiledVae && draft.vaeTiled ? (["vae"] as const) : []),
       ...(draft.hiresEnabled && caps.supportsHires ? (["hires"] as const) : []),
     ]),
   );
@@ -186,7 +190,7 @@ export function buildGenerationPayload(
     image_number: draft.imageNumber,
     styles: draft.selectedStyles,
     loras: draft.selectedLoras,
-    auto_negative: draft.autoNegative,
+    auto_negative: caps.supportsNegative && draft.autoNegative,
     comfy_template: draft.selectedWorkflow,
     comfy_template_options: comfyTemplateOptions,
     automatic_upscale: draft.upscaler,

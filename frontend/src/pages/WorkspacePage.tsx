@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useStat
 import { apiFetch } from "@/api/client";
 import type { GeneratedImageItem, GenerationJob, ModelConfigPayload } from "@/api/types";
 import { MediaEditor } from "@/components/editor/MediaEditor";
+import { scheduledLoraFromReplay } from "@/components/create/scheduledLoraState";
 import { ImageInspector } from "@/components/workspace/ImageInspector";
 import { MediaInspector } from "@/components/workspace/MediaInspector";
 import { PromptDock } from "@/components/workspace/PromptDock";
@@ -52,6 +53,10 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   const [lastMeta, setLastMeta] = useState<Record<string, unknown> | null>(null);
 
   const configSeqRef = useRef(0);
+  const replaySamplingRef = useRef<{
+    checkpoint: string;
+    values: Record<string, unknown>;
+  } | null>(null);
 
   // Initialize profile defaults once bootstrap arrives
   const onBootstrapInit = useEffectEvent((defs: Record<string, unknown>) => {
@@ -93,7 +98,15 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     if (target.workspace !== workspace) return;
 
     const patch: Partial<WorkspaceDraft> = {};
-    if (ckpt) patch.checkpoint = ckpt;
+    if (ckpt) {
+      patch.checkpoint = ckpt;
+      const values: Record<string, unknown> = {};
+      for (const key of ["custom_steps", "cfg", "sampler_name", "scheduler"]) {
+        const val = replay[key];
+        if (typeof val === "number" || typeof val === "string") values[key] = val;
+      }
+      replaySamplingRef.current = { checkpoint: ckpt, values };
+    }
     if (typeof replay.prompt === "string") patch.prompt = replay.prompt;
     if (typeof replay.negative === "string") patch.negativePrompt = replay.negative;
     if (typeof replay.comfy_template === "string") patch.selectedWorkflow = replay.comfy_template;
@@ -125,12 +138,22 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     if (typeof replay.audio_duration === "number") patch.audioDuration = replay.audio_duration;
     if (typeof replay.media_image === "string" && typeof replay.media_image_url === "string") {
       patch.startImage = { path: replay.media_image, url: replay.media_image_url };
+    } else if (typeof replay.base_model_name === "string") {
+      patch.startImage = null;
     }
     if (typeof replay.media_video === "string" && typeof replay.media_video_url === "string") {
       patch.inputVideo = { path: replay.media_video, url: replay.media_video_url };
+    } else if (typeof replay.base_model_name === "string") {
+      patch.inputVideo = null;
     }
     if (typeof replay.media_audio === "string" && typeof replay.media_audio_url === "string") {
       patch.inputAudio = { path: replay.media_audio, url: replay.media_audio_url };
+    } else if (typeof replay.base_model_name === "string") {
+      patch.inputAudio = null;
+    }
+    const replayedSchedLora = scheduledLoraFromReplay(replay);
+    if (replayedSchedLora) {
+      patch.schedLora = replayedSchedLora;
     }
     if (typeof replay.hires_enabled === "boolean") patch.hiresEnabled = replay.hires_enabled;
     if (typeof replay.hires_scale === "number") patch.hiresScale = replay.hires_scale;
@@ -178,9 +201,33 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     apiFetch<ModelConfigPayload>(
       `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(draft.checkpoint)}&workflow=${encodeURIComponent(draft.selectedWorkflow)}&performance=${encodeURIComponent(draft.performancePreset)}`,
     )
-      .then((cfg) => {
+      .then(async (cfg) => {
         if (cancelled || seq !== configSeqRef.current) return;
-        applyModelConfig(workspace, cfg);
+        let resolved = cfg;
+        const pendingSampling = replaySamplingRef.current;
+        if (pendingSampling && pendingSampling.checkpoint === cfg.checkpoint) {
+          replaySamplingRef.current = null;
+          for (const row of cfg.sampling?.rows || []) {
+            const nextVal = pendingSampling.values[row.key];
+            if (nextVal === undefined || String(nextVal) === String(row.value)) continue;
+            try {
+              resolved = await apiFetch<ModelConfigPayload>("/api/v1/generation/model-overrides", {
+                method: "PUT",
+                body: JSON.stringify({
+                  checkpoint: cfg.checkpoint,
+                  action: "edit",
+                  field: row.key,
+                  value: nextVal,
+                  performance: cfg.selected_performance || draft.performancePreset,
+                }),
+              });
+            } catch {
+              break;
+            }
+          }
+        }
+        if (cancelled || seq !== configSeqRef.current) return;
+        applyModelConfig(workspace, resolved);
       })
       .catch(() => {});
     return () => {
@@ -210,12 +257,15 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
 
   const results: GeneratedImageItem[] = useMemo(() => {
     if (!activeJob || activeJob.images.length === 0) return [];
+    if (activeJob.checkpoint) {
+      const owner = classifyCheckpoint(activeJob.checkpoint, bootstrap).workspace;
+      return owner === workspace ? activeJob.images : [];
+    }
     const expectedKind = workspace === "images" ? undefined : workspace;
-    const matched = activeJob.images.filter((item) =>
+    return activeJob.images.filter((item) =>
       expectedKind ? item.kind === expectedKind : !item.kind || item.kind === "image",
     );
-    return matched;
-  }, [activeJob, workspace]);
+  }, [activeJob, bootstrap, workspace]);
 
   useEffect(() => {
     if (!activeJob || activeJob.status !== "completed" || results.length === 0) return;
@@ -318,6 +368,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               isRunning={isRunning}
               defaultImageUrl={bootstrap?.default_image_url || null}
               results={results}
+              jobText={activeJob?.status === "completed" ? activeJob.text || null : null}
               selectedResultIdx={selectedResultIdx}
               onSelectResult={setSelectedResultIdx}
               onUpdateDraft={(patch) => updateDraft(workspace, patch)}

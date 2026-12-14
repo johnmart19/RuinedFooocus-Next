@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "ラベル付きの GLIGEN ボックスを少なくとも 1 つ追加してください。",
   "desktop.video_frame_count_is_outside_allowed_bounds": "動画のフレーム数が許容範囲外です。",
   "desktop.frame_rate_is_outside_allowed_bounds": "フレームレートが許容範囲外です。",
-  "desktop.audio_duration_is_outside_allowed_bounds": "音声の長さが許容範囲外です。"
+  "desktop.audio_duration_is_outside_allowed_bounds": "音声の長さが許容範囲外です。",
+  "desktop.ai_edit": "AI編集",
+  "desktop.mask_cutout": "マスク・切り抜き",
+  "desktop.restore_upscale": "修復・高解像度化",
+  "desktop.adjust_compose": "調整・合成",
+  "desktop.add_an_image_to_split_into_layers": "レイヤーに分割する画像を追加してください。"
 }

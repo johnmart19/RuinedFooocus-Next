@@ -229,6 +229,7 @@ export interface GenerationJob {
   status_text: string;
   preview_url: string | null;
   images: GeneratedImageItem[];
+  text?: string | null;
   error: string | null;
   created_at: number;
   finished_at: number | null;

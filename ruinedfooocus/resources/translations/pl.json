@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "Dodaj co najmniej jedno opisane pole GLIGEN.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "Liczba klatek wideo wykracza poza dozwolony zakres.",
   "desktop.frame_rate_is_outside_allowed_bounds": "Liczba klatek na sekundę jest poza zakresem.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "Czas trwania dźwięku jest poza dozwolonym zakresem."
+  "desktop.audio_duration_is_outside_allowed_bounds": "Czas trwania dźwięku jest poza dozwolonym zakresem.",
+  "desktop.ai_edit": "Edycja AI",
+  "desktop.mask_cutout": "Maska i wycinanie",
+  "desktop.restore_upscale": "Przywracanie i skalowanie",
+  "desktop.adjust_compose": "Dopasuj i komponuj",
+  "desktop.add_an_image_to_split_into_layers": "Dodaj obraz do podziału na warstwy."
 }

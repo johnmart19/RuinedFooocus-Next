@@ -284,6 +284,81 @@ describe("deriveCapabilities and stale guard", () => {
     assert.equal("width" in payload, false);
     assert.equal("height" in payload, false);
   });
+
+  it("gates negative prompt, CFG, Tiled VAE, and sampling shift from backend flags", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "ideogram_4.6_int8_convrot.safetensors",
+      family: "Ideogram",
+      is_sdxl: false,
+      uses_cfg: false,
+      pixel_space: true,
+      image_guidance: { sampling_shift: false, cfg_norm: false, vae_decoding: false },
+      guidance_fields: [
+        {
+          key: "lcm_noise",
+          label: "LCM noise",
+          group: "lcm",
+          kind: "number",
+          default: null,
+        },
+      ],
+      sampling: {
+        rows: [
+          {
+            key: "sampler_name",
+            label: "Sampler",
+            kind: "select",
+            value: "lcm",
+            choices: ["lcm", "euler"],
+            sourceKind: "default",
+            sourceLabel: "Default",
+            sourceTitle: "Default",
+            sourceUrl: null,
+          },
+        ],
+      },
+    });
+    const draft = createDefaultDraft();
+    draft.checkpoint = "ideogram_4.6_int8_convrot.safetensors";
+    draft.negativePrompt = "blurry";
+    draft.autoNegative = true;
+    draft.cfgGuidanceMode = "TCFG";
+    draft.pagScale = "2.5";
+    draft.samplingShift = "3.0";
+    draft.vaeTiled = true;
+    draft.guidanceValues = { lcm_noise: 0.4 };
+
+    const caps = deriveCapabilities(cfg, "images", "comfyui", draft.checkpoint);
+    assert.equal(caps.supportsNegative, false);
+    assert.equal(caps.supportsUsesCfg, false);
+    assert.equal(caps.supportsTiledVae, false);
+    assert.equal(caps.supportsSamplingShift, false);
+    assert.equal(caps.isLcmSampler, true);
+
+    const payload = buildGenerationPayload(draft, caps, cfg);
+    assert.equal(payload.negative_prompt, "");
+    assert.equal(payload.auto_negative, false);
+    const g = payload.guidance as Record<string, unknown>;
+    assert.equal(g.cfg_guidance_mode, "Off");
+    assert.equal(g.vae_tiled, false);
+    assert.equal("pag_scale" in g, false);
+    assert.equal("sampling_shift" in g, false);
+    assert.equal(g.lcm_noise, 0.4);
+  });
+
+  it("requires layerSource image when supportsLayered is active", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "qwen-image-layered-Q5_K_M.gguf",
+      family: "QwenImage",
+      is_sdxl: false,
+      is_layered: true,
+    });
+    const draft = createDefaultDraft();
+    draft.checkpoint = "qwen-image-layered-Q5_K_M.gguf";
+    const caps = deriveCapabilities(cfg, "images", "comfyui", draft.checkpoint);
+    const issues = validateGeneration(draft, caps, cfg);
+    assert.equal(issues[0]?.field, "layerSource");
+  });
 });
 
 describe("reconcileDraftOnModelChange", () => {
@@ -529,10 +604,18 @@ describe("validation helpers", () => {
     const draft = createDefaultDraft();
     draft.hiresEnabled = true;
     draft.freeuV2 = true;
+    draft.lcmSampler = true;
     draft.selectedLoras = [{ name: "detail.safetensors", strength: 0.7 }];
+    draft.refinerModel = "sdxl_refiner.safetensors";
+    draft.hypernetworkModel = "hn.pt";
+    draft.gligenModel = "gligen.safetensors";
+    draft.autoNegative = true;
+    draft.outputFormat = "webp";
     const counts = countSectionOverrides(draft, null);
     assert.equal(counts.hires, 1);
     assert.equal(counts.guidance, 1);
-    assert.equal(counts.models, 1);
+    assert.equal(counts.models, 3);
+    assert.equal(counts.conditioning, 1);
+    assert.equal(counts.extras, 2);
   });
 });

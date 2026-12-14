@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "Fügen Sie mindestens ein beschriftetes GLIGEN-Feld hinzu.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "Frame-Anzahl liegt außerhalb des zulässigen Bereichs.",
   "desktop.frame_rate_is_outside_allowed_bounds": "Bildrate liegt außerhalb des zulässigen Bereichs.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "Audiodauer liegt außerhalb des zulässigen Bereichs."
+  "desktop.audio_duration_is_outside_allowed_bounds": "Audiodauer liegt außerhalb des zulässigen Bereichs.",
+  "desktop.ai_edit": "KI-Bearbeitung",
+  "desktop.mask_cutout": "Maske & Freistellen",
+  "desktop.restore_upscale": "Restaurieren & Hochskalieren",
+  "desktop.adjust_compose": "Anpassen & Komponieren",
+  "desktop.add_an_image_to_split_into_layers": "Füge ein Bild hinzu, um es in Ebenen aufzuteilen."
 }

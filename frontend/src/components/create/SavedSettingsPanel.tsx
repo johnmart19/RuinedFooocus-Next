@@ -27,6 +27,7 @@ export function SavedSettingsPanel({
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [open, setOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [presets, setPresets] = useState<PngPreset[] | null>(null);
 
   useEffect(() => {
@@ -87,10 +88,24 @@ export function SavedSettingsPanel({
         <>
           <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
             {t(
-              "Reuse model/LoRAs, sampling and size from a saved RuinedFooocus PNG while writing new prompts. These settings stay active until cleared."
+              "Reuse model/LoRAs, sampling and size from a saved RuinedFooocus PNG while writing new prompts. These settings stay active until cleared.",
             )}
           </p>
-          <label className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              void upload(e.dataTransfer.files?.[0]);
+            }}
+            className={`rf-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer border border-dashed ${
+              dragging ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)]" : ""
+            }`}
+          >
             <ImageUp className="w-3.5 h-3.5" />
             {t("Select or drop preset image here")}
             <input

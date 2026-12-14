@@ -6,12 +6,14 @@ import {
   Loader2,
   Play,
   RefreshCw,
+  Sparkles,
   Square,
+  Upload,
   Wand2,
   X,
 } from "lucide-react";
 
-import { apiFetch, mediaUrl } from "@/api/client";
+import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { AudioPreview } from "@/components/media/AudioPreview";
@@ -167,6 +169,27 @@ export function MediaEditor({
   const optionValue = (option: MediaWorkflowSummary["options"][number]) =>
     option.name in values ? values[option.name] : option.default;
 
+  const openLatest = async () => {
+    try {
+      const res = await apiFetch<{ items: GalleryItem[] }>(
+        `/api/v1/gallery?page_size=1&kind=${effectiveKind}`,
+      );
+      const item = res.items?.[0];
+      if (!item) {
+        pushToast("info", t("No matching files found in Gallery."));
+        return;
+      }
+      onSource({
+        path: item.path,
+        url: item.image_url || item.path,
+        filename: item.filename,
+        kind: effectiveKind,
+      });
+    } catch {
+      pushToast("info", t("No matching files found in Gallery."));
+    }
+  };
+
   const openGallery = async () => {
     setGalleryOpen(true);
     setGalleryLoading(true);
@@ -237,7 +260,15 @@ export function MediaEditor({
               {source ? source.filename : t("No file selected")}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void openLatest()}
+              className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {t("Latest generated")}
+            </button>
             <button
               type="button"
               onClick={() => void openGallery()}
@@ -246,6 +277,31 @@ export function MediaEditor({
               <FolderOpen className="w-3.5 h-3.5" />
               {t("Choose from Gallery")}
             </button>
+            <label className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              {t("Upload")}
+              <input
+                type="file"
+                accept={ACCEPT_BY_KIND[effectiveKind]}
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  try {
+                    const up = await uploadMedia(file);
+                    onSource({
+                      path: up.path,
+                      url: mediaUrl(up.url),
+                      filename: up.filename || file.name,
+                      kind: effectiveKind,
+                    });
+                  } catch (err) {
+                    pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
+                  }
+                }}
+              />
+            </label>
             {source && (
               <button
                 type="button"
@@ -390,6 +446,7 @@ export function MediaEditor({
               onChange={(next) => {
                 setTemplate(next);
                 setValues({});
+                setImage(null);
                 setVoiceRef(null);
               }}
               options={workflows.map((item) => ({

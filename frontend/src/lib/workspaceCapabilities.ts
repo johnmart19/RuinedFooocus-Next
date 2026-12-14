@@ -141,6 +141,10 @@ export interface DerivedCapabilities {
   supportsSize: boolean;
   supportsSampling: boolean;
   supportsUsesCfg: boolean;
+  supportsTiledVae: boolean;
+  supportsSamplingShift: boolean;
+  isLcmSampler: boolean;
+  supportsMultipleRefs: boolean;
   supportsWorkflowTemplates: boolean;
   videoLengthRange: MediaRange | null;
   videoFrameRateRange: MediaRange | null;
@@ -353,7 +357,8 @@ export function deriveCapabilities(
       : media
         ? Boolean(media.from_prompt)
         : true,
-    supportsNegative: !isAudioCpp && (!media || hasInput("negative")),
+    supportsNegative:
+      !isAudioCpp && (!media ? activeConfig?.uses_cfg !== false : hasInput("negative")),
     supportsStyles: isImage,
     supportsPromptTools: isImage,
     supportsBatchCount: isImage,
@@ -368,6 +373,12 @@ export function deriveCapabilities(
       ((activeConfig?.sampling?.rows?.length ?? 0) > 0 ||
         (activeConfig?.performance_choices?.length ?? 0) > 0),
     supportsUsesCfg: Boolean(activeConfig?.uses_cfg),
+    supportsTiledVae: isImage && !activeConfig?.pixel_space,
+    supportsSamplingShift: isImage && activeConfig?.image_guidance?.sampling_shift !== false,
+    isLcmSampler: Boolean(
+      activeConfig?.sampling?.rows?.some((r) => r.key === "sampler_name" && r.value === "lcm"),
+    ),
+    supportsMultipleRefs: isImage && Boolean(activeConfig?.image_guidance?.multiple_refs),
     supportsWorkflowTemplates: !isAudioCpp && (activeConfig?.templates?.workflows?.length ?? 0) > 1,
     videoLengthRange: media?.length ?? null,
     videoFrameRateRange: media?.frame_rate ?? null,
@@ -594,6 +605,9 @@ export function validateGeneration(
   if (caps.requiresMediaImage && !draft.startImage) {
     issues.push({ field: "startImage", message: "Add an input image for this model." });
   }
+  if (caps.supportsLayered && !draft.layerSource) {
+    issues.push({ field: "layerSource", message: "Add an image to split into layers." });
+  }
   if (caps.requiresMediaVideo && !draft.inputVideo) {
     issues.push({ field: "inputVideo", message: "Add an input video for this model." });
   }
@@ -662,22 +676,19 @@ export function countSectionOverrides(
     (draft.img2imgPath ? 1 : 0) +
     (draft.referenceImages.length > 0 ? 1 : 0) +
     (draft.refAdapterMode !== "none" ? 1 : 0) +
-    (draft.qwenLayerCount !== 4 || draft.layerSource ? 1 : 0);
+    (draft.gligenModel ? 1 : 0);
 
   const guidanceCount =
     (draft.cfgGuidanceMode !== "Off" ? 1 : 0) +
     (draft.freeuV2 ? 1 : 0) +
     (draft.diffDiffusion ? 1 : 0) +
     (draft.vaeTiled ? 1 : 0) +
-    (draft.lcmSampler ? 1 : 0) +
     (draft.samplingShift.trim() ? 1 : 0) +
     (draft.pagScale.trim() ? 1 : 0) +
     Object.keys(draft.guidanceValues).length;
 
   const extrasCount =
-    (draft.refinerModel ? 1 : 0) +
-    (draft.hypernetworkModel ? 1 : 0) +
-    (draft.gligenModel ? 1 : 0) +
+    (draft.autoNegative ? 1 : 0) +
     (draft.outputFormat !== "png" || draft.outputBitDepth || draft.outputColorSpace ? 1 : 0);
 
   return {
@@ -690,7 +701,9 @@ export function countSectionOverrides(
     models:
       draft.selectedLoras.length +
       (draft.schedLora.mode !== "off" ? 1 : 0) +
-      (draft.modelRecipePath.trim() ? 1 : 0),
+      (draft.modelRecipePath.trim() ? 1 : 0) +
+      (draft.refinerModel ? 1 : 0) +
+      (draft.hypernetworkModel ? 1 : 0),
     extras: extrasCount,
   };
 }

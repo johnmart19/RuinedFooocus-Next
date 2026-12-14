@@ -98,12 +98,22 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   cleanly without clipping; no page overflows sideways.
 - **Workspace UI rework (2026-12-14):** verified across all five engines (**ComfyUI
   Images**, **ComfyUI Video**, **ComfyUI 3D**, **ComfyUI Audio**, **Audio.cpp**) via
-  `frontend/` unit tests (`12/12` passing in `workspaceCapabilities.test.ts` covering
-  capability gating, stale config guards, model-switch reconciliation, validation, and
-  leak-free payloads) and live automated browser inspection at `1440×900` and `820×900`
-  (zero console errors, zero HTTP 4xx/5xx failures, verified independent draft retention
-  across `ComfyUI Audio` and `Audio.cpp`, center `MediaDropZone` on promptless `3D`/`relayvsr`,
-  non-truncating Upscale factor selector, and clean Image Editor load on empty profiles).
+  `frontend/` unit tests (`14/14` passing in `workspaceCapabilities.test.ts` covering
+  capability gating, `uses_cfg === false`, `pixel_space`, `isLcmSampler`,
+  `supportsLayered` validation, stale config guards, model-switch reconciliation,
+  override counting, and leak-free payloads) and live automated browser inspection at
+  `1440×900` and `820×900` (zero console errors, zero HTTP 4xx/5xx failures across 50
+  requests, no horizontal overflow; verified `ideogram_4.6_int8_convrot` hiding
+  negative prompt/CFG/PAG, `qwen-image-layered-Q5_K_M` surfacing `Qwen Layered` on
+  **Main** with required-image validation, **Sampling & model guidance** and **Output
+  format & defaults** on **Main**, **SDXL Refiner** under **Models**, **GLIGEN
+  Grounded Layout** under **Conditioning**, concise **Details** tab, image-only **Image
+  model** selector and action category filter pills in **Edit & Inpaint**, 1-click
+  **Latest generated** and **Upload** source buttons in **MediaEditor**, PNG
+  drag-and-drop presets, copyable recognized text for ASR results, replay sampling &
+  scheduled LoRA restoration, multi-kind 3D+turntable stage outputs, independent drafts
+  across **ComfyUI Audio** and **Audio.cpp**, and center `MediaDropZone` on promptless
+  `3D`/`relayvsr`).
 - **Models:** By task browser (live verified `Text to Image`, `Image Edit`, linked-canvas
   templates fixed), catalogue downloads with progress and cancel, live popular feeds
   (ComfyUI Templates 100 items, Civitai 95 items, Hugging Face 60 items returning HTTP 200),

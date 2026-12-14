@@ -276,7 +276,7 @@ export const ImageInspector: React.FC<{
               ["models", t("Models"), counts.models],
               ["conditioning", t("Conditioning"), counts.conditioning],
               ["prompt", t("Prompt tools"), 0],
-              ["details", t("Details"), counts.guidance + counts.extras],
+              ["details", t("Details"), 0],
             ] as Array<[InspectorTab, string, number]>
           ).map(([id, label, count]) => (
             <button
@@ -385,6 +385,17 @@ export const ImageInspector: React.FC<{
                   </CollapsibleSection>
                 )}
               </CollapsibleSection>
+            )}
+
+            {caps.supportsLayered && (
+              <div className="rf-panel rounded-xl p-3">
+                <LayeredPanel
+                  layers={draft.qwenLayerCount}
+                  onLayers={(qwenLayerCount) => onUpdateDraft({ qwenLayerCount })}
+                  source={draft.layerSource}
+                  onSource={(layerSource) => onUpdateDraft({ layerSource })}
+                />
+              </div>
             )}
 
             {/* Size & Aspect Ratio */}
@@ -517,6 +528,146 @@ export const ImageInspector: React.FC<{
               onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
               onConfigUpdated={onConfigUpdated}
             />
+
+            {/* Sampling & Model Guidance (capability-gated) */}
+            <CollapsibleSection
+              title={t("Sampling & model guidance")}
+              badgeCount={counts.guidance}
+              onReset={() => onResetSection("guidance")}
+            >
+              {caps.supportsUsesCfg && cfgModes.length > 1 && (
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      {t("CFG guidance")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.cfgGuidanceMode}
+                      onChange={(cfgGuidanceMode) => onUpdateDraft({ cfgGuidanceMode })}
+                      options={cfgModes}
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      {t("PAG scale")}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Off"
+                      step={0.5}
+                      value={draft.pagScale}
+                      onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
+                      className="rf-input w-full px-2 py-1 text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                {caps.supportsSamplingShift && (
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      {t("Sampling shift")}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Auto"
+                      step={0.1}
+                      value={draft.samplingShift}
+                      onChange={(e) => onUpdateDraft({ samplingShift: e.target.value })}
+                      className="rf-input w-full px-2 py-1 text-xs"
+                    />
+                  </div>
+                )}
+                <div className={caps.supportsSamplingShift ? "" : "col-span-2"}>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    {t("Resize mode")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.imageResizeMode}
+                    onChange={(imageResizeMode) => onUpdateDraft({ imageResizeMode })}
+                    options={[
+                      { value: "preserve", label: "Preserve" },
+                      { value: "pad", label: "Pad" },
+                      { value: "crop", label: "Crop" },
+                    ]}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 text-xs">
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.freeuV2}
+                    onChange={(e) => onUpdateDraft({ freeuV2: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>FreeU v2</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.diffDiffusion}
+                    onChange={(e) => onUpdateDraft({ diffDiffusion: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>Differential diffusion</span>
+                </label>
+                {caps.supportsTiledVae && (
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.vaeTiled}
+                      onChange={(e) => onUpdateDraft({ vaeTiled: e.target.checked })}
+                      className="accent-[var(--rf-accent)]"
+                    />
+                    <span>Tiled VAE</span>
+                  </label>
+                )}
+              </div>
+
+              {caps.supportsTiledVae && draft.vaeTiled && (
+                <GuidanceFields
+                  fields={guidanceFieldList}
+                  group="vae"
+                  values={draft.guidanceValues}
+                  onChange={(k, v) =>
+                    onUpdateDraft((d) => ({
+                      ...d,
+                      guidanceValues: { ...d.guidanceValues, [k]: v },
+                    }))
+                  }
+                />
+              )}
+
+              <GuidanceFields
+                fields={guidanceFieldList}
+                group="model"
+                values={draft.guidanceValues}
+                onChange={(k, v) =>
+                  onUpdateDraft((d) => ({ ...d, guidanceValues: { ...d.guidanceValues, [k]: v } }))
+                }
+              />
+
+              {caps.isLcmSampler && (
+                <GuidanceFields
+                  fields={guidanceFieldList}
+                  group="lcm"
+                  values={draft.guidanceValues}
+                  onChange={(k, v) =>
+                    onUpdateDraft((d) => ({
+                      ...d,
+                      guidanceValues: { ...d.guidanceValues, [k]: v },
+                    }))
+                  }
+                />
+              )}
+            </CollapsibleSection>
 
             {/* Upscale (with wider non-truncating factor dropdown) */}
             <div className="rf-panel rounded-xl p-3 space-y-2">
@@ -807,6 +958,99 @@ export const ImageInspector: React.FC<{
               value={draft.savedSettings}
               onChange={(savedSettings) => onUpdateDraft({ savedSettings })}
             />
+
+            {/* Output Format & Defaults */}
+            <CollapsibleSection
+              title={t("Output format & defaults")}
+              badgeCount={counts.extras}
+              onReset={() => onResetSection("extras")}
+            >
+              {caps.supportsNegative && (
+                <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.autoNegative}
+                    onChange={(e) => onUpdateDraft({ autoNegative: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>{t("Automatic negative prompt")}</span>
+                </label>
+              )}
+
+              <div>
+                <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                  {t("Output format")}
+                </label>
+                <RfSelect
+                  size="sm"
+                  value={draft.outputFormat}
+                  onChange={(outputFormat) =>
+                    onUpdateDraft({
+                      outputFormat,
+                      outputBitDepth: "",
+                      outputColorSpace: "",
+                    })
+                  }
+                  options={Object.keys(outputFormats).map((kind) => ({
+                    value: kind,
+                    label: kind === "png" ? t("PNG (with metadata)") : kind.toUpperCase(),
+                  }))}
+                  className="w-full"
+                />
+              </div>
+
+              {outputFormatOptions && (
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                      {t("Bit depth")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.outputBitDepth || outputFormatOptions.bit_depths[0]}
+                      onChange={(outputBitDepth) => onUpdateDraft({ outputBitDepth })}
+                      options={outputFormatOptions.bit_depths}
+                      className="w-full"
+                    />
+                  </div>
+                  {outputFormatOptions.color_spaces.length > 1 && (
+                    <div>
+                      <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                        {t("Colour space")}
+                      </label>
+                      <RfSelect
+                        size="sm"
+                        value={draft.outputColorSpace || outputFormatOptions.color_spaces[0]}
+                        onChange={(outputColorSpace) => onUpdateDraft({ outputColorSpace })}
+                        options={outputFormatOptions.color_spaces}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {draft.outputFormat === "avif" && (
+                <SliderNumberField
+                  label={t("AVIF quality (CRF)")}
+                  value={draft.outputCrf}
+                  min={1}
+                  max={63}
+                  step={1}
+                  defaultValue={18}
+                  onChange={(outputCrf) => onUpdateDraft({ outputCrf })}
+                />
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleSaveDefaults()}
+                className="rf-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {t("Save current defaults")}
+              </button>
+            </CollapsibleSection>
           </>
         )}
 
@@ -1093,6 +1337,83 @@ export const ImageInspector: React.FC<{
                 )}
               </div>
             )}
+
+            {caps.supportsRefiner && (
+              <CollapsibleSection
+                title="SDXL Refiner"
+                badgeCount={draft.refinerModel ? 1 : 0}
+                onReset={() => onUpdateDraft({ refinerModel: "", refinerSwitch: 0.8 })}
+              >
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      SDXL Refiner
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.refinerModel}
+                      onChange={(refinerModel) => onUpdateDraft({ refinerModel })}
+                      options={[
+                        { value: "", label: "Off" },
+                        ...(activeConfig?.refiner_models || []).map((r) => ({
+                          value: r,
+                          label: r,
+                        })),
+                      ]}
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      {t("Switch at")}
+                    </label>
+                    <input
+                      type="number"
+                      min={0.1}
+                      max={0.99}
+                      step={0.05}
+                      value={draft.refinerSwitch}
+                      onChange={(e) => onUpdateDraft({ refinerSwitch: Number(e.target.value) })}
+                      className="rf-input w-full px-2 py-1 text-xs"
+                    />
+                  </div>
+                </div>
+              </CollapsibleSection>
+            )}
+
+            {caps.supportsGligenHypernetwork &&
+              (activeConfig?.hypernetwork_models || []).length > 0 && (
+                <CollapsibleSection
+                  title={t("Hypernetwork")}
+                  badgeCount={draft.hypernetworkModel ? 1 : 0}
+                  onReset={() => onUpdateDraft({ hypernetworkModel: "", hypernetworkStrength: 1 })}
+                >
+                  <RfSelect
+                    size="sm"
+                    value={draft.hypernetworkModel}
+                    onChange={(hypernetworkModel) => onUpdateDraft({ hypernetworkModel })}
+                    options={[
+                      { value: "", label: "Off" },
+                      ...(activeConfig?.hypernetwork_models || []).map((h) => ({
+                        value: h,
+                        label: h,
+                      })),
+                    ]}
+                    className="w-full"
+                  />
+                  {draft.hypernetworkModel && (
+                    <SliderNumberField
+                      label={t("Strength")}
+                      value={draft.hypernetworkStrength}
+                      min={-2}
+                      max={2}
+                      step={0.05}
+                      defaultValue={1}
+                      onChange={(hypernetworkStrength) => onUpdateDraft({ hypernetworkStrength })}
+                    />
+                  )}
+                </CollapsibleSection>
+              )}
           </div>
         )}
 
@@ -1354,14 +1675,100 @@ export const ImageInspector: React.FC<{
               </CollapsibleSection>
             )}
 
-            {/* Qwen Layered Decomposition */}
-            {caps.supportsLayered && (
-              <LayeredPanel
-                layers={draft.qwenLayerCount}
-                onLayers={(qwenLayerCount) => onUpdateDraft({ qwenLayerCount })}
-                source={draft.layerSource}
-                onSource={(layerSource) => onUpdateDraft({ layerSource })}
-              />
+            {caps.supportsGligenHypernetwork && (activeConfig?.gligen_models || []).length > 0 && (
+              <CollapsibleSection
+                title={t("GLIGEN Grounded Layout")}
+                badgeCount={draft.gligenModel ? 1 : 0}
+                onReset={() =>
+                  onUpdateDraft({
+                    gligenModel: "",
+                    gligenBoxes: [{ text: "", x: 0, y: 0, width: 512, height: 512 }],
+                  })
+                }
+              >
+                <RfSelect
+                  size="sm"
+                  value={draft.gligenModel}
+                  onChange={(gligenModel) => onUpdateDraft({ gligenModel })}
+                  options={[
+                    { value: "", label: "Off" },
+                    ...(activeConfig?.gligen_models || []).map((g) => ({ value: g, label: g })),
+                  ]}
+                  className="w-full"
+                />
+                {draft.gligenModel && (
+                  <div className="space-y-2">
+                    {draft.gligenBoxes.map((box, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] space-y-1.5"
+                      >
+                        <div className="flex gap-1">
+                          <input
+                            type="text"
+                            value={box.text}
+                            placeholder="Subject phrase"
+                            onChange={(e) =>
+                              onUpdateDraft({
+                                gligenBoxes: draft.gligenBoxes.map((b, i) =>
+                                  i === idx ? { ...b, text: e.target.value } : b,
+                                ),
+                              })
+                            }
+                            className="rf-input flex-1 px-2 py-1 text-[0.6875rem]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateDraft({
+                                gligenBoxes: draft.gligenBoxes.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="p-1 text-[var(--rf-danger)] cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1 text-[0.625rem]">
+                          {(["x", "y", "width", "height"] as const).map((dim) => (
+                            <input
+                              key={dim}
+                              type="number"
+                              value={box[dim]}
+                              min={0}
+                              max={2048}
+                              step={16}
+                              onChange={(e) =>
+                                onUpdateDraft({
+                                  gligenBoxes: draft.gligenBoxes.map((b, i) =>
+                                    i === idx ? { ...b, [dim]: Number(e.target.value) } : b,
+                                  ),
+                                })
+                              }
+                              className="rf-input px-1.5 py-0.5"
+                              title={dim}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateDraft({
+                          gligenBoxes: [
+                            ...draft.gligenBoxes,
+                            { text: "", x: 128, y: 128, width: 384, height: 384 },
+                          ],
+                        })
+                      }
+                      className="rf-btn-secondary w-full py-1 text-[0.6875rem] cursor-pointer"
+                    >
+                      {t("+ Add bounding box")}
+                    </button>
+                  </div>
+                )}
+              </CollapsibleSection>
             )}
           </div>
         )}
@@ -1382,407 +1789,6 @@ export const ImageInspector: React.FC<{
 
         {tab === "details" && (
           <div className="space-y-3 text-xs">
-            {/* Native Sampling & Guidance */}
-            <CollapsibleSection
-              title={t("Sampling & model guidance")}
-              badgeCount={counts.guidance}
-              defaultOpen
-              onReset={() => onResetSection("guidance")}
-            >
-              {cfgModes.length > 1 && (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
-                      {t("CFG guidance")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={draft.cfgGuidanceMode}
-                      onChange={(cfgGuidanceMode) => onUpdateDraft({ cfgGuidanceMode })}
-                      options={cfgModes}
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
-                      {t("PAG scale")}
-                    </label>
-                    <input
-                      type="number"
-                      placeholder="Off"
-                      step={0.5}
-                      value={draft.pagScale}
-                      onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
-                      className="rf-input w-full px-2 py-1"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
-                    {t("Sampling shift")}
-                  </label>
-                  <input
-                    type="number"
-                    placeholder="Auto"
-                    step={0.1}
-                    value={draft.samplingShift}
-                    onChange={(e) => onUpdateDraft({ samplingShift: e.target.value })}
-                    className="rf-input w-full px-2 py-1"
-                  />
-                </div>
-                <div>
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
-                    {t("Resize mode")}
-                  </label>
-                  <RfSelect
-                    size="sm"
-                    value={draft.imageResizeMode}
-                    onChange={(imageResizeMode) => onUpdateDraft({ imageResizeMode })}
-                    options={[
-                      { value: "preserve", label: "Preserve" },
-                      { value: "pad", label: "Pad" },
-                      { value: "crop", label: "Crop" },
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.freeuV2}
-                    onChange={(e) => onUpdateDraft({ freeuV2: e.target.checked })}
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>FreeU v2</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.diffDiffusion}
-                    onChange={(e) => onUpdateDraft({ diffDiffusion: e.target.checked })}
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>Differential diffusion</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.vaeTiled}
-                    onChange={(e) => onUpdateDraft({ vaeTiled: e.target.checked })}
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>Tiled VAE</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.lcmSampler}
-                    onChange={(e) => onUpdateDraft({ lcmSampler: e.target.checked })}
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>LCM</span>
-                </label>
-              </div>
-
-              {draft.vaeTiled && (
-                <GuidanceFields
-                  fields={guidanceFieldList}
-                  group="vae"
-                  values={draft.guidanceValues}
-                  onChange={(k, v) =>
-                    onUpdateDraft((d) => ({
-                      ...d,
-                      guidanceValues: { ...d.guidanceValues, [k]: v },
-                    }))
-                  }
-                />
-              )}
-
-              <GuidanceFields
-                fields={guidanceFieldList}
-                group="model"
-                values={draft.guidanceValues}
-                onChange={(k, v) =>
-                  onUpdateDraft((d) => ({ ...d, guidanceValues: { ...d.guidanceValues, [k]: v } }))
-                }
-              />
-
-              {draft.lcmSampler && (
-                <GuidanceFields
-                  fields={guidanceFieldList}
-                  group="lcm"
-                  values={draft.guidanceValues}
-                  onChange={(k, v) =>
-                    onUpdateDraft((d) => ({
-                      ...d,
-                      guidanceValues: { ...d.guidanceValues, [k]: v },
-                    }))
-                  }
-                />
-              )}
-
-              {caps.supportsRefiner && (
-                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--rf-border)]/60">
-                  <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
-                      SDXL Refiner
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={draft.refinerModel}
-                      onChange={(refinerModel) => onUpdateDraft({ refinerModel })}
-                      options={[
-                        { value: "", label: "Off" },
-                        ...(activeConfig?.refiner_models || []).map((r) => ({
-                          value: r,
-                          label: r,
-                        })),
-                      ]}
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
-                      {t("Switch at")}
-                    </label>
-                    <input
-                      type="number"
-                      min={0.1}
-                      max={0.99}
-                      step={0.05}
-                      value={draft.refinerSwitch}
-                      onChange={(e) => onUpdateDraft({ refinerSwitch: Number(e.target.value) })}
-                      className="rf-input w-full px-2 py-1"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {caps.supportsGligenHypernetwork &&
-                (activeConfig?.hypernetwork_models || []).length > 0 && (
-                  <div className="space-y-2 pt-1 border-t border-[var(--rf-border)]/60">
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
-                      {t("Hypernetwork")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={draft.hypernetworkModel}
-                      onChange={(hypernetworkModel) => onUpdateDraft({ hypernetworkModel })}
-                      options={[
-                        { value: "", label: "Off" },
-                        ...(activeConfig?.hypernetwork_models || []).map((h) => ({
-                          value: h,
-                          label: h,
-                        })),
-                      ]}
-                      className="w-full"
-                    />
-                    {draft.hypernetworkModel && (
-                      <SliderNumberField
-                        label={t("Strength")}
-                        value={draft.hypernetworkStrength}
-                        min={-2}
-                        max={2}
-                        step={0.05}
-                        defaultValue={1}
-                        onChange={(hypernetworkStrength) => onUpdateDraft({ hypernetworkStrength })}
-                      />
-                    )}
-                  </div>
-                )}
-
-              {caps.supportsGligenHypernetwork &&
-                (activeConfig?.gligen_models || []).length > 0 && (
-                  <div className="space-y-2 pt-1 border-t border-[var(--rf-border)]/60">
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
-                      {t("GLIGEN Grounded Layout")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={draft.gligenModel}
-                      onChange={(gligenModel) => onUpdateDraft({ gligenModel })}
-                      options={[
-                        { value: "", label: "Off" },
-                        ...(activeConfig?.gligen_models || []).map((g) => ({ value: g, label: g })),
-                      ]}
-                      className="w-full"
-                    />
-                    {draft.gligenModel && (
-                      <div className="space-y-2">
-                        {draft.gligenBoxes.map((box, idx) => (
-                          <div
-                            key={idx}
-                            className="p-2 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] space-y-1.5"
-                          >
-                            <div className="flex gap-1">
-                              <input
-                                type="text"
-                                value={box.text}
-                                placeholder="Subject phrase"
-                                onChange={(e) =>
-                                  onUpdateDraft({
-                                    gligenBoxes: draft.gligenBoxes.map((b, i) =>
-                                      i === idx ? { ...b, text: e.target.value } : b,
-                                    ),
-                                  })
-                                }
-                                className="rf-input flex-1 px-2 py-1 text-[0.6875rem]"
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onUpdateDraft({
-                                    gligenBoxes: draft.gligenBoxes.filter((_, i) => i !== idx),
-                                  })
-                                }
-                                className="p-1 text-[var(--rf-danger)] cursor-pointer"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                            <div className="grid grid-cols-4 gap-1 text-[0.625rem]">
-                              {(["x", "y", "width", "height"] as const).map((dim) => (
-                                <input
-                                  key={dim}
-                                  type="number"
-                                  value={box[dim]}
-                                  min={0}
-                                  max={2048}
-                                  step={16}
-                                  onChange={(e) =>
-                                    onUpdateDraft({
-                                      gligenBoxes: draft.gligenBoxes.map((b, i) =>
-                                        i === idx ? { ...b, [dim]: Number(e.target.value) } : b,
-                                      ),
-                                    })
-                                  }
-                                  className="rf-input px-1.5 py-0.5"
-                                  title={dim}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateDraft({
-                              gligenBoxes: [
-                                ...draft.gligenBoxes,
-                                { text: "", x: 128, y: 128, width: 384, height: 384 },
-                              ],
-                            })
-                          }
-                          className="rf-btn-secondary w-full py-1 text-[0.6875rem] cursor-pointer"
-                        >
-                          {t("+ Add bounding box")}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-            </CollapsibleSection>
-
-            {/* Output Format & Defaults */}
-            <CollapsibleSection
-              title={t("Output format & defaults")}
-              badgeCount={counts.extras}
-              defaultOpen
-              onReset={() => onResetSection("extras")}
-            >
-              {caps.supportsNegative && (
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.autoNegative}
-                    onChange={(e) => onUpdateDraft({ autoNegative: e.target.checked })}
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>{t("Automatic negative prompt")}</span>
-                </label>
-              )}
-
-              <div>
-                <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
-                  {t("Output format")}
-                </label>
-                <RfSelect
-                  size="sm"
-                  value={draft.outputFormat}
-                  onChange={(outputFormat) =>
-                    onUpdateDraft({
-                      outputFormat,
-                      outputBitDepth: "",
-                      outputColorSpace: "",
-                    })
-                  }
-                  options={Object.keys(outputFormats).map((kind) => ({
-                    value: kind,
-                    label: kind === "png" ? t("PNG (with metadata)") : kind.toUpperCase(),
-                  }))}
-                  className="w-full"
-                />
-              </div>
-
-              {outputFormatOptions && (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
-                      {t("Bit depth")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={draft.outputBitDepth || outputFormatOptions.bit_depths[0]}
-                      onChange={(outputBitDepth) => onUpdateDraft({ outputBitDepth })}
-                      options={outputFormatOptions.bit_depths}
-                      className="w-full"
-                    />
-                  </div>
-                  {outputFormatOptions.color_spaces.length > 1 && (
-                    <div>
-                      <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
-                        {t("Colour space")}
-                      </label>
-                      <RfSelect
-                        size="sm"
-                        value={draft.outputColorSpace || outputFormatOptions.color_spaces[0]}
-                        onChange={(outputColorSpace) => onUpdateDraft({ outputColorSpace })}
-                        options={outputFormatOptions.color_spaces}
-                        className="w-full"
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {draft.outputFormat === "avif" && (
-                <SliderNumberField
-                  label={t("AVIF quality (CRF)")}
-                  value={draft.outputCrf}
-                  min={1}
-                  max={63}
-                  step={1}
-                  defaultValue={18}
-                  onChange={(outputCrf) => onUpdateDraft({ outputCrf })}
-                />
-              )}
-
-              <button
-                type="button"
-                onClick={() => void handleSaveDefaults()}
-                className="rf-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Save className="w-3.5 h-3.5" />
-                {t("Save current defaults")}
-              </button>
-            </CollapsibleSection>
-
             {/* Runtime & Metadata */}
             <div className="rf-panel rounded-xl p-3 space-y-1.5">
               <div className="font-semibold text-[var(--rf-text-muted)]">{t("Runtime")}</div>

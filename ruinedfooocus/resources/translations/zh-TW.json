@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "請至少加入一個帶標籤的 GLIGEN 邊界框。",
   "desktop.video_frame_count_is_outside_allowed_bounds": "影片影格數超出允許範圍。",
   "desktop.frame_rate_is_outside_allowed_bounds": "影格率超出允許範圍。",
-  "desktop.audio_duration_is_outside_allowed_bounds": "音訊時長超出允許範圍。"
+  "desktop.audio_duration_is_outside_allowed_bounds": "音訊時長超出允許範圍。",
+  "desktop.ai_edit": "AI 編輯",
+  "desktop.mask_cutout": "遮罩與去背",
+  "desktop.restore_upscale": "修復與放大",
+  "desktop.adjust_compose": "調整與合成",
+  "desktop.add_an_image_to_split_into_layers": "請新增要拆分為圖層的影像。"
 }

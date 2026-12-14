@@ -2820,5 +2820,10 @@
   "desktop.add_at_least_one_labelled_gligen_box": "Añade al menos un cuadro GLIGEN con etiqueta.",
   "desktop.video_frame_count_is_outside_allowed_bounds": "El número de fotogramas está fuera de los límites.",
   "desktop.frame_rate_is_outside_allowed_bounds": "La tasa de fotogramas está fuera de los límites.",
-  "desktop.audio_duration_is_outside_allowed_bounds": "La duración del audio está fuera de los límites."
+  "desktop.audio_duration_is_outside_allowed_bounds": "La duración del audio está fuera de los límites.",
+  "desktop.ai_edit": "Edición IA",
+  "desktop.mask_cutout": "Máscara y recorte",
+  "desktop.restore_upscale": "Restaurar y reescalar",
+  "desktop.adjust_compose": "Ajustar y componer",
+  "desktop.add_an_image_to_split_into_layers": "Añade una imagen para dividirla en capas."
 }

@@ -29,6 +29,7 @@ import {
 } from "@/components/editor/EditorCanvas";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
+import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { WorkflowPanel, type WorkflowChoice } from "@/components/editor/WorkflowPanel";
 import {
@@ -138,6 +139,9 @@ export const EditorPage: React.FC = () => {
   const [mediaSource, setMediaSource] = useState<MediaSource | null>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
   const [action, setAction] = useState<EditorAction>("template");
+  const [actionCategory, setActionCategory] = useState<
+    "all" | "ai-edit" | "mask-cutout" | "restore-upscale" | "adjust-compose"
+  >("all");
   const [prompt, setPrompt] = useState("");
   const [negativePrompt, setNegativePrompt] = useState("");
   const [checkpoint, setCheckpoint] = useState("");
@@ -1032,35 +1036,117 @@ export const EditorPage: React.FC = () => {
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {t("Image action")}
           </label>
-          <RfSelect
-            value={action}
-            onChange={(val) => setAction(val as EditorAction)}
-            searchable={false}
-            options={[
-              { value: "template", label: t("ComfyUI workflow") },
-              { value: "edit", label: t("Prompt edit / Img2Img") },
-              { value: "inpaint", label: t("Inpaint selected area (Mask brush)") },
-              { value: "outpaint", label: t("Outpaint borders (Extend canvas)") },
-              { value: "paint", label: t("Paint and crop") },
-              { value: "upscale", label: t("Upscale selected image") },
-              { value: "rembg", label: t("Remove background") },
-              { value: "detect", label: t("Detect objects (RT-DETR)") },
-              { value: "segment", label: t("Segment (SAM)") },
-              { value: "wevisone-detect", label: t("Detect objects (WeVisOne)") },
-              { value: "wevisone-matte", label: t("Matte subject (WeVisOne)") },
+          {(() => {
+            const categories: Array<{
+              id: typeof actionCategory;
+              label: string;
+            }> = [
+              { id: "all", label: t("All") },
+              { id: "ai-edit", label: t("AI Edit") },
+              { id: "mask-cutout", label: t("Mask & Cutout") },
+              { id: "restore-upscale", label: t("Restore & Upscale") },
+              { id: "adjust-compose", label: t("Adjust & Compose") },
+            ];
+            const actionSpecs: Array<{
+              value: EditorAction;
+              label: string;
+              cat: Exclude<typeof actionCategory, "all">;
+            }> = [
+              { value: "template", label: t("ComfyUI workflow"), cat: "ai-edit" },
+              { value: "edit", label: t("Prompt edit / Img2Img"), cat: "ai-edit" },
+              { value: "inpaint", label: t("Inpaint selected area (Mask brush)"), cat: "ai-edit" },
+              { value: "outpaint", label: t("Outpaint borders (Extend canvas)"), cat: "ai-edit" },
+              { value: "paint", label: t("Paint and crop"), cat: "ai-edit" },
+              { value: "upscale", label: t("Upscale selected image"), cat: "restore-upscale" },
+              { value: "restore-seedvr2", label: t("Restore (SeedVR2)"), cat: "restore-upscale" },
+              { value: "rembg", label: t("Remove background"), cat: "mask-cutout" },
+              { value: "detect", label: t("Detect objects (RT-DETR)"), cat: "mask-cutout" },
+              { value: "segment", label: t("Segment (SAM)"), cat: "mask-cutout" },
+              {
+                value: "wevisone-detect",
+                label: t("Detect objects (WeVisOne)"),
+                cat: "mask-cutout",
+              },
+              { value: "wevisone-matte", label: t("Matte subject (WeVisOne)"), cat: "mask-cutout" },
               ...(capabilities?.depth_utilities?.length
-                ? [{ value: "depth-utility", label: t("Face landmarks") }]
+                ? [
+                    {
+                      value: "depth-utility" as EditorAction,
+                      label: t("Face landmarks"),
+                      cat: "mask-cutout" as const,
+                    },
+                  ]
                 : []),
-              { value: "restore-seedvr2", label: t("Restore (SeedVR2)") },
-              { value: "adjust-image", label: t("Adjust image (Filters & Shaders)") },
-              { value: "image-transform", label: t("Transform / Straighten / FSR Resize") },
-              { value: "image-color", label: t("Color grading / Blend / Text overlay") },
-              { value: "image-mask", label: t("Mask tools (Grow / Threshold / Color key)") },
-              { value: "compose", label: t("Compose foreground & background") },
-              { value: "image-grid", label: t("Image grid") },
-            ]}
-            className="w-full"
-          />
+              {
+                value: "image-mask",
+                label: t("Mask tools (Grow / Threshold / Color key)"),
+                cat: "mask-cutout",
+              },
+              {
+                value: "adjust-image",
+                label: t("Adjust image (Filters & Shaders)"),
+                cat: "adjust-compose",
+              },
+              {
+                value: "image-transform",
+                label: t("Transform / Straighten / FSR Resize"),
+                cat: "adjust-compose",
+              },
+              {
+                value: "image-color",
+                label: t("Color grading / Blend / Text overlay"),
+                cat: "adjust-compose",
+              },
+              {
+                value: "compose",
+                label: t("Compose foreground & background"),
+                cat: "adjust-compose",
+              },
+              { value: "image-grid", label: t("Image grid"), cat: "adjust-compose" },
+            ];
+            const visibleActions =
+              actionCategory === "all"
+                ? actionSpecs
+                : actionSpecs.filter((item) => item.cat === actionCategory);
+            return (
+              <>
+                <div className="flex flex-wrap gap-1">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setActionCategory(cat.id);
+                        if (cat.id !== "all") {
+                          const next = actionSpecs.filter((item) => item.cat === cat.id);
+                          if (next.length > 0 && !next.some((item) => item.value === action)) {
+                            setAction(next[0].value);
+                          }
+                        }
+                      }}
+                      className={`px-2 py-0.5 rounded text-[0.6875rem] border cursor-pointer transition-colors ${
+                        actionCategory === cat.id
+                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                          : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+                <RfSelect
+                  value={action}
+                  onChange={(val) => setAction(val as EditorAction)}
+                  searchable={false}
+                  options={visibleActions.map((item) => ({
+                    value: item.value,
+                    label: item.label,
+                  }))}
+                  className="w-full"
+                />
+              </>
+            );
+          })()}
         </div>
 
         {(action === "edit" ||
@@ -1078,7 +1164,11 @@ export const EditorPage: React.FC = () => {
                 value={checkpoint}
                 onChange={(val) => setCheckpoint(val)}
                 searchable
-                options={(bootstrap?.checkpoints || []).map((c) => ({
+                options={filterCheckpointsForWorkspace(
+                  bootstrap?.checkpoints,
+                  "images",
+                  "comfyui",
+                ).map((c) => ({
                   value: c.value,
                   label: c.label,
                 }))}
