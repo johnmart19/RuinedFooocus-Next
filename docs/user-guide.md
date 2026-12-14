@@ -333,10 +333,11 @@ JSON example, configured folders, compatibility checks and exact replay.
   Paint the region red and describe the change. **Paint guide** shows the region to Qwen;
   **Mask** also preserves the source outside the brush stroke. See
   localized edits and native background removal.
-- Identified Qwen Image Layered checkpoints expose **Qwen Layered** with an optional RGBA source
-  and **Output layers**. **Image count** still controls independent generations. Use PNG or EXR,
-  keep automatic upscaling off and describe the overall scene. See the
-  Layered workflow for output order and replay.
+- Identified Qwen Image Layered checkpoints expose **Qwen Layered**: choose the **Image to split
+  into layers** (required) and the number of **Output layers**. Layers come out at the official
+  workflow's size (longest side 640 px, the source's aspect kept). **Image count** still controls
+  independent runs. Use PNG or EXR, keep automatic upscaling off and describe the overall scene.
+  See the Layered workflow for output order and replay.
 - **ControlNet / T2I adapter** uses a supplied guide; Canny, Depth, Sketch and Recolour keep their
   existing processors and strength/start/end controls. Select a compatible local file under the tool.
   **Automatic** retains the stock SDXL control presets. Other supported native families require an
