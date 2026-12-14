@@ -253,10 +253,23 @@ _DOWNLOADS = {}
 _LOCK = threading.Lock()
 
 
+_ROOT_CACHE: list = [None, 0.0, None]  # path manager, time, root
+
+
 def models_root() -> Path:
+    """The audio.cpp models folder. Resolving the profile's paths takes about a
+    millisecond and a listing asks for it per package (1,600 times), so it is
+    reused for a second for the same path manager."""
+    import time
+
     import ruinedfooocus.app.state as shared
 
-    return Path(shared.path_manager.model_paths["audio_cpp_path"])
+    manager, stamp, root = _ROOT_CACHE
+    now = time.monotonic()
+    if manager is not shared.path_manager or root is None or now - stamp > 1.0:
+        root = Path(shared.path_manager.model_paths["audio_cpp_path"])
+        _ROOT_CACHE[:] = [shared.path_manager, now, root]
+    return root
 
 
 def adapters_root(family: str) -> Path:

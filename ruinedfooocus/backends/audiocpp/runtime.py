@@ -191,17 +191,31 @@ def install(cancelled=lambda: False) -> dict:
         raise
 
 
+_SPECS_CACHE: dict = {}
+
+
 def specs() -> list[dict]:
-    """audio.cpp's model specs (``model_specs/*.json``) from the installed build."""
+    """audio.cpp's model specs (``model_specs/*.json``) from the installed build,
+    read once per installed release (and again if its folder changes). Callers
+    treat them as read-only."""
     info = installed()
     if not info:
         return []
+    folder = Path(info["directory"]) / "model_specs"
+    try:
+        key = (str(folder), folder.stat().st_mtime_ns)
+    except OSError:
+        return []
+    if key in _SPECS_CACHE:
+        return _SPECS_CACHE[key]
     result = []
-    for path in sorted((Path(info["directory"]) / "model_specs").glob("*.json")):
+    for path in sorted(folder.glob("*.json")):
         try:
             spec = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if isinstance(spec, dict) and spec.get("family"):
             result.append(spec)
+    _SPECS_CACHE.clear()
+    _SPECS_CACHE[key] = result
     return result

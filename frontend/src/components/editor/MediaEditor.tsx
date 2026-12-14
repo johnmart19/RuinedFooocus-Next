@@ -36,6 +36,10 @@ import { isOptionActive, optionId } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { cancelJob } from "@/lib/stopJob";
 
+/** The last workflow list per kind: shown at once when the Editor opens again,
+ * then refreshed (what is installed may have changed). */
+const WORKFLOW_CACHE = new Map<string, MediaWorkflowSummary[]>();
+
 export type MediaKind = "video" | "audio" | "3d";
 
 export interface MediaSource {
@@ -126,7 +130,9 @@ export function MediaEditor({
   const pushToast = useAppStore((s) => s.pushToast);
   const effectiveKind: MediaKind = source?.kind || kind || "video";
 
-  const [allWorkflows, setAllWorkflows] = useState<MediaWorkflowSummary[] | null>(null);
+  const [allWorkflows, setAllWorkflows] = useState<MediaWorkflowSummary[] | null>(
+    () => WORKFLOW_CACHE.get(effectiveKind) ?? null,
+  );
   const [template, setTemplate] = useState("");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [prompt, setPrompt] = useState("");
@@ -152,14 +158,17 @@ export function MediaEditor({
       const res = await apiFetch<{ workflows: MediaWorkflowSummary[] }>(
         `/api/v1/editor/media-workflows?kind=${loadKind}`,
       );
+      WORKFLOW_CACHE.set(loadKind, res.workflows);
       setAllWorkflows(res.workflows);
     } catch {
-      setAllWorkflows([]);
+      setAllWorkflows(WORKFLOW_CACHE.get(loadKind) ?? []);
     }
   });
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- loader resets list only on kind change after fetch
+    // The new kind's last list (or Loading) at once, never the previous kind's.
+    // oxlint-disable-next-line react/set-state-in-effect -- shows the cached list for the new kind
+    setAllWorkflows(WORKFLOW_CACHE.get(effectiveKind) ?? null);
     void load(effectiveKind);
   }, [effectiveKind]);
 
