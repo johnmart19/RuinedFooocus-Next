@@ -76,6 +76,10 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   `RuinedFooocus.exe`, leaves out `tests`, `tools` and `.github`); extracted and started
   with its bundled Python it installs the ROCm runtime for gfx1100 and reaches ready in
   ~7.5 minutes on first start.
+- **Recovery from an interrupted install:** with `packaging`, Pillow and PyYAML files
+  zero-filled and a half-removed `~` folder left (as a power cut during an install
+  does), a normal start of the portable finds the three damaged packages, reinstalls
+  them and reaches ready in ~285 s; `--repair` runs the same check first.
 - **Narrow windows:** at 820 px wide the Create and Editor panels take the lower half and
   scroll, keeping preview, prompt and Generate visible; no page overflows sideways.
 - **Models:** By task browser, catalogue downloads with progress and cancel, Civitai
@@ -115,8 +119,7 @@ Ordered by value. Each item names where to start.
    token with the licence accepted before they download; their class comes from sibling
    templates with the same ComfyUI model labels.
 3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
-   without RF's development setup; the scoped `pip check` has unit tests but no real
-   failing-install run.
+   without RF's development setup.
 4. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
    install actions (`/api/v1/hardware/install`), FLUX.2 Klein 9B (gated download).
 

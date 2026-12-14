@@ -280,5 +280,12 @@ same as `launch.py --repair`); it takes several minutes. Problems reported by
 `pip check` for packages RF does not install (left over from older versions or
 added by hand) are listed in the log but do not stop startup.
 
+A crash or power cut during an install can leave package files zero-filled or cut
+short. Repair first checks every installed package's files against the hashes pip
+recorded, removes damaged packages and half-removed `~` folders, and reinstalls them
+at their own version. If such damage stops startup before the backend can run, RF
+does this once on its own and restarts (a full repair only when a package could not be
+reinstalled directly); this takes a few minutes.
+
 See [runtime support](runtime-and-troubleshooting.md) for platform-specific flags
 and [development](development.md) for private-profile validation.
