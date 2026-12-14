@@ -48,7 +48,7 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   depth...), plus RF's own tools: compose onto a new background, paint and crop on
   layers, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
   step is recorded and **Undo** takes it back.
-- **Gallery**: images, videos, audio playback, and interactive GLB 3D previews with the
+- **Gallery**: images, videos, audio playback, and interactive 3D previews with the
   settings that made them. Search them, filter by kind, reuse the settings, or open
   images in the Editor.
 - **Models**: **By task** lists every task ComfyUI's workflows cover with the models

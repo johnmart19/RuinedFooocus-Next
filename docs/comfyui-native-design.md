@@ -210,10 +210,11 @@ video frames per latent frame), so long or large clips show "uses system RAM".
 - Audio templates bind `duration` (`audio_duration`) to `seconds` / `duration` inputs
   (`EmptyLatentAudio`, `EmptyAceStep1.5LatentAudio`, `TextEncodeAceStepAudio1.5`), and
   play in Create's stage and Gallery using `<audio controls>`.
-- Image-to-3D templates accept an input image (`LoadImage`) and render `.glb` meshes in
-  an interactive `<canvas>` turntable preview (`Model3DPreview.tsx`) with orbit/zoom and
-  download support, with a download card fallback for other 3D formats (`.ply`, `.splat`,
-  `.obj`, `.stl`).
+- Image-to-3D templates accept an input image (`LoadImage`). `.glb`, `.gltf`, `.obj`,
+  `.stl` and `.ply` results (a `.ply` without faces as a point cloud) open in a three.js
+  viewer with orbit, zoom and download (`Model3DPreview.tsx`, `model3dScene.ts`; three.js
+  loads only when a 3D result is shown). Other formats (`.spz`, `.splat`) get a download
+  card.
 - The Library indexes `VIDEO_SUFFIXES`, `AUDIO_SUFFIXES`, and `MODEL_3D_SUFFIXES`
   together (`core/media_files.py`), reading audio duration via PyAV (`audio_info`) and
   3D file sizes (`mesh_info`), and storing `<file>.json` sidecars for Reuse setup.

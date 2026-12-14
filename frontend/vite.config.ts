@@ -13,6 +13,11 @@ export default defineConfig({
     },
   },
   clearScreen: false,
+  build: {
+    // three.js (the 3D result viewer) is one ~660 kB chunk loaded only when a 3D
+    // result is shown; every other chunk stays far below this.
+    chunkSizeWarningLimit: 700,
+  },
   server: {
     port: 5173,
     strictPort: true,

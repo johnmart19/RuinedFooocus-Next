@@ -127,7 +127,7 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
     `3d_triposplat_image_to_gaussian_splat`, promptless, 15 steps): 109.78 s,
     +242.6 MB peak shared memory, `.spz` (`3d`, 2.99 MB) + turntable `.mp4` (`video`,
     504 KB) + sidecars, Gallery `3D` and `Videos` views (`[data-media-preview="3d"]`
-    plus interactive `<canvas>` `.glb` viewer).
+    plus the three.js 3D viewer).
 - **Video (Wan 2.2 5B TI2V, `video_wan2_2_5B_ti2v`):** from the desktop UI, text to
   video and image to video (Create's start image), 25 frames at 1280×704, Model
   Defaults: 81 s per clip, sampling 62 s (3.1 s/step) with the model fully in VRAM,
