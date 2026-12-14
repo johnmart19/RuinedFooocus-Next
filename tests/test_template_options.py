@@ -197,6 +197,20 @@ class AdvancedOptionTests(unittest.TestCase):
         self.assertFalse(names["14.lyrics"]["advanced"])
         self.assertTrue(names["14.lyrics_strength"]["advanced"])
 
+    def test_detector_batches_are_limited_unless_the_user_sets_them(self):
+        prompt = {
+            "1": {"class_type": "EmptyLatentImage", "inputs": {"batch_size": 8, "width": 64}},
+            "2": {"class_type": "SDPoseKeypointExtractor", "inputs": {"batch_size": 16}},
+            "3": {"class_type": "SDPoseKeypointExtractor", "inputs": {"batch_size": 2}},
+        }
+        ct._limit_node_batches(prompt, {})
+        self.assertEqual(prompt["1"]["inputs"]["batch_size"], 8)  # RF's image count
+        self.assertEqual(prompt["2"]["inputs"]["batch_size"], ct.NODE_BATCH_LIMIT)
+        self.assertEqual(prompt["3"]["inputs"]["batch_size"], 2)
+        prompt["2"]["inputs"]["batch_size"] = 16
+        ct._limit_node_batches(prompt, {"2.batch_size": 16})
+        self.assertEqual(prompt["2"]["inputs"]["batch_size"], 16)
+
     def test_api_choices_match_labels_without_case_or_parentheses(self):
         self.assertEqual(ct._option_key("Magic prompt (rewrite the prompt)"), "magic prompt")
 

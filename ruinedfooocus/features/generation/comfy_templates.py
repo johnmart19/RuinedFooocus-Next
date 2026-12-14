@@ -2481,7 +2481,9 @@ def _advanced_options(flow, mapped):
         for widget, value in node["inputs"].items():
             if (
                 isinstance(value, list)
-                or widget in ROLE_WIDGETS
+                # A latent's batch size is RF's image count; another node's (a
+                # detector's frames per pass) is the model's own setting.
+                or (widget in ROLE_WIDGETS and (widget != "batch_size" or _latent(node)))
                 or (key, widget) in promoted
                 or (key, widget) in bound
             ):
@@ -2790,6 +2792,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         target = advanced if option.get("advanced") else values
         target[option["name"]] = option_value(option, found_value)
     prompt = json.loads(json.dumps(flow.prompt))
+    _limit_node_batches(prompt, advanced)
     if gguf:
         # The same diffusion model, through ComfyUI-GGUF's loader.
         prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
@@ -4061,6 +4064,25 @@ class pipeline:
 AS_IS_KEY = "comfy_as_is"
 
 
+# Frames a detector-style node (SDPose's keypoint extractor) processes per pass,
+# unless the user sets its batch size: ComfyUI reserves memory for the model's latent
+# but not for such a node's per-frame features, and SDPose's default of 16 frames at
+# 768x1024 spills ~2-3 GB into system RAM on a 24 GB card (4 frames: none).
+NODE_BATCH_LIMIT = 4
+
+
+def _limit_node_batches(prompt, chosen):
+    for key, node in prompt.items():
+        size = node["inputs"].get("batch_size")
+        if (
+            type(size) is int
+            and size > NODE_BATCH_LIMIT
+            and not _latent(node)
+            and f"{key}.batch_size" not in chosen
+        ):
+            node["inputs"]["batch_size"] = NODE_BATCH_LIMIT
+
+
 def compose_as_is(template_id, data, *, check=True):
     """The template's own graph with the image(s), prompt, seed and chosen options.
     ``check=False`` skips validation, to list the files a first run must fetch."""
@@ -4091,6 +4113,7 @@ def compose_as_is(template_id, data, *, check=True):
         target = advanced if option.get("advanced") else values
         target[option["name"]] = option_value(option, found_value)
     prompt = json.loads(json.dumps(flow.prompt))
+    _limit_node_batches(prompt, advanced)
     for name, value in advanced.items():
         node, widget = name.rsplit(".", 1)
         prompt[node]["inputs"][widget] = value

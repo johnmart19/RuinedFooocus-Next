@@ -66,7 +66,10 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
                 self.n += amount
             result = super().update(amount)
             now = time.monotonic()
-            if self.n > (expected_size or DEFAULT_DOWNLOAD_BYTES):
+            # huggingface_hub opens several bars (Xet counts network bytes beside the
+            # rebuilt file, a little over its size); the finished file's size and
+            # SHA-256 are checked afterwards, so this only stops a runaway download.
+            if self.n > (expected_size or DEFAULT_DOWNLOAD_BYTES) * 1.25 + 64 * 2**20:
                 raise IOError("Artifact download exceeds its size limit")
             if now - self.started >= DEFAULT_DOWNLOAD_SECONDS:
                 raise TimeoutError("Artifact download exceeded its time limit")

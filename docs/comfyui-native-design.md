@@ -229,6 +229,12 @@ By task's estimate adds working memory for a video's frames
 (`model_tasks.working_bytes`: ~0.55 GB per megapixel of each latent frame, four
 video frames per latent frame), so long or large clips show "uses system RAM".
 
+A node that runs frames in batches besides the latent (SDPose's keypoint
+extractor) gets at most `NODE_BATCH_LIMIT` (4) frames per pass unless its
+`batch_size` option is set: ComfyUI reserves memory for the model's latent but not
+for such a node's per-frame features, and SDPose's 16 frames at 768×1024 spilled
+2–3 GB into system RAM on a 24 GB card (82 s; with 4 frames 34 s and no spill).
+
 ### Audio and 3D outputs
 
 - Audio (`SaveAudio*`, ACE-Step, Stable Audio) and 3D (`SaveGLB`, Hunyuan3D, MoGe,
