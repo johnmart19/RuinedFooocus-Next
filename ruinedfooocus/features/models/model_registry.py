@@ -231,12 +231,6 @@ class ModelRegistry:
         """Materialize legacy schema 1 for audits/migration, including qualification."""
         return _plain(self._document)
 
-    def native_dispositions(self, *, kind="configurations", media=None):
-        """Read optional pinned-native rows through the same registry interface."""
-        from ruinedfooocus.features.models.native_catalogue import dispositions
-
-        return dispositions(self, getattr(self, "_root", None), kind=kind, media=media)
-
 
 def _plain(value):
     if isinstance(value, Mapping):

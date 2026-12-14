@@ -5,7 +5,6 @@ from pathlib import Path
 from ruinedfooocus.features.models.model_capabilities import catalogue_artifact, task_eligibility
 from ruinedfooocus.features.models.model_registry import (
     load_registry,
-    RegistryError,
     unique_payload_bytes,
 )
 
@@ -191,44 +190,5 @@ def catalogue_local_file(value, downloads, roots):
     return None
 
 
-def model_action_state(value, downloads, session=None, *, roots=None):
-    """Stat/job controls only; no weight reads, hashing, downloads or activation."""
-    path = Path(value).expanduser() if value else None
-    present = bool(path and path.is_absolute() and path.is_file())
-    if path is not None and not path.is_absolute():
-        present = catalogue_local_file(value, downloads, roots) is not None
-    downloadable = (
-        bool(value)
-        and not (path and path.is_absolute())
-        and any(
-            key in downloads for key in (str(value), "llm/" + str(value), "vision/" + str(value))
-        )
-    )
-    transfer = getattr(session, "transfer", None)
-    pending = transfer is not None and not transfer.done()
-    return {
-        "download_visible": bool(downloadable and not present and not pending),
-        "cancel_visible": pending,
-        "load_available": present,
-    }
-
-
 def size_label(value):
     return "Unknown" if value is None else f"{value / 1024**3:.2f} GiB ({value:,} bytes)"
-
-
-def safe_model_evidence(value, downloads, runtime, **options):
-    try:
-        result = model_evidence(value, downloads, runtime, **options)
-        path = (
-            Path(value)
-            if value and Path(value).is_absolute()
-            else catalogue_local_file(value, downloads, options.get("roots"))
-        )
-        if path is not None and path.is_file():
-            from ruinedfooocus.features.chat.sampling_sources import source_evidence
-
-            result += source_evidence(path)
-        return result
-    except (RegistryError, OSError) as error:
-        return [["Evidence unavailable", str(error)]]

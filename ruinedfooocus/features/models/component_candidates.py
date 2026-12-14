@@ -470,31 +470,6 @@ def installed_candidates(key, paths, *, companion_rows=()):
     return rows
 
 
-def validate_local_choice(key, value, paths, *, allow_unknown=False, companion_rows=()):
-    if not value:
-        return None
-    candidate = next(
-        (
-            row
-            for row in installed_candidates(key, paths, companion_rows=companion_rows)
-            if row["name"] == value
-        ),
-        None,
-    )
-    if candidate is None:
-        raise ValueError("The component is no longer installed. Refresh and choose again.")
-    if candidate["compatibility"] == "incompatible":
-        raise ValueError(
-            candidate.get("reason")
-            or "This installed component belongs to a different encoder or VAE architecture."
-        )
-    if candidate["compatibility"] == "unknown" and not allow_unknown:
-        raise ValueError(
-            "Compatibility is unverified. Use the explicit advanced override to choose it."
-        )
-    return candidate["name"]
-
-
 def minimax_image_codec(shapes):
     """MiniMax H3 Image's VAE (ComfyUI's sd.py image branch), not PH3 or the temporal decoder."""
     return (

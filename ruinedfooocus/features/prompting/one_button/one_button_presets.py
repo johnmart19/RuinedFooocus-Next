@@ -68,10 +68,6 @@ class OneButtonPresets:
     def _save_data(self, file_path, data):
         save_json(file_path, data)
 
-    def save_obp_preset(self, perf_options):
-        self._save_data(self.OBP_FILE, perf_options)
-        self.opb_presets = self.load_obp_presets()
-
     def resolve_name(self, name):
         # If both names were customized, a saved selection must keep its own values.
         return name if name in self.opb_presets else self.RENAMED.get(name, name)

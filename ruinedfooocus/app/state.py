@@ -63,17 +63,3 @@ shared_cache = {}
 from ruinedfooocus.features.models.model_handler import Models
 
 models = Models(offline=models_offline)
-
-
-def add_ctrl(name, obj):
-    state["ctrls_name"] += [name]
-    state["ctrls_obj"] += [obj]
-
-
-def get_ctrl(name):
-    return state["ctrls_obj"][state["ctrls_name"].index(name)]
-
-
-def add_setting(name, obj):
-    state["setting_name"] += [name]
-    state["setting_obj"] += [obj]

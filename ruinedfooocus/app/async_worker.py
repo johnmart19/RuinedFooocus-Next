@@ -2106,12 +2106,6 @@ def register_event_listener(listener):
             _event_listeners.append(listener)
 
 
-def unregister_event_listener(listener):
-    with _event_listeners_lock:
-        if listener in _event_listeners:
-            _event_listeners.remove(listener)
-
-
 def _notify_listeners(task_id, flag, product, owner=None):
     with _event_listeners_lock:
         listeners = list(_event_listeners)

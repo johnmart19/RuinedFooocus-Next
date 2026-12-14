@@ -121,13 +121,6 @@ def read_profile(path):
         return validate_known(values)
 
 
-def read_profile_pair(profile=None):
-    """Recover and read one profile's settings/paths under the existing lock."""
-    with _lock:
-        folder = profile_folder(profile)
-        return read_profile(folder / "settings.json"), read_object(folder / "paths.json")
-
-
 def save_profile(folder, settings, paths):
     """Commit both documents, or restore their exact previous bytes."""
     with _lock:

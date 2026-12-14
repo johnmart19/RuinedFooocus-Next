@@ -607,11 +607,6 @@ class ModelRecommendations:
             save_json(self.path, data)
         return status
 
-    def cached_resolution(self, checkpoint):
-        """Return exact cached publisher size/provenance, with no network lookup."""
-        sizes, source = self.cached_resolutions(checkpoint)
-        return (sizes[0] if sizes else None), source
-
     def cached_resolutions(self, checkpoint):
         """Read the complete publisher size list, bound to the current local file."""
         metadata = self.metadata(checkpoint)

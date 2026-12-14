@@ -1,44 +1,22 @@
 """Bounded publisher artwork for exact catalogue identities, without weight reads."""
 
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import functools
 import hashlib
 from pathlib import Path
 import re
 import threading
-import time
 from urllib.parse import urlsplit
 
 from PIL import Image
 
 from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.features.models.model_previews import (
-    SUFFIXES,
     VIDEO_SUFFIXES,
-    is_warning,
-    local_preview,
     valid_preview,
     write_preview,
 )
 from ruinedfooocus.features.models import model_sources
-
-
-def local_checkpoint_preview(name, models):
-    """Show author sidecars immediately, before background cache copying runs."""
-    filename = models.get_file("checkpoints", name)
-    if not filename:
-        return None
-    path = Path(filename)
-    ambiguous = (
-        sum(
-            Path(candidate).with_suffix("").as_posix().casefold()
-            == Path(name).with_suffix("").as_posix().casefold()
-            for candidate in models.get_names("checkpoints")
-        )
-        > 1
-    )
-    return local_preview(path, ambiguous=ambiguous)
 
 
 def preview_identity(row):
@@ -189,108 +167,6 @@ def fetch_registered_preview(identity, destination, *, offline=False):
 def _access_refused(error):
     status = getattr(getattr(error, "response", None), "status_code", None)
     return status in (401, 403)
-
-
-class CataloguePreviews:
-    """Process-owned bounded workers; session filters/selections never enter a job."""
-
-    def __init__(self, directory, *, workers=12, pending=36, retry_seconds=600, fetcher=None):
-        if not 1 <= workers <= pending <= 64:
-            raise ValueError("Require 1 <= artwork workers <= pending <= 64")
-        self.directory = Path(directory)
-        self.executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="model-artwork")
-        self.limit = pending
-        self.retry_seconds = retry_seconds
-        self.fetcher = fetcher or fetch_registered_preview
-        self.lock = threading.RLock()
-        self.jobs, self.checked = {}, {}
-        self.revision = 0
-        self.closed = False
-        self.offline = False
-
-    def __deepcopy__(self, memo):
-        return self
-
-    def cached(self, row):
-        identity = preview_identity(row)
-        if identity is None:
-            return None
-        base = self.directory / identity["key"]
-        return next(
-            (
-                str(path)
-                for suffix in SUFFIXES
-                if (path := base.with_suffix(suffix)).is_file()
-                and valid_preview(path)
-                and not is_warning(path)
-            ),
-            None,
-        )
-
-    def request(self, rows, *, offline=False):
-        with self.lock:
-            self.offline = offline
-            if offline:
-                for future in list(self.jobs.values()):
-                    if future is not None:
-                        future.cancel()
-                return False
-            if self.closed:
-                return False
-            for row in rows:
-                identity = preview_identity(row)
-                if identity is None or self.cached(row):
-                    continue
-                key = identity["key"]
-                if len(self.jobs) >= self.limit:
-                    break
-                if (
-                    key in self.jobs
-                    or time.monotonic() - self.checked.get(key, -float("inf")) < self.retry_seconds
-                ):
-                    continue
-                # Reserve before submitting: a fast cache miss may finish before
-                # add_done_callback, and repeated clients must still deduplicate.
-                self.jobs[key] = None
-                future = self.executor.submit(self._fetch, identity, self.directory / key)
-                self.jobs[key] = future
-                future.add_done_callback(lambda result, key=key: self._complete(key, result))
-            return bool(self.jobs)
-
-    def _fetch(self, identity, destination):
-        def is_offline():
-            with self.lock:
-                return self.offline
-
-        if is_offline():
-            return None
-        if self.fetcher is fetch_registered_preview:
-            return self.fetcher(identity, destination, offline=is_offline)
-        return self.fetcher(identity, destination)
-
-    def _complete(self, key, future):
-        try:
-            future.result()
-        except Exception:
-            # Remote metadata/artwork errors retain the local placeholder and
-            # backoff. A failed background callback must still release its slot.
-            pass
-        with self.lock:
-            self.jobs.pop(key, None)
-            self.checked[key] = time.monotonic()
-            if len(self.checked) > 512:
-                self.checked.pop(next(iter(self.checked)))
-            self.revision += 1
-
-    @property
-    def active(self):
-        with self.lock:
-            return bool(self.jobs)
-
-    def close(self):
-        with self.lock:
-            self.closed = True
-        self.executor.shutdown(wait=True, cancel_futures=True)
 
 
 _template_lock = threading.Lock()

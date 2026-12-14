@@ -231,55 +231,6 @@ class ModelTransfer:
             item.cancel()
 
 
-class ChatModelSession:
-    """Mutable only under this session's lock; transfer completion never activates."""
-
-    def __init__(self):
-        self.lock = threading.RLock()
-        self.selected = None
-        self.revision = 0
-        self.transfer = None
-        self.active = None
-
-    def __deepcopy__(self, memo):
-        # Create a fresh per-session instance when state is deep-copied.
-        return type(self)()
-
-    def select(self, model):
-        with self.lock:
-            if model != self.selected:
-                self.selected = model
-                self.revision += 1
-            return self.revision
-
-    def start(self, request, *, service=preparation_service):
-        with self.lock:
-            if self.transfer is not None and not self.transfer.done():
-                raise ValueError("Cancel the current download before starting another.")
-            revision = self.revision
-            transfer = ModelTransfer(request, service=service)
-            self.transfer = transfer
-            return revision, transfer
-
-    def current(self, revision):
-        with self.lock:
-            return revision == self.revision
-
-    def cancel(self):
-        with self.lock:
-            if self.transfer:
-                self.transfer.cancel()
-
-
-def validate_message(message, active):
-    # An untouched message box sends None.
-    if not (message or "").strip():
-        raise ValueError("Enter a message first.")
-    if not active:
-        raise ValueError("Load a model before sending a message.")
-    return message
-
-
 def capture_chat_request(data, values, manager, local, *, launch_args=None):
     """Capture Chat UI/API dependencies before worker/global cleanup admission."""
     from copy import deepcopy

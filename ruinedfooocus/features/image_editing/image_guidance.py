@@ -416,11 +416,3 @@ def read_preset_metadata(filename):
         return metadata
     except (OSError, ValueError, TypeError):
         return None
-
-
-def effective_preset_checkpoint(checkpoint, preset, mode):
-    metadata = read_preset_metadata(preset)
-    if metadata is None:
-        return None
-    selected = metadata.get("base_model_name", checkpoint) if preset and mode & 4 else checkpoint
-    return selected if isinstance(selected, str) and selected else None

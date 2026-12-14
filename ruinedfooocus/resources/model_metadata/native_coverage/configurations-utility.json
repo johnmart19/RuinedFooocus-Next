@@ -13,7 +13,7 @@
       "operation": "depth-preprocess",
       "app_route": "specialized-source-route",
       "ui_route": "Create > Image tools > Lotus depth or Whole-body pose; existing Depth preprocessing remains available. API controlnet.type=lotus-depth or pose-map.",
-      "RF_source_route": "features/image_editing/lotus_depth.py; features/image_processing/utility_lotus.py; features/image_processing/utility_pose.py",
+      "RF_source_route": "features/image_editing/lotus_depth.py",
       "reason": "Uses its dedicated native utility contract, not a text-to-image checkpoint recipe.",
       "available_artifact_ids": [
         "existing:geometry_estimation/lotus-depth-d-v1-1.safetensors",

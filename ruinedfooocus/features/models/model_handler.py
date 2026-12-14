@@ -487,13 +487,6 @@ class Models:
     def get_file_from_hash(self, model_type, hash):
         return self.model_hash.get(model_type, {}).get(hash, None)
 
-    def get_file_from_name(self, model_type, model_name):
-        for folder in self.model_dirs[model_type]:
-            path = Path(folder) / model_name
-            if path.is_file():
-                return path
-        return None
-
     def model_sha256(self, filename):
         from ruinedfooocus.features.models.model_identity import cached_file_sha256
 

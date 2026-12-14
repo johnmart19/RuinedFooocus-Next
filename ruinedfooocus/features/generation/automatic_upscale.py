@@ -163,19 +163,6 @@ def choices(factor=None, *, advanced=True):
     )
 
 
-def switch_factor_selection(current, available, factor):
-    """Preserve an active upscale selection when switching 2x/4x factor instead of collapsing to Off."""
-    if current in available:
-        return current
-    if current in (None, "", "Off"):
-        return "Off"
-    if isinstance(current, str) and " AMD FSR " in current and str(factor) in ("2", "4"):
-        matched = f"{factor}× AMD FSR {current.rsplit(' ', 1)[-1]}"
-        if matched in available:
-            return matched
-    return next((choice for choice in available if choice != "Off"), "Off")
-
-
 def resolve(selection):
     selection = ALIASES.get(selection, selection) or "Off"
     if selection == "Off":
@@ -200,36 +187,6 @@ def resolve(selection):
 
 def scale_for(selection):
     return resolve(selection)[1]
-
-
-def describe_size(
-    selection, resolution, width, height, resolutions, *, target_mode=False, alignment=16
-):
-    scale = scale_for(selection)
-    if resolution in resolutions:
-        width, height = resolutions[resolution]
-    width, height = int(width), int(height)
-    if target_mode:
-        from ruinedfooocus.features.generation.size_plan import SizePlan
-
-        plan = SizePlan.create((width, height), scale, alignment=alignment)
-        return (
-            (
-                f"{plan.content_width} × {plan.content_height} content → "
-                f"{plan.canvas_width} × {plan.canvas_height} native canvas → "
-                f"{width} × {height} target ({scale}×)."
-                + (
-                    " Odd target: uniform fit with padding."
-                    if plan.restoration == "uniform_fit_pad"
-                    else ""
-                )
-            )
-            if scale > 1
-            else f"{width} × {height} pixels"
-        )
-    return f"{width} × {height}" + (
-        f" (after {scale}×: {width * scale} × {height * scale})" if scale > 1 else " pixels"
-    )
 
 
 def model_for(selection):

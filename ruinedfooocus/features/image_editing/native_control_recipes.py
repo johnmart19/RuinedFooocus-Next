@@ -342,11 +342,6 @@ def capture(data, manager, models, controls):
     return result
 
 
-def has_source(data):
-    captured = data.get(KEY)
-    return isinstance(captured, CapturedControlRecipe) and captured.recipe == "alimama-inpaint"
-
-
 def finish(decoded, data, frame):
     """Finish the dedicated source frame once; callers skip generic restoration."""
     captured = data.get(KEY)

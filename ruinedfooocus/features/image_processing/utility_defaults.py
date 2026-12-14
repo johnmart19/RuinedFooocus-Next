@@ -125,28 +125,3 @@ def default_components(manager, kind, values=None):
             if choices:
                 result[field] = choices[0][1]
     return result
-
-
-def picker_value(manager, kind, field, selected, choices):
-    """Choose a tool-compatible UI default; retain unknown missing saved paths.
-
-    Switching a shared selector from another known tool must not carry that
-    tool's model into the new action. Capture itself never replaces explicit
-    selections and remains the authoritative validation boundary.
-    """
-    if field not in PREFERENCES.get(kind, {}):
-        return selected
-    if selected and selected not in {value for _, value in choices}:
-        known_other = False
-        for other, fields in PREFERENCES.items():
-            if other == kind or field not in fields:
-                continue
-            key = fields[field][0]
-            if key in getattr(manager, "DOWNLOADABLE_FILES", {}):
-                try:
-                    known_other |= str(manager.preparation_request(key).destination) == selected
-                except (OSError, ValueError, TypeError):
-                    continue
-        if Path(selected).is_file() or known_other:
-            selected = None
-    return selected or (choices[0][1] if choices else None)

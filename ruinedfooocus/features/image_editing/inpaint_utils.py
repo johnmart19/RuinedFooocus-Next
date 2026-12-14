@@ -74,15 +74,6 @@ def load_source(value, *, preserve_alpha=False):
         raise ValueError("Select a readable source image for inpainting.") from error
 
 
-def editor_payload(value, *, preserve_alpha=False):
-    image = load_source(value, preserve_alpha=preserve_alpha)
-    if image.height > 600:
-        image = image.resize(
-            (max(1, round(image.width * 600 / image.height)), 600), Image.Resampling.LANCZOS
-        )
-    return {"background": image, "layers": [Image.new("RGBA", image.size)], "composite": None}
-
-
 def source_and_mask(value, editor, *, preserve_alpha=False, allow_empty=False):
     import numpy as np
 

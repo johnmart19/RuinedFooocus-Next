@@ -35,18 +35,6 @@ def _saved_path(identity):
 AVATAR_PREVIEW_SIZE = 768
 
 
-def avatar_preview(path):
-    """A display copy of an assistant portrait, at most 768px on its longer side.
-
-    The portrait is shown at about 140px and in fullscreen. Instead of encoding
-    the full file (1254px for the default) repeatedly, the reduced preview copy
-    is decoded once per file version.
-    """
-    path = Path(path)
-    stat = path.stat()
-    return _avatar_preview(str(path), stat.st_mtime_ns, stat.st_size).copy()
-
-
 @functools.lru_cache(maxsize=16)
 def _avatar_preview(path, mtime_ns, size):
     from PIL import Image
@@ -101,22 +89,6 @@ def assistant_revision(identity):
     if identity == "__normal__" and not path.exists():
         return "builtin-general-v1"
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def assistant_edit_snapshot(selected):
-    """Read the draft and its conflict token from the same bytes."""
-    selected = assistant_identity(selected)
-    if selected == "__normal__":
-        try:
-            raw = _saved_path(selected).read_bytes()
-        except FileNotFoundError:
-            raw = None
-        revision = hashlib.sha256(raw).hexdigest() if raw is not None else "builtin-general-v1"
-        return _general_info(raw), selected, revision
-    if selected.startswith("user:"):
-        raw = user_assistant_path(selected).read_bytes()
-        return json.loads(raw), selected, hashlib.sha256(raw).hexdigest()
-    return assistant_info(selected), None, None
 
 
 def save_assistant(name, system, identity=None, revision=None, *, guest=False, avatar=_KEEP_AVATAR):

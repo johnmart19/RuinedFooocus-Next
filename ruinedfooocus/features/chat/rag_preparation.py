@@ -83,14 +83,6 @@ def model_choices():
     ]
 
 
-def model_description(model_id):
-    item = model_spec(model_id)
-    return (
-        f"[{item.model_id}](https://huggingface.co/{item.model_id}/tree/{item.revision})"
-        f" · {item.identity['dimensions']} dimensions · {sum(size for _, size, _ in item.files) / 1024**2:.1f} MiB"
-    )
-
-
 # Public default constants retain the existing migration and caller contract.
 MODEL_FILES = model_spec().files
 
@@ -119,11 +111,6 @@ def _chat_preparation_options(values, launch_args):
         offline=bool(getattr(launch_args, "offline", False)) or os.environ.get("RF_OFFLINE") == "1",
         model_id=model_spec(values.get("rag_embedding_model", MODEL_ID)).model_id,
     )
-
-
-def capture_embedding_model(values, *, launch_args=None):
-    """Capture the pinned model for explicit owner Settings preparation."""
-    return _capture_embedding_model(**_chat_preparation_options(values, launch_args))
 
 
 def capture_chat_rag(sources, values, *, launch_args=None):

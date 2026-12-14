@@ -13,7 +13,6 @@ import threading
 
 from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
 from ruinedfooocus.features.models.model_registry import RegistryError, load_registry
-from ruinedfooocus.features.models.model_registry import unique_payload_bytes
 from ruinedfooocus.features.models.model_identity import file_signature
 
 CATEGORIES = {
@@ -399,21 +398,6 @@ class Catalogue:
                 raise ValueError("The selected downloads would exceed the free-space reserve.")
         return DownloadPlan(row["label"], tuple(requests), selection_key=key)
 
-    def companion_status(self, row, mode="text"):
-        if not row["annotation"]:
-            return [], None
-        registry = self._registry()
-        results, missing = [], []
-        for identity in row["annotation"]["companions"].get(mode, ()):
-            annotation = registry.artifact(identity)
-            record = self.record(annotation["catalogue_key"])
-            results.append(
-                [record["label"], record["status"], size_label(record["published_bytes"])]
-            )
-            if not record["local"]:
-                missing.append(annotation)
-        return results, unique_payload_bytes(missing)
-
 
 @dataclass(frozen=True)
 class DownloadPlan:
@@ -448,11 +432,6 @@ class AcquisitionSession:
                 selection_key=self.plan.selection_key if self.plan else None,
                 label=self.plan.label if self.plan else "",
             )
-
-    def drain_verified(self):
-        with self.lock:
-            receipts, self.verified = self.verified, []
-            return receipts
 
     def start(self, plan, *, offline=False, service=preparation_service):
         with self.lock:
@@ -559,49 +538,6 @@ class AcquisitionSession:
         # Never wait for its cancellation while retaining the session lock.
         for handle in handles:
             handle.cancel()
-
-
-def inspected_local(row, models):
-    """Explicit local-card inspection reuses the model index's native detector."""
-    if (
-        row.get("local")
-        and row["key"].startswith("local:")
-        and row["category"] in ("llm", "vision")
-    ):
-        from ruinedfooocus.features.chat.llama_models import local_models
-
-        path = Path(row["local"])
-        if (
-            path.is_file()
-            and file_signature(path) == row.get("local_signature")
-            and any(Path(value).resolve() == path.resolve() for value in local_models().values())
-        ):
-            return {
-                **row,
-                "can_activate": True,
-                "task": "Chat",
-                "support": "Chat · local candidate; runtime eligibility is checked in Chat.",
-            }
-    if (
-        row.get("local")
-        and row["key"].startswith("local:")
-        and row["category"] in ("checkpoints", "diffusion_models")
-    ):
-        from ruinedfooocus.features.models.image_components import IMAGE_COMPONENTS, ALIASES
-
-        if not Path(row["local"]).is_file() or file_signature(row["local"]) != row.get(
-            "local_signature"
-        ):
-            return {
-                **row,
-                "can_activate": False,
-                "support": "Local file changed. Refresh and select again.",
-            }
-        detect = getattr(models, "detect_checkpoint_base", None)
-        family = detect(Path(row["local"])) if detect is not None else None
-        if family and ALIASES.get(family, family) in IMAGE_COMPONENTS:
-            return {**row, "can_activate": True, "support": f"Create · {family} (local header)"}
-    return row
 
 
 def checkpoint_name(row, models):

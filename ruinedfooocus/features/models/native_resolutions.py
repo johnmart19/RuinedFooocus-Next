@@ -91,8 +91,3 @@ def _aspect_presets(width, height, multiple):
         if size not in sizes and all(256 <= value <= 4096 for value in size):
             sizes.append(size)
     return tuple(sizes)
-
-
-def canvas_multiple(recipe, family=None):
-    """None: ComfyUI's size picker uses its own grid."""
-    return None

@@ -170,24 +170,6 @@ class PreparationService:
             if listener not in self._completion_listeners:
                 self._completion_listeners.append(listener)
 
-    def active_transfers(self):
-        """Nonblocking snapshot of all currently queued or running transfers."""
-        with self._condition:
-            items = []
-            for job in self._jobs.values():
-                received, total, speed = job.progress
-                items.append(
-                    dict(
-                        destination=str(job.request.destination),
-                        url=job.request.url,
-                        state="cancelling" if job.cancelled.is_set() else "running",
-                        received_bytes=received,
-                        total_bytes=total or job.request.expected_size,
-                        speed_bytes=speed,
-                    )
-                )
-            return items
-
     @staticmethod
     def _key(destination):
         return canonical_path_key(destination)
@@ -200,104 +182,6 @@ class PreparationService:
         if not resolved_path(staging).is_relative_to(root):
             raise ValueError("Preparation staging path escapes its configured cache root")
         return staging
-
-    def transfer_status(self, request):
-        """Nonblocking local observation; never acquire an artifact lease or fetch.
-
-        HTTP resume eligibility comes from the same exact receipt validator used
-        by transfer. It remains conditional on the server's next response. SDK
-        partials stay unverified until the SDK negotiates their source identity.
-        """
-        key = self._key(request.destination)
-        result = dict(
-            state="absent", received_bytes=0, total_bytes=request.expected_size, resumable=False
-        )
-        with self._condition:
-            job = self._jobs.get(key)
-            if job is not None:
-                if job.request != request:
-                    return dict(
-                        result, state="conflict", reason="Another request owns this destination."
-                    )
-                received, total, speed = job.progress
-                return dict(
-                    result,
-                    state="cancelling" if job.cancelled.is_set() else "running",
-                    received_bytes=received,
-                    total_bytes=total or request.expected_size,
-                    speed_bytes=speed,
-                    resumable=None,
-                )
-        try:
-            staging = self._staging_directory(request)
-            part, receipt = staging / "hub-http.part", staging / "hub-http.json"
-            if any(not resolved_path(path).is_relative_to(staging) for path in (part, receipt)):
-                return dict(
-                    result, state="unsafe", reason="Partial cache path is outside its owner."
-                )
-            if part.is_file():
-                from ruinedfooocus.core.hub_download import _validated_resume_offset
-
-                identity = {
-                    "url": request.url,
-                    "etag": f'"{request.sha256}"',
-                    "size": request.expected_size,
-                }
-                offset = (
-                    _validated_resume_offset(part, receipt, identity)
-                    if request.sha256 is not None and request.expected_size is not None
-                    else None
-                )
-                return dict(
-                    result,
-                    state="partial" if offset else "stale_partial",
-                    received_bytes=part.stat().st_size,
-                    resumable=bool(offset),
-                    reason="Resume rechecks the publisher response; partial bytes are not verified."
-                    if offset
-                    else "Partial identity differs or is unknown; retry lets the transport validate it.",
-                )
-            # Bounded traversal; do not ask the SDK for paths (that API creates
-            # directories) or follow junctions/symlinks outside this owner.
-            pending, inspected, count, size = [staging / ".cache/huggingface/download"], 0, 0, 0
-            while pending and inspected < 128:
-                directory = pending.pop()
-                if not resolved_path(directory).is_relative_to(staging):
-                    return dict(
-                        result, state="unsafe", reason="Partial cache path is outside its owner."
-                    )
-                if not directory.is_dir():
-                    continue
-                with os.scandir(directory) as entries:
-                    for entry in entries:
-                        inspected += 1
-                        if inspected > 128:
-                            break
-                        path = Path(entry.path)
-                        if not resolved_path(path).is_relative_to(staging):
-                            return dict(
-                                result,
-                                state="unsafe",
-                                reason="Partial cache path is outside its owner.",
-                            )
-                        if entry.is_dir(follow_symlinks=False):
-                            pending.append(path)
-                        elif entry.is_file(follow_symlinks=False) and path.suffix == ".incomplete":
-                            count += 1
-                            size += entry.stat(follow_symlinks=False).st_size
-            if count:
-                return dict(
-                    result,
-                    state="partial_unverified",
-                    received_bytes=size,
-                    resumable=None,
-                    reason="SDK partial cache exists; the SDK must validate identity and resume support.",
-                )
-        except (OSError, ValueError):
-            return dict(
-                result, state="unknown", reason="Partial cache could not be inspected safely."
-            )
-        return result
 
     def submit(self, request, progress=None):
         key = self._key(request.destination)

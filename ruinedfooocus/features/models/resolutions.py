@@ -15,13 +15,6 @@ class ResolutionSettings:
         self._custom_lock = RLock()
         self.load_resolutions()
 
-    def set_profile(self, profile=None):
-        from ruinedfooocus.core.profile_store import profile_name
-
-        with self._custom_lock:
-            self.profile = profile_name(profile)
-            return self.load_resolutions()
-
     def _custom_file(self):
         from ruinedfooocus.core.profile_store import profile_folder
 
@@ -54,35 +47,6 @@ class ResolutionSettings:
             dimension(entry.get("width"))
             dimension(entry.get("height"))
         return value["sizes"]
-
-    def has_custom(self, name, family):
-        """Whether saving this name for this family would replace a saved size."""
-        name = str(name).strip()
-        with self._custom_lock:
-            return any(
-                (item["name"], item["family"]) == (name, family) for item in self._custom_entries()
-            )
-
-    def save_custom(self, name, width, height, family):
-        from ruinedfooocus.features.generation.size_plan import dimension
-        from ruinedfooocus.features.models.image_scope import require_image_family
-
-        require_image_family(family)
-
-        width, height = dimension(width), dimension(height)
-        name = str(name).strip()
-        if not name or len(name) > 80 or name in self.builtin_names:
-            raise ValueError("Choose a name of 1–80 characters that differs from built-in sizes.")
-        with self._custom_lock:
-            entries = [
-                item
-                for item in self._custom_entries()
-                if (item["name"], item["family"]) != (name, family)
-            ]
-            entries.append(dict(name=name, family=family, width=width, height=height))
-            save_json(self._custom_file(), dict(schema_version=1, sizes=entries))
-            self.load_resolutions()
-        return f"{width}x{height} ({name} · {family})"
 
     def load_resolutions(self):
         self.base_ratios = {}
@@ -200,42 +164,6 @@ class ResolutionSettings:
         sizes, source, _ = self._recommendation(family, checkpoint, performance)
         return sizes, source
 
-    def localized_choices(self, choices, locale=None):
-        """Translate generated captions while retaining saved names and wire values."""
-        import re
-        from ruinedfooocus.core.translation_manager import localize, request_locale
-
-        locale = locale or request_locale()
-        result = []
-        for value in choices:
-            if value == self.CUSTOM_RESOLUTION:
-                result.append((localize("Custom", locale) + "...", value))
-                continue
-            if self.is_custom(value):
-                result.append(value)
-                continue
-            match = re.fullmatch(r"([0-9]+x[0-9]+) \((.+)\)", value)
-            if match is None:
-                result.append(value)
-                continue
-            dimensions, caption = match.groups()
-            if caption.endswith(" recommended"):
-                caption = localize(
-                    "{family} recommended", locale, family=caption.removesuffix(" recommended")
-                )
-            elif caption == "Generic fallback":
-                caption = localize("Generic fallback", locale)
-            elif caption == "ComfyUI preset":
-                caption = localize("ComfyUI preset", locale)
-            elif re.fullmatch(r"[0-9]+:[0-9]+ · ComfyUI preset", caption):
-                ratio = caption.removesuffix(" · ComfyUI preset")
-                caption = f"{ratio} · {localize('ComfyUI preset', locale)}"
-            else:
-                result.append(value)
-                continue
-            result.append((f"{dimensions} ({caption})", value))
-        return result
-
     def _recommendation(self, family, checkpoint=None, performance=None):
         """The model's sizes from ComfyUI: its template's canvas, the other aspect
         ratios ComfyUI's ResolutionSelector gives at that pixel budget, then any sizes
@@ -332,30 +260,6 @@ class ResolutionSettings:
             for name, (w, h) in self.base_ratios.items()
         )
 
-    def remove_custom(self, selection):
-        name = next(
-            (k for k, v in self.base_ratios.items() if f"{v[0]}x{v[1]} ({k})" == selection), None
-        )
-        if name is None or name in self.builtin_names:
-            raise ValueError("Only saved custom resolutions can be removed.")
-        if name in self.profile_custom:
-            user_name, family = self.profile_custom[name]
-            with self._custom_lock:
-                entries = [
-                    item
-                    for item in self._custom_entries()
-                    if (item["name"], item["family"]) != (user_name, family)
-                ]
-                save_json(self._custom_file(), dict(schema_version=1, sizes=entries))
-                self.load_resolutions()
-            return
-        options = dict(self.base_ratios)
-        del options[name]
-        self.save_resolutions(options)
-
     def selection_for_model(self, family, current):
         choices = self.choices_for_model(family)
         return current if current in choices else choices[0]
-
-    def get_aspect_ratios(self, name):
-        return self.aspect_ratios[name]

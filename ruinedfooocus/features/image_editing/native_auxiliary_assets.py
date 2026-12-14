@@ -2,9 +2,7 @@
 
 from dataclasses import dataclass
 from contextlib import ExitStack, contextmanager
-from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
-import pickle
 import copy
 import os
 import struct
@@ -80,47 +78,6 @@ def validate_container(path):
             raise ValueError(
                 "The guidance archive is not a supported native Torch container."
             ) from error
-
-
-def safe_native_state(path):
-    """Use the pinned weights-only reader with no permissive pickle fallback."""
-    import comfy.utils
-
-    try:
-        state = comfy.utils.load_torch_file(str(path), safe_load=True)
-    except (
-        ValueError,
-        TypeError,
-        KeyError,
-        IndexError,
-        AttributeError,
-        RuntimeError,
-        EOFError,
-        pickle.UnpicklingError,
-        RecursionError,
-        zipfile.BadZipFile,
-    ) as error:
-        raise ValueError(
-            "The guidance file is not a supported native weights-only state dictionary."
-        ) from error
-    if not isinstance(state, Mapping):
-        raise ValueError("The guidance file must contain a native state dictionary.")
-    return state
-
-
-def require_ordinary_codec(vae):
-    if any(
-        getattr(vae, key, None) != value
-        for key, value in (
-            ("latent_channels", 4),
-            ("downscale_ratio", 8),
-            ("upscale_ratio", 8),
-            ("output_channels", 3),
-        )
-    ):
-        raise ValueError(
-            "Native SD layout and attention guidance need a four-channel, eight-times RGB codec."
-        )
 
 
 def validate_identity(name, expected):
@@ -228,30 +185,6 @@ def local_choices(manager, role):
             except OSError:
                 continue
     return sorted(choices, key=str.casefold)
-
-
-def attention_layout(model):
-    """The native UNet traversal indexes one GLIGEN fuser per SpatialTransformer."""
-    diffusion = model.get_model_object("diffusion_model")
-    if type(diffusion).__name__ != "UNetModel":
-        raise ValueError("Layout and hypernetwork guidance require a compatible native SD UNet.")
-    queries, contexts, key_widths = [], set(), set()
-    for block in (*diffusion.input_blocks, diffusion.middle_block, *diffusion.output_blocks):
-        for spatial in block:
-            if type(spatial).__name__ != "SpatialTransformer":
-                continue
-            query = int(spatial.proj_in.weight.shape[0])
-            queries.append(query)
-            for attention in spatial.transformer_blocks:
-                context = query
-                if attention.attn2 is not None:
-                    context = int(attention.attn2.to_k.weight.shape[1])
-                    contexts.add(context)
-                    key_widths.add(context)
-                key_widths.add(context if attention.disable_self_attn else query)
-    if not queries or not contexts:
-        raise ValueError("The loaded UNet has no native layout/attention guidance consumer.")
-    return tuple(queries), frozenset(contexts), frozenset(key_widths)
 
 
 @contextmanager

@@ -22,11 +22,6 @@ REGIONAL_FALLBACKS = {
 }
 
 
-def native_key(key):
-    """Prefix app message keys to avoid collisions with external UI keys."""
-    return f"ruinedfooocus.{key}"
-
-
 def _unique_object(pairs):
     result = {}
     for key, value in pairs:
@@ -230,35 +225,3 @@ def localize(text, locale=None, /, **values):
 
 
 _LOCALIZED_OUTPUTS = []
-
-
-def localized_output(fn, inputs, outputs):
-    """Re-render server-built text after a language change or page load.
-
-    ``fn(locale, *inputs)`` returns values for ``outputs``.
-    """
-    _LOCALIZED_OUTPUTS.append((fn, list(inputs), list(outputs)))
-
-
-def localized_outputs():
-    return list(_LOCALIZED_OUTPUTS)
-
-
-def locale_choices():
-    # Review status stays in the manifest and docs; the picker shows language and region only.
-    return [(translate_ui("Auto (browser language)"), "auto")] + [
-        (item["name"], code) for code, item in catalogue().manifest["locales"].items()
-    ]
-
-
-def normalize_locale(value):
-    """Legacy spelling migration; UI locales have no model-language restrictions."""
-    value = {
-        "pt_br": "pt-BR",
-        "pt-br": "pt-BR",
-        "zh-cn": "zh-CN",
-        "zh_cn": "zh-CN",
-        "zh-tw": "zh-TW",
-        "zh_tw": "zh-TW",
-    }.get(value, value)
-    return value if value == "auto" or value in catalogue().translations else "en"

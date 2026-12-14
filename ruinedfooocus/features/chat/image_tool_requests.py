@@ -141,10 +141,6 @@ class ChatPermissionSession:
                     "revoked_permissions",
                 )
 
-    def revoke(self, owner):
-        with self._lock:
-            self._turns.pop(owner, None)
-
 
 @dataclass(frozen=True)
 class ImageToolContext:

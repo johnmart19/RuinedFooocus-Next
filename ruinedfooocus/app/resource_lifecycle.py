@@ -186,29 +186,6 @@ def current_owner():
     return _REQUEST_OWNER.get()
 
 
-def ui_request_owner(request=None):
-    """Use real server request context; JSON values never choose another owner."""
-    owner = current_owner()
-    if owner is not None:
-        return owner
-    if request is not None:
-        from ruinedfooocus.integrations.web_access import authenticated_owner
-
-        owner = authenticated_owner(request)
-        if owner is not None:
-            return owner
-        session_id = None
-        headers = getattr(request, "headers", None)
-        cookies = getattr(request, "cookies", None)
-        if headers is not None:
-            session_id = headers.get("x-rf-session")
-        if not session_id and cookies is not None:
-            session_id = cookies.get("rf_session")
-        if session_id:
-            return ("ui", "local", str(session_id))
-    raise ValueError("A UI request needs an active session")
-
-
 @dataclass(frozen=True)
 class JobIdentity:
     task_id: int

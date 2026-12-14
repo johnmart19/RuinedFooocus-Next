@@ -1,6 +1,5 @@
 from ruinedfooocus.core.paths import asset_path
 import datetime
-import os
 import random
 import time
 from pathlib import Path
@@ -43,23 +42,6 @@ def generate_temp_filename(folder="./outputs/", extension="png"):
     filename = f"{time_string}_{random_number}.{extension}"
     result = Path(folder) / date_string / filename
     return result.absolute()
-
-
-def load_keywords(lora):
-    from ruinedfooocus.core.model_cache import cache_file
-
-    filename = cache_file(path_manager.model_paths["cache_path"] / "loras", lora).with_suffix(
-        ".txt"
-    )
-    try:
-        raw = filename.read_bytes()
-    except FileNotFoundError:
-        return " "
-    try:
-        return raw.decode("utf-8")
-    except UnicodeDecodeError:
-        # Files from earlier versions used the system's code page.
-        return raw.decode("mbcs" if os.name == "nt" else "latin-1", errors="replace")
 
 
 def _get_model_hashes(cache_path, not_found=None):
@@ -120,24 +102,6 @@ def _get_model_thumbnail(cache_path, not_found=None):
             shared_cache[cache_path] = str(filename)
             return str(filename)
     return not_found
-
-
-def get_checkpoint_thumbnail(model):
-    from ruinedfooocus.core.model_cache import cache_file
-    from ruinedfooocus.features.models.resource_cards import default_preview
-
-    not_found = default_preview("Image model", path_manager.model_paths["cache_path"])
-
-    return _get_model_thumbnail(
-        cache_file(path_manager.model_paths["cache_path"] / "checkpoints", model),
-        not_found=not_found,
-    )
-
-
-def get_lora_thumbnail(model):
-    from ruinedfooocus.core.model_cache import cache_file
-
-    return _get_model_thumbnail(cache_file(path_manager.model_paths["cache_path"] / "loras", model))
 
 
 def url_to_filename(url):

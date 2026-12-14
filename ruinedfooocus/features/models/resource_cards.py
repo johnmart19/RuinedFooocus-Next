@@ -4,7 +4,6 @@ No weights, hashes, remote URLs or model service are opened while building cards
 Metadata sidecars and the existing preview cache remain the source of publisher art.
 """
 
-from collections import Counter
 from functools import lru_cache
 import hashlib
 import json
@@ -231,27 +230,3 @@ def resource_card(
         "fallback": fallback,
         "preview_is_default": preview_is_default,
     }
-
-
-def resource_records(items, kind, cache_dir=None, query="", *, fallback_cache_dir=None):
-    """Cards for (native name, physical path) pairs; search retains filename support."""
-    records = [
-        resource_card(name, path, kind, cache_dir, fallback_cache_dir=fallback_cache_dir)
-        for name, path in items
-    ]
-    counts = Counter(record["label"] for record in records)
-    seen = Counter()
-    for record in records:
-        label = record["label"]
-        seen[label] += 1
-        if counts[label] > 1:
-            record["label"] = f"{label} · {seen[label]}"
-        record["caption"] = resource_caption(
-            record["label"], (kind, record["name"], record["path"])
-        )
-    search = (query or "").casefold().strip()
-    return [
-        record
-        for record in records
-        if search in (record["label"] + " " + record["name"]).casefold()
-    ]

@@ -459,16 +459,6 @@ AMD_GUIDES = {
 }
 
 
-def applicable_amd_guides(target, adapters):
-    """Published AMD tuning guides that match these adapters; read-only advice."""
-    return [
-        (guide, url, adapter)
-        for adapter in adapters
-        for guide, url in AMD_GUIDES.items()
-        if amd_guide_applicable(target, adapter, guide)
-    ]
-
-
 def amd_guide_applicable(target, adapter, guide):
     """Narrow published tuning applicability; this never changes system settings."""
     if (

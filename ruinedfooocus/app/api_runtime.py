@@ -1290,38 +1290,6 @@ def histogram(payload):
     return submit(image_histogram.operation(request))
 
 
-def legacy_images(prompt):
-    """Resolve first-use files before compute admission, preserving legacy defaults."""
-    import ruinedfooocus.app.state as shared
-
-    defaults = copy.deepcopy(image_defaults)
-    name = defaults.get("base_model_name") or shared.settings.default_settings.get("base_model")
-
-    prepared_operation = [None]
-
-    def prepare(job):
-        if job.cancelled.is_set():
-            raise RuntimeError("Request cancelled.")
-        path = shared.models.get_model_path("checkpoints", name)
-        if path is None:
-            raise ValueError("Select an available checkpoint before generating an image.")
-        info = shared.models.get_models_by_path("checkpoints", path)
-        family = shared.models.detect_checkpoint_base(path) or shared.models.get_model_base(info)
-        operation = _image_operation({"prompt": prompt}, {"name": name, "family": family}, defaults)
-        if hasattr(operation, "prepare"):
-            operation.prepare(job)
-        prepared_operation[0] = operation
-
-    def run(job, task_id):
-        if prepared_operation[0] is None:
-            raise RuntimeError("Image dependency preparation has not completed")
-        return prepared_operation[0](job, task_id)
-
-    run.prepare = prepare
-    run.resource_group = "image"
-    return submit(run)
-
-
 def configured_chat_model():
     """Keep the legacy endpoint's downloadable/default model resolution."""
     import ruinedfooocus.app.state as shared

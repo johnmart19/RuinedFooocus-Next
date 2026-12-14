@@ -17,18 +17,6 @@ MAX_OUTPUT = 64 * 1024
 REFRESH_SECONDS = 45
 
 
-def runtime_choices():
-    from ruinedfooocus.app.state import state
-
-    pipeline = state.get("pipeline")
-    loaded = getattr(pipeline, "runtime_name", None) if getattr(pipeline, "llm", None) else None
-    label = getattr(pipeline, "runtime_label", None) or "loading"
-    return [
-        (f"{name} [{label if name == loaded else 'not loaded'}]", name)
-        for name in ("llama.cpp", "xllamacpp")
-    ]
-
-
 def _run(command, env=None):
     stdout, stderr = run_bounded(
         command,

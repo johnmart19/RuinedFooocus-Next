@@ -548,9 +548,6 @@ class EditorSessionStore:
             self._save(value)
             return ref
 
-    def bind_image(self, session_id, path, *, owner=None):
-        return self._bind(session_id, path, owner=owner)
-
     def bind_mask(self, session_id, path, image_id, *, inverted=False, owner=None):
         if type(inverted) is not bool:
             raise ValueError("Mask inversion must be explicit true or false.")
@@ -1009,14 +1006,6 @@ class EditorSessionStore:
         ):
             Path(prepared.mask.path).unlink(missing_ok=True)
 
-    def use_derived_selection(self, session_id, revision, indices, *, owner=None):
-        prepared = self.prepare_derived_selection(session_id, revision, indices, owner=owner)
-        try:
-            return self.commit_derived_selection(prepared, owner=owner)
-        except BaseException:
-            self.discard_derived_selection(prepared)
-            raise
-
     def _terminal(self, ticket, status, owner):
         if not isinstance(ticket, OperationTicket) or ticket.owner_key != _owner_key(owner):
             raise PermissionError("This editor operation belongs to another session.")
@@ -1058,81 +1047,6 @@ class EditorSessionStore:
 
     def undo(self, session_id, revision, *, owner=None):
         return self._move(session_id, revision, redo=False, owner=owner)
-
-    def use_result_as_mask(self, session_id, revision, result_id, *, owner=None):
-        """Attach scalar L8 coverage and restore its retained source in one save."""
-        import numpy as np
-        from PIL import Image
-
-        with self._edit(session_id, owner) as value:
-            self._revision(value, revision)
-            if value["head_id"] != result_id or value.get("pending") is not None:
-                raise CancelledError("The mask result changed or an image action is still pending.")
-            step = next(
-                (item for item in reversed(value["steps"]) if item["result_id"] == result_id), None
-            )
-            if (
-                step is None
-                or step.get("operation") not in ("image-mask", "face-landmarks")
-                or step.get("execution", {}).get("image_utility_source", {}).get("mask_role")
-                != "inpaint-selection"
-            ):
-                raise ValueError(
-                    "Run an explicit mask adjustment before using its result as a selection."
-                )
-            source = self._get(value, step["source_id"], kind="image")
-            result = self._get(value, result_id, kind="image")
-            if result.frame.size != source.frame.size:
-                raise ValueError("The mask result must match its original source frame exactly.")
-            if len(value["artifacts"]) >= self.max_artifacts:
-                raise ValueError("The editor artifact limit is full; open a new session.")
-            from ruinedfooocus.features.image_processing.native_image_formats import (
-                _pixels,
-                needs_preview,
-                read_image,
-            )
-
-            if needs_preview(Path(result.path)):
-                pixels = read_image(result.path).pixels
-            else:
-                with Image.open(result.path) as image:
-                    pixels = np.array(image)
-            if (
-                pixels.ndim == 3
-                and pixels.shape[-1] in (3, 4)
-                and (
-                    np.array_equal(pixels[..., 0], pixels[..., 1])
-                    and np.array_equal(pixels[..., 0], pixels[..., 2])
-                )
-            ):
-                pixels = pixels[..., 0]
-            elif pixels.ndim != 2:
-                raise ValueError("The mask result must contain matching grayscale RGB channels.")
-            # A selection is a scalar coverage map, not color: normalize its
-            # native precision without a transfer curve or image-alpha extraction.
-            scalar = _pixels(pixels)[..., 0].clamp(0, 1).numpy()
-            selection = Image.fromarray((scalar * 255).round().astype(np.uint8), "L")
-            self._get(value, result_id, kind="image")
-            path = self.root / "selection-masks" / (uuid.uuid4().hex + ".png")
-            path.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                selection.save(path)
-                mask = self._ref(path, kind="mask", source=source)
-                self._get(value, source.artifact_id, kind="image")
-                value["artifacts"][mask.artifact_id] = mask.to_dict(public=False)
-                value.update(
-                    head_id=source.artifact_id,
-                    revision=revision + 1,
-                    pending=None,
-                    redo=[result_id],
-                    selection_mask_id=mask.artifact_id,
-                )
-                snapshot = self._snapshot(value)
-                self._save(value)
-            except BaseException:
-                path.unlink(missing_ok=True)
-                raise
-            return snapshot, mask
 
     def redo(self, session_id, revision, *, owner=None):
         return self._move(session_id, revision, redo=True, owner=owner)

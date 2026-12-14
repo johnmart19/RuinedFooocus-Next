@@ -243,22 +243,6 @@ def installed_anime_vision(candidates):
     return next((path for _, path in candidates if Path(path).name.casefold() == weight), None)
 
 
-def anime_vision_missing(manager=None):
-    """Catalogue keys of the optional anime vision model that are not on disk yet."""
-    if manager is None:
-        from ruinedfooocus.app.state import path_manager as manager
-    missing = []
-    for key in ANIME_VISION_FILES:
-        try:
-            destination = manager.preparation_request(key).destination
-        except Exception:
-            missing.append(key)
-            continue
-        if not Path(destination).is_file():
-            missing.append(key)
-    return missing
-
-
 def resolve_vision_model(
     selected=None, *, settings_values=None, local=None, manager=None, auto_only=False
 ):

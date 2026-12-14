@@ -136,42 +136,6 @@ def projector_path(settings, model=None, progress=None):
 IMAGE_DETAILS = (("Standard (1024 px)", "standard"), ("High detail (2048 px PNG)", "high"))
 
 
-def reference_capabilities(
-    *,
-    image_generation=False,
-    vision_supported=False,
-    vision_initialized=False,
-    projector_required=False,
-    source="New image",
-    source_available=False,
-    native_edit=False,
-):
-    """Presentation applicability, distinct from source/compute authorization."""
-    visible = bool(image_generation or vision_supported)
-    selected = source != "New image"
-    if selected and not source_available:
-        reason = "Choose and provide an image reference before sending the message."
-    elif not image_generation and selected and not vision_supported:
-        reason = "This Chat model does not support image input. Choose a compatible vision model."
-    elif selected and vision_supported and not vision_initialized:
-        reason = (
-            "Load the matching vision projector before reviewing pixels."
-            if projector_required
-            else "Load the compatible vision model before reviewing pixels."
-        )
-    else:
-        reason = ""
-    return {
-        "visible": visible,
-        "upload_visible": visible and source == "Uploaded image",
-        "denoise_visible": bool(
-            image_generation and selected and source_available and not native_edit
-        ),
-        "vision_available": bool(vision_supported and vision_initialized and source_available),
-        "reason": reason,
-    }
-
-
 def image_content(image_path, *, detail="standard", lossless=False):
     if detail not in ("standard", "high"):
         raise ValueError("Choose standard or high image detail.")

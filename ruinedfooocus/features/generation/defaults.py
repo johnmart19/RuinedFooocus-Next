@@ -1,8 +1,5 @@
 """Save deliberate startup choices without storing uploads or generation state."""
 
-import copy
-import math
-
 from ruinedfooocus.features.image_processing.depth_utilities import EXTRA_UTILITY_DEFAULTS
 from ruinedfooocus.features.image_editing import native_control_recipes
 from ruinedfooocus.features.image_editing import lora_hooks
@@ -164,40 +161,3 @@ def startup_loras(settings):
 
 # Free text the user typed for one generation.
 PROMPT_KEYS = ("prompt", "negative_prompt")
-
-
-def generation_defaults(values):
-    from ruinedfooocus.core.settings_validation import validate_settings
-
-    if values.get("preset_selection"):
-        raise ValueError("Clear the generation preset before saving current controls as defaults.")
-    result = {
-        key: copy.deepcopy(values[control])
-        for key, control in DEFAULT_CONTROLS.items()
-        if control in values
-    }
-    # Prompts are session content: they are used for a generation and recorded in the
-    # image's own metadata, never in the profile. Saving defaults also removes text
-    # an earlier version stored there.
-    for key in PROMPT_KEYS:
-        result[key] = ""
-    # Old styles were staged, not active. Only explicit new saves opt into applying them.
-    result["style_application"] = 1
-    # Forever is an action, not a safe startup batch count.
-    result["image_number"] = max(1, int(result.get("image_number", 1)))
-    loras = []
-    for item in values.get("loras") or []:
-        caption = item.get("caption") if isinstance(item, dict) else item[1]
-        if not isinstance(caption, str) or " - " not in caption:
-            raise ValueError("Saved LoRA entries need a 'weight - name' caption.")
-        weight, name = caption.split(" - ", 1)
-        weight = float(weight)
-        if not math.isfinite(weight):
-            raise ValueError("LoRA weights must be finite numbers.")
-        if name and name != "None":
-            loras.append({"name": name, "weight": weight})
-    result["startup_loras"] = loras
-    sampling = {key: values[key] for key in SAMPLING_KEYS if key in values}
-    validate_settings(sampling)
-    result["custom_sampling"] = sampling
-    return validate_settings(result)

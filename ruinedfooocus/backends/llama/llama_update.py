@@ -156,14 +156,6 @@ def selected_build(backend, *, progress_callback=None, check_cancelled=None):
     return installer.VERSION, None
 
 
-def configured_build(backend):
-    """Read the local selection without a release check or binary probe."""
-    try:
-        return _read_selected(backend)[0]
-    except RuntimeError:
-        return None
-
-
 def _candidate(release, backend):
     if not isinstance(release, dict) or release.get("draft") is not False:
         return None
@@ -540,13 +532,6 @@ def install_update(backend, candidate, progress, *, progress_callback=None, chec
         save_json(pointer, {"tag": candidate.tag, "sha256": candidate.sha256})
     progress(1, "Ready for the next Chat load")
     return candidate.tag
-
-
-def use_pinned_build(backend):
-    pointer = _pointer(backend)
-    with installation_lock(pointer, timeout=0):
-        pointer.unlink(missing_ok=True)
-    return installer.VERSION
 
 
 def update_channel():

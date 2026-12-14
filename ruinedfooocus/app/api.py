@@ -9,7 +9,6 @@ from PIL import Image, ImageOps
 from ruinedfooocus.app.state import settings, state
 import ruinedfooocus.app.state as shared
 from ruinedfooocus.core.paths import asset_path
-from ruinedfooocus.integrations.media_paths import media_file_url
 
 LAST_IMAGE_MAX_SIDE = 16_384
 LAST_IMAGE_FORMATS = {
@@ -23,11 +22,6 @@ LAST_IMAGE_FORMATS = {
     "ICO": "image/x-icon",
 }
 LAST_IMAGE_FORMAT_ALIASES = {"JPG": "JPEG", "TIF": "TIFF"}
-
-
-def image_file_url(filename):
-    """Build an authenticated backend URL for a local image file."""
-    return media_file_url(filename, base_url=shared.local_url.rstrip("/"))
 
 
 def get_last_image() -> str:

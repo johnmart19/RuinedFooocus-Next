@@ -126,36 +126,6 @@ class PerformanceSettings:
         resolution = self.performance_options.get(name, {}).get("recommended_resolutions", "")
         return localize("Recommended: {sizes}", locale, sizes=resolution) if resolution else ""
 
-    def describe_workflow(
-        self, family, checkpoint, selection, steps, cfg, sampler, scheduler, locale=None
-    ):
-        from ruinedfooocus.core.translation_manager import localize
-
-        if selection in MODEL_DEFAULT_SELECTIONS:
-            return localize(
-                "Uses the ComfyUI workflow's own steps, CFG, sampler and scheduler.", locale
-            )
-        values = dict(custom_steps=steps, cfg=cfg, sampler_name=sampler, scheduler=scheduler)
-        if selection != self.CUSTOM_PERFORMANCE:
-            values.update(self.control_options(selection, checkpoint, family))
-        schedule = values["scheduler"]
-        guidance = "CFG"
-        text = (
-            localize("Steps", locale)
-            + f": {values['custom_steps']} · {guidance}: {values['cfg']}  \n"
-            + localize("Sampler", locale)
-            + f": {values['sampler_name']} · "
-            + localize("Schedule", locale)
-            + f": {schedule}\n\n"
-        )
-        options = self.get_perf_options(selection, checkpoint, family)
-        text += (
-            localize("Clip skip", locale) + f": {options['clip_skip']}"
-            if selection != self.CUSTOM_PERFORMANCE
-            else ""
-        )
-        return text
-
     def choices_for_model(self, model_base, checkpoint=None):
         return [self.MODEL_PERFORMANCE, self.CUSTOM_PERFORMANCE]
 

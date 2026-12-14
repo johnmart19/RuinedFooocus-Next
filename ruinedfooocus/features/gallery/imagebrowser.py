@@ -4,8 +4,6 @@ import json
 from typing import Dict
 from pathlib import Path
 from ruinedfooocus.app.state import settings, path_manager
-from ruinedfooocus.core.translation_manager import localize
-from ruinedfooocus.integrations.media_paths import media_file_url, upload_folder
 
 
 def format_metadata(metadata: Dict) -> Dict:
@@ -83,78 +81,6 @@ def format_metadata(metadata: Dict) -> Dict:
         return metadata
 
 
-def format_metadata_string(metadata: Dict, *, locale=None) -> str:
-    """Convert formatted metadata into a readable string."""
-    field_names = {
-        "Negative Prompt": "Negative prompt",
-        "Sampler_name": "Sampler",
-        "Clip_skip": "Clip skip",
-        "Cfg": "CFG",
-    }
-
-    def label(text):
-        return text if locale in (None, "en") else localize(field_names.get(text, text), locale)
-
-    try:
-        formatted = format_metadata(metadata)
-        output = []
-
-        # File path
-        output.append(f"{label('File')}: {formatted['File Path']}\n")
-
-        # Prompt
-        if "Prompt" in formatted:
-            output.append(f"{label('Prompt')}:")
-            output.append(formatted["Prompt"])
-            output.append("")
-
-        # Negative prompt
-        if "Negative Prompt" in formatted and formatted["Negative Prompt"]:
-            output.append(f"{label('Negative Prompt')}:")
-            output.append(formatted["Negative Prompt"])
-            output.append("")
-
-        # Model info
-        if "Model" in formatted:
-            output.append(f"{label('Model')}: {formatted['Model']}")
-            if "Model Hash" in formatted:
-                output.append(f"{label('Hash')}: {formatted['Model Hash']}")
-            output.append("")
-
-        # Settings
-        if "Settings" in formatted:
-            output.append(f"{label('Generation Settings')}:")
-            for key, value in formatted["Settings"].items():
-                output.append(f"  {label(key)}: {value}")
-            output.append("")
-
-        for key in ("Generation size", "Output size"):
-            if key in formatted:
-                output.append(f"{label(key)}: {formatted[key]}")
-        if "Upscale" in formatted:
-            output.append(
-                f"{label('Upscale')}: {formatted['Upscale']['Option']} ({formatted['Upscale']['Model']})"
-            )
-
-        # Comment
-        if "Meta_Comment" in formatted:
-            output.append(f"{label('Comment')}: {formatted['Meta_Comment']}")
-
-        # Software
-        if "Software" in formatted:
-            output.append(f"{label('Software')}: {formatted['Software']}")
-
-        # LoRAs
-        if "LoRAs" in formatted and formatted["LoRAs"]:
-            output.append(f"\n{label('LoRAs')}:")
-            for lora in formatted["LoRAs"]:
-                output.append(f"  {lora}")
-
-        return "\n".join(output)
-    except Exception as e:
-        return f"Error formatting metadata string: {e}\n\nRaw metadata:\n{json.dumps(metadata, indent=2)}"
-
-
 def get_png_metadata(image_path: str) -> Dict:
     """Extract metadata from PNG file."""
     with Image.open(image_path) as img:
@@ -224,17 +150,6 @@ def get_media_metadata(path):
     return metadata
 
 
-def public_file_urls(items, request=None):
-    """Serve cached page thumbnails via the backend media endpoint."""
-    if not items:
-        return items
-    prefix = ""
-    if request is not None:
-        http = getattr(request, "request", request)
-        prefix = (getattr(http, "scope", {}) or {}).get("root_path", "").rstrip("/")
-    return [(media_file_url(path, base_url=prefix), caption) for path, caption in items]
-
-
 class ImageBrowser:
     def __init__(self):
         from ruinedfooocus.core.cache_contract import configured_cache_root
@@ -247,17 +162,6 @@ class ImageBrowser:
             100, max(1, int(settings.default_settings.get("images_per_page", 100)))
         )
 
-    def num_images_pages(self, search=""):
-        from ruinedfooocus.features.gallery.index_store import index_connection, IMAGE_ROWS
-
-        with index_connection(self) as connection:
-            where, query = ("json LIKE ? AND ", (f"%{search}%",)) if search else ("", ())
-            image_cnt = connection.execute(
-                f"SELECT count(*) FROM images WHERE {where}{IMAGE_ROWS}", query
-            ).fetchone()[0]
-        pages = max(1, (image_cnt + self.images_per_page - 1) // self.images_per_page)
-        return image_cnt, pages
-
     def needs_initial_scan(self):
         from ruinedfooocus.features.gallery.index_store import index_connection
 
@@ -266,159 +170,6 @@ class ImageBrowser:
                 "SELECT revision FROM library_snapshot WHERE id=1"
             ).fetchone()[0]
         return revision == 0
-
-    def load_images(
-        self,
-        page: int,
-        search="",
-        *,
-        include_paths=False,
-        locale=None,
-        cancelled=None,
-        include_page=False,
-        page_size=None,
-    ):
-        from ruinedfooocus.core.translation_manager import localize
-        from ruinedfooocus.features.gallery.index_store import (
-            check_cancelled,
-            index_connection,
-            page_snapshot,
-        )
-
-        check_cancelled(cancelled)
-        size = self.images_per_page if page_size is None else min(100, max(1, int(page_size)))
-        with index_connection(self) as connection:
-            count, pages, page, rows = page_snapshot(connection, page, search, size)
-            database = getattr(self, "_database_path", None)
-            if database is None:
-                generation = (id(connection),)
-            else:
-                stat = Path(database).stat()
-                generation = (
-                    stat.st_dev,
-                    stat.st_ino,
-                    getattr(stat, "st_birthtime_ns", stat.st_ctime_ns),
-                )
-        image_paths = []
-        cached_paths = []
-        records = []
-        from contextlib import nullcontext
-        import os
-        from ruinedfooocus.core.cache_contract import configured_cache_root
-        from ruinedfooocus.features.gallery.actions import source_record
-        from ruinedfooocus.features.gallery.thumbnails import (
-            GRID_THUMBNAIL_SIDE,
-            grid_thumbnail_batch,
-        )
-        from ruinedfooocus.features.models.model_identity import file_signature
-
-        manager = getattr(self, "path_manager", None)
-        cache = configured_cache_root(manager) if manager is not None else None
-        copies = (
-            grid_thumbnail_batch(cache) if cache is not None else nullcontext(lambda path: path)
-        )
-        upload = upload_folder(manager)
-        generation = (
-            str(cache),
-            str(upload),
-            GRID_THUMBNAIL_SIDE,
-            getattr(self, "_output_storage_generation", 0),
-            generation,
-        )
-        previous_assets = (
-            getattr(self, "_page_assets", {})
-            if getattr(self, "_page_generation", None) == generation
-            else {}
-        )
-        page_assets = {}
-
-        def prepare(row):
-            """One row's display copy: (signature, cached path, record), or None."""
-            fullpath, relpath = row[0], row[1]
-            check_cancelled(cancelled)
-            try:
-                signature = tuple(file_signature(fullpath))
-                asset = previous_assets.get(signature)
-                cached = asset[0] if asset is not None else None
-                if cached is not None:
-                    try:
-                        if Path(cached).is_file():
-                            # Refresh cache mtime on active thumbnail reuse.
-                            os.utime(cached, None)
-                        else:
-                            cached = None
-                    except OSError:
-                        cached = None
-                if cached is None:
-                    record = source_record(fullpath)
-                    signature = tuple(record["signature"])
-                    from ruinedfooocus.features.image_processing.native_image_formats import (
-                        display_image,
-                        needs_preview,
-                    )
-
-                    display = (
-                        display_image(fullpath, cache) if needs_preview(fullpath) else fullpath
-                    )
-                    cached = str(thumbnail(display))
-                else:
-                    record = dict(path=signature[0], signature=list(signature), caption=asset[1])
-                return signature, cached, record, (fullpath, relpath)
-            except (OSError, ValueError) as error:
-                # Files can disappear or be rejected between query and cache copy.
-                # Say which and why: a page silently showing fewer images
-                # cannot be diagnosed.
-                print(f"Gallery page skipped {Path(fullpath).name}: {error}")
-                return None
-
-        with copies as thumbnail:
-            # Decoding and encoding release the GIL: a cold page of large images is
-            # several times faster on a few threads, and row order is kept.
-            workers = min(8, max(1, len(rows)))
-            if workers == 1:
-                prepared = [prepare(row) for row in rows]
-            else:
-                from concurrent.futures import ThreadPoolExecutor
-
-                with ThreadPoolExecutor(workers, thread_name_prefix="gallery-page") as pool:
-                    prepared = list(pool.map(prepare, rows))
-        check_cancelled(cancelled)
-        for item in prepared:
-            if item is None:
-                continue
-            signature, cached, record, location = item
-            page_assets[signature] = (cached, record["caption"])
-            cached_paths.append((cached, record["caption"]))
-            records.append(record)
-            image_paths.append(location)
-        # Immutable snapshots retain two pages (at most 200 assets). Every visit
-        # still reads the index and current source signatures; stale workers can
-        # only lose hits, never publish an old UI view or resurrect index rows.
-        retained = [
-            (key, value) for key, value in previous_assets.items() if key not in page_assets
-        ]
-        self._page_assets = dict(retained[-size:] + list(page_assets.items()))
-        self._page_generation = generation
-        if image_paths:
-            first = (page - 1) * size + 1
-            last = first + len(image_paths) - 1
-            text = (
-                localize("Images: {count}", locale, count=count)
-                if pages == 1
-                else localize(
-                    "Images {first}–{last} of {count}", locale, first=first, last=last, count=count
-                )
-            )
-        else:
-            text = localize("No images found", locale)
-
-        warm = getattr(self, "_warm_page", None)
-        if cache is not None and page < pages and callable(warm):
-            warm(page + 1, search, size, cache)
-        result = (cached_paths, text)
-        if include_page:
-            return (*result, records, {"count": count, "pages": pages, "page": page})
-        return (*result, records) if include_paths else result
 
     def _warm_page(self, page, search, size, cache):
         """Make the next page's grid thumbnails while the current one is viewed.

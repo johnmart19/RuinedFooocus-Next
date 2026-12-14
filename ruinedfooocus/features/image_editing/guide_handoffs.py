@@ -43,14 +43,6 @@ class ResultGuideHandoff:
     guide_signature: tuple
     spec: GuideSpec
 
-    def public_context(self):
-        return dict(
-            session_id=self.session_id,
-            revision=self.revision,
-            source_id=self.source_id,
-            additional_image_ids=[self.guide_id],
-        )
-
     def metadata(self):
         result = asdict(self)
         result.update(
@@ -342,50 +334,6 @@ def _step_spec(store, value, result_id, *, derived_revision=None):
         guide,
         GuideSpec(**facts, source_id=source.artifact_id, guide_id=guide.artifact_id),
     )
-
-
-def describe_result_guide(store, session_id, revision, result_id, *, owner):
-    """Read eligibility from owned execution provenance, never a filename or label."""
-    with store._edit(session_id, owner) as value:
-        store._revision(value, revision)
-        if value["head_id"] != result_id or value.get("pending") is not None:
-            raise ValueError(
-                "The current guide result changed or another image operation is pending."
-            )
-        return _step_spec(store, value, _guide_result_id(value, result_id))[2]
-
-
-def restore_result_guide(store, session_id, revision, result_id, *, owner):
-    """Restore the retained source and bind the map within one Editor transaction."""
-    with store._edit(session_id, owner) as value:
-        store._revision(value, revision)
-        if value["head_id"] != result_id or value.get("pending") is not None:
-            raise ValueError(
-                "The current guide result changed or another image operation is pending."
-            )
-        guide_id = _guide_result_id(value, result_id)
-        source, guide, spec = _step_spec(store, value, guide_id)
-        handoff = ResultGuideHandoff(
-            session_id,
-            revision + 1,
-            source.artifact_id,
-            guide.artifact_id,
-            source.frame_id,
-            guide.frame_id,
-            source.sha256,
-            guide.sha256,
-            source.signature,
-            guide.signature,
-            spec,
-        )
-        if value["head_id"] == guide.artifact_id:
-            # Historical map steps used the guide as head. Derived guides must
-            # never enter the color-image redo stack or replace its existing tail.
-            value["redo"] = [guide.artifact_id]
-        value.update(head_id=source.artifact_id, revision=revision + 1, pending=None)
-        restored = store._snapshot(value)
-        store._save(value)
-    return restored, handoff
 
 
 def _refs(store, handoff, owner):

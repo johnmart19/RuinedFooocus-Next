@@ -48,16 +48,6 @@ def source_path(record):
     return path
 
 
-def select_source(records, index, caption):
-    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(records):
-        raise ValueError("The image list changed. Select the image again.")
-    record = records[index]
-    if record["caption"] != caption:
-        raise ValueError("The image list changed. Select the image again.")
-    source_path(record)
-    return record.copy()
-
-
 def resolve_resource(models, kind, name, recorded_hash=None):
     names = models.get_names(kind)
     if not isinstance(name, str) or not name:

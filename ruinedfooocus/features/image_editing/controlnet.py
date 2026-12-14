@@ -85,13 +85,6 @@ def load_cnsettings():
     return settings
 
 
-def save_cnsettings(cn_save_options):
-    global controlnet_settings, cn_options
-    save_json(CNSETTINGS_FILE, cn_save_options)
-    controlnet_settings = cn_save_options
-    cn_options = {f"{k}": v for k, v in controlnet_settings.items()}
-
-
 @contextmanager
 def model_asset(type, gen_data=None):
     explicit = get_settings(gen_data or {}).get("model")

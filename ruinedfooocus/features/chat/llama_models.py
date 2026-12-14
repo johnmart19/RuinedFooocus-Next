@@ -2,7 +2,6 @@
 
 from pathlib import Path
 import re
-import shutil
 import threading
 from ruinedfooocus.app.state import path_manager, settings
 from ruinedfooocus.features.chat.gguf_metadata import is_projector
@@ -40,38 +39,6 @@ def _catalogue_context():
             if key.startswith(("llm/", "vision/"))
         ),
     )
-
-
-class ModelCatalogueCache:
-    """One Chat app's three browsing views, refreshed explicitly after file changes."""
-
-    def __init__(self, loader):
-        self.loader = loader
-        self.lock = threading.RLock()
-        self.context = None
-        self.views = {}
-
-    def invalidate(self):
-        with self.lock:
-            self.context = None
-            self.views.clear()
-
-    def __call__(self, source=None):
-        source = source if source in ("Local models", "Downloadable") else None
-        # Coalesce cold callers; a concurrent writer invalidates the result before
-        # publication so it cannot become an indefinitely stale browsing snapshot.
-        with self.lock:
-            while True:
-                context = _catalogue_context()
-                if self.context != context:
-                    self.context = context
-                    self.views.clear()
-                if source in self.views:
-                    return self.views[source]
-                catalogue = self.loader(source)
-                if context == _catalogue_context():
-                    self.views[source] = catalogue
-                    return catalogue
 
 
 def local_models():
@@ -116,95 +83,6 @@ def local_models():
         name if counts[name.casefold()] == 1 else filename: filename
         for filename, name in files.items()
     }
-
-
-def import_model(filename):
-    """Copy a selected GGUF into the app's model folder, keeping the original."""
-    path = Path(filename).resolve()
-    if not path.is_file():
-        raise ValueError("The selected model file is missing.")
-    local = local_models()
-    existing = next(
-        (value for value in local.values() if Path(value).name.casefold() == path.name.casefold()),
-        None,
-    )
-    if existing and str(path) not in local.values():
-        raise ValueError("A different model has this filename. Rename one file before importing.")
-    if not existing:
-        folders = path_manager.paths["path_llm"]
-        folder = folders[0] if isinstance(folders, list) else folders
-        destination = path_manager.get_abspath(folder).resolve() / path.name
-        if destination != path:
-            from ruinedfooocus.core.preparation import preparation_service
-
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            with preparation_service.artifact_lease(destination, write=True):
-                if destination.exists():
-                    raise ValueError(
-                        "A model with this filename already exists. Rename one file before importing."
-                    )
-                temporary = destination.with_suffix(".gguf.importing")
-                target = temporary.open("xb")
-                try:
-                    with target, path.open("rb") as source:
-                        shutil.copyfileobj(source, target, length=8 * 1024 * 1024)
-                    temporary.rename(destination)
-                except OSError:
-                    temporary.unlink(missing_ok=True)
-                    raise
-            path = destination
-        hidden = settings.default_settings.get("llama_hidden_models", [])
-        settings.default_settings["llama_hidden_models"] = [
-            item for item in hidden if item != str(path)
-        ]
-        try:
-            settings.save_settings()
-        except OSError:
-            settings.default_settings["llama_hidden_models"] = hidden
-            raise
-        finally:
-            invalidate_model_catalogue()
-    invalidate_model_catalogue()
-    for model, choices in model_catalogue().items():
-        for _, value in choices:
-            if value in (path.name, str(path)):
-                from ruinedfooocus.features.chat.sampling_sources import prepare_sampling_source
-
-                prepare_sampling_source(path)
-                return model, value
-    raise ValueError("Could not add this model to the list.")
-
-
-def remove_local_model(filename, delete_file=False):
-    path = Path(filename).resolve()
-    if path.suffix.lower() != ".gguf" or str(path) not in {
-        str(Path(item).resolve()) for item in local_models().values()
-    }:
-        raise ValueError("This model is no longer in the local list. Refresh the list first.")
-    if delete_file:
-        try:
-            from ruinedfooocus.core.preparation import preparation_service
-
-            with preparation_service.artifact_lease(path, write=True):
-                path.unlink()
-        except PermissionError as error:
-            raise ValueError(
-                "Cannot delete this file. Load another model or close apps using it, then try again."
-            ) from error
-    hidden = settings.default_settings.get("llama_hidden_models", [])
-    settings.default_settings["llama_hidden_models"] = (
-        list(dict.fromkeys([*hidden, str(path)])) if not delete_file else hidden
-    )
-    try:
-        settings.save_settings()
-    except OSError as error:
-        if delete_file:
-            raise ValueError(
-                "The file was deleted, but the updated model list could not be saved."
-            ) from error
-        raise
-    finally:
-        invalidate_model_catalogue()
 
 
 def _vram_hint(name, value, installed, registry=None):
@@ -327,39 +205,6 @@ def model_label(name):
 
 def preferred_quant(choices):
     return next((value for label, value in choices if label.startswith("Q4_K_M ")), choices[0][1])
-
-
-def saved_selection(catalogue, filename):
-    """Resolve exact paths first; ambiguous basenames must never select a sibling."""
-    for name, choices in catalogue.items():
-        if any(value == filename for _, value in choices):
-            return name, filename
-    if not Path(filename).is_absolute():
-        matches = [
-            (name, value)
-            for name, choices in catalogue.items()
-            for _, value in choices
-            if Path(value).name == filename
-        ]
-        if len(matches) == 1:
-            return matches[0]
-    return Path(filename).stem, filename
-
-
-def selection_choices(catalogue, model, selected=None, *, preserve=True):
-    """Browsing contains actual choices; the active runtime has separate session state."""
-    choices = list(catalogue.get(model, []))
-    if not preserve:
-        selected = preferred_quant(choices) if choices else None
-    available = selected is not None and any(value == selected for _, value in choices)
-    if not available and selected is not None and preserve:
-        # A source/filter refresh must not silently replace a saved absolute path
-        # with another file sharing its basename. Keep it visible and unavailable
-        # until the user explicitly picks an actual choice.
-        choices.append((f"{Path(selected).name} · Unavailable in this view", selected))
-    elif not available:
-        selected = None
-    return choices, selected, available
 
 
 def resolve_model(name, progress=None):

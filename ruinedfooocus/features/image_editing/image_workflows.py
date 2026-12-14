@@ -7,7 +7,6 @@ worker, completes history, or executes an operation loop.
 from dataclasses import dataclass, replace
 import json
 import math
-from uuid import uuid4
 
 from ruinedfooocus.features.image_editing.inpaint_utils import (
     OUTPAINT_DEFAULT_FEATHER,
@@ -183,24 +182,6 @@ def sequence_actions(name, background_mode="select"):
         background_mode + "-background" if action == "background" else action
         for action in SEQUENCES[name]
     )
-
-
-def cursor_actions(cursor):
-    values = cursor.preset
-    return sequence_actions(values["name"], values.get("background_mode", "select"))
-
-
-def completed_step(step, operation_id):
-    """The captured step under the final operation identity the worker bound and published."""
-    if not isinstance(step, WorkflowStep) or not isinstance(operation_id, str) or not operation_id:
-        raise ValueError("The completed image workflow step has no operation identity.")
-    return replace(step, ticket=replace(step.ticket, operation_id=operation_id))
-
-
-def begin_workflow(store, session_id, preset, *, owner, overrides=None):
-    snapshot = store.snapshot(session_id, owner=owner)
-    values = preset_values(preset, overrides)
-    return WorkflowCursor(uuid4().hex, session_id, snapshot.revision, _json(values))
 
 
 def _parameters(action, parameters, source):
@@ -613,44 +594,6 @@ def execution_metadata(step, result_size, *, actual=None):
                 "automatic request-local 8-bit sRGB working images; original artifacts retained"
             )
     return result
-
-
-def advance_workflow(cursor, step, snapshot):
-    """Advance only after P3 reports this exact operation as successfully published."""
-    if (
-        not isinstance(cursor, WorkflowCursor)
-        or step.cursor != cursor
-        or step.action != cursor.next_action
-        or snapshot.session_id != cursor.session_id
-        or snapshot.revision != cursor.revision + 1
-        or not any(row.get("operation_id") == step.ticket.operation_id for row in snapshot.steps)
-    ):
-        raise ValueError("Only the completed current workflow step can advance the workflow.")
-    changes = dict(revision=snapshot.revision, position=cursor.position + 1)
-    if step.action == "remove-background":
-        changes["foreground_id"] = snapshot.current.artifact_id
-    elif step.action in ("select-background", "generate-background"):
-        changes["background_id"] = snapshot.current.artifact_id
-    return replace(cursor, **changes)
-
-
-def skip_background_removal(store, cursor, *, owner):
-    """An already transparent source may advance without a fictitious completed step."""
-    from ruinedfooocus.features.gallery.editing_workflow import working_image
-
-    snapshot = store.snapshot(cursor.session_id, owner=owner)
-    if cursor.next_action != "remove-background" or snapshot.revision != cursor.revision:
-        raise ValueError("Only current background removal can be skipped.")
-    ref = store.artifact(
-        cursor.session_id, snapshot.current.artifact_id, revision=cursor.revision, owner=owner
-    )
-    if ref.frame.alpha == "none":
-        raise ValueError("The current source has no existing transparency to preserve.")
-    image, _ = working_image(ref.path)
-    if image.getchannel("A").getextrema()[0] == 255:
-        raise ValueError("The current source is opaque; background removal is not a no-op.")
-    store.artifact(cursor.session_id, ref.artifact_id, revision=cursor.revision, owner=owner)
-    return replace(cursor, position=cursor.position + 1, foreground_id=ref.artifact_id)
 
 
 def finish_pixels(step, store, result, *, owner):

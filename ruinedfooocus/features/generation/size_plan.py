@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 import math
 from numbers import Real
 
-from ruinedfooocus.features.image_editing.image_geometry import canvas_plan, restore_reference_frame
+from ruinedfooocus.features.image_editing.image_geometry import canvas_plan
 
 KEY = "_image_size_plan"
 VERSION = 1
@@ -126,19 +126,6 @@ class SizePlan:
     def aligned(self, alignment, *, minimum=1, maximum=None):
         return self.create(
             self.target, self.scale, alignment=alignment, minimum=minimum, maximum=maximum
-        )
-
-    def restore_canvas(self, pixels):
-        return restore_reference_frame(
-            pixels,
-            dict(
-                width=self.content_width,
-                height=self.content_height,
-                canvas_width=self.canvas_width,
-                canvas_height=self.canvas_height,
-                left=self.left,
-                top=self.top,
-            ),
         )
 
     def finish(self, pixels):

@@ -434,17 +434,3 @@ def metadata_prompt(image):
             if isinstance(metadata.get(key), str):
                 return metadata[key]
     return None
-
-
-def look(image, prompt, notify=None):
-    selected = prompt.strip(" :")
-    if selected in looks:
-        return queued_caption(image, selected, notify)
-    if prompt:
-        return prompt
-    saved_prompt = metadata_prompt(image)
-    if saved_prompt is not None:
-        return saved_prompt
-    from ruinedfooocus.app.state import settings
-
-    return queued_caption(image, settings.default_settings.get("interrogator", "florence"), notify)

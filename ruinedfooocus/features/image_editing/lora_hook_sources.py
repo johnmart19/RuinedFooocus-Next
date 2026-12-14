@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 import json
-import math
 
 DEFAULTS = {
     "lora_hook_source_type": "lora",
@@ -134,29 +133,3 @@ def specs(values, validate):
         normalized, keyframes = validate(item, _sources=False)
         result.append(SourceSpec(row["type"], row["name"], tuple(normalized.items()), keyframes))
     return tuple(result)
-
-
-def selected_sources(loras):
-    """Copy names/weights from existing cards; leave card selection and prompt intact."""
-    if not isinstance(loras, (list, tuple)) or not 1 <= len(loras) <= 8:
-        raise ValueError("Select between 1 and 8 LoRA cards to copy into scheduled sources.")
-    result = []
-    for item in loras:
-        caption = (
-            item.get("caption")
-            if isinstance(item, dict)
-            else item[1]
-            if isinstance(item, (list, tuple)) and len(item) == 2
-            else None
-        )
-        if not isinstance(caption, str) or " - " not in caption:
-            raise ValueError("Each selected LoRA card needs its saved weight and filename.")
-        weight, name = caption.split(" - ", 1)
-        weight = float(weight)
-        if not math.isfinite(weight) or not -20 <= weight <= 20:
-            raise ValueError("Copied scheduled LoRA strengths must be between -20 and 20.")
-        if name and name != "None":
-            result.append(dict(type="lora", name=name, model_strength=weight, clip_strength=0))
-    if not 1 <= len(result) <= 8:
-        raise ValueError("Select between 1 and 8 LoRA cards to copy into scheduled sources.")
-    return json.dumps(result, separators=(",", ":"))

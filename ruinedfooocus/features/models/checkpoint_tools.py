@@ -11,52 +11,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from safetensors import safe_open
 from ruinedfooocus.core.model_formats import is_safetensors
-from ruinedfooocus.core.config_io import save_json
-from ruinedfooocus.features.models.model_identity import (
-    cached_file_sha256,
-    file_signature,
-    is_native_checkpoint_source,
-)
 
 CHUNK_SIZE = 16 * 1024 * 1024
-
-
-def verify_checkpoint_source(path, cache_dir, model_info=None):
-    """Explicit source verification, not tensor inspection or native model execution."""
-    from ruinedfooocus.features.models.model_registry import load_registry
-
-    path, cache_dir = Path(path), Path(cache_dir)
-    signature = file_signature(path)
-    checksum = cached_file_sha256(path, cache_dir.parent / "hashes").lower()
-    matches = [
-        row
-        for row in load_registry().entries()
-        if is_native_checkpoint_source(row)
-        and row["artifact"]["sha256"] == checksum
-        and row["artifact"]["bytes"] == signature[1]
-    ]
-    families = {row["native_family"] for row in matches}
-    if len(families) != 1:
-        raise ValueError(
-            "No reviewed native family matches this source checksum and size. "
-            "No verified family was assigned; no tensors were loaded or scanned."
-        )
-    if file_signature(path) != signature:
-        raise ValueError("Checkpoint changed during source verification; inspect again.")
-    family = families.pop()
-    info = dict(model_info or {})
-    info.update(
-        baseModel=family,
-        _rf_local_sha256=checksum,
-        _rf_file_signature=signature,
-        _rf_verified_native_source={
-            "artifact": matches[0]["id"],
-            "family": family,
-            "sha256": checksum,
-        },
-    )
-    save_json((cache_dir / path.name).with_suffix(".json"), info)
-    return dict(family=family, sha256=checksum, bytes=signature[1])
 
 
 def _header(path):

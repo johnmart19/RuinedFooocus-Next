@@ -112,50 +112,6 @@ def scan_embeddings(directories):
     return records, status
 
 
-def selected_embedding(records, name):
-    entry = next((entry for entry in records if entry.name == name), None)
-    if entry is None:
-        raise ValueError("Choose an installed embedding first.")
-    try:
-        unchanged = tuple(file_signature(entry.signature[0])) == entry.signature
-    except OSError:
-        unchanged = False
-    if not unchanged:
-        raise ValueError(
-            "The embedding file changed or was removed. Refresh embeddings and select again."
-        )
-    return entry
-
-
-def embedding_trigger_map(entries, cache_dirs=None):
-    """Map standalone publisher triggers and unique file stems to installed entries."""
-    from ruinedfooocus.features.models.resource_cards import resource_metadata
-
-    triggers, conflicts = {}, set()
-    for entry in entries:
-        words = resource_metadata(entry.signature[0], cache_dirs).get("trainedWords", [])
-        words = words if isinstance(words, list) else []
-        stems = [
-            PurePosixPath(alias).stem
-            for alias in entry.aliases
-            if PurePosixPath(alias).name == alias
-            and Path(alias).suffix.lower() in EXTENSIONS
-            and PurePosixPath(alias).stem in entry.aliases
-        ]
-        for word in [*words, *stems]:
-            if not isinstance(word, str):
-                continue
-            word = word.strip()
-            if not _WORD.fullmatch(word) or not _safe_name(word):
-                continue
-            key = word.casefold()
-            if key in triggers and triggers[key][1] != entry:
-                conflicts.add(key)
-            else:
-                triggers.setdefault(key, (word, entry))
-    return {word: entry for key, (word, entry) in triggers.items() if key not in conflicts}
-
-
 def embedding_trigger(entry, trigger_map):
     """Prefer the publisher's unambiguous trigger, then fall back to native syntax."""
     return next(
@@ -193,27 +149,6 @@ _NEGATIVE_NAME = re.compile(
 )
 
 
-def embedding_target(entry, metadata=None, default="Positive"):
-    """Choose the prompt an activated embedding belongs in.
-
-    Negative embeddings are recognised by name/trigger (``lazyneg``,
-    ``lazyhand``, ``EasyNegative``, ``bad_prompt``) or a publisher description
-    that recommends only the negative prompt. Otherwise ``default`` is kept.
-    """
-    metadata = metadata if isinstance(metadata, dict) else {}
-    words = metadata.get("trainedWords") if isinstance(metadata.get("trainedWords"), list) else []
-    names = [PurePosixPath(entry.name).stem, *[w for w in words if isinstance(w, str)]]
-    explicit = metadata.get("prompt_target")
-    if explicit in ("Positive", "Negative"):
-        return explicit
-    if any(_NEGATIVE_NAME.fullmatch(name.strip()) for name in names):
-        return "Negative"
-    description = re.sub(r"<[^>]+>", " ", str(metadata.get("description") or "")).casefold()
-    if re.search(r"\bin (?:the )?negative\b", description) and "positive" not in description:
-        return "Negative"
-    return default
-
-
 def embedding_spans(prompt, entry, trigger_map=None):
     """Find native references and bare triggers mapped to this installed entry."""
     names = "|".join(re.escape(name) for name in sorted(entry.aliases, key=len, reverse=True))
@@ -227,10 +162,3 @@ def embedding_spans(prompt, entry, trigger_map=None):
         if resource == entry
     )
     return sorted(spans)
-
-
-def insert_embedding(prompt, entry, trigger_map=None):
-    """Prefix one recognized trigger while retaining exact existing prompt text."""
-    if embedding_spans(prompt, entry, trigger_map):
-        return prompt
-    return embedding_trigger(entry, trigger_map) + (" " if prompt else "") + prompt

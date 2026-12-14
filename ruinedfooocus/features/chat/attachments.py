@@ -2,14 +2,12 @@
 
 from base64 import b64decode
 from binascii import Error as Base64Error
-from collections import OrderedDict
 from concurrent.futures import CancelledError
 from dataclasses import dataclass, field
 import json
 from pathlib import PurePath
 import re
 from threading import RLock
-from time import monotonic
 from unicodedata import category
 from weakref import WeakSet
 
@@ -27,27 +25,6 @@ _TEXT_FILENAME_ERROR = (
     "Attach a .txt, .md, .csv, .json, text PDF or DOCX file with a plain filename."
 )
 _KEY = re.compile(r"[0-9a-f]{32}")
-
-
-def attachment_capabilities():
-    """One compact picker/help projection from the actual bounded parsers."""
-    from ruinedfooocus.features.chat.document_extraction import document_capabilities
-
-    documents = document_capabilities()
-    suffixes = TEXT_FILE_SUFFIXES + documents["suffixes"] + (".rag",)
-    return {
-        "suffixes": suffixes,
-        "accept": ",".join(suffixes),
-        "label": ", ".join(suffixes),
-        "limits": {
-            "files": MAX_FILES,
-            "file_bytes": MAX_FILE_BYTES,
-            "total_bytes": MAX_TOTAL_BYTES,
-        },
-        "notes": documents["notes"] + " Select a .rag manifest by itself.",
-        "pdf_available": documents["pdf_available"],
-        "pdf_reason": documents["pdf_reason"],
-    }
 
 
 @dataclass(frozen=True)
@@ -208,9 +185,6 @@ class AttachmentTurn:
     def current(self):
         return self.session.is_current(self)
 
-    def same_conversation(self):
-        return self.session.is_current(self, conversation_only=True)
-
 
 class AttachmentSession:
     def __init__(self, owner):
@@ -282,18 +256,6 @@ class AttachmentSession:
             self._advance()
             return self.view()
 
-    def export_manifest(self, revision):
-        with self.lock:
-            self._require_revision(revision)
-            if not self.files:
-                raise ValueError("Attach text files before exporting a .rag manifest.")
-            sources = [{"name": file.name, "text": file.text} for file in self.files]
-            return json.dumps(
-                {"version": MANIFEST_VERSION, "sources": sources},
-                ensure_ascii=False,
-                separators=(",", ":"),
-            )
-
     def stop(self):
         with self.lock:
             for event in self.active:
@@ -319,41 +281,3 @@ class AttachmentSession:
                 if cancelled.is_set():
                     raise CancelledError("The Chat reply was stopped.")
                 self.active.add(cancelled)
-
-
-class AttachmentSessions:
-    """Bound memory even when a browser closes without delivering an unload event."""
-
-    def __init__(self, capacity=64, idle_seconds=3600):
-        self.capacity = capacity
-        self.idle_seconds = idle_seconds
-        self.lock = RLock()
-        self.entries = OrderedDict()
-
-    def get(self, owner, key, *, create=True):
-        if (
-            not owner
-            or owner[0] not in ("ui", "ui-login")
-            or not isinstance(key, str)
-            or not _KEY.fullmatch(key)
-        ):
-            raise PermissionError("Reload the Chat tab to start a private attachment session.")
-        identity = owner, key
-        with self.lock:
-            now = monotonic()
-            while self.entries:
-                _, last_used = next(iter(self.entries.values()))
-                if now - last_used <= self.idle_seconds:
-                    break
-                _, (expired, _) = self.entries.popitem(last=False)
-                expired.clear()
-            session, _ = self.entries.pop(identity, (None, None))
-            if session is None:
-                if not create:
-                    raise PermissionError("The attachment conversation is no longer available.")
-                session = AttachmentSession(owner)
-            self.entries[identity] = session, now
-            if len(self.entries) > self.capacity:
-                _, (evicted, _) = self.entries.popitem(last=False)
-                evicted.clear()
-            return session

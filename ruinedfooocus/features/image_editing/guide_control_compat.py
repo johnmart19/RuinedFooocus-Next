@@ -187,17 +187,6 @@ class GuideControlReceipt:
             }[self.spec_values[1]]
         return ()
 
-    def ui_values(self):
-        controls = self.controls
-        return dict(
-            cn_type="Control" if self.recipe == "union" else "Depth",
-            cn_model=controls["model"],
-            cn_model_signature=list(self.model_signature),
-            cn_depth_preprocess="none",
-            control_recipe=self.recipe,
-            control_union_type=self.union_type,
-        )
-
     def metadata(self):
         normal = self.spec_values[0] == "normal"
         uploaded = self.spec_values[3] == "explicit-upload"
@@ -291,32 +280,3 @@ def _installed_reviewed_controls(manager, family, kind):
         and (kind != "normal" or modes[row["signature"][1]])
     ]
     return sorted(rows, key=lambda row: (bool(modes[row["signature"][1]]), row["name"]))
-
-
-def plan_guide_control(spec, family, manager, cn_model, cn_model_signature):
-    """CTA preflight before restoring source/history; never downloads a file.
-
-    The current ControlNet selection is used when it is a reviewed guide control.
-    Otherwise an installed reviewed control is chosen, so the map can be used
-    without visiting the ControlNet selector first. Either way the exact payload
-    is verified by its content hash before anything is restored.
-    """
-    try:
-        return validate_guide_control(
-            manager, family, dict(model=cn_model, model_signature=cn_model_signature), spec
-        )
-    except ValueError as selected_error:
-        if model_family(family) != "SDXL":
-            raise
-        kind = _spec_values(spec)[0]
-        for row in _installed_reviewed_controls(manager, family, kind):
-            try:
-                return validate_guide_control(
-                    manager,
-                    family,
-                    dict(model=row["name"], model_signature=row["signature"]),
-                    spec,
-                )
-            except ValueError:
-                continue
-        raise selected_error

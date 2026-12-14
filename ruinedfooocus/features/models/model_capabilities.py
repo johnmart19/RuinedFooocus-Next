@@ -136,14 +136,6 @@ def catalogue_artifact(name, downloads):
     return None
 
 
-def selection_eligibility(name, downloads, runtime, task="text"):
-    try:
-        load_registry()
-    except RegistryError as error:
-        return Eligibility("unknown", str(error))
-    return task_eligibility(catalogue_artifact(name, downloads), runtime, task)
-
-
 def verified_local_artifact(path, downloads):
     """Only exact published content can inherit per-artifact settings/projectors."""
     from ruinedfooocus.core.paths import data_path

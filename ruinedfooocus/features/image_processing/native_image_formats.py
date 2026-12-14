@@ -510,32 +510,3 @@ def read_export_source(path):
             "8-bit",
             dict(image.info),
         )
-
-
-def import_image(path, folder):
-    """Copy an admitted upload byte for byte; original precision and source stay intact."""
-    path = Path(path)
-    if path.suffix.lower() not in STILL_SUFFIXES or not 0 < path.stat().st_size <= MAX_BYTES:
-        raise ValueError("Choose a PNG, EXR or still AVIF no larger than 512 MiB.")
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(prefix=".rf-import-", suffix=".tmp", dir=folder)
-    try:
-        with os.fdopen(descriptor, "wb") as destination, path.open("rb") as source:
-            copied = 0
-            while chunk := source.read(1024 * 1024):
-                copied += len(chunk)
-                if copied > MAX_BYTES:
-                    raise ValueError("Still image exceeds the 512 MiB import limit.")
-                destination.write(chunk)
-        imported = read_image(temporary, suffix=path.suffix.lower())
-        target = (
-            folder
-            / f"imported-{Path(temporary).stem.removeprefix('.rf-import-')}{path.suffix.lower()}"
-        )
-        from ruinedfooocus.core.preparation import _publish_no_clobber
-
-        _publish_no_clobber(temporary, target)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-    return target, imported

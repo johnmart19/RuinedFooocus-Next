@@ -175,16 +175,6 @@ def style_label(name):
     return label[:1].upper() + label[1:]
 
 
-def merge_selection(current, scope, selected):
-    """Changing a filtered group must not drop selections hidden by the search."""
-    scope = set(scope)
-    selected = [name for name in normalize_selection(selected) if name in scope]
-    result = [
-        name for name in normalize_selection(current) if name not in scope or name in selected
-    ]
-    return result + [name for name in selected if name not in result]
-
-
 def resolve_inline_styles(prompt, selected, templates, *, deferred=()):
     """Consume known directives once; unknown text and deferred tools stay literal."""
     selected = normalize_selection(selected)

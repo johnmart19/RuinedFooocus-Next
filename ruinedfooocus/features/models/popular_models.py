@@ -603,19 +603,6 @@ def resolve_file(entry, *, manifest=None):
     )
 
 
-def explain_failure(error, entry):
-    """A download failure in words the reader can act on."""
-    status = getattr(getattr(error, "response", None), "status_code", None)
-    if status in (401, 403):
-        return (
-            f"{entry['source']} only gives this file to signed-in accounts. "
-            f"Download it from {entry['page']} and put it in the models folder."
-        )
-    if status == 404:
-        return "The publisher has removed this file. Refresh the list."
-    return f"The download did not finish: {str(error)[:200] or type(error).__name__}"
-
-
 def start_download(entry, manager, *, progress=None, service=None):
     """Queue one entry for its model folder; the publisher's SHA256 is verified.
 
