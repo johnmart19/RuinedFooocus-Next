@@ -165,6 +165,28 @@ export function TemplateOptionField({
     );
   }
 
+  if (option.kind === "COLOR") {
+    const hex = /^#[0-9a-f]{6}$/i.test(String(value ?? ""))
+      ? String(value)
+      : String(option.default);
+    return (
+      <div className="space-y-1 text-xs">
+        {label}
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            value={hex}
+            aria-label={option.label}
+            onChange={(e) => onChange(e.target.value)}
+            className="h-7 w-10 rounded border border-[var(--rf-border)] bg-transparent cursor-pointer"
+          />
+          <span className="font-mono text-[var(--rf-text-muted)]">{hex}</span>
+        </div>
+        {info}
+      </div>
+    );
+  }
+
   if (option.kind === "COMBO") {
     return (
       <div className="space-y-1 text-xs">

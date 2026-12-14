@@ -499,3 +499,73 @@ class OptionBindingTests(unittest.TestCase):
             by_name = {option["name"]: option for option in ct.options("t")}
         self.assertIn("switch", by_name)
         self.assertEqual(by_name["1.max_length"]["requires"], [{"key": "switch", "value": True}])
+
+
+class MixedChoiceTests(unittest.TestCase):
+    def test_a_number_choice_sent_as_text_keeps_its_type(self):
+        option = {"kind": "COMBO", "default": "auto", "choices": ["auto", 8, 10]}
+        self.assertEqual(ct.option_value(option, "8"), 8)
+        self.assertEqual(ct.option_value(option, 10), 10)
+        self.assertEqual(ct.option_value(option, "12"), "auto")
+
+
+class TemplateChoiceTests(unittest.TestCase):
+    def test_custom_combo_choices_come_from_the_template(self):
+        document = {
+            "nodes": [
+                {
+                    "id": 1,
+                    "type": "CustomCombo",
+                    "widgets_values": ["Default", 1, "Quality", "Default", "Turbo", ""],
+                    "inputs": [],
+                    "outputs": [],
+                }
+            ],
+            "links": [],
+        }
+        converter = ct.wt.Converter(document, {"CustomCombo": FakeCombo})
+        converter._emit(converter.root, document["nodes"][0])
+        self.assertEqual(converter.choices["1"], ["Quality", "Default", "Turbo"])
+
+    def test_a_dynamic_choice_lists_its_inputs_and_fills_them_when_picked(self):
+        class Node:
+            @staticmethod
+            def INPUT_TYPES():
+                return {
+                    "required": {
+                        "mode": (
+                            "COMFY_DYNAMICCOMBO_V3",
+                            {
+                                "options": [
+                                    {"key": "off", "inputs": {"required": {}}},
+                                    {
+                                        "key": "on",
+                                        "inputs": {
+                                            "required": {
+                                                "temperature": (
+                                                    "FLOAT",
+                                                    {"default": 0.7, "min": 0.0, "max": 2.0},
+                                                )
+                                            }
+                                        },
+                                    },
+                                ]
+                            },
+                        )
+                    }
+                }
+
+        kind, schema = ct.wt.widget_schema(Node, "mode")
+        self.assertEqual((kind, schema["choices"]), ("COMBO", ["off", "on"]))
+        kind, schema = ct.wt.widget_schema(Node, "mode.temperature")
+        self.assertEqual((kind, schema["parent_choice"], schema["max"]), ("FLOAT", "on", 2.0))
+        prompt = {"1": {"class_type": "Gen", "inputs": {"mode": "on"}}}
+        with patch.object(ct, "_node_mappings", return_value=({"Gen": Node}, {})):
+            ct._fill_dynamic_inputs(prompt)
+        self.assertEqual(prompt["1"]["inputs"]["mode.temperature"], 0.7)
+
+
+class FakeCombo:
+    @staticmethod
+    def INPUT_TYPES():
+        return {"required": {"choice": (["x"], {})}}

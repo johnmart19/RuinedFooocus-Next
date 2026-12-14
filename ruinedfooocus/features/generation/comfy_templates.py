@@ -2447,7 +2447,7 @@ def template_sampling(model):
 
 
 OPTIONS_KEY = "comfy_template_options"
-OPTION_KINDS = ("BOOLEAN", "INT", "FLOAT", "STRING", "COMBO")
+OPTION_KINDS = ("BOOLEAN", "INT", "FLOAT", "STRING", "COMBO", "COLOR")
 MODEL_FILE_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft")
 
 
@@ -2521,7 +2521,7 @@ def options(template_id):
 
 def _option_node(option):
     """The node an option writes to."""
-    return option["name"].rsplit(".", 1)[0] if option.get("node_input") else option["node"]
+    return option["name"].split(".", 1)[0] if option.get("node_input") else option["node"]
 
 
 def _reachable(flow, outputs, changes):
@@ -2565,7 +2565,7 @@ def _gate(flow, result):
         if option["kind"] != "BOOLEAN":
             continue
         node = _option_node(option)
-        widget = option["name"].rsplit(".", 1)[1] if option.get("node_input") else option["widget"]
+        widget = option["name"].split(".", 1)[1] if option.get("node_input") else option["widget"]
         flipped = not bool(option["default"])
         for key in _reachable(flow, outputs, {(node, widget): flipped}) - active:
             gates.setdefault(key, []).append({"key": option["name"], "value": flipped})
@@ -2607,6 +2607,8 @@ PLUMBING = re.compile(
     r"|^ComfyMathExpression$|^Regex(Replace|Extract)$|^JsonExtract|^GetItemFromList$"
     r"|^ImageFromBatch$|^SolidMask$|^EmptyImage$|^RebatchImages$|^(Start|End)Loop$"
     r"|^ImageToMask$"
+    # RF saves every result itself, in the formats its own settings choose.
+    r"|^Save"
 )
 ROLE_WIDGETS = {
     "seed",
@@ -2638,7 +2640,7 @@ def _display_name(class_type):
 def _advanced_options(flow, mapped):
     """Settings of the template's model-specific nodes, as advanced options."""
     classes = _node_mappings()[0]
-    promoted = {(control.node, control.widget) for control in flow.controls}
+    promoted = {(control.node, control.widget): control.name for control in flow.controls}
     # Inputs a main Create control already sets: the prompt (ACE Step's tags), a
     # video's length and every frame rate.
     bound = {(control.node, control.widget) for control in roles(flow).values()}
@@ -2649,7 +2651,14 @@ def _advanced_options(flow, mapped):
         if PLUMBING.search(kind_name):
             continue
         node_class = classes.get(kind_name)
-        for widget, value in node["inputs"].items():
+        inputs = dict(node["inputs"])
+        # A dynamic choice's other choices bring inputs the saved graph lacks.
+        for widget in node["inputs"]:
+            for choice in wt.dynamic_choices(node_class, widget):
+                defaults = wt.dynamic_defaults(node_class, widget, choice.get("key"))
+                for name, default in defaults.items():
+                    inputs.setdefault(name, default)
+        for widget, value in inputs.items():
             if (
                 isinstance(value, list)
                 # A latent's batch size is RF's image count; another node's (a
@@ -2660,6 +2669,11 @@ def _advanced_options(flow, mapped):
             ):
                 continue
             kind, schema = wt.widget_schema(node_class, widget)
+            if kind == "COMBO" and not schema.get("choices"):
+                # A Custom Combo's options are in the template; none known: not a setting.
+                if not flow.choices.get(key):
+                    continue
+                schema = {**schema, "choices": list(flow.choices[key])}
             if kind not in OPTION_KINDS or (
                 kind == "COMBO" and str(value).lower().endswith(MODEL_FILE_SUFFIXES)
             ):
@@ -2667,7 +2681,9 @@ def _advanced_options(flow, mapped):
             # Free text a text encoder takes besides the prompt (ACE Step's lyrics)
             # is shown with the main options, under the input's own name.
             main_text = kind == "STRING" and schema.get("multiline") and "TextEncode" in kind_name
-            input_name = str(schema.get("display_name") or widget).replace("_", " ")
+            parent = widget.split(".", 1)[0] if "parent_choice" in schema else None
+            shown = widget.split(".", 1)[1] if parent else widget
+            input_name = str(schema.get("display_name") or shown).replace("_", " ")
             result.append(
                 dict(
                     name=f"{key}.{widget}",
@@ -2680,11 +2696,41 @@ def _advanced_options(flow, mapped):
                     default=value,
                     advanced=not main_text,
                     node_input=True,
-                    **{k: v for k, v in schema.items() if k != "tooltip"},
+                    **{k: v for k, v in schema.items() if k not in SCHEMA_ONLY},
                     info=schema.get("tooltip", ""),
+                    # An input of one dynamic choice: shown while that choice is picked.
+                    **(
+                        {
+                            "requires": [
+                                {
+                                    # The choice may be a promoted control of its own.
+                                    "key": promoted.get((key, parent), f"{key}.{parent}"),
+                                    "value": schema["parent_choice"],
+                                }
+                            ]
+                        }
+                        if parent
+                        else {}
+                    ),
                 )
             )
     return result
+
+
+SCHEMA_ONLY = frozenset({"tooltip", "display_name", "parent_choice"})
+
+
+def _fill_dynamic_inputs(prompt):
+    """Give a dynamic choice the inputs it brings (with their defaults) when the
+    chosen one differs from the saved graph's ("Sampling mode: on" adds temperature)."""
+    classes = _node_mappings()[0]
+    for node in prompt.values():
+        node_class = classes.get(node["class_type"])
+        for widget, value in list(node["inputs"].items()):
+            if isinstance(value, list) or "." in widget:
+                continue
+            for name, default in wt.dynamic_defaults(node_class, widget, value).items():
+                node["inputs"].setdefault(name, default)
 
 
 # Request and metadata fields from before Ideogram 4.6 ran through its template,
@@ -2759,8 +2805,14 @@ def option_value(option, value):
             if high is not None:
                 number = min(high, number)
             return number
+        if kind == "COLOR":
+            text = str(value)
+            return text if re.fullmatch(r"#[0-9a-fA-F]{6}", text) else option["default"]
         if kind == "COMBO":
-            return value if value in option.get("choices", ()) else option["default"]
+            # Choices can mix text and numbers ("auto", 8, 10); the page sends text.
+            return next(
+                (c for c in option.get("choices", ()) if str(c) == str(value)), option["default"]
+            )
         return str(value)
     except (TypeError, ValueError):
         return option["default"]
@@ -2995,8 +3047,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
         # The same diffusion model, through ComfyUI-GGUF's loader.
         prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
     for name, value in advanced.items():
-        node, widget = name.rsplit(".", 1)
+        node, widget = name.split(".", 1)  # node ids have no dots; widgets can
         prompt[node]["inputs"][widget] = value
+    _fill_dynamic_inputs(prompt)
     by_name = {control.name: control for control in (*flow.controls, *found.values())}
     for control_name, value in values.items():
         control = by_name[control_name]
@@ -4309,8 +4362,9 @@ def compose_as_is(template_id, data, *, check=True):
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     for name, value in advanced.items():
-        node, widget = name.rsplit(".", 1)
+        node, widget = name.split(".", 1)  # node ids have no dots; widgets can
         prompt[node]["inputs"][widget] = value
+    _fill_dynamic_inputs(prompt)
     by_name = {control.name: control for control in (*flow.controls, *found.values())}
     for control_name, value in values.items():
         control = by_name[control_name]

@@ -23,6 +23,7 @@ IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage", "SaveImageAdvanced"})
 MEDIA_KINDS = ("image", "video", "audio", "3d")
 # Output nodes RF runs as a plain SaveImage: RF writes its own files and metadata.
 PLAIN_SAVE = frozenset({"SaveImageAdvanced"})
+CUSTOM_COMBOS = frozenset({"CustomCombo"})
 # A workflow whose only result is a mask preview (SAM3 video segmentation) saves the
 # masks: as a black-and-white video at the source's frame rate, or as images.
 MASK_PREVIEWS = frozenset({"MaskPreview"})
@@ -55,6 +56,9 @@ class Workflow:
     prompt: dict
     controls: list = field(default_factory=list)
     outputs: list = field(default_factory=list)
+    # Choices a template wrote itself, by node: a Custom Combo node's options live
+    # in the workflow file, not in ComfyUI's node schema.
+    choices: dict = field(default_factory=dict)
 
 
 def _link(raw):
@@ -90,9 +94,63 @@ def widget_schema(node_class, widget):
             return "COMBO", {"choices": list(kind)}
         if kind == "COMBO":
             return "COMBO", {"choices": list(options.get("options") or [])}
-        keep = ("min", "max", "step", "multiline", "tooltip")
-        return str(kind), {k: options[k] for k in keep if k in options}
+        if kind == DYNAMIC_COMBO:
+            # A choice that brings its own inputs ("photo" adds a camera field).
+            keys = [str(choice.get("key")) for choice in options.get("options") or []]
+            return "COMBO", {"choices": keys, **_kept(options)}
+        return str(kind), _kept(options)
+    if "." in widget:
+        # An input of one dynamic choice is saved as "<choice widget>.<input>".
+        parent, sub = widget.split(".", 1)
+        for choice in dynamic_choices(node_class, parent):
+            for group in ("required", "optional"):
+                value = (choice.get("inputs") or {}).get(group, {}).get(sub)
+                if value is not None:
+                    kind, options = _spec(value)
+                    if isinstance(kind, list):
+                        found = ("COMBO", {"choices": list(kind)})
+                    elif kind == "COMBO":
+                        found = ("COMBO", {"choices": list(options.get("options") or [])})
+                    else:
+                        found = (str(kind), _kept(options))
+                    return found[0], {**found[1], "parent_choice": str(choice.get("key"))}
     return "", {}
+
+
+DYNAMIC_COMBO = "COMFY_DYNAMICCOMBO_V3"
+
+
+def _kept(options):
+    keep = ("min", "max", "step", "multiline", "tooltip", "display_name")
+    return {k: options[k] for k in keep if k in options}
+
+
+def dynamic_choices(node_class, widget):
+    """The choices of a dynamic combo input, each {"key", "inputs"}; [] for others."""
+    try:
+        schema = node_class.INPUT_TYPES()
+    except Exception:
+        return []
+    for group in ("required", "optional"):
+        value = (schema.get(group) or {}).get(widget)
+        if value is not None:
+            kind, options = _spec(value)
+            return list(options.get("options") or []) if kind == DYNAMIC_COMBO else []
+    return []
+
+
+def dynamic_defaults(node_class, widget, key):
+    """{"<widget>.<input>": default} for the inputs dynamic choice ``key`` brings."""
+    found = {}
+    for choice in dynamic_choices(node_class, widget):
+        if str(choice.get("key")) != str(key):
+            continue
+        for group in ("required", "optional"):
+            for sub, value in ((choice.get("inputs") or {}).get(group) or {}).items():
+                _, options = _spec(value)
+                if "default" in options:
+                    found[f"{widget}.{sub}"] = options["default"]
+    return found
 
 
 def _input_types(node_class) -> set:
@@ -196,6 +254,7 @@ class Converter:
             sg["id"]: sg for sg in document.get("definitions", {}).get("subgraphs", [])
         }
         self.prompt = {}
+        self.choices = {}
         self.root = _Scope(document, "")
 
     # --- link resolution -------------------------------------------------------------
@@ -294,6 +353,9 @@ class Converter:
             inputs.update({k: v for k, v in raw.items() if not isinstance(v, (dict, list))})
             raw = []
         values = list(raw or [])
+        if node["type"] in CUSTOM_COMBOS:
+            # [choice, index, option, option, ..., ""]: the options the author wrote.
+            self.choices[key] = [v for v in values[2:] if isinstance(v, str) and v]
         # Extra trailing values (upload buttons, frontend state) have no input.
         for name, value in zip(widget_names(node_class, values), values, strict=False):
             if name is not None:
@@ -365,6 +427,8 @@ class Converter:
                     if key in self.prompt and widget:
                         seen.add(name)
                         kind, options = self._schema(target["type"], widget)
+                        if kind == "COMBO" and not options.get("choices") and key in self.choices:
+                            options = {**options, "choices": list(self.choices[key])}
                         controls.append(
                             Control(
                                 name,
@@ -415,7 +479,7 @@ class Converter:
                 _save_masks(self.prompt, key)
         if not any(self.prompt[key]["class_type"] not in MASK_PREVIEWS for key in outputs):
             raise TemplateError("the template has no image, video, audio or 3D output")
-        return Workflow(self.prompt, self._controls(), outputs)
+        return Workflow(self.prompt, self._controls(), outputs, dict(self.choices))
 
 
 def _save_masks(prompt, key):

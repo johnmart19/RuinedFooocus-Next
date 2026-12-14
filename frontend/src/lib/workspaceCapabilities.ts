@@ -372,7 +372,11 @@ export function optionProblem(
       return { message: "Must be at most {max}.", vars: { max: opt.max } };
     return null;
   }
-  if (opt.kind === "COMBO" && opt.choices?.length && !opt.choices.includes(String(value)))
+  if (
+    opt.kind === "COMBO" &&
+    opt.choices?.length &&
+    !opt.choices.map(String).includes(String(value))
+  )
     return { message: "Pick one of the listed choices." };
   return null;
 }
@@ -704,7 +708,11 @@ export function reconcileDraftOnModelChange(
       .find((value) => value !== undefined);
     if (existing === undefined) continue;
     let normalized = existing;
-    if (opt.kind === "COMBO" && opt.choices.length > 0 && !opt.choices.includes(String(existing))) {
+    if (
+      opt.kind === "COMBO" &&
+      opt.choices.length > 0 &&
+      !opt.choices.map(String).includes(String(existing))
+    ) {
       templateReset = true;
       continue;
     }
