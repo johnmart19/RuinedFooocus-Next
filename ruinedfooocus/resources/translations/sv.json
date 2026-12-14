@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Hör talet medan det skapas; hela klippet sparas när det är klart.",
   "desktop.playing_as_it_generates": "Spelas upp medan det genereras",
   "desktop.stop_playback": "Stoppa uppspelning",
-  "desktop.your_results_are_ready": "Dina resultat är klara."
+  "desktop.your_results_are_ready": "Dina resultat är klara.",
+  "desktop.option_group_this_run": "Den här körningen",
+  "desktop.option_group_adapter": "Adapter",
+  "desktop.option_group_model_settings": "Modellinställningar",
+  "desktop.option_group_model_settings_hint": "Att ändra dem laddar om modellen före nästa körning.",
+  "desktop.timings": "Tider",
+  "desktop.speaker_name": "Talare {name}"
 }

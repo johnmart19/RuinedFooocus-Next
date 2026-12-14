@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Escucha la voz mientras se crea; el clip completo se guarda al terminar.",
   "desktop.playing_as_it_generates": "Reproduciendo mientras se genera",
   "desktop.stop_playback": "Detener reproducción",
-  "desktop.your_results_are_ready": "Tus resultados están listos."
+  "desktop.your_results_are_ready": "Tus resultados están listos.",
+  "desktop.option_group_this_run": "Esta ejecución",
+  "desktop.option_group_adapter": "Adaptador",
+  "desktop.option_group_model_settings": "Ajustes del modelo",
+  "desktop.option_group_model_settings_hint": "Cambiarlos recarga el modelo antes de la siguiente ejecución.",
+  "desktop.timings": "Tiempos",
+  "desktop.speaker_name": "Hablante {name}"
 }

@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "边生成边收听语音；完成后保存完整片段。",
   "desktop.playing_as_it_generates": "正在边生成边播放",
   "desktop.stop_playback": "停止播放",
-  "desktop.your_results_are_ready": "结果已就绪。"
+  "desktop.your_results_are_ready": "结果已就绪。",
+  "desktop.option_group_this_run": "本次运行",
+  "desktop.option_group_adapter": "适配器",
+  "desktop.option_group_model_settings": "模型设置",
+  "desktop.option_group_model_settings_hint": "更改后会在下次运行前重新加载模型。",
+  "desktop.timings": "时间信息",
+  "desktop.speaker_name": "说话人 {name}"
 }

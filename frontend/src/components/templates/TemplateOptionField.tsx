@@ -1,9 +1,12 @@
+import { useId } from "react";
 import { mediaUrl } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { DataFileField } from "@/components/templates/DataFileField";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
+import { LANGUAGE_OPTIONS, languageLabel } from "@/lib/languages";
+import { useAppStore } from "@/stores/useAppStore";
 import { optionProblem } from "@/lib/workspaceCapabilities";
 
 /** One option of a ComfyUI template (a widget the template or a model node exposes). */
@@ -23,6 +26,10 @@ export interface TemplateOptionLike {
   upload?: string;
   /** Several files (a path list). */
   list?: boolean;
+  /** Readable names for choices (a voice id's name), keyed by choice. */
+  choice_labels?: Record<string, string>;
+  /** Text options: values to offer (a family's language codes); others allowed. */
+  suggestions?: string[];
   min?: number | null;
   max?: number | null;
   /** The value must be greater than min, not equal to it. */
@@ -57,7 +64,12 @@ export function TemplateOptionField({
   onChange: (value: unknown) => void;
 }) {
   const { t } = useI18n();
+  const locale = useAppStore((s) => s.locale);
+  const listId = useId();
   const problem = optionProblem(option, value);
+  const isLanguage = LANGUAGE_OPTIONS.has(option.name);
+  const choiceLabel = (choice: string) =>
+    option.choice_labels?.[choice] ?? (isLanguage ? languageLabel(choice, locale) : choice);
   const info = (
     <>
       {option.info ? (
@@ -145,7 +157,11 @@ export function TemplateOptionField({
           size="sm"
           value={String(value ?? "")}
           onChange={(next) => onChange(next)}
-          options={option.choices || []}
+          options={(option.choices || []).map((choice) => ({
+            value: choice,
+            label: choiceLabel(choice),
+          }))}
+          searchable={(option.choices || []).length > 8}
           className="w-full"
         />
         {info}
@@ -201,18 +217,30 @@ export function TemplateOptionField({
       {label}
       {option.multiline ? (
         <textarea
-          rows={4}
+          // Lyrics get room for verses and section tags.
+          rows={/lyrics/i.test(option.name) ? 10 : 4}
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
           className="rf-input w-full px-2.5 py-1.5 text-xs resize-y"
         />
       ) : (
-        <input
-          type="text"
-          value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-          className="rf-input w-full px-2.5 py-1.5 text-xs"
-        />
+        <>
+          <input
+            type="text"
+            value={String(value ?? "")}
+            list={option.suggestions?.length ? listId : undefined}
+            placeholder={option.suggestions?.length ? t("Auto") : undefined}
+            onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)}
+            className="rf-input w-full px-2.5 py-1.5 text-xs"
+          />
+          {option.suggestions?.length ? (
+            <datalist id={listId}>
+              {option.suggestions.map((code) => (
+                <option key={code} value={code} label={choiceLabel(code)} />
+              ))}
+            </datalist>
+          ) : null}
+        </>
       )}
       {info}
     </div>

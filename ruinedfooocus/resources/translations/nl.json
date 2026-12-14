@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Hoor de spraak terwijl die wordt gemaakt; de volledige clip wordt aan het eind opgeslagen.",
   "desktop.playing_as_it_generates": "Speelt af tijdens genereren",
   "desktop.stop_playback": "Afspelen stoppen",
-  "desktop.your_results_are_ready": "Je resultaten zijn klaar."
+  "desktop.your_results_are_ready": "Je resultaten zijn klaar.",
+  "desktop.option_group_this_run": "Deze run",
+  "desktop.option_group_adapter": "Adapter",
+  "desktop.option_group_model_settings": "Modelinstellingen",
+  "desktop.option_group_model_settings_hint": "Wijzigen laadt het model opnieuw vóór de volgende run.",
+  "desktop.timings": "Tijden",
+  "desktop.speaker_name": "Spreker {name}"
 }

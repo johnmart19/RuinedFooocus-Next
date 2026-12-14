@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Die Sprache schon während der Erzeugung hören; der ganze Clip wird am Ende gespeichert.",
   "desktop.playing_as_it_generates": "Wird während der Erzeugung abgespielt",
   "desktop.stop_playback": "Wiedergabe stoppen",
-  "desktop.your_results_are_ready": "Deine Ergebnisse sind fertig."
+  "desktop.your_results_are_ready": "Deine Ergebnisse sind fertig.",
+  "desktop.option_group_this_run": "Dieser Durchlauf",
+  "desktop.option_group_adapter": "Adapter",
+  "desktop.option_group_model_settings": "Modelleinstellungen",
+  "desktop.option_group_model_settings_hint": "Eine Änderung lädt das Modell vor dem nächsten Durchlauf neu.",
+  "desktop.timings": "Zeitangaben",
+  "desktop.speaker_name": "Sprecher {name}"
 }

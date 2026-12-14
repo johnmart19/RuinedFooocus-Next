@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Слушайте речь по мере создания; весь клип сохраняется по завершении.",
   "desktop.playing_as_it_generates": "Воспроизводится во время генерации",
   "desktop.stop_playback": "Остановить воспроизведение",
-  "desktop.your_results_are_ready": "Результаты готовы."
+  "desktop.your_results_are_ready": "Результаты готовы.",
+  "desktop.option_group_this_run": "Этот запуск",
+  "desktop.option_group_adapter": "Адаптер",
+  "desktop.option_group_model_settings": "Настройки модели",
+  "desktop.option_group_model_settings_hint": "Изменение перезагружает модель перед следующим запуском.",
+  "desktop.timings": "Тайминги",
+  "desktop.speaker_name": "Говорящий {name}"
 }

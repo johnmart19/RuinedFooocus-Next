@@ -1,4 +1,5 @@
 import React from "react";
+import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating } from "@/components/media/StreamPlayback";
 import { Boxes, Dices, RotateCcw } from "lucide-react";
 import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
@@ -328,18 +329,21 @@ export const MediaInspector: React.FC<{
           badgeCount={counts.template}
           onReset={() => onResetSection("template")}
         >
-          {advancedShown.map((opt) => (
-            <TemplateOptionField
-              key={optionId(opt)}
-              option={opt}
-              value={getTemplateOptionValue(draft.templateValues, opt)}
-              onChange={(val) =>
-                onUpdateDraft({
-                  templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
-                })
-              }
-            />
-          ))}
+          <OptionGroups
+            options={advancedShown}
+            render={(opt) => (
+              <TemplateOptionField
+                key={optionId(opt)}
+                option={opt}
+                value={getTemplateOptionValue(draft.templateValues, opt)}
+                onChange={(val) =>
+                  onUpdateDraft({
+                    templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
+                  })
+                }
+              />
+            )}
+          />
         </CollapsibleSection>
       )}
     </div>

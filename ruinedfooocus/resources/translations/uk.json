@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Слухайте мовлення під час створення; увесь кліп зберігається після завершення.",
   "desktop.playing_as_it_generates": "Відтворюється під час генерації",
   "desktop.stop_playback": "Зупинити відтворення",
-  "desktop.your_results_are_ready": "Результати готові."
+  "desktop.your_results_are_ready": "Результати готові.",
+  "desktop.option_group_this_run": "Цей запуск",
+  "desktop.option_group_adapter": "Адаптер",
+  "desktop.option_group_model_settings": "Налаштування моделі",
+  "desktop.option_group_model_settings_hint": "Зміна перезавантажує модель перед наступним запуском.",
+  "desktop.timings": "Позначки часу",
+  "desktop.speaker_name": "Мовець {name}"
 }

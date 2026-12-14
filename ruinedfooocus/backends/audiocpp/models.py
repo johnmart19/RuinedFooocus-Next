@@ -466,6 +466,88 @@ def data_file_problem(path: Path, accept: str) -> str | None:
 _MEDIA_TEXT_FILE = re.compile(r"_(?:image|video|audio)_file$")
 
 
+# Labels for option names the specs share, instead of their raw names.
+_LABELS = {
+    "max_tokens": "Maximum tokens",
+    "min_tokens": "Minimum tokens",
+    "top_k": "Top-k",
+    "top_p": "Top-p",
+    "min_p": "Min-p",
+    "text_top_k": "Text top-k",
+    "num_inference_steps": "Steps",
+    "num_beams": "Beams",
+    "voice_id": "Voice",
+    "instruct": "Instruction",
+    "reference_text": "Reference transcript",
+    "do_sample": "Sample (instead of greedy decoding)",
+    "text_chunk_mode": "Text chunking",
+    "audio_chunk_mode": "Audio chunking",
+    "template_name": "Template",
+    "punc": "Punctuation",
+    "enable_thinking": "Thinking",
+    "reference_image_file": "Reference image",
+    "reference_video_file": "Reference video",
+    "speaker_embedding_file": "Speaker embedding",
+    "export_voice_state_file": "Voice state",
+}
+_UNIT_SUFFIXES = (("_sec", " (s)"), ("_ms", " (ms)"), ("_mb", " (MB)"), ("_hz", " (Hz)"))
+_WORDS = {
+    "len": "length",
+    "id": "ID",
+    "cfg": "CFG",
+    "vad": "VAD",
+    "asr": "ASR",
+    "tts": "TTS",
+    "lora": "LoRA",
+}
+# Language options: free text in the specs (a code or a label), offered with the
+# family's listed language codes as suggestions.
+LANGUAGE_OPTIONS = frozenset({"language", "target_language", "source_language", "style_language"})
+_LANGUAGE_CODE = re.compile(r"^[a-z]{2,3}(?:-[a-z]{2,4})?$")
+
+
+def option_label(name: str) -> str:
+    """A readable label for a spec option name."""
+    if name in _LABELS:
+        return _LABELS[name]
+    base, unit = name, ""
+    for suffix, text in _UNIT_SUFFIXES:
+        if base.endswith(suffix):
+            base, unit = base[: -len(suffix)], text
+            break
+    words = [_WORDS.get(word, word) for word in base.split("_") if word]
+    if words and words[0] == "num":
+        words[0] = "number of"
+    elif words and words[0] in ("max", "min"):
+        words[0] = "maximum" if words[0] == "max" else "minimum"
+    text = " ".join(words)
+    return (text[:1].upper() + text[1:] + unit) if text else name
+
+
+# Kokoro's voice ids: language letter, gender letter, name (af_heart).
+_KOKORO_LANGUAGES = {
+    "a": "American English",
+    "b": "British English",
+    "e": "Spanish",
+    "f": "French",
+    "h": "Hindi",
+    "i": "Italian",
+    "j": "Japanese",
+    "p": "Brazilian Portuguese",
+    "z": "Mandarin Chinese",
+}
+
+
+def voice_label(family: str, voice: str) -> str:
+    """A readable name for a built-in voice id, keeping the id itself."""
+    match = re.match(r"^([a-z])([fm])_([a-z0-9]+)$", voice)
+    if family.startswith("kokoro") and match and match.group(1) in _KOKORO_LANGUAGES:
+        gender = "female" if match.group(2) == "f" else "male"
+        name = match.group(3).capitalize()
+        return f"{name} · {_KOKORO_LANGUAGES[match.group(1)]}, {gender} ({voice})"
+    return voice
+
+
 def _option(entry, scope="request"):
     if entry.get("type") == "string" and _MEDIA_TEXT_FILE.search(entry.get("name") or ""):
         entry = {**entry, "type": "path"}
@@ -478,7 +560,7 @@ def _option(entry, scope="request"):
     raw_choices = entry.get("values") or _OPTION_PRESETS.get(entry.get("preset") or "") or ()
     option = {
         "name": name,
-        "label": name.replace("_", " ").capitalize(),
+        "label": option_label(name),
         "kind": kind,
         "scope": scope,
         "spec_type": entry.get("type"),
@@ -829,7 +911,11 @@ def model_settings(package_id: str) -> dict | None:
     # A family that lists its languages but declares no language option takes the
     # language as the request's own field (TaskRequest/SpeechRequest.language);
     # alignment needs it (Qwen3 forced aligner).
-    languages = [str(item) for item in spec.get("languages") or [] if item != "multilingual"]
+    # Only real language codes: specs also list markers (auto, multilingual,
+    # language_agnostic, music), which are not choices.
+    languages = [
+        str(item) for item in spec.get("languages") or [] if _LANGUAGE_CODE.match(str(item))
+    ]
     if languages and not any(option["name"] == "language" for option in options):
         options.insert(
             0,
@@ -843,9 +929,16 @@ def model_settings(package_id: str) -> dict | None:
             ),
         )
     voices = (spec.get("ui") or {}).get("builtin_voices") or []
+    codes = [str(item) for item in spec.get("languages") or [] if _LANGUAGE_CODE.match(str(item))]
     for option in options:
         if option["name"] == "voice_id" and voices and not option["choices"]:
             option["choices"] = list(voices)
+        if option["name"] == "voice_id" and option["choices"]:
+            option["choice_labels"] = {
+                voice: voice_label(spec["family"], voice) for voice in option["choices"]
+            }
+        if option["name"] in LANGUAGE_OPTIONS and option["kind"] == "STRING" and codes:
+            option["suggestions"] = codes
         # The reference transcript belongs with a reference clip: cloning only.
         if option["name"] == "reference_text" and task != "clone" and not option["required"]:
             option["advanced"] = True

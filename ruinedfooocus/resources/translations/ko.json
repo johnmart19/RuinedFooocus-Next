@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "만들어지는 음성을 바로 듣습니다. 전체 클립은 끝나면 저장됩니다.",
   "desktop.playing_as_it_generates": "생성하면서 재생 중",
   "desktop.stop_playback": "재생 중지",
-  "desktop.your_results_are_ready": "결과가 준비되었습니다."
+  "desktop.your_results_are_ready": "결과가 준비되었습니다.",
+  "desktop.option_group_this_run": "이번 실행",
+  "desktop.option_group_adapter": "어댑터",
+  "desktop.option_group_model_settings": "모델 설정",
+  "desktop.option_group_model_settings_hint": "바꾸면 다음 실행 전에 모델을 다시 불러옵니다.",
+  "desktop.timings": "시간 정보",
+  "desktop.speaker_name": "화자 {name}"
 }

@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Słuchaj mowy w trakcie tworzenia; cały klip zostanie zapisany po zakończeniu.",
   "desktop.playing_as_it_generates": "Odtwarzanie podczas generowania",
   "desktop.stop_playback": "Zatrzymaj odtwarzanie",
-  "desktop.your_results_are_ready": "Wyniki są gotowe."
+  "desktop.your_results_are_ready": "Wyniki są gotowe.",
+  "desktop.option_group_this_run": "To uruchomienie",
+  "desktop.option_group_adapter": "Adapter",
+  "desktop.option_group_model_settings": "Ustawienia modelu",
+  "desktop.option_group_model_settings_hint": "Zmiana wczytuje model ponownie przed następnym uruchomieniem.",
+  "desktop.timings": "Znaczniki czasu",
+  "desktop.speaker_name": "Mówca {name}"
 }

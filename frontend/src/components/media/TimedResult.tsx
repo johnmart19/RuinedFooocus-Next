@@ -1,0 +1,88 @@
+import { useI18n } from "@/i18n/useI18n";
+
+interface Timed {
+  start?: number;
+  end?: number;
+  text?: string;
+  word?: string;
+  speaker_id?: string | number;
+  speaker?: string | number;
+}
+
+export interface TimedDetails {
+  words?: Timed[];
+  segments?: Timed[];
+  speaker_turns?: Timed[];
+  language?: string;
+}
+
+const COLORS = ["#60a5fa", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#f87171", "#22d3ee"];
+
+function stamp(value?: number) {
+  const total = Math.max(0, Number(value || 0));
+  const minutes = Math.floor(total / 60);
+  return `${minutes}:${(total - minutes * 60).toFixed(2).padStart(5, "0")}`;
+}
+
+/**
+ * A transcript or analysis with its timings: one row per speaker turn, segment
+ * or (when nothing coarser came back) word, with the time range and, for
+ * diarization, the speaker in a colour of its own.
+ */
+export function TimedResult({ text, details }: { text: string; details?: TimedDetails | null }) {
+  const { t } = useI18n();
+  const rows =
+    (details?.speaker_turns?.length && details.speaker_turns) ||
+    (details?.segments?.length && details.segments) ||
+    (details?.words?.length && details.words) ||
+    null;
+  const firstLine = text.split("\n\n")[0].trim();
+  if (!rows) {
+    return (
+      <pre className="rf-input p-2.5 text-xs whitespace-pre-wrap break-words font-sans">{text}</pre>
+    );
+  }
+  const speakers = [
+    ...new Set(rows.map((row) => String(row.speaker_id ?? row.speaker ?? ""))),
+  ].filter(Boolean);
+  const color = (who: string) => COLORS[speakers.indexOf(who) % COLORS.length];
+  return (
+    <div className="space-y-2">
+      {firstLine && !firstLine.startsWith("[") && (
+        <p className="rf-input p-2.5 text-xs whitespace-pre-wrap break-words">{firstLine}</p>
+      )}
+      {details?.language && (
+        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+          {t("Language")}: {details.language}
+        </div>
+      )}
+      <ol
+        className="rf-input p-1.5 max-h-72 overflow-y-auto text-xs space-y-0.5"
+        aria-label={t("Timings")}
+      >
+        {rows.map((row, index) => {
+          const who = String(row.speaker_id ?? row.speaker ?? "");
+          return (
+            <li
+              key={index}
+              className="flex items-baseline gap-2 px-1 py-0.5 rounded hover:bg-[var(--rf-bg-hover)]"
+            >
+              <span className="font-mono text-[0.625rem] text-[var(--rf-text-dim)] shrink-0 tabular-nums">
+                {stamp(row.start)}–{stamp(row.end)}
+              </span>
+              {who && (
+                <span
+                  className="shrink-0 rounded px-1.5 text-[0.625rem] font-medium text-black"
+                  style={{ background: color(who) }}
+                >
+                  {t("Speaker {name}", { name: who })}
+                </span>
+              )}
+              <span className="min-w-0 break-words">{(row.text ?? row.word ?? "").trim()}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

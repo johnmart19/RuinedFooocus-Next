@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "作られている音声をその場で聞けます。完成したクリップは終了時に保存されます。",
   "desktop.playing_as_it_generates": "生成しながら再生中",
   "desktop.stop_playback": "再生を停止",
-  "desktop.your_results_are_ready": "結果ができあがりました。"
+  "desktop.your_results_are_ready": "結果ができあがりました。",
+  "desktop.option_group_this_run": "今回の実行",
+  "desktop.option_group_adapter": "アダプター",
+  "desktop.option_group_model_settings": "モデル設定",
+  "desktop.option_group_model_settings_hint": "変更すると次の実行前にモデルを再読み込みします。",
+  "desktop.timings": "タイミング",
+  "desktop.speaker_name": "話者 {name}"
 }

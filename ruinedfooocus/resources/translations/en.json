@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Hear the speech as it is made; the full clip is saved when it finishes.",
   "desktop.playing_as_it_generates": "Playing as it generates",
   "desktop.stop_playback": "Stop playback",
-  "desktop.your_results_are_ready": "Your results are ready."
+  "desktop.your_results_are_ready": "Your results are ready.",
+  "desktop.option_group_this_run": "This run",
+  "desktop.option_group_adapter": "Adapter",
+  "desktop.option_group_model_settings": "Model settings",
+  "desktop.option_group_model_settings_hint": "Changing these reloads the model before the next run.",
+  "desktop.timings": "Timings",
+  "desktop.speaker_name": "Speaker {name}"
 }

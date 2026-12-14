@@ -1,4 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { TimedResult, type TimedDetails } from "@/components/media/TimedResult";
+import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating, StreamingStatus } from "@/components/media/StreamPlayback";
 import {
   Copy,
@@ -56,6 +58,8 @@ interface JobRecord {
   status_text: string;
   images: JobResult[];
   text?: string | null;
+  /** Timed words, segments and speaker turns (audio.cpp analysis). */
+  details?: TimedDetails | null;
   error: string | null;
 }
 
@@ -430,9 +434,7 @@ export function MediaEditor({
                 {t("Copy")}
               </button>
             </div>
-            <pre className="rf-input p-2.5 text-xs whitespace-pre-wrap break-words font-sans">
-              {transcript}
-            </pre>
+            <TimedResult text={transcript} details={job?.details} />
           </section>
         )}
 
@@ -615,14 +617,17 @@ export function MediaEditor({
               })
             }
           >
-            {advancedOpts.map((option) => (
-              <TemplateOptionField
-                key={idOf(option)}
-                option={option}
-                value={optionValue(option)}
-                onChange={(next) => setOption(option, next)}
-              />
-            ))}
+            <OptionGroups
+              options={advancedOpts}
+              render={(option) => (
+                <TemplateOptionField
+                  key={idOf(option)}
+                  option={option}
+                  value={optionValue(option)}
+                  onChange={(next) => setOption(option, next)}
+                />
+              )}
+            />
           </CollapsibleSection>
         )}
 

@@ -2884,5 +2884,11 @@
   "desktop.play_while_generating_hint": "Konuşmayı oluşturulurken dinleyin; tam klip bitince kaydedilir.",
   "desktop.playing_as_it_generates": "Üretilirken çalınıyor",
   "desktop.stop_playback": "Oynatmayı durdur",
-  "desktop.your_results_are_ready": "Sonuçlarınız hazır."
+  "desktop.your_results_are_ready": "Sonuçlarınız hazır.",
+  "desktop.option_group_this_run": "Bu çalıştırma",
+  "desktop.option_group_adapter": "Adaptör",
+  "desktop.option_group_model_settings": "Model ayarları",
+  "desktop.option_group_model_settings_hint": "Değiştirmek, sonraki çalıştırmadan önce modeli yeniden yükler.",
+  "desktop.timings": "Zamanlamalar",
+  "desktop.speaker_name": "Konuşmacı {name}"
 }
