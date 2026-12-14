@@ -79,7 +79,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       bootstrap.selected_checkpoint &&
       models.some((m) => m.value === bootstrap.selected_checkpoint)
         ? bootstrap.selected_checkpoint
-        : models[0].value;
+        : (models.find((m) => m.from_prompt !== false) ?? models[0]).value;
     updateDraft(workspace, { checkpoint: preferred });
   });
   useEffect(() => {

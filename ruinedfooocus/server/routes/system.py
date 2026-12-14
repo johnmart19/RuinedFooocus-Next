@@ -180,12 +180,20 @@ def get_bootstrap(request: Request):
     except Exception:
         ckpt_choices = [{"label": name, "value": name} for name in checkpoints]
     try:
-        # What each model makes (image or video), for Create's Image/Video switch.
-        from ruinedfooocus.features.generation.comfy_templates import model_kind
+        # What each model makes (image or video), for Create's Image/Video switch,
+        # and whether a video, audio or 3D model starts from a prompt, so a workspace
+        # opens on a model that can generate rather than on an upscaler.
+        from ruinedfooocus.features.generation.comfy_templates import (
+            media_settings,
+            model_kind,
+        )
 
         for choice in ckpt_choices:
             path = shared.models.get_file("checkpoints", choice["value"])
             choice["kind"] = model_kind(path) if path else "image"
+            if choice["kind"] != "image":
+                settings = media_settings(path) or {}
+                choice["from_prompt"] = bool(settings.get("from_prompt"))
     except Exception:
         pass
     try:

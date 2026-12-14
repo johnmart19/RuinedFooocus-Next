@@ -35,6 +35,8 @@ export interface ChoiceOption {
   value: string;
   /** Image models: what the model makes ("image" or "video"). */
   kind?: string;
+  /** Video, audio and 3D models: whether the model can start from a prompt. */
+  from_prompt?: boolean;
 }
 
 export interface BootstrapPayload {
