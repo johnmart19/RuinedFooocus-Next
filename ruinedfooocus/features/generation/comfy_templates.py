@@ -1881,6 +1881,12 @@ def roles(flow):
                 continue
             seen.add(key)
             for target, name in consumers.get(key, []):
+                if "system" in name or (
+                    name == "string" and flow.prompt[target]["class_type"] == "StringReplace"
+                ):
+                    # A prompt enhancer's instructions (TextGenerate's system_prompt, or
+                    # the template the user's text is substituted into), not the prompt.
+                    continue
                 if name in ("negative", "neg"):
                     return "negative"
                 if name in ("positive", "pos", "conditioning"):
@@ -1957,6 +1963,21 @@ def roles(flow):
                 found[role] = wt.Control(
                     f"_rf_{role}", keys[0], "text", flow.prompt[keys[0]]["inputs"]["text"]
                 )
+    if "positive" not in found:
+        # One literal prompt field on another node that reaches the positive
+        # conditioning (Flux 3's layout prompt).
+        fields = [
+            (key, name)
+            for key, node in flow.prompt.items()
+            if node["class_type"] != "CLIPTextEncode"
+            for name in ("prompt", "text")
+            if isinstance(node["inputs"].get(name), str) and polarity(key) == "positive"
+        ]
+        if len(fields) == 1:
+            key, name = fields[0]
+            found["positive"] = wt.Control(
+                "_rf_positive", key, name, flow.prompt[key]["inputs"][name]
+            )
     return found
 
 
