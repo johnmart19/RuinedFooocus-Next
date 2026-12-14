@@ -336,12 +336,18 @@ export function deriveCapabilities(
     Boolean(expectedCheckpoint?.startsWith("audiocpp:"));
 
   const media = activeConfig?.media ?? null;
+  const isImageWorkspace = workspace === "images";
   const mediaKind = media?.kind ?? null;
   const isImage = !isAudioCpp && !media && workspace === "images";
   const inputs = media?.inputs;
 
   const hasInput = (key: string) => !inputs || inputs.includes(key);
-  const options = activeConfig?.templates?.options || [];
+  // Inpaint and outpaint run from Edit & Inpaint, whose workflows list their own
+  // options, so Generate hides options that only those templates use.
+  const editOnlyModes = new Set(["Inpainting", "Outpainting"]);
+  const options = (activeConfig?.templates?.options || []).filter(
+    (o) => !(isImageWorkspace && o.modes?.length && o.modes.every((m) => editOnlyModes.has(m))),
+  );
 
   return {
     workspace,
@@ -484,6 +490,12 @@ export function reconcileDraftOnModelChange(
   // 4. Reconcile resolution & size
   const resolutions = nextConfig.resolutions || [];
   if (resolutions.length > 0) {
+    // A reused or typed size that is one of the model's presets selects that preset.
+    if (next.aspectRatio === "Custom..." && !next.followSize) {
+      const size = `${next.width}x${next.height}`;
+      const preset = resolutions.find((r) => r === size || r.startsWith(`${size} `));
+      if (preset) next.aspectRatio = preset;
+    }
     const hasExactRatio = resolutions.includes(next.aspectRatio);
     if (next.followSize && nextConfig.recommendedResolution) {
       next.aspectRatio = nextConfig.recommendedResolution;

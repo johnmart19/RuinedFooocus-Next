@@ -158,6 +158,36 @@ describe("workspace classification and filtering", () => {
 });
 
 describe("deriveCapabilities and stale guard", () => {
+  it("hides options only inpaint or outpaint templates use when generating images", () => {
+    const option = (name: string, modes: string[]) => ({
+      name,
+      label: name,
+      kind: "FLOAT",
+      default: 1,
+      info: null,
+      advanced: false,
+      min: null,
+      max: null,
+      step: null,
+      choices: [],
+      multiline: false,
+      targets: [{ template: "t", key: name }],
+      modes,
+    });
+    const config = makeBaseConfig();
+    config.templates.options = [
+      option("turbo", ["Text to Image", "Inpainting"]),
+      option("strength", ["Inpainting"]),
+      option("grow", ["Outpainting"]),
+      option("any", []),
+    ] as typeof config.templates.options;
+    const caps = deriveCapabilities(config, "images", "comfyui", config.checkpoint);
+    assert.deepEqual(
+      caps.primaryTemplateOptions.map((o) => o.name),
+      ["turbo", "any"],
+    );
+  });
+
   it("guards against stale model-config during model switching", () => {
     const sdxlCfg = makeBaseConfig();
     const caps = deriveCapabilities(sdxlCfg, "images", "comfyui", "anima-base-v1.0.safetensors");
@@ -362,6 +392,21 @@ describe("deriveCapabilities and stale guard", () => {
 });
 
 describe("reconcileDraftOnModelChange", () => {
+  it("selects the preset that matches a reused size", () => {
+    const config = makeBaseConfig({ resolutions: ["1024x1024 (1:1)", "1152x896", "Custom..."] });
+    const draft = {
+      ...createDefaultDraft(),
+      width: 1152,
+      height: 896,
+      aspectRatio: "Custom...",
+      followSize: false,
+    };
+    const { draft: next } = reconcileDraftOnModelChange(draft, config);
+    assert.equal(next.aspectRatio, "1152x896");
+    const square = reconcileDraftOnModelChange({ ...draft, width: 1024, height: 1024 }, config);
+    assert.equal(square.draft.aspectRatio, "1024x1024 (1:1)");
+  });
+
   it("clears unsupported refiner/workflow/gligen and clamps template options with notices", () => {
     const draft = createDefaultDraft();
     draft.checkpoint = "sd_xl_base_1.0_0.9vae.safetensors";
