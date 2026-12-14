@@ -159,7 +159,8 @@ def writes_text(prompt, node_id=None):
 
 
 def run(prompt, outputs, *, progress=None, check_cancelled=None):
-    """Run ``prompt`` and return the image files its ``outputs`` nodes wrote.
+    """Run ``prompt`` and return the files (images, videos, audio, 3D models) its
+    ``outputs`` nodes wrote.
 
     ``progress(step, total, preview, text)`` receives sampler progress, ComfyUI's step
     preview image (or None) and whether a text-writing node (a magic prompt) sent it; ``check_cancelled()`` returning True interrupts the run,
@@ -215,9 +216,12 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None):
         raise WorkflowError(messages[0] if messages else "ComfyUI execution failed")
     files = []
     for node_id in outputs:
-        for image in (result.history_result.get("outputs", {}).get(node_id, {}) or {}).get(
-            "images", []
-        ):
-            directory = folder_paths.get_directory_by_type(image.get("type", "output"))
-            files.append(Path(directory) / image.get("subfolder", "") / image["filename"])
+        saved = result.history_result.get("outputs", {}).get(node_id, {}) or {}
+        # ComfyUI's save nodes report images and videos under "images", audio under
+        # "audio" and 3D models under "3d".
+        for item in (*saved.get("images", []), *saved.get("audio", []), *saved.get("3d", [])):
+            if not isinstance(item, dict) or "filename" not in item:
+                continue
+            directory = folder_paths.get_directory_by_type(item.get("type", "output"))
+            files.append(Path(directory) / item.get("subfolder", "") / item["filename"])
     return files

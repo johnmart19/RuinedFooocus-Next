@@ -19,6 +19,8 @@ import json
 from pathlib import Path
 
 IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage", "SaveImageAdvanced"})
+# What a result is: image, video, audio or 3d (see ``output_kind``).
+MEDIA_KINDS = ("image", "video", "audio", "3d")
 # Output nodes RF runs as a plain SaveImage: RF writes its own files and metadata.
 PLAIN_SAVE = frozenset({"SaveImageAdvanced"})
 CONTROL_VALUES = frozenset({"fixed", "randomize", "increment", "decrement"})
@@ -88,6 +90,48 @@ def widget_schema(node_class, widget):
         keep = ("min", "max", "step", "multiline", "tooltip")
         return str(kind), {k: options[k] for k in keep if k in options}
     return "", {}
+
+
+def _input_types(node_class) -> set:
+    try:
+        schema = node_class.INPUT_TYPES()
+    except Exception:
+        return set()
+    found = set()
+    for group in ("required", "optional"):
+        for value in (schema.get(group) or {}).values():
+            kind = value[0] if isinstance(value, (list, tuple)) and value else value
+            if isinstance(kind, str):
+                found.update(part.strip() for part in kind.split(","))
+    return found
+
+
+def output_kind(node_type, node_class):
+    """The kind of result an output node saves (image, video, audio, 3d), read from
+    the data type ComfyUI's node takes, or None for other output nodes (text
+    previews). A new ComfyUI save node of a known type needs no RF change."""
+    if node_type in IMAGE_OUTPUTS:
+        return "image"
+    if node_class is None or not getattr(node_class, "OUTPUT_NODE", False):
+        return None
+    types = _input_types(node_class)
+    if "VIDEO" in types:
+        return "video"
+    if "AUDIO" in types:
+        return "audio"
+    if any(kind == "MESH" or kind.startswith("FILE_3D") for kind in types):
+        return "3d"
+    if "IMAGE" in types and "fps" in _widget_inputs(node_class):
+        return "video"  # Animated WebP/PNG and WebM savers take frames and a rate.
+    return None
+
+
+def _widget_inputs(node_class) -> set:
+    try:
+        schema = node_class.INPUT_TYPES()
+    except Exception:
+        return set()
+    return {name for group in ("required", "optional") for name in (schema.get(group) or {})}
 
 
 def widget_names(node_class, values):
@@ -233,7 +277,7 @@ class Converter:
                 continue
             if node["type"] in self.subgraphs:
                 self._walk_outputs(self._enter(scope, node), outputs)
-            elif node["type"] in IMAGE_OUTPUTS:
+            elif output_kind(node["type"], self.classes.get(node["type"])):
                 self._emit(scope, node)
                 key = scope.node_id(node)
                 if node["type"] in PLAIN_SAVE:
@@ -324,7 +368,7 @@ class Converter:
         outputs = []
         self._walk_outputs(self.root, outputs)
         if not outputs:
-            raise TemplateError("the template has no image output")
+            raise TemplateError("the template has no image, video, audio or 3D output")
         self.prompt = {key: value for key, value in self.prompt.items() if value}
         return Workflow(self.prompt, self._controls(), outputs)
 
@@ -338,8 +382,25 @@ def convert(document, node_classes=None):
     return Converter(document, node_classes).convert()
 
 
-def load(path, node_classes=None):
-    return convert(json.loads(Path(path).read_text(encoding="utf-8")), node_classes)
+def load(path, node_classes=None, enable=()):
+    """Convert a template file. ``enable`` names node types the template ships
+    bypassed that should run (an optional input image the user supplied)."""
+    document = json.loads(Path(path).read_text(encoding="utf-8"))
+    if enable:
+        for graph in (document, *document.get("definitions", {}).get("subgraphs", [])):
+            for node in graph.get("nodes", []):
+                if node.get("type") in enable and node.get("mode") in BYPASSED:
+                    node["mode"] = 0
+    return convert(document, node_classes)
+
+
+def bypassed(document, node_type) -> int:
+    """How many nodes of ``node_type`` the saved workflow ships bypassed."""
+    return sum(
+        node.get("type") == node_type and node.get("mode") in BYPASSED
+        for graph in (document, *document.get("definitions", {}).get("subgraphs", []))
+        for node in graph.get("nodes", [])
+    )
 
 
 SWITCHES = frozenset({"ComfySwitchNode", "ComfySoftSwitchNode"})

@@ -179,6 +179,15 @@ def get_bootstrap(request: Request):
         ]
     except Exception:
         ckpt_choices = [{"label": name, "value": name} for name in checkpoints]
+    try:
+        # What each model makes (image or video), for Create's Image/Video switch.
+        from ruinedfooocus.features.generation.comfy_templates import model_kind
+
+        for choice in ckpt_choices:
+            path = shared.models.get_file("checkpoints", choice["value"])
+            choice["kind"] = model_kind(path) if path else "image"
+    except Exception:
+        pass
 
     from ruinedfooocus.core.paths import asset_path
 

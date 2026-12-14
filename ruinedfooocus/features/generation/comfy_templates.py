@@ -70,6 +70,94 @@ def text_to_image(template_id):
     return not any(node.get("type") in ("LoadImage", "LoadImageMask") for node in nodes)
 
 
+# Kinds of result Create runs. ComfyUI's audio and 3D templates are recognised by
+# their save nodes (``wt.output_kind``) but not run yet.
+RUNNABLE_KINDS = ("image", "video")
+# Loaders of inputs the user supplies; RF fills one still image (LoadImage) only.
+INPUT_LOADERS = ("LoadImage", "LoadImageMask", "LoadVideo", "LoadAudio")
+# Request keys: the kind of result the chosen template makes, and the staged image
+# a video template starts from.
+MEDIA_KEY = "comfy_media"
+MEDIA_IMAGE_KEY = "_comfy_media_image"
+# Request keys for a video's length (frames) and frame rate.
+LENGTH_KEY = "video_length"
+FRAME_RATE_KEY = "video_frame_rate"
+
+
+def _node_class(class_type):
+    try:
+        import nodes
+
+        return nodes.NODE_CLASS_MAPPINGS.get(class_type)
+    except ImportError:
+        return None
+
+
+def output_kinds(prompt, outputs) -> list:
+    """The kind (image, video, audio, 3d) of each result node."""
+    return [
+        wt.output_kind(prompt[key]["class_type"], _node_class(prompt[key]["class_type"])) or "image"
+        for key in outputs
+    ]
+
+
+@lru_cache(maxsize=None)
+def template_kind(template_id, with_image=False):
+    """What the template makes: image, video, audio or 3d, read from its save node."""
+    flow = workflow(template_id, with_image)
+    media = [
+        kind
+        for kind in output_kinds(flow.prompt, result_outputs(flow.prompt, flow.outputs))
+        if kind != "image"
+    ]
+    return media[0] if media else "image"
+
+
+def _input_loaders(template_id, with_image=False):
+    """The user-input loaders (LoadImage, LoadVideo...) the template's run graph keeps."""
+    flow = workflow(template_id, with_image)
+    prompt = wt.prune(flow.prompt, result_outputs(flow.prompt, flow.outputs))
+    return sorted(
+        node["class_type"] for node in prompt.values() if node["class_type"] in INPUT_LOADERS
+    )
+
+
+@lru_cache(maxsize=None)
+def media_inputs(template_id):
+    """(kind, images, optional image) for a video, audio or 3D template Create can
+    run, else None. ``images`` is how many still images the graph needs (0: it starts
+    from the prompt, 1: from an image); ``optional image`` says the template ships a
+    bypassed image input that a given image switches on (Wan 2.2 TI2V makes text to
+    video and image to video from one graph). Templates that load a video or audio
+    file, or several images, are not run yet."""
+    try:
+        kind = template_kind(template_id)
+        if kind == "image" or kind not in RUNNABLE_KINDS:
+            return None
+        loaders = _input_loaders(template_id)
+        if set(loaders) - {"LoadImage"} or len(loaders) > 1:
+            return None
+        optional = False
+        if not loaders:
+            document = json.loads(
+                (wt.templates_root() / f"{template_id}.json").read_text(encoding="utf-8")
+            )
+            optional = bool(wt.bypassed(document, "LoadImage")) and _input_loaders(
+                template_id, True
+            ) == ["LoadImage"]
+    except Exception:  # ComfyUI not loaded or a node missing: not runnable here.
+        return None
+    return kind, len(loaders), optional
+
+
+def from_prompt(template_id):
+    """Whether Create runs the template from a prompt alone (text to image or video)."""
+    if text_to_image(template_id):
+        return True
+    found = media_inputs(template_id)
+    return found is not None and found[1] == 0
+
+
 @lru_cache(maxsize=1)
 def _loaded_files(template_id):
     """Model files the converted graph loads; optional branches that are off don't count."""
@@ -88,7 +176,8 @@ def _loaded_files(template_id):
 
 @lru_cache(maxsize=1)
 def _defaults():
-    """{model file name: template id} for text-to-image templates' default models.
+    """{model file name: template id} for the default models of templates that run
+    from a prompt (text to image, text to video).
 
     When several templates ship the same file, the plainest one wins (fewest model
     files, so no extra LoRA or ControlNet is downloaded), then the most used.
@@ -97,7 +186,7 @@ def _defaults():
     index = template_index()
     ranked = {}
     for template_id in index:
-        if not text_to_image(template_id):
+        if not from_prompt(template_id):
             continue
         try:
             document = json.loads((root / f"{template_id}.json").read_text(encoding="utf-8"))
@@ -219,12 +308,117 @@ def template_for(model):
             template_id
             for template_id in template_classes.templates_for(model_class)
             if text_to_image(template_id)
+        ] or [
+            template_id
+            for template_id in template_classes.templates_for(model_class)
+            if from_prompt(template_id)
         ]
         if candidates:
             return _by_usage(candidates)
     if model_class and _relative(path, "checkpoints") is not None:
         return basic_template()
     return None
+
+
+def model_kind(model):
+    """What Create makes with the model: image, video, audio or 3d."""
+    try:
+        template = template_for(model)
+        return template_kind(template) if template else "image"
+    except Exception:  # No template data or ComfyUI not initialised.
+        return "image"
+
+
+def media_template_for(model, with_image):
+    """The model's most used video template for a prompt alone, or for a prompt and
+    one image (a template with an optional image input serves both)."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    default = template_for(model)
+    model_class = native_class(model)
+    candidates = [
+        template_id
+        for template_id in (
+            template_classes.templates_for(model_class) if model_class else (default,)
+        )
+        if (found := media_inputs(template_id)) is not None
+        and (found[1] == 1 or found[2] if with_image else found[1] == 0)
+    ]
+    if default in candidates:
+        return default
+    return _by_usage(candidates) if candidates else None
+
+
+def media_settings(model):
+    """What Create shows for a video model, or None for an image model: the kind,
+    the template's length (frames) and frame rate with ComfyUI's ranges, and whether
+    the clip can start from an image."""
+    try:
+        if model_kind(model) == "image":
+            return None
+        template = template_for(model)
+        flow = workflow(template)
+        found = roles(flow)
+    except Exception:  # No template data or ComfyUI not initialised.
+        return None
+
+    def field(role):
+        control = found.get(role)
+        if control is None or isinstance(control.default, list):
+            return None
+        kind, options = wt.widget_schema(
+            _node_class(flow.prompt[control.node]["class_type"]), control.widget
+        )
+        row = {"default": control.default}
+        row.update({key: options[key] for key in ("min", "max", "step") if key in options})
+        return row
+
+    return {
+        "kind": template_kind(template),
+        "template": template,
+        "length": field("length"),
+        "frame_rate": field("frame_rate"),
+        "from_image": media_template_for(model, True) is not None,
+        "from_prompt": media_template_for(model, False) is not None,
+    }
+
+
+def template_canvas(template_id):
+    """(width, height, frames) of the template's latent canvas; frames is None for an
+    image. None when the template has no single canvas or cannot be read."""
+    try:
+        flow = workflow(template_id)
+    except Exception:
+        return None
+    sizes = {
+        (
+            node["inputs"].get("width"),
+            node["inputs"].get("height"),
+            node["inputs"].get("length"),
+        )
+        for node in flow.prompt.values()
+        if _latent(node)
+    }
+    sizes = {size for size in sizes if all(type(value) is int for value in size[:2])}
+    if len(sizes) != 1:
+        return None
+    width, height, length = sizes.pop()
+    return width, height, length if type(length) is int else None
+
+
+def safe_template_kind(template_id):
+    try:
+        return template_kind(template_id)
+    except Exception:
+        return "image"
+
+
+def media_image(data):
+    """The still image a video starts from (Create's input image), or None."""
+    from PIL import Image
+
+    image = data.get("input_image")
+    return image if isinstance(image, Image.Image) else None
 
 
 EDIT_KEY = "_comfy_edit_images"
@@ -1006,14 +1200,18 @@ WORKFLOW_KEY = "comfy_workflow"
 
 
 @lru_cache(maxsize=64)
-def _class_workflows(model_class):
+def _class_workflows(model_class, kind="image"):
     from ruinedfooocus.backends.comfy import template_classes
 
     found = []
     for template_id in template_classes.templates_for(model_class):
         try:
             workflow(template_id)
-        except Exception:  # Not runnable here (missing node, no image output).
+            if template_kind(template_id) != kind:
+                continue  # A video workflow is not offered for an image, nor back.
+            if kind != "image" and media_inputs(template_id) is None:
+                continue  # Needs a video or audio input RF does not fill yet.
+        except Exception:  # Not runnable here (missing node, no result output).
             continue
         entry = template_index().get(template_id, {})
         found.append(
@@ -1305,7 +1503,7 @@ def model_workflows(model):
     without RF changes."""
     path = _resolve(model) if model else None
     model_class = native_class(path) if path is not None else None
-    return list(_class_workflows(model_class)) if model_class else []
+    return list(_class_workflows(model_class, model_kind(path))) if model_class else []
 
 
 def chosen_workflow(data, model_path):
@@ -1790,7 +1988,8 @@ def edit_template_for(model, count=1):
 
 
 def template_size(model_name):
-    """(template id, (width, height), size step) of the model's Text to Image template.
+    """(template id, (width, height), size step) of the model's Text to Image (or
+    Text to Video) template.
 
     None when the model has no such template.
 
@@ -1813,7 +2012,7 @@ def template_size(model_name):
     candidates += [
         (node["inputs"].get("width"), node["inputs"].get("height"))
         for node in flow.prompt.values()
-        if "Latent" in node["class_type"] and node["class_type"].startswith("Empty")
+        if _latent(node)
     ]
     for node in flow.prompt.values():
         # Most templates size the canvas with ComfyUI's own ResolutionSelector.
@@ -1839,9 +2038,14 @@ def template_size(model_name):
 
 
 @lru_cache(maxsize=64)
-def workflow(template_id):
+def workflow(template_id, with_image=False):
+    """The template converted for ComfyUI's executor. ``with_image`` runs its optional
+    input image, which the template ships bypassed."""
     workflow_runner.ensure_builtin_nodes()
-    return wt.load(wt.templates_root() / f"{template_id}.json")
+    return wt.load(
+        wt.templates_root() / f"{template_id}.json",
+        enable=("LoadImage",) if with_image else (),
+    )
 
 
 def loaded_names(template_id) -> set:
@@ -1861,8 +2065,30 @@ LATENT_NODES = ("EmptyLatentImage",)
 
 
 def _latent(node):
+    """An empty latent canvas, or a video latent sized by width, height and length
+    (Wan22ImageToVideoLatent, WanImageToVideo...)."""
     kind = node["class_type"]
-    return kind.startswith("Empty") and "Latent" in kind
+    return (kind.startswith("Empty") and "Latent" in kind) or {
+        "width",
+        "height",
+        "length",
+    } <= set(node["inputs"])
+
+
+# Inputs that set a video's frame rate (CreateVideo's fps, LTXV's frame_rate).
+FRAME_RATE_WIDGETS = ("fps", "frame_rate")
+
+
+def frame_rate_controls(prompt):
+    """[(node, widget)] of every literal frame rate in the graph: a template that
+    sets it on several nodes (conditioning and the video writer) keeps them equal."""
+    return [
+        (key, widget)
+        for key, node in prompt.items()
+        for widget in FRAME_RATE_WIDGETS
+        if isinstance(node["inputs"].get(widget), (int, float))
+        and not isinstance(node["inputs"].get(widget), bool)
+    ]
 
 
 def roles(flow):
@@ -1914,6 +2140,8 @@ def roles(flow):
             role = "seed"
         elif widget in ("width", "height", "steps", "cfg", "sampler_name", "scheduler", "denoise"):
             role = widget
+        elif widget == "length" and _latent(flow.prompt[control.node]):
+            role = "length"
         elif widget in ("unet_name", "ckpt_name") and kind in MODEL_LOADERS:
             role = "model"
         else:
@@ -1931,6 +2159,7 @@ def roles(flow):
         "seed": (("KSampler", "RandomNoise", "KSamplerAdvanced"), ("seed", "noise_seed")),
         "width": (LATENT_NODES, "width"),
         "height": (LATENT_NODES, "height"),
+        "length": (LATENT_NODES, "length"),
         "model": (tuple(MODEL_LOADERS), ("unet_name", "ckpt_name")),
     }
     for role, (classes, widgets) in unpromoted.items():
@@ -1944,7 +2173,8 @@ def roles(flow):
             for widget in widgets
             if widget in node["inputs"]
             and (
-                role in ("seed", "width", "height") or not isinstance(node["inputs"][widget], list)
+                role in ("seed", "width", "height", "length")
+                or not isinstance(node["inputs"][widget], list)
             )
         ]
         if len(nodes) == 1:
@@ -1952,6 +2182,12 @@ def roles(flow):
             found[role] = wt.Control(
                 f"_rf_{role}", key, widget, flow.prompt[key]["inputs"][widget], label=role
             )
+    rates = frame_rate_controls(flow.prompt)
+    if rates and "frame_rate" not in found:
+        key, widget = rates[0]
+        found["frame_rate"] = wt.Control(
+            "_rf_frame_rate", key, widget, flow.prompt[key]["inputs"][widget], label="frame_rate"
+        )
     if "positive" not in found or "negative" not in found:
         texts = {"positive": [], "negative": []}
         for key, node in flow.prompt.items():
@@ -2295,7 +2531,18 @@ def build(template_id, model_path, data, loras=(), components=None):
 
 def compose(template_id, model_path, data, loras=(), components=None):
     """The bound prompt before ComfyUI validates it (files may still be missing)."""
-    flow = workflow(template_id)
+    media = template_kind(template_id) != "image"
+    media_image_name = data.get(MEDIA_IMAGE_KEY) if media else None
+    if media:
+        found_inputs = media_inputs(template_id)
+        if found_inputs is None:
+            raise ValueError("RuinedFooocus cannot fill this workflow's inputs yet")
+        if found_inputs[1] and not media_image_name:
+            raise ValueError("this workflow starts from an image: add one")
+        with_image = bool(media_image_name) and found_inputs[2]
+        flow = workflow(template_id, with_image)
+    else:
+        flow = workflow(template_id)
     found = roles(flow)
     model = found.get("model")
     if model is None:
@@ -2331,6 +2578,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         ("cfg", "cfg"),
         ("sampler_name", "sampler_name"),
         ("scheduler", "scheduler"),
+        ("length", LENGTH_KEY),
     ):
         control = found.get(role)
         value = data.get(key)
@@ -2390,6 +2638,15 @@ def compose(template_id, model_path, data, loras=(), components=None):
         prompt[control.node]["inputs"][control.widget] = value
     for key, image in zip(image_loaders(template_id), edit_images or (), strict=False):
         prompt[key]["inputs"]["image"] = image
+    if media_image_name:
+        for node in prompt.values():
+            if node["class_type"] == "LoadImage":
+                node["inputs"]["image"] = media_image_name
+    rate = data.get(FRAME_RATE_KEY)
+    if media and rate not in (None, ""):
+        for key, widget in frame_rate_controls(prompt):
+            current = prompt[key]["inputs"][widget]
+            prompt[key]["inputs"][widget] = type(current)(rate)
     _use_painted_mask(prompt, data)
     # RF's chosen external text encoder / VAE replace the template defaults.
     for category, (embedded, path) in components.items():
@@ -2466,14 +2723,18 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_encoded_inpaint(prompt, source)
     elif source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
-    if data.get("hires_enabled", _settings().get("hires_enabled")):
+    if not media and data.get("hires_enabled", _settings().get("hires_enabled")):
         _use_hires(prompt, guidance, int(data.get("seed") or 0))
     if str(data.get("sampler_name") or "") == "lcm":
         _use_lcm_noise(prompt, data, guidance)
-    if guidance.get("vae_tiled"):
+    if media and template_kind(template_id) == "video":
+        _use_video_decode(prompt)
+    elif guidance.get("vae_tiled"):
         _use_tiled_decode(prompt, guidance)
-    if data.get("automatic_upscale") not in (None, "", "Off") and (
-        data.get("automatic_upscale_target") != "Input image only"
+    if (
+        not media
+        and data.get("automatic_upscale") not in (None, "", "Off")
+        and (data.get("automatic_upscale_target") != "Input image only")
     ):
         _use_automatic_upscale(prompt, data["automatic_upscale"])
     # Previews of intermediate images (a Canny map, a depth map) are not results.
@@ -2504,7 +2765,12 @@ def result_outputs(prompt, outputs) -> list:
     """The workflow's results: previews of intermediate images (a Canny map, a mask)
     are left out, and so is a saved image that another saved image is built from
     (an inpaint workflow saves the raw sample and its composite)."""
-    kept = [key for key in outputs if prompt[key]["class_type"] not in PREVIEW_NODES]
+    kept = [
+        key
+        for key in outputs
+        if prompt[key]["class_type"] not in PREVIEW_NODES
+        and not prompt[key]["class_type"].startswith("Preview")
+    ]
     kept = kept or list(outputs)
     sources = {key: _upstream(prompt, key) for key in kept}
     final = [
@@ -2697,6 +2963,21 @@ def _use_tiled_decode(prompt, values):
                 temporal_size=64,
                 temporal_overlap=8,
             )
+
+
+# A video decoded in one piece needs more memory than most GPUs have (ComfyUI
+# estimates ~35 GB for 25 frames at 1280x704 with the Wan 2.2 VAE). ComfyUI tiles only
+# after an out-of-memory error, and the Windows driver pages into system RAM instead of
+# raising one, so RF decodes video in spatial and temporal tiles from the start.
+VIDEO_DECODE_TILES = {"tile_size": 512, "overlap": 64, "temporal_size": 16, "temporal_overlap": 4}
+
+
+def _use_video_decode(prompt):
+    """Tiled decoding (ComfyUI's VAEDecodeTiled) for every video VAE decode."""
+    for node in prompt.values():
+        if node["class_type"] == "VAEDecode":
+            node["class_type"] = "VAEDecodeTiled"
+            node["inputs"].update(VIDEO_DECODE_TILES)
 
 
 ALIMAMA_KEY = "_comfy_alimama"
@@ -2901,14 +3182,23 @@ def _candidate(data, values=None):
     Otherwise a string saying why no template can run it.
     """
     values = _settings() if values is None else values
-    reason = eligible(data)
-    if reason is not None:
-        return reason
     from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
 
     plan = get_effective_image_plan(data)
     model_path = _model_path(data, plan)
     family = getattr(plan, "family", None)
+    if model_path and model_kind(model_path) != "image":
+        # A video model: Create's input image, if any, is the first frame.
+        template = chosen_workflow(data, model_path) or media_template_for(
+            model_path, media_image(data) is not None
+        )
+        if template is None:
+            wanted = "an image and a prompt" if media_image(data) else "a prompt alone"
+            return f"no official ComfyUI workflow for {family or 'this model'} from {wanted}"
+        return template, model_path, _components(plan)
+    reason = eligible(data)
+    if reason is not None:
+        return reason
     if model_path and (explicit := chosen_workflow(data, model_path)):
         return explicit, model_path, _components(plan)
     if edit_request(data):
@@ -3033,6 +3323,11 @@ def select(data, values):
         _route(f"no ComfyUI workflow ({route})")
         raise ValueError(f"No ComfyUI workflow can run this request: {route}.")
     template, model_path, components = route
+    kind = template_kind(template)
+    if kind != "image":
+        data[MEDIA_KEY] = kind  # Saved with the result; Reuse opens the same mode.
+    else:
+        data.pop(MEDIA_KEY, None)
     try:
         with staged_sources(data) as staged:
             build(template, model_path, staged, components=components)
@@ -3268,6 +3563,23 @@ def staged_sources(data):
 
     from ruinedfooocus.features.image_editing import reference_adapters
 
+    if str(data.get(MEDIA_KEY) or "image") != "image":
+        # A video template takes at most Create's input image, as its first frame.
+        image = media_image(data)
+        if image is None:
+            yield data
+            return
+        import folder_paths
+
+        folder = Path(folder_paths.get_input_directory())
+        folder.mkdir(parents=True, exist_ok=True)
+        name = f"rf-media-{uuid.uuid4().hex}.png"
+        image.convert("RGB").save(folder / name)
+        try:
+            yield {**data, MEDIA_IMAGE_KEY: name}
+        finally:
+            (folder / name).unlink(missing_ok=True)
+        return
     explicit = str(data.get(WORKFLOW_KEY) or "")
     if explicit and image_loaders(explicit):
         # A chosen workflow takes the source and references in its LoadImage order.
@@ -3425,7 +3737,11 @@ class pipeline:
         self.loras = [lora for lora in loras if lora.get("name") not in (None, "", "None")]
 
     def process(self, gen_data=None, callback=None):
-
+        kind = template_kind(self.template_id)
+        if kind != "image":
+            # The worker's request, not select's copy: staging, binding and the saved
+            # settings all read it.
+            gen_data[MEDIA_KEY] = kind
         with staged_sources(gen_data) as data:
             prompt, outputs = build(
                 self.template_id, self.model_path, data, self.loras, self.components
@@ -3470,8 +3786,16 @@ class pipeline:
             if stopped:
                 raise stopped[0] from None
             raise
+        from ruinedfooocus.core import media_files
+
         images = []
         for path in files:
+            kind = media_files.kind(path)
+            if kind != "image":
+                # A video (audio, 3D) file moves into the outputs as ComfyUI wrote it.
+                info = media_files.video_info(path) if kind == "video" else {}
+                images.append(media_files.MediaResult(Path(path), kind, info))
+                continue
             with Image.open(path) as image:
                 # A workflow that outputs transparency (layers, background removal)
                 # keeps it; generation workflows save RGB.

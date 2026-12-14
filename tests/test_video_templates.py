@@ -1,0 +1,235 @@
+"""Video workflows: save-node kinds, optional start image, binding, results and Library."""
+
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from ruinedfooocus.backends.comfy import workflow_templates as wt
+from ruinedfooocus.core import media_files
+from ruinedfooocus.features.generation import comfy_templates as ct
+from ruinedfooocus.features.models import model_tasks
+
+
+def node_class(required, output=True):
+    class Node:
+        OUTPUT_NODE = output
+
+        @classmethod
+        def INPUT_TYPES(cls):
+            return {"required": required}
+
+    return Node
+
+
+CLASSES = {
+    "SaveVideo": node_class({"video": ("VIDEO",), "filename_prefix": ("STRING", {})}),
+    "SaveAnimatedWEBP": node_class(
+        {"images": ("IMAGE",), "filename_prefix": ("STRING", {}), "fps": ("FLOAT", {})}
+    ),
+    "SaveAudioAdvanced": node_class({"audio": ("AUDIO",)}),
+    "SaveGLB": node_class({"mesh": ("MESH,FILE_3D_GLB,FILE_3D",)}),
+    "PreviewAny": node_class({"source": ("*",)}),
+    "SaveImage": node_class({"images": ("IMAGE",), "filename_prefix": ("STRING", {})}),
+    "LoadImage": node_class({"image": (["example.png"],)}, output=False),
+    "VideoLatent": node_class(
+        {
+            "width": ("INT", {}),
+            "height": ("INT", {}),
+            "length": ("INT", {}),
+            "start_image": ("IMAGE",),
+        },
+        output=False,
+    ),
+    "CreateVideo": node_class({"images": ("IMAGE",), "fps": ("FLOAT", {})}, output=False),
+}
+
+
+def video_document():
+    """latent (optional start image) -> CreateVideo -> SaveVideo, the image bypassed."""
+    return {
+        "nodes": [
+            {
+                "id": 1,
+                "type": "LoadImage",
+                "mode": 4,
+                "widgets_values": ["example.png", "image"],
+                "outputs": [{"type": "IMAGE", "links": [1]}],
+            },
+            {
+                "id": 2,
+                "type": "VideoLatent",
+                "mode": 0,
+                "widgets_values": [1280, 704, 121],
+                "inputs": [{"name": "start_image", "type": "IMAGE", "link": 1}],
+                "outputs": [{"type": "IMAGE", "links": [2]}],
+            },
+            {
+                "id": 3,
+                "type": "CreateVideo",
+                "mode": 0,
+                "widgets_values": [24],
+                "inputs": [{"name": "images", "type": "IMAGE", "link": 2}],
+                "outputs": [{"type": "VIDEO", "links": [3]}],
+            },
+            {
+                "id": 4,
+                "type": "SaveVideo",
+                "mode": 0,
+                "widgets_values": ["video/ComfyUI"],
+                "inputs": [{"name": "video", "type": "VIDEO", "link": 3}],
+            },
+        ],
+        "links": [
+            [1, 1, 0, 2, 0, "IMAGE"],
+            [2, 2, 0, 3, 0, "IMAGE"],
+            [3, 3, 0, 4, 0, "VIDEO"],
+        ],
+    }
+
+
+class OutputKindTests(unittest.TestCase):
+    def test_kinds_come_from_the_data_type_a_save_node_takes(self):
+        kinds = {name: wt.output_kind(name, CLASSES[name]) for name in CLASSES}
+        self.assertEqual(kinds["SaveVideo"], "video")
+        self.assertEqual(kinds["SaveAnimatedWEBP"], "video")
+        self.assertEqual(kinds["SaveAudioAdvanced"], "audio")
+        self.assertEqual(kinds["SaveGLB"], "3d")
+        self.assertEqual(kinds["SaveImage"], "image")
+        self.assertIsNone(kinds["PreviewAny"])
+        self.assertIsNone(kinds["LoadImage"])
+
+    def test_a_video_template_converts_and_its_optional_image_opens_on_request(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "video.json"
+            path.write_text(json.dumps(video_document()), encoding="utf-8")
+            plain = wt.load(path, CLASSES)
+            opened = wt.load(path, CLASSES, enable=("LoadImage",))
+        self.assertEqual(plain.outputs, ["4"])
+        self.assertNotIn("1", plain.prompt)
+        self.assertNotIn("start_image", plain.prompt["2"]["inputs"])
+        self.assertEqual(opened.prompt["2"]["inputs"]["start_image"], ["1", 0])
+        self.assertEqual(wt.bypassed(video_document(), "LoadImage"), 1)
+
+
+class BindingTests(unittest.TestCase):
+    def test_length_and_frame_rate_are_roles(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "video.json"
+            path.write_text(json.dumps(video_document()), encoding="utf-8")
+            flow = wt.load(path, CLASSES)
+        found = ct.roles(flow)
+        self.assertEqual((found["length"].node, found["length"].default), ("2", 121))
+        self.assertEqual((found["width"].default, found["height"].default), (1280, 704))
+        self.assertEqual(found["frame_rate"].default, 24)
+        self.assertEqual(ct.frame_rate_controls(flow.prompt), [("3", "fps")])
+
+    def test_video_decodes_in_tiles(self):
+        prompt = {"d": {"class_type": "VAEDecode", "inputs": {"samples": ["s", 0]}}}
+        ct._use_video_decode(prompt)
+        self.assertEqual(prompt["d"]["class_type"], "VAEDecodeTiled")
+        self.assertEqual(prompt["d"]["inputs"]["temporal_size"], 16)
+
+    def test_previews_are_not_results(self):
+        prompt = {
+            "save": {"class_type": "SaveGLB", "inputs": {}},
+            "look": {"class_type": "Preview3DAdvanced", "inputs": {}},
+        }
+        self.assertEqual(ct.result_outputs(prompt, ["save", "look"]), ["save"])
+
+
+class MediaFileTests(unittest.TestCase):
+    def test_kind_by_suffix(self):
+        self.assertEqual(media_files.suffix_kind("a.MP4"), "video")
+        self.assertEqual(media_files.suffix_kind("a.flac"), "audio")
+        self.assertEqual(media_files.suffix_kind("a.glb"), "3d")
+        self.assertEqual(media_files.suffix_kind("a.png"), "image")
+
+    def test_settings_sidecar_round_trip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "clip.mp4"
+            clip.write_bytes(b"")
+            media_files.write_parameters(clip, {"seed": 4, "comfy_media": "video"})
+            self.assertTrue((Path(folder) / "clip.mp4.json").is_file())
+            self.assertEqual(media_files.read_parameters(clip)["seed"], 4)
+            self.assertIsNone(media_files.read_parameters(Path(folder) / "other.mp4"))
+
+    def test_a_written_video_reports_its_size_and_poster_and_lists_in_the_library(self):
+        try:
+            import av
+            import numpy as np
+        except ImportError:
+            self.skipTest("PyAV is installed with ComfyUI")
+        from ruinedfooocus.features.gallery.imagebrowser import get_media_metadata
+
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "clip.mp4"
+            with av.open(str(clip), mode="w") as container:
+                stream = container.add_stream("mpeg4", rate=8)
+                stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
+                for value in (0, 255):
+                    frame = av.VideoFrame.from_ndarray(
+                        np.full((48, 64, 3), value, dtype=np.uint8), format="rgb24"
+                    )
+                    for packet in stream.encode(frame):
+                        container.mux(packet)
+                for packet in stream.encode():
+                    container.mux(packet)
+            info = media_files.video_info(clip)
+            self.assertEqual((info["width"], info["height"]), (64, 48))
+            self.assertEqual(info["frame_rate"], 8)
+            poster = media_files.poster_file(clip, Path(folder) / "cache")
+            self.assertTrue(poster.is_file())
+            self.assertEqual(media_files.kind(clip), "video")
+            media_files.write_parameters(clip, {"Prompt": "fox"})
+            metadata = get_media_metadata(clip)
+            self.assertEqual(metadata["media"], "video")
+            self.assertEqual(json.loads(metadata["parameters"])["Prompt"], "fox")
+
+
+class VramTests(unittest.TestCase):
+    def test_video_working_memory_grows_with_length(self):
+        files = [{"folder": "diffusion_models", "bytes": 10 * 1024**3}]
+        still = model_tasks.vram_estimate(files)
+        short = model_tasks.vram_estimate(files, (1280, 704, 25))
+        long = model_tasks.vram_estimate(files, (1280, 704, 121))
+        self.assertEqual(still, 10 * 1024**3 + model_tasks.WORKING_BYTES)
+        self.assertLess(still, short)
+        self.assertLess(short, long)
+
+
+class SelectionTests(unittest.TestCase):
+    def test_a_video_model_picks_a_start_image_template_only_with_an_image(self):
+        inputs = {
+            "t2v": ("video", 0, False),
+            "i2v": ("video", 1, False),
+            "ti2v": ("video", 0, True),
+        }
+        with (
+            patch.object(ct, "template_for", return_value="t2v"),
+            patch.object(ct, "native_class", return_value="Wan"),
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.templates_for",
+                return_value=["t2v", "i2v"],
+            ),
+            patch.object(ct, "media_inputs", side_effect=inputs.get),
+            patch.object(ct, "template_index", return_value={}),
+        ):
+            self.assertEqual(ct.media_template_for("m.safetensors", False), "t2v")
+            self.assertEqual(ct.media_template_for("m.safetensors", True), "i2v")
+        with (
+            patch.object(ct, "template_for", return_value="ti2v"),
+            patch.object(ct, "native_class", return_value="Wan"),
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.templates_for",
+                return_value=["ti2v"],
+            ),
+            patch.object(ct, "media_inputs", side_effect=inputs.get),
+        ):
+            self.assertEqual(ct.media_template_for("m.safetensors", True), "ti2v")
+            self.assertEqual(ct.media_template_for("m.safetensors", False), "ti2v")
+
+
+if __name__ == "__main__":
+    unittest.main()

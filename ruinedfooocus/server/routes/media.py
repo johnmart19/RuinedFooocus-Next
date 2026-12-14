@@ -98,6 +98,21 @@ def get_media_file(
     max_side: int = Query(512, ge=64, le=2048),
 ):
     resolved = _resolve_allowed_file(path)
+    from ruinedfooocus.core import media_files
+
+    if thumb and resolved.suffix.lower() in media_files.VIDEO_SUFFIXES:
+        # A video's thumbnail is its first frame.
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.features.gallery.thumbnails import grid_thumbnail_batch
+
+        cache = configured_cache_root(shared.path_manager)
+        poster = media_files.poster_file(resolved, cache)
+        if poster is not None:
+            with grid_thumbnail_batch(cache) as make_thumb:
+                thumb_path = Path(make_thumb(poster))
+            if thumb_path.is_file():
+                return FileResponse(str(thumb_path))
     if thumb and resolved.suffix.lower() in {
         ".png",
         ".jpg",

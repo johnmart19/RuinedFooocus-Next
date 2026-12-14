@@ -1,4 +1,9 @@
-"""Reject retired media at image admission without loading model weights."""
+"""Admit image and video models; reject media RF does not run, without loading weights.
+
+A ComfyUI model class is admitted when RF can run one of its official templates
+(``comfy_templates.media_inputs`` for video). The fixed lists below are the fallback
+while ComfyUI is not loaded yet.
+"""
 
 from pathlib import Path
 
@@ -13,18 +18,18 @@ _RETIRED_FAMILIES = frozenset(
     WAN_Animate2 WAN21_FlowRVS WAN21_SCAIL WAN21_SCAIL2 WAN22_RelayVSR
     WAN22_WanDancer Kandinsky5 CogVideoX_Inpaint CogVideoX_I2V CogVideoX_T2V
     SVD_img2vid WAN21_T2V WAN21_I2V PAN2""".split()
-) | {"Wan Video", "Wan 2.2 5B", "Hunyuan Video", "LTXV 2.3", "LTXV 2.5"}
+)
+# RF's names for video models found by tensor signature (``unsupported_tensor_family``):
+# the file's ComfyUI class decides (``runs_media``) once the detector is loaded.
+_VIDEO_LABELS = frozenset({"Wan Video", "Wan 2.2 5B", "Hunyuan Video", "LTXV 2.3", "LTXV 2.5"})
 _RETIRED_IDS = ("video/", "audio/", "music/", "speech/", "3d/", "mesh/", "splat/")
 _RETIRED_OPERATIONS = frozenset(
     ("video", "audio", "music", "speech", "3d", "mesh", "splat", "text-to-video", "image-to-video")
 )
+# Media RF does not open yet; videos are Library results (``core.media_files``).
 _RETIRED_SUFFIXES = frozenset(
     (
-        ".mp4",
-        ".webm",
-        ".mov",
         ".avi",
-        ".mkv",
         ".wav",
         ".mp3",
         ".flac",
@@ -36,7 +41,7 @@ _RETIRED_SUFFIXES = frozenset(
         ".stl",
     )
 )
-MESSAGE = "RuinedFooocus supports still images and local Chat; this media operation is unavailable."
+MESSAGE = "RuinedFooocus makes images and videos and runs local Chat; this media operation is unavailable."
 # Image families without an official ComfyUI template; RF runs models through
 # ComfyUI's templates and no longer carries model-specific code for these.
 _NO_TEMPLATE_FAMILIES = frozenset(
@@ -135,11 +140,42 @@ def non_image_family(family):
     return family in _MEDIA["value"]
 
 
+_RUNS_MEDIA = {"at": -1e9, "value": frozenset()}
+
+
+def runs_media(family):
+    """True for a ComfyUI model class RF runs a video template for. Read from
+    ComfyUI's templates, re-read each minute; empty until ComfyUI is loaded."""
+    import time
+
+    if not family:
+        return False
+    now = time.monotonic()
+    if now - _RUNS_MEDIA["at"] >= 60:
+        try:
+            from ruinedfooocus.backends.comfy import template_classes
+            from ruinedfooocus.features.generation.comfy_templates import media_inputs
+
+            value = frozenset(
+                row.get("class")
+                for template, row in template_classes.load().items()
+                if media_inputs(template) is not None
+            )
+        except Exception:
+            value = _RUNS_MEDIA["value"]
+        _RUNS_MEDIA.update(at=now, value=value)
+    return family in _RUNS_MEDIA["value"]
+
+
 def retired_family(family):
+    if runs_media(family):
+        return False
     return family in _RETIRED_FAMILIES or non_image_family(family) or without_template(family)
 
 
 def require_image_family(family):
+    if runs_media(family):
+        return
     if family in _RETIRED_FAMILIES or non_image_family(family):
         raise ValueError(MESSAGE)
     if without_template(family):
@@ -152,8 +188,10 @@ def admitted_native_family(family):
     from ruinedfooocus.features.models.utility_models import IMAGE_UTILITY_CLASSES
 
     return (
-        not retired_family(family) and known_architecture(family)
-    ) or family in IMAGE_UTILITY_CLASSES
+        (not retired_family(family) and known_architecture(family))
+        or family in IMAGE_UTILITY_CLASSES
+        or runs_media(family)
+    )
 
 
 def require_image_operation(data):
@@ -218,19 +256,25 @@ def require_image_checkpoint(path, family=None):
         from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
 
         tensors, architecture = read_gguf_header(path)
-        if architecture in ("wan", "ltxv", "minimax_h3"):
-            raise ValueError(MESSAGE)
     else:
         return
-    require_image_family(unsupported_tensor_family(tensors))
     # Native classification is metadata-only, and is available after app startup.
-
     from ruinedfooocus.features.models.model_architecture import native_detector_ready
 
+    details = None
     if native_detector_ready():
         from ruinedfooocus.features.models.model_architecture import inspect_tensor_model
 
         details = inspect_tensor_model(tensors)
+        if details and runs_media(details["architecture"]):
+            return  # A video model with an official template RF runs.
+    signature = unsupported_tensor_family(tensors)
+    if (architecture in ("wan", "ltxv", "minimax_h3") or signature in _VIDEO_LABELS) and not (
+        details and runs_media(details["architecture"])
+    ):
+        raise ValueError(MESSAGE)
+    require_image_family(signature)
+    if native_detector_ready():
         if details and not admitted_native_family(details["architecture"]):
             raise ValueError(MESSAGE)
         if architecture == "hyvid" and (

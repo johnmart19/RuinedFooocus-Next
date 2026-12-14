@@ -12,7 +12,11 @@ from ruinedfooocus.features.models.model_registry import (
     load_registry,
     unique_payload_bytes,
 )
-from ruinedfooocus.features.models.image_scope import retired_family, unsupported_tensor_family
+from ruinedfooocus.features.models.image_scope import (
+    retired_family,
+    runs_media,
+    unsupported_tensor_family,
+)
 
 # Resource keys mirror the image backend's architecture configurations.
 _COMPONENT_KEYS = {
@@ -163,8 +167,9 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
     if not checkpoint.is_file():
         raise ValueError("Select an installed image checkpoint")
     tensors = read_safetensors_header(checkpoint) if is_safetensors(checkpoint) else None
+    # A video signature is decided by the file's ComfyUI class below (runs_media).
     excluded = unsupported_tensor_family(tensors) if tensors is not None else None
-    if retired_family(family) or excluded:
+    if retired_family(family):
         raise ValueError("This panel supports image checkpoints only")
     gguf_architecture = None
     is_gguf = checkpoint.suffix.lower() == ".gguf"
@@ -173,8 +178,9 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
         from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
 
         tensors, arch = read_gguf_header(checkpoint)
-        if arch in ("wan", "ltxv", "minimax_h3") or unsupported_tensor_family(tensors):
-            raise ValueError("This panel supports image checkpoints only")
+        if arch in ("wan", "ltxv", "minimax_h3"):
+            excluded = arch
+        excluded = excluded or unsupported_tensor_family(tensors)
         gguf_architecture = GGUF_ARCHITECTURES.get(arch)
     detected = None
     verified_source = None
@@ -203,8 +209,15 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
 
         native_info = inspect_tensor_model(tensors)
         detected = native_info["architecture"] if native_info is not None else None
-    if retired_family(detected) or (
-        is_gguf and arch == "hyvid" and detected not in ("HunyuanImage21", "HunyuanImage21Refiner")
+    if (
+        retired_family(detected)
+        or (excluded and not runs_media(detected))
+        or (
+            is_gguf
+            and arch == "hyvid"
+            and detected not in ("HunyuanImage21", "HunyuanImage21Refiner")
+            and not runs_media(detected)
+        )
     ):
         raise ValueError("This panel supports image checkpoints only")
     canonical = (detected or gguf_architecture) if is_gguf else (detected or family)

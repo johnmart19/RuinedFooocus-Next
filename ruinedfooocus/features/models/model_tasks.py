@@ -92,10 +92,27 @@ def _file_rows(entry, manager, sizes):
     return rows
 
 
-def vram_estimate(files):
-    """Bytes a run needs at about one megapixel: the diffusion model and the VAE
-    stay loaded while sampling; text encoders load before it. None if sizes are
-    still unknown."""
+# Sampling memory per megapixel of each latent video frame (measured with Wan 2.2 5B
+# on ROCm: ~0.5 GB per 0.9 MP latent frame). Video VAEs compress time four times.
+VIDEO_FRAME_BYTES_PER_MP = int(0.55 * 1024**3)
+VIDEO_TIME_COMPRESSION = 4
+
+
+def working_bytes(canvas=None):
+    """Working memory on top of the weights: 2 GB at about one megapixel, plus, for
+    a video, memory that grows with its size and length (``canvas`` is
+    (width, height, frames))."""
+    if not canvas or not canvas[2]:
+        return WORKING_BYTES
+    width, height, frames = canvas
+    latent_frames = (int(frames) - 1) // VIDEO_TIME_COMPRESSION + 1
+    return WORKING_BYTES + int(VIDEO_FRAME_BYTES_PER_MP * width * height / 1e6 * latent_frames)
+
+
+def vram_estimate(files, canvas=None):
+    """Bytes a run needs: the diffusion model and the VAE stay loaded while sampling;
+    text encoders load before it. A video adds working memory for its frames
+    (``working_bytes``). None if sizes are still unknown."""
     if any(row["bytes"] is None for row in files):
         return None
     diffusion = max(
@@ -103,11 +120,12 @@ def vram_estimate(files):
     )
     vae = sum(row["bytes"] for row in files if row["folder"] == "vae")
     encoders = max((row["bytes"] for row in files if row["folder"] == "clip"), default=0)
-    return max(diffusion + vae, encoders) + WORKING_BYTES
+    return max(diffusion + vae, encoders) + working_bytes(canvas)
 
 
-def items(task, manager, cache_dir, *, options=None):
-    """The templates for one task, with files, sizes, VRAM and options."""
+def items(task, manager, cache_dir, *, options=None, canvas=None, kind=None):
+    """The templates for one task, with files, sizes, VRAM and options. ``canvas``
+    gives a template's (width, height, frames) and ``kind`` what it makes."""
     sizes = known_sizes(cache_dir)
     rows = []
     for entry in _templates():
@@ -130,7 +148,8 @@ def items(task, manager, cache_dir, *, options=None):
                 if any(row["bytes"] is None for row in missing)
                 else sum(row["bytes"] for row in missing),
                 installed=not missing,
-                vram_bytes=vram_estimate(files),
+                vram_bytes=vram_estimate(files, canvas(entry["template"]) if canvas else None),
+                kind=kind(entry["template"]) if kind else "image",
                 options=[
                     {key: option.get(key) for key in ("name", "label", "kind")}
                     for option in (options(entry["template"]) if options else [])

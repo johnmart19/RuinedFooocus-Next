@@ -27,6 +27,7 @@ def _ensure_ws_listener():
     if _LISTENER_INSTALLED:
         return
     from ruinedfooocus.app import async_worker as worker
+    from ruinedfooocus.core.media_files import kind as media_kind
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     def on_worker_event(task_id, flag, product, owner):
@@ -89,6 +90,7 @@ def _ensure_ws_listener():
                         "filename": Path(path).name,
                         "url": media_file_url(path),
                         "thumbnail_url": media_file_url(path, thumb=True),
+                        "kind": media_kind(path),
                     }
                     for path in files
                 ]
@@ -144,6 +146,9 @@ def _model_config_payload(
     checkpoint: str, workflow: str = "", performance: str | None = None, locale: str = "en"
 ):
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation.comfy_templates import (
+        media_settings as comfy_media_settings,
+    )
     from ruinedfooocus.features.generation.hires_fix import hires_upscaler_choices
     from ruinedfooocus.features.generation.layered import is_layered_recipe
     from ruinedfooocus.features.generation.template_options import build_model_template_payload
@@ -362,6 +367,8 @@ def _model_config_payload(
         if is_sdxl
         else [],
         "components": components,
+        # Video models: kind, length and frame rate, whether a clip can start from an image.
+        "media": comfy_media_settings(ckpt_path) if ckpt_path else None,
     }
 
 
@@ -568,6 +575,14 @@ def job_settings(payload: GenerationJobRequest):
         if payload.hires_seed is not None:
             gen_data["hires_seed"] = payload.hires_seed
 
+    if payload.video_length is not None:
+        gen_data[comfy_templates.LENGTH_KEY] = payload.video_length
+    if payload.video_frame_rate is not None:
+        gen_data[comfy_templates.FRAME_RATE_KEY] = payload.video_frame_rate
+    if payload.media_image:
+        # The first frame of a video; not an image tool, so no ControlNet settings.
+        gen_data["input_image"] = _load_pil(payload.media_image)
+        gen_data["media_image_path"] = payload.media_image  # Saved, so Reuse restores it.
     if payload.output_format:
         gen_data["output_format"] = payload.output_format
     for key in ("output_bit_depth", "output_color_space", "output_crf"):
@@ -834,4 +849,18 @@ def replay_image_metadata(payload: ReplayRequest):
     # An upscaled or Hires image was generated smaller; Create needs that size.
     if setup.get("generation_width") and setup.get("generation_height"):
         setup["width"], setup["height"] = setup["generation_width"], setup["generation_height"]
+    # A video: the length and frame rate that were asked for, and its start image while
+    # that file still exists.
+    for key in ("video_length", "video_frame_rate"):
+        if setup.get(f"requested_{key}") is not None:
+            setup[key] = setup[f"requested_{key}"]
+    start = setup.get("media_image")
+    if isinstance(start, str) and start:
+        from ruinedfooocus.integrations.media_paths import media_file_url
+        from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+        try:
+            setup["media_image_url"] = media_file_url(_resolve_allowed_file(start))
+        except HTTPException:
+            setup.pop("media_image", None)
     return {"setup": setup}

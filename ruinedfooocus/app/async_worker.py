@@ -83,7 +83,11 @@ def _image_progress(gen_data, index, step, steps, total_steps, image_number):
 
 
 def _pixel_size(image):
-    """Width and height of a pipeline output, whether a PIL image or an array."""
+    """Width and height of a pipeline output: a PIL image, an array or a video."""
+    from ruinedfooocus.core.media_files import MediaResult
+
+    if isinstance(image, MediaResult):
+        return int(image.info.get("width") or 0), int(image.info.get("height") or 0)
     if isinstance(image, Image.Image):
         return image.size
     return int(image.shape[1]), int(image.shape[0])
@@ -985,9 +989,12 @@ def _process(gen_data):
             export_settings = format_settings(gen_data)
             paths = gen_data.get("_image_capture_paths") or shared.path_manager
             folder = paths.model_paths["temp_outputs_path"]
+            from ruinedfooocus.core.media_files import MediaResult
+
+            media = x if isinstance(x, MediaResult) else None
             local_temp_filename = generate_temp_filename(
                 folder=folder,
-                extension=export_settings["output_format"],
+                extension=media.path.suffix[1:] if media else export_settings["output_format"],
             )
             dir_path = Path(local_temp_filename).parent
             dir_path.mkdir(parents=True, exist_ok=True)
@@ -1175,7 +1182,7 @@ def _process(gen_data):
                     height=_pixel_size(x)[1],
                     upscaler=control_tools.get_settings(gen_data)["upscaler"],
                 )
-            elif gen_data.get("automatic_upscale") not in (None, "", "Off"):
+            elif media is None and gen_data.get("automatic_upscale") not in (None, "", "Off"):
                 from ruinedfooocus.features.generation.automatic_upscale import model_for
 
                 # The saved size is the upscaled image; replay needs the generated one.
@@ -1230,13 +1237,43 @@ def _process(gen_data):
                 )
 
                 prompt = attach_source_generation(gen_data, prompt)
+            if media is not None:
+                from ruinedfooocus.features.generation import comfy_templates
+
+                prompt.update(
+                    {
+                        comfy_templates.MEDIA_KEY: media.kind,
+                        "width": media.info.get("width", prompt.get("width")),
+                        "height": media.info.get("height", prompt.get("height")),
+                    }
+                )
+                for key, field in (
+                    (comfy_templates.LENGTH_KEY, "frames"),
+                    (comfy_templates.FRAME_RATE_KEY, "frame_rate"),
+                    ("duration", "duration"),
+                ):
+                    if media.info.get(field) is not None:
+                        prompt[key] = media.info[field]
+                if gen_data.get("media_image_path"):
+                    prompt["media_image"] = gen_data["media_image_path"]
+                for key in (comfy_templates.LENGTH_KEY, comfy_templates.FRAME_RATE_KEY):
+                    # What the user asked for, so Reuse sets the same controls.
+                    if gen_data.get(key) not in (None, ""):
+                        prompt[f"requested_{key}"] = gen_data[key]
             metadata = PngInfo()
             metadata.add_text("parameters", json.dumps(prompt))
 
             if "preview_count" not in shared.state:
                 shared.state["preview_count"] = 0
             shared.state["preview_count"] += 1
-            if isinstance(x, str) or isinstance(x, (pathlib.WindowsPath, pathlib.PosixPath)):
+            if media is not None:
+                import shutil
+
+                from ruinedfooocus.core.media_files import write_parameters
+
+                shutil.move(str(media.path), str(local_temp_filename))
+                write_parameters(local_temp_filename, prompt)
+            elif isinstance(x, str) or isinstance(x, (pathlib.WindowsPath, pathlib.PosixPath)):
                 if advanced_output(export_settings) and Path(x).suffix.lower() in (
                     ".png",
                     ".exr",
@@ -1289,7 +1326,7 @@ def _process(gen_data):
                 print(f"Could not add {Path(local_temp_filename).name} to the Library: {error}")
 
             display_filename = local_temp_filename
-            if advanced_output(export_settings):
+            if media is None and advanced_output(export_settings):
                 from ruinedfooocus.core.cache_contract import configured_cache_root
                 from ruinedfooocus.features.image_processing.native_image_formats import (
                     display_image,
@@ -1298,7 +1335,7 @@ def _process(gen_data):
                 display_filename = str(
                     display_image(local_temp_filename, configured_cache_root(paths))
                 )
-            if advanced_output(export_settings) and "_api_job" not in gen_data:
+            if media is None and advanced_output(export_settings) and "_api_job" not in gen_data:
                 from ruinedfooocus.features.image_processing.native_image_outputs import (
                     NativeImageOutput,
                 )

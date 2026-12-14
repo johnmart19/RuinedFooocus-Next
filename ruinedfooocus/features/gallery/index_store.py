@@ -12,11 +12,15 @@ import stat
 import threading
 import time
 
+from ruinedfooocus.core import media_files
 from ruinedfooocus.core.preparation import preparation_service
 from ruinedfooocus.core.cache_contract import canonical_path_key
 
 SCHEMA_VERSION = 2
-MEDIA_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".exr", ".avif"})
+MEDIA_SUFFIXES = (
+    frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".exr", ".avif"})
+    | media_files.LIBRARY_SUFFIXES
+)
 # The worker's in-progress preview (`preview.jpg`, `preview-<job>.jpg`) sits beside the
 # dated output folders; it is working state, not a result.
 LIVE_PREVIEW = re.compile(r"preview(-[\w-]+)?\.jpe?g", re.IGNORECASE)
@@ -50,10 +54,10 @@ def discard_live_previews(current, *, keep=(), max_age=86400):
             continue
 
 
-def _suffix_filter(column="fullpath"):
+def _suffix_filter(column="fullpath", suffixes=MEDIA_SUFFIXES):
     """One suffix comparison per length: several times faster than a LIKE per suffix."""
     lengths = {}
-    for suffix in sorted(MEDIA_SUFFIXES):
+    for suffix in sorted(suffixes):
         lengths.setdefault(len(suffix), []).append(f"'{suffix}'")
     return (
         "("
@@ -66,6 +70,11 @@ def _suffix_filter(column="fullpath"):
 
 
 IMAGE_ROWS = _suffix_filter()
+# The Library's kind filter: still images or videos.
+KIND_ROWS = {
+    "image": _suffix_filter(suffixes=MEDIA_SUFFIXES - media_files.VIDEO_SUFFIXES),
+    "video": _suffix_filter(suffixes=media_files.VIDEO_SUFFIXES),
+}
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()
 

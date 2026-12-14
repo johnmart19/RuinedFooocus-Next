@@ -543,7 +543,14 @@ def get_model_tasks(task: str = Query(""), q: str = Query("")):
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     cache_dir = configured_cache_root(shared.path_manager) / "popular"
-    rows = model_tasks.items(task, shared.path_manager, cache_dir, options=comfy_templates.options)
+    rows = model_tasks.items(
+        task,
+        shared.path_manager,
+        cache_dir,
+        options=comfy_templates.options,
+        canvas=comfy_templates.template_canvas,
+        kind=comfy_templates.safe_template_kind,
+    )
     query = q.strip().casefold()
     if query:
         rows = [

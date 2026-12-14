@@ -19,7 +19,15 @@ from pathlib import Path
 import re
 
 SOURCE = "ComfyUI"
-CATEGORIES = {"Image templates": "Image", "Image tool templates": "Image Tools"}
+# RF category -> ComfyUI's index category title.
+CATEGORIES = {
+    "Image templates": "Image",
+    "Image tool templates": "Image Tools",
+    "Video templates": "Video",
+    "Video tool templates": "Video Tools",
+}
+# Categories whose workflows may be built only from ComfyUI's own nodes (no download).
+TOOL_CATEGORIES = frozenset(("Image tool templates", "Video tool templates"))
 SORTS = ("Most used", "Newest", "Name")
 
 # ComfyUI model folder -> RF folder setting (without the `path_` prefix).
@@ -137,7 +145,7 @@ def _entries(root: str, stamp: float) -> tuple:
                     continue
                 files = required_files(name, root_path)
                 # A tool workflow built only from ComfyUI's own nodes needs no download.
-                if files is None or (not files and category != "Image tool templates"):
+                if files is None or (not files and category not in TOOL_CATEGORIES):
                     continue
                 families = [str(model) for model in template.get("models") or []]
                 entries.append(

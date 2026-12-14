@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from ruinedfooocus.core.media_files import sidecar, suffix_kind
 from ruinedfooocus.server.auth import require_owner_mode
 
 router = APIRouter(prefix="/api/v1/gallery", tags=["gallery"])
@@ -28,10 +29,15 @@ def list_gallery(
     sort: str = Query("newest", description="newest | oldest | name"),
     page: int = Query(1, ge=1),
     page_size: int = Query(48, ge=1, le=100),
+    kind: str = Query("", description="image | video; empty lists both"),
 ):
     import os
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.gallery.index_store import IMAGE_ROWS, index_connection
+    from ruinedfooocus.features.gallery.index_store import (
+        IMAGE_ROWS,
+        KIND_ROWS,
+        index_connection,
+    )
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     browser = _get_browser()
@@ -39,7 +45,7 @@ def list_gallery(
     if browser.needs_initial_scan():
         browser.update_images()
 
-    clauses = [IMAGE_ROWS]
+    clauses = [KIND_ROWS.get(kind, IMAGE_ROWS)]
     params: list[object] = []
     if q.strip():
         clauses.append("(json LIKE ? OR fullpath LIKE ? OR path LIKE ?)")
@@ -124,6 +130,8 @@ def list_gallery(
                 "prompt": prompt_val,
                 "model": model_val,
                 "seed": seed_val,
+                "kind": suffix_kind(fullpath),
+                "duration": meta.get("duration"),
             }
         )
 
@@ -187,6 +195,7 @@ def get_gallery_item(path: str = Query(...)):
         "path": str(target),
         "filename": target.name,
         "image_url": media_file_url(target),
+        "kind": suffix_kind(target),
         "metadata": formatted,
         "raw_metadata": raw_meta,
     }
@@ -214,6 +223,7 @@ def delete_gallery_item(path: str = Query(...)):
         raise HTTPException(403, "Only images inside output or archive folders can be deleted.")
 
     target.unlink(missing_ok=True)
+    sidecar(target).unlink(missing_ok=True)  # A video's saved settings go with it.
     with index_connection(browser) as conn:
         conn.execute("DELETE FROM images WHERE fullpath = ?", (str(target),))
         conn.commit()

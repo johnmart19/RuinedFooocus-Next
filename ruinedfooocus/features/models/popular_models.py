@@ -24,6 +24,8 @@ import re
 import threading
 import time
 
+from ruinedfooocus.features.models import comfy_template_catalogue
+
 MAX_AGE_SECONDS = 6 * 3600
 LIST_LIMIT = 100
 THUMBNAIL_WIDTH = 320
@@ -36,7 +38,7 @@ SOURCES = ("Civitai", "Hugging Face", "ComfyUI")
 CATEGORIES = {
     "Civitai": ("Image models", "LoRAs"),
     "Hugging Face": ("Chat models",),
-    "ComfyUI": ("Image templates", "Image tool templates"),
+    "ComfyUI": tuple(comfy_template_catalogue.CATEGORIES),
 }
 SORTS = {
     "Civitai": {
