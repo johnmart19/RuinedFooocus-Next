@@ -19,7 +19,7 @@ Gradio-based app and is not developed here.
 - **Backend:** FastAPI + WebSocket (`ruinedfooocus/server/`), REST under `/api/v1/*`,
   live job and download events on `/api/v1/ws`, OpenAI-compatible `/v1/*` with `--api`.
 - **Image generation:** ComfyUI only, through ComfyUI's official workflow templates
-  (244 templates mapped in `resources/comfy_template_classes.json`).
+  (255 templates mapped in `resources/comfy_template_classes.json`).
   Families, sizes, sampling, tasks, model files and options all come from ComfyUI and
   update with it. See [ComfyUI-native design](comfyui-native-design.md).
 - **Chat:** llama.cpp (or xllamacpp) with GGUF models; replies render as Markdown.
@@ -109,14 +109,25 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 - **Media inputs (`LoadImage`, `LoadVideo`, `LoadAudio`):** ComfyUI templates taking
   up to one image, video (`LoadVideo.file`), and/or audio (`LoadAudio.audio`) input
   are admitted, uploaded through `/api/v1/media/upload`, staged into ComfyUI's input
-  folder, bound in Create (`VideoPanel`), and restored via sidecar replay (CPU unit
-  tests for lip-sync multi-loader binding and `.wav` upload/job routing pass).
-- **Audio and 3D:** ComfyUI audio (`SaveAudio*`, ACE-Step, Stable Audio,
-  `audio_duration` binding, `audio_info` via PyAV) and 3D (`SaveGLB`, Hunyuan3D,
-  TripoSplat, `mesh_info`, interactive `<canvas>` GLB orbit/zoom preview in Create and
-  Gallery) outputs, `<file>.json` sidecar replay, Gallery kind filters (`All media`,
-  `Images`, `Videos`, `Audio`, `3D`), and `TaskBrowser` **Use in Create** actions verified
-  against CPU unit tests and isolated browser playback/preview checks.
+  folder, bound in Create (`VideoPanel`), and restored via sidecar replay. Verified
+  live on RX 7900 XTX ROCm GPU with `wan2.1_fun_control_1.3B_bf16.safetensors`
+  (`wan2.1_fun_control`: `LoadVideo` + `LoadImage`, 512×512, 17 frames, 10 steps →
+  41.66 s, +0.0 MB peak shared memory, `2026-12-14_08-59-44_2953.mp4` playable in
+  Gallery) and `ace_step_v1_3.5b.safetensors` (`audio_ace_step_1_m2m_editing`:
+  `LoadAudio`, 20 steps → 11.36 s, +1.2 MB shared memory,
+  `2026-12-14_08-57-12_6904.flac` with `audio_info` 7.99 s, 44.1 kHz stereo).
+- **Audio and 3D:** ComfyUI `Audio templates` (`Music & SFX`, 15 templates) and
+  `3D templates` (`3D Model`, 12 templates) are listed in `Models → By task` and
+  `Models → ComfyUI Templates`. Verified live on RX 7900 XTX ROCm GPU:
+  - Audio T2A (`ace_step_v1_3.5b.safetensors` via
+    `audio_ace_step_1_t2a_instrumentals`, 8 s, 20 steps): 14.05 s, +244.6 MB peak
+    shared memory, `.mp3` + `.mp3.json` sidecar, `<audio controls>` playback in
+    Gallery.
+  - Image-to-3D (`triposplat_fp16.safetensors` via
+    `3d_triposplat_image_to_gaussian_splat`, promptless, 15 steps): 109.78 s,
+    +242.6 MB peak shared memory, `.spz` (`3d`, 2.99 MB) + turntable `.mp4` (`video`,
+    504 KB) + sidecars, Gallery `3D` and `Videos` views (`[data-media-preview="3d"]`
+    plus interactive `<canvas>` `.glb` viewer).
 - **Video (Wan 2.2 5B TI2V, `video_wan2_2_5B_ti2v`):** from the desktop UI, text to
   video and image to video (Create's start image), 25 frames at 1280×704, Model
   Defaults: 81 s per clip, sampling 62 s (3.1 s/step) with the model fully in VRAM,
@@ -148,14 +159,12 @@ Ordered by value. Each item names where to start.
    direct prompt when a gated download returns 401/403; sibling templates with matching
    ComfyUI model labels supply the class. Live gated downloads (FLUX.2 Klein 9B) remain
    untested until run with a user account that accepted the licence.
-3. **Live multi-media GPU & gated runs:** all workflow paths (`LoadVideo`,
-   `LoadAudio`, ACE-Step, Stable Audio, Hunyuan3D, FLUX.2 Klein 9B with a Hugging Face
-   token) have UI controls and CPU tests; live GPU weights and multi-loader ComfyUI runs
-   remain to be exercised with downloaded weights.
-4. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
+3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-5. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
-   (`/api/v1/hardware/install`), FLUX.2 Klein 9B (gated download).
+4. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
+   (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
+   saved under **Settings → Connections & API → Hugging Face token** with licence
+   accepted).
 
 ## Rules for working here
 

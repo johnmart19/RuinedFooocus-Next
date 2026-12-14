@@ -115,27 +115,28 @@ RF keeps no per-family model data for things ComfyUI ships:
 Still to remove as the browser replaces them: the bundled catalogue and its
 model registry (`resources/model_catalogue`, `resources/model_metadata`).
 
-## Video
+## Media (Video, Audio, 3D)
 
-Video models run through ComfyUI's video templates the same way image models run
-through image templates. Audio and 3D templates are recognised but not run yet.
+Video, audio and 3D models run through ComfyUI's official workflow templates the same
+way image models run through image templates.
 
 ### What decides a workflow's media
 
 - **Kind** comes from the template's save node, read from the data type ComfyUI's
   node takes (`workflow_templates.output_kind`): `VIDEO` (SaveVideo), frames with a
-  frame rate (SaveWEBM, SaveAnimatedWEBP) → video; `AUDIO` → audio; `MESH` or
-  `FILE_3D*` → 3D; image savers → image. A new ComfyUI save node of a known type
-  needs no RF change. `Preview*` nodes and text previews are not results.
-- **Runnable** (`comfy_templates.media_inputs`): RF fills prompts, seed, size,
-  length, frame rate and one still image (`LoadImage`). A template that loads a video
-  or an audio file (video-to-video, lip sync, frame interpolation, Wan S2V) or
-  several images is not run yet. With the bundled template package, 41 video
-  templates run: 18 from a prompt, 23 from a prompt and an image.
-- **Admission** (`image_scope.runs_media`): a ComfyUI class with a runnable video
-  template is accepted in Create, the component inventory and checkpoint checks.
-  Classes with only audio, 3D or unrunnable video templates stay turned away; the
-  fixed `_RETIRED_FAMILIES` list is the fallback while ComfyUI is not loaded.
+  frame rate (SaveWEBM, SaveAnimatedWEBP) → video; `AUDIO` (SaveAudio*) → audio;
+  `MESH` or `FILE_3D*` (SaveGLB, Save3D*) → 3D; image savers → image. A new ComfyUI
+  save node of a known type needs no RF change. `Preview*` nodes and text previews are
+  not results.
+- **Runnable** (`comfy_templates.media_loader_specs`, `media_inputs`): RF fills
+  prompts/tags, seed, size, video length/frame rate, audio duration, and up to one
+  uploaded image (`LoadImage`/`LoadImageMask`), video (`LoadVideo.file`), and/or
+  audio (`LoadAudio.audio`) input. Templates requiring multiple images of one media
+  kind are not run in Create yet.
+- **Admission** (`image_scope.runs_media`): any ComfyUI class with a runnable image,
+  video, audio, or 3D template is accepted in Create, the component inventory and
+  checkpoint checks; the fixed `_RETIRED_FAMILIES` list is the fallback while ComfyUI
+  is not loaded.
 
 ### Running
 
