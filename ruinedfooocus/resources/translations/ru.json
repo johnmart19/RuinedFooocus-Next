@@ -2297,6 +2297,7 @@
   "desktop.generating": "Генерация",
   "desktop.generating_2": "Генерация...",
   "desktop.geometry_pose_albedo": "Геометрия / Поза / Альбедо",
+  "desktop.depth_pose_and_albedo_estimation_run_as_comfyui_workflows": "Оценка глубины, позы и альбедо выполняется как процессы ComfyUI в разделе «Процесс ComfyUI».",
   "desktop.grid_tiles": "Ячейки сетки",
   "desktop.height_0_auto": "Высота (0=авто)",
   "desktop.hires_fix": "Hires Fix",

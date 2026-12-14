@@ -239,8 +239,12 @@ def get_editor_capabilities():
         "seedvr2_models": seedvr2_models,
         "wevisone_models": wevisone_models,
         "coco_classes": coco,
+        # Only utilities whose every component has an installed or first-use default;
+        # ComfyUI's depth, pose and albedo workflows cover the rest.
         "depth_utilities": [
-            {"id": k, "label": depth_utilities.LABELS.get(k, k)} for k in depth_utilities.KINDS
+            {"id": k, "label": depth_utilities.LABELS.get(k, k)}
+            for k in depth_utilities.KINDS
+            if depth_utilities.runnable(shared.path_manager, k)
         ],
         "filter_modes": [
             {"id": k, "label": image_filters.LABELS.get(k, k)} for k in image_filters.KINDS

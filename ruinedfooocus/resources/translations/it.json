@@ -2297,6 +2297,7 @@
   "desktop.generating": "Generazione",
   "desktop.generating_2": "Generazione...",
   "desktop.geometry_pose_albedo": "Geometria / Posa / Albedo",
+  "desktop.depth_pose_and_albedo_estimation_run_as_comfyui_workflows": "La stima di profondità, posa e albedo si esegue come workflow ComfyUI in Workflow ComfyUI.",
   "desktop.grid_tiles": "Riquadri della griglia",
   "desktop.height_0_auto": "Altezza (0=auto)",
   "desktop.hires_fix": "Hires Fix",

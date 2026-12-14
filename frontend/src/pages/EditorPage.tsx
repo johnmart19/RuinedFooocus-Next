@@ -860,7 +860,9 @@ export const EditorPage: React.FC = () => {
               { value: "segment", label: t("Segment by points (SAM)") },
               { value: "wevisone-detect", label: t("Detect objects (WeVisOne)") },
               { value: "wevisone-matte", label: t("Matte subject (WeVisOne)") },
-              { value: "depth-utility", label: t("Geometry / Pose / Albedo") },
+              ...(capabilities?.depth_utilities?.length
+                ? [{ value: "depth-utility", label: t("Geometry / Pose / Albedo") }]
+                : []),
               { value: "restore-seedvr2", label: t("Restore (SeedVR2)") },
               { value: "adjust-image", label: t("Adjust image (Filters & Shaders)") },
               { value: "image-transform", label: t("Transform / Straighten / FSR Resize") },
@@ -1205,6 +1207,11 @@ export const EditorPage: React.FC = () => {
                 }))}
                 className="w-full"
               />
+              <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                {t(
+                  "Depth, pose and albedo estimation run as ComfyUI workflows under ComfyUI workflow.",
+                )}
+              </p>
             </div>
             {depthUtilityKind === "moge-depth" && (
               <div className="grid grid-cols-2 gap-2">

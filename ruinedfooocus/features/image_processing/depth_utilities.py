@@ -132,6 +132,18 @@ def _module(kind):
     return import_module(f"ruinedfooocus.features.image_processing.utility_{suffix}")
 
 
+def runnable(manager, kind):
+    """Whether every component of ``kind`` has a default: an installed file or one
+    registered to download on first use. Never loads a model or uses the network."""
+    from ruinedfooocus.features.image_processing.utility_defaults import default_components
+
+    try:
+        values = default_components(manager, kind, {})
+        return all(values.get(field) for field, *_ in _module(kind).COMPONENTS)
+    except (OSError, ValueError, ImportError):
+        return False
+
+
 def roots(manager, categories):
     return tuple(
         dict.fromkeys(

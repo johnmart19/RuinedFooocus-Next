@@ -2297,6 +2297,7 @@
   "desktop.generating": "Generowanie",
   "desktop.generating_2": "Generowanie...",
   "desktop.geometry_pose_albedo": "Geometria / Poza / Albedo",
+  "desktop.depth_pose_and_albedo_estimation_run_as_comfyui_workflows": "Szacowanie głębi, pozy i albedo działa jako przepływy ComfyUI w sekcji Przepływ ComfyUI.",
   "desktop.grid_tiles": "Kafelki siatki",
   "desktop.height_0_auto": "Wysokość (0=automatycznie)",
   "desktop.hires_fix": "Hires Fix",

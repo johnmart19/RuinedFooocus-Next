@@ -2297,6 +2297,7 @@
   "desktop.generating": "생성 중",
   "desktop.generating_2": "생성 중...",
   "desktop.geometry_pose_albedo": "지오메트리 / 포즈 / 알베도",
+  "desktop.depth_pose_and_albedo_estimation_run_as_comfyui_workflows": "깊이, 포즈, 알베도 추정은 ComfyUI 워크플로에서 ComfyUI 워크플로로 실행됩니다.",
   "desktop.grid_tiles": "그리드 타일",
   "desktop.height_0_auto": "높이 (0=자동)",
   "desktop.hires_fix": "Hires Fix",

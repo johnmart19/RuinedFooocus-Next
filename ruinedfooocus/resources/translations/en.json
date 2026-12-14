@@ -2297,6 +2297,7 @@
   "desktop.generating": "Generating",
   "desktop.generating_2": "Generating...",
   "desktop.geometry_pose_albedo": "Geometry / Pose / Albedo",
+  "desktop.depth_pose_and_albedo_estimation_run_as_comfyui_workflows": "Depth, pose and albedo estimation run as ComfyUI workflows under ComfyUI workflow.",
   "desktop.grid_tiles": "Grid tiles",
   "desktop.height_0_auto": "Height (0=auto)",
   "desktop.hires_fix": "Hires fix",

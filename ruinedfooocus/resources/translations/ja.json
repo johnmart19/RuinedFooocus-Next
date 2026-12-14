@@ -2297,6 +2297,7 @@
   "desktop.generating": "生成中",
   "desktop.generating_2": "生成中...",
   "desktop.geometry_pose_albedo": "ジオメトリ / ポーズ / アルベド",
+  "desktop.depth_pose_and_albedo_estimation_run_as_comfyui_workflows": "深度・ポーズ・アルベドの推定は「ComfyUI ワークフロー」で ComfyUI ワークフローとして実行します。",
   "desktop.grid_tiles": "グリッドのタイル",
   "desktop.height_0_auto": "高さ (0=自動)",
   "desktop.hires_fix": "Hires Fix",

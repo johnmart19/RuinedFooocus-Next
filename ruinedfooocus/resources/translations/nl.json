@@ -2297,6 +2297,7 @@
   "desktop.generating": "Bezig met genereren",
   "desktop.generating_2": "Bezig met genereren...",
   "desktop.geometry_pose_albedo": "Geometrie / Pose / Albedo",
+  "desktop.depth_pose_and_albedo_estimation_run_as_comfyui_workflows": "Diepte-, pose- en albedoschatting draaien als ComfyUI-workflows onder ComfyUI-workflow.",
   "desktop.grid_tiles": "Rastertegels",
   "desktop.height_0_auto": "Hoogte (0=automatisch)",
   "desktop.hires_fix": "Hires Fix",
