@@ -174,16 +174,6 @@ class WorkflowStep:
         return json.loads(self.parameters_json)
 
 
-def sequence_actions(name, background_mode="select"):
-    """The concrete actions of a preset, in order, for display and checks."""
-    if name not in SEQUENCES or background_mode not in ("select", "generate"):
-        raise ValueError("Choose background replacement or portrait enhancement.")
-    return tuple(
-        background_mode + "-background" if action == "background" else action
-        for action in SEQUENCES[name]
-    )
-
-
 def _parameters(action, parameters, source):
     if not isinstance(parameters, dict) or set(parameters) - (
         ACTION_FIELDS[action] | COMMON_FIELDS

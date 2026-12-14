@@ -1,7 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 import requests
 import base64
-import os
 import cv2
 import json
 import threading
@@ -754,53 +753,6 @@ class Models:
         except (ValueError, IndexError, cv2.error):
             pass
         return False
-
-    def get_model_path(self, model_type, name, hash=None, default=None):
-        from ruinedfooocus.app.state import path_manager
-
-        # Look through folders for the filename
-        filename = self.get_file(model_type, name)
-
-        # Try looking for model using the hash
-        if filename is None and hash is not None:
-            filename = self.get_file_from_hash(model_type, hash)
-            if filename is not None:
-                print(f"INFO: Found {filename} from hash")
-
-        # Download the selected catalog entry for checkpoints and LoRAs.
-        # Do not replace a missing custom model with an unrelated default.
-        if filename is None and model_type in ("checkpoints", "loras"):
-            from ruinedfooocus.app.arguments import args
-
-            if not args.offline and os.environ.get("RF_OFFLINE") != "1":
-                filename = path_manager.get_folder_file_path(model_type, name)
-                if filename is not None:
-                    threading.Thread(
-                        target=self.civit_update_worker,
-                        args=(model_type, self.model_dirs[model_type]),
-                        daemon=True,
-                    ).start()
-
-        # If we don't have a filename, get the default.
-        if filename is None and default is not None:
-            name = path_manager.get_folder_file_path(
-                model_type,
-                default,
-            )
-            filename = self.get_file(model_type, name)
-            if filename is not None:
-                print(f"INFO: Using {filename} (default)")
-
-        if filename is None:
-            print(f"Could not find file: {name}")
-            if hash is not None and hash != "None":
-                print(f"    SHA256: {hash}")
-                data = self.search_civitai_with_hash(hash)
-                if data is not None and data.get("modelId", None) is not None:
-                    print(f"    Download link: https://civitai.com/models/{data.get('modelId')}")
-                print(f"    Search here: https://civitaiarchive.com/sha256/{hash}")
-
-        return filename
 
     def get_keywords(self, model):
         keywords = model.get("trainedWords", [""])

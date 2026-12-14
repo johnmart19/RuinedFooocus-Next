@@ -151,35 +151,6 @@ def _local_files(roots):
     return tuple(sorted(result))
 
 
-def local_candidates(manager, family, *, refresh=False):
-    roots = tuple(str(Path(root).resolve()) for root in manager.get_model_folders("controlnet"))
-    if refresh:
-        _local_files.cache_clear()
-    rows = []
-    for name, path in _local_files(roots):
-        try:
-            if not any(Path(path).resolve().is_relative_to(Path(root)) for root in roots):
-                continue
-            signature = file_signature(path)
-            info = inspect_control(path)
-            if file_signature(path) != signature:
-                continue
-            status = compatibility(info, family)
-            if status != "incompatible":
-                rows.append(
-                    {
-                        "name": name,
-                        "path": path,
-                        "signature": signature,
-                        "compatibility": status,
-                        "kind": info["kind"],
-                    }
-                )
-        except OSError:
-            continue
-    return rows
-
-
 def selected_control(manager, name, family, expected_signature=None):
     """Re-resolve ordered roots at submission; selection never downloads a file."""
     if (

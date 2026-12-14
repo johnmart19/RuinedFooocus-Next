@@ -1,4 +1,3 @@
-from ruinedfooocus.core.paths import asset_path
 import datetime
 import random
 import time
@@ -6,7 +5,7 @@ from pathlib import Path
 
 from typing import Optional
 from urllib.parse import urlparse
-from ruinedfooocus.app.state import path_manager, shared_cache
+from ruinedfooocus.app.state import path_manager
 import json
 
 
@@ -79,29 +78,6 @@ def get_lora_hashes(model):
     from ruinedfooocus.core.model_cache import cache_file
 
     return _get_model_hashes(cache_file(path_manager.model_paths["cache_path"] / "loras", model))
-
-
-def _get_model_thumbnail(cache_path, not_found=None):
-    if not_found is None:
-        not_found = str(asset_path("warning.png"))
-    from ruinedfooocus.features.models.model_previews import is_warning, valid_preview
-
-    cached = shared_cache.get(cache_path)
-    if (
-        cached is not None
-        and Path(cached).is_file()
-        and valid_preview(cached)
-        and not is_warning(cached)
-    ):
-        return cached
-    shared_cache.pop(cache_path, None)
-    suffixes = [".gif", ".jpeg", ".jpg", ".png", ".webp"]
-    for suffix in suffixes:
-        filename = cache_path.with_suffix(suffix)
-        if Path(filename).is_file() and valid_preview(filename) and not is_warning(filename):
-            shared_cache[cache_path] = str(filename)
-            return str(filename)
-    return not_found
 
 
 def url_to_filename(url):

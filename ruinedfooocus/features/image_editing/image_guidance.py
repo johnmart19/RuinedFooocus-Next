@@ -400,19 +400,3 @@ def restore_guidance_metadata(metadata, family=None):
             except ValueError:
                 pass
     return restored
-
-
-def read_preset_metadata(filename):
-    if not filename:
-        return {}
-    import json
-    from PIL import Image
-
-    try:
-        with Image.open(filename) as image:
-            metadata = json.loads(image.info.get("parameters", ""))
-        if not isinstance(metadata, dict) or metadata.get("software") != "RuinedFooocus":
-            return None
-        return metadata
-    except (OSError, ValueError, TypeError):
-        return None

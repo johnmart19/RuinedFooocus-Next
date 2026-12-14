@@ -2,7 +2,6 @@ from ruinedfooocus.core.paths import data_path, resource_path
 import json
 from pathlib import Path
 from threading import RLock
-from ruinedfooocus.core.config_io import save_json
 
 
 class ResolutionSettings:
@@ -109,24 +108,6 @@ class ResolutionSettings:
         )
 
         return self.base_ratios
-
-    def save_resolutions(self, res_options):
-        formatted_options = dict(self._obsolete_resolutions)
-        for k in res_options:
-            if k in self.builtin_names or k in self.profile_custom:
-                continue
-            from ruinedfooocus.features.generation.size_plan import dimension
-
-            formatted_options[k] = dict(self._saved_resolutions.get(k, {}))
-            formatted_options[k].update(
-                width=dimension(res_options[k][0]), height=dimension(res_options[k][1])
-            )
-            if self.image_models.get(k):
-                formatted_options[k]["image_models"] = self.image_models[k]
-
-        save_json(self.RESOLUTIONS_FILE, formatted_options)
-
-        return self.load_resolutions()
 
     def choices_for_model(self, family, checkpoint=None, performance=None):
         from ruinedfooocus.features.models.image_scope import require_image_family

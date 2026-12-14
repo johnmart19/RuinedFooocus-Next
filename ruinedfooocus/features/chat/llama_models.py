@@ -19,28 +19,6 @@ def invalidate_model_catalogue():
         _catalogue_revision += 1
 
 
-def _catalogue_context():
-    roots = []
-    for kind in ("path_llm", "path_vision"):
-        folders = path_manager.paths.get(kind, [])
-        folders = [folders] if isinstance(folders, str) else folders
-        roots.append((kind, tuple(str(path_manager.get_abspath(item)) for item in folders)))
-    with _catalogue_lock:
-        revision = _catalogue_revision
-    return (
-        revision,
-        id(path_manager),
-        tuple(roots),
-        tuple(settings.default_settings.get("llama_hidden_models", [])),
-        settings.default_settings.get("llama_localfile"),
-        tuple(
-            (key, value.get("path"), value.get("filename"))
-            for key, value in path_manager.DOWNLOADABLE_FILES.items()
-            if key.startswith(("llm/", "vision/"))
-        ),
-    )
-
-
 def local_models():
     folders = path_manager.paths["path_llm"]
     if isinstance(folders, str):
@@ -201,10 +179,6 @@ def model_label(name):
     if name == "gpt-oss-20b":
         return "GPT-OSS 20B"
     return name.replace("-", " ").replace("_", " ")
-
-
-def preferred_quant(choices):
-    return next((value for label, value in choices if label.startswith("Q4_K_M ")), choices[0][1])
 
 
 def resolve_model(name, progress=None):

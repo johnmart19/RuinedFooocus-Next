@@ -6,12 +6,9 @@ Metadata sidecars and the existing preview cache remain the source of publisher 
 
 from functools import lru_cache
 import hashlib
-import json
-import re
 import threading
 import io
 from pathlib import Path
-import unicodedata
 
 from PIL import Image
 
@@ -21,9 +18,7 @@ from ruinedfooocus.features.models.model_previews import (
     is_warning,
     local_preview,
     valid_preview,
-    write_preview,
 )
-from ruinedfooocus.features.models.selection import model_label, resource_caption
 
 
 def _cache_name(path, kind=None):
@@ -53,41 +48,6 @@ def _cache_dirs(cache_dir):
     if isinstance(cache_dir, (str, Path)):
         cache_dir = [cache_dir]
     return [Path(directory) for directory in cache_dir]
-
-
-def _read_metadata(path, signature):
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    if not isinstance(data, dict):
-        return {}
-    previous = data.get("_rf_file_signature")
-    if previous is not None and previous != signature:
-        return {}
-    return data
-
-
-def resource_metadata(path, cache_dir=None):
-    """Read cached Civitai metadata, then let an explicit local sidecar override it."""
-    path = Path(path)
-    try:
-        signature = file_signature(path)
-    except OSError:
-        return {}
-    from ruinedfooocus.core.model_cache import cache_file
-
-    candidates = []
-    name = _cache_name(path)
-    for directory in reversed(_cache_dirs(cache_dir)):
-        # Records are signature-checked below, so the older flat one can be read too.
-        candidates.append((directory / path.name).with_suffix(".json"))
-        candidates.append(cache_file(directory, name).with_suffix(".json"))
-    candidates.extend((path.with_suffix(".json"), path.with_suffix(".civitai.info")))
-    data = {}
-    for candidate in dict.fromkeys(candidates):
-        data.update(_read_metadata(candidate, signature))
-    return data
 
 
 @lru_cache(maxsize=256)
@@ -146,16 +106,6 @@ def _placeholder(kind):
 _default_lock = threading.Lock()
 
 
-def default_preview(kind, cache_dir):
-    """Versioned local artwork, isolated from publisher caches and provenance."""
-    slug, data, revision = _default_artwork(kind)
-    destination = Path(cache_dir) / "default-previews" / f"{slug}-{revision[:16]}.jpeg"
-    with _default_lock:
-        if not destination.is_file() or not valid_preview(destination):
-            write_preview(data, destination)
-    return str(destination)
-
-
 def resource_preview(path, kind, cache_dir=None):
     """Prefer local author artwork, then reuse the shared cached-thumbnail lookup."""
     if kind not in ("LoRA", "Embedding"):
@@ -182,51 +132,3 @@ def resource_preview(path, kind, cache_dir=None):
         except OSError:
             continue
     return _placeholder(kind).copy()
-
-
-def resource_card(
-    name, path, kind, cache_dir=None, preview_allowed=True, *, fallback_cache_dir=None
-):
-    """Build one card from a known scanner/header result, never infer type from its name."""
-    if kind not in ("LoRA", "Embedding"):
-        raise ValueError("Choose a verified LoRA or Embedding resource kind.")
-    metadata = resource_metadata(path, cache_dir)
-    display_metadata = dict(metadata)
-    publisher = metadata.get("model")
-    if isinstance(publisher, dict) and isinstance(publisher.get("name"), str):
-        # Publisher banners often append marketing text after decorative emoji.
-        title = publisher["name"].strip()
-        title = title.lstrip(
-            "".join(c for c in title if unicodedata.category(c) in ("So", "Sk")) + " "
-        )
-        end = next(
-            (index for index, c in enumerate(title) if unicodedata.category(c) in ("So", "Sk")),
-            len(title),
-        )
-        display_metadata["model"] = publisher | {"name": title[:end].strip() or publisher["name"]}
-    label = model_label(name, display_metadata)
-    if (
-        kind == "Embedding"
-        and isinstance(metadata.get("name"), str)
-        and metadata["name"].strip()
-        and not re.fullmatch(r"v?\d+(?:\.\d+)*(?:[a-z])?", metadata["name"].strip(), re.I)
-    ):
-        label = metadata["name"].strip()
-    fallback = default_preview(kind, fallback_cache_dir) if fallback_cache_dir is not None else None
-    preview = (
-        resource_preview(path, kind, cache_dir) if preview_allowed else _placeholder(kind).copy()
-    )
-    preview_is_default = isinstance(preview, Image.Image)
-    if preview_is_default and fallback:
-        preview = fallback
-    return {
-        "name": name,
-        "path": str(path),
-        "kind": kind,
-        "label": label,
-        "caption": resource_caption(label, (kind, name, str(path))),
-        "metadata": metadata,
-        "preview": preview,
-        "fallback": fallback,
-        "preview_is_default": preview_is_default,
-    }

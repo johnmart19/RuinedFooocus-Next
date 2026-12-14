@@ -2,7 +2,6 @@
 
 from concurrent.futures import CancelledError
 import json
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import subprocess
 import sys
@@ -32,21 +31,6 @@ _ERRORS = {
     "invalid-pdf": "The PDF could not be read as a supported text document.",
     "invalid-docx": "The DOCX could not be read as a supported text document.",
 }
-
-
-def document_capabilities():
-    """Read parser eligibility without launching or probing the parser child."""
-    expected = json.loads(resource_path("document_parsers.json").read_text(encoding="utf-8"))["pdf"]
-    try:
-        pdf_available = version(expected["package"]) == expected["version"]
-    except PackageNotFoundError:
-        pdf_available = False
-    return {
-        "suffixes": ((".pdf",) if pdf_available else ()) + (".docx",),
-        "pdf_available": pdf_available,
-        "pdf_reason": "" if pdf_available else _ERRORS["parser-unavailable"],
-        "notes": "Text PDF only, at most 32 pages; scanned/encrypted PDFs and OCR are unsupported. DOCX document text only.",
-    }
 
 
 def extract_document(raw, suffix, check_cancelled=None):

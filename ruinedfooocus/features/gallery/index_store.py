@@ -181,19 +181,6 @@ def _refresh_search(connection, revision, *, batch=256):
     )
 
 
-def _search_is_current(connection):
-    """The search lines describe exactly the rows of the latest refresh."""
-    state = connection.execute("SELECT revision FROM image_search_state WHERE id=1").fetchone()
-    revision = connection.execute("SELECT revision FROM library_snapshot WHERE id=1").fetchone()
-    return (
-        state is not None
-        and revision is not None
-        and state[0] == revision[0] != 0
-        and connection.execute("SELECT count(*) FROM images").fetchone()[0]
-        == connection.execute("SELECT count(*) FROM image_search").fetchone()[0]
-    )
-
-
 def ensure_schema(connection):
     """Keep old rows; their missing signatures make the first refresh a cold scan."""
     version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -542,62 +529,3 @@ def incremental_scan(
         skipped,
         tuple(warnings),
     )
-
-
-def page_snapshot(connection, page, search, per_page):
-    """Count and page come from one stable read transaction; no full-index stat pass."""
-    connection.execute("BEGIN")
-    try:
-        # Without a search no metadata is read: the page comes from the
-        # signature index alone instead of every row's JSON. A search reads
-        # the short search lines while they are current, else the JSON.
-        if not search:
-            where, query = "", ()
-        elif _search_is_current(connection):
-            where = "rowid IN (SELECT image FROM image_search WHERE instr(text, ?) > 0) AND "
-            query = (str(search).casefold(),)
-        else:
-            where, query = "json LIKE ? AND ", (f"%{search}%",)
-        try:
-            page = max(1, int(page or 1))
-        except (TypeError, ValueError, OverflowError):
-            page = 1
-
-        def count_rows():
-            return connection.execute(
-                f"SELECT count(*) FROM images WHERE {where}{IMAGE_ROWS}", query
-            ).fetchone()[0]
-
-        def read(page):
-            # A search reads every row's metadata; its total comes with the page
-            # from that one pass instead of a second full read for a count.
-            total = ",count(*) OVER ()" if search else ""
-            return connection.execute(
-                f"SELECT fullpath,path,size,mtime_ns,ctime_ns{total} FROM images "
-                f"WHERE {where}{IMAGE_ROWS} "
-                "ORDER BY CASE WHEN path GLOB '[0-9]*' THEN 0 ELSE 1 END, "
-                "CASE WHEN path GLOB '[0-9]*' THEN path END DESC, "
-                "CASE WHEN path NOT GLOB '[0-9]*' THEN Upper(path) END ASC, fullpath ASC "
-                "LIMIT ? OFFSET ?",
-                (*query, per_page, (page - 1) * per_page),
-            ).fetchall()
-
-        if search:
-            rows = read(page)
-            # No row on page 1 is an empty result; a later empty page is past the end.
-            count = rows[0][5] if rows else 0 if page == 1 else count_rows()
-        else:
-            # Without a search the count comes from the signature index alone.
-            count = count_rows()
-            rows = None
-        pages = max(1, (count + per_page - 1) // per_page)
-        if page > pages:
-            page = pages
-            rows = None
-        if rows is None:
-            rows = read(page) if count else []
-        connection.commit()
-        return count, pages, page, [row[:5] for row in rows]
-    except BaseException:
-        connection.rollback()
-        raise

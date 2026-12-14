@@ -54,30 +54,6 @@ def _roots(manager, codec=False):
     )
 
 
-def _selected(manager, name, codec=False):
-    if not isinstance(name, str) or not name or len(name) > 1024:
-        raise ValueError("Choose an installed SeedVR2 model and its matching codec.")
-    supplied, roots = Path(name), _roots(manager, codec)
-    if ".." in supplied.parts:
-        raise ValueError("Choose SeedVR2 files from configured model folders.")
-    candidates = (
-        (supplied.resolve(),)
-        if supplied.is_absolute()
-        else tuple((root / supplied).resolve() for root in roots)
-    )
-    path = next(
-        (
-            path
-            for path in candidates
-            if path.is_file() and any(path.is_relative_to(root) for root in roots)
-        ),
-        None,
-    )
-    if path is None:
-        raise ValueError("Choose SeedVR2 files from configured model folders.")
-    return path
-
-
 def model_choices(manager, codec=False):
     """Header-only local choices; never download or follow a directory outside roots."""
     choices, seen = [], set()

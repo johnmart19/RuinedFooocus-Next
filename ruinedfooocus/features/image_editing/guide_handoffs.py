@@ -274,22 +274,6 @@ def classify_map_metadata(metadata):
     )
 
 
-def _guide_result_id(value, current_id):
-    """Resolve only the exact owned guide receipt attached to this color head."""
-    if any(
-        row.get("result_id") == current_id and row.get("operation") in GUIDE_PRODUCERS
-        for row in value["steps"]
-    ):
-        return current_id
-    derived = value.get("derived_results") or {}
-    if derived.get("output") != "guide":
-        return current_id
-    results = derived.get("result_ids")
-    if not isinstance(results, list) or len(results) != 1 or not isinstance(results[0], str):
-        raise ValueError("Choose one owned depth or normal utility result.")
-    return results[0]
-
-
 def _step_spec(store, value, result_id, *, derived_revision=None):
     step = next((row for row in reversed(value["steps"]) if row["result_id"] == result_id), None)
     derived = None

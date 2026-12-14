@@ -1,51 +1,17 @@
 """Bounded publisher artwork for exact catalogue identities, without weight reads."""
 
-from datetime import datetime, timezone
 import functools
-import hashlib
 from pathlib import Path
 import re
 import threading
-from urllib.parse import urlsplit
 
 from PIL import Image
 
-from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.features.models.model_previews import (
-    VIDEO_SUFFIXES,
     valid_preview,
     write_preview,
 )
 from ruinedfooocus.features.models import model_sources
-
-
-def preview_identity(row):
-    annotation = row.get("annotation") or {}
-    artifact = annotation.get("artifact") or {}
-    source, digest = artifact.get("pinned_url"), artifact.get("sha256")
-    if not isinstance(source, str) or not isinstance(digest, str):
-        return None
-    parsed = urlsplit(source)
-    parts = parsed.path.strip("/").split("/")
-    if (
-        parsed.scheme != "https"
-        or parsed.netloc != "huggingface.co"
-        or parsed.query
-        or parsed.fragment
-        or len(parts) < 5
-        or parts[2] != "resolve"
-        or not re.fullmatch(r"[a-fA-F0-9]{40}", parts[3])
-        or not re.fullmatch(r"[a-fA-F0-9]{64}", digest)
-        or not all(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) for name in parts[:2])
-    ):
-        return None
-    return dict(
-        source=source,
-        sha256=digest.lower(),
-        repository="/".join(parts[:2]),
-        revision=parts[3],
-        key=hashlib.sha256((source + "\0" + digest.lower()).encode()).hexdigest(),
-    )
 
 
 def _read(url, limit):
@@ -99,74 +65,6 @@ def _preview_rank(filename):
     is_deprioritized = bool(tokens.intersection(_PREVIEW_DEPRIORITIZED))
     is_preferred = bool(tokens.intersection(_PREVIEW_PREFERRED))
     return (is_gif, is_deprioritized, not is_preferred, filename)
-
-
-def fetch_registered_preview(identity, destination, *, offline=False):
-    """Two bounded reads: pinned metadata, then one declared picture or clip.
-
-    An artifact digest must match that revision's published manifest. No guessed
-    repository search, social thumbnail, model bytes or model hash. A clip is
-    used only when the repository declares no picture; its still frame is kept.
-    """
-    repository, revision = identity["repository"], identity["revision"]
-    is_offline = offline if callable(offline) else lambda: offline
-    metadata = model_sources.huggingface_manifest(repository, revision, offline=is_offline())
-    if not isinstance(metadata, dict) or metadata.get("sha") != revision:
-        return None
-    siblings = metadata.get("siblings")
-    if not isinstance(siblings, list) or not any(
-        isinstance(row, dict)
-        and isinstance(row.get("lfs"), dict)
-        and isinstance(row["lfs"].get("sha256"), str)
-        and row["lfs"]["sha256"].lower() == identity["sha256"]
-        for row in siblings
-    ):
-        return None
-    # Artwork addresses use the repository's current name after a rename.
-    current = metadata.get("id") if isinstance(metadata.get("id"), str) else repository
-    images = model_sources.extract_hf_artwork_urls(
-        metadata,
-        current,
-        revision,
-        offline=is_offline(),
-        rank=_preview_rank,
-    )
-    if not images:
-        return None
-    last_error = None
-    for image_url in images[:3]:
-        if is_offline():
-            return None
-        try:
-            video = Path(urlsplit(image_url).path).suffix.lower() in VIDEO_SUFFIXES
-            body = _read(image_url, (48 if video else 12) * 1024 * 1024)
-            # write_preview decodes and bounds a picture, animation or video.
-            published = write_preview(body, destination)
-            save_json(
-                destination.with_suffix(".source.json"),
-                dict(
-                    source=identity["source"],
-                    sha256=identity["sha256"],
-                    revision=revision,
-                    image_url=image_url,
-                    checked_utc=datetime.now(timezone.utc).isoformat(),
-                ),
-            )
-            return published
-        except (OSError, ValueError, Image.DecompressionBombError) as error:
-            if not _access_refused(error):
-                last_error = error
-            continue
-    # Artwork only in a gated repository (401/403) is not available, not a transient
-    # failure: answering "none" keeps it from being requested again every few minutes.
-    if last_error is not None:
-        raise last_error
-    return None
-
-
-def _access_refused(error):
-    status = getattr(getattr(error, "response", None), "status_code", None)
-    return status in (401, 403)
 
 
 _template_lock = threading.Lock()

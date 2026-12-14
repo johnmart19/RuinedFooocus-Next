@@ -171,59 +171,6 @@ class ImageBrowser:
             ).fetchone()[0]
         return revision == 0
 
-    def _warm_page(self, page, search, size, cache):
-        """Make the next page's grid thumbnails while the current one is viewed.
-
-        A full-size output takes a 1024 px WebP encode; a new page of 100 took
-        seconds. Encoded thumbnails are disk-cached and leased like any page,
-        so "Next" then only copies them. One warm-up at a time, newest wins,
-        on fewer threads than a page the user is waiting for.
-        """
-        import threading
-
-        lock = self.__dict__.setdefault("_warm_lock", threading.Lock())
-        with lock:
-            self._warm_request = (page, search, size)
-            if getattr(self, "_warming", False):
-                return
-            self._warming = True
-
-        def run():
-            try:
-                from concurrent.futures import ThreadPoolExecutor
-                from ruinedfooocus.features.gallery.index_store import (
-                    index_connection,
-                    page_snapshot,
-                )
-                from ruinedfooocus.features.gallery.thumbnails import grid_thumbnail_batch
-
-                done = None
-                while True:
-                    with lock:
-                        request = self._warm_request
-                        if request == done:
-                            # Retire atomically with the check for a newer request.
-                            self._warming = False
-                            return
-                    try:
-                        with index_connection(self) as connection:
-                            rows = page_snapshot(connection, *request[:2], request[2])[3]
-                        with grid_thumbnail_batch(cache) as thumbnail:
-                            with ThreadPoolExecutor(3, thread_name_prefix="gallery-warm") as pool:
-                                list(pool.map(lambda row: thumbnail(row[0]), rows))
-                    except Exception:
-                        # A warm-up only saves time; the page itself reports errors.
-                        pass
-                    done = request
-            except BaseException:
-                # A normal retirement already handed off the slot. Only clear it
-                # here if this worker exits before that handoff.
-                with lock:
-                    self._warming = False
-                raise
-
-        threading.Thread(target=run, name="gallery-warm-page", daemon=True).start()
-
     def add_image(self, full_path, rel_path, metadata, commit=False):
         """Record a newly saved image as a scan would, so it sorts by its time now."""
         import os

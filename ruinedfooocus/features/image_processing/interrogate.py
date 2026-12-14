@@ -2,7 +2,6 @@
 
 from functools import lru_cache
 from pathlib import Path
-import json
 import logging
 import os
 
@@ -413,24 +412,3 @@ def queued_caption(
     # Upload callbacks otherwise race generation and its GPU memory controller.
     job = submit(operation)
     return wait_for_result(job)
-
-
-def metadata_prompt(image):
-    """Read only saved prompt text; a PNG recipe is not a textbox value."""
-    try:
-        parameters = image.info.get("parameters")
-    except AttributeError:
-        return None
-    if not isinstance(parameters, str) or not parameters:
-        return None
-    try:
-        metadata = json.loads(parameters)
-    except ValueError:
-        # Other tools also save ordinary, unstructured prompt text here.
-        return parameters
-    if isinstance(metadata, dict):
-        metadata = {key.lower(): value for key, value in metadata.items()}
-        for key in ("prompt", "raw_prompt"):
-            if isinstance(metadata.get(key), str):
-                return metadata[key]
-    return None

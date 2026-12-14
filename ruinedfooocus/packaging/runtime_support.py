@@ -459,27 +459,6 @@ AMD_GUIDES = {
 }
 
 
-def amd_guide_applicable(target, adapter, guide):
-    """Narrow published tuning applicability; this never changes system settings."""
-    if (
-        target.system != "Linux"
-        or target.environment != "native"
-        or adapter.get("vendor") != "amd"
-        or adapter.get("kind", "gpu") != "gpu"
-    ):
-        return False
-    if guide == "rdna35-apu-memory":
-        return (
-            adapter.get("architecture") in ("gfx1150", "gfx1151", "gfx1152")
-            and adapter.get("integrated") is True
-        )
-    if guide == "v620-sriov":
-        return (
-            adapter.get("product") == "Radeon PRO V620" and adapter.get("virtualization") == "sriov"
-        )
-    return False
-
-
 def _read_installed_torch(backend="rocm"):
     from packaging.requirements import Requirement
     from packaging.utils import canonicalize_name

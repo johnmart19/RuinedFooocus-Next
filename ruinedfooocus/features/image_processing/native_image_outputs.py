@@ -1,10 +1,7 @@
 """Request-local original/display transport for precision generation results."""
 
 from dataclasses import dataclass, field
-import hashlib
 import json
-
-from PIL import Image, ImageOps
 
 
 @dataclass(frozen=True)
@@ -70,15 +67,3 @@ def output_role(metadata):
     if data.get("output_role") in ("mask", "guide", "helper", "preview", "placeholder"):
         return data["output_role"]
     return "image"
-
-
-def _display_pixels_digest(path):
-    from ruinedfooocus.features.image_processing.native_image_formats import MAX_PIXELS
-
-    with Image.open(path) as image:
-        if image.width * image.height > MAX_PIXELS:
-            raise ValueError("The display image exceeds the preview pixel limit.")
-        image = ImageOps.exif_transpose(image).convert("RGBA")
-        digest = hashlib.sha256(f"{image.width}x{image.height}:RGBA\0".encode())
-        digest.update(image.tobytes())
-        return digest.hexdigest()

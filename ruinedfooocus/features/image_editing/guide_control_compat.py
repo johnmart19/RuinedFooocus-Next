@@ -265,18 +265,3 @@ def validate_guide_control(manager, family, controls, spec):
         recipe,
         union_type,
     )
-
-
-def _installed_reviewed_controls(manager, family, kind):
-    """Installed files with a reviewed payload size, the depth-only payload first."""
-    from ruinedfooocus.features.image_editing.control_candidates import local_candidates
-
-    modes = {row[0]: row[3] for row in SOURCES.values()}
-    rows = [
-        row
-        for row in local_candidates(manager, family)
-        if row["compatibility"] == "compatible"
-        and row["signature"][1] in modes
-        and (kind != "normal" or modes[row["signature"][1]])
-    ]
-    return sorted(rows, key=lambda row: (bool(modes[row["signature"][1]]), row["name"]))

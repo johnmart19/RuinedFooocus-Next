@@ -112,53 +112,9 @@ def scan_embeddings(directories):
     return records, status
 
 
-def embedding_trigger(entry, trigger_map):
-    """Prefer the publisher's unambiguous trigger, then fall back to native syntax."""
-    return next(
-        (word for word, resource in (trigger_map or {}).items() if resource == entry), entry.token
-    )
-
-
-def _bare_embedding_matches(prompt, trigger_map):
-    if not trigger_map or prompt.lstrip().startswith("{"):
-        return
-    lookup = {word.casefold(): entry for word, entry in trigger_map.items()}
-    for match in _PROMPT_TOKENS.finditer(prompt):
-        word = match["word"]
-        if word is None or (entry := lookup.get(word.casefold())) is None:
-            continue
-        start, end = match.span()
-        before, after = prompt[start - 1 : start] if start else "", prompt[end:]
-        if before and not (before.isspace() or before in "(,;"):
-            continue
-        if after and not (
-            after[0].isspace()
-            or after[0] in "),;!?"
-            or (after.startswith(".") and (len(after) == 1 or after[1].isspace()))
-            or (before == "(" and re.match(_WEIGHT, after))
-        ):
-            continue
-        yield start, end, entry
-
-
 _NEGATIVE_NAME = re.compile(
     r"(?:lazyneg|lazyhand|lazydn|easynegative|bad[-_]?prompt|bad[-_]?hands?|"
     r"negative[-_]?hands?|neg[-_]?hands?|verybadimagenegative|negative|neg|unaesthetic)"
     r"(?:[-_]?v?\d+(?:\.\d+)?)?|ng_deepnegative_v1_75t",
     re.IGNORECASE,
 )
-
-
-def embedding_spans(prompt, entry, trigger_map=None):
-    """Find native references and bare triggers mapped to this installed entry."""
-    names = "|".join(re.escape(name) for name in sorted(entry.aliases, key=len, reverse=True))
-    if os.name == "nt":
-        names = "(?i:" + names + ")"
-    pattern = r"(?:^|(?<=[\s(]))embedding:(?:" + names + r")(?=,*($|[\s)])|" + _WEIGHT + ")"
-    spans = [match.span() for match in re.finditer(pattern, prompt)]
-    spans.extend(
-        (start, end)
-        for start, end, resource in _bare_embedding_matches(prompt, trigger_map)
-        if resource == entry
-    )
-    return sorted(spans)
