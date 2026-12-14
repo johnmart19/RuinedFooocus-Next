@@ -2701,5 +2701,6 @@
   "generation.lip_sync": "립싱크",
   "generation.frame_interpolation": "프레임 보간",
   "desktop.input_video": "입력 비디오",
-  "desktop.input_audio": "입력 오디오"
+  "desktop.input_audio": "입력 오디오",
+  "desktop.upscale_target": "업스케일 대상"
 }

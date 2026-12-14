@@ -2701,5 +2701,6 @@
   "generation.lip_sync": "Sincronizzazione labiale",
   "generation.frame_interpolation": "Interpolazione fotogrammi",
   "desktop.input_video": "Video di ingresso",
-  "desktop.input_audio": "Audio di ingresso"
+  "desktop.input_audio": "Audio di ingresso",
+  "desktop.upscale_target": "Destinazione upscaling"
 }

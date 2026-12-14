@@ -2701,5 +2701,6 @@
   "generation.lip_sync": "Läppsynkning",
   "generation.frame_interpolation": "Bildruteinterpolering",
   "desktop.input_video": "Indatavideo",
-  "desktop.input_audio": "Indataljud"
+  "desktop.input_audio": "Indataljud",
+  "desktop.upscale_target": "Uppskalningsmål"
 }

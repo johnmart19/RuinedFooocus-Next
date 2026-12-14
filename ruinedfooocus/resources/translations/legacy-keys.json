@@ -2696,5 +2696,6 @@
   "Lip sync": "generation.lip_sync",
   "Frame interpolation": "generation.frame_interpolation",
   "Input video": "desktop.input_video",
-  "Input audio": "desktop.input_audio"
+  "Input audio": "desktop.input_audio",
+  "Upscale target": "desktop.upscale_target"
 }

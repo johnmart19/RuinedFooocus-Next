@@ -2701,5 +2701,6 @@
   "generation.lip_sync": "Synchronizacja ust",
   "generation.frame_interpolation": "Interpolacja klatek",
   "desktop.input_video": "Wideo wejściowe",
-  "desktop.input_audio": "Audio wejściowe"
+  "desktop.input_audio": "Audio wejściowe",
+  "desktop.upscale_target": "Cel skalowania"
 }

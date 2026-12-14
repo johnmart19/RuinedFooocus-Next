@@ -95,6 +95,7 @@ export const CreatePage: React.FC = () => {
   const [seed, setSeed] = useState(-1);
   const [randomSeed, setRandomSeed] = useState(true);
   const [upscaler, setUpscaler] = useState("Off");
+  const [upscaleTarget, setUpscaleTarget] = useState("Generated image");
   const [autoNegative, setAutoNegative] = useState(false);
 
   // Hires Fix
@@ -362,6 +363,9 @@ export const CreatePage: React.FC = () => {
     if (typeof replay.automatic_upscale === "string") {
       setUpscaler(replay.automatic_upscale || "Off");
     }
+    if (typeof replay.automatic_upscale_target === "string") {
+      setUpscaleTarget(replay.automatic_upscale_target || "Generated image");
+    }
     if (typeof replay.width === "number") setWidth(replay.width);
     if (typeof replay.height === "number") setHeight(replay.height);
     if (typeof replay.seed === "number") {
@@ -619,6 +623,8 @@ export const CreatePage: React.FC = () => {
           loras: selectedLoras,
           scheduled_lora: scheduledLora,
           automatic_upscale: media ? "Off" : upscaler,
+          automatic_upscale_target:
+            !media && upscaler !== "Off" && img2imgPath ? upscaleTarget : "Generated image",
           automatic_upscale_factor:
             !media && upscaleFactor !== "any" && upscaler !== "Off"
               ? Number(upscaleFactor)
@@ -1318,6 +1324,23 @@ export const CreatePage: React.FC = () => {
                     className="w-full"
                   />
                 </div>
+                {upscaler !== "Off" && Boolean(img2imgPath) && (
+                  <div className="space-y-1">
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                      {t("Upscale target")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={upscaleTarget}
+                      onChange={(val) => setUpscaleTarget(val)}
+                      options={[
+                        { value: "Generated image", label: t("Generated image") },
+                        { value: "Input image only", label: t("Input image only") },
+                      ]}
+                      className="w-full"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Performance Preset + Unified Sampling Table */}

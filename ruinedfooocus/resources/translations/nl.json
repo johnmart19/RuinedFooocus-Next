@@ -2701,5 +2701,6 @@
   "generation.lip_sync": "Lipsynchronisatie",
   "generation.frame_interpolation": "Frame-interpolatie",
   "desktop.input_video": "Invoervideo",
-  "desktop.input_audio": "Invoeraudio"
+  "desktop.input_audio": "Invoeraudio",
+  "desktop.upscale_target": "Opschalingsdoel"
 }

@@ -2701,5 +2701,6 @@
   "generation.lip_sync": "对口型",
   "generation.frame_interpolation": "帧插值",
   "desktop.input_video": "输入视频",
-  "desktop.input_audio": "输入音频"
+  "desktop.input_audio": "输入音频",
+  "desktop.upscale_target": "放大目标"
 }

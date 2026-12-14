@@ -2701,5 +2701,6 @@
   "generation.lip_sync": "Синхронізація губ",
   "generation.frame_interpolation": "Інтерполяція кадрів",
   "desktop.input_video": "Вхідне відео",
-  "desktop.input_audio": "Вхідне аудіо"
+  "desktop.input_audio": "Вхідне аудіо",
+  "desktop.upscale_target": "Ціль апскейлу"
 }

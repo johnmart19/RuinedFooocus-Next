@@ -2701,5 +2701,6 @@
   "generation.lip_sync": "Lippensynchronisation",
   "generation.frame_interpolation": "Bildinterpolation",
   "desktop.input_video": "Eingabevideo",
-  "desktop.input_audio": "Eingabeaudio"
+  "desktop.input_audio": "Eingabeaudio",
+  "desktop.upscale_target": "Hochskalierungsziel"
 }

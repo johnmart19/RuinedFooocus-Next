@@ -54,9 +54,12 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 - **Create:** Anima, SDXL, Qwen Image, Ideogram 4.6, Krea 2 and Qwen Image 2.1 (GGUF)
   generate through their templates with each workflow's own sampling; Hires fix,
   ControlNet, PhotoMaker/Redux reference adapters, Scheduled LoRA keyframes
-  (keyframes, interpolated, strength list, CLIP scheduling, and additional LoRA/checkpoint
-  sources), local SDXL YAML checkpoint recipes, per-embedding Positive/Negative targets,
-  automatic upscale, saved PNG settings, Reuse setup, prompt tools.
+  (verified live on ROCm with `anima-base-v1.0.safetensors` +
+  `anima-turbo-lora-v0.2.safetensors` in `keyframes` mode: 55.17 s cold for 8 steps at
+  1024×1024, +251.6 MB shared-memory delta, PNG replay restores `lora_hook_mode` and
+  `lora_hook_model`), local SDXL YAML checkpoint recipes, per-embedding Positive/Negative
+  targets, automatic upscale (`Upscale target`: `Generated image` / `Input image only`),
+  saved PNG settings, Reuse setup, prompt tools.
 - **Editor, ComfyUI workflow action & still tools:** Anima LLLite inpainting (only the painted area
   changes), Qwen Image InstantX inpainting (result kept at the source size), Qwen Image
   Edit 2511 with two images, BiRefNet and BiRefNet v2 background removal, Depth Anything
@@ -89,13 +92,15 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   (ComfyUI Templates 100 items, Civitai 95 items, Hugging Face 60 items returning HTTP 200),
   Civitai downloads that need login (with an API key), checkpoint inspect &
   quantization/FP16/BF16 conversion drawer.
-- **Chat:** GPT-OSS 20B and LFM3 load on send and stream; Markdown tables, lists, code
-  and `<br>` render; attachments are cited by their file names; vision questions work
-  with built-in GGUF vision projectors or fallback Vision LLMs / Florence-2 / BLIP /
-  tagger captioners, plus Latest generated / Gallery image attachment, **Auto images**
-  generation, and Create prompt proposals; Settings **Local Chat Runtime** exposes
-  **Refresh chat runtime**, **Reasoning defaults** (synced to Chat), **Chat model diagnostics**,
-  and **Documents and RAG** settings.
+- **Chat:** GPT-OSS 20B and LFM3 load on send and stream; `LFM3` text reply (`15.85 s`)
+  and `SmolVLM2-256M` Vision LLM fallback (`0.42 s`, `+27 MB` shared memory) verified live
+  on GPU against a generated PNG; Markdown tables, lists, code and `<br>` render;
+  attachments are cited by their file names; vision questions work with built-in GGUF
+  vision projectors or fallback Vision LLMs / Florence-2 / BLIP / tagger captioners,
+  plus Latest generated / Gallery image attachment, **Auto images** generation, and
+  Create prompt proposals; Settings **Local Chat Runtime** exposes **Refresh chat runtime**,
+  **Reasoning defaults** (synced to Chat), **Chat model diagnostics**, and **Documents and
+  RAG** settings.
 - **Desktop shell:** starts its own backend, restarts, stops on close; MSI and NSIS
   builds (`npx tauri build`), and Windows portable ZIP (`tools/build_windows_portable.py`,
   bundling `RuinedFooocus.exe` when built); no CSP violations.
