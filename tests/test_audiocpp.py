@@ -291,6 +291,26 @@ class AudioCppTests(unittest.TestCase):
         )
         self.assertIsNone(audiocpp_pipeline.model_id("anima.safetensors"))
 
+    def test_server_config_maps_spec_tasks_to_server_task_codes(self):
+        with patch.object(runtime, "installed", return_value={"backend": "vulkan"}):
+            cfg = server._config(
+                8080,
+                [
+                    {"id": "d@clone", "family": "fish_drama3", "path": "D:/m", "task": "clone"},
+                    {"id": "a@music", "family": "ace_step", "path": "D:/m", "task": "music"},
+                    {"id": "a@edit", "family": "ace_step", "path": "D:/m", "task": "edit"},
+                    {"id": "k@tts", "family": "kokoro_tts", "path": "D:/m", "task": "tts"},
+                    {"id": "q@asr", "family": "qwen3_asr", "path": "D:/m", "task": "asr"},
+                    {"id": "s@sep", "family": "htdemucs", "path": "D:/m", "task": "sep"},
+                    {"id": "v@vc", "family": "seed_vc", "path": "D:/m", "task": "vc"},
+                    {"id": "v@svc", "family": "seed_vc", "path": "D:/m", "task": "svc"},
+                ],
+            )
+        self.assertEqual(
+            [m["task"] for m in cfg["models"]],
+            ["clon", "gen", "gen", "tts", "asr", "sep", "vc", "svc"],
+        )
+
     def test_to_wav_and_decode_stems_and_pipeline_tasks(self):
         import av
 

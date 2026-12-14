@@ -22,6 +22,16 @@ from ruinedfooocus.backends.audiocpp import models, runtime
 
 _DATA_URI_RE = re.compile(r"^data:[^;]+;base64,", re.IGNORECASE)
 _SAFE_STEM_RE = re.compile(r"[^A-Za-z0-9._-]+")
+# model_specs/*.json declare human task names while audiocpp_server expects short codes.
+SERVER_TASKS = {
+    "clone": "clon",
+    "music": "gen",
+    "sfx": "gen",
+    "edit": "gen",
+    "design": "vdes",
+    "classify": "cls",
+    "wake_word": "wake",
+}
 
 _LOCK = threading.Lock()
 _SERVER = {"process": None, "port": None, "signature": None, "log": None}
@@ -48,7 +58,7 @@ def _config(port, entries):
                 "id": entry["id"],
                 "family": entry["family"],
                 "path": entry["path"],
-                "task": entry["task"],
+                "task": SERVER_TASKS.get(entry["task"], entry["task"]),
                 "mode": "offline",
             }
             for entry in entries
