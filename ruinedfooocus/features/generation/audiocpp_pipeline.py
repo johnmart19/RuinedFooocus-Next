@@ -167,8 +167,10 @@ def _seed(gen_data) -> int:
     if seed is None or int(seed) < 0:
         import random
 
-        seed = random.randint(0, 2**31)
-    gen_data["seed"] = int(seed)
+        seed = random.randint(0, 2**31 - 1)
+    # audio.cpp reads seeds as signed 32-bit integers; RF's image seeds are larger.
+    # The seed used is the one saved with the result.
+    gen_data["seed"] = int(seed) % 2**31
     return gen_data["seed"]
 
 
@@ -357,7 +359,8 @@ class pipeline:
             if settings["output"] == "text":
                 text = server.readable(result.get("text"), found)
                 if not text:
-                    raise RuntimeError("audio.cpp returned no result for this clip.")
+                    # A valid outcome for detection tasks (no wake word, no speech).
+                    text = "Nothing found in this clip."
                 report(text)
                 if callback is not None:
                     callback(1, 0, 0, 1, None)

@@ -4,6 +4,7 @@ result it returns (audio, text with timings, video). Stand-in specs, no weights.
 
 import base64
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -270,6 +271,24 @@ class AudioCppTaskTests(unittest.TestCase):
         self.assertEqual(request["language"], "en")
         self.assertEqual(request["text"], "This voice was cloned.")
         self.assertEqual(request["options"], {"clamp_timestamps_to_audio": True})
+
+    def test_seeds_stay_in_audio_cpps_range(self):
+        for seed in (-1, 5, 2**31, 2**63 - 1):
+            value = audiocpp_pipeline._seed({"seed": seed})
+            self.assertTrue(0 <= value < 2**31, seed)
+        self.assertEqual(audiocpp_pipeline._seed({"seed": 5}), 5)
+
+    def test_structured_results_read_as_text(self):
+        scores = {
+            "schema": "ced.classification.v1",
+            "data": {
+                "scores": [{"label": "Music", "score": 0.1}, {"label": "Speech", "score": 0.87}]
+            },
+        }
+        self.assertEqual(server._structured(json.dumps(scores)), "Speech — 87.0%\nMusic — 10.0%")
+        turn = {"schema": "smart_turn.v1", "data": {"complete": True, "probability": 0.9894}}
+        self.assertEqual(server._structured(json.dumps(turn)), "End of turn: yes (98.9%)")
+        self.assertEqual(server._structured("plain words"), "plain words")
 
     def test_tasks_route_to_audiocpp_codes(self):
         routes = {

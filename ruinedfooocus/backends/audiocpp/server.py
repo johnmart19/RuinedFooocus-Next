@@ -691,4 +691,27 @@ def readable(text: str | None, found: dict) -> str:
             )
     if found.get("output") and not lines:
         lines.append(json.dumps(found["output"], ensure_ascii=False, indent=2))
-    return "\n".join(lines).strip()
+    return _structured("\n".join(lines).strip())
+
+
+def _structured(text: str) -> str:
+    """Model-specific JSON results (classification scores, turn detection) as
+    sentences; anything else is returned as it is."""
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        return text
+    data = parsed.get("data") if isinstance(parsed, dict) else None
+    if not isinstance(data, dict):
+        return text
+    scores = data.get("scores")
+    if isinstance(scores, list) and scores and all(isinstance(s, dict) for s in scores):
+        ranked = sorted(scores, key=lambda s: -float(s.get("score") or 0))[:10]
+        return "\n".join(
+            f"{s.get('label') or s.get('index')} — {100 * float(s.get('score') or 0):.1f}%"
+            for s in ranked
+        )
+    if "complete" in data and "probability" in data:
+        done = "yes" if data.get("complete") else "no"
+        return f"End of turn: {done} ({100 * float(data.get('probability') or 0):.1f}%)"
+    return text
