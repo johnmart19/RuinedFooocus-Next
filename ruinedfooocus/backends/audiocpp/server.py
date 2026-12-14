@@ -49,6 +49,33 @@ def _config(port, entries):
     }
 
 
+def _cache() -> Path:
+    import ruinedfooocus.app.state as shared
+
+    cache = Path(shared.path_manager.model_paths["cache_path"]) / "audio.cpp"
+    cache.mkdir(parents=True, exist_ok=True)
+    return cache
+
+
+def _stop_leftover():
+    """Stop a server an earlier RF process started and could not stop (killed)."""
+    marker = _cache() / "server.pid"
+    try:
+        pid = int(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    try:
+        import psutil
+
+        process = psutil.Process(pid)
+        if process.name().lower().startswith("audiocpp_server"):
+            process.terminate()
+            process.wait(timeout=15)
+    except Exception:  # Gone already, or not ours.
+        pass
+    marker.unlink(missing_ok=True)
+
+
 def _environment():
     """The server's environment: eSpeak-ng's library and data (espeakng-loader) for
     the TTS models that phonemize with it, unless the user set their own."""
@@ -82,6 +109,10 @@ def stop():
         if _SERVER["log"] is not None:
             _SERVER["log"].close()
         _SERVER.update(process=None, port=None, signature=None, log=None)
+    try:
+        _stop_leftover()  # Also one a killed RF process left running.
+    except Exception:  # No path manager yet (startup, tests).
+        pass
 
 
 atexit.register(stop)
@@ -108,12 +139,10 @@ def ensure_running() -> int:
     if running() and _SERVER["signature"] == signature:
         return _SERVER["port"]
     stop()
+    _stop_leftover()
     with _LOCK:
-        import ruinedfooocus.app.state as shared
-
         port = _free_port()
-        cache = Path(shared.path_manager.model_paths["cache_path"]) / "audio.cpp"
-        cache.mkdir(parents=True, exist_ok=True)
+        cache = _cache()
         config = cache / "server.json"
         config.write_text(json.dumps(_config(port, entries), indent=2), encoding="utf-8")
         log = (cache / "server.log").open("ab")
@@ -126,6 +155,7 @@ def ensure_running() -> int:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         _SERVER.update(process=process, port=port, signature=signature, log=log)
+        (cache / "server.pid").write_text(str(process.pid), encoding="utf-8")
     deadline = time.monotonic() + START_SECONDS
     while time.monotonic() < deadline:
         if process.poll() is not None:
