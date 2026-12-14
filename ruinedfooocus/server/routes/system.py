@@ -136,8 +136,14 @@ def get_bootstrap(request: Request):
         # Create's automatic upscale: the app's presets (AMD FSR, anime and general
         # models) plus 2x/4x models, downloaded on first use when registered.
         upscalers = [name for name in upscale_choices(advanced=False) if name != "Off"]
+        # Which of them enlarge by exactly 2× or 4×, for the factor filter.
+        upscaler_factors = {
+            str(factor): [name for name in upscale_choices(factor) if name != "Off"]
+            for factor in (2, 4)
+        }
     except Exception:
         upscalers = list(shared.path_manager.upscaler_filenames)
+        upscaler_factors = {}
 
     defaults = dict(shared.settings.default_settings)
     meta_lookup = lambda name: (
@@ -201,6 +207,7 @@ def get_bootstrap(request: Request):
         "loras": loras if not guest else [],
         "embeddings": embeddings if not guest else [],
         "upscalers": ["Off", *upscalers],
+        "upscaler_factors": upscaler_factors,
         "hires_upscalers": hires_upscalers,
         "controlnet_presets": cn_presets if not guest else [],
         "samplers": samplers,

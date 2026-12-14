@@ -1,0 +1,294 @@
+import { useEffect, useState } from "react";
+import { Upload, X } from "lucide-react";
+import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
+import type { ModelConfigPayload } from "@/api/types";
+import type { ControlOptionsState, MediaRef } from "@/components/create/controlOptionsState";
+import { RfSelect } from "@/components/RfSelect";
+import { useI18n } from "@/i18n/useI18n";
+import { useAppStore } from "@/stores/useAppStore";
+
+const labelClass = "text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1";
+
+function ImagePick({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: MediaRef | null;
+  onChange: (value: MediaRef | null) => void;
+}) {
+  const { t } = useI18n();
+  const pushToast = useAppStore((s) => s.pushToast);
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-1.5">
+        <label className="rf-btn-secondary flex-1 py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+          <Upload className="w-3.5 h-3.5" />
+          <span>{label}</span>
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              try {
+                const up = await uploadMedia(file);
+                onChange({ path: up.path, url: mediaUrl(up.url) });
+              } catch (err) {
+                pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
+              }
+            }}
+          />
+        </label>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="rf-btn-secondary px-2 py-1.5 cursor-pointer"
+            title={t("Clear")}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      {value && (
+        <img
+          src={value.url}
+          alt={label}
+          className="w-full h-24 object-contain rounded bg-[var(--rf-bg-input)]"
+        />
+      )}
+    </div>
+  );
+}
+
+/** Canny thresholds, depth preprocessing, Union type and AliMama inputs. */
+export function ControlOptions({
+  config,
+  type,
+  recipe,
+  value,
+  onChange,
+}: {
+  config: ModelConfigPayload | null;
+  type: string | undefined;
+  recipe: string;
+  value: ControlOptionsState;
+  onChange: (value: ControlOptionsState) => void;
+}) {
+  const { t } = useI18n();
+  const [lotus, setLotus] = useState<{ lotus_models: string[]; lotus_vaes: string[] } | null>(
+    null,
+  );
+  const wantsLotus = type === "depth" && value.depth_model === "lotus";
+  useEffect(() => {
+    if (!wantsLotus || lotus) return;
+    apiFetch<{ lotus_models: string[]; lotus_vaes: string[] }>("/api/v1/generation/depth-models")
+      .then(setLotus)
+      .catch(() => setLotus({ lotus_models: [], lotus_vaes: [] }));
+  }, [wantsLotus, lotus]);
+
+  const set = <K extends keyof ControlOptionsState>(key: K, v: ControlOptionsState[K]) =>
+    onChange({ ...value, [key]: v });
+  const depth = config?.depth_options;
+  const depthModelLabels: Record<string, string> = {
+    auto: t("Auto"),
+    small: t("Depth Anything 3 small"),
+    base: t("Depth Anything 3 base"),
+    lotus: t("Lotus"),
+  };
+
+  return (
+    <div className="space-y-2" data-control-options>
+      {type === "canny" && (
+        <div className="grid grid-cols-2 gap-2">
+          {(["edge_low", "edge_high"] as const).map((key) => (
+            <div key={key}>
+              <label className={labelClass}>
+                {key === "edge_low" ? t("Canny low threshold") : t("Canny high threshold")} (
+                {value[key].toFixed(2)})
+              </label>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={value[key]}
+                onChange={(e) => set(key, Number(e.target.value))}
+                className="w-full"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {type === "depth" && (
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className={labelClass}>{t("Depth guide")}</label>
+            <RfSelect
+              size="sm"
+              value={value.depth_preprocess}
+              onChange={(v) => set("depth_preprocess", v)}
+              options={[
+                { value: "auto", label: t("Estimate depth from the image") },
+                { value: "none", label: t("The image is a depth map") },
+              ]}
+              className="w-full"
+            />
+          </div>
+          {value.depth_preprocess === "auto" && (
+            <>
+              <div>
+                <label className={labelClass}>{t("Depth model")}</label>
+                <RfSelect
+                  size="sm"
+                  value={value.depth_model}
+                  onChange={(v) => set("depth_model", v)}
+                  options={(depth?.choices.depth_model || ["auto", "small", "base", "lotus"]).map(
+                    (m) => ({ value: m, label: depthModelLabels[m] || m }),
+                  )}
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>{t("Depth resolution")}</label>
+                <input
+                  type="number"
+                  min={depth?.resolution.minimum ?? 140}
+                  max={depth?.resolution.maximum ?? 2520}
+                  step={depth?.resolution.step ?? 14}
+                  value={value.depth_resolution}
+                  onChange={(e) => set("depth_resolution", Number(e.target.value))}
+                  className="rf-input w-full px-2 py-1"
+                />
+              </div>
+            </>
+          )}
+          {value.depth_preprocess === "auto" && value.depth_model === "lotus" && (
+            <>
+              <div>
+                <label className={labelClass}>{t("Lotus depth model")}</label>
+                <RfSelect
+                  size="sm"
+                  value={value.depth_lotus_model}
+                  onChange={(v) => set("depth_lotus_model", v)}
+                  options={[
+                    { value: "", label: t("Select...") },
+                    ...(lotus?.lotus_models || []).map((m) => ({ value: m, label: m })),
+                  ]}
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>{t("Lotus VAE")}</label>
+                <RfSelect
+                  size="sm"
+                  value={value.depth_lotus_vae}
+                  onChange={(v) => set("depth_lotus_vae", v)}
+                  options={[
+                    { value: "", label: t("Select...") },
+                    ...(lotus?.lotus_vaes || []).map((m) => ({ value: m, label: m })),
+                  ]}
+                  className="w-full"
+                />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {recipe === "union" && (
+        <div>
+          <label className={labelClass}>{t("Union control type")}</label>
+          <RfSelect
+            size="sm"
+            value={value.union_type}
+            onChange={(v) => set("union_type", v)}
+            options={(config?.union_types || ["auto"]).map((u) => ({
+              value: u,
+              label: u === "auto" ? t("Auto") : u,
+            }))}
+            className="w-full"
+          />
+        </div>
+      )}
+      {recipe === "alimama-inpaint" && (
+        <div className="space-y-2">
+          {type !== "control" && (
+            <div className="text-[0.6875rem] text-[var(--rf-warning,orange)]">
+              {t("AliMama inpainting needs the ControlNet / T2I adapter tool preset.")}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className={labelClass}>{t("AliMama source")}</label>
+              <RfSelect
+                size="sm"
+                value={value.inpaint_mode}
+                onChange={(v) => set("inpaint_mode", v === "outpaint" ? "outpaint" : "mask")}
+                options={[
+                  { value: "mask", label: t("Inpaint with a mask") },
+                  { value: "outpaint", label: t("Extend the canvas") },
+                ]}
+                className="w-full"
+              />
+            </div>
+            <div>
+              <label className={labelClass}>{t("Source denoise")}</label>
+              <input
+                type="number"
+                min={0.05}
+                max={1}
+                step={0.05}
+                value={value.inpaint_denoise}
+                onChange={(e) => set("inpaint_denoise", Number(e.target.value))}
+                className="rf-input w-full px-2 py-1"
+              />
+            </div>
+          </div>
+          <ImagePick
+            label={t("AliMama source image")}
+            value={value.inpaint_image}
+            onChange={(v) => set("inpaint_image", v)}
+          />
+          {value.inpaint_mode === "mask" ? (
+            <>
+              <ImagePick
+                label={t("Mask (white changes, black keeps)")}
+                value={value.inpaint_mask}
+                onChange={(v) => set("inpaint_mask", v)}
+              />
+            </>
+          ) : (
+            <div className="grid grid-cols-5 gap-1.5">
+              {(["left", "top", "right", "bottom", "feather"] as const).map((edge) => (
+                <div key={edge}>
+                  <label className={labelClass}>
+                    {
+                      {
+                        left: t("Left"),
+                        top: t("Top"),
+                        right: t("Right"),
+                        bottom: t("Bottom"),
+                        feather: t("Feather"),
+                      }[edge]
+                    }
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={8}
+                    value={value[`outpaint_${edge}`]}
+                    onChange={(e) => set(`outpaint_${edge}`, Number(e.target.value))}
+                    className="rf-input w-full px-1.5 py-1"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

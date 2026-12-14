@@ -1,0 +1,78 @@
+import { RfSelect } from "@/components/RfSelect";
+import type { GuidanceField } from "@/api/types";
+import { current, visible, type GuidanceValues } from "@/components/create/guidanceValues";
+
+/** Renders the backend's guidance fields of one group; nothing when it has none. */
+export function GuidanceFields({
+  fields,
+  group,
+  values,
+  onChange,
+}: {
+  fields: GuidanceField[] | undefined;
+  group: GuidanceField["group"];
+  values: GuidanceValues;
+  onChange: (key: string, value: unknown) => void;
+}) {
+  const all = fields || [];
+  const shown = all.filter((f) => f.group === group && visible(f, all, values));
+  if (!shown.length) return null;
+  const labelClass = "text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1";
+  return (
+    <div className="grid grid-cols-2 gap-2" data-guidance-group={group}>
+      {shown.map((field) => {
+        const value = current(field, values);
+        if (field.kind === "toggle") {
+          return (
+            <label
+              key={field.key}
+              className="col-span-2 flex items-center gap-1.5 cursor-pointer"
+              title={field.hint}
+            >
+              <input
+                type="checkbox"
+                checked={value === true}
+                onChange={(e) => onChange(field.key, e.target.checked)}
+              />
+              <span>{field.label}</span>
+            </label>
+          );
+        }
+        return (
+          <div key={field.key} title={field.hint}>
+            <label className={labelClass}>{field.label}</label>
+            {field.kind === "choice" ? (
+              <RfSelect
+                size="sm"
+                value={String(value ?? "")}
+                onChange={(val) => onChange(field.key, val)}
+                options={field.choices || []}
+                className="w-full"
+              />
+            ) : field.kind === "text" ? (
+              <input
+                type="text"
+                value={String(value ?? "")}
+                onChange={(e) => onChange(field.key, e.target.value)}
+                className="rf-input w-full px-2 py-1"
+              />
+            ) : (
+              <input
+                type="number"
+                min={field.minimum}
+                max={field.maximum}
+                step={field.step}
+                placeholder={field.placeholder}
+                value={value === null || value === undefined ? "" : String(value)}
+                onChange={(e) =>
+                  onChange(field.key, e.target.value === "" ? "" : Number(e.target.value))
+                }
+                className="rf-input w-full px-2 py-1"
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

@@ -44,6 +44,8 @@ export interface BootstrapPayload {
   loras: string[];
   embeddings: string[];
   upscalers: string[];
+  /** Upscalers that enlarge by exactly 2× or 4×, keyed by factor. */
+  upscaler_factors?: Record<string, string[]>;
   hires_upscalers?: string[];
   controlnet_presets?: string[];
   samplers: string[];
@@ -138,10 +140,38 @@ export interface ModelConfigPayload {
   gligen_models?: string[];
   hypernetwork_models?: string[];
   refiner_models?: string[];
+  /** Guidance controls the selected model uses (from image_guidance.FIELD_SCHEMA). */
+  guidance_fields?: GuidanceField[];
+  /** Tool preset name to its type (canny, depth, control, img2img...). */
+  controlnet_preset_types?: Record<string, string>;
+  union_types?: string[];
+  depth_options?: {
+    choices: Record<string, string[]>;
+    defaults: Record<string, string | number>;
+    resolution: { minimum: number; maximum: number; step: number };
+  };
+  output_formats?: Record<string, { bit_depths: string[]; color_spaces: string[] }>;
   components?: {
     rows?: Array<Record<string, unknown>>;
     [key: string]: unknown;
   } | null;
+}
+
+export interface GuidanceField {
+  key: string;
+  label: string;
+  /** model: guidance panel; lcm: lcm sampler; vae: tiled VAE; hires: Hires fix. */
+  group: "model" | "lcm" | "vae" | "hires";
+  kind: "number" | "toggle" | "choice" | "text";
+  default: unknown;
+  minimum?: number;
+  maximum?: number;
+  step?: number;
+  placeholder?: string;
+  hint?: string;
+  choices?: Array<{ value: string; label: string }>;
+  /** Shown only while another field has (is) or lacks (not) one of these values. */
+  shown_when?: { key: string; is?: unknown[]; not?: unknown[] };
 }
 
 export interface GeneratedImageItem {

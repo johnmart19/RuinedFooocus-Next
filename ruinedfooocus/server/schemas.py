@@ -32,10 +32,15 @@ class GenerationJobRequest(BaseModel):
     scheduled_lora: Optional[dict[str, Any]] = None
     automatic_upscale: str = "Off"
     automatic_upscale_target: str = "Generated image"
+    # Optional check: the selected upscaler must enlarge by exactly this factor.
+    automatic_upscale_factor: Optional[int] = None
     auto_negative: bool = False
     comfy_template: str = ""
     comfy_template_options: dict[str, dict[str, Any]] = Field(default_factory=dict)
     output_format: Optional[str] = None
+    output_bit_depth: Optional[str] = None
+    output_color_space: Optional[str] = None
+    output_crf: Optional[int] = None
 
     # Multi-image & Img2Img
     img2img_image: Optional[str] = None

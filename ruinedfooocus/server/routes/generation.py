@@ -155,6 +155,13 @@ def _model_config_payload(
         native_control_recipes,
         reference_adapters,
     )
+    from ruinedfooocus.features.image_editing.depth_control import DEPTH_CHOICES, DEPTH_DEFAULTS
+    from ruinedfooocus.features.image_editing.guidance_fields import (
+        fields_for as guidance_field_list,
+    )
+    from ruinedfooocus.features.image_processing.native_image_formats import (
+        OPTIONS as OUTPUT_FORMATS,
+    )
     from ruinedfooocus.features.models import yaml_recipes
     from ruinedfooocus.features.models.component_profiles import (
         component_inventory,
@@ -250,10 +257,21 @@ def _model_config_payload(
                 if fname not in cn_seen:
                     cn_seen.add(fname)
                     cn_models.append(fname)
-        cn_presets = list(cn_mod.load_cnsettings().keys())
+        cn_settings = cn_mod.load_cnsettings()
+        cn_presets = list(cn_settings.keys())
+        cn_preset_types = {
+            name: str(entry.get("type", "")).lower()
+            for name, entry in cn_settings.items()
+            if isinstance(entry, dict)
+        }
     except Exception:
-        cn_presets, cn_models = ["None", "Img2Img"], []
+        cn_presets, cn_models, cn_preset_types = ["None", "Img2Img"], [], {}
         gligen_models, hypernetwork_models = [], []
+
+    try:
+        guidance_fields = guidance_field_list(family, locale, caps=guidance_caps or None)
+    except Exception:
+        guidance_fields = []
 
     try:
         hires_upscalers = list(hires_upscaler_choices())
@@ -309,8 +327,20 @@ def _model_config_payload(
         "samplers": samplers,
         "schedulers": schedulers,
         "image_guidance": guidance_caps,
+        "guidance_fields": guidance_fields,
         "control_recipes": control_recipes,
         "controlnet_presets": cn_presets,
+        "controlnet_preset_types": cn_preset_types,
+        "union_types": list(native_control_recipes.union_types()),
+        "depth_options": {
+            "choices": {key: list(values) for key, values in DEPTH_CHOICES.items()},
+            "defaults": DEPTH_DEFAULTS,
+            "resolution": {"minimum": 140, "maximum": 2520, "step": 14},
+        },
+        "output_formats": {
+            kind: {"bit_depths": list(depths), "color_spaces": list(spaces)}
+            for kind, (depths, spaces) in OUTPUT_FORMATS.items()
+        },
         "controlnet_models": cn_models,
         "lora_hooks": lora_hook_caps,
         "reference_adapter": {
@@ -403,6 +433,18 @@ def update_model_overrides(payload: ModelOverrideRequest):
     return _model_config_payload(
         payload.checkpoint, performance=new_selection, locale=request_locale()
     )
+
+
+@router.get("/depth-models", dependencies=[Depends(require_auth)])
+def list_depth_models():
+    """Installed Lotus depth checkpoints and SD VAEs for depth ControlNet."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.image_editing import lotus_depth
+
+    return {
+        "lotus_models": sorted(lotus_depth.local_models(shared.path_manager)),
+        "lotus_vaes": sorted(lotus_depth.local_vaes(shared.path_manager)),
+    }
 
 
 @router.get("/png-presets", dependencies=[Depends(require_auth)])
@@ -528,6 +570,23 @@ def job_settings(payload: GenerationJobRequest):
 
     if payload.output_format:
         gen_data["output_format"] = payload.output_format
+    for key in ("output_bit_depth", "output_color_space", "output_crf"):
+        if getattr(payload, key) is not None:
+            gen_data[key] = getattr(payload, key)
+    if payload.automatic_upscale_factor is not None:
+        from ruinedfooocus.features.generation import automatic_upscale as upscale
+
+        selection = upscale.ALIASES.get(payload.automatic_upscale, payload.automatic_upscale)
+        # A registered preset knows its factor before its file is downloaded.
+        if selection in upscale.PRESETS:
+            native_scale = upscale.PRESETS[selection][1]
+        else:
+            try:
+                native_scale = upscale.scale_for(selection)
+            except ValueError as error:
+                raise HTTPException(400, str(error)) from error
+        if native_scale != payload.automatic_upscale_factor:
+            raise HTTPException(400, "The selected upscaler does not enlarge by the chosen factor.")
     if payload.image_component_overrides is not None:
         gen_data["image_component_overrides"] = payload.image_component_overrides
     if payload.model_recipe_path:
@@ -597,7 +656,8 @@ def job_settings(payload: GenerationJobRequest):
     ):
         if isinstance(block, dict):
             for k, v in block.items():
-                if k.endswith("_image") and isinstance(v, str) and v:
+                # Images and masks arrive as app media paths.
+                if k.endswith(("_image", "_mask")) and isinstance(v, str) and v:
                     gen_data[k] = _load_pil(v)
                 elif not k.startswith("_"):
                     gen_data[k] = v

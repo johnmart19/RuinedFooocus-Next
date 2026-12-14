@@ -87,3 +87,7 @@ def _local_choices(manager, category, validate):
 
 def local_models(manager):
     return _local_choices(manager, "model", validate_model)
+
+
+def local_vaes(manager):
+    return _local_choices(manager, "vae", validate_vae)

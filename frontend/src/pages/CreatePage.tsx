@@ -22,7 +22,15 @@ import {
 } from "lucide-react";
 import { apiFetch, mediaUrl, pickFile, revealInFolder, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { ControlOptions } from "@/components/create/ControlOptions";
+import {
+  controlPayload,
+  DEFAULT_CONTROL_OPTIONS,
+  type ControlOptionsState,
+} from "@/components/create/controlOptionsState";
 import { EvolvePanel } from "@/components/create/EvolvePanel";
+import { GuidanceFields } from "@/components/create/GuidanceFields";
+import { guidancePayload, type GuidanceValues } from "@/components/create/guidanceValues";
 import { LayeredPanel, type LayerSource } from "@/components/create/LayeredPanel";
 import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
 import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
@@ -95,6 +103,10 @@ export const CreatePage: React.FC = () => {
   const [diffDiffusion, setDiffDiffusion] = useState(false);
   const [vaeTiled, setVaeTiled] = useState(false);
   const [imageResizeMode, setImageResizeMode] = useState("preserve");
+  // Per-model guidance the backend lists in model-config's guidance_fields.
+  const [guidanceValues, setGuidanceValues] = useState<GuidanceValues>({});
+  const setGuidanceValue = (key: string, value: unknown) =>
+    setGuidanceValues((prev) => ({ ...prev, [key]: value }));
   const [qwenLayerCount, setQwenLayerCount] = useState(4);
   const [layerSource, setLayerSource] = useState<LayerSource | null>(null);
   const [refinerModel, setRefinerModel] = useState("");
@@ -116,6 +128,11 @@ export const CreatePage: React.FC = () => {
   const [moreOpen, setMoreOpen] = useState(false);
   const [advancedOptsOpen, setAdvancedOptsOpen] = useState(false);
   const [outputFormat, setOutputFormat] = useState("png");
+  // Blank bit depth and colour space use the format's first (default) choice.
+  const [outputBitDepth, setOutputBitDepth] = useState("");
+  const [outputColorSpace, setOutputColorSpace] = useState("");
+  const [outputCrf, setOutputCrf] = useState(18);
+  const [upscaleFactor, setUpscaleFactor] = useState("any");
 
   // Power-ups: Multi-image references, Img2Img, ControlNet, Reference Adapter, Scheduled LoRA, GLIGEN/Hypernetwork
   const [referenceImages, setReferenceImages] = useState<Array<{ path: string; url: string }>>([]);
@@ -128,6 +145,7 @@ export const CreatePage: React.FC = () => {
   const [cnStart, setCnStart] = useState(0.0);
   const [cnStop, setCnStop] = useState(1.0);
   const [controlRecipe, setControlRecipe] = useState("ordinary");
+  const [controlOpts, setControlOpts] = useState<ControlOptionsState>(DEFAULT_CONTROL_OPTIONS);
 
   const [refAdapterMode, setRefAdapterMode] = useState("none");
   const [refAdapterModel, setRefAdapterModel] = useState("");
@@ -218,7 +236,11 @@ export const CreatePage: React.FC = () => {
     if (typeof defs.seed_random === "boolean") setRandomSeed(defs.seed_random);
     if (typeof defs.seed === "number") setSeed(defs.seed);
     if (typeof defs.auto_negative_prompt === "boolean") setAutoNegative(defs.auto_negative_prompt);
-    if (typeof defs.output_format === "string") setOutputFormat(defs.output_format);
+    // Saved formats the image writer no longer offers fall back to PNG.
+    if (typeof defs.output_format === "string" && ["png", "exr", "avif"].includes(defs.output_format))
+      setOutputFormat(defs.output_format);
+    if (typeof defs.output_bit_depth === "string") setOutputBitDepth(defs.output_bit_depth);
+    if (typeof defs.output_color_space === "string") setOutputColorSpace(defs.output_color_space);
   }
 
   // Prompt tool lists are reloaded with each bootstrap payload.
@@ -440,6 +462,15 @@ export const CreatePage: React.FC = () => {
     };
   }, [isRunning, activePreviewRaw, activeJobId]);
 
+  const cnType =
+    cnSelection !== "None" ? modelConfig?.controlnet_preset_types?.[cnSelection] : undefined;
+  // The latent upscale method only applies to the Latent hires upscaler.
+  const guidanceFieldList = (modelConfig?.guidance_fields || []).filter(
+    (f) => f.key !== "hires_upscale_method" || hiresUpscaler === "Latent",
+  );
+  const lcmSampler =
+    modelConfig?.sampling?.rows?.find((r) => r.key === "sampler_name")?.value === "lcm";
+
   const handleGenerate = async () => {
     if (submitting || isRunning) return;
     setSubmitting(true);
@@ -458,6 +489,15 @@ export const CreatePage: React.FC = () => {
       };
       if (samplingShift.trim()) guidance.sampling_shift = Number(samplingShift);
       if (pagScale.trim()) guidance.pag_scale = Number(pagScale);
+      Object.assign(
+        guidance,
+        guidancePayload(guidanceFieldList, guidanceValues, [
+          "model",
+          ...(lcmSampler ? (["lcm"] as const) : []),
+          ...(vaeTiled ? (["vae"] as const) : []),
+          ...(hiresEnabled ? (["hires"] as const) : []),
+        ]),
+      );
 
       const scheduledLora =
         schedLoraMode !== "off" && schedLoraName
@@ -508,10 +548,15 @@ export const CreatePage: React.FC = () => {
           loras: selectedLoras,
           scheduled_lora: scheduledLora,
           automatic_upscale: upscaler,
+          automatic_upscale_factor:
+            upscaleFactor !== "any" && upscaler !== "Off" ? Number(upscaleFactor) : undefined,
           auto_negative: autoNegative,
           comfy_template: selectedWorkflow,
           comfy_template_options: templateValues,
           output_format: outputFormat,
+          output_bit_depth: outputBitDepth || undefined,
+          output_color_space: outputColorSpace || undefined,
+          output_crf: outputFormat === "avif" ? outputCrf : undefined,
           reference_images: referenceImages.map((r) => r.path),
           img2img_image: img2imgPath,
           img2img_strength: img2imgPath ? img2imgStrength : undefined,
@@ -526,6 +571,7 @@ export const CreatePage: React.FC = () => {
           cn_start: cnSelection !== "None" ? cnStart : undefined,
           cn_stop: cnSelection !== "None" ? cnStop : undefined,
           control_recipe: controlRecipe !== "ordinary" ? controlRecipe : undefined,
+          controlnet: controlPayload(controlOpts, cnType, controlRecipe),
           guidance,
           reference_adapter: refAdapterPayload,
           image_component_overrides: undefined,
@@ -624,6 +670,8 @@ export const CreatePage: React.FC = () => {
             seed,
             auto_negative_prompt: autoNegative,
             output_format: outputFormat,
+            output_bit_depth: outputBitDepth || undefined,
+            output_color_space: outputColorSpace || undefined,
           },
         }),
       });
@@ -762,6 +810,10 @@ export const CreatePage: React.FC = () => {
   const advancedTemplateOpts = templateOpts.filter((o) => o.advanced);
   const hiresChoices = modelConfig?.hires_upscalers || bootstrap?.hires_upscalers || ["Latent"];
   const cfgModes = modelConfig?.family_flags?.cfg_guidance_modes || ["Off"];
+  const outputFormats = modelConfig?.output_formats || {
+    png: { bit_depths: ["8-bit"], color_spaces: ["sRGB"] },
+  };
+  const outputFormatOptions = outputFormats[outputFormat];
 
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
@@ -1051,13 +1103,37 @@ export const CreatePage: React.FC = () => {
                 <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
                   {t("Upscale")}
                 </label>
-                <RfSelect
-                  size="sm"
-                  value={upscaler}
-                  onChange={(val) => setUpscaler(val)}
-                  options={bootstrap?.upscalers || ["Off"]}
-                  className="w-full"
-                />
+                <div className="flex gap-2">
+                  <RfSelect
+                    size="sm"
+                    value={upscaleFactor}
+                    onChange={(val) => {
+                      setUpscaleFactor(val);
+                      const allowed = bootstrap?.upscaler_factors?.[val];
+                      if (allowed && upscaler !== "Off" && !allowed.includes(upscaler)) {
+                        setUpscaler("Off");
+                      }
+                    }}
+                    options={[
+                      { value: "any", label: t("Any factor") },
+                      { value: "2", label: "2×" },
+                      { value: "4", label: "4×" },
+                    ]}
+                    className="w-24 shrink-0"
+                  />
+                  <RfSelect
+                    size="sm"
+                    value={upscaler}
+                    onChange={(val) => setUpscaler(val)}
+                    options={(bootstrap?.upscalers || ["Off"]).filter(
+                      (name) =>
+                        name === "Off" ||
+                        upscaleFactor === "any" ||
+                        (bootstrap?.upscaler_factors?.[upscaleFactor] || []).includes(name),
+                    )}
+                    className="w-full"
+                  />
+                </div>
               </div>
 
               {/* Performance Preset + Unified Sampling Table */}
@@ -1519,6 +1595,12 @@ export const CreatePage: React.FC = () => {
                         />
                       </div>
                     </div>
+                    <GuidanceFields
+                      fields={guidanceFieldList}
+                      group="hires"
+                      values={guidanceValues}
+                      onChange={setGuidanceValue}
+                    />
                   </div>
                 )}
               </div>
@@ -1624,6 +1706,28 @@ export const CreatePage: React.FC = () => {
                         <span>Tiled VAE</span>
                       </label>
                     </div>
+                    {vaeTiled && (
+                      <GuidanceFields
+                        fields={guidanceFieldList}
+                        group="vae"
+                        values={guidanceValues}
+                        onChange={setGuidanceValue}
+                      />
+                    )}
+                    <GuidanceFields
+                      fields={guidanceFieldList}
+                      group="model"
+                      values={guidanceValues}
+                      onChange={setGuidanceValue}
+                    />
+                    {lcmSampler && (
+                      <GuidanceFields
+                        fields={guidanceFieldList}
+                        group="lcm"
+                        values={guidanceValues}
+                        onChange={setGuidanceValue}
+                      />
+                    )}
                     {modelConfig?.is_layered && (
                       <LayeredPanel
                         layers={qwenLayerCount}
@@ -1702,15 +1806,63 @@ export const CreatePage: React.FC = () => {
                       <RfSelect
                         size="sm"
                         value={outputFormat}
-                        onChange={(val) => setOutputFormat(val)}
-                        options={[
-                          { value: "png", label: "PNG (with metadata)" },
-                          { value: "webp", label: "WebP" },
-                          { value: "jpeg", label: "JPEG" },
-                        ]}
+                        onChange={(val) => {
+                          setOutputFormat(val);
+                          setOutputBitDepth("");
+                          setOutputColorSpace("");
+                        }}
+                        options={Object.keys(outputFormats).map((kind) => ({
+                          value: kind,
+                          label: kind === "png" ? t("PNG (with metadata)") : kind.toUpperCase(),
+                        }))}
                         className="w-full"
                       />
                     </div>
+                    {outputFormatOptions && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                            {t("Bit depth")}
+                          </label>
+                          <RfSelect
+                            size="sm"
+                            value={outputBitDepth || outputFormatOptions.bit_depths[0]}
+                            onChange={(val) => setOutputBitDepth(val)}
+                            options={outputFormatOptions.bit_depths}
+                            className="w-full"
+                          />
+                        </div>
+                        {outputFormatOptions.color_spaces.length > 1 && (
+                          <div>
+                            <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                              {t("Colour space")}
+                            </label>
+                            <RfSelect
+                              size="sm"
+                              value={outputColorSpace || outputFormatOptions.color_spaces[0]}
+                              onChange={(val) => setOutputColorSpace(val)}
+                              options={outputFormatOptions.color_spaces}
+                              className="w-full"
+                            />
+                          </div>
+                        )}
+                        {outputFormat === "avif" && (
+                          <div>
+                            <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                              {t("AVIF quality (CRF)")}
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={63}
+                              value={outputCrf}
+                              onChange={(e) => setOutputCrf(Number(e.target.value))}
+                              className="rf-input w-full px-2 py-1"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
                 <button
@@ -2144,10 +2296,9 @@ export const CreatePage: React.FC = () => {
                       onChange={(val) => setControlRecipe(val)}
                       options={[
                         { value: "ordinary", label: "Ordinary" },
-                        ...(modelConfig?.control_recipes || []).map((r) => ({
-                          value: r,
-                          label: r,
-                        })),
+                        ...(modelConfig?.control_recipes || [])
+                          .filter((r) => r !== "ordinary")
+                          .map((r) => ({ value: r, label: r })),
                       ]}
                       className="w-full"
                     />
@@ -2173,6 +2324,13 @@ export const CreatePage: React.FC = () => {
                     />
                   </div>
                 )}
+                <ControlOptions
+                  config={modelConfig}
+                  type={cnType}
+                  recipe={controlRecipe}
+                  value={controlOpts}
+                  onChange={setControlOpts}
+                />
                 <div className="flex items-center gap-2">
                   <span className="text-[var(--rf-text-muted)]">{t("Strength")}</span>
                   <input
