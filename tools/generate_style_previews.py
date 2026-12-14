@@ -65,7 +65,7 @@ def main():
     )
     parser.add_argument(
         "--out",
-        default=str(ROOT / "ruinedfooocus" / "ui" / "assets" / "style_previews"),
+        default=str(ROOT / "ruinedfooocus" / "resources" / "assets" / "style_previews"),
         help="Output directory for WebP thumbnails",
     )
     parser.add_argument("--size", type=int, default=768, help="Generation width/height (square)")

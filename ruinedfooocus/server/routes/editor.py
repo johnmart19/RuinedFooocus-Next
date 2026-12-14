@@ -572,7 +572,6 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         "adjust-image",
         *image_filters.KINDS,
         *image_shaders.KINDS,
-        "color-operations",
     ):
         utility_type = opts.pop("utility_type", None) or (
             "glsl-effect" if action == "adjust-image" else action
@@ -634,8 +633,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             if k in opts and opts[k] is not None:
                 api_payload[k] = opts[k]
     else:
-        for k, v in opts.items():
-            api_payload.setdefault(k, v)
+        raise HTTPException(400, f"Unknown Editor action: {action}")
 
     needs_checkpoint = action in ("edit", "inpaint", "outpaint") or (
         action == "template" and not api_payload.get("as_is")
