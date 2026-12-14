@@ -50,7 +50,10 @@ from ruinedfooocus.backends.audiocpp import models, runtime  # noqa: E402
 
 # Package/task pairs run end to end on a real model through the app.
 LIVE = {
-    ("kokoro_82m_q8_0", "tts"): "2026-12-14 · rev ed48036b · v0.9.8-mr3-acemusic Vulkan · Create",
+    ("kokoro_82m_q8_0", "tts"): (
+        "2026-12-14 · rev ed48036b · v0.9.8-mr3-acemusic Vulkan · Create; streamed "
+        "playback and mid-stream cancel at rev cc5d8c3f"
+    ),
     ("fish_drama3_small_iq3_xxs", "clone"): (
         "2026-12-14 · rev ed48036b · v0.9.8-mr3-acemusic Vulkan · Editor"
     ),
@@ -58,8 +61,117 @@ LIVE = {
         "2026-12-14 · rev ed48036b · v0.9.8-mr3-acemusic Vulkan · Editor, "
         "with FireRed VAD + Qwen3 aligner"
     ),
+    ("firered_vad_f32", "vad"): (
+        "2026-12-14 · rev 7727653d · v0.9.8-mr3-acemusic Vulkan · Editor, standalone: "
+        "one segment 0.00-2.71 s on a 2.7 s clip"
+    ),
+    ("qwen3_forced_aligner_0_6b_q8_0", "align"): (
+        "2026-12-14 · rev a247c0f7 · v0.9.8-mr3-acemusic Vulkan · Editor, standalone, "
+        "language en: two timed spans"
+    ),
 }
 STALE = "old_setting_from_a_preset"
+# The server's own request schema (GET /openapi.json of the installed release),
+# an oracle independent of RF's option layer.
+CONTRACT = ROOT / "tests" / "fixtures" / "audiocpp_openapi_v0.9.8-mr3-acemusic.json"
+
+
+def flow_cases(entries, cases):
+    """Page flows built with the frontend's code: clearing a set value, and
+    switching to the next Create model with this one's values (a stale draft)."""
+    flows = []
+    create = [ref for ref, entry in entries.items() if entry["place"] == "create"]
+    for ref, entry in entries.items():
+        together = next((v for n, v, *_ in cases[ref] if n == "all"), {})
+        listed = [{"group": g, "key": k, "value": v} for (g, k), v in together.items()]
+        if not listed:
+            continue
+        cleared = [
+            item for item in listed if (item["group"], item["key"]) not in requirements_keys(entry)
+        ]
+        flows.append(
+            {
+                "id": f"{ref}|flow:clear",
+                "place": entry["place"],
+                "row": entry.get("row"),
+                "config": entry.get("config"),
+                "values": listed,
+                "clear": [{"group": i["group"], "key": i["key"]} for i in cleared],
+            }
+        )
+        if entry["place"] == "create" and len(create) > 1:
+            other = create[(create.index(ref) + 1) % len(create)]
+            flows.append(
+                {
+                    "id": f"{other}|flow:switch-from:{ref}",
+                    "place": "create",
+                    "config": entries[other]["config"],
+                    "fromConfig": entry["config"],
+                    "values": listed,
+                }
+            )
+    return flows
+
+
+def requirements_keys(entry):
+    return {
+        (o["targets"][0]["template"], o["targets"][0]["key"])
+        for o in options_of(entry)
+        if o.get("required")
+    }
+
+
+def flow_checks(entries, results, files_folder):
+    """Clearing leaves only what is required; switching models drops the old
+    model's values (nothing stale reaches the new model's preflight)."""
+    failures = collections.defaultdict(list)
+    for key, result in results.items():
+        ref, _, flow = key.partition("|flow:")
+        if not flow:
+            continue
+        if "payload" not in result:
+            failures[ref].append((f"flow {flow}", f"builder failed: {result.get('error')}"))
+            continue
+        groups = result["payload"].get("comfy_template_options") or {}
+        sent = {(g, k) for g, kv in groups.items() for k in kv}
+        entry = entries[ref]
+        if flow == "clear":
+            if extra := sent - requirements_keys(entry):
+                failures[ref].append(("flow clear", f"cleared values still sent: {sorted(extra)}"))
+            continue
+        targets = {(o["targets"][0]["template"], o["targets"][0]["key"]) for o in options_of(entry)}
+        if extra := sent - targets:
+            failures[ref].append((f"flow {flow}", f"another model's values sent: {sorted(extra)}"))
+        problem = preflight(ref, models.model_settings(ref), groups, files_folder) or ""
+        if "older preset" in problem or "must be" in problem:
+            failures[ref].append((f"flow {flow}", f"stale values reached the backend: {problem}"))
+    return failures
+
+
+def make_adapter_fixtures(specs):
+    """One installed adapter per family with an adapter slot, in the layout its
+    loader reads, so adapter cases have a real choice."""
+    import hashlib
+
+    for spec in specs:
+        if not models.adapter_slots(spec):
+            continue
+        root = models.adapters_root(spec["family"])
+        root.mkdir(parents=True, exist_ok=True)
+        if models.adapter_layout(spec["family"]) == "tower":
+            folder = root / "fixture-voice"
+            folder.mkdir(exist_ok=True)
+            weights = b"weights"
+            (folder / "adapter.safetensors").write_bytes(weights)
+            descriptor = {
+                "format": models.TOWER_FORMAT,
+                "rank": 4,
+                "alpha": 8,
+                "sha256": hashlib.sha256(weights).hexdigest(),
+            }
+            (folder / "adapter.json").write_text(json.dumps(descriptor))
+        else:
+            (root / "fixture.safetensors").write_bytes(b"weights")
 
 
 def task_tests():
@@ -232,8 +344,20 @@ def requirements(entry, files):
 
 
 def dependencies(entry, option):
-    """Session dependency choices ``option`` needs (an aligner for timestamps)."""
+    """Values ``option`` needs: session dependency choices (an aligner for
+    timestamps) and the control it is gated on (an adapter for its strength)."""
     needed = {}
+    for gate in option.get("requires") or []:
+        for other in options_of(entry):
+            target = other["targets"][0]
+            if (target["template"], target["key"]) != (gate["template"], gate["key"]):
+                continue
+            choices = [c for c in other.get("choices") or [] if c != models.NO_ADAPTER]
+            if other["kind"] == "COMBO" and choices:
+                needed[(gate["template"], gate["key"])] = choices[0]
+                break
+        if needed:
+            break
     for name in models._REQUIRES.findall(option.get("info") or ""):
         for other in options_of(entry):
             choices = [c for c in other.get("choices") or [] if c != models.NO_MODEL]
@@ -265,6 +389,17 @@ def make_cases(entry, files):
         if bad is not None:
             cases.append((f"invalid:{label}", {**needs, key: bad}, "refuse", page_flags))
     cases.append(("stale", {**base, ("audiocpp", STALE): 1}, "accept", False))
+    # Every option set at once, to catch settings that interfere.
+    together = dict(base)
+    for option in options_of(entry):
+        if option.get("dependency") or option.get("name", "").endswith("_switching"):
+            continue
+        value = valid_value(option, files)
+        if value is not None:
+            target = option["targets"][0]
+            together.update(dependencies(entry, option))
+            together[(target["template"], target["key"])] = value
+    cases.append(("all", together, "accept", False))
     return cases
 
 
@@ -351,6 +486,10 @@ def check(entries, cases, results, files_folder):
                 failures[ref].append((name, f"payload builder failed: {result.get('error')}"))
                 continue
             groups = result["payload"].get("comfy_template_options") or {}
+            if "roundtrip" in result and result["roundtrip"] != groups and expect == "accept":
+                failures[ref].append(
+                    (name, f"reuse restores {result['roundtrip']}, the job sent {groups}")
+                )
             sent = {(g, k): v for g, kv in groups.items() for k, v in kv.items()}
             wanted = {key: value for key, value in values.items() if key[1] != STALE}
             if sent != wanted:
@@ -373,10 +512,13 @@ def check(entries, cases, results, files_folder):
     return failures
 
 
-def request_shapes(entries, cases, results, files_folder):
-    """Run each package/task through the real pipeline with a stand-in server and
-    check what reaches audio.cpp: only options the spec declares, and a seed only
-    when it declares one (a server refuses anything else, as FireRed VAD does)."""
+def executed_checks(entries, cases, results, files_folder, contract):
+    """Run cases through the real pipeline and the real HTTP client code against a
+    stand-in server, and check what audio.cpp would receive against oracles that do
+    not come from RF's option layer: the raw spec JSON (option names, types, enum
+    values, min/max, session and load names, modes) and the server's OpenAPI request
+    schema (``contract``). A defect shared by RF's option layer and the generated
+    expectations still fails here. Returns (failures, executed case count)."""
     import base64
     import types
 
@@ -385,15 +527,10 @@ def request_shapes(entries, cases, results, files_folder):
     from ruinedfooocus.features.generation import audiocpp_pipeline
 
     wav = files_folder / "fixture.wav"
-    frames = {
-        "format": "rgb24",
-        "width": "2",
-        "height": "2",
-        "frames": "1",
-        "fps": "25",
-    }
+    wav64 = base64.b64encode(wav.read_bytes()).decode()
+    frames = {"format": "rgb24", "width": "2", "height": "2", "frames": "1", "fps": "25"}
     replies = {
-        "audio": {"audio": base64.b64encode(b"RIFF").decode()},
+        "audio": {"audio": wav64},
         "text": {"text": "ok"},
         "midi": {"artifacts": [{"id": "m", "kind": "midi", "payload": "TVRoZA=="}]},
         "video": {
@@ -407,26 +544,46 @@ def request_shapes(entries, cases, results, files_folder):
             ]
         },
     }
+
+    class Reply:
+        ok, status_code = True, 200
+
+        def __init__(self, body, url):
+            self.body, self.url = body, url
+            self.content = base64.b64decode(wav64)
+
+        def json(self):
+            return {"result": self.body}
+
+        def iter_lines(self, decode_unicode=False):
+            event = {"type": "task.stream.event", "event": {"audio": wav64}}
+            yield "data: " + json.dumps(event)
+            yield "data: " + json.dumps({"type": "task.stream.done", "result": self.body})
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
     failures = collections.defaultdict(list)
-    worker = types.SimpleNamespace(add_result=lambda *args: None)
+    worker = types.SimpleNamespace(add_result=lambda *a: None, check_interrupt=lambda g: None)
+    executed = 0
     for ref in entries:
         spec, _package = models.find_package(ref)
-        declared = {e.get("name") for e in (spec.get("options") or {}).get("request") or []}
+        raw = {
+            scope: {e.get("name"): e for e in (spec.get("options") or {}).get(scope) or []}
+            for scope in ("request", "session", "load")
+        }
         settings = models.model_settings(ref)
         reply = replies[settings["output"]]
-        sent = []
-
-        def run_task(_model, request, sent=sent, reply=reply):
-            sent.append(request)
-            return reply
-
-        def speech(_model, _text, options=None, seed=None, sent=sent, **fields):
-            seeded = {} if seed is None else {"seed": seed}
-            sent.append({"options": options or {}, **seeded, **fields})
-            return b"RIFF"
-
-        picked = [c for c in cases[ref] if c[0] == "defaults" or c[0].startswith("set:audiocpp.")]
-        for name, _values, _expect, _flags in picked:
+        listed = next(e for e in models.installed_models(models.ALL_TASKS) if e["id"] == ref)
+        picked = [
+            c
+            for c in cases[ref]
+            if c[0] in ("defaults", "all") or c[0].startswith(("set:", "zero:", "false:"))
+        ]
+        for name, values, _expect, _flags in picked:
             payload = (results.get(f"{ref}|{name}") or {}).get("payload") or {}
             gen_data = {
                 "task_id": 1,
@@ -435,15 +592,21 @@ def request_shapes(entries, cases, results, files_folder):
                 "seed": 5,
                 "media_audio_path": str(wav),
                 "media_voice_path": str(wav),
+                "stream_audio": bool(payload.get("stream_audio")),
                 "comfy_template_options": payload.get("comfy_template_options") or {},
             }
-            sent.clear()
+            bodies = []
+
+            def post(url, json=None, stream=False, timeout=None, bodies=bodies, reply=reply):
+                bodies.append((url, json))
+                return Reply(reply, url)
+
+            server._SESSIONS.clear()
             with (
                 patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
-                patch.object(server, "run_task", side_effect=run_task),
-                patch.object(server, "speech", side_effect=speech),
+                patch.object(server, "ensure_running", return_value=1),
+                patch("requests.post", side_effect=post),
                 patch.object(server, "to_wav", side_effect=lambda p, *a, **k: (Path(p), False)),
-                patch.object(server, "use_session"),
                 patch.object(server, "save_video", return_value=wav),
                 patch.object(media_files, "audio_info", return_value={}),
                 patch.object(media_files, "video_info", return_value={}),
@@ -453,15 +616,87 @@ def request_shapes(entries, cases, results, files_folder):
                 except Exception as error:
                     failures[ref].append((f"run {name}", f"{type(error).__name__}: {error}"))
                     continue
-            for request in sent:
-                unknown = set(request.get("options") or {}) - declared
-                if unknown:
+            executed += 1
+            label = f"run {name}"
+            for url, body in bodies:
+                schema = (
+                    contract["SpeechRequest"]
+                    if url.endswith("/speech")
+                    else contract["TaskRequest"]
+                )
+                request = body if url.endswith("/speech") else body.get("request") or {}
+                top = set(request) - {"model", "input"}
+                if extra := top - set(schema):
                     failures[ref].append(
-                        (f"run {name}", f"sends undeclared options {sorted(unknown)}")
+                        (label, f"fields the server schema lacks: {sorted(extra)}")
                     )
-                if "seed" in request and "seed" not in declared:
-                    failures[ref].append((f"run {name}", "sends a seed the spec does not declare"))
-    return failures
+                if "seed" in request and "seed" not in raw["request"]:
+                    failures[ref].append((label, "sends a seed the spec does not declare"))
+                for key, value in (request.get("options") or {}).items():
+                    if problem := _raw_problem(raw["request"].get(key), value):
+                        failures[ref].append((label, f"option {key}={value!r}: {problem}"))
+            # The model's server entry: session and load options keyed <family>.<name>,
+            # each one the spec declares, and a mode the family has.
+            entry = server._entry(listed)
+            modes = set(spec.get("modes") or ["offline"])
+            if entry["mode"] not in modes:
+                failures[ref].append((label, f"mode {entry['mode']} not in {sorted(modes)}"))
+            for group, scope in (("session_options", "session"), ("load_options", "load")):
+                for key, value in (entry.get(group) or {}).items():
+                    family, _, option = key.partition(".")
+                    if family != spec["family"]:
+                        failures[ref].append((label, f"{group} key {key} lacks the family prefix"))
+                        continue
+                    known = raw[scope].get(option) or raw["session"].get(option)
+                    if problem := _raw_problem(known, value):
+                        failures[ref].append((label, f"{group} {key}={value!r}: {problem}"))
+            # What the case set for the session and adapters reached the entry.
+            for (group, key), value in values.items():
+                if group in ("audiocpp_session", "audiocpp_adapters") and not key.endswith(
+                    "_switching"
+                ):
+                    sent = (entry.get("session_options") or {}) | (entry.get("load_options") or {})
+                    got = sent.get(f"{spec['family']}.{key}")
+                    if value in (models.NO_ADAPTER, models.NO_MODEL):
+                        continue
+                    expected = value
+                    if group == "audiocpp_adapters" and isinstance(value, str):
+                        expected = str(models.adapters_root(spec["family"]) / value)
+                    if isinstance(value, str) and group == "audiocpp_session" and got:
+                        continue  # a dependency picker sends the picked model's file
+                    if got != expected:
+                        failures[ref].append(
+                            (label, f"{key}={value!r} did not reach the model config ({got!r})")
+                        )
+    return failures, executed
+
+
+def _raw_problem(entry, value):
+    """Why ``value`` does not fit the raw spec entry, read without RF's option layer."""
+    if entry is None:
+        return "not declared by the spec"
+    kind = entry.get("type")
+    if kind == "bool":
+        return None if isinstance(value, bool) else "spec type is bool"
+    if kind in ("int", "float"):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return f"spec type is {kind}"
+        if kind == "int" and float(value) != int(value):
+            return "spec type is int"
+        if entry.get("min") is not None and value < entry["min"]:
+            return f"below the spec minimum {entry['min']}"
+        if entry.get("max") is not None and value > entry["max"]:
+            return f"above the spec maximum {entry['max']}"
+        return None
+    if kind == "enum":
+        allowed = [str(v) for v in entry.get("values") or []]
+        if allowed and str(value) not in allowed:
+            return f"not one of {allowed}"
+        return None
+    if kind in ("string_list", "path_list"):
+        ok = isinstance(value, list) and all(isinstance(v, str) for v in value)
+        return None if ok else f"spec type is {kind}"
+    return None if isinstance(value, str) else f"spec type is {kind}"
 
 
 def collect():
@@ -508,6 +743,7 @@ def collect():
                 return_value=[files_folder.resolve()],
             ),
         ):
+            make_adapter_fixtures(specs)
             rows = declared_rows(specs, real_installed)
             pairs = {f"{r['package']}@{r['task']}" for r in rows if r["routed"]}
             entries = serialize(pairs)
@@ -527,9 +763,15 @@ def collect():
                             ],
                         }
                     )
-            results = run_payloads(payload_cases, folder, node)
+            flows = flow_cases(entries, cases)
+            results = run_payloads(payload_cases + flows, folder, node)
             failures = check(entries, cases, results, files_folder)
-            for ref, problems in request_shapes(entries, cases, results, files_folder).items():
+            contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+            ran, executed = executed_checks(entries, cases, results, files_folder, contract)
+            for ref, problems in ran.items():
+                failures[ref].extend(problems)
+            frontend = sum(1 for item in results.values() if "payload" in item)
+            for ref, problems in flow_checks(entries, results, files_folder).items():
                 failures[ref].extend(problems)
     tests = task_tests()
     for row in rows:
@@ -540,10 +782,16 @@ def collect():
         row["task_tests"] = tests.get(row["task"], []) if row["routed"] else []
         row["failures"] = failures.get(ref, [])
     unserialized = sorted(pairs - set(entries))
-    return specs, rows, sum(len(c) for c in cases.values()), unserialized
+    counts = {
+        "frontend_payloads": frontend,
+        "backend_preflight": sum(len(c) for c in cases.values()),
+        "executed_pipeline": executed,
+        "frontend_flows": sum(1 for k in results if "|flow:" in k),
+    }
+    return specs, rows, counts, unserialized
 
 
-def summary(specs, rows, case_count, unserialized):
+def summary(specs, rows, counts, unserialized):
     def count(predicate, key):
         return len({key(row) for row in rows if predicate(row)})
 
@@ -569,7 +817,7 @@ def summary(specs, rows, case_count, unserialized):
             "task_test": count(lambda r: bool(r["task_tests"]), pair),
             "live": count(lambda r: r["live"], pair),
         },
-        "cases": case_count,
+        "evidence": counts,
         "unserialized": unserialized,
         "task_names": {
             "declared": sorted({r["task"] for r in rows}),
@@ -592,7 +840,19 @@ def markdown(found, rows):
         f"- **task names**: {len(names['routed'])} routed of {len(names['declared'])} declared; "
         f"{len(names['with_task_test'])} with a pipeline test"
     )
-    lines.append(f"- **generated cases**: {found['cases']}")
+    evidence = found["evidence"]
+    lines += [
+        "",
+        "## Evidence, kept apart",
+        "",
+        f"- frontend payloads built with the page's code: {evidence['frontend_payloads']} "
+        f"(of which page flows: clear, model switch: {evidence['frontend_flows']})",
+        f"- backend preflight cases: {evidence['backend_preflight']}",
+        f"- executed pipeline runs (real HTTP bodies and model config, stand-in server): "
+        f"{evidence['executed_pipeline']}",
+        f"- package/tasks with a task-type pipeline test: {found['package_tasks']['task_test']}",
+        f"- package/tasks run on a real model: {found['package_tasks']['live']}",
+    ]
     lines += ["", "## Not routed, by reason", ""]
     lines += [f"- {count} × {reason}" for reason, count in found["not_routed"].items()]
     lines += ["", "## Failures (generated cases)", ""]
@@ -613,15 +873,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--json")
     parser.add_argument("--markdown")
+    parser.add_argument(
+        "--specs",
+        help="check another model_specs folder (e.g. audio.cpp main) instead of the "
+        "installed release's; its new options are checked like the installed ones",
+    )
     args = parser.parse_args()
     # RF's app state reads the command line on import; it gets none of ours.
     sys.argv = sys.argv[:1]
     sys.stdout.reconfigure(encoding="utf-8")
+    if args.specs:
+        loaded = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted(Path(args.specs).glob("*.json"))
+        ]
+        runtime.specs = lambda: [spec for spec in loaded if spec.get("family")]
     if not runtime.specs():
         print("audio.cpp is not installed: no specs to check.")
         return 1
-    specs, rows, case_count, unserialized = collect()
-    found = summary(specs, rows, case_count, unserialized)
+    specs, rows, counts, unserialized = collect()
+    found = summary(specs, rows, counts, unserialized)
     text = markdown(found, rows)
     print(text)
     if args.json:

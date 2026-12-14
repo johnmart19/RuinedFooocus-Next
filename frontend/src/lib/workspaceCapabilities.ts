@@ -305,6 +305,27 @@ export function optionId(opt: TemplateOptionItem, group = ""): string {
   return targets.map((target) => `${target.template}:${target.key}`).join("|");
 }
 
+/**
+ * True when a control applies: it names no other control it needs, or one of
+ * those is set to something other than None/false (an adapter's strength needs an
+ * adapter). ``read`` returns a control's value by its target.
+ */
+export function isOptionActive(
+  opt: { requires?: Array<{ template: string; key: string }> },
+  read: (template: string, key: string) => unknown,
+): boolean {
+  if (!opt.requires?.length) return true;
+  return opt.requires.some((target) => {
+    const value = read(target.template, target.key);
+    return value !== undefined && value !== null && value !== "" && value !== "None" && value !== false;
+  });
+}
+
+/** Reads a draft's value for a target. */
+export const draftReader =
+  (templateValues: Record<string, Record<string, unknown>>) => (template: string, key: string) =>
+    templateValues[template]?.[key];
+
 /** True when the value counts as filled in for a required control (false and 0 do). */
 export function isFilled(value: unknown): boolean {
   if (value === undefined || value === null) return false;
@@ -398,6 +419,20 @@ export function setTemplateOptionValue(
     next[target.template] = { ...(next[target.template] || {}), [target.key]: newValue };
   }
   return next;
+}
+
+function fitsKind(opt: TemplateOptionItem, value: unknown): boolean {
+  switch (opt.kind) {
+    case "INT":
+    case "FLOAT":
+      return typeof value === "number";
+    case "BOOLEAN":
+      return typeof value === "boolean";
+    case "FILE":
+      return typeof value === "string" || Array.isArray(value);
+    default:
+      return typeof value === "string" || typeof value === "number";
+  }
 }
 
 function clampNumericOption(value: number, min: number | null, max: number | null): number {
@@ -632,6 +667,12 @@ export function reconcileDraftOnModelChange(
         templateReset = true;
       }
     }
+    // A value of another type (the previous model's "speed" was a choice, this
+    // one's is a number) or one still out of range is dropped, not sent.
+    if (!fitsKind(opt, normalized) || optionProblem(opt, normalized)) {
+      templateReset = true;
+      continue;
+    }
     for (const target of opt.targets) {
       filteredTemplateValues[target.template] = {
         ...(filteredTemplateValues[target.template] || {}),
@@ -806,7 +847,8 @@ export function validateGeneration(
   if (caps.isAudioCpp && caps.supportsPrompt && !draft.prompt.trim()) {
     issues.push({ field: "prompt", message: "Enter text or a prompt to synthesize." });
   }
-  const options = config.templates?.options || [];
+  const read = draftReader(draft.templateValues);
+  const options = (config.templates?.options || []).filter((opt) => isOptionActive(opt, read));
   const missing = options.some(
     (opt) =>
       opt.required &&

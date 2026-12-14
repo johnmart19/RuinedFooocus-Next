@@ -4,7 +4,9 @@ import { guidancePayload } from "../components/create/guidanceValues.ts";
 import { buildScheduledLoraPayload } from "../components/create/scheduledLoraState.ts";
 import {
   getTemplateOptionValue,
+  draftReader,
   isFilled,
+  isOptionActive,
   OPTION_VALUES_MESSAGE,
   optionId,
   optionProblem,
@@ -44,7 +46,9 @@ function buildFilteredTemplateOptions(
   // options keep the engine's defaults, and values left from another model
   // (stale overrides) are dropped because only current options are read.
   const result: Record<string, Record<string, unknown>> = {};
+  const read = draftReader(templateValues);
   for (const opt of options) {
+    if (!isOptionActive(opt, read)) continue; // e.g. a strength with no adapter
     const isSet = opt.targets.some(
       (target) => templateValues[target.template]?.[target.key] !== undefined,
     );
@@ -307,13 +311,33 @@ export function validateMediaWorkflow(
   if (row.prompt_role === "transcript" && !inputs.prompt.trim())
     return "Enter the transcript to align.";
   const group = row.template.startsWith("audiocpp:") ? "audiocpp" : row.template;
+  const read = editorReader(row, inputs.values, group);
   for (const opt of row.options) {
+    if (!isOptionActive(opt, read)) continue;
     if (opt.required && !isFilled(inputs.values[optionId(opt, group)]))
       return "Fill in the options marked *; this model needs them.";
   }
-  if (row.options.some((opt) => optionProblem(opt, inputs.values[optionId(opt, group)])))
+  if (
+    row.options.some(
+      (opt) => isOptionActive(opt, read) && optionProblem(opt, inputs.values[optionId(opt, group)]),
+    )
+  )
     return OPTION_VALUES_MESSAGE;
   return null;
+}
+
+/** Reads an Editor row's value by target (values are keyed by control identity). */
+export function editorReader(
+  row: MediaWorkflowSummary,
+  values: Record<string, unknown>,
+  group: string,
+) {
+  return (template: string, key: string) => {
+    const opt = row.options.find(
+      (o) => o.targets?.[0]?.template === template && o.targets?.[0]?.key === key,
+    );
+    return opt ? values[optionId(opt, group)] : undefined;
+  };
 }
 
 export function buildMediaWorkflowPayload(
@@ -329,7 +353,9 @@ export function buildMediaWorkflowPayload(
   const options: Record<string, Record<string, unknown>> = {};
   // Values are keyed by each control's own identity (scope + target), so a
   // one-run override and the model default of the same name stay separate.
+  const read = editorReader(row, inputs.values, group);
   for (const opt of row.options) {
+    if (!isOptionActive(opt, read)) continue; // e.g. a strength with no adapter
     const val = inputs.values[optionId(opt, group)];
     if (val === undefined) continue;
     const targets = opt.targets?.length ? opt.targets : [{ template: group, key: opt.name }];

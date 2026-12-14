@@ -26,10 +26,11 @@ import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { useI18n } from "@/i18n/useI18n";
 import {
   buildMediaWorkflowPayload,
+  editorReader,
   validateMediaWorkflow,
   type MediaWorkflowSummary,
 } from "@/lib/requestBuilder";
-import { optionId } from "@/lib/workspaceCapabilities";
+import { isOptionActive, optionId } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 
 export type MediaKind = "video" | "audio" | "3d";
@@ -276,8 +277,11 @@ export function MediaEditor({
 
   const results = job?.status === "completed" ? job.images || [] : [];
   const transcript = job?.status === "completed" ? (job.text || "").trim() : "";
-  const primaryOpts = row ? row.options.filter((o) => !o.advanced) : [];
-  const advancedOpts = row ? row.options.filter((o) => o.advanced) : [];
+  // Controls that apply now (an adapter's strength shows once an adapter is chosen).
+  const read = row ? editorReader(row, values, optionGroup) : () => undefined;
+  const shown = row ? row.options.filter((o) => isOptionActive(o, read)) : [];
+  const primaryOpts = shown.filter((o) => !o.advanced);
+  const advancedOpts = shown.filter((o) => o.advanced);
 
   const workflowLabel = (item: MediaWorkflowSummary) => {
     const tag = item.tasks[0];

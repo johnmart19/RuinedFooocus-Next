@@ -111,6 +111,16 @@ def audiocpp_options(settings):
     for slot in settings.get("adapters") or []:
         part = f"{slot['part']} " if slot["part"] else ""
         folder = f"models/audio_cpp/loras/{settings['family_id']}"
+        # Strength and rank only matter with an adapter chosen (or switching on):
+        # shown and sent only then.
+        gate = [{"template": "audiocpp_adapters", "key": slot["name"]}]
+        if slot.get("switch_root"):
+            gate.append(
+                {
+                    "template": "audiocpp_adapters",
+                    "key": audiocpp_models.SWITCHING.format(slot=slot["name"]),
+                }
+            )
         if slot.get("switch_root"):
             # Only when the runtime declares it (Fish Drama 3 after v0.9.8).
             adapters.append(
@@ -170,6 +180,7 @@ def audiocpp_options(settings):
                 dict(
                     name=slot["max_rank"],
                     label=f"{part}Maximum adapter rank".strip(),
+                    requires=gate,
                     kind="INT",
                     scope="adapter",
                     default=slot.get("max_rank_default"),
@@ -191,6 +202,7 @@ def audiocpp_options(settings):
                 dict(
                     name=slot["scale"],
                     label=f"{part}Adapter strength".strip(),
+                    requires=gate,
                     kind="FLOAT",
                     scope="adapter",
                     default=slot["scale_default"] if slot["scale_default"] is not None else 1.0,

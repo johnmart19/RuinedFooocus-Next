@@ -21,7 +21,9 @@ import {
   createDefaultDraft,
   deriveCapabilities,
   optionId,
+  reconcileDraftOnModelChange,
   setTemplateOptionValue,
+  templateValuesFromReplay,
   validateGeneration,
 } from "../frontend/src/lib/workspaceCapabilities.ts";
 
@@ -36,6 +38,10 @@ interface Case {
   row?: MediaWorkflowSummary;
   config?: ModelConfigPayload;
   values: Value[];
+  /** Flow: values cleared after being set (the control emptied again). */
+  clear?: Array<{ group: string; key: string }>;
+  /** Flow: the draft held these values for this model, then switched to config. */
+  fromConfig?: ModelConfigPayload;
 }
 
 const find = (options: TemplateOptionItem[], value: Value) =>
@@ -54,6 +60,10 @@ const rows = cases.map((item) => {
         const opt = find(row.options, value);
         values[opt ? optionId(opt, "audiocpp") : `stale:${value.group}:${value.key}`] = value.value;
       }
+      for (const cleared of item.clear || []) {
+        const opt = find(row.options, { ...cleared, value: undefined });
+        if (opt) delete values[optionId(opt, "audiocpp")]; // as the Editor clears a control
+      }
       const inputs = {
         sourceKind: "audio" as const,
         sourcePath: "D:/fixture/clip.wav",
@@ -69,7 +79,9 @@ const rows = cases.map((item) => {
       };
     }
     const config = item.config as ModelConfigPayload;
-    const options = config.templates?.options || [];
+    // A switch flow fills the draft for the previous model, then changes model.
+    const source = item.fromConfig || config;
+    const options = source.templates?.options || [];
     let templateValues: Record<string, Record<string, unknown>> = {};
     for (const value of item.values) {
       const opt = find(options, value);
@@ -80,17 +92,36 @@ const rows = cases.map((item) => {
             [value.group]: { ...(templateValues[value.group] || {}), [value.key]: value.value },
           };
     }
-    const draft = {
+    for (const cleared of item.clear || []) {
+      const opt = find(options, { ...cleared, value: undefined });
+      if (opt) templateValues = setTemplateOptionValue(templateValues, opt, undefined);
+    }
+    let draft = {
       ...createDefaultDraft(),
-      checkpoint: config.checkpoint,
+      checkpoint: source.checkpoint,
       prompt: "Hello there.",
       templateValues,
     };
+    if (item.fromConfig) {
+      draft = {
+        ...reconcileDraftOnModelChange(draft, config).draft,
+        checkpoint: config.checkpoint,
+      };
+    }
     const caps = deriveCapabilities(config, "audio", "audiocpp", config.checkpoint);
+    const payload = buildGenerationPayload(draft, caps, config);
+    // Reuse: the saved options restored into a fresh draft, as Gallery reuse and
+    // presets do, must build the same options again.
+    const saved = templateValuesFromReplay(payload.comfy_template_options) || {};
+    const restored = reconcileDraftOnModelChange(
+      { ...createDefaultDraft(), checkpoint: config.checkpoint, templateValues: saved },
+      config,
+    ).draft;
     return {
       id: item.id,
-      payload: buildGenerationPayload(draft, caps, config),
+      payload,
       messages: validateGeneration(draft, caps, config).map((issue) => issue.message),
+      roundtrip: buildGenerationPayload(restored, caps, config).comfy_template_options,
     };
   } catch (error) {
     return { id: item.id, error: String(error) };

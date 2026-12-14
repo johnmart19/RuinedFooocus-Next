@@ -112,6 +112,9 @@ export interface TemplateOptionItem {
   multiline: boolean;
   targets: Array<{ template: string; key: string }>;
   modes: string[];
+  /** Shown and sent only while one of these controls is set (an adapter's
+   * strength needs an adapter). */
+  requires?: Array<{ template: string; key: string }>;
 }
 
 export interface ModelConfigPayload {

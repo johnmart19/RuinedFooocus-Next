@@ -14,6 +14,8 @@ import {
   getTemplateOptionValue,
   inputLabels,
   describeWays,
+  draftReader,
+  isOptionActive,
   needsLabels,
   optionId,
   setTemplateOptionValue,
@@ -57,6 +59,10 @@ export const MediaInspector: React.FC<{
     !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
   const counts = countSectionOverrides(draft, activeConfig);
   const resolutions = activeConfig?.resolutions || [];
+  // Controls that apply now (an adapter's strength shows once an adapter is chosen).
+  const read = draftReader(draft.templateValues);
+  const primaryShown = caps.primaryTemplateOptions.filter((opt) => isOptionActive(opt, read));
+  const advancedShown = caps.advancedTemplateOptions.filter((opt) => isOptionActive(opt, read));
 
   const modelLabel = caps.isAudioCpp
     ? t("Audio.cpp model")
@@ -208,12 +214,12 @@ export const MediaInspector: React.FC<{
       )}
 
       {/* Primary Template / Engine Options */}
-      {caps.primaryTemplateOptions.length > 0 && (
+      {primaryShown.length > 0 && (
         <div className="rf-panel rounded-xl p-3 space-y-3">
           <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {caps.isAudioCpp ? t("Voice & Synthesis Options") : t("Workflow options")}
           </div>
-          {caps.primaryTemplateOptions.map((opt) => (
+          {primaryShown.map((opt) => (
             <TemplateOptionField
               key={optionId(opt)}
               option={opt}
@@ -316,13 +322,13 @@ export const MediaInspector: React.FC<{
       )}
 
       {/* Advanced Options (Collapsible with override badge & reset) */}
-      {caps.advancedTemplateOptions.length > 0 && (
+      {advancedShown.length > 0 && (
         <CollapsibleSection
           title={t("Advanced model options")}
           badgeCount={counts.template}
           onReset={() => onResetSection("template")}
         >
-          {caps.advancedTemplateOptions.map((opt) => (
+          {advancedShown.map((opt) => (
             <TemplateOptionField
               key={optionId(opt)}
               option={opt}
