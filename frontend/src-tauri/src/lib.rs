@@ -480,6 +480,83 @@ fn reveal_in_folder(path: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Copy a result to a place the user chose (Save As, local backend). The source
+/// must be a file; a target that is the source itself is refused, and the copy
+/// goes through a temporary file beside the target, so a failed write never
+/// leaves a half-written file under the chosen name.
+fn copy_result(from: &Path, to: &Path) -> Result<(), String> {
+    if !from.is_file() {
+        return Err("The file is no longer there.".into());
+    }
+    if let (Ok(a), Ok(b)) = (from.canonicalize(), to.canonicalize()) {
+        if a == b {
+            return Err("Choose a different place than the original file.".into());
+        }
+    }
+    let bytes = std::fs::read(from).map_err(|e| e.to_string())?;
+    write_result(to, &bytes)
+}
+
+/// Write bytes to the chosen path through a temporary file in the same folder.
+fn write_result(to: &Path, bytes: &[u8]) -> Result<(), String> {
+    let parent = to
+        .parent()
+        .filter(|p| p.is_dir())
+        .ok_or_else(|| "The chosen folder does not exist.".to_string())?;
+    let name = to
+        .file_name()
+        .ok_or_else(|| "Choose a file name.".to_string())?
+        .to_string_lossy()
+        .to_string();
+    let temp = parent.join(format!(".{name}.{}.part", Uuid::new_v4()));
+    std::fs::write(&temp, bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(&temp, to).map_err(|e| {
+        let _ = std::fs::remove_file(&temp);
+        e.to_string()
+    })
+}
+
+/// Undo encodeURIComponent: header values carry the path as ASCII.
+fn percent_decode(text: &str) -> Result<String, String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = bytes
+                .get(i + 1..i + 3)
+                .and_then(|pair| std::str::from_utf8(pair).ok())
+                .ok_or_else(|| "Bad path encoding.".to_string())?;
+            out.push(u8::from_str_radix(hex, 16).map_err(|_| "Bad path encoding.".to_string())?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).map_err(|_| "Bad path encoding.".to_string())
+}
+
+#[tauri::command]
+async fn save_result_copy(from: String, to: String) -> Result<(), String> {
+    off_main_thread(move || copy_result(Path::new(&from), Path::new(&to))).await?
+}
+
+/// Save downloaded bytes (a remote backend's result) to the path in the
+/// `x-rf-path` header (percent-encoded). The body is the raw file.
+#[tauri::command]
+fn save_result_bytes(request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Expected the file's bytes.".into());
+    };
+    let path = request
+        .headers()
+        .get("x-rf-path")
+        .and_then(|value| value.to_str().ok())
+        .ok_or_else(|| "Missing the target path.".to_string())?;
+    write_result(Path::new(&percent_decode(path)?), bytes)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let manager = BackendProcessManager::new();
@@ -508,6 +585,8 @@ pub fn run() {
             repair_backend,
             set_app_root,
             reveal_in_folder,
+            save_result_copy,
+            save_result_bytes,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -522,4 +601,59 @@ pub fn run() {
             mgr_exit.kill_child();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("rf-save-{name}-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn copies_to_paths_with_spaces_and_unicode() {
+        let dir = temp_dir("unicode");
+        let from = dir.join("result 01.png");
+        std::fs::write(&from, b"png-bytes").unwrap();
+        let to = dir.join("Ünïcode 名前 copy.png");
+        copy_result(&from, &to).unwrap();
+        assert_eq!(std::fs::read(&to).unwrap(), b"png-bytes");
+        // Saving again over an existing copy replaces it.
+        std::fs::write(&from, b"newer").unwrap();
+        copy_result(&from, &to).unwrap();
+        assert_eq!(std::fs::read(&to).unwrap(), b"newer");
+        // No temporary files are left behind.
+        let leftovers: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".part"))
+            .collect();
+        assert!(leftovers.is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn refuses_missing_sources_folders_and_the_original() {
+        let dir = temp_dir("refuse");
+        let from = dir.join("a.wav");
+        assert!(copy_result(&from, &dir.join("b.wav")).is_err());
+        std::fs::write(&from, b"x").unwrap();
+        assert!(copy_result(&from, &dir.join("missing").join("b.wav")).is_err());
+        assert!(copy_result(&from, &from).is_err());
+        assert_eq!(std::fs::read(&from).unwrap(), b"x");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn decodes_percent_encoded_paths() {
+        assert_eq!(
+            percent_decode("C%3A%5CUsers%5Cme%5C%E5%90%8D%20x.png").unwrap(),
+            "C:\\Users\\me\\名 x.png"
+        );
+        assert!(percent_decode("%ZZ").is_err());
+        assert!(percent_decode("abc%4").is_err());
+    }
 }

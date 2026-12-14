@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import { Box, FolderOpen, ImagePlus, Music, Upload, Video, X } from "lucide-react";
 import { mediaUrl, uploadMedia } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
@@ -18,10 +19,23 @@ export const MediaDropZone: React.FC<{
   required?: boolean;
   onChange: (value: DropMediaValue | null) => void;
   onChooseFromGallery?: () => void;
-}> = ({ kind, label, value, accept, required = false, onChange, onChooseFromGallery }) => {
+  /** The draft field it fills (for "go to the missing input"). */
+  field?: string;
+  /** A line under the label: whether it is optional, or used only with another input. */
+  hint?: string | null;
+}> = ({
+  kind,
+  label,
+  value,
+  accept,
+  required = false,
+  onChange,
+  onChooseFromGallery,
+  field,
+  hint,
+}) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
-  const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   const handleFile = async (file: File | undefined) => {
@@ -43,9 +57,32 @@ export const MediaDropZone: React.FC<{
 
   const Icon =
     kind === "video" ? Video : kind === "audio" ? Music : kind === "3d" ? Box : ImagePlus;
+  // The whole field takes a drop, empty or filled (a drop replaces the file).
+  const { dragging, handlers } = useFileDrop({
+    accept,
+    disabled: uploading,
+    onFile: (file) => void handleFile(file),
+    onRefuse: (file) =>
+      pushToast(
+        "error",
+        t("{name} cannot be used here: {label} takes {accept}.", {
+          name: file.name,
+          label,
+          accept,
+        }),
+      ),
+  });
 
   return (
-    <div className="space-y-1.5">
+    <div
+      {...handlers}
+      data-rf-field={field}
+      className={`space-y-1.5 rounded-lg transition-shadow ${
+        dragging && value
+          ? "ring-2 ring-[var(--rf-accent)] ring-offset-2 ring-offset-[var(--rf-bg-panel)]"
+          : ""
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
           {label}
@@ -79,6 +116,10 @@ export const MediaDropZone: React.FC<{
           )}
         </div>
       </div>
+
+      {hint && !value && (
+        <p className="text-[0.6875rem] leading-snug text-[var(--rf-text-dim)] -mt-0.5">{hint}</p>
+      )}
 
       {value ? (
         <div className="rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] p-2 space-y-2">
@@ -121,16 +162,6 @@ export const MediaDropZone: React.FC<{
         </div>
       ) : (
         <label
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            void handleFile(e.dataTransfer.files?.[0]);
-          }}
           className={`flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-3 py-3 text-center text-xs cursor-pointer transition-colors ${
             dragging
               ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)] text-[var(--rf-text)]"

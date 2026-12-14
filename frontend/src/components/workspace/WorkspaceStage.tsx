@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { StreamingStatus } from "@/components/media/StreamPlayback";
 import {
   Box,
   Copy,
+  CornerDownLeft,
   Download,
   Film,
   FolderOpen,
@@ -11,16 +12,16 @@ import {
   Music,
   PenTool,
   Sparkles,
-  X,
 } from "lucide-react";
-import { apiFetch, mediaUrl } from "@/api/client";
+import { mediaUrl } from "@/api/client";
 import type { GeneratedImageItem, GenerationJob } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
+import { Lightbox } from "@/components/ui/Lightbox";
 import { MediaDropZone, type DropMediaValue } from "@/components/ui/MediaDropZone";
+import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import type { DerivedCapabilities, WorkspaceDraft } from "@/lib/workspaceCapabilities";
-import { useAppStore } from "@/stores/useAppStore";
 
 export const WorkspaceStage: React.FC<{
   caps: DerivedCapabilities;
@@ -48,8 +49,9 @@ export const WorkspaceStage: React.FC<{
   onOpenProcess,
 }) => {
   const { t } = useI18n();
-  const pushToast = useAppStore((s) => s.pushToast);
+  const actions = useResultActions();
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const closeLightbox = useCallback(() => setLightboxUrl(null), []);
   const [stageFallbackFor, setStageFallbackFor] = useState<{
     url: string | null;
     mode: "primary" | "default" | "empty";
@@ -74,17 +76,6 @@ export const WorkspaceStage: React.FC<{
         ? "/init_image.png"
         : stageImageUrl;
 
-  const revealInFolder = async (path: string) => {
-    try {
-      await apiFetch("/api/v1/system/reveal", {
-        method: "POST",
-        body: JSON.stringify({ path }),
-      });
-    } catch {
-      pushToast("info", path);
-    }
-  };
-
   const renderEmptyState = () => {
     if (!caps.supportsPrompt && caps.requiresMediaImage) {
       return (
@@ -98,6 +89,7 @@ export const WorkspaceStage: React.FC<{
             kind="image"
             label={t("Input image")}
             accept="image/*"
+            field="startImage"
             required
             value={draft.startImage as DropMediaValue | null}
             onChange={(next) => onUpdateDraft({ startImage: next })}
@@ -115,6 +107,7 @@ export const WorkspaceStage: React.FC<{
             kind="video"
             label={t("Input video")}
             accept="video/*"
+            field="inputVideo"
             required
             value={draft.inputVideo as DropMediaValue | null}
             onChange={(next) => onUpdateDraft({ inputVideo: next })}
@@ -168,139 +161,108 @@ export const WorkspaceStage: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2">
-      <div className="flex-1 min-h-[14rem] rf-panel rounded-xl flex items-center justify-center relative overflow-hidden p-3">
-        {!isRunning && activeItem?.kind === "video" ? (
-          <video
-            key={activeItem.path}
-            src={mediaUrl(activeItem.url || activeItem.path)}
-            controls
-            loop
-            playsInline
-            className="max-h-full max-w-full rounded-lg bg-black"
+      <section
+        aria-label={t("Preview")}
+        className="flex-1 min-h-[14rem] rf-panel rounded-xl flex flex-col overflow-hidden"
+      >
+        {!isRunning && activeItem && (
+          <ResultBar
+            item={activeItem}
+            usedPrompt={activeJob?.prompt?.trim() || ""}
+            draftPrompt={draft.prompt.trim()}
+            editLabel={caps.isImage ? t("Edit") : t("Process")}
+            onEdit={() => onOpenProcess(activeItem.path)}
+            onExpand={
+              (!activeItem.kind || activeItem.kind === "image") && resolvedStageUrl
+                ? () => setLightboxUrl(resolvedStageUrl)
+                : undefined
+            }
+            onUsePrompt={(prompt) => onUpdateDraft({ prompt })}
+            actions={actions}
           />
-        ) : !isRunning && activeItem?.kind === "audio" ? (
-          <div className="w-full max-w-xl">
-            <AudioPreview
-              key={activeItem.path}
-              url={activeItem.url || activeItem.path}
-              filename={activeItem.filename}
-            />
-          </div>
-        ) : !isRunning && activeItem?.kind === "3d" ? (
-          <div className="w-full max-w-xl h-full flex items-center">
-            <Model3DPreview
-              key={activeItem.path}
-              url={activeItem.url || activeItem.path}
-              filename={activeItem.filename}
-            />
-          </div>
-        ) : resolvedStageUrl ? (
-          <img
-            src={resolvedStageUrl}
-            alt="Preview"
-            onClick={() => !isRunning && setLightboxUrl(resolvedStageUrl)}
-            onError={() => {
-              setStageFallbackFor((prev) => {
-                const current = prev.url === stageImageUrl ? prev.mode : "primary";
-                return {
-                  url: stageImageUrl,
-                  mode:
-                    current === "primary" && resolvedStageUrl !== "/init_image.png"
-                      ? "default"
-                      : "empty",
-                };
-              });
-            }}
-            className={`max-h-full max-w-full object-contain rounded-lg select-none ${
-              isRunning ? "opacity-90" : "cursor-zoom-in"
-            }`}
-          />
-        ) : (
-          renderEmptyState()
         )}
-
-        {isRunning && activeJob && (
-          <div className="absolute bottom-3 left-3 right-3 rf-elevated/95 backdrop-blur rounded-xl px-4 py-2.5 shadow-lg border border-[var(--rf-border-strong)]">
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-medium truncate">
-                {activeJob.status_text || t("Generating...")}
-              </span>
-              <span className="text-[var(--rf-accent)] font-mono">
-                {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
-              </span>
-            </div>
-            <div className="w-full h-2 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
-              <div
-                className="h-full bg-[var(--rf-accent)] transition-all duration-200"
-                style={{ width: `${Math.round((activeJob.progress || 0.05) * 100)}%` }}
+        <div className="flex-1 min-h-0 flex items-center justify-center relative p-3">
+          {!isRunning && activeItem?.kind === "video" ? (
+            <video
+              key={activeItem.path}
+              src={mediaUrl(activeItem.url || activeItem.path)}
+              controls
+              loop
+              playsInline
+              className="max-h-full max-w-full rounded-lg bg-black"
+            />
+          ) : !isRunning && activeItem?.kind === "audio" ? (
+            <div className="w-full max-w-xl">
+              <AudioPreview
+                key={activeItem.path}
+                url={activeItem.url || activeItem.path}
+                filename={activeItem.filename}
+                bare
               />
             </div>
-            <div className="mt-1.5">
+          ) : !isRunning && activeItem?.kind === "3d" ? (
+            <div className="w-full max-w-xl h-full flex items-center">
+              <Model3DPreview
+                key={activeItem.path}
+                url={activeItem.url || activeItem.path}
+                filename={activeItem.filename}
+              />
+            </div>
+          ) : resolvedStageUrl ? (
+            <img
+              src={resolvedStageUrl}
+              alt="Preview"
+              onClick={() => !isRunning && setLightboxUrl(resolvedStageUrl)}
+              onError={() => {
+                setStageFallbackFor((prev) => {
+                  const current = prev.url === stageImageUrl ? prev.mode : "primary";
+                  return {
+                    url: stageImageUrl,
+                    mode:
+                      current === "primary" && resolvedStageUrl !== "/init_image.png"
+                        ? "default"
+                        : "empty",
+                  };
+                });
+              }}
+              className={`max-h-full max-w-full object-contain rounded-lg select-none ${
+                isRunning ? "opacity-90" : "cursor-zoom-in"
+              }`}
+            />
+          ) : (
+            renderEmptyState()
+          )}
+
+          {isRunning && activeJob && (
+            <div className="absolute bottom-3 left-3 right-3 rf-elevated/95 backdrop-blur rounded-xl px-4 py-2.5 shadow-lg border border-[var(--rf-border-strong)]">
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-medium truncate">
+                  {activeJob.status_text || t("Generating...")}
+                </span>
+                <span className="text-[var(--rf-accent)] font-mono">
+                  {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--rf-accent)] transition-all duration-200"
+                  style={{ width: `${Math.round((activeJob.progress || 0.05) * 100)}%` }}
+                />
+              </div>
+              <div className="mt-1.5">
+                <StreamingStatus jobId={activeJob.job_id} />
+              </div>
+            </div>
+          )}
+
+          {/* Streamed speech can still be playing once the job has finished. */}
+          {!isRunning && activeJob && (
+            <div className="absolute bottom-3 left-3 right-3 empty:hidden">
               <StreamingStatus jobId={activeJob.job_id} />
             </div>
-          </div>
-        )}
-
-        {/* Streamed speech can still be playing once the job has finished. */}
-        {!isRunning && activeJob && (
-          <div className="absolute bottom-3 left-3 right-3 empty:hidden">
-            <StreamingStatus jobId={activeJob.job_id} />
-          </div>
-        )}
-
-        {!isRunning && activeItem && (
-          <div className="absolute top-3 right-3 flex items-center gap-1.5 rf-elevated/90 backdrop-blur px-2 py-1.5 rounded-lg shadow border border-[var(--rf-border)]">
-            <button
-              type="button"
-              onClick={() => onOpenProcess(activeItem.path)}
-              className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer"
-              title={t("Open in workflow editor")}
-            >
-              <PenTool className="w-3.5 h-3.5" />
-              <span>{caps.isImage ? t("Edit") : t("Process")}</span>
-            </button>
-            <a
-              href={mediaUrl(activeItem.url || activeItem.path)}
-              download={activeItem.filename}
-              className="rf-btn-secondary p-1.5"
-              title={t("Download")}
-            >
-              <Download className="w-3.5 h-3.5" />
-            </a>
-            <button
-              type="button"
-              onClick={() => void revealInFolder(activeItem.path)}
-              className="rf-btn-secondary p-1.5 cursor-pointer"
-              title={t("Reveal in folder")}
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-            </button>
-            {caps.supportsPrompt && draft.prompt.trim() && (
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(draft.prompt);
-                  pushToast("info", t("Copied prompt"));
-                }}
-                className="rf-btn-secondary p-1.5 cursor-pointer"
-                title={t("Copy prompt")}
-              >
-                <Copy className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {(!activeItem.kind || activeItem.kind === "image") && resolvedStageUrl && (
-              <button
-                type="button"
-                onClick={() => setLightboxUrl(resolvedStageUrl)}
-                className="rf-btn-secondary p-1.5 cursor-pointer"
-                title={t("Expand")}
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      </section>
 
       {results.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0">
@@ -354,10 +316,7 @@ export const WorkspaceStage: React.FC<{
             </span>
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(jobText.trim());
-                pushToast("info", t("Copied"));
-              }}
+              onClick={() => void actions.copy(jobText.trim())}
               className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 cursor-pointer"
             >
               <Copy className="w-3 h-3" />
@@ -371,25 +330,123 @@ export const WorkspaceStage: React.FC<{
       )}
 
       {lightboxUrl && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-6"
-          onClick={() => setLightboxUrl(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxUrl(null)}
-            className="absolute top-4 right-4 p-2 rounded-lg bg-[var(--rf-surface)] text-[var(--rf-text)] cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-          <img
-            src={lightboxUrl}
-            alt="Expanded preview"
-            className="max-w-full max-h-full object-contain rounded-lg"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
+        <Lightbox url={lightboxUrl} alt={t("Expanded preview")} onClose={closeLightbox} />
       )}
     </div>
   );
 };
+
+/** The selected result's name, the prompt that made it, and what can be done
+ * with it: above the media, never over the artwork or a player's controls. */
+function ResultBar({
+  item,
+  usedPrompt,
+  draftPrompt,
+  editLabel,
+  onEdit,
+  onExpand,
+  onUsePrompt,
+  actions,
+}: {
+  item: GeneratedImageItem;
+  usedPrompt: string;
+  draftPrompt: string;
+  editLabel: string;
+  onEdit: () => void;
+  onExpand?: () => void;
+  onUsePrompt: (prompt: string) => void;
+  actions: ReturnType<typeof useResultActions>;
+}) {
+  const { t } = useI18n();
+  const file = { path: item.path, url: item.url || item.path, filename: item.filename };
+  const name = item.filename || item.path.split(/[\\/]/).pop() || "";
+  const Icon =
+    item.kind === "audio"
+      ? Music
+      : item.kind === "video"
+        ? Film
+        : item.kind === "3d"
+          ? Box
+          : Sparkles;
+  const iconButton =
+    "p-1.5 rounded-md text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-surface)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]";
+  return (
+    <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[var(--rf-border)] min-w-0">
+      <Icon className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" aria-hidden />
+      <div className="min-w-0 flex-1 leading-tight">
+        <div className="text-xs font-medium truncate" title={name}>
+          {name}
+        </div>
+        {usedPrompt && (
+          <div className="text-[0.6875rem] text-[var(--rf-text-muted)] truncate" title={usedPrompt}>
+            {usedPrompt}
+          </div>
+        )}
+      </div>
+      {usedPrompt && usedPrompt !== draftPrompt && (
+        <button
+          type="button"
+          onClick={() => onUsePrompt(usedPrompt)}
+          title={t("Put this result's prompt back in the prompt box")}
+          className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-md text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-surface)] cursor-pointer shrink-0"
+        >
+          <CornerDownLeft className="w-3 h-3" />
+          {t("Use this prompt")}
+        </button>
+      )}
+      <div className="flex items-center gap-0.5 shrink-0">
+        <button
+          type="button"
+          onClick={onEdit}
+          className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer mr-1"
+          title={t("Open in workflow editor")}
+        >
+          <PenTool className="w-3.5 h-3.5" />
+          <span>{editLabel}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => void actions.save(file)}
+          className={iconButton}
+          title={t("Save a copy")}
+          aria-label={t("Save a copy")}
+        >
+          <Download className="w-4 h-4" />
+        </button>
+        {actions.canReveal && (
+          <button
+            type="button"
+            onClick={() => void actions.reveal(file)}
+            className={iconButton}
+            title={t("Show in folder")}
+            aria-label={t("Show in folder")}
+          >
+            <FolderOpen className="w-4 h-4" />
+          </button>
+        )}
+        {usedPrompt && (
+          <button
+            type="button"
+            onClick={() => void actions.copy(usedPrompt, "Copied the prompt used")}
+            className={iconButton}
+            title={t("Copy the prompt used")}
+            aria-label={t("Copy the prompt used")}
+          >
+            <Copy className="w-4 h-4" />
+          </button>
+        )}
+        {onExpand && (
+          <button
+            type="button"
+            onClick={onExpand}
+            className={iconButton}
+            title={t("Expand")}
+            aria-label={t("Expand")}
+          >
+            <Maximize2 className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

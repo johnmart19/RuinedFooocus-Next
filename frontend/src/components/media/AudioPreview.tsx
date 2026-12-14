@@ -16,11 +16,14 @@ export function AudioPreview({
   filename,
   className = "",
   autoPlay = false,
+  bare = false,
 }: {
   url: string;
   filename?: string;
   className?: string;
   autoPlay?: boolean;
+  /** Under a result bar that already names the file and saves it: no name, no Download. */
+  bare?: boolean;
 }) {
   const { t } = useI18n();
   const resolved = mediaUrl(url);
@@ -89,10 +92,12 @@ export function AudioPreview({
       className={`rf-panel rounded-xl p-4 space-y-3 w-full ${className}`}
       data-media-preview="audio"
     >
-      <div className="flex items-center gap-2 text-xs font-medium text-[var(--rf-text-muted)]">
-        <Music className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
-        <span className="truncate">{filename || t("Audio")}</span>
-      </div>
+      {!bare && (
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--rf-text-muted)]">
+          <Music className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
+          <span className="truncate">{filename || t("Audio")}</span>
+        </div>
+      )}
       <div ref={containerRef} className="w-full min-h-24 rounded-lg bg-[var(--rf-bg-input)]" />
       {current?.failed && (
         <audio src={resolved} controls className="w-full">
@@ -131,14 +136,16 @@ export function AudioPreview({
             aria-label={t("Zoom")}
           />
         </label>
-        <a
-          href={resolved}
-          download={filename}
-          className="rf-btn-secondary px-2 py-0.5 inline-flex items-center gap-1"
-        >
-          <Download className="w-3 h-3" />
-          <span>{t("Download")}</span>
-        </a>
+        {!bare && (
+          <a
+            href={resolved}
+            download={filename}
+            className="rf-btn-secondary px-2 py-0.5 inline-flex items-center gap-1"
+          >
+            <Download className="w-3 h-3" />
+            <span>{t("Download")}</span>
+          </a>
+        )}
       </div>
     </div>
   );

@@ -40,7 +40,12 @@ export function getSessionToken(): string {
 
 export function mediaUrl(path: string, opts?: { thumb?: boolean }): string {
   if (!path) return "";
-  if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("data:") || path.startsWith("blob:")) {
+  if (
+    path.startsWith("http://") ||
+    path.startsWith("https://") ||
+    path.startsWith("data:") ||
+    path.startsWith("blob:")
+  ) {
     if (sessionToken && path.startsWith(getApiBaseUrl()) && !path.includes("token=")) {
       const sep = path.includes("?") ? "&" : "?";
       return `${path}${sep}token=${encodeURIComponent(sessionToken)}`;
@@ -57,9 +62,13 @@ export function mediaUrl(path: string, opts?: { thumb?: boolean }): string {
   return normalized;
 }
 
-export async function invokeTauri<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+export async function invokeTauri<T>(
+  cmd: string,
+  args?: Record<string, unknown> | Uint8Array,
+  options?: { headers: Record<string, string> },
+): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
-  return invoke<T>(cmd, args);
+  return invoke<T>(cmd, args, options);
 }
 
 export async function getBackendInfo(): Promise<BackendInfo> {
@@ -88,7 +97,7 @@ export async function pickFolder(defaultPath?: string): Promise<string | null> {
 
 export async function pickFile(
   filters?: Array<{ name: string; extensions: string[] }>,
-  defaultPath?: string
+  defaultPath?: string,
 ): Promise<string | null> {
   if (isTauri()) {
     const { open } = await import("@tauri-apps/plugin-dialog");

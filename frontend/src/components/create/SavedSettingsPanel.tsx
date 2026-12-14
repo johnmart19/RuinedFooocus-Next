@@ -3,6 +3,7 @@ import { ImageUp, X } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { useFileDrop } from "@/hooks/useFileDrop";
 
 interface PngPreset {
   name: string;
@@ -27,7 +28,6 @@ export function SavedSettingsPanel({
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [open, setOpen] = useState(false);
-  const [dragging, setDragging] = useState(false);
   const [presets, setPresets] = useState<PngPreset[] | null>(null);
 
   useEffect(() => {
@@ -54,6 +54,13 @@ export function SavedSettingsPanel({
       pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
     }
   };
+
+  const drop = useFileDrop({
+    accept: "image/png,.png",
+    onFile: (file) => void upload(file),
+    onRefuse: (file) =>
+      pushToast("error", t("{name} is not a PNG with saved settings.", { name: file.name })),
+  });
 
   return (
     <div className="rf-panel rounded-xl p-3 space-y-2.5">
@@ -92,18 +99,9 @@ export function SavedSettingsPanel({
             )}
           </p>
           <label
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              void upload(e.dataTransfer.files?.[0]);
-            }}
+            {...drop.handlers}
             className={`rf-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer border border-dashed ${
-              dragging ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)]" : ""
+              drop.dragging ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)]" : ""
             }`}
           >
             <ImageUp className="w-3.5 h-3.5" />

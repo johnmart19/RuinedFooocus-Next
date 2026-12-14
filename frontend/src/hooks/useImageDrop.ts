@@ -1,42 +1,38 @@
 import { useEffect } from "react";
-import { isTauri, uploadMedia } from "@/api/client";
+import { uploadMedia } from "@/api/client";
+import { carriesFiles } from "@/lib/fileDrop";
 import { useAppStore } from "@/stores/useAppStore";
 
-const IMAGE_FILE = /\.(png|jpe?g|webp|bmp|gif|tiff?|exr|avif)$/i;
-
-/** Dropping an image file anywhere on the window opens it in the Editor. The desktop
- * app receives file paths from Tauri; a browser uploads the dropped file. */
+/**
+ * Dropping an image anywhere outside a field opens it in the Editor. A drop on a
+ * field (a reference, mask, preset, audio, video or 3D input) is handled by that
+ * field and never reaches here.
+ *
+ * One path for the browser and the desktop app: the window sets
+ * `dragDropEnabled: false`, because on Windows Tauri's native drop handler
+ * replaces WebView2's HTML5 drag and drop, which the fields need. Dropped files
+ * are uploaded, so this also works with a remote backend.
+ */
 export function useImageDrop(onError: (message: string) => void): void {
   const openInEditor = useAppStore((s) => s.openInEditor);
+  const t = (text: string) => useAppStore.getState().messages[text] ?? text;
 
   useEffect(() => {
-    if (isTauri()) {
-      let cancelled = false;
-      let unlisten: (() => void) | undefined;
-      void import("@tauri-apps/api/webview").then(async ({ getCurrentWebview }) => {
-        const stop = await getCurrentWebview().onDragDropEvent((event) => {
-          if (event.payload.type !== "drop") return;
-          const path = event.payload.paths.find((p) => IMAGE_FILE.test(p));
-          if (path) openInEditor(path);
-        });
-        if (cancelled) stop();
-        else unlisten = stop;
-      });
-      return () => {
-        cancelled = true;
-        unlisten?.();
-      };
-    }
-
     const over = (event: DragEvent) => {
-      if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+      if (carriesFiles(event.dataTransfer?.types)) event.preventDefault();
     };
     const drop = (event: DragEvent) => {
+      // Anything else (text, a link) and drops a field took are left alone.
+      if (event.defaultPrevented || !carriesFiles(event.dataTransfer?.types)) return;
+      // Never let the webview navigate to a dropped file.
+      event.preventDefault();
       const file = Array.from(event.dataTransfer?.files ?? []).find((f) =>
         f.type.startsWith("image/"),
       );
-      if (!file) return;
-      event.preventDefault();
+      if (!file) {
+        onError(t("Drop an image here to edit it, or drop a file onto the field that uses it."));
+        return;
+      }
       uploadMedia(file)
         .then((res) => openInEditor(res.path))
         .catch((err: unknown) => onError(err instanceof Error ? err.message : String(err)));
