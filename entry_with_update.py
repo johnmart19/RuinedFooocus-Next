@@ -17,12 +17,22 @@ os.chdir(root)
 
 offline = offline_startup()
 
+repair = "--repair" in sys.argv
+healed = False
+if repair and not skip_dependency_install():
+    from ruinedfooocus.packaging.self_heal import heal
+
+    # A crash or power cut during an install can leave damaged package files; remove
+    # them so the install below and the repaired package plan put them back.
+    print("Checking installed packages for damage...", flush=True)
+    healed = heal()
+
 if not skip_dependency_install():
     from ruinedfooocus.core.dependency_cache import needed, record
     from ruinedfooocus.packaging.bootstrap_lock import install_bootstrap
 
     # Bootstrap before importing application helpers, which require packaging.
-    reinstall_bootstrap = startup_marker("reinstall").exists()
+    reinstall_bootstrap = startup_marker("reinstall").exists() or healed
     if needed(root, "bootstrap", force=reinstall_bootstrap):
         print("Check pre-requirements", flush=True)
         install_bootstrap(root, force=reinstall_bootstrap)
@@ -104,4 +114,16 @@ else:
     print("Automatic application source updates are off for this profile.", flush=True)
 print("Preparing application runtime...", flush=True)
 # Importing the module prepares the runtime and starts the application.
-import ruinedfooocus.app.bootstrap  # noqa: E402,F401
+try:
+    import ruinedfooocus.app.bootstrap  # noqa: E402,F401
+except (SyntaxError, ImportError) as error:
+    # A damaged installed package (a power cut during an install) stops startup before
+    # the installer can run. Repair once: remove damaged packages, restart with --repair.
+    from ruinedfooocus.packaging.self_heal import heal
+
+    if repair or skip_dependency_install():
+        raise
+    print(f"Startup failed: {error}. Checking installed packages for damage...", flush=True)
+    if not heal():
+        raise
+    os.execv(sys.executable, [sys.executable, *sys.argv, "--repair"])
