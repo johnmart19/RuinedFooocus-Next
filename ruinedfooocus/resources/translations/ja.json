@@ -2650,5 +2650,7 @@
   "desktop.video_model": "動画モデル",
   "desktop.what_to_make": "作成するもの",
   "desktop.images_and_videos": "画像と動画",
-  "desktop.videos": "動画"
+  "desktop.videos": "動画",
+  "generation.text_to_video": "テキストから動画",
+  "generation.image_to_video": "画像から動画"
 }

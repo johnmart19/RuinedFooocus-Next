@@ -1196,8 +1196,10 @@ export const CreatePage: React.FC = () => {
                 </label>
               </div>
 
-              {/* Upscale */}
-              <div className="rf-panel rounded-xl p-3 space-y-2">
+              {/* Upscale (still images only) */}
+              <div
+                className={`rf-panel rounded-xl p-3 space-y-2 ${modelConfig?.media ? "hidden" : ""}`}
+              >
                 <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
                   {t("Upscale")}
                 </label>

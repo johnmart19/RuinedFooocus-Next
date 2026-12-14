@@ -2645,5 +2645,7 @@
   "Video model": "desktop.video_model",
   "What to make": "desktop.what_to_make",
   "Images and videos": "desktop.images_and_videos",
-  "Videos": "desktop.videos"
+  "Videos": "desktop.videos",
+  "Text to video": "generation.text_to_video",
+  "Image to video": "generation.image_to_video"
 }

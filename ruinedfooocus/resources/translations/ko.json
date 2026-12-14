@@ -2650,5 +2650,7 @@
   "desktop.video_model": "동영상 모델",
   "desktop.what_to_make": "만들 항목",
   "desktop.images_and_videos": "이미지와 동영상",
-  "desktop.videos": "동영상"
+  "desktop.videos": "동영상",
+  "generation.text_to_video": "텍스트로 동영상",
+  "generation.image_to_video": "이미지로 동영상"
 }

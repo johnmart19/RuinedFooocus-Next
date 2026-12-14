@@ -2650,5 +2650,7 @@
   "desktop.video_model": "影片模型",
   "desktop.what_to_make": "要建立的內容",
   "desktop.images_and_videos": "圖像和影片",
-  "desktop.videos": "影片"
+  "desktop.videos": "影片",
+  "generation.text_to_video": "文字生成影片",
+  "generation.image_to_video": "圖像生成影片"
 }

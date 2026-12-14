@@ -177,7 +177,9 @@ through image templates. Audio and 3D templates are recognised but not run yet.
   installed; each kind lists its own models (`/bootstrap` gives each checkpoint a
   `kind`). A video model shows the **Video** panel: length, frame rate (defaults and
   ranges from the template, `/generation/model-config` → `media`) and an optional
-  start image. The result plays in the preview area.
+  start image. The result plays in the preview area. Model options lists only the
+  video tasks Create runs (Text to video, Image to video) and the model's runnable
+  video workflows; Upscale is hidden.
 - **Gallery:** videos carry a play badge with their length, play in the details
   panel and the slideshow; **Images and videos / Images / Videos** filters the list.
   Edit and Expand are for still images only.

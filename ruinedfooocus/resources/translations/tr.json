@@ -2650,5 +2650,7 @@
   "desktop.video_model": "Video modeli",
   "desktop.what_to_make": "Ne oluşturulsun",
   "desktop.images_and_videos": "Görseller ve videolar",
-  "desktop.videos": "Videolar"
+  "desktop.videos": "Videolar",
+  "generation.text_to_video": "Metinden videoya",
+  "generation.image_to_video": "Görselden videoya"
 }

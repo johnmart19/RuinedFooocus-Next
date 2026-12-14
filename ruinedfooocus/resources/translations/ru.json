@@ -2650,5 +2650,7 @@
   "desktop.video_model": "Видеомодель",
   "desktop.what_to_make": "Что создать",
   "desktop.images_and_videos": "Изображения и видео",
-  "desktop.videos": "Видео"
+  "desktop.videos": "Видео",
+  "generation.text_to_video": "Текст в видео",
+  "generation.image_to_video": "Изображение в видео"
 }

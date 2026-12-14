@@ -1164,6 +1164,8 @@ MODE_TAGS = (
     "Style Transfer",
     "Character Replacement",
     "Layout",
+    "Text to Video",
+    "Image to Video",
 )
 MAX_TEMPLATE_IMAGES = 16
 
@@ -1176,9 +1178,13 @@ def modes(model):
     model_class = native_class(path) if path is not None else None
     if not model_class:
         return []
+    templates = template_classes.templates_for(model_class)
+    if model_kind(path) != "image":
+        # A video model lists only what Create runs: from a prompt, from an image.
+        templates = [template_id for template_id in templates if media_inputs(template_id)]
     tags = {
         tag
-        for template_id in template_classes.templates_for(model_class)
+        for template_id in templates
         for tag in template_index().get(template_id, {}).get("tags") or ()
     }
     return [tag for tag in MODE_TAGS if tag in tags]
@@ -1188,6 +1194,8 @@ def mode_templates(model):
     """[(mode, template id)] for the modes RF runs through a template for this model."""
     if not model:
         return []
+    if model_kind(model) != "image":
+        return [("Text to Video", template_for(model))]
     found = [
         ("Text to Image", template_for(model)),
         ("Image Edit", edit_template_for(model, MAX_TEMPLATE_IMAGES)),

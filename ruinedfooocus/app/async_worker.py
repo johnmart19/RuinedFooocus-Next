@@ -1315,6 +1315,9 @@ def _process(gen_data):
                     "parameters": json.dumps(prompt),
                     "file_path": str(Path(local_temp_filename).relative_to(folder)),
                 }
+                if media is not None:
+                    # As a Library scan records a video: size, length and kind.
+                    metadata.update(media.info, media=media.kind)
                 if "browser" in shared.shared_cache:
                     shared.shared_cache["browser"].add_image(
                         local_temp_filename,

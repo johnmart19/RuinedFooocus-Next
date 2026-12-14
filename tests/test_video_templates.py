@@ -230,6 +230,26 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(ct.media_template_for("m.safetensors", True), "ti2v")
             self.assertEqual(ct.media_template_for("m.safetensors", False), "ti2v")
 
+    def test_a_video_model_lists_only_the_video_tasks_create_runs(self):
+        index = {
+            "t2v": {"tags": ["Text to Video", "Video"]},
+            "control": {"tags": ["ControlNet", "Video"]},
+        }
+        with (
+            patch.object(ct, "_resolve", return_value=Path("m.safetensors")),
+            patch.object(ct, "native_class", return_value="Wan"),
+            patch.object(ct, "model_kind", return_value="video"),
+            patch.object(ct, "template_for", return_value="t2v"),
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.templates_for",
+                return_value=["t2v", "control"],
+            ),
+            patch.object(ct, "media_inputs", side_effect={"t2v": ("video", 0, True)}.get),
+            patch.object(ct, "template_index", return_value=index),
+        ):
+            self.assertEqual(ct.modes("m.safetensors"), ["Text to Video"])
+            self.assertEqual(ct.mode_templates("m.safetensors"), [("Text to Video", "t2v")])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,6 +24,8 @@ def mode_label(mode, locale="en"):
         "Style Transfer": localize("Style transfer", locale),
         "Character Replacement": localize("Character replacement", locale),
         "Layout": localize("Layout", locale),
+        "Text to Video": localize("Text to video", locale),
+        "Image to Video": localize("Image to video", locale),
     }
     return labels.get(mode, mode)
 
