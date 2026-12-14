@@ -24,7 +24,7 @@ MEDIA_KINDS = ("image", "video", "audio", "3d")
 # Output nodes RF runs as a plain SaveImage: RF writes its own files and metadata.
 PLAIN_SAVE = frozenset({"SaveImageAdvanced"})
 CONTROL_VALUES = frozenset({"fixed", "randomize", "increment", "decrement"})
-SCALAR_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"})
+SCALAR_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO", "COLOR"})
 BYPASSED = (2, 4)
 
 

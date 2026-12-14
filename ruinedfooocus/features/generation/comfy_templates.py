@@ -198,19 +198,12 @@ def _loaded_files(template_id):
     }
 
 
-@lru_cache(maxsize=1)
-def _defaults():
-    """{model file name: template id} for the default models of templates that run
-    from a prompt (text to image, text to video).
-
-    When several templates ship the same file, the plainest one wins (fewest model
-    files, so no extra LoRA or ControlNet is downloaded), then the most used.
-    """
+def _rank_template_models(include):
     root = wt.templates_root()
     index = template_index()
     ranked = {}
     for template_id in index:
-        if not from_prompt(template_id):
+        if not include(template_id):
             continue
         try:
             document = json.loads((root / f"{template_id}.json").read_text(encoding="utf-8"))
@@ -232,6 +225,27 @@ def _defaults():
                     if name not in ranked or rank < ranked[name]:
                         ranked[name] = rank
     return {name: rank[2] for name, rank in ranked.items()}
+
+
+@lru_cache(maxsize=1)
+def _defaults():
+    """{model file name: template id} for the default models of templates that run
+    from a prompt (text to image, text to video).
+
+    When several templates ship the same file, the plainest one wins (fewest model
+    files, so no extra LoRA or ControlNet is downloaded), then the most used.
+    """
+    return _rank_template_models(from_prompt)
+
+
+@lru_cache(maxsize=1)
+def _media_defaults():
+    """{model file name: template id} for runnable non-image templates that need input media."""
+    return _rank_template_models(
+        lambda template_id: (
+            media_inputs(template_id) is not None and template_kind(template_id) != "image"
+        )
+    )
 
 
 def _resolve(model):
@@ -328,25 +342,28 @@ def template_for(model):
         return match
     model_class = native_class(path)
     if model_class:
-        candidates = (
-            [
-                template_id
-                for template_id in template_classes.templates_for(model_class)
-                if text_to_image(template_id)
-            ]
-            or [
-                template_id
-                for template_id in template_classes.templates_for(model_class)
-                if from_prompt(template_id)
-            ]
-            or [
-                template_id
-                for template_id in template_classes.templates_for(model_class)
-                if media_inputs(template_id) is not None
-            ]
-        )
+        candidates = [
+            template_id
+            for template_id in template_classes.templates_for(model_class)
+            if text_to_image(template_id)
+        ] or [
+            template_id
+            for template_id in template_classes.templates_for(model_class)
+            if from_prompt(template_id)
+        ]
         if candidates:
             return _by_usage(candidates)
+    media_match = _media_defaults().get(path.name)
+    if media_match:
+        return media_match
+    if model_class:
+        media_candidates = [
+            template_id
+            for template_id in template_classes.templates_for(model_class)
+            if media_inputs(template_id) is not None
+        ]
+        if media_candidates:
+            return _by_usage(media_candidates)
     if model_class and _relative(path, "checkpoints") is not None:
         return basic_template()
     return None
@@ -3949,7 +3966,15 @@ class pipeline:
             kind = media_files.kind(path)
             if kind != "image":
                 # A video (audio, 3D) file moves into the outputs as ComfyUI wrote it.
-                info = media_files.video_info(path) if kind == "video" else {}
+                info = (
+                    media_files.video_info(path)
+                    if kind == "video"
+                    else media_files.audio_info(path)
+                    if kind == "audio"
+                    else media_files.mesh_info(path)
+                    if kind == "3d"
+                    else {}
+                )
                 images.append(media_files.MediaResult(Path(path), kind, info))
                 continue
             with Image.open(path) as image:

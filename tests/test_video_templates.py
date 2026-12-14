@@ -560,6 +560,7 @@ class AudioAnd3DTests(unittest.TestCase):
         with (
             patch.object(ct, "_resolve", return_value=Path("tripo.safetensors")),
             patch.object(ct, "_defaults", return_value={}),
+            patch.object(ct, "_media_defaults", return_value={}),
             patch.object(ct, "native_class", return_value="TripoSplat"),
             patch(
                 "ruinedfooocus.backends.comfy.template_classes.templates_for",
@@ -572,6 +573,72 @@ class AudioAnd3DTests(unittest.TestCase):
             self.assertEqual(
                 ct.template_for("tripo.safetensors"), "3d_triposplat_image_to_gaussian_splat"
             )
+
+        with (
+            patch.object(ct, "_resolve", return_value=Path("triposplat_fp16.safetensors")),
+            patch.object(ct, "_defaults", return_value={}),
+            patch.object(
+                ct,
+                "_media_defaults",
+                return_value={
+                    "triposplat_fp16.safetensors": "3d_triposplat_image_to_gaussian_splat"
+                },
+            ),
+            patch.object(ct, "native_class", return_value="TripoSplat"),
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.templates_for",
+                return_value=[
+                    "3d_idol_image_to_gaussian_splat",
+                    "3d_triposplat_image_to_gaussian_splat",
+                ],
+            ),
+            patch.object(ct, "text_to_image", return_value=False),
+            patch.object(ct, "from_prompt", return_value=False),
+        ):
+            self.assertEqual(
+                ct.template_for("triposplat_fp16.safetensors"),
+                "3d_triposplat_image_to_gaussian_splat",
+            )
+
+    def test_color_widget_value_is_preserved_during_workflow_conversion(self):
+        class RenderNode:
+            OUTPUT_NODE = False
+
+            @classmethod
+            def INPUT_TYPES(cls):
+                return {
+                    "required": {
+                        "render_style": ("COMBO", {"options": ["color", "clay"]}),
+                        "background": ("COLOR", {"default": "#000000"}),
+                    }
+                }
+
+        doc_linked = {
+            "nodes": [
+                {
+                    "id": 1,
+                    "type": "RenderNode",
+                    "mode": 0,
+                    "widgets_values": ["color", "#848484"],
+                    "outputs": [{"type": "IMAGE", "links": [1]}],
+                },
+                {
+                    "id": 2,
+                    "type": "SaveImage",
+                    "mode": 0,
+                    "inputs": [{"name": "images", "type": "IMAGE", "link": 1}],
+                },
+            ],
+            "links": [[1, 1, 0, 2, 0, "IMAGE"]],
+        }
+        flow = wt.convert(
+            doc_linked,
+            {
+                "RenderNode": RenderNode,
+                "SaveImage": node_class({"images": ("IMAGE",)}),
+            },
+        )
+        self.assertEqual(flow.prompt["1"]["inputs"]["background"], "#848484")
 
 
 if __name__ == "__main__":
