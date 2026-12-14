@@ -13,9 +13,13 @@ Gradio-based app and is not developed here.
   folder** and **Connect to remote backend**. `RF_BACKEND_ARGS` adds launch options;
   `RF_BACKEND_URL` attaches to a running backend.
 - **UI:** React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Zustand 5 (`frontend/src/`).
-  Pages: Create, Editor, Gallery, Models, Chat, Settings. Every size is in `rem`; the
-  root size grows with wide windows and follows **Settings → Appearance & Language →
-  Text scale**.
+  Grouped sidebar navigation: **Workspaces** (**Images**, **Video**, **3D**, **Audio** — with Audio
+  split into **ComfyUI Audio** and **Audio.cpp**) and **Library & Tools** (**Gallery**,
+  **Models**, **Chat**, **Settings**). Each workspace separates generation (**Generate**)
+  from processing/editing (**Edit & Inpaint**, **Process & Edit**, **Process & Texture**,
+  **Process & Clone**) while keeping independent per-workspace/per-engine drafts. Every size
+  is in `rem`; the root size grows with wide windows and follows **Settings → Appearance &
+  Language → Text scale**.
 - **Backend:** FastAPI + WebSocket (`ruinedfooocus/server/`), REST under `/api/v1/*`,
   live job and download events on `/api/v1/ws`, OpenAI-compatible `/v1/*` with `--api`.
 - **Image generation:** ComfyUI only, through ComfyUI's official workflow templates
@@ -42,7 +46,10 @@ Gradio-based app and is not developed here.
 | `ruinedfooocus/core/media_files.py`                    | Video (audio, 3D) result files: kind, size, poster frame, settings sidecar                                                           |
 | `ruinedfooocus/features/models/model_tasks.py`         | Tasks and models for Models → By task                                                                                                |
 | `ruinedfooocus/packaging/package_plan.py`              | Package installs; `pip check` scoped to RF's own packages                                                                            |
-| `frontend/src/pages/*.tsx`                             | The six pages                                                                                                                        |
+| `frontend/src/pages/*.tsx`                             | Workspace, Gallery, Models, Chat, Settings, and Editor views                                                                         |
+| `frontend/src/components/workspace/*.tsx`              | Workspace header, stage preview, prompt dock, sampling table, and Image/Media inspectors                                             |
+| `frontend/src/lib/{workspaceCapabilities,requestBuilder}.ts` | Model-aware capability derivation, switch reconciliation, validation, and leak-free request builders                         |
+| `frontend/src/stores/useWorkspaceStore.ts`             | Isolated draft state across Images, Video, 3D, ComfyUI Audio, and Audio.cpp                                                          |
 | `frontend/src/components/editor/WorkflowPanel.tsx`     | Editor's ComfyUI workflow picker, options, mask and extra-image slots                                                                |
 | `frontend/src/components/models/TaskBrowser.tsx`       | Models → By task                                                                                                                     |
 | `frontend/src/components/chat/ChatMarkdown.tsx`        | Sanitised Markdown for Chat replies                                                                                                  |
@@ -85,8 +92,18 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   zero-filled and a half-removed `~` folder left (as a power cut during an install
   does), a normal start of the portable finds the three damaged packages, reinstalls
   them and reaches ready in ~285 s; `--repair` runs the same check first.
-- **Narrow windows:** at 820 px wide the Create and Editor panels take the lower half and
-  scroll, keeping preview, prompt and Generate visible; no page overflows sideways.
+- **Narrow windows & responsive shell:** at `md` (`820 px`) the sidebar collapses to a
+  `64 px` icon rail (with stacked status dot, Offline toggle icon, and console icon) so
+  `<main>` keeps full horizontal width, and stacked Stage/Prompt/Inspector panes scroll
+  cleanly without clipping; no page overflows sideways.
+- **Workspace UI rework (2026-12-14):** verified across all five engines (**ComfyUI
+  Images**, **ComfyUI Video**, **ComfyUI 3D**, **ComfyUI Audio**, **Audio.cpp**) via
+  `frontend/` unit tests (`12/12` passing in `workspaceCapabilities.test.ts` covering
+  capability gating, stale config guards, model-switch reconciliation, validation, and
+  leak-free payloads) and live automated browser inspection at `1440×900` and `820×900`
+  (zero console errors, zero HTTP 4xx/5xx failures, verified independent draft retention
+  across `ComfyUI Audio` and `Audio.cpp`, center `MediaDropZone` on promptless `3D`/`relayvsr`,
+  non-truncating Upscale factor selector, and clean Image Editor load on empty profiles).
 - **Models:** By task browser (live verified `Text to Image`, `Image Edit`, linked-canvas
   templates fixed), catalogue downloads with progress and cancel, live popular feeds
   (ComfyUI Templates 100 items, Civitai 95 items, Hugging Face 60 items returning HTTP 200),

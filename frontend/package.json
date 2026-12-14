@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "tauri": "tauri",
-    "lint": "oxlint src"
+    "lint": "oxlint src",
+    "test": "node --experimental-strip-types --test src/lib/__tests__/*.test.ts"
   },
   "dependencies": {
     "@sparkjsdev/spark": "^2.4.0",

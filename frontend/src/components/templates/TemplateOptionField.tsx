@@ -1,4 +1,5 @@
 import { RfSelect } from "@/components/RfSelect";
+import { SliderNumberField } from "@/components/ui/SliderNumberField";
 
 /** One option of a ComfyUI template (a widget the template or a model node exposes). */
 export interface TemplateOptionLike {
@@ -14,6 +15,19 @@ export interface TemplateOptionLike {
   multiline?: boolean;
 }
 
+function formatLabel(label: string) {
+  const colonIdx = label.indexOf(": ");
+  if (colonIdx > 0 && colonIdx < label.length - 2) {
+    return (
+      <>
+        <span className="text-[var(--rf-text-dim)]">{label.slice(0, colonIdx)}: </span>
+        <span>{label.slice(colonIdx + 2)}</span>
+      </>
+    );
+  }
+  return label;
+}
+
 /** The control for a template option, shaped by ComfyUI's widget schema. */
 export function TemplateOptionField({
   option,
@@ -27,6 +41,7 @@ export function TemplateOptionField({
   const info = option.info ? (
     <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{option.info}</div>
   ) : null;
+
   if (option.kind === "BOOLEAN") {
     return (
       <label className="flex items-start gap-2 text-xs cursor-pointer">
@@ -37,13 +52,19 @@ export function TemplateOptionField({
           className="mt-0.5 accent-[var(--rf-accent)]"
         />
         <div>
-          <div>{option.label}</div>
+          <div>{formatLabel(option.label)}</div>
           {info}
         </div>
       </label>
     );
   }
-  const label = <label className="block text-[var(--rf-text-muted)]">{option.label}</label>;
+
+  const label = (
+    <label className="block text-[var(--rf-text-muted)] text-[0.6875rem]">
+      {formatLabel(option.label)}
+    </label>
+  );
+
   if (option.kind === "COMBO") {
     return (
       <div className="space-y-1 text-xs">
@@ -59,23 +80,27 @@ export function TemplateOptionField({
       </div>
     );
   }
+
   if (option.kind === "INT" || option.kind === "FLOAT") {
+    const numVal = Number(value ?? option.default ?? 0);
+    const defVal = typeof option.default === "number" ? option.default : undefined;
     return (
       <div className="space-y-1 text-xs">
-        {label}
-        <input
-          type="number"
-          value={Number(value ?? 0)}
-          min={option.min ?? undefined}
-          max={option.max ?? undefined}
-          step={option.step ?? (option.kind === "INT" ? 1 : "any")}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="rf-input w-full px-2.5 py-1.5 text-xs"
+        <SliderNumberField
+          label={option.label}
+          value={Number.isFinite(numVal) ? numVal : 0}
+          min={option.min}
+          max={option.max}
+          step={option.step ?? (option.kind === "INT" ? 1 : 0.01)}
+          defaultValue={defVal}
+          hint={option.info || undefined}
+          onChange={(next) => onChange(next)}
         />
         {info}
       </div>
     );
   }
+
   return (
     <div className="space-y-1 text-xs">
       {label}

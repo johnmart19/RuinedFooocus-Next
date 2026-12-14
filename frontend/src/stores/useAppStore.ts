@@ -8,7 +8,10 @@ import {
   setApiLocale,
   setUnauthorizedHandler,
 } from "@/api/client";
+import { mediaUrl } from "@/api/client";
 import { backendWs } from "@/api/ws";
+import { classifyCheckpoint, type WorkspaceId } from "@/lib/workspaceCapabilities";
+import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import type {
   AppTab,
   BackendInfo,
@@ -72,7 +75,7 @@ document.documentElement.style.setProperty("--rf-font-scale", String(savedScale)
 setApiLocale(savedLocale);
 
 export const useAppStore = create<AppState>((set, get) => ({
-  activeTab: "create",
+  activeTab: "images",
   theme: savedTheme,
   fontScale: savedScale,
   locale: savedLocale,
@@ -151,10 +154,60 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  openInEditor: (path) => set({ pendingEditorPath: path, activeTab: "editor" }),
+  openInEditor: (path) => {
+    const ext = path.split("?")[0].split(".").pop()?.toLowerCase() || "";
+    const ws = useWorkspaceStore.getState();
+    const kind: "video" | "audio" | "3d" | null = [
+      "mp4",
+      "webm",
+      "mov",
+      "mkv",
+      "avi",
+      "gif",
+    ].includes(ext)
+      ? "video"
+      : ["flac", "mp3", "opus", "ogg", "wav", "m4a"].includes(ext)
+        ? "audio"
+        : ["glb", "gltf", "obj", "ply", "stl", "fbx", "spz", "splat", "ksplat"].includes(ext)
+          ? "3d"
+          : null;
+
+    if (kind) {
+      ws.setMediaSource(kind, {
+        kind,
+        path,
+        url: mediaUrl(path),
+        filename: path.split(/[\\/]/).pop() || path,
+      });
+      ws.setWorkspaceTask(kind, "process");
+      set({ activeTab: kind });
+      return;
+    }
+
+    ws.setWorkspaceTask("images", "process");
+    set({ pendingEditorPath: path, activeTab: "images" });
+  },
   clearPendingEditorPath: () => set({ pendingEditorPath: null }),
 
-  replayInCreate: (setup) => set({ pendingCreateReplay: setup, activeTab: "create" }),
+  replayInCreate: (setup) => {
+    const ckpt =
+      typeof setup.base_model_name === "string" && setup.base_model_name
+        ? setup.base_model_name
+        : typeof setup.checkpoint === "string"
+          ? setup.checkpoint
+          : "";
+    let target: { workspace: WorkspaceId; audioEngine?: "comfyui" | "audiocpp" } =
+      classifyCheckpoint(ckpt, get().bootstrap);
+    if (!ckpt) {
+      if (setup.media_video) target = { workspace: "video" };
+      else if (setup.media_model) target = { workspace: "3d" };
+      else if (setup.media_audio) target = { workspace: "audio", audioEngine: "comfyui" };
+    }
+    const ws = useWorkspaceStore.getState();
+    if (target.audioEngine) ws.setAudioEngine(target.audioEngine);
+    ws.setWorkspaceTask(target.workspace, "generate");
+    set({ pendingCreateReplay: setup, activeTab: target.workspace });
+  },
   clearPendingCreateReplay: () => set({ pendingCreateReplay: null }),
 
   setActiveJob: (job) => set({ activeJob: job }),

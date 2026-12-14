@@ -1,0 +1,538 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { ChoiceOption, ModelConfigPayload } from "../../api/types.ts";
+import {
+  buildGenerationPayload,
+  buildMediaWorkflowPayload,
+  validateMediaWorkflow,
+  type MediaWorkflowSummary,
+} from "../requestBuilder.ts";
+import {
+  classifyCheckpoint,
+  countSectionOverrides,
+  createDefaultDraft,
+  deriveCapabilities,
+  filterCheckpointsForWorkspace,
+  reconcileDraftOnModelChange,
+  validateGeneration,
+} from "../workspaceCapabilities.ts";
+
+function makeBaseConfig(overrides: Partial<ModelConfigPayload> = {}): ModelConfigPayload {
+  return {
+    checkpoint: "sd_xl_base_1.0_0.9vae.safetensors",
+    family: "SDXL",
+    uses_cfg: true,
+    pixel_space: false,
+    is_sdxl: true,
+    is_layered: false,
+    supports_yaml_recipe: true,
+    family_flags: {
+      is_sdxl: true,
+      supports_gligen_hypernetwork: true,
+      cfg_guidance_modes: ["Off", "CFG-Zero*"],
+    },
+    performance_choices: ["Model Defaults", "Custom"],
+    selected_performance: "Model Defaults",
+    sampling: {
+      rows: [
+        {
+          key: "custom_steps",
+          label: "Steps",
+          kind: "int",
+          value: 30,
+          sourceKind: "default",
+          sourceLabel: "Default",
+          sourceTitle: "Default",
+          sourceUrl: null,
+        },
+        {
+          key: "cfg",
+          label: "CFG",
+          kind: "float",
+          value: 7.0,
+          sourceKind: "default",
+          sourceLabel: "Default",
+          sourceTitle: "Default",
+          sourceUrl: null,
+        },
+        {
+          key: "sampler_name",
+          label: "Sampler",
+          kind: "select",
+          value: "dpmpp_2m",
+          choices: ["dpmpp_2m", "euler"],
+          sourceKind: "default",
+          sourceLabel: "Default",
+          sourceTitle: "Default",
+          sourceUrl: null,
+        },
+        {
+          key: "scheduler",
+          label: "Scheduler",
+          kind: "select",
+          value: "karras",
+          choices: ["karras", "normal"],
+          sourceKind: "default",
+          sourceLabel: "Default",
+          sourceTitle: "Default",
+          sourceUrl: null,
+        },
+      ],
+    },
+    templates: {
+      modes: ["Text to Image"],
+      mode_labels: ["Text to image"],
+      summary: "SDXL",
+      workflows: [
+        { value: "", label: "Automatic" },
+        { value: "image_sdxl_simple", label: "SDXL Simple" },
+      ],
+      options: [],
+    },
+    resolutions: ["1024x1024", "1152x896", "Custom..."],
+    recommendedResolution: "1024x1024",
+    recommendedSize: [1024, 1024],
+    samplers: ["dpmpp_2m", "euler"],
+    schedulers: ["karras", "normal"],
+    guidance_fields: [],
+    hires_upscalers: ["Latent", "4x-UltraSharp"],
+    refiner_models: ["sd_xl_refiner_1.0.safetensors"],
+    gligen_models: ["gligen_sd14_textbox.safetensors"],
+    hypernetwork_models: ["hyper.pt"],
+    reference_adapter: {
+      modes: ["none", "ip-adapter"],
+      models: { "ip-adapter": ["ip-adapter_sdxl.bin"] },
+      visions: { "ip-adapter": ["clip_vision_g.safetensors"] },
+    },
+    output_formats: {
+      png: { bit_depths: ["8-bit"], color_spaces: ["sRGB"] },
+      avif: { bit_depths: ["8-bit", "10-bit"], color_spaces: ["sRGB", "Display P3"] },
+    },
+    media: null,
+    ...overrides,
+  };
+}
+
+describe("workspace classification and filtering", () => {
+  const checkpoints: ChoiceOption[] = [
+    { value: "sd_xl_base_1.0_0.9vae.safetensors", label: "SDXL", kind: "image" },
+    { value: "wan2.2_ti2v_5B_fp16.safetensors", label: "Wan 2.2", kind: "video" },
+    { value: "triposplat_fp16.safetensors", label: "TripoSplat", kind: "3d" },
+    { value: "ace_step_v1_3.5b.safetensors", label: "ACE-Step", kind: "audio" },
+    { value: "audiocpp:kokoro_82m_q8_0", label: "Kokoro 82M (audio.cpp)", kind: "audio" },
+  ];
+
+  it("classifies models accurately across all 5 integrations", () => {
+    assert.deepEqual(classifyCheckpoint("sd_xl_base_1.0_0.9vae.safetensors", { checkpoints }), {
+      workspace: "images",
+    });
+    assert.deepEqual(classifyCheckpoint("wan2.2_ti2v_5B_fp16.safetensors", { checkpoints }), {
+      workspace: "video",
+    });
+    assert.deepEqual(classifyCheckpoint("triposplat_fp16.safetensors", { checkpoints }), {
+      workspace: "3d",
+    });
+    assert.deepEqual(classifyCheckpoint("ace_step_v1_3.5b.safetensors", { checkpoints }), {
+      workspace: "audio",
+      audioEngine: "comfyui",
+    });
+    assert.deepEqual(classifyCheckpoint("audiocpp:kokoro_82m_q8_0", { checkpoints }), {
+      workspace: "audio",
+      audioEngine: "audiocpp",
+    });
+  });
+
+  it("isolates ComfyUI Audio from Audio.cpp checkpoints", () => {
+    const comfyAudio = filterCheckpointsForWorkspace(checkpoints, "audio", "comfyui");
+    assert.deepEqual(
+      comfyAudio.map((c) => c.value),
+      ["ace_step_v1_3.5b.safetensors"],
+    );
+
+    const acpAudio = filterCheckpointsForWorkspace(checkpoints, "audio", "audiocpp");
+    assert.deepEqual(
+      acpAudio.map((c) => c.value),
+      ["audiocpp:kokoro_82m_q8_0"],
+    );
+  });
+});
+
+describe("deriveCapabilities and stale guard", () => {
+  it("guards against stale model-config during model switching", () => {
+    const sdxlCfg = makeBaseConfig();
+    const caps = deriveCapabilities(sdxlCfg, "images", "comfyui", "anima-base-v1.0.safetensors");
+    assert.equal(caps.isConfigStale, true);
+    assert.equal(caps.supportsRefiner, false);
+  });
+
+  it("derives required input image for TripoSplat 3D", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "triposplat_fp16.safetensors",
+      family: "TripoSplat",
+      is_sdxl: false,
+      media: {
+        kind: "3d",
+        template: "3d_triposplat_image_to_gaussian_splat",
+        length: null,
+        frame_rate: null,
+        duration: null,
+        from_image: true,
+        from_prompt: false,
+        from_video: false,
+        from_audio: false,
+        inputs: ["cfg", "model", "sampler_name", "scheduler", "seed", "steps"],
+      },
+    });
+    const caps = deriveCapabilities(cfg, "3d", "comfyui", "triposplat_fp16.safetensors");
+    assert.equal(caps.isImage, false);
+    assert.equal(caps.supportsPrompt, false);
+    assert.equal(caps.requiresMediaImage, true);
+    assert.equal(caps.supportsStyles, false);
+    assert.equal(caps.supportsControlNet, false);
+  });
+
+  it("strips sampling, size, templates, and image features for Audio.cpp", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "audiocpp:kokoro_82m_q8_0",
+      family: "Kokoro 82M",
+      is_sdxl: false,
+      uses_cfg: false,
+      performance_choices: [],
+      selected_performance: "",
+      sampling: { rows: [] },
+      resolutions: [],
+      templates: {
+        modes: [],
+        mode_labels: [],
+        summary: "Kokoro TTS",
+        workflows: [],
+        options: [
+          {
+            name: "voice_id",
+            label: "Voice id",
+            kind: "COMBO",
+            default: "af_heart",
+            info: null,
+            advanced: false,
+            min: null,
+            max: null,
+            step: null,
+            choices: ["af_heart", "am_adam"],
+            multiline: false,
+            targets: [{ template: "audiocpp", key: "voice_id" }],
+            modes: [],
+          },
+        ],
+      },
+      media: {
+        kind: "audio",
+        template: "",
+        length: null,
+        frame_rate: null,
+        duration: null,
+        from_image: false,
+        from_prompt: true,
+        from_video: false,
+        from_audio: false,
+        inputs: ["positive", "seed"],
+      },
+    });
+    const caps = deriveCapabilities(cfg, "audio", "audiocpp", "audiocpp:kokoro_82m_q8_0");
+    assert.equal(caps.isAudioCpp, true);
+    assert.equal(caps.supportsSize, false);
+    assert.equal(caps.supportsSampling, false);
+    assert.equal(caps.supportsWorkflowTemplates, false);
+    assert.equal(caps.supportsNegative, false);
+    assert.equal(caps.supportsPromptTools, false);
+  });
+
+  it("hides Size and omits width/height on ComfyUI Audio even when resolutions list is non-empty", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "ace_step_v1_3.5b.safetensors",
+      family: "ACEStep",
+      is_sdxl: false,
+      resolutions: ["1024x1024", "Custom..."],
+      media: {
+        kind: "audio",
+        template: "audio_ace_step_1_t2a_instrumentals",
+        length: null,
+        frame_rate: null,
+        duration: { default: 30, min: 1, max: 1000, step: 0.1 },
+        from_image: false,
+        from_prompt: true,
+        from_video: false,
+        from_audio: true,
+        inputs: [
+          "cfg",
+          "duration",
+          "model",
+          "positive",
+          "sampler_name",
+          "scheduler",
+          "seed",
+          "steps",
+        ],
+      },
+    });
+    const draft = createDefaultDraft();
+    draft.checkpoint = "ace_step_v1_3.5b.safetensors";
+    draft.prompt = "upbeat synth";
+
+    const caps = deriveCapabilities(cfg, "audio", "comfyui", draft.checkpoint);
+    assert.equal(caps.supportsSize, false);
+    const payload = buildGenerationPayload(draft, caps, cfg);
+    assert.equal("width" in payload, false);
+    assert.equal("height" in payload, false);
+  });
+});
+
+describe("reconcileDraftOnModelChange", () => {
+  it("clears unsupported refiner/workflow/gligen and clamps template options with notices", () => {
+    const draft = createDefaultDraft();
+    draft.checkpoint = "sd_xl_base_1.0_0.9vae.safetensors";
+    draft.selectedWorkflow = "image_sdxl_simple";
+    draft.refinerModel = "sd_xl_refiner_1.0.safetensors";
+    draft.gligenModel = "gligen_sd14_textbox.safetensors";
+    draft.aspectRatio = "1152x896";
+    draft.templateValues = { next_tpl: { shift: 250 } };
+
+    const nextConfig = makeBaseConfig({
+      checkpoint: "wan2.2_ti2v_5B_fp16.safetensors",
+      is_sdxl: false,
+      family_flags: { supports_gligen_hypernetwork: false },
+      resolutions: ["1280x704", "Custom..."],
+      recommendedResolution: "1280x704",
+      recommendedSize: [1280, 704],
+      templates: {
+        modes: ["Image to Video"],
+        mode_labels: ["Image to video"],
+        summary: "Wan 2.2",
+        workflows: [{ value: "", label: "Automatic" }],
+        options: [
+          {
+            name: "shift",
+            label: "Shift",
+            kind: "FLOAT",
+            default: 5,
+            info: null,
+            advanced: true,
+            min: 0,
+            max: 100,
+            step: 0.1,
+            choices: [],
+            multiline: false,
+            targets: [{ template: "next_tpl", key: "shift" }],
+            modes: [],
+          },
+        ],
+      },
+      media: {
+        kind: "video",
+        template: "video_wan2_2_5B_ti2v",
+        length: { default: 121, min: 1, max: 16384, step: 4 },
+        frame_rate: { default: 24, min: 1, max: 120, step: 1 },
+        duration: null,
+        from_image: true,
+        from_prompt: true,
+        from_video: true,
+        from_audio: false,
+        inputs: ["positive", "negative", "width", "height", "length", "frame_rate", "seed"],
+      },
+    });
+
+    const { draft: updated, notices } = reconcileDraftOnModelChange(draft, nextConfig);
+    assert.equal(updated.selectedWorkflow, "");
+    assert.equal(updated.refinerModel, "");
+    assert.equal(updated.gligenModel, "");
+    assert.equal(updated.aspectRatio, "1280x704");
+    assert.equal(updated.width, 1280);
+    assert.equal(updated.height, 704);
+    assert.equal(updated.videoLength, 121);
+    assert.equal(updated.videoFrameRate, 24);
+    assert.equal(updated.templateValues.next_tpl.shift, 100);
+    assert.ok(notices.length >= 4);
+  });
+});
+
+describe("buildGenerationPayload prevents cross-engine leaks", () => {
+  it("omits image/video/width fields on Audio.cpp requests", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "audiocpp:kokoro_82m_q8_0",
+      is_sdxl: false,
+      performance_choices: [],
+      sampling: { rows: [] },
+      resolutions: [],
+      templates: {
+        modes: [],
+        mode_labels: [],
+        summary: "Kokoro",
+        workflows: [],
+        options: [
+          {
+            name: "voice_id",
+            label: "Voice id",
+            kind: "COMBO",
+            default: "af_heart",
+            info: null,
+            advanced: false,
+            min: null,
+            max: null,
+            step: null,
+            choices: ["af_heart"],
+            multiline: false,
+            targets: [{ template: "audiocpp", key: "voice_id" }],
+            modes: [],
+          },
+        ],
+      },
+      media: {
+        kind: "audio",
+        template: "",
+        length: null,
+        frame_rate: null,
+        duration: null,
+        from_image: false,
+        from_prompt: true,
+        inputs: ["positive", "seed"],
+      },
+    });
+    const draft = createDefaultDraft();
+    draft.checkpoint = "audiocpp:kokoro_82m_q8_0";
+    draft.prompt = "Hello world";
+    draft.selectedStyles = ["sai-anime"];
+    draft.cnSelection = "Canny";
+    draft.hiresEnabled = true;
+    draft.width = 1280;
+
+    const caps = deriveCapabilities(cfg, "audio", "audiocpp", draft.checkpoint);
+    const payload = buildGenerationPayload(draft, caps, cfg);
+
+    assert.equal(payload.checkpoint, "audiocpp:kokoro_82m_q8_0");
+    assert.equal(payload.prompt, "Hello world");
+    assert.equal("width" in payload, false);
+    assert.equal("height" in payload, false);
+    assert.equal("styles" in payload, false);
+    assert.equal("guidance" in payload, false);
+    assert.equal("cn_selection" in payload, false);
+    assert.equal("hires_enabled" in payload, false);
+    assert.equal("output_format" in payload, false);
+    assert.deepEqual(payload.comfy_template_options, { audiocpp: { voice_id: "af_heart" } });
+  });
+
+  it("omits image-only fields on ComfyUI Video requests", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "wan2.2_ti2v_5B_fp16.safetensors",
+      is_sdxl: false,
+      media: {
+        kind: "video",
+        template: "video_wan2_2_5B_ti2v",
+        length: { default: 121, min: 1, max: 16384, step: 4 },
+        frame_rate: { default: 24, min: 1, max: 120, step: 1 },
+        duration: null,
+        from_image: true,
+        from_prompt: true,
+        from_video: true,
+        from_audio: false,
+        inputs: ["positive", "negative", "width", "height", "length", "frame_rate", "seed"],
+      },
+    });
+    const draft = createDefaultDraft();
+    draft.checkpoint = "wan2.2_ti2v_5B_fp16.safetensors";
+    draft.prompt = "ocean waves";
+    draft.videoLength = 81;
+    draft.videoFrameRate = 24;
+    draft.selectedStyles = ["sai-cinematic"];
+    draft.img2imgPath = "/tmp/img.png";
+    draft.hiresEnabled = true;
+
+    const caps = deriveCapabilities(cfg, "video", "comfyui", draft.checkpoint);
+    const payload = buildGenerationPayload(draft, caps, cfg);
+
+    assert.equal(payload.video_length, 81);
+    assert.equal(payload.video_frame_rate, 24);
+    assert.equal("styles" in payload, false);
+    assert.equal("img2img_image" in payload, false);
+    assert.equal("hires_enabled" in payload, false);
+    assert.equal("loras" in payload, false);
+  });
+});
+
+describe("validation helpers", () => {
+  it("blocks TripoSplat 3D generation until input image is provided", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "triposplat_fp16.safetensors",
+      is_sdxl: false,
+      media: {
+        kind: "3d",
+        template: "3d_triposplat_image_to_gaussian_splat",
+        length: null,
+        frame_rate: null,
+        duration: null,
+        from_image: true,
+        from_prompt: false,
+        inputs: ["seed"],
+      },
+    });
+    const draft = createDefaultDraft();
+    draft.checkpoint = "triposplat_fp16.safetensors";
+    const caps = deriveCapabilities(cfg, "3d", "comfyui", draft.checkpoint);
+
+    const issues = validateGeneration(draft, caps, cfg);
+    assert.equal(issues[0]?.field, "startImage");
+
+    draft.startImage = { path: "uploads/test.png", url: "/media/test.png" };
+    assert.equal(validateGeneration(draft, caps, cfg).length, 0);
+  });
+
+  it("blocks Audio.cpp voice conversion workflow when voice_ref is missing and builds clean payload", () => {
+    const workflow: MediaWorkflowSummary = {
+      template: "audiocpp:fish_drama3_small_iq3_xxs@clone",
+      title: "Fish Drama 3",
+      description: "Voice clone",
+      tasks: ["Voice cloning"],
+      makes: "audio",
+      images: 0,
+      videos: 0,
+      audios: 1,
+      models: 0,
+      prompt: true,
+      negative: false,
+      voice_ref: true,
+      installed: true,
+      missing: [],
+      options: [],
+    };
+    const err = validateMediaWorkflow(workflow, {
+      sourceKind: "audio",
+      sourcePath: "outputs/clip.wav",
+      prompt: "Say hello",
+      negative: "",
+      values: {},
+    });
+    assert.equal(err, "Select a reference voice recording.");
+
+    const payload = buildMediaWorkflowPayload(workflow, {
+      sourceKind: "audio",
+      sourcePath: "outputs/clip.wav",
+      prompt: "Say hello",
+      negative: "",
+      voiceRefPath: "uploads/ref.wav",
+      values: {},
+    });
+    assert.equal(payload.checkpoint, "audiocpp:fish_drama3_small_iq3_xxs@clone");
+    assert.equal(payload.comfy_as_is, false);
+    assert.equal(payload.media_audio, "outputs/clip.wav");
+    assert.equal(payload.media_voice, "uploads/ref.wav");
+  });
+
+  it("counts section overrides accurately", () => {
+    const draft = createDefaultDraft();
+    draft.hiresEnabled = true;
+    draft.freeuV2 = true;
+    draft.selectedLoras = [{ name: "detail.safetensors", strength: 0.7 }];
+    const counts = countSectionOverrides(draft, null);
+    assert.equal(counts.hires, 1);
+    assert.equal(counts.guidance, 1);
+    assert.equal(counts.models, 1);
+  });
+});

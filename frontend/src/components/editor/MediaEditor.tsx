@@ -1,15 +1,30 @@
-import { useEffect, useEffectEvent, useState } from "react";
-import { Copy, Download, ImagePlus, Mic, Play, RefreshCw, Square, Wand2 } from "lucide-react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import {
+  Copy,
+  Download,
+  FolderOpen,
+  Loader2,
+  Play,
+  RefreshCw,
+  Square,
+  Wand2,
+  X,
+} from "lucide-react";
 
-import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
+import { apiFetch, mediaUrl } from "@/api/client";
+import type { GalleryItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
-import {
-  TemplateOptionField,
-  type TemplateOptionLike,
-} from "@/components/templates/TemplateOptionField";
+import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { useI18n } from "@/i18n/useI18n";
+import {
+  buildMediaWorkflowPayload,
+  validateMediaWorkflow,
+  type MediaWorkflowSummary,
+} from "@/lib/requestBuilder";
 import { useAppStore } from "@/stores/useAppStore";
 
 export type MediaKind = "video" | "audio" | "3d";
@@ -19,21 +34,6 @@ export interface MediaSource {
   url: string;
   filename: string;
   kind: MediaKind;
-}
-
-interface MediaWorkflow {
-  template: string;
-  title: string;
-  description: string;
-  tasks: string[];
-  makes: "image" | MediaKind | "text";
-  images: number;
-  prompt: boolean;
-  negative: boolean;
-  voice_ref?: boolean;
-  installed: boolean;
-  missing: string[];
-  options: Array<TemplateOptionLike & { advanced?: boolean }>;
 }
 
 interface JobResult {
@@ -53,11 +53,10 @@ interface JobRecord {
   error: string | null;
 }
 
-// The job field that carries the source file, per source kind.
-const SOURCE_FIELD: Record<MediaKind, string> = {
-  video: "media_video",
-  audio: "media_audio",
-  "3d": "media_model",
+const ACCEPT_BY_KIND: Record<MediaKind, string> = {
+  video: "video/*",
+  audio: "audio/*,video/*",
+  "3d": ".glb,.gltf,.obj,.ply,.stl,.fbx,.spz,.splat,.ksplat",
 };
 
 /** Shows a video, audio clip or 3D model. */
@@ -71,7 +70,7 @@ export function MediaView({ item }: { item: { url: string; filename: string; kin
         controls
         loop
         playsInline
-        className="max-h-[60vh] w-full object-contain rounded-lg bg-[var(--rf-bg-input)]"
+        className="max-h-[55vh] w-full object-contain rounded-lg bg-[var(--rf-bg-input)]"
       />
     );
   }
@@ -79,27 +78,33 @@ export function MediaView({ item }: { item: { url: string; filename: string; kin
     <img
       src={mediaUrl(item.url)}
       alt={item.filename}
-      className="max-h-[60vh] w-full object-contain rounded-lg"
+      className="max-h-[55vh] w-full object-contain rounded-lg"
     />
   );
 }
 
-/** Edits a video, audio clip or 3D model with the ComfyUI workflows that take one. */
+/** Processes a video, audio clip, or 3D model using backend-defined workflows. */
 export function MediaEditor({
+  kind,
   source,
   onSource,
+  engineFilter,
 }: {
-  source: MediaSource;
-  onSource: (next: MediaSource) => void;
+  kind?: MediaKind;
+  source: MediaSource | null;
+  onSource: (next: MediaSource | null) => void;
+  engineFilter?: "comfyui" | "audiocpp";
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
-  const [workflows, setWorkflows] = useState<MediaWorkflow[] | null>(null);
+  const effectiveKind: MediaKind = source?.kind || kind || "video";
+
+  const [allWorkflows, setAllWorkflows] = useState<MediaWorkflowSummary[] | null>(null);
   const [template, setTemplate] = useState("");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [prompt, setPrompt] = useState("");
   const [negative, setNegative] = useState("");
-  const [image, setImage] = useState<{ path: string; url: string } | null>(null);
+  const [image, setImage] = useState<{ path: string; url: string; filename?: string } | null>(null);
   const [voiceRef, setVoiceRef] = useState<{
     path: string;
     url: string;
@@ -107,24 +112,39 @@ export function MediaEditor({
   } | null>(null);
   const [job, setJob] = useState<JobRecord | null>(null);
 
-  const load = useEffectEvent(async (kind: MediaKind) => {
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+
+  const load = useEffectEvent(async (loadKind: MediaKind) => {
     try {
-      const res = await apiFetch<{ workflows: MediaWorkflow[] }>(
-        `/api/v1/editor/media-workflows?kind=${kind}`,
+      const res = await apiFetch<{ workflows: MediaWorkflowSummary[] }>(
+        `/api/v1/editor/media-workflows?kind=${loadKind}`,
       );
-      setWorkflows(res.workflows);
-      if (!res.workflows.some((row) => row.template === template)) {
-        setTemplate(res.workflows[0]?.template || "");
-        setValues({});
-      }
+      setAllWorkflows(res.workflows);
     } catch {
-      setWorkflows([]);
+      setAllWorkflows([]);
     }
   });
+
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- the loader fetches before it sets state
-    void load(source.kind);
-  }, [source.kind]);
+    // oxlint-disable-next-line react/set-state-in-effect -- loader resets list only on kind change after fetch
+    void load(effectiveKind);
+  }, [effectiveKind]);
+
+  const workflows = useMemo(() => {
+    if (!allWorkflows) return null;
+    if (!engineFilter) return allWorkflows;
+    return allWorkflows.filter((w) => {
+      const isAcp = w.template.startsWith("audiocpp:");
+      return engineFilter === "audiocpp" ? isAcp : !isAcp;
+    });
+  }, [allWorkflows, engineFilter]);
+
+  const activeTemplate = useMemo(() => {
+    if (!workflows || workflows.length === 0) return "";
+    return workflows.some((w) => w.template === template) ? template : workflows[0].template;
+  }, [workflows, template]);
 
   const running = job !== null && (job.status === "queued" || job.status === "running");
   const poll = useEffectEvent(async (id: string) => {
@@ -133,7 +153,7 @@ export function MediaEditor({
       setJob(next);
       if (next.status === "failed") pushToast("error", next.error || t("Failed"));
     } catch {
-      /* the next tick retries */
+      /* next interval retries */
     }
   });
   const jobId = job?.job_id;
@@ -143,28 +163,50 @@ export function MediaEditor({
     return () => window.clearInterval(timer);
   }, [running, jobId]);
 
-  const row = workflows?.find((item) => item.template === template) || null;
-  const value = (option: MediaWorkflow["options"][number]) =>
+  const row = workflows?.find((item) => item.template === activeTemplate) || null;
+  const optionValue = (option: MediaWorkflowSummary["options"][number]) =>
     option.name in values ? values[option.name] : option.default;
 
-  const run = async () => {
-    if (!row) return;
-    const isAudioCpp = row.template.startsWith("audiocpp:");
+  const openGallery = async () => {
+    setGalleryOpen(true);
+    setGalleryLoading(true);
     try {
+      const res = await apiFetch<{ items: GalleryItem[] }>(
+        `/api/v1/gallery?page_size=48&kind=${effectiveKind}`,
+      );
+      setGalleryItems(res.items || []);
+    } catch {
+      setGalleryItems([]);
+    } finally {
+      setGalleryLoading(false);
+    }
+  };
+
+  const validationError = validateMediaWorkflow(row, {
+    sourceKind: effectiveKind,
+    sourcePath: source?.path || "",
+    prompt,
+    negative,
+    imagePath: image?.path,
+    voiceRefPath: voiceRef?.path,
+    values,
+  });
+
+  const run = async () => {
+    if (!row || validationError || !source) return;
+    try {
+      const payload = buildMediaWorkflowPayload(row, {
+        sourceKind: source.kind,
+        sourcePath: source.path,
+        prompt,
+        negative,
+        imagePath: image?.path,
+        voiceRefPath: voiceRef?.path,
+        values,
+      });
       const record = await apiFetch<JobRecord>("/api/v1/generation/jobs", {
         method: "POST",
-        body: JSON.stringify({
-          prompt: row.prompt ? prompt : "",
-          negative_prompt: row.negative ? negative : "",
-          checkpoint: isAudioCpp ? row.template : undefined,
-          comfy_template: isAudioCpp ? "" : row.template,
-          comfy_as_is: !isAudioCpp,
-          comfy_template_options: { [isAudioCpp ? "audiocpp" : row.template]: values },
-          [SOURCE_FIELD[source.kind]]: source.path,
-          media_image: row.images > 0 ? image?.path : undefined,
-          media_voice: row.voice_ref ? voiceRef?.path : undefined,
-          image_number: 1,
-        }),
+        body: JSON.stringify(payload),
       });
       setJob(record);
     } catch (err) {
@@ -172,34 +214,94 @@ export function MediaEditor({
     }
   };
 
-  const results = job?.status === "completed" ? job.images : [];
-  const transcript = job?.status === "completed" && job.text ? job.text : "";
-  const label = (item: MediaWorkflow) =>
-    `${item.title}${item.installed ? "" : ` (${t("downloads its files on the first run")})`}`;
+  const results = job?.status === "completed" ? job.images || [] : [];
+  const transcript = job?.status === "completed" ? (job.text || "").trim() : "";
+  const primaryOpts = row ? row.options.filter((o) => !o.advanced) : [];
+  const advancedOpts = row ? row.options.filter((o) => o.advanced) : [];
+
+  const workflowLabel = (item: MediaWorkflowSummary) => {
+    const tag = item.tasks[0];
+    return tag ? `${item.title} (${t(tag)})` : item.title;
+  };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-hidden">
-      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto space-y-3">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
+      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto space-y-3 pr-1">
+        {/* Source Bar */}
+        <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-semibold text-[var(--rf-text-muted)] shrink-0">
+              {t("Source")}:
+            </span>
+            <span className="truncate text-[var(--rf-text)]">
+              {source ? source.filename : t("No file selected")}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void openGallery()}
+              className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 cursor-pointer"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              {t("Choose from Gallery")}
+            </button>
+            {source && (
+              <button
+                type="button"
+                onClick={() => onSource(null)}
+                className="rf-btn-secondary px-2 py-1 cursor-pointer"
+                title={t("Clear")}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Source Preview or Dropzone */}
         <section className="rf-panel rounded-xl p-3 space-y-2">
-          <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Source")}</div>
-          <MediaView item={source} />
+          {source ? (
+            <MediaView item={source} />
+          ) : (
+            <div className="py-4 max-w-md mx-auto">
+              <MediaDropZone
+                kind={effectiveKind}
+                label={t("Select or drop source media")}
+                accept={ACCEPT_BY_KIND[effectiveKind]}
+                value={null}
+                onChooseFromGallery={() => void openGallery()}
+                onChange={(next) => {
+                  if (!next) return;
+                  onSource({
+                    path: next.path,
+                    url: next.url,
+                    filename: next.filename || next.path.split(/[\\/]/).pop() || next.path,
+                    kind: effectiveKind,
+                  });
+                }}
+              />
+            </div>
+          )}
         </section>
+
         {running && job && (
-          <section className="rf-panel rounded-xl p-3 space-y-1.5 text-xs">
-            <div className="flex justify-between">
-              <span className="truncate">{job.status_text || t("Generating...")}</span>
-              <span className="font-mono text-[var(--rf-accent)]">
-                {Math.round((job.progress || 0) * 100)}%
+          <section className="rf-panel rounded-xl p-3 space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium truncate">{job.status_text || t("Running...")}</span>
+              <span className="text-[var(--rf-accent)] font-mono">
+                {`${Math.round((job.progress || 0) * 100)}%`}
               </span>
             </div>
             <div className="w-full h-2 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
               <div
-                className="h-full bg-[var(--rf-accent)] transition-all"
-                style={{ width: `${Math.round((job.progress || 0.03) * 100)}%` }}
+                className="h-full bg-[var(--rf-accent)] transition-all duration-200"
+                style={{ width: `${Math.round((job.progress || 0.05) * 100)}%` }}
               />
             </div>
           </section>
         )}
+
         {transcript && (
           <section className="rf-panel rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -207,6 +309,7 @@ export function MediaEditor({
                 {t("Recognized text")}
               </span>
               <button
+                type="button"
                 onClick={() => {
                   navigator.clipboard.writeText(transcript);
                   pushToast("info", t("Copied"));
@@ -222,6 +325,7 @@ export function MediaEditor({
             </pre>
           </section>
         )}
+
         {results.map((item) => (
           <section key={item.path} className="rf-panel rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -231,6 +335,7 @@ export function MediaEditor({
               <div className="flex gap-1.5">
                 {(item.kind === "video" || item.kind === "audio" || item.kind === "3d") && (
                   <button
+                    type="button"
                     onClick={() =>
                       onSource({
                         path: item.path,
@@ -260,28 +365,37 @@ export function MediaEditor({
         ))}
       </div>
 
-      <aside className="rf-panel rounded-xl p-3 lg:w-[24rem] shrink-0 overflow-y-auto space-y-3">
+      {/* Right Workflow Inspector */}
+      <aside className="rf-elevated rounded-xl p-3.5 lg:w-[24.5rem] shrink-0 overflow-y-auto space-y-3 border border-[var(--rf-border)]">
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {t("Workflow")}
           </label>
           {workflows === null ? (
-            <p className="text-xs text-[var(--rf-text-muted)]">{t("Loading...")}</p>
+            <p className="text-xs text-[var(--rf-text-muted)] flex items-center gap-1.5">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              {t("Loading...")}
+            </p>
           ) : workflows.length === 0 ? (
             <p className="text-xs text-[var(--rf-text-muted)]">
-              {t("ComfyUI has no workflows for this kind of file yet.")}
+              {engineFilter === "audiocpp"
+                ? t("No Audio.cpp editing or analysis models installed yet.")
+                : t("ComfyUI has no workflows for this kind of file yet.")}
             </p>
           ) : (
             <RfSelect
               size="sm"
-              value={template}
+              value={activeTemplate}
               searchable
               onChange={(next) => {
                 setTemplate(next);
                 setValues({});
                 setVoiceRef(null);
               }}
-              options={workflows.map((item) => ({ value: item.template, label: label(item) }))}
+              options={workflows.map((item) => ({
+                value: item.template,
+                label: workflowLabel(item),
+              }))}
               className="w-full"
             />
           )}
@@ -297,7 +411,7 @@ export function MediaEditor({
               ))}
             </div>
           )}
-          {row && !row.installed && (
+          {row && !row.installed && row.missing.length > 0 && (
             <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
               {t("Downloads on the first run:")} {row.missing.join(", ")}
             </p>
@@ -326,109 +440,167 @@ export function MediaEditor({
         )}
 
         {row?.voice_ref && (
-          <div className="space-y-1">
-            <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-              {t("Reference voice")}
-            </div>
-            <label className="flex items-center gap-2 text-xs cursor-pointer rf-input px-2 py-1.5">
-              <Mic className="w-4 h-4 shrink-0" />
-              <span className="truncate">
-                {voiceRef ? voiceRef.filename : t("Choose a voice recording")}
-              </span>
-              <input
-                type="file"
-                accept="audio/*"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  try {
-                    const up = await uploadMedia(file);
-                    setVoiceRef({ path: up.path, url: up.url, filename: up.filename });
-                  } catch (err) {
-                    pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
-                  }
-                }}
-              />
-            </label>
-          </div>
+          <MediaDropZone
+            kind="audio"
+            label={t("Reference voice")}
+            accept="audio/*"
+            required
+            value={voiceRef}
+            onChange={(next) =>
+              setVoiceRef(
+                next
+                  ? {
+                      path: next.path,
+                      url: next.url,
+                      filename: next.filename || next.path.split(/[\\/]/).pop() || next.path,
+                    }
+                  : null,
+              )
+            }
+          />
         )}
 
         {row && row.images > 0 && (
-          <label className="flex items-center gap-2 text-xs cursor-pointer rf-input px-2 py-1.5">
-            {image ? (
-              <img src={mediaUrl(image.url)} alt="" className="h-10 w-10 object-cover rounded" />
-            ) : (
-              <ImagePlus className="w-4 h-4" />
-            )}
-            <span>{image ? t("Change") : t("This workflow also takes an image")}</span>
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const up = await uploadMedia(file);
-                setImage({ path: up.path, url: up.url });
-              }}
-            />
-          </label>
+          <MediaDropZone
+            kind="image"
+            label={t("This workflow also takes an image")}
+            accept="image/*"
+            required
+            value={image}
+            onChange={setImage}
+          />
         )}
 
-        {row && (
-          <div className="space-y-2">
-            {row.options
-              .filter((option) => !option.advanced)
-              .map((option) => (
-                <TemplateOptionField
-                  key={option.name}
-                  option={option}
-                  value={value(option)}
-                  onChange={(next) => setValues((cur) => ({ ...cur, [option.name]: next }))}
-                />
-              ))}
-            {row.options.some((option) => option.advanced) && (
-              <details className="text-[0.6875rem]">
-                <summary className="cursor-pointer text-[var(--rf-text-muted)]">
-                  {t("Advanced")}
-                </summary>
-                <div className="space-y-2 pt-2">
-                  {row.options
-                    .filter((option) => option.advanced)
-                    .map((option) => (
-                      <TemplateOptionField
-                        key={option.name}
-                        option={option}
-                        value={value(option)}
-                        onChange={(next) => setValues((cur) => ({ ...cur, [option.name]: next }))}
-                      />
-                    ))}
-                </div>
-              </details>
-            )}
+        {row && primaryOpts.length > 0 && (
+          <div className="space-y-2.5">
+            {primaryOpts.map((option) => (
+              <TemplateOptionField
+                key={option.name}
+                option={option}
+                value={optionValue(option)}
+                onChange={(next) => setValues((cur) => ({ ...cur, [option.name]: next }))}
+              />
+            ))}
           </div>
         )}
 
-        {running ? (
-          <button
-            onClick={() => void apiFetch("/api/v1/generation/stop", { method: "POST" })}
-            className="w-full py-2 rounded-lg bg-[var(--rf-danger)] text-[#141414] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+        {row && advancedOpts.length > 0 && (
+          <CollapsibleSection
+            title={t("Advanced options")}
+            badgeCount={
+              Object.keys(values).filter((k) => advancedOpts.some((o) => o.name === k)).length
+            }
+            onReset={() =>
+              setValues((cur) => {
+                const next = { ...cur };
+                for (const opt of advancedOpts) delete next[opt.name];
+                return next;
+              })
+            }
           >
-            <Square className="w-4 h-4 fill-current" />
-            {t("Stop")}
-          </button>
-        ) : (
-          <button
-            disabled={!row || (row.images > 0 && !image) || (Boolean(row.voice_ref) && !voiceRef)}
-            onClick={() => void run()}
-            className="w-full rf-btn-primary py-2 text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-          >
-            {row?.prompt ? <Wand2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            {t("Run")}
-          </button>
+            {advancedOpts.map((option) => (
+              <TemplateOptionField
+                key={option.name}
+                option={option}
+                value={optionValue(option)}
+                onChange={(next) => setValues((cur) => ({ ...cur, [option.name]: next }))}
+              />
+            ))}
+          </CollapsibleSection>
         )}
+
+        <div className="space-y-1.5 pt-1">
+          {validationError && !running && (
+            <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{t(validationError)}</p>
+          )}
+          {running ? (
+            <button
+              type="button"
+              onClick={() => void apiFetch("/api/v1/generation/stop", { method: "POST" })}
+              className="w-full py-2 rounded-lg bg-[var(--rf-danger)] text-[#141414] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Square className="w-4 h-4 fill-current" />
+              {t("Stop")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={Boolean(validationError)}
+              onClick={() => void run()}
+              className="w-full rf-btn-primary py-2 text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {row?.prompt ? <Wand2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              {t("Run")}
+            </button>
+          )}
+        </div>
       </aside>
+
+      {galleryOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          onClick={() => setGalleryOpen(false)}
+        >
+          <div
+            className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border border-[var(--rf-border)] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-[var(--rf-border)] flex items-center justify-between text-xs font-semibold">
+              <span>{t("Choose from Gallery")}</span>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1">
+              {galleryLoading ? (
+                <div className="py-12 flex justify-center text-[var(--rf-text-muted)]">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                </div>
+              ) : galleryItems.length === 0 ? (
+                <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
+                  {t("No matching files found in Gallery.")}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                  {galleryItems.map((item) => (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => {
+                        onSource({
+                          path: item.path,
+                          url: item.image_url || item.path,
+                          filename: item.filename,
+                          kind: effectiveKind,
+                        });
+                        setGalleryOpen(false);
+                      }}
+                      className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors space-y-1.5 cursor-pointer"
+                    >
+                      {item.thumbnail_url ? (
+                        <img
+                          src={mediaUrl(item.thumbnail_url)}
+                          alt={item.filename}
+                          className="w-full aspect-square object-cover rounded"
+                        />
+                      ) : (
+                        <div className="w-full aspect-square rounded bg-[var(--rf-bg-input)] flex items-center justify-center text-xs text-[var(--rf-text-dim)] uppercase">
+                          {effectiveKind}
+                        </div>
+                      )}
+                      <div className="text-[0.6875rem] truncate">{item.filename}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

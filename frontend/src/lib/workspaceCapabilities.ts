@@ -1,0 +1,696 @@
+import type {
+  BootstrapPayload,
+  ChoiceOption,
+  GuidanceField,
+  MediaRange,
+  MediaSettings,
+  ModelConfigPayload,
+  TemplateOptionItem,
+} from "../api/types.ts";
+import {
+  DEFAULT_CONTROL_OPTIONS,
+  type ControlOptionsState,
+  type MediaRef,
+} from "../components/create/controlOptionsState.ts";
+import {
+  visible as isGuidanceVisible,
+  type GuidanceValues,
+} from "../components/create/guidanceValues.ts";
+import {
+  DEFAULT_SCHEDULED_LORA,
+  type ScheduledLoraState,
+} from "../components/create/scheduledLoraState.ts";
+
+export type WorkspaceId = "images" | "video" | "3d" | "audio";
+export type AudioEngine = "comfyui" | "audiocpp";
+export type WorkspaceTask = "generate" | "process";
+
+export interface NamedMediaRef extends MediaRef {
+  name?: string;
+}
+
+export interface PresetSelection {
+  path: string;
+  name: string;
+  url: string;
+}
+
+export interface GligenBox {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ValidationIssue {
+  field: string;
+  message: string;
+}
+
+export interface WorkspaceDraft {
+  checkpoint: string;
+  prompt: string;
+  negativePrompt: string;
+  selectedWorkflow: string;
+  templateValues: Record<string, Record<string, unknown>>;
+  performancePreset: string;
+  aspectRatio: string;
+  width: number;
+  height: number;
+  followSize: boolean;
+  seed: number;
+  randomSeed: boolean;
+  imageNumber: number;
+  selectedStyles: string[];
+  autoNegative: boolean;
+  upscaler: string;
+  upscaleTarget: string;
+  upscaleFactor: string;
+  hiresEnabled: boolean;
+  hiresScale: number;
+  hiresUpscaler: string;
+  hiresSteps: number;
+  hiresDenoise: number;
+  selectedLoras: Array<{ name: string; strength: number }>;
+  schedLora: ScheduledLoraState;
+  imageComponentOverrides: Record<string, string>;
+  modelRecipePath: string;
+  clipLayerSource: "request" | "recipe";
+  referenceImages: MediaRef[];
+  img2imgPath: string;
+  img2imgUrl: string | null;
+  img2imgStrength: number;
+  cnSelection: string;
+  cnModel: string;
+  cnStrength: number;
+  cnStart: number;
+  cnStop: number;
+  controlRecipe: string;
+  controlOpts: ControlOptionsState;
+  refAdapterMode: string;
+  refAdapterModel: string;
+  refAdapterVision: string;
+  refAdapterStrength: number;
+  refAdapterImg: MediaRef | null;
+  refinerModel: string;
+  refinerSwitch: number;
+  hypernetworkModel: string;
+  hypernetworkStrength: number;
+  gligenModel: string;
+  gligenBoxes: GligenBox[];
+  qwenLayerCount: number;
+  layerSource: MediaRef | null;
+  cfgGuidanceMode: string;
+  samplingShift: string;
+  pagScale: string;
+  freeuV2: boolean;
+  diffDiffusion: boolean;
+  vaeTiled: boolean;
+  imageResizeMode: string;
+  guidanceValues: GuidanceValues;
+  lcmSampler: boolean;
+  outputFormat: string;
+  outputBitDepth: string;
+  outputColorSpace: string;
+  outputCrf: number;
+  savedSettings: PresetSelection | null;
+  videoLength: number;
+  videoFrameRate: number;
+  audioDuration: number;
+  startImage: MediaRef | null;
+  inputVideo: MediaRef | null;
+  inputAudio: MediaRef | null;
+  inputVoice: MediaRef | null;
+  inputModel: MediaRef | null;
+}
+
+export interface DerivedCapabilities {
+  workspace: WorkspaceId;
+  audioEngine: AudioEngine;
+  isAudioCpp: boolean;
+  mediaKind: MediaSettings["kind"] | null;
+  isImage: boolean;
+  isConfigStale: boolean;
+  supportsPrompt: boolean;
+  supportsNegative: boolean;
+  supportsStyles: boolean;
+  supportsPromptTools: boolean;
+  supportsBatchCount: boolean;
+  supportsSeed: boolean;
+  supportsSize: boolean;
+  supportsSampling: boolean;
+  supportsUsesCfg: boolean;
+  supportsWorkflowTemplates: boolean;
+  videoLengthRange: MediaRange | null;
+  videoFrameRateRange: MediaRange | null;
+  audioDurationRange: MediaRange | null;
+  supportsMediaImage: boolean;
+  requiresMediaImage: boolean;
+  supportsMediaVideo: boolean;
+  requiresMediaVideo: boolean;
+  supportsMediaAudio: boolean;
+  supportsLoras: boolean;
+  supportsScheduledLora: boolean;
+  supportsUpscale: boolean;
+  supportsHires: boolean;
+  supportsControlNet: boolean;
+  supportsReferenceAdapter: boolean;
+  supportsGuidance: boolean;
+  supportsRefiner: boolean;
+  supportsGligenHypernetwork: boolean;
+  supportsLayered: boolean;
+  supportsOutputFormat: boolean;
+  supportsYamlRecipe: boolean;
+  supportsComponents: boolean;
+  primaryTemplateOptions: TemplateOptionItem[];
+  advancedTemplateOptions: TemplateOptionItem[];
+  cfgGuidanceModes: string[];
+  modelGuidanceFields: GuidanceField[];
+}
+
+export function createDefaultDraft(defaults?: Record<string, unknown> | null): WorkspaceDraft {
+  const defs = defaults || {};
+  return {
+    checkpoint: "",
+    prompt: "",
+    negativePrompt: "",
+    selectedWorkflow: "",
+    templateValues: {},
+    performancePreset:
+      typeof defs.performance === "string" && defs.performance
+        ? defs.performance
+        : "Model Defaults",
+    aspectRatio:
+      typeof defs.aspect_ratios_selection === "string" && defs.aspect_ratios_selection
+        ? defs.aspect_ratios_selection
+        : "1024x1024",
+    width: typeof defs.custom_width === "number" ? defs.custom_width : 1024,
+    height: typeof defs.custom_height === "number" ? defs.custom_height : 1024,
+    followSize: true,
+    seed: 0,
+    randomSeed: true,
+    imageNumber: typeof defs.image_number === "number" ? defs.image_number : 1,
+    selectedStyles: [],
+    autoNegative: false,
+    upscaler: typeof defs.automatic_upscale === "string" ? defs.automatic_upscale : "Off",
+    upscaleTarget: "Generated image",
+    upscaleFactor: "any",
+    hiresEnabled: false,
+    hiresScale: 1.5,
+    hiresUpscaler: "Latent",
+    hiresSteps: 20,
+    hiresDenoise: 0.55,
+    selectedLoras: [],
+    schedLora: DEFAULT_SCHEDULED_LORA,
+    imageComponentOverrides: {},
+    modelRecipePath: "",
+    clipLayerSource: "request",
+    referenceImages: [],
+    img2imgPath: "",
+    img2imgUrl: null,
+    img2imgStrength: 0.65,
+    cnSelection: "None",
+    cnModel: "",
+    cnStrength: 1.0,
+    cnStart: 0.0,
+    cnStop: 1.0,
+    controlRecipe: "ordinary",
+    controlOpts: DEFAULT_CONTROL_OPTIONS,
+    refAdapterMode: "none",
+    refAdapterModel: "",
+    refAdapterVision: "",
+    refAdapterStrength: 0.8,
+    refAdapterImg: null,
+    refinerModel: "",
+    refinerSwitch: 0.8,
+    hypernetworkModel: "",
+    hypernetworkStrength: 1.0,
+    gligenModel: "",
+    gligenBoxes: [{ text: "", x: 0, y: 0, width: 512, height: 512 }],
+    qwenLayerCount: 4,
+    layerSource: null,
+    cfgGuidanceMode: "Off",
+    samplingShift: "",
+    pagScale: "",
+    freeuV2: false,
+    diffDiffusion: false,
+    vaeTiled: false,
+    imageResizeMode: "preserve",
+    guidanceValues: {},
+    lcmSampler: false,
+    outputFormat:
+      typeof defs.output_format === "string" && defs.output_format ? defs.output_format : "png",
+    outputBitDepth: typeof defs.output_bit_depth === "string" ? defs.output_bit_depth : "",
+    outputColorSpace: typeof defs.output_color_space === "string" ? defs.output_color_space : "",
+    outputCrf: 18,
+    savedSettings: null,
+    videoLength: 0,
+    videoFrameRate: 0,
+    audioDuration: 0,
+    startImage: null,
+    inputVideo: null,
+    inputAudio: null,
+    inputVoice: null,
+    inputModel: null,
+  };
+}
+
+export function classifyCheckpoint(
+  checkpoint: string,
+  bootstrap?: Pick<BootstrapPayload, "checkpoints"> | null,
+): { workspace: WorkspaceId; audioEngine?: AudioEngine } {
+  if (checkpoint.startsWith("audiocpp:")) {
+    return { workspace: "audio", audioEngine: "audiocpp" };
+  }
+  const entry = bootstrap?.checkpoints?.find((c) => c.value === checkpoint);
+  if (entry?.kind === "video") return { workspace: "video" };
+  if (entry?.kind === "3d") return { workspace: "3d" };
+  if (entry?.kind === "audio") return { workspace: "audio", audioEngine: "comfyui" };
+  return { workspace: "images" };
+}
+
+export function filterCheckpointsForWorkspace(
+  checkpoints: ChoiceOption[] | undefined,
+  workspace: WorkspaceId,
+  audioEngine: AudioEngine,
+): ChoiceOption[] {
+  const list = checkpoints || [];
+  if (workspace === "video") return list.filter((c) => c.kind === "video");
+  if (workspace === "3d") return list.filter((c) => c.kind === "3d");
+  if (workspace === "audio") {
+    return audioEngine === "audiocpp"
+      ? list.filter((c) => c.value.startsWith("audiocpp:"))
+      : list.filter((c) => c.kind === "audio" && !c.value.startsWith("audiocpp:"));
+  }
+  return list.filter((c) => !c.value.startsWith("audiocpp:") && (!c.kind || c.kind === "image"));
+}
+
+export function getTemplateOptionValue(
+  templateValues: Record<string, Record<string, unknown>>,
+  opt: TemplateOptionItem,
+): unknown {
+  for (const target of opt.targets) {
+    const val = templateValues[target.template]?.[target.key];
+    if (val !== undefined) return val;
+  }
+  return opt.default;
+}
+
+export function setTemplateOptionValue(
+  templateValues: Record<string, Record<string, unknown>>,
+  opt: TemplateOptionItem,
+  newValue: unknown,
+): Record<string, Record<string, unknown>> {
+  const next = { ...templateValues };
+  for (const target of opt.targets) {
+    next[target.template] = { ...(next[target.template] || {}), [target.key]: newValue };
+  }
+  return next;
+}
+
+function clampNumericOption(value: number, min: number | null, max: number | null): number {
+  let out = value;
+  if (min !== null && Number.isFinite(min) && out < min) out = min;
+  if (max !== null && Number.isFinite(max) && out > max) out = max;
+  return out;
+}
+
+export function deriveCapabilities(
+  config: ModelConfigPayload | null,
+  workspace: WorkspaceId,
+  audioEngine: AudioEngine,
+  expectedCheckpoint?: string,
+): DerivedCapabilities {
+  const isConfigStale = Boolean(
+    expectedCheckpoint && config && config.checkpoint !== expectedCheckpoint,
+  );
+  const activeConfig = isConfigStale ? null : config;
+  const isAudioCpp =
+    (workspace === "audio" && audioEngine === "audiocpp") ||
+    Boolean(activeConfig?.checkpoint?.startsWith("audiocpp:")) ||
+    Boolean(expectedCheckpoint?.startsWith("audiocpp:"));
+
+  const media = activeConfig?.media ?? null;
+  const mediaKind = media?.kind ?? null;
+  const isImage = !isAudioCpp && !media && workspace === "images";
+  const inputs = media?.inputs;
+
+  const hasInput = (key: string) => !inputs || inputs.includes(key);
+  const options = activeConfig?.templates?.options || [];
+
+  return {
+    workspace,
+    audioEngine,
+    isAudioCpp,
+    mediaKind,
+    isImage,
+    isConfigStale,
+    supportsPrompt: isAudioCpp
+      ? media
+        ? Boolean(media.from_prompt)
+        : true
+      : media
+        ? Boolean(media.from_prompt)
+        : true,
+    supportsNegative: !isAudioCpp && (!media || hasInput("negative")),
+    supportsStyles: isImage,
+    supportsPromptTools: isImage,
+    supportsBatchCount: isImage,
+    supportsSeed: activeConfig ? (media ? hasInput("seed") : true) : true,
+    supportsSize:
+      !isAudioCpp &&
+      (media
+        ? media.kind !== "audio" && Boolean(inputs?.includes("width") && inputs?.includes("height"))
+        : workspace === "images"),
+    supportsSampling:
+      !isAudioCpp &&
+      ((activeConfig?.sampling?.rows?.length ?? 0) > 0 ||
+        (activeConfig?.performance_choices?.length ?? 0) > 0),
+    supportsUsesCfg: Boolean(activeConfig?.uses_cfg),
+    supportsWorkflowTemplates: !isAudioCpp && (activeConfig?.templates?.workflows?.length ?? 0) > 1,
+    videoLengthRange: media?.length ?? null,
+    videoFrameRateRange: media?.frame_rate ?? null,
+    audioDurationRange: media?.duration ?? null,
+    supportsMediaImage: Boolean(media?.from_image),
+    requiresMediaImage: Boolean(
+      media?.from_image && !media?.from_prompt && !media?.from_video && !media?.from_audio,
+    ),
+    supportsMediaVideo: Boolean(media?.from_video),
+    requiresMediaVideo: Boolean(media?.from_video && !media?.from_prompt && !media?.from_image),
+    supportsMediaAudio: Boolean(media?.from_audio),
+    supportsLoras: isImage,
+    supportsScheduledLora: isImage && Boolean(activeConfig?.lora_hooks?.model),
+    supportsUpscale: isImage,
+    supportsHires:
+      isImage && !activeConfig?.pixel_space && (activeConfig?.hires_upscalers?.length ?? 0) > 0,
+    supportsControlNet: isImage,
+    supportsReferenceAdapter:
+      isImage &&
+      ((activeConfig?.reference_adapter?.modes?.length ?? 0) > 1 ||
+        Boolean(activeConfig?.image_guidance?.multiple_refs)),
+    supportsGuidance: isImage,
+    supportsRefiner:
+      isImage && Boolean(activeConfig?.is_sdxl) && (activeConfig?.refiner_models?.length ?? 0) > 0,
+    supportsGligenHypernetwork:
+      isImage && Boolean(activeConfig?.family_flags?.supports_gligen_hypernetwork),
+    supportsLayered: isImage && Boolean(activeConfig?.is_layered),
+    supportsOutputFormat: isImage && Boolean(activeConfig?.output_formats),
+    supportsYamlRecipe: isImage && Boolean(activeConfig?.supports_yaml_recipe),
+    supportsComponents: !isAudioCpp && (activeConfig?.components?.rows?.length ?? 0) > 0,
+    primaryTemplateOptions: options.filter((o) => !o.advanced),
+    advancedTemplateOptions: options.filter((o) => o.advanced),
+    cfgGuidanceModes: activeConfig?.family_flags?.cfg_guidance_modes || ["Off"],
+    modelGuidanceFields: (activeConfig?.guidance_fields || []).filter((f) =>
+      isGuidanceVisible(f, activeConfig?.guidance_fields || [], {}),
+    ),
+  };
+}
+
+export function reconcileDraftOnModelChange(
+  prev: WorkspaceDraft,
+  nextConfig: ModelConfigPayload,
+): { draft: WorkspaceDraft; notices: string[] } {
+  const notices: string[] = [];
+  const next: WorkspaceDraft = {
+    ...prev,
+    checkpoint: nextConfig.checkpoint,
+  };
+
+  // 1. Reconcile workflow template selection
+  const workflowValues = new Set((nextConfig.templates?.workflows || []).map((w) => w.value));
+  if (next.selectedWorkflow && !workflowValues.has(next.selectedWorkflow)) {
+    next.selectedWorkflow = "";
+    notices.push("Workflow selection reset for the selected model.");
+  }
+
+  // 2. Reconcile performance preset
+  const perfChoices = nextConfig.performance_choices || [];
+  if (perfChoices.length > 0 && !perfChoices.includes(next.performancePreset)) {
+    next.performancePreset = nextConfig.selected_performance || perfChoices[0];
+  } else if (perfChoices.length === 0) {
+    next.performancePreset = "Model Defaults";
+  }
+
+  // 3. Reconcile template option values against current options schema
+  const validOptions = nextConfig.templates?.options || [];
+  const filteredTemplateValues: Record<string, Record<string, unknown>> = {};
+  let templateReset = false;
+  for (const opt of validOptions) {
+    const existing = getTemplateOptionValue(prev.templateValues, opt);
+    if (existing === undefined) continue;
+    let normalized = existing;
+    if (opt.kind === "COMBO" && opt.choices.length > 0 && !opt.choices.includes(String(existing))) {
+      templateReset = true;
+      continue;
+    }
+    if ((opt.kind === "INT" || opt.kind === "FLOAT") && typeof existing === "number") {
+      const clamped = clampNumericOption(existing, opt.min, opt.max);
+      if (clamped !== existing) {
+        normalized = clamped;
+        templateReset = true;
+      }
+    }
+    for (const target of opt.targets) {
+      filteredTemplateValues[target.template] = {
+        ...(filteredTemplateValues[target.template] || {}),
+        [target.key]: normalized,
+      };
+    }
+  }
+  if (
+    Object.keys(prev.templateValues).length > 0 &&
+    Object.keys(filteredTemplateValues).length === 0 &&
+    validOptions.length > 0
+  ) {
+    templateReset = true;
+  }
+  next.templateValues = filteredTemplateValues;
+  if (templateReset) {
+    notices.push("Adjusted model-specific template options.");
+  }
+
+  // 4. Reconcile resolution & size
+  const resolutions = nextConfig.resolutions || [];
+  if (resolutions.length > 0) {
+    const hasExactRatio = resolutions.includes(next.aspectRatio);
+    if (next.followSize && nextConfig.recommendedResolution) {
+      next.aspectRatio = nextConfig.recommendedResolution;
+      if (nextConfig.recommendedSize) {
+        next.width = nextConfig.recommendedSize[0];
+        next.height = nextConfig.recommendedSize[1];
+      }
+    } else if (
+      next.aspectRatio !== "Custom..." &&
+      !hasExactRatio &&
+      nextConfig.recommendedResolution
+    ) {
+      next.aspectRatio = nextConfig.recommendedResolution;
+      if (nextConfig.recommendedSize) {
+        next.width = nextConfig.recommendedSize[0];
+        next.height = nextConfig.recommendedSize[1];
+      }
+      notices.push("Updated resolution to match the selected model.");
+    }
+  }
+
+  // 5. Reconcile video / audio ranges
+  const media = nextConfig.media;
+  if (media?.length) {
+    if (next.videoLength <= 0 || prev.checkpoint !== nextConfig.checkpoint) {
+      next.videoLength = media.length.default;
+    } else {
+      next.videoLength = clampNumericOption(
+        next.videoLength,
+        media.length.min ?? null,
+        media.length.max ?? null,
+      );
+    }
+  } else {
+    next.videoLength = 0;
+  }
+
+  if (media?.frame_rate) {
+    if (next.videoFrameRate <= 0 || prev.checkpoint !== nextConfig.checkpoint) {
+      next.videoFrameRate = media.frame_rate.default;
+    } else {
+      next.videoFrameRate = clampNumericOption(
+        next.videoFrameRate,
+        media.frame_rate.min ?? null,
+        media.frame_rate.max ?? null,
+      );
+    }
+  } else {
+    next.videoFrameRate = 0;
+  }
+
+  if (media?.duration) {
+    if (next.audioDuration <= 0 || prev.checkpoint !== nextConfig.checkpoint) {
+      next.audioDuration = media.duration.default;
+    } else {
+      next.audioDuration = clampNumericOption(
+        next.audioDuration,
+        media.duration.min ?? null,
+        media.duration.max ?? null,
+      );
+    }
+  } else {
+    next.audioDuration = 0;
+  }
+
+  // 6. Reconcile SDXL / GLIGEN / Hypernetwork / Hires / Reference Adapter
+  if (!nextConfig.is_sdxl && next.refinerModel) {
+    next.refinerModel = "";
+    notices.push("Cleared SDXL refiner (unsupported by this model).");
+  }
+  if (
+    !nextConfig.family_flags?.supports_gligen_hypernetwork &&
+    (next.gligenModel || next.hypernetworkModel)
+  ) {
+    next.gligenModel = "";
+    next.hypernetworkModel = "";
+    notices.push("Cleared GLIGEN/Hypernetwork settings (unsupported by this model).");
+  }
+  if (
+    (nextConfig.hires_upscalers?.length ?? 0) > 0 &&
+    !nextConfig.hires_upscalers?.includes(next.hiresUpscaler)
+  ) {
+    next.hiresUpscaler = nextConfig.hires_upscalers![0];
+  }
+  const refModes = nextConfig.reference_adapter?.modes || ["none"];
+  if (next.refAdapterMode !== "none" && !refModes.includes(next.refAdapterMode)) {
+    next.refAdapterMode = "none";
+    notices.push("Reset reference adapter (unsupported by this model).");
+  }
+  if (media && next.hiresEnabled) {
+    next.hiresEnabled = false;
+  }
+
+  // Clear component overrides when checkpoint changes
+  if (
+    prev.checkpoint !== nextConfig.checkpoint &&
+    Object.keys(next.imageComponentOverrides).length
+  ) {
+    next.imageComponentOverrides = {};
+  }
+
+  return { draft: next, notices };
+}
+
+export function validateGeneration(
+  draft: WorkspaceDraft,
+  caps: DerivedCapabilities,
+  config: ModelConfigPayload | null,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  if (!draft.checkpoint) {
+    issues.push({ field: "checkpoint", message: "Select a model first." });
+    return issues;
+  }
+  if (!config || config.checkpoint !== draft.checkpoint) {
+    issues.push({ field: "config", message: "Loading model capabilities..." });
+    return issues;
+  }
+  if (caps.requiresMediaImage && !draft.startImage) {
+    issues.push({ field: "startImage", message: "Add an input image for this model." });
+  }
+  if (caps.requiresMediaVideo && !draft.inputVideo) {
+    issues.push({ field: "inputVideo", message: "Add an input video for this model." });
+  }
+  if (caps.isAudioCpp && caps.supportsPrompt && !draft.prompt.trim()) {
+    issues.push({ field: "prompt", message: "Enter text or a prompt to synthesize." });
+  }
+  if (caps.supportsSize && (draft.width < 64 || draft.height < 64)) {
+    issues.push({ field: "size", message: "Width and height must be at least 64 px." });
+  }
+  if (caps.videoLengthRange && draft.videoLength > 0) {
+    const { min, max } = caps.videoLengthRange;
+    if (
+      (min !== undefined && draft.videoLength < min) ||
+      (max !== undefined && draft.videoLength > max)
+    ) {
+      issues.push({
+        field: "videoLength",
+        message: "Video frame count is outside allowed bounds.",
+      });
+    }
+  }
+  if (caps.videoFrameRateRange && draft.videoFrameRate > 0) {
+    const { min, max } = caps.videoFrameRateRange;
+    if (
+      (min !== undefined && draft.videoFrameRate < min) ||
+      (max !== undefined && draft.videoFrameRate > max)
+    ) {
+      issues.push({ field: "videoFrameRate", message: "Frame rate is outside allowed bounds." });
+    }
+  }
+  if (caps.audioDurationRange && draft.audioDuration > 0) {
+    const { min, max } = caps.audioDurationRange;
+    if (
+      (min !== undefined && draft.audioDuration < min) ||
+      (max !== undefined && draft.audioDuration > max)
+    ) {
+      issues.push({ field: "audioDuration", message: "Audio duration is outside allowed bounds." });
+    }
+  }
+  if (caps.supportsReferenceAdapter && draft.refAdapterMode !== "none" && !draft.refAdapterImg) {
+    issues.push({
+      field: "refAdapterImg",
+      message: "Add a reference image or set Reference adapter to None.",
+    });
+  }
+  if (caps.supportsGligenHypernetwork && draft.gligenModel) {
+    const activeBoxes = draft.gligenBoxes.filter((b) => b.text.trim());
+    if (activeBoxes.length === 0) {
+      issues.push({ field: "gligenBoxes", message: "Add at least one labelled GLIGEN box." });
+    }
+  }
+  return issues;
+}
+
+export function countSectionOverrides(
+  draft: WorkspaceDraft,
+  config: ModelConfigPayload | null,
+): Record<string, number> {
+  const samplingOverrides = (config?.sampling?.rows || []).filter((r) => r.canReset).length;
+  const templateCount = Object.values(draft.templateValues).reduce(
+    (sum, group) => sum + Object.keys(group).length,
+    0,
+  );
+  const conditioningCount =
+    (draft.cnSelection !== "None" ? 1 : 0) +
+    (draft.img2imgPath ? 1 : 0) +
+    (draft.referenceImages.length > 0 ? 1 : 0) +
+    (draft.refAdapterMode !== "none" ? 1 : 0) +
+    (draft.qwenLayerCount !== 4 || draft.layerSource ? 1 : 0);
+
+  const guidanceCount =
+    (draft.cfgGuidanceMode !== "Off" ? 1 : 0) +
+    (draft.freeuV2 ? 1 : 0) +
+    (draft.diffDiffusion ? 1 : 0) +
+    (draft.vaeTiled ? 1 : 0) +
+    (draft.lcmSampler ? 1 : 0) +
+    (draft.samplingShift.trim() ? 1 : 0) +
+    (draft.pagScale.trim() ? 1 : 0) +
+    Object.keys(draft.guidanceValues).length;
+
+  const extrasCount =
+    (draft.refinerModel ? 1 : 0) +
+    (draft.hypernetworkModel ? 1 : 0) +
+    (draft.gligenModel ? 1 : 0) +
+    (draft.outputFormat !== "png" || draft.outputBitDepth || draft.outputColorSpace ? 1 : 0);
+
+  return {
+    sampling: samplingOverrides,
+    template: templateCount,
+    hires: draft.hiresEnabled ? 1 : 0,
+    upscale: draft.upscaler !== "Off" ? 1 : 0,
+    conditioning: conditioningCount,
+    guidance: guidanceCount,
+    models:
+      draft.selectedLoras.length +
+      (draft.schedLora.mode !== "off" ? 1 : 0) +
+      (draft.modelRecipePath.trim() ? 1 : 0),
+    extras: extrasCount,
+  };
+}

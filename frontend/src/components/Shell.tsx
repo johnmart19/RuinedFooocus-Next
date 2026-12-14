@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import {
-  Sparkles,
-  PenTool,
+  Image as ImageIcon,
+  Video,
+  Box,
+  Music,
   Images,
   Boxes,
   MessageSquare,
@@ -23,16 +25,24 @@ import {
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
+import { classifyCheckpoint } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
 
-const NAV_ITEMS: Array<{
+type NavItem = {
   id: AppTab;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: "create", label: "Create", icon: Sparkles },
-  { id: "editor", label: "Editor", icon: PenTool },
+};
+
+const WORKSPACE_NAV_ITEMS: NavItem[] = [
+  { id: "images", label: "Images", icon: ImageIcon },
+  { id: "video", label: "Video", icon: Video },
+  { id: "3d", label: "3D", icon: Box },
+  { id: "audio", label: "Audio", icon: Music },
+];
+
+const TOOLS_NAV_ITEMS: NavItem[] = [
   { id: "gallery", label: "Gallery", icon: Images },
   { id: "models", label: "Models", icon: Boxes },
   { id: "chat", label: "Chat", icon: MessageSquare },
@@ -74,7 +84,13 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     (d) => d.status === "downloading",
   ).length;
   const isGuest = Boolean(bootstrap?.health?.guest);
-  const visibleNav = isGuest ? NAV_ITEMS.filter((i) => i.id === "create") : NAV_ITEMS;
+  const workspaceNav = isGuest
+    ? WORKSPACE_NAV_ITEMS.filter((i) => i.id === "images")
+    : WORKSPACE_NAV_ITEMS;
+  const toolsNav = isGuest ? [] : TOOLS_NAV_ITEMS;
+  const activeJobWorkspace = activeJob?.checkpoint
+    ? classifyCheckpoint(activeJob.checkpoint, bootstrap).workspace
+    : "images";
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,14 +165,14 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   return (
     <div className="flex h-screen w-screen overflow-hidden flex-col md:flex-row">
       {/* Navigation Rail */}
-      <aside className="bg-[var(--rf-bg-sidebar)] flex md:flex-col items-center md:items-stretch justify-between border-b md:border-b-0 md:border-r border-[var(--rf-border)] md:w-52 shrink-0 px-3 py-2 md:py-4 gap-2 z-20">
-        <div className="flex items-center gap-2.5 px-1.5">
+      <aside className="bg-[var(--rf-bg-sidebar)] flex md:flex-col items-center md:items-stretch justify-between border-b md:border-b-0 md:border-r border-[var(--rf-border)] md:w-16 lg:w-52 shrink-0 px-2.5 lg:px-3 py-2 md:py-4 gap-2 z-20">
+        <div className="flex items-center justify-center lg:justify-start gap-2.5 lg:px-1.5">
           <img
             src="/logo.png"
             alt="RuinedFooocus"
             className="w-8 h-8 rounded-md object-contain shrink-0"
           />
-          <div className="hidden md:block leading-tight">
+          <div className="hidden lg:block leading-tight">
             <div className="font-semibold text-sm tracking-tight">RuinedFooocus</div>
             <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
               {bootstrap?.health?.version ? `v${bootstrap.health.version}` : "ComfyUI + Tauri"}
@@ -165,36 +181,69 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         </div>
 
         <nav className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible flex-1 md:mt-4">
-          {visibleNav.map((item) => {
+          <div className="hidden lg:block px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+            {t("Workspaces")}
+          </div>
+          {workspaceNav.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
+                title={t(item.label)}
                 onClick={() => setTab(item.id)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`flex items-center justify-center lg:justify-start gap-2.5 px-2.5 lg:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
                     : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span>{t(item.label)}</span>
+                <span className="md:hidden lg:inline">{t(item.label)}</span>
               </button>
             );
           })}
+
+          {toolsNav.length > 0 && (
+            <>
+              <div className="hidden lg:block px-3 pt-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                {t("Library & Tools")}
+              </div>
+              <div className="hidden md:block lg:hidden my-1.5 border-t border-[var(--rf-border)]" />
+              {toolsNav.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    title={t(item.label)}
+                    onClick={() => setTab(item.id)}
+                    className={`flex items-center justify-center lg:justify-start gap-2.5 px-2.5 lg:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      active
+                        ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
+                        : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="md:hidden lg:inline">{t(item.label)}</span>
+                  </button>
+                );
+              })}
+            </>
+          )}
         </nav>
 
         {/* Status Footer */}
         <div className="hidden md:flex flex-col gap-2 pt-3 border-t border-[var(--rf-border)]">
           {activeJob && (activeJob.status === "running" || activeJob.status === "queued") && (
             <button
-              onClick={() => setTab("create")}
+              onClick={() => setTab(activeJobWorkspace)}
+              title={t("Generating")}
               className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors cursor-pointer"
             >
               <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-medium truncate">{t("Generating")}</span>
-                <span className="text-[var(--rf-accent)]">
+                <span className="hidden lg:inline font-medium truncate">{t("Generating")}</span>
+                <span className="text-[var(--rf-accent)] mx-auto lg:mx-0">
                   {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
                 </span>
               </div>
@@ -210,16 +259,17 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           {activeDownloadCount > 0 && (
             <button
               onClick={() => setTab("models")}
-              className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer"
+              title={t("Downloads")}
+              className="flex items-center justify-center lg:justify-between text-xs px-2 lg:px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer"
             >
-              <span>{t("Downloads")}</span>
+              <span className="hidden lg:inline">{t("Downloads")}</span>
               <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold">
                 {activeDownloadCount}
               </span>
             </button>
           )}
 
-          <div className="flex items-center justify-between text-xs px-1.5 text-[var(--rf-text-muted)] gap-1">
+          <div className="flex flex-col items-center gap-1.5 lg:flex-row lg:items-center lg:justify-between text-xs lg:px-1.5 text-[var(--rf-text-muted)]">
             <span className="flex items-center gap-1.5 truncate">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
@@ -230,7 +280,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       : "bg-[var(--rf-warning)] animate-pulse"
                 }`}
               />
-              <span className="truncate">
+              <span className="hidden lg:inline truncate">
                 {backend.is_remote
                   ? t("Remote")
                   : bootstrap?.health?.cpu
@@ -240,7 +290,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       )?.toUpperCase() || t("Starting")}
               </span>
             </span>
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex flex-col lg:flex-row items-center gap-1 shrink-0">
               {bootstrap && !isGuest && (
                 <button
                   onClick={toggleOffline}
@@ -258,12 +308,12 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   {bootstrap.health?.offline ? (
                     <>
                       <WifiOff className="w-3 h-3" />
-                      <span>{t("Offline")}</span>
+                      <span className="hidden lg:inline">{t("Offline")}</span>
                     </>
                   ) : (
                     <>
                       <Wifi className="w-3 h-3" />
-                      <span>{t("Online")}</span>
+                      <span className="hidden lg:inline">{t("Online")}</span>
                     </>
                   )}
                 </button>

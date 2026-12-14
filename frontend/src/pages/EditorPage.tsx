@@ -356,13 +356,19 @@ export const EditorPage: React.FC = () => {
     }
   };
 
-  // Open the image sent from another page, or else the latest output once the app is ready.
+  // Open the image sent from another page, or inspect Gallery first to avoid a blind 404 session probe.
   const openInitialSession = useEffectEvent((target: string | null, ready: boolean) => {
     if (target) {
       clearPendingEditorPath();
-      openSession("gallery", target);
+      void openSession("gallery", target);
     } else if (!snapshot && ready) {
-      openSession("latest", undefined, true);
+      apiFetch<{ items?: GalleryItem[] }>("/api/v1/gallery?page_size=1&kind=image")
+        .then((res) => {
+          if (res.items && res.items.length > 0) {
+            void openSession("latest", undefined, true);
+          }
+        })
+        .catch(() => {});
     }
   });
 
@@ -877,9 +883,9 @@ export const EditorPage: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
       {/* Left/Center Canvas Area */}
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col p-3 md:p-4 gap-3">
+      <div className="flex-1 min-w-0 min-h-[22rem] lg:min-h-0 flex flex-col p-3 md:p-4 gap-3">
         {/* Source & History Bar */}
         <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           {sourceButtons}
@@ -1014,8 +1020,7 @@ export const EditorPage: React.FC = () => {
       </div>
 
       {/* Right Edit Panel */}
-      {/* Stacked below lg: the panel takes half the height and scrolls under the canvas. */}
-      <aside className="rf-elevated w-full h-1/2 lg:h-auto min-h-0 lg:w-[24.375rem] border-t lg:border-t-0 lg:border-l p-4 space-y-4 overflow-y-auto lg:shrink-0">
+      <aside className="rf-elevated w-full lg:h-auto min-h-0 lg:w-[24.375rem] border-t lg:border-t-0 lg:border-l p-3.5 space-y-3 lg:overflow-y-auto lg:shrink-0">
         <div>
           <h2 className="text-sm font-semibold mb-1">{t("Edit images")}</h2>
           <p className="text-xs text-[var(--rf-text-muted)]">

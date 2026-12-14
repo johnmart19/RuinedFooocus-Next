@@ -166,10 +166,13 @@ def workspace():
         W,
         H,
         "The desktop app",
-        "The desktop app: Create, Editor, Gallery, Models, Chat and Settings in one window",
+        "The desktop app: Images, Video, 3D, Audio, Gallery, Models, Chat and Settings",
     )
     s += heading(
-        30, 40, "One window, six pages", "Create and Editor keep one draft, preview and history"
+        30,
+        40,
+        "Dedicated media workspaces",
+        "Independent drafts, generation and processing per medium",
     )
     # window mock
     X, Y, WW, WH = 30, 60, 470, 352
@@ -183,13 +186,13 @@ def workspace():
     s += f'<rect x="{X}" y="{SY}" width="96" height="{WH - 22}" fill="#1b1b1b"/>'
     s += f'<rect x="{X + 96}" y="{SY}" width="1" height="{WH - 22}" fill="#2e2e2e"/>'
     s += t(X + 12, SY + 22, "RuinedFooocus", 9, INK, 700)
-    nav = ["Create", "Editor", "Gallery", "Models", "Chat", "Settings"]
+    nav = ["Images", "Video", "3D", "Audio", "Gallery", "Models", "Chat", "Settings"]
     for i, n in enumerate(nav):
-        yy = SY + 40 + i * 24
+        yy = SY + 36 + i * 21
         if i == 0:
-            s += f'<rect x="{X + 6}" y="{yy - 12}" width="84" height="20" rx="5" fill="#2e2e2e"/>'
+            s += f'<rect x="{X + 6}" y="{yy - 11}" width="84" height="18" rx="5" fill="#2e2e2e"/>'
         s += f'<circle cx="{X + 16}" cy="{yy - 2}" r="3" fill="{"#e05a1b" if i == 0 else "#7a7a7a"}"/>'
-        s += t(X + 26, yy + 2, n, 9.5, INK if i == 0 else "#a8a8a8", 600 if i == 0 else None)
+        s += t(X + 26, yy + 2, n, 9, INK if i == 0 else "#a8a8a8", 600 if i == 0 else None)
     s += f'<rect x="{X + 10}" y="{Y + WH - 26}" width="34" height="14" rx="7" fill="#4ade80" fill-opacity="0.15" stroke="#4ade80" stroke-opacity="0.5"/>'
     s += t(X + 27, Y + WH - 16, "Online", 7.5, GREEN, 600, "middle")
     # preview
@@ -207,11 +210,13 @@ def workspace():
     # inspector
     IX = PX + 224
     s += f'<rect x="{IX}" y="{SY}" width="{X + WW - IX}" height="{WH - 22}" fill="#1b1b1b"/>'
-    tabs = ["Main", "Models", "Power-ups", "Prompt tools", "Details"]
     ty = SY + 12
-    for i, tab in enumerate(tabs[:3]):
-        s += f'<rect x="{IX + 8 + i * 44}" y="{ty}" width="40" height="16" rx="4" fill="{"#2e2e2e" if i == 0 else "#1b1b1b"}"/>'
-        s += t(IX + 28 + i * 44, ty + 11, tab, 7, INK if i == 0 else "#a8a8a8", 600, "middle")
+    tab_specs = [("Main", 36), ("Models", 42), ("Conditioning", 56)]
+    tx = IX + 8
+    for i, (tab, tw) in enumerate(tab_specs):
+        s += f'<rect x="{tx}" y="{ty}" width="{tw}" height="16" rx="4" fill="{"#2e2e2e" if i == 0 else "#1b1b1b"}"/>'
+        s += t(tx + tw / 2, ty + 11, tab, 6.8, INK if i == 0 else "#a8a8a8", 600, "middle")
+        tx += tw + 4
     rows = [
         ("Image model", "Anima Base"),
         ("Size", "1024×1024 · ComfyUI"),
@@ -228,16 +233,16 @@ def workspace():
     # captions
     cards = [
         (
-            "Create",
+            "Images & Editing",
             ORANGE,
-            "Image, video, audio & 3D workflows.",
-            "Each model runs its ComfyUI workflow.",
+            "Image models, LoRAs, Conditioning & Edit.",
+            "Interactive masks, guides, upscaling & layers.",
         ),
         (
-            "Editor",
+            "Video, 3D & Audio",
             RED,
-            "Any ComfyUI workflow on the current image:",
-            "edit, inpaint a painted mask, relight, layers.",
+            "Dedicated workspaces + Audio.cpp & ComfyUI.",
+            "Model-aware sliders, dropzones & workflows.",
         ),
         (
             "Gallery",

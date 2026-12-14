@@ -1,0 +1,1814 @@
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ArrowLeftRight,
+  Boxes,
+  Dices,
+  ImagePlus,
+  Layers,
+  RotateCcw,
+  Save,
+  Search,
+  X,
+} from "lucide-react";
+import { apiFetch, mediaUrl, pickFile, uploadMedia } from "@/api/client";
+import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
+import { RfSelect } from "@/components/RfSelect";
+import { ControlOptions } from "@/components/create/ControlOptions";
+import { GuidanceFields } from "@/components/create/GuidanceFields";
+import { LayeredPanel } from "@/components/create/LayeredPanel";
+import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
+import { ScheduledLoraPanel } from "@/components/create/ScheduledLoraPanel";
+import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { MediaDropZone } from "@/components/ui/MediaDropZone";
+import { SliderNumberField } from "@/components/ui/SliderNumberField";
+import { ImagePromptToolsPanel } from "@/components/workspace/ImagePromptToolsPanel";
+import { SamplingPanel } from "@/components/workspace/SamplingPanel";
+import { useI18n } from "@/i18n/useI18n";
+import {
+  countSectionOverrides,
+  filterCheckpointsForWorkspace,
+  getTemplateOptionValue,
+  setTemplateOptionValue,
+  type DerivedCapabilities,
+  type WorkspaceDraft,
+} from "@/lib/workspaceCapabilities";
+import { useAppStore } from "@/stores/useAppStore";
+
+type InspectorTab = "main" | "models" | "conditioning" | "prompt" | "details";
+type EmbeddingTargetChoice = "auto" | "positive" | "negative";
+
+const NEGATIVE_EMBEDDING_RE =
+  /^(?:(?:lazyneg|lazyhand|lazydn|easynegative|bad[-_]?prompt|bad[-_]?hands?|badhandv4|negative[-_]?hands?|neg[-_]?hands?|verybadimagenegative|negative|neg|unaesthetic)(?:[-_]?v?\d+(?:\.\d+)?)?|ng_deepnegative_v1_75t)$/i;
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const embeddingStem = (name: string) =>
+  name
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/\.[^/.]+$/, "") || name;
+
+const removeSessionToken = (text: string, token: string): string => {
+  const esc = escapeRegExp(token);
+  return text
+    .replace(new RegExp(`^\\s*${esc}(?:\\s*,\\s*|\\s+|$)`), "")
+    .replace(new RegExp(`,\\s*${esc}(?=\\s*,|\\s*$)`), "")
+    .trim();
+};
+
+const insertEmbeddingToken = (text: string, token: string): string => {
+  const esc = escapeRegExp(token);
+  if (new RegExp(`(?:^|[,\\s])${esc}(?:$|[,\\s])`).test(text)) return text;
+  return text.trim() ? `${token}, ${text}` : token;
+};
+
+export const ImageInspector: React.FC<{
+  bootstrap: BootstrapPayload | null;
+  config: ModelConfigPayload | null;
+  caps: DerivedCapabilities;
+  draft: WorkspaceDraft;
+  lastMeta: Record<string, unknown> | null;
+  onUpdateDraft: (
+    patch: Partial<WorkspaceDraft> | ((prev: WorkspaceDraft) => WorkspaceDraft),
+  ) => void;
+  onSelectCheckpoint: (ckpt: string) => void;
+  onConfigUpdated: (cfg: ModelConfigPayload) => void;
+  onResetSection: (section: string) => void;
+}> = ({
+  bootstrap,
+  config,
+  caps,
+  draft,
+  lastMeta,
+  onUpdateDraft,
+  onSelectCheckpoint,
+  onConfigUpdated,
+  onResetSection,
+}) => {
+  const { t } = useI18n();
+  const pushToast = useAppStore((s) => s.pushToast);
+  const setTab = useAppStore((s) => s.setTab);
+
+  const [tab, setInspectorTab] = useState<InspectorTab>("main");
+  const [modelsSubTab, setModelsSubTab] = useState<"loras" | "embeddings" | "components">("loras");
+  const [styleSearch, setStyleSearch] = useState("");
+  const [styleViewMode, setStyleViewMode] = useState<"cards" | "compact">("cards");
+  const [styleCatalog, setStyleCatalog] = useState<
+    Record<string, { name: string; label: string; category: string; preview_url: string }>
+  >({});
+  const [loraSearch, setLoraSearch] = useState("");
+  const [embeddingSearch, setEmbeddingSearch] = useState("");
+  const [embeddingTargets, setEmbeddingTargets] = useState<Record<string, EmbeddingTargetChoice>>(
+    {},
+  );
+  const [sessionEmbeddings, setSessionEmbeddings] = useState<
+    Record<string, { target: "positive" | "negative"; token: string }>
+  >({});
+  const [changelogText, setChangelogText] = useState("");
+
+  useEffect(() => {
+    if (!bootstrap) return;
+    apiFetch<{
+      styles: Array<{ name: string; label: string; category: string; preview_url: string }>;
+    }>("/api/v1/prompting/styles")
+      .then((res) => {
+        const next: Record<
+          string,
+          { name: string; label: string; category: string; preview_url: string }
+        > = {};
+        for (const item of res.styles || []) next[item.name] = item;
+        setStyleCatalog(next);
+      })
+      .catch(() => {});
+  }, [bootstrap]);
+
+  useEffect(() => {
+    if (tab !== "details" || changelogText) return;
+    apiFetch<{ markdown: string }>("/api/v1/changelog")
+      .then((res) => {
+        if (res.markdown) setChangelogText(res.markdown);
+      })
+      .catch(() => {});
+  }, [tab, changelogText]);
+
+  const activeConfig =
+    !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
+  const models = filterCheckpointsForWorkspace(bootstrap?.checkpoints, "images", "comfyui");
+  const counts = countSectionOverrides(draft, activeConfig);
+
+  const resolutions = activeConfig?.resolutions || bootstrap?.resolutions || [];
+  const hiresChoices = activeConfig?.hires_upscalers || bootstrap?.hires_upscalers || ["Latent"];
+  const cfgModes = activeConfig?.family_flags?.cfg_guidance_modes || ["Off"];
+  const cnPresetTypes = activeConfig?.controlnet_preset_types || {};
+  const cnType = cnPresetTypes[draft.cnSelection];
+  const outputFormats = activeConfig?.output_formats || {
+    png: { bit_depths: ["8-bit"], color_spaces: ["sRGB"] },
+  };
+  const outputFormatOptions = outputFormats[draft.outputFormat];
+  const guidanceFieldList = activeConfig?.guidance_fields || [];
+
+  const groupedStyles = useMemo(() => {
+    const query = styleSearch.trim().toLowerCase();
+    const groups: Record<string, string[]> = {};
+    for (const style of bootstrap?.styles || []) {
+      if (query && !style.toLowerCase().includes(query)) continue;
+      const [cat] = style.includes(": ") ? style.split(": ", 1) : ["General"];
+      (groups[cat] ||= []).push(style);
+    }
+    return groups;
+  }, [bootstrap?.styles, styleSearch]);
+
+  const filteredLoras = useMemo(() => {
+    const q = loraSearch.trim().toLowerCase();
+    return (bootstrap?.loras || []).filter((l) => !q || l.toLowerCase().includes(q)).slice(0, 80);
+  }, [bootstrap?.loras, loraSearch]);
+
+  const filteredEmbeddings = useMemo(() => {
+    const q = embeddingSearch.trim().toLowerCase();
+    return (bootstrap?.embeddings || [])
+      .filter((e) => !q || e.toLowerCase().includes(q))
+      .slice(0, 80);
+  }, [bootstrap?.embeddings, embeddingSearch]);
+
+  const applyRecommendedSize = (cfg: ModelConfigPayload | null) => {
+    if (!cfg?.recommendedResolution) return;
+    onUpdateDraft({
+      aspectRatio: cfg.recommendedResolution,
+      width: cfg.recommendedSize?.[0] ?? draft.width,
+      height: cfg.recommendedSize?.[1] ?? draft.height,
+    });
+  };
+
+  const handleResolutionPick = (val: string) => {
+    const patch: Partial<WorkspaceDraft> = { aspectRatio: val, followSize: false };
+    if (val !== "Custom...") {
+      const match = val.match(/^(\d+)\s*[×x]\s*(\d+)/i);
+      if (match) {
+        patch.width = Number(match[1]);
+        patch.height = Number(match[2]);
+      }
+    }
+    onUpdateDraft(patch);
+  };
+
+  const activateEmbedding = (name: string) => {
+    const token = embeddingStem(name);
+    const choice = embeddingTargets[name] ?? "auto";
+    const target: "positive" | "negative" =
+      choice === "positive" || choice === "negative"
+        ? choice
+        : NEGATIVE_EMBEDDING_RE.test(token)
+          ? "negative"
+          : "positive";
+    const prev = sessionEmbeddings[name];
+    onUpdateDraft((d) => {
+      let nextPos = d.prompt;
+      let nextNeg = d.negativePrompt;
+      if (prev) {
+        if (prev.target === "positive") nextPos = removeSessionToken(nextPos, prev.token);
+        else nextNeg = removeSessionToken(nextNeg, prev.token);
+      }
+      if (target === "positive") nextPos = insertEmbeddingToken(nextPos, token);
+      else nextNeg = insertEmbeddingToken(nextNeg, token);
+      return { ...d, prompt: nextPos, negativePrompt: nextNeg };
+    });
+    setSessionEmbeddings((cur) => ({ ...cur, [name]: { target, token } }));
+  };
+
+  const removeEmbedding = (name: string) => {
+    const entry = sessionEmbeddings[name];
+    if (!entry) return;
+    onUpdateDraft((d) => ({
+      ...d,
+      prompt: entry.target === "positive" ? removeSessionToken(d.prompt, entry.token) : d.prompt,
+      negativePrompt:
+        entry.target === "negative"
+          ? removeSessionToken(d.negativePrompt, entry.token)
+          : d.negativePrompt,
+    }));
+    setSessionEmbeddings((cur) => {
+      const next = { ...cur };
+      delete next[name];
+      return next;
+    });
+  };
+
+  const handleSaveDefaults = async () => {
+    try {
+      await apiFetch("/api/v1/generation/defaults", {
+        method: "PUT",
+        body: JSON.stringify({
+          values: {
+            base_model: draft.checkpoint,
+            performance: draft.performancePreset,
+            custom_width: draft.width,
+            custom_height: draft.height,
+            image_number: draft.imageNumber,
+            seed_random: draft.randomSeed,
+            seed: draft.seed,
+            auto_negative_prompt: draft.autoNegative,
+            output_format: draft.outputFormat,
+            output_bit_depth: draft.outputBitDepth || undefined,
+            output_color_space: draft.outputColorSpace || undefined,
+          },
+        }),
+      });
+      pushToast("success", t("Saved current defaults."));
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Save failed."));
+    }
+  };
+
+  const lastSeed =
+    lastMeta && (lastMeta.Seed !== undefined || lastMeta.seed !== undefined)
+      ? Number(lastMeta.Seed ?? lastMeta.seed)
+      : null;
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col">
+      {/* Inspector Tab Bar */}
+      <div className="px-3 pt-2.5 pb-1.5 shrink-0 overflow-x-auto border-b border-[var(--rf-border)]/60">
+        <div className="rf-segmented w-full justify-between">
+          {(
+            [
+              ["main", t("Main"), 0],
+              ["models", t("Models"), counts.models],
+              ["conditioning", t("Conditioning"), counts.conditioning],
+              ["prompt", t("Prompt tools"), 0],
+              ["details", t("Details"), counts.guidance + counts.extras],
+            ] as Array<[InspectorTab, string, number]>
+          ).map(([id, label, count]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setInspectorTab(id)}
+              data-active={tab === id ? "true" : "false"}
+              className="rf-segmented-btn flex-1 whitespace-nowrap gap-1"
+            >
+              <span>{label}</span>
+              {count > 0 && (
+                <span className="px-1 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem]">
+                  {count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+        {tab === "main" && (
+          <>
+            {/* Model & Workflow */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
+                  {t("Image model")}
+                </label>
+                {models.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTab("models")}
+                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Boxes className="w-3 h-3" />
+                    {t("Browse Models")}
+                  </button>
+                )}
+              </div>
+              <RfSelect
+                value={draft.checkpoint}
+                onChange={onSelectCheckpoint}
+                searchable
+                placeholder={t("No image models installed")}
+                options={
+                  models.length === 0
+                    ? [{ value: "", label: t("No image models installed") }]
+                    : models.map((c) => ({ value: c.value, label: c.label }))
+                }
+                className="w-full"
+              />
+              {caps.supportsWorkflowTemplates && activeConfig && (
+                <div className="space-y-1">
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                    {t("Workflow")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.selectedWorkflow}
+                    onChange={(val) => onUpdateDraft({ selectedWorkflow: val, templateValues: {} })}
+                    options={activeConfig.templates.workflows.map((w) => ({
+                      value: w.value,
+                      label: w.label,
+                    }))}
+                    className="w-full"
+                  />
+                </div>
+              )}
+            </div>
+
+            {(caps.primaryTemplateOptions.length > 0 ||
+              caps.advancedTemplateOptions.length > 0) && (
+              <CollapsibleSection
+                title={t("Workflow options")}
+                badgeCount={counts.template}
+                defaultOpen={caps.primaryTemplateOptions.length > 0}
+                onReset={() => onResetSection("template")}
+              >
+                {caps.primaryTemplateOptions.map((opt) => (
+                  <TemplateOptionField
+                    key={`${opt.name}-${opt.label}`}
+                    option={opt}
+                    value={getTemplateOptionValue(draft.templateValues, opt)}
+                    onChange={(val) =>
+                      onUpdateDraft({
+                        templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
+                      })
+                    }
+                  />
+                ))}
+                {caps.advancedTemplateOptions.length > 0 && (
+                  <CollapsibleSection title={t("Advanced options")}>
+                    {caps.advancedTemplateOptions.map((opt) => (
+                      <TemplateOptionField
+                        key={`${opt.name}-${opt.label}`}
+                        option={opt}
+                        value={getTemplateOptionValue(draft.templateValues, opt)}
+                        onChange={(val) =>
+                          onUpdateDraft({
+                            templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
+                          })
+                        }
+                      />
+                    ))}
+                  </CollapsibleSection>
+                )}
+              </CollapsibleSection>
+            )}
+
+            {/* Size & Aspect Ratio */}
+            <div className="rf-panel rounded-xl p-3 space-y-2.5">
+              <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Size")}</div>
+              <RfSelect
+                size="sm"
+                value={draft.aspectRatio}
+                onChange={handleResolutionPick}
+                options={resolutions}
+                className="w-full"
+              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={64}
+                  max={8192}
+                  step={8}
+                  value={draft.width}
+                  onChange={(e) =>
+                    onUpdateDraft({ followSize: false, width: Number(e.target.value) })
+                  }
+                  className="rf-input w-full px-2.5 py-1.5 text-xs"
+                  aria-label={t("Width")}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateDraft({
+                      followSize: false,
+                      width: draft.height,
+                      height: draft.width,
+                    })
+                  }
+                  className="rf-btn-secondary p-1.5 shrink-0 cursor-pointer"
+                  title={t("Swap width and height")}
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                </button>
+                <input
+                  type="number"
+                  min={64}
+                  max={8192}
+                  step={8}
+                  value={draft.height}
+                  onChange={(e) =>
+                    onUpdateDraft({ followSize: false, height: Number(e.target.value) })
+                  }
+                  className="rf-input w-full px-2.5 py-1.5 text-xs"
+                  aria-label={t("Height")}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draft.followSize}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    onUpdateDraft({ followSize: checked });
+                    if (checked) applyRecommendedSize(activeConfig);
+                  }}
+                  className="accent-[var(--rf-accent)]"
+                />
+                {t("Follow model recommended size")}
+              </label>
+            </div>
+
+            {/* Image Count & Seed */}
+            <div className="rf-panel rounded-xl p-3 space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    {t("Image number")}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={64}
+                    value={draft.imageNumber}
+                    onChange={(e) =>
+                      onUpdateDraft({ imageNumber: Math.max(1, Number(e.target.value)) })
+                    }
+                    className="rf-input w-full px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    {t("Seed")}
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      value={draft.seed}
+                      disabled={draft.randomSeed}
+                      onChange={(e) => onUpdateDraft({ seed: Number(e.target.value) })}
+                      className="rf-input w-full px-2 py-1.5 text-xs disabled:opacity-50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onUpdateDraft({ randomSeed: !draft.randomSeed })}
+                      title={t("Random seed")}
+                      className={`p-1.5 rounded border cursor-pointer ${
+                        draft.randomSeed
+                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                          : "rf-btn-secondary"
+                      }`}
+                    >
+                      <Dices className="w-3.5 h-3.5" />
+                    </button>
+                    {lastSeed !== null && Number.isFinite(lastSeed) && (
+                      <button
+                        type="button"
+                        onClick={() => onUpdateDraft({ seed: lastSeed, randomSeed: false })}
+                        title={t("Reuse last seed")}
+                        className="p-1.5 rounded border rf-btn-secondary cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sampling */}
+            <SamplingPanel
+              checkpoint={draft.checkpoint}
+              config={activeConfig}
+              performancePreset={draft.performancePreset}
+              onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
+              onConfigUpdated={onConfigUpdated}
+            />
+
+            {/* Upscale (with wider non-truncating factor dropdown) */}
+            <div className="rf-panel rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
+                  {t("Upscale")}
+                </label>
+                {counts.upscale > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onResetSection("upscale")}
+                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                  >
+                    {t("Reset")}
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <RfSelect
+                  size="sm"
+                  value={draft.upscaleFactor}
+                  onChange={(val) => {
+                    const allowed = bootstrap?.upscaler_factors?.[val];
+                    onUpdateDraft({
+                      upscaleFactor: val,
+                      upscaler:
+                        allowed && draft.upscaler !== "Off" && !allowed.includes(draft.upscaler)
+                          ? "Off"
+                          : draft.upscaler,
+                    });
+                  }}
+                  options={[
+                    { value: "any", label: t("Any factor") },
+                    { value: "2", label: "2×" },
+                    { value: "4", label: "4×" },
+                  ]}
+                  className="min-w-[7.5rem] shrink-0"
+                />
+                <RfSelect
+                  size="sm"
+                  value={draft.upscaler}
+                  onChange={(upscaler) => onUpdateDraft({ upscaler })}
+                  options={(bootstrap?.upscalers || ["Off"]).filter(
+                    (name) =>
+                      name === "Off" ||
+                      draft.upscaleFactor === "any" ||
+                      (bootstrap?.upscaler_factors?.[draft.upscaleFactor] || []).includes(name),
+                  )}
+                  className="flex-1 min-w-0"
+                />
+              </div>
+              {draft.upscaler !== "Off" && Boolean(draft.img2imgPath) && (
+                <div className="space-y-1">
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                    {t("Upscale target")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.upscaleTarget}
+                    onChange={(upscaleTarget) => onUpdateDraft({ upscaleTarget })}
+                    options={[
+                      { value: "Generated image", label: t("Generated image") },
+                      { value: "Input image only", label: t("Input image only") },
+                    ]}
+                    className="w-full"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Hires Fix */}
+            {caps.supportsHires && (
+              <CollapsibleSection
+                title={
+                  draft.hiresEnabled ? `${t("Hires fix")} (${draft.hiresScale}×)` : t("Hires fix")
+                }
+                badgeCount={counts.hires}
+                onReset={() => onResetSection("hires")}
+              >
+                <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.hiresEnabled}
+                    onChange={(e) => onUpdateDraft({ hiresEnabled: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>{t("Enable two-pass Hires Fix")}</span>
+                </label>
+                <SliderNumberField
+                  label={t("Scale")}
+                  unit="×"
+                  value={draft.hiresScale}
+                  min={1.05}
+                  max={4}
+                  step={0.05}
+                  defaultValue={1.5}
+                  onChange={(hiresScale) => onUpdateDraft({ hiresScale })}
+                />
+                <SliderNumberField
+                  label={t("Denoise")}
+                  value={draft.hiresDenoise}
+                  min={0.05}
+                  max={1}
+                  step={0.05}
+                  defaultValue={0.55}
+                  onChange={(hiresDenoise) => onUpdateDraft({ hiresDenoise })}
+                />
+                <SliderNumberField
+                  label={t("Steps")}
+                  value={draft.hiresSteps}
+                  min={1}
+                  max={200}
+                  step={1}
+                  defaultValue={20}
+                  onChange={(hiresSteps) => onUpdateDraft({ hiresSteps })}
+                />
+                <div className="space-y-1">
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                    {t("Upscaler")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.hiresUpscaler}
+                    onChange={(hiresUpscaler) => onUpdateDraft({ hiresUpscaler })}
+                    options={hiresChoices}
+                    className="w-full"
+                  />
+                </div>
+                <GuidanceFields
+                  fields={guidanceFieldList}
+                  group="hires"
+                  values={draft.guidanceValues}
+                  onChange={(key, val) =>
+                    onUpdateDraft((d) => ({
+                      ...d,
+                      guidanceValues: { ...d.guidanceValues, [key]: val },
+                    }))
+                  }
+                />
+              </CollapsibleSection>
+            )}
+
+            {/* Styles */}
+            <CollapsibleSection
+              title={`${t("Styles")} (${draft.selectedStyles.length})`}
+              badgeCount={draft.selectedStyles.length}
+              defaultOpen
+              onReset={() => onUpdateDraft({ selectedStyles: [] })}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="rf-segmented !p-0.5 text-[0.625rem]">
+                  {(["cards", "compact"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setStyleViewMode(mode)}
+                      data-active={styleViewMode === mode ? "true" : "false"}
+                      className="rf-segmented-btn !min-h-[22px] !px-2 !text-[0.625rem] capitalize"
+                    >
+                      {t(mode === "cards" ? "Cards" : "Compact")}
+                    </button>
+                  ))}
+                </div>
+                {draft.selectedStyles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const baked = await apiFetch<{ prompt: string; negative_prompt: string }>(
+                        "/api/v1/prompting/styles/bake",
+                        {
+                          method: "POST",
+                          body: JSON.stringify({
+                            prompt: draft.prompt,
+                            negative_prompt: draft.negativePrompt,
+                            styles: draft.selectedStyles,
+                          }),
+                        },
+                      );
+                      onUpdateDraft({
+                        prompt: baked.prompt,
+                        negativePrompt: baked.negative_prompt,
+                        selectedStyles: [],
+                      });
+                    }}
+                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                  >
+                    {t("Bake into prompt")}
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
+                <input
+                  type="text"
+                  value={styleSearch}
+                  onChange={(e) => setStyleSearch(e.target.value)}
+                  placeholder={t("Search styles...")}
+                  className="rf-input w-full pl-8 pr-2.5 py-1 text-xs"
+                />
+              </div>
+              <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
+                {Object.entries(groupedStyles).map(([cat, list]) => (
+                  <div key={cat}>
+                    <div className="text-[0.625rem] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
+                      {cat}
+                    </div>
+                    {styleViewMode === "cards" ? (
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {list.slice(0, 30).map((s) => {
+                          const active = draft.selectedStyles.includes(s);
+                          const info = styleCatalog[s];
+                          const short =
+                            info?.label ||
+                            (s.includes(": ") ? s.split(": ").slice(1).join(": ") : s);
+                          const preview = info?.preview_url ? mediaUrl(info.preview_url) : "";
+                          return (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() =>
+                                onUpdateDraft({
+                                  selectedStyles: active
+                                    ? draft.selectedStyles.filter((x) => x !== s)
+                                    : [...draft.selectedStyles, s],
+                                })
+                              }
+                              title={s}
+                              className={`rounded-lg overflow-hidden border text-left transition-colors cursor-pointer ${
+                                active
+                                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-text)]"
+                                  : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:border-[var(--rf-border-strong)]"
+                              }`}
+                            >
+                              {preview && (
+                                <div className="aspect-[4/3] w-full bg-[var(--rf-bg-sidebar)] overflow-hidden">
+                                  <img
+                                    src={preview}
+                                    alt={short}
+                                    loading="lazy"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              )}
+                              <div className="px-1.5 py-1 text-[0.625rem] leading-tight truncate font-medium">
+                                {short}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        {list.slice(0, 30).map((s) => {
+                          const active = draft.selectedStyles.includes(s);
+                          const short = s.includes(": ") ? s.split(": ").slice(1).join(": ") : s;
+                          return (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() =>
+                                onUpdateDraft({
+                                  selectedStyles: active
+                                    ? draft.selectedStyles.filter((x) => x !== s)
+                                    : [...draft.selectedStyles, s],
+                                })
+                              }
+                              className={`px-2 py-0.5 rounded text-[0.6875rem] border cursor-pointer ${
+                                active
+                                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                                  : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
+                              }`}
+                            >
+                              {short}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </CollapsibleSection>
+
+            <SavedSettingsPanel
+              value={draft.savedSettings}
+              onChange={(savedSettings) => onUpdateDraft({ savedSettings })}
+            />
+          </>
+        )}
+
+        {tab === "models" && (
+          <div className="space-y-3">
+            <div className="flex gap-1 bg-[var(--rf-bg-input)] p-1 rounded-lg border border-[var(--rf-border)] text-xs">
+              {(
+                [
+                  ["loras", t("LoRAs")],
+                  ["embeddings", t("Embeddings")],
+                  ["components", t("Components")],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setModelsSubTab(id)}
+                  className={`flex-1 py-1 rounded text-center cursor-pointer ${
+                    modelsSubTab === id
+                      ? "bg-[var(--rf-surface)] text-[var(--rf-text)] font-medium"
+                      : "text-[var(--rf-text-muted)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {modelsSubTab === "loras" && (
+              <div className="space-y-2.5">
+                {draft.selectedLoras.map((lora, idx) => (
+                  <div key={lora.name} className="rf-panel rounded-lg p-2.5 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium">{lora.name}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateDraft({
+                            selectedLoras: draft.selectedLoras.filter((_, i) => i !== idx),
+                          })
+                        }
+                        className="text-[var(--rf-danger)] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <SliderNumberField
+                      label={t("Strength")}
+                      value={lora.strength}
+                      min={-2}
+                      max={2}
+                      step={0.05}
+                      defaultValue={0.8}
+                      onChange={(val) =>
+                        onUpdateDraft({
+                          selectedLoras: draft.selectedLoras.map((item, i) =>
+                            i === idx ? { ...item, strength: val } : item,
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                ))}
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
+                  <input
+                    type="text"
+                    value={loraSearch}
+                    onChange={(e) => setLoraSearch(e.target.value)}
+                    placeholder={t("Search LoRAs...")}
+                    className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1 max-h-64 overflow-y-auto">
+                  {filteredLoras.map((name) => {
+                    const active = draft.selectedLoras.some((l) => l.name === name);
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() =>
+                          onUpdateDraft({
+                            selectedLoras: active
+                              ? draft.selectedLoras.filter((l) => l.name !== name)
+                              : [...draft.selectedLoras, { name, strength: 0.8 }],
+                          })
+                        }
+                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs border truncate cursor-pointer ${
+                          active
+                            ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                            : "rf-panel hover:bg-[var(--rf-bg-hover)]"
+                        }`}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeConfig?.lora_hooks?.model !== false && (
+                  <ScheduledLoraPanel
+                    value={draft.schedLora}
+                    onChange={(schedLora) => onUpdateDraft({ schedLora })}
+                    caps={activeConfig?.lora_hooks}
+                    fallbackLoras={bootstrap?.loras || []}
+                    fallbackCheckpoints={(bootstrap?.checkpoints || []).map((c) => c.value)}
+                    t={t}
+                  />
+                )}
+              </div>
+            )}
+
+            {modelsSubTab === "embeddings" && (
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
+                  <input
+                    type="text"
+                    value={embeddingSearch}
+                    onChange={(e) => setEmbeddingSearch(e.target.value)}
+                    placeholder={t("Search embeddings...")}
+                    className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5 max-h-96 overflow-y-auto">
+                  {filteredEmbeddings.length === 0 && (
+                    <div className="text-xs text-[var(--rf-text-dim)]">
+                      {t("No embeddings installed")}
+                    </div>
+                  )}
+                  {filteredEmbeddings.map((name) => {
+                    const choice = embeddingTargets[name] ?? "auto";
+                    const sessionEntry = sessionEmbeddings[name];
+                    return (
+                      <div
+                        key={name}
+                        className="rf-panel rounded-lg px-2.5 py-2 space-y-1.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-medium" title={name}>
+                            {name}
+                          </span>
+                          {sessionEntry && (
+                            <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem] shrink-0">
+                              {sessionEntry.target === "negative" ? t("Negative") : t("Positive")}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <RfSelect
+                            size="sm"
+                            value={choice}
+                            onChange={(val) =>
+                              setEmbeddingTargets((cur) => ({
+                                ...cur,
+                                [name]: val as EmbeddingTargetChoice,
+                              }))
+                            }
+                            options={[
+                              { value: "auto", label: t("Automatic") },
+                              { value: "positive", label: t("Positive") },
+                              { value: "negative", label: t("Negative") },
+                            ]}
+                            className="flex-1"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => activateEmbedding(name)}
+                            className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer shrink-0"
+                          >
+                            {t("Activate")}
+                          </button>
+                          {sessionEntry && (
+                            <button
+                              type="button"
+                              onClick={() => removeEmbedding(name)}
+                              className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer shrink-0"
+                            >
+                              {t("Remove")}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {modelsSubTab === "components" && (
+              <div className="space-y-3">
+                <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5" />
+                      {t("Checkpoint components")}
+                    </span>
+                    {draft.checkpoint && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await apiFetch(
+                            `/api/v1/models/checkpoints/${encodeURIComponent(draft.checkpoint)}/components/download`,
+                            { method: "POST" },
+                          );
+                          pushToast("info", t("Queued missing component downloads."));
+                        }}
+                        className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                      >
+                        {t("Download missing")}
+                      </button>
+                    )}
+                  </div>
+                  {(activeConfig?.components?.rows || []).length === 0 ? (
+                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      {t("All components embedded or unavailable offline.")}
+                    </div>
+                  ) : (
+                    (activeConfig?.components?.rows || []).map((row, idx) => (
+                      <div key={idx} className="flex justify-between gap-2 text-[0.6875rem]">
+                        <span className="truncate">{String(row.label || row.key)}</span>
+                        <span className="text-[var(--rf-text-muted)] shrink-0">
+                          {String(row.status)}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {caps.supportsYamlRecipe && (
+                  <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
+                    <div className="font-semibold text-[var(--rf-text-muted)]">
+                      {t("Local YAML checkpoint recipe")}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={draft.modelRecipePath}
+                        onChange={(e) => onUpdateDraft({ modelRecipePath: e.target.value })}
+                        placeholder="/path/to/checkpoint.yaml"
+                        className="rf-input flex-1 min-w-0 px-2.5 py-1.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const chosen = await pickFile(
+                            [{ name: "YAML", extensions: ["yaml", "yml"] }],
+                            draft.modelRecipePath || undefined,
+                          );
+                          if (chosen) onUpdateDraft({ modelRecipePath: chosen });
+                        }}
+                        className="rf-btn-secondary px-2 py-1.5 text-[0.6875rem] cursor-pointer shrink-0"
+                      >
+                        {t("Browse")}
+                      </button>
+                      {draft.modelRecipePath.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateDraft({ modelRecipePath: "" })}
+                          className="p-1 text-[var(--rf-danger)] cursor-pointer"
+                          title={t("Clear")}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    {draft.modelRecipePath.trim() && (
+                      <RfSelect
+                        size="sm"
+                        value={draft.clipLayerSource}
+                        onChange={(val) =>
+                          onUpdateDraft({ clipLayerSource: val as "request" | "recipe" })
+                        }
+                        options={[
+                          { value: "request", label: t("Use request Clip Skip") },
+                          { value: "recipe", label: t("Use recipe layer_idx") },
+                        ]}
+                        className="w-full"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "conditioning" && (
+          <div className="space-y-3 text-xs">
+            {/* Reference Images */}
+            <CollapsibleSection
+              title={t("Reference images")}
+              badgeCount={draft.referenceImages.length}
+              onReset={() => onUpdateDraft({ referenceImages: [] })}
+            >
+              <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+                <ImagePlus className="w-3.5 h-3.5" />
+                <span>{t("Add reference image")}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files || []);
+                    for (const file of files) {
+                      const up = await uploadMedia(file);
+                      onUpdateDraft((d) => ({
+                        ...d,
+                        referenceImages: [
+                          ...d.referenceImages,
+                          { path: up.path, url: mediaUrl(up.url) },
+                        ],
+                      }));
+                    }
+                  }}
+                />
+              </label>
+              {draft.referenceImages.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {draft.referenceImages.map((ref, idx) => (
+                    <div key={ref.path} className="relative w-16 h-16">
+                      <img
+                        src={ref.url}
+                        alt={`Ref ${idx + 1}`}
+                        className="w-full h-full object-cover rounded border border-[var(--rf-border)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateDraft({
+                            referenceImages: draft.referenceImages.filter((_, i) => i !== idx),
+                          })
+                        }
+                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--rf-danger)] text-white flex items-center justify-center text-[0.625rem] cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CollapsibleSection>
+
+            {/* Img2Img & ControlNet */}
+            <CollapsibleSection
+              title={t("Image to image & ControlNet")}
+              badgeCount={draft.img2imgPath || draft.cnSelection !== "None" ? 1 : 0}
+              defaultOpen
+              onReset={() => onResetSection("conditioning")}
+            >
+              <MediaDropZone
+                kind="image"
+                label={t("Input image")}
+                accept="image/*"
+                value={
+                  draft.img2imgPath
+                    ? { path: draft.img2imgPath, url: draft.img2imgUrl || draft.img2imgPath }
+                    : null
+                }
+                onChange={(next) =>
+                  onUpdateDraft({
+                    img2imgPath: next?.path || "",
+                    img2imgUrl: next?.url || null,
+                  })
+                }
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    {t("Tool preset")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.cnSelection}
+                    onChange={(cnSelection) => onUpdateDraft({ cnSelection })}
+                    options={[
+                      { value: "None", label: "None" },
+                      ...(activeConfig?.controlnet_presets || bootstrap?.controlnet_presets || [])
+                        .filter((p) => p !== "None")
+                        .map((p) => ({ value: p, label: p })),
+                    ]}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    {t("Control recipe")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.controlRecipe}
+                    onChange={(controlRecipe) => onUpdateDraft({ controlRecipe })}
+                    options={[
+                      { value: "ordinary", label: "Ordinary" },
+                      ...(activeConfig?.control_recipes || [])
+                        .filter((r) => r !== "ordinary")
+                        .map((r) => ({ value: r, label: r })),
+                    ]}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              {(activeConfig?.controlnet_models || []).length > 0 && (
+                <div>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    {t("ControlNet model")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.cnModel}
+                    onChange={(cnModel) => onUpdateDraft({ cnModel })}
+                    options={[
+                      { value: "", label: "Auto" },
+                      ...(activeConfig?.controlnet_models || []).map((m) => ({
+                        value: m,
+                        label: m,
+                      })),
+                    ]}
+                    className="w-full"
+                  />
+                </div>
+              )}
+
+              <ControlOptions
+                config={activeConfig}
+                type={cnType}
+                recipe={draft.controlRecipe}
+                value={draft.controlOpts}
+                onChange={(controlOpts) => onUpdateDraft({ controlOpts })}
+              />
+
+              <SliderNumberField
+                label={t("Strength")}
+                value={draft.cnSelection === "None" ? draft.img2imgStrength : draft.cnStrength}
+                min={0.05}
+                max={2}
+                step={0.05}
+                onChange={(val) => onUpdateDraft({ img2imgStrength: val, cnStrength: val })}
+              />
+
+              {draft.cnSelection !== "None" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <SliderNumberField
+                    label={t("Start")}
+                    value={draft.cnStart}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    defaultValue={0}
+                    onChange={(cnStart) => onUpdateDraft({ cnStart })}
+                  />
+                  <SliderNumberField
+                    label={t("Stop")}
+                    value={draft.cnStop}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    defaultValue={1}
+                    onChange={(cnStop) => onUpdateDraft({ cnStop })}
+                  />
+                </div>
+              )}
+            </CollapsibleSection>
+
+            {/* Reference Adapter */}
+            {(activeConfig?.reference_adapter?.modes?.length || 0) > 1 && (
+              <CollapsibleSection
+                title={t("Reference adapter")}
+                badgeCount={draft.refAdapterMode !== "none" ? 1 : 0}
+                onReset={() => onUpdateDraft({ refAdapterMode: "none", refAdapterImg: null })}
+              >
+                <RfSelect
+                  size="sm"
+                  value={draft.refAdapterMode}
+                  onChange={(refAdapterMode) =>
+                    onUpdateDraft({
+                      refAdapterMode,
+                      refAdapterModel: "",
+                      refAdapterVision: "",
+                    })
+                  }
+                  options={activeConfig!.reference_adapter!.modes}
+                  className="w-full"
+                />
+                {draft.refAdapterMode !== "none" && (
+                  <>
+                    <MediaDropZone
+                      kind="image"
+                      label={t("Adapter reference image")}
+                      accept="image/*"
+                      required
+                      value={draft.refAdapterImg}
+                      onChange={(refAdapterImg) => onUpdateDraft({ refAdapterImg })}
+                    />
+                    <RfSelect
+                      size="sm"
+                      value={draft.refAdapterModel}
+                      onChange={(refAdapterModel) => onUpdateDraft({ refAdapterModel })}
+                      options={[
+                        { value: "", label: t("Select adapter model...") },
+                        ...(
+                          activeConfig!.reference_adapter!.models[draft.refAdapterMode] || []
+                        ).map((m) => ({ value: m, label: m })),
+                      ]}
+                      className="w-full"
+                    />
+                    {draft.refAdapterMode === "photomaker" ? (
+                      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t(
+                          "PhotoMaker uses its native identity encoding. Include photomaker in your prompt.",
+                        )}
+                      </p>
+                    ) : (
+                      <>
+                        <RfSelect
+                          size="sm"
+                          value={draft.refAdapterVision}
+                          onChange={(refAdapterVision) => onUpdateDraft({ refAdapterVision })}
+                          options={[
+                            { value: "", label: t("Select vision encoder...") },
+                            ...(
+                              activeConfig!.reference_adapter!.visions[draft.refAdapterMode] || []
+                            ).map((v) => ({ value: v, label: v })),
+                          ]}
+                          className="w-full"
+                        />
+                        <SliderNumberField
+                          label={t("Strength")}
+                          value={draft.refAdapterStrength}
+                          min={0}
+                          max={4}
+                          step={0.05}
+                          defaultValue={0.8}
+                          onChange={(refAdapterStrength) => onUpdateDraft({ refAdapterStrength })}
+                        />
+                      </>
+                    )}
+                  </>
+                )}
+              </CollapsibleSection>
+            )}
+
+            {/* Qwen Layered Decomposition */}
+            {caps.supportsLayered && (
+              <LayeredPanel
+                layers={draft.qwenLayerCount}
+                onLayers={(qwenLayerCount) => onUpdateDraft({ qwenLayerCount })}
+                source={draft.layerSource}
+                onSource={(layerSource) => onUpdateDraft({ layerSource })}
+              />
+            )}
+          </div>
+        )}
+
+        {tab === "prompt" && (
+          <ImagePromptToolsPanel
+            prompt={draft.prompt}
+            checkpoint={draft.checkpoint}
+            config={activeConfig}
+            onPrompt={(next) =>
+              onUpdateDraft((d) => ({
+                ...d,
+                prompt: typeof next === "function" ? next(d.prompt) : next,
+              }))
+            }
+          />
+        )}
+
+        {tab === "details" && (
+          <div className="space-y-3 text-xs">
+            {/* Native Sampling & Guidance */}
+            <CollapsibleSection
+              title={t("Sampling & model guidance")}
+              badgeCount={counts.guidance}
+              defaultOpen
+              onReset={() => onResetSection("guidance")}
+            >
+              {cfgModes.length > 1 && (
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      {t("CFG guidance")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.cfgGuidanceMode}
+                      onChange={(cfgGuidanceMode) => onUpdateDraft({ cfgGuidanceMode })}
+                      options={cfgModes}
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      {t("PAG scale")}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Off"
+                      step={0.5}
+                      value={draft.pagScale}
+                      onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
+                      className="rf-input w-full px-2 py-1"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    {t("Sampling shift")}
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="Auto"
+                    step={0.1}
+                    value={draft.samplingShift}
+                    onChange={(e) => onUpdateDraft({ samplingShift: e.target.value })}
+                    className="rf-input w-full px-2 py-1"
+                  />
+                </div>
+                <div>
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    {t("Resize mode")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.imageResizeMode}
+                    onChange={(imageResizeMode) => onUpdateDraft({ imageResizeMode })}
+                    options={[
+                      { value: "preserve", label: "Preserve" },
+                      { value: "pad", label: "Pad" },
+                      { value: "crop", label: "Crop" },
+                    ]}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.freeuV2}
+                    onChange={(e) => onUpdateDraft({ freeuV2: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>FreeU v2</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.diffDiffusion}
+                    onChange={(e) => onUpdateDraft({ diffDiffusion: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>Differential diffusion</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.vaeTiled}
+                    onChange={(e) => onUpdateDraft({ vaeTiled: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>Tiled VAE</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.lcmSampler}
+                    onChange={(e) => onUpdateDraft({ lcmSampler: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>LCM</span>
+                </label>
+              </div>
+
+              {draft.vaeTiled && (
+                <GuidanceFields
+                  fields={guidanceFieldList}
+                  group="vae"
+                  values={draft.guidanceValues}
+                  onChange={(k, v) =>
+                    onUpdateDraft((d) => ({
+                      ...d,
+                      guidanceValues: { ...d.guidanceValues, [k]: v },
+                    }))
+                  }
+                />
+              )}
+
+              <GuidanceFields
+                fields={guidanceFieldList}
+                group="model"
+                values={draft.guidanceValues}
+                onChange={(k, v) =>
+                  onUpdateDraft((d) => ({ ...d, guidanceValues: { ...d.guidanceValues, [k]: v } }))
+                }
+              />
+
+              {draft.lcmSampler && (
+                <GuidanceFields
+                  fields={guidanceFieldList}
+                  group="lcm"
+                  values={draft.guidanceValues}
+                  onChange={(k, v) =>
+                    onUpdateDraft((d) => ({
+                      ...d,
+                      guidanceValues: { ...d.guidanceValues, [k]: v },
+                    }))
+                  }
+                />
+              )}
+
+              {caps.supportsRefiner && (
+                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--rf-border)]/60">
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      SDXL Refiner
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.refinerModel}
+                      onChange={(refinerModel) => onUpdateDraft({ refinerModel })}
+                      options={[
+                        { value: "", label: "Off" },
+                        ...(activeConfig?.refiner_models || []).map((r) => ({
+                          value: r,
+                          label: r,
+                        })),
+                      ]}
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                      {t("Switch at")}
+                    </label>
+                    <input
+                      type="number"
+                      min={0.1}
+                      max={0.99}
+                      step={0.05}
+                      value={draft.refinerSwitch}
+                      onChange={(e) => onUpdateDraft({ refinerSwitch: Number(e.target.value) })}
+                      className="rf-input w-full px-2 py-1"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {caps.supportsGligenHypernetwork &&
+                (activeConfig?.hypernetwork_models || []).length > 0 && (
+                  <div className="space-y-2 pt-1 border-t border-[var(--rf-border)]/60">
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                      {t("Hypernetwork")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.hypernetworkModel}
+                      onChange={(hypernetworkModel) => onUpdateDraft({ hypernetworkModel })}
+                      options={[
+                        { value: "", label: "Off" },
+                        ...(activeConfig?.hypernetwork_models || []).map((h) => ({
+                          value: h,
+                          label: h,
+                        })),
+                      ]}
+                      className="w-full"
+                    />
+                    {draft.hypernetworkModel && (
+                      <SliderNumberField
+                        label={t("Strength")}
+                        value={draft.hypernetworkStrength}
+                        min={-2}
+                        max={2}
+                        step={0.05}
+                        defaultValue={1}
+                        onChange={(hypernetworkStrength) => onUpdateDraft({ hypernetworkStrength })}
+                      />
+                    )}
+                  </div>
+                )}
+
+              {caps.supportsGligenHypernetwork &&
+                (activeConfig?.gligen_models || []).length > 0 && (
+                  <div className="space-y-2 pt-1 border-t border-[var(--rf-border)]/60">
+                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                      {t("GLIGEN Grounded Layout")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.gligenModel}
+                      onChange={(gligenModel) => onUpdateDraft({ gligenModel })}
+                      options={[
+                        { value: "", label: "Off" },
+                        ...(activeConfig?.gligen_models || []).map((g) => ({ value: g, label: g })),
+                      ]}
+                      className="w-full"
+                    />
+                    {draft.gligenModel && (
+                      <div className="space-y-2">
+                        {draft.gligenBoxes.map((box, idx) => (
+                          <div
+                            key={idx}
+                            className="p-2 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] space-y-1.5"
+                          >
+                            <div className="flex gap-1">
+                              <input
+                                type="text"
+                                value={box.text}
+                                placeholder="Subject phrase"
+                                onChange={(e) =>
+                                  onUpdateDraft({
+                                    gligenBoxes: draft.gligenBoxes.map((b, i) =>
+                                      i === idx ? { ...b, text: e.target.value } : b,
+                                    ),
+                                  })
+                                }
+                                className="rf-input flex-1 px-2 py-1 text-[0.6875rem]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateDraft({
+                                    gligenBoxes: draft.gligenBoxes.filter((_, i) => i !== idx),
+                                  })
+                                }
+                                className="p-1 text-[var(--rf-danger)] cursor-pointer"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-4 gap-1 text-[0.625rem]">
+                              {(["x", "y", "width", "height"] as const).map((dim) => (
+                                <input
+                                  key={dim}
+                                  type="number"
+                                  value={box[dim]}
+                                  min={0}
+                                  max={2048}
+                                  step={16}
+                                  onChange={(e) =>
+                                    onUpdateDraft({
+                                      gligenBoxes: draft.gligenBoxes.map((b, i) =>
+                                        i === idx ? { ...b, [dim]: Number(e.target.value) } : b,
+                                      ),
+                                    })
+                                  }
+                                  className="rf-input px-1.5 py-0.5"
+                                  title={dim}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateDraft({
+                              gligenBoxes: [
+                                ...draft.gligenBoxes,
+                                { text: "", x: 128, y: 128, width: 384, height: 384 },
+                              ],
+                            })
+                          }
+                          className="rf-btn-secondary w-full py-1 text-[0.6875rem] cursor-pointer"
+                        >
+                          {t("+ Add bounding box")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+            </CollapsibleSection>
+
+            {/* Output Format & Defaults */}
+            <CollapsibleSection
+              title={t("Output format & defaults")}
+              badgeCount={counts.extras}
+              defaultOpen
+              onReset={() => onResetSection("extras")}
+            >
+              {caps.supportsNegative && (
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.autoNegative}
+                    onChange={(e) => onUpdateDraft({ autoNegative: e.target.checked })}
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>{t("Automatic negative prompt")}</span>
+                </label>
+              )}
+
+              <div>
+                <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                  {t("Output format")}
+                </label>
+                <RfSelect
+                  size="sm"
+                  value={draft.outputFormat}
+                  onChange={(outputFormat) =>
+                    onUpdateDraft({
+                      outputFormat,
+                      outputBitDepth: "",
+                      outputColorSpace: "",
+                    })
+                  }
+                  options={Object.keys(outputFormats).map((kind) => ({
+                    value: kind,
+                    label: kind === "png" ? t("PNG (with metadata)") : kind.toUpperCase(),
+                  }))}
+                  className="w-full"
+                />
+              </div>
+
+              {outputFormatOptions && (
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                      {t("Bit depth")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.outputBitDepth || outputFormatOptions.bit_depths[0]}
+                      onChange={(outputBitDepth) => onUpdateDraft({ outputBitDepth })}
+                      options={outputFormatOptions.bit_depths}
+                      className="w-full"
+                    />
+                  </div>
+                  {outputFormatOptions.color_spaces.length > 1 && (
+                    <div>
+                      <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                        {t("Colour space")}
+                      </label>
+                      <RfSelect
+                        size="sm"
+                        value={draft.outputColorSpace || outputFormatOptions.color_spaces[0]}
+                        onChange={(outputColorSpace) => onUpdateDraft({ outputColorSpace })}
+                        options={outputFormatOptions.color_spaces}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {draft.outputFormat === "avif" && (
+                <SliderNumberField
+                  label={t("AVIF quality (CRF)")}
+                  value={draft.outputCrf}
+                  min={1}
+                  max={63}
+                  step={1}
+                  defaultValue={18}
+                  onChange={(outputCrf) => onUpdateDraft({ outputCrf })}
+                />
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleSaveDefaults()}
+                className="rf-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {t("Save current defaults")}
+              </button>
+            </CollapsibleSection>
+
+            {/* Runtime & Metadata */}
+            <div className="rf-panel rounded-xl p-3 space-y-1.5">
+              <div className="font-semibold text-[var(--rf-text-muted)]">{t("Runtime")}</div>
+              <div>Version: {bootstrap?.health?.version}</div>
+              <div>ComfyUI: {bootstrap?.health?.comfy_revision?.slice(0, 10)}</div>
+              <div>Platform: {bootstrap?.health?.torch_platform}</div>
+            </div>
+
+            {lastMeta && (
+              <CollapsibleSection title={t("Last Image Metadata")}>
+                <pre className="text-[0.6875rem] whitespace-pre-wrap break-all text-[var(--rf-text-muted)]">
+                  {JSON.stringify(lastMeta, null, 2)}
+                </pre>
+              </CollapsibleSection>
+            )}
+
+            {changelogText && (
+              <CollapsibleSection title={t("Changelog")}>
+                <pre className="text-[0.6875rem] max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-[var(--rf-text-muted)] font-sans leading-relaxed">
+                  {changelogText}
+                </pre>
+              </CollapsibleSection>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

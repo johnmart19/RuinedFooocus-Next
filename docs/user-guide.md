@@ -1,13 +1,14 @@
 # User guide
 
-RuinedFooocus runs as a native **Tauri** desktop application (or over HTTP/WebSocket via `--listen`) backed by a local FastAPI + ComfyUI server. The main destinations are **Create**, **Editor**, **Gallery**, **Models**, **Chat** and **Settings**.
-They appear in the left sidebar on desktop and wrap above the page on narrow screens.
-Create starts new images. Editor contains image editing, masks, background removal, composition and
-upscaling. They share one image preview, prompt, model selection and generation controls; changing
-destinations keeps the draft and image history. Create's **Generate** starts a new image without Editor's source
-or mask. Returning to Editor restores its selected image action and source.
-The preview stays above the prompt and Generate button, with the concise image model picker at the top of
-**Generation** in the right sidebar. Its **Models** button opens the full manager without copying the selection.
+RuinedFooocus runs as a native **Tauri** desktop application (or over HTTP/WebSocket via `--listen`) backed by a local FastAPI + ComfyUI + audio.cpp server. The left navigation rail groups creative **Workspaces** (**Images**, **Video**, **3D**, **Audio**) alongside **Library & Tools** (**Gallery**, **Models**, **Chat**, **Settings**). On medium viewports (`~820 px`) the sidebar collapses cleanly to a compact icon rail; on very narrow windows navigation wraps above the workspace.
+
+Each workspace pairs a **Generate** tab with its dedicated processing/editing tab:
+- **Images**: **Generate** starts new images or conditioned runs (`Model`, `Size`, `Upscale`, `Hires fix`, `Styles`, `Sampling`, `LoRAs`, `Conditioning`, `Prompt tools`, `Details`), while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
+- **Video**: **Generate** configures ComfyUI video models (frames/FPS sliders with duration readout, start image, input video/audio dropzones, spatial size, sampling), while **Process & Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
+- **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Process & Texture** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.
+- **Audio**: A top engine switcher cleanly separates **ComfyUI Audio** (ACE-Step music/SFX creation and editing/cover workflows) from **Audio.cpp** (Kokoro 82M TTS, Fish Audio Drama 3, music/SFX, cloning with reference-voice upload, separation stems, and ASR speech recognition).
+
+Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **ComfyUI Audio**, and **Audio.cpp** so switching workspaces or Audio engines never overwrites another workspace's work. The center stage keeps live previews above the **Prompt** dock and **Generate** button (showing inline validation reasons whenever required inputs are missing). Gallery **Reuse setup** and **Edit** buttons automatically route assets and generation settings to the matching workspace and engine.
 
 ## What is stored, and where
 
@@ -36,32 +37,11 @@ browser keeps only the interface language and text size. Files you create
 deliberately stay where you put them: assistants, wildcard lists and saved
 PNG settings.
 
-The right panel of Create has five tabs. **Main** holds everything for a new image, in order: the image
-model, the size, the **Upscale** switch, the model's sampling settings, styles, image number, negative prompt
-and seed. **Models** is the browser for installed checkpoints with previews, and for LoRAs and embeddings;
-checkpoints show cached publisher names and versions, details retain filenames, and the selected card follows
-the Main picker. **Power-ups** adds to a generation: image to image, guides, reference adapters and other
-advanced tools. **Prompt tools** and **Details** complete the row. The Models page in the sidebar is the
-download catalogue.
+The right inspector of **Images → Generate** has five tabs. **Main** holds core creation settings: image model, workflow selector and options, size/aspect ratio, image number and seed, **Sampling**, **Upscale**, collapsible **Hires fix**, **Styles** (cards/compact/search/bake), and **Saved settings (PNG)**. **Models** manages LoRAs, **Scheduled LoRA** hooks, embeddings (with Automatic/Positive/Negative target control), checkpoint components, and local SDXL YAML recipes. **Conditioning** groups reference images, Img2Img & ControlNet (`ControlOptions`), Reference adapters, and Qwen Layered inputs. **Prompt tools** holds One Button Prompt, Evolve/Variations, Qwen Rewrite, chat model rewrite, Image-to-Prompt captioning, and wildcards. **Details** groups native **Sampling & model guidance**, SDXL Refiner/Hypernetwork/GLIGEN, **Output format & defaults** (PNG/WebP/AVIF CRF + **Save current defaults**), runtime info, last image metadata, and the changelog. Collapsible sections show active override count badges and one-click section resets.
 
-Editor works on an existing image. Choose the source above the preview or upload it there.
-Pick the **Image action** beside the prompt, then adjust its options in the **Edit** panel. Choosing an action keeps
-you on Edit; actions whose options live in Power-ups (Depth map, Restore, Remove background, Adjust image and
-the **Power-ups** action itself) open that tab. The **Power-ups** action runs the tool selected there on the
-image. The Editor does not start a new image from a prompt alone: without a tool it asks you to choose one or
-to use Create. The other tabs hold the model, size, sampling and style settings an edit uses.
-**Guided workflow** walks through a fixed sequence one step at a time. **New background, then refine and
-upscale** cuts the subject out, takes a background from an image file or a prompt, places the subject on it,
-refines the result with a prompt and upscales it; **Refine and upscale** does the last two steps. Open an
-image, choose the workflow and **Start workflow**; the panel lists the steps and marks the current one, and the
-Run button always performs it with the usual Edit options. A finished step advances the workflow; a failed or
-stopped step does not. **Skip** appears when the image already has transparency and keeps it as the subject.
-Every step is an ordinary history step: Undo steps back through them, but an Undo, Redo or other edit ends
-the workflow's place, so Run asks you to end it and start again. **End workflow** keeps the image as it is.
-**Main → More options** groups saved PNG settings, native output and sampling, layout/attention,
-Layered and saved-tensor controls; model-specific sections appear when applicable. The changelog is in Details.
-When the working area is narrow or text is enlarged, the image controls follow the image and prompt
-and scroll with the page.
+**Images → Edit & Inpaint** edits an existing image via Gallery picker, Latest generated, or upload without triggering empty-state errors. Pick an **Image action** in the right sidebar, adjust parameters, and click **Run** (or draw masks/paint directly on the canvas).
+**Guided workflow** walks through a fixed sequence one step at a time. **New background, then refine and upscale** cuts the subject out, takes a background from an image file or a prompt, places the subject on it, refines the result with a prompt and upscales it; **Refine and upscale** does the last two steps. Every step is an ordinary history step: Undo steps back through them, and **End workflow** keeps the image as it is.
+When the working area is narrow or text is enlarged, the stage, prompt dock, and inspector stack cleanly and scroll without clipping.
 Settings groups appearance/language, profiles/storage, hardware/backends, image runtime, Local Chat, generation defaults, connections and maintenance. Text size, language and theme can apply immediately in the browser; Save keeps the theme for later launches. Startup preferences need a restart. See [Settings](settings.md).
 Optional hints open with the **?** beside a control. Click, tap or focus it and
 press Enter to show the hint; activate it again to close. Hints stay in the page

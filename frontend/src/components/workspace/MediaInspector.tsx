@@ -1,0 +1,297 @@
+import React from "react";
+import { Boxes, Dices, RotateCcw } from "lucide-react";
+import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
+import { RfSelect } from "@/components/RfSelect";
+import { VideoPanel } from "@/components/create/VideoPanel";
+import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { SamplingPanel } from "@/components/workspace/SamplingPanel";
+import { useI18n } from "@/i18n/useI18n";
+import {
+  countSectionOverrides,
+  filterCheckpointsForWorkspace,
+  getTemplateOptionValue,
+  setTemplateOptionValue,
+  type DerivedCapabilities,
+  type WorkspaceDraft,
+} from "@/lib/workspaceCapabilities";
+import { useAppStore } from "@/stores/useAppStore";
+
+export const MediaInspector: React.FC<{
+  bootstrap: BootstrapPayload | null;
+  config: ModelConfigPayload | null;
+  caps: DerivedCapabilities;
+  draft: WorkspaceDraft;
+  lastSeed: number | null;
+  onUpdateDraft: (patch: Partial<WorkspaceDraft>) => void;
+  onSelectCheckpoint: (ckpt: string) => void;
+  onConfigUpdated: (cfg: ModelConfigPayload) => void;
+  onResetSection: (section: string) => void;
+}> = ({
+  bootstrap,
+  config,
+  caps,
+  draft,
+  lastSeed,
+  onUpdateDraft,
+  onSelectCheckpoint,
+  onConfigUpdated,
+  onResetSection,
+}) => {
+  const { t } = useI18n();
+  const setTab = useAppStore((s) => s.setTab);
+
+  const models = filterCheckpointsForWorkspace(
+    bootstrap?.checkpoints,
+    caps.workspace,
+    caps.audioEngine,
+  );
+  const activeConfig =
+    !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
+  const counts = countSectionOverrides(draft, activeConfig);
+  const resolutions = activeConfig?.resolutions || [];
+
+  const modelLabel = caps.isAudioCpp
+    ? t("Audio.cpp model")
+    : caps.workspace === "audio"
+      ? t("ComfyUI audio model")
+      : caps.workspace === "3d"
+        ? t("3D model")
+        : t("Video model");
+
+  const emptyModelsLabel = caps.isAudioCpp
+    ? t("No Audio.cpp models installed")
+    : caps.workspace === "audio"
+      ? t("No ComfyUI audio models installed")
+      : caps.workspace === "3d"
+        ? t("No 3D models installed")
+        : t("No video models installed");
+
+  const handleResolutionPick = (val: string) => {
+    const patch: Partial<WorkspaceDraft> = { aspectRatio: val, followSize: false };
+    if (val !== "Custom...") {
+      const m = val.match(/^(\d+)\s*[×x]\s*(\d+)/i);
+      if (m) {
+        patch.width = Number(m[1]);
+        patch.height = Number(m[2]);
+      }
+    }
+    onUpdateDraft(patch);
+  };
+
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+      {/* Model Selector */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{modelLabel}</label>
+          {models.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setTab("models")}
+              className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <Boxes className="w-3 h-3" />
+              {t("Browse Models")}
+            </button>
+          )}
+        </div>
+
+        <RfSelect
+          value={draft.checkpoint}
+          onChange={onSelectCheckpoint}
+          searchable
+          placeholder={emptyModelsLabel}
+          options={
+            models.length === 0
+              ? [{ value: "", label: emptyModelsLabel }]
+              : models.map((m) => ({ value: m.value, label: m.label }))
+          }
+          className="w-full"
+        />
+
+        {activeConfig?.templates?.summary && (
+          <p className="text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug">
+            {activeConfig.templates.summary}
+          </p>
+        )}
+      </div>
+
+      {/* ComfyUI Workflow Template Picker (only when engine offers templates) */}
+      {caps.supportsWorkflowTemplates && activeConfig && (
+        <div className="rf-panel rounded-xl p-3 space-y-1.5">
+          <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
+            {t("Workflow")}
+          </label>
+          <RfSelect
+            size="sm"
+            value={draft.selectedWorkflow}
+            onChange={(val) => onUpdateDraft({ selectedWorkflow: val, templateValues: {} })}
+            options={activeConfig.templates.workflows.map((w) => ({
+              value: w.value,
+              label: w.label,
+            }))}
+            className="w-full"
+          />
+        </div>
+      )}
+
+      {/* Media Inputs & Ranges (frames/fps/duration, startImage, inputVideo, inputAudio) */}
+      {activeConfig?.media &&
+        (activeConfig.media.length ||
+          activeConfig.media.frame_rate ||
+          activeConfig.media.duration ||
+          activeConfig.media.from_image ||
+          activeConfig.media.from_video ||
+          activeConfig.media.from_audio) && (
+          <VideoPanel
+            media={activeConfig.media}
+            length={draft.videoLength}
+            onLength={(videoLength) => onUpdateDraft({ videoLength })}
+            frameRate={draft.videoFrameRate}
+            onFrameRate={(videoFrameRate) => onUpdateDraft({ videoFrameRate })}
+            audioDuration={draft.audioDuration}
+            onAudioDuration={(audioDuration) => onUpdateDraft({ audioDuration })}
+            startImage={draft.startImage}
+            onStartImage={(startImage) => onUpdateDraft({ startImage })}
+            inputVideo={draft.inputVideo}
+            onInputVideo={(inputVideo) => onUpdateDraft({ inputVideo })}
+            inputAudio={draft.inputAudio}
+            onInputAudio={(inputAudio) => onUpdateDraft({ inputAudio })}
+            requiresImage={caps.requiresMediaImage}
+            requiresVideo={caps.requiresMediaVideo}
+          />
+        )}
+
+      {/* Primary Template / Engine Options */}
+      {caps.primaryTemplateOptions.length > 0 && (
+        <div className="rf-panel rounded-xl p-3 space-y-3">
+          <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
+            {caps.isAudioCpp ? t("Voice & Synthesis Options") : t("Workflow options")}
+          </div>
+          {caps.primaryTemplateOptions.map((opt) => (
+            <TemplateOptionField
+              key={`${opt.name}-${opt.label}`}
+              option={opt}
+              value={getTemplateOptionValue(draft.templateValues, opt)}
+              onChange={(val) =>
+                onUpdateDraft({
+                  templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
+                })
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Spatial Size (only for workflows taking width/height) */}
+      {caps.supportsSize && resolutions.length > 0 && (
+        <div className="rf-panel rounded-xl p-3 space-y-2.5">
+          <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Size")}</div>
+          <RfSelect
+            size="sm"
+            value={draft.aspectRatio}
+            onChange={handleResolutionPick}
+            options={resolutions}
+            className="w-full"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="number"
+              min={64}
+              max={8192}
+              step={8}
+              value={draft.width}
+              onChange={(e) => onUpdateDraft({ followSize: false, width: Number(e.target.value) })}
+              className="rf-input w-full px-2.5 py-1.5 text-xs"
+              aria-label={t("Width")}
+            />
+            <input
+              type="number"
+              min={64}
+              max={8192}
+              step={8}
+              value={draft.height}
+              onChange={(e) => onUpdateDraft({ followSize: false, height: Number(e.target.value) })}
+              className="rf-input w-full px-2.5 py-1.5 text-xs"
+              aria-label={t("Height")}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Sampling (only when engine/model uses steps/sampler/scheduler/CFG) */}
+      {caps.supportsSampling && (
+        <SamplingPanel
+          checkpoint={draft.checkpoint}
+          config={activeConfig}
+          performancePreset={draft.performancePreset}
+          onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
+          onConfigUpdated={onConfigUpdated}
+        />
+      )}
+
+      {/* Seed Control */}
+      {caps.supportsSeed && (
+        <div className="rf-panel rounded-xl p-3 space-y-1.5">
+          <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
+            {t("Seed")}
+          </label>
+          <div className="flex items-center gap-1.5">
+            <input
+              type="number"
+              value={draft.seed}
+              disabled={draft.randomSeed}
+              onChange={(e) => onUpdateDraft({ seed: Number(e.target.value) })}
+              className="rf-input flex-1 px-2.5 py-1.5 text-xs disabled:opacity-50"
+            />
+            <button
+              type="button"
+              onClick={() => onUpdateDraft({ randomSeed: !draft.randomSeed })}
+              title={t("Random seed")}
+              className={`p-1.5 rounded border cursor-pointer ${
+                draft.randomSeed
+                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                  : "rf-btn-secondary"
+              }`}
+            >
+              <Dices className="w-3.5 h-3.5" />
+            </button>
+            {lastSeed !== null && (
+              <button
+                type="button"
+                onClick={() => onUpdateDraft({ seed: lastSeed, randomSeed: false })}
+                title={t("Reuse last seed")}
+                className="p-1.5 rounded border rf-btn-secondary cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Advanced Options (Collapsible with override badge & reset) */}
+      {caps.advancedTemplateOptions.length > 0 && (
+        <CollapsibleSection
+          title={t("Advanced model options")}
+          badgeCount={counts.template}
+          onReset={() => onResetSection("template")}
+        >
+          {caps.advancedTemplateOptions.map((opt) => (
+            <TemplateOptionField
+              key={`${opt.name}-${opt.label}`}
+              option={opt}
+              value={getTemplateOptionValue(draft.templateValues, opt)}
+              onChange={(val) =>
+                onUpdateDraft({
+                  templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
+                })
+              }
+            />
+          ))}
+        </CollapsibleSection>
+      )}
+    </div>
+  );
+};

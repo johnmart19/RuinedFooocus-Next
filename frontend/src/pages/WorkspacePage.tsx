@@ -1,0 +1,375 @@
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { apiFetch } from "@/api/client";
+import type { GeneratedImageItem, GenerationJob, ModelConfigPayload } from "@/api/types";
+import { MediaEditor } from "@/components/editor/MediaEditor";
+import { ImageInspector } from "@/components/workspace/ImageInspector";
+import { MediaInspector } from "@/components/workspace/MediaInspector";
+import { PromptDock } from "@/components/workspace/PromptDock";
+import { WorkspaceHeader } from "@/components/workspace/WorkspaceHeader";
+import { WorkspaceStage } from "@/components/workspace/WorkspaceStage";
+import { useI18n } from "@/i18n/useI18n";
+import { buildGenerationPayload } from "@/lib/requestBuilder";
+import {
+  classifyCheckpoint,
+  deriveCapabilities,
+  filterCheckpointsForWorkspace,
+  validateGeneration,
+  type WorkspaceDraft,
+  type WorkspaceId,
+} from "@/lib/workspaceCapabilities";
+import { EditorPage } from "@/pages/EditorPage";
+import { useAppStore } from "@/stores/useAppStore";
+import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
+
+export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace }) => {
+  const { t } = useI18n();
+  const bootstrap = useAppStore((s) => s.bootstrap);
+  const activeJob = useAppStore((s) => s.activeJob);
+  const setActiveJob = useAppStore((s) => s.setActiveJob);
+  const pushToast = useAppStore((s) => s.pushToast);
+  const pendingReplay = useAppStore((s) => s.pendingCreateReplay);
+  const clearPendingReplay = useAppStore((s) => s.clearPendingCreateReplay);
+  const openInEditor = useAppStore((s) => s.openInEditor);
+
+  const audioEngine = useWorkspaceStore((s) => s.audioEngine);
+  const setAudioEngine = useWorkspaceStore((s) => s.setAudioEngine);
+  const task = useWorkspaceStore((s) => s.activeWorkspaceTask[workspace]);
+  const setWorkspaceTask = useWorkspaceStore((s) => s.setWorkspaceTask);
+  const bucket = bucketForWorkspace(workspace, audioEngine);
+  const draft = useWorkspaceStore((s) => s.drafts[bucket]);
+  const updateDraft = useWorkspaceStore((s) => s.updateDraft);
+  const applyModelConfig = useWorkspaceStore((s) => s.applyModelConfig);
+  const resetSection = useWorkspaceStore((s) => s.resetSection);
+  const notices = useWorkspaceStore((s) => s.resetNotices[workspace]);
+  const dismissNotices = useWorkspaceStore((s) => s.dismissNotices);
+  const mediaSources = useWorkspaceStore((s) => s.mediaSources);
+  const setMediaSource = useWorkspaceStore((s) => s.setMediaSource);
+  const initDefaults = useWorkspaceStore((s) => s.initDefaults);
+  const modelConfigs = useWorkspaceStore((s) => s.modelConfigs);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [selectedResultIdx, setSelectedResultIdx] = useState(0);
+  const [lastMeta, setLastMeta] = useState<Record<string, unknown> | null>(null);
+
+  const configSeqRef = useRef(0);
+
+  // Initialize profile defaults once bootstrap arrives
+  const onBootstrapInit = useEffectEvent((defs: Record<string, unknown>) => {
+    initDefaults(defs);
+  });
+  useEffect(() => {
+    if (bootstrap?.defaults) onBootstrapInit(bootstrap.defaults);
+  }, [bootstrap?.defaults]);
+
+  // Ensure each workspace (and Audio engine) defaults to a valid installed checkpoint
+  const availableModels = useMemo(
+    () => filterCheckpointsForWorkspace(bootstrap?.checkpoints, workspace, audioEngine),
+    [bootstrap?.checkpoints, workspace, audioEngine],
+  );
+  const ensureCheckpoint = useEffectEvent((models: typeof availableModels, currentCkpt: string) => {
+    if (!bootstrap || models.length === 0) return;
+    if (currentCkpt && models.some((m) => m.value === currentCkpt)) return;
+    const preferred =
+      workspace === "images" &&
+      bootstrap.selected_checkpoint &&
+      models.some((m) => m.value === bootstrap.selected_checkpoint)
+        ? bootstrap.selected_checkpoint
+        : models[0].value;
+    updateDraft(workspace, { checkpoint: preferred });
+  });
+  useEffect(() => {
+    ensureCheckpoint(availableModels, draft.checkpoint);
+  }, [availableModels, draft.checkpoint, workspace, audioEngine]);
+
+  // Consume pending Replay / Model selection handed via store
+  const handleReplay = useEffectEvent((replay: Record<string, unknown>) => {
+    const ckpt =
+      typeof replay.base_model_name === "string" && replay.base_model_name
+        ? replay.base_model_name
+        : typeof replay.checkpoint === "string"
+          ? replay.checkpoint
+          : "";
+    const target = ckpt ? classifyCheckpoint(ckpt, bootstrap) : { workspace };
+    if (target.workspace !== workspace) return;
+
+    const patch: Partial<WorkspaceDraft> = {};
+    if (ckpt) patch.checkpoint = ckpt;
+    if (typeof replay.prompt === "string") patch.prompt = replay.prompt;
+    if (typeof replay.negative === "string") patch.negativePrompt = replay.negative;
+    if (typeof replay.comfy_template === "string") patch.selectedWorkflow = replay.comfy_template;
+    if (typeof replay.width === "number") {
+      patch.width = replay.width;
+      patch.aspectRatio = "Custom...";
+      patch.followSize = false;
+    }
+    if (typeof replay.height === "number") {
+      patch.height = replay.height;
+      patch.aspectRatio = "Custom...";
+      patch.followSize = false;
+    }
+    if (typeof replay.seed === "number") {
+      patch.seed = replay.seed;
+      patch.randomSeed = false;
+    }
+    if (typeof replay.automatic_upscale === "string") {
+      patch.upscaler = replay.automatic_upscale || "Off";
+    }
+    if (typeof replay.automatic_upscale_target === "string") {
+      patch.upscaleTarget = replay.automatic_upscale_target || "Generated image";
+    }
+    if (Array.isArray(replay.style_selection)) {
+      patch.selectedStyles = replay.style_selection.map(String);
+    }
+    if (typeof replay.video_length === "number") patch.videoLength = replay.video_length;
+    if (typeof replay.video_frame_rate === "number") patch.videoFrameRate = replay.video_frame_rate;
+    if (typeof replay.audio_duration === "number") patch.audioDuration = replay.audio_duration;
+    if (typeof replay.media_image === "string" && typeof replay.media_image_url === "string") {
+      patch.startImage = { path: replay.media_image, url: replay.media_image_url };
+    }
+    if (typeof replay.media_video === "string" && typeof replay.media_video_url === "string") {
+      patch.inputVideo = { path: replay.media_video, url: replay.media_video_url };
+    }
+    if (typeof replay.media_audio === "string" && typeof replay.media_audio_url === "string") {
+      patch.inputAudio = { path: replay.media_audio, url: replay.media_audio_url };
+    }
+    if (typeof replay.hires_enabled === "boolean") patch.hiresEnabled = replay.hires_enabled;
+    if (typeof replay.hires_scale === "number") patch.hiresScale = replay.hires_scale;
+    if (typeof replay.hires_upscaler === "string") patch.hiresUpscaler = replay.hires_upscaler;
+    if (typeof replay.hires_steps === "number") patch.hiresSteps = replay.hires_steps;
+    if (typeof replay.hires_denoise === "number") patch.hiresDenoise = replay.hires_denoise;
+    if (typeof replay.img2img_path === "string" && replay.img2img_path) {
+      patch.img2imgPath = replay.img2img_path;
+      patch.img2imgUrl = typeof replay.img2img_url === "string" ? replay.img2img_url : null;
+      patch.cnSelection = "Img2Img";
+    }
+    if (Array.isArray(replay.loras)) {
+      const parsed: Array<{ name: string; strength: number }> = [];
+      for (const item of replay.loras) {
+        if (Array.isArray(item) && item.length >= 2 && typeof item[1] === "string") {
+          const [wStr, ...rest] = item[1].split(" - ");
+          const name = rest.join(" - ");
+          const strength = Number(wStr);
+          if (name && name !== "None" && Number.isFinite(strength)) {
+            parsed.push({ name, strength });
+          }
+        }
+      }
+      if (parsed.length > 0) patch.selectedLoras = parsed;
+    }
+
+    updateDraft(workspace, patch);
+    clearPendingReplay();
+    pushToast(
+      "success",
+      replay.from_browser ? t("Model selected.") : t("Loaded generation settings from image."),
+    );
+  });
+
+  useEffect(() => {
+    if (!pendingReplay) return;
+    handleReplay(pendingReplay);
+  }, [pendingReplay, workspace]);
+
+  // Fetch model-config safely with sequence guard so slow responses never overwrite newer picks
+  useEffect(() => {
+    if (!draft.checkpoint || task !== "generate") return;
+    const seq = ++configSeqRef.current;
+    let cancelled = false;
+    apiFetch<ModelConfigPayload>(
+      `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(draft.checkpoint)}&workflow=${encodeURIComponent(draft.selectedWorkflow)}&performance=${encodeURIComponent(draft.performancePreset)}`,
+    )
+      .then((cfg) => {
+        if (cancelled || seq !== configSeqRef.current) return;
+        applyModelConfig(workspace, cfg);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    draft.checkpoint,
+    draft.selectedWorkflow,
+    draft.performancePreset,
+    task,
+    workspace,
+    applyModelConfig,
+  ]);
+
+  const activeConfig = draft.checkpoint ? modelConfigs[draft.checkpoint] || null : null;
+  const caps = useMemo(
+    () => deriveCapabilities(activeConfig, workspace, audioEngine, draft.checkpoint),
+    [activeConfig, workspace, audioEngine, draft.checkpoint],
+  );
+  const validationIssues = useMemo(
+    () => validateGeneration(draft, caps, activeConfig),
+    [draft, caps, activeConfig],
+  );
+
+  const isRunning =
+    activeJob !== null && (activeJob.status === "running" || activeJob.status === "queued");
+
+  const results: GeneratedImageItem[] = useMemo(() => {
+    if (!activeJob || activeJob.images.length === 0) return [];
+    const expectedKind = workspace === "images" ? undefined : workspace;
+    const matched = activeJob.images.filter((item) =>
+      expectedKind ? item.kind === expectedKind : !item.kind || item.kind === "image",
+    );
+    return matched;
+  }, [activeJob, workspace]);
+
+  useEffect(() => {
+    if (!activeJob || activeJob.status !== "completed" || results.length === 0) return;
+    const first = results[0];
+    if (!first || (first.kind && first.kind !== "image")) return;
+    apiFetch<{ metadata: Record<string, unknown> }>(
+      `/api/v1/gallery/metadata?path=${encodeURIComponent(first.path)}`,
+    )
+      .then((res) => setLastMeta(res.metadata))
+      .catch(() => {});
+  }, [activeJob, results]);
+
+  const handleGenerate = useCallback(async () => {
+    if (submitting || isRunning || validationIssues.length > 0) return;
+    setSubmitting(true);
+    setSelectedResultIdx(0);
+    try {
+      const payload = buildGenerationPayload(draft, caps, activeConfig);
+      const job = await apiFetch<GenerationJob>("/api/v1/generation/jobs", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setActiveJob(job);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed to start generation."));
+    } finally {
+      setSubmitting(false);
+    }
+  }, [
+    submitting,
+    isRunning,
+    validationIssues.length,
+    draft,
+    caps,
+    activeConfig,
+    setActiveJob,
+    pushToast,
+    t,
+  ]);
+
+  const handleStop = useCallback(async () => {
+    try {
+      await apiFetch("/api/v1/generation/stop", { method: "POST" });
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Could not stop job."));
+    }
+  }, [pushToast, t]);
+
+  const handleSelectCheckpoint = (checkpoint: string) => {
+    updateDraft(workspace, {
+      checkpoint,
+      selectedWorkflow: "",
+      templateValues: {},
+      startImage: null,
+      inputVideo: null,
+      inputAudio: null,
+    });
+  };
+
+  const lastSeed =
+    lastMeta && (lastMeta.Seed !== undefined || lastMeta.seed !== undefined)
+      ? Number(lastMeta.Seed ?? lastMeta.seed)
+      : null;
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col p-3 gap-3 overflow-hidden">
+      <WorkspaceHeader
+        workspace={workspace}
+        task={task}
+        onTaskChange={(nextTask) => setWorkspaceTask(workspace, nextTask)}
+        audioEngine={audioEngine}
+        onAudioEngineChange={(engine) => setAudioEngine(engine)}
+        family={activeConfig?.family || null}
+        caps={caps}
+        notices={notices}
+        onDismissNotices={() => dismissNotices(workspace)}
+      />
+
+      {task === "process" ? (
+        workspace === "images" ? (
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-xl border border-[var(--rf-border)]">
+            <EditorPage />
+          </div>
+        ) : (
+          <MediaEditor
+            kind={workspace}
+            source={mediaSources[workspace]}
+            onSource={(next) => setMediaSource(workspace, next)}
+            engineFilter={workspace === "audio" ? audioEngine : undefined}
+          />
+        )
+      ) : (
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
+          {/* Left / Center Stage + Prompt Dock */}
+          <div className="flex-1 min-w-0 min-h-[24rem] lg:min-h-0 flex flex-col gap-3">
+            <WorkspaceStage
+              caps={caps}
+              draft={draft}
+              activeJob={activeJob}
+              isRunning={isRunning}
+              defaultImageUrl={bootstrap?.default_image_url || null}
+              results={results}
+              selectedResultIdx={selectedResultIdx}
+              onSelectResult={setSelectedResultIdx}
+              onUpdateDraft={(patch) => updateDraft(workspace, patch)}
+              onOpenProcess={(path) => openInEditor(path)}
+            />
+
+            <PromptDock
+              caps={caps}
+              prompt={draft.prompt}
+              negativePrompt={draft.negativePrompt}
+              onPromptChange={(prompt) => updateDraft(workspace, { prompt })}
+              onNegativePromptChange={(negativePrompt) =>
+                updateDraft(workspace, { negativePrompt })
+              }
+              validationIssues={validationIssues}
+              isRunning={isRunning}
+              submitting={submitting}
+              onGenerate={() => void handleGenerate()}
+              onStop={() => void handleStop()}
+            />
+          </div>
+
+          {/* Right Inspector */}
+          <aside className="rf-elevated rounded-xl w-full lg:w-[25.5rem] xl:w-[27.5rem] lg:h-auto min-h-0 flex flex-col lg:shrink-0 border border-[var(--rf-border)]">
+            {workspace === "images" ? (
+              <ImageInspector
+                bootstrap={bootstrap}
+                config={activeConfig}
+                caps={caps}
+                draft={draft}
+                lastMeta={lastMeta}
+                onUpdateDraft={(patch) => updateDraft("images", patch)}
+                onSelectCheckpoint={handleSelectCheckpoint}
+                onConfigUpdated={(cfg) => applyModelConfig("images", cfg)}
+                onResetSection={(section) => resetSection("images", section)}
+              />
+            ) : (
+              <MediaInspector
+                bootstrap={bootstrap}
+                config={activeConfig}
+                caps={caps}
+                draft={draft}
+                lastSeed={lastSeed !== null && Number.isFinite(lastSeed) ? lastSeed : null}
+                onUpdateDraft={(patch) => updateDraft(workspace, patch)}
+                onSelectCheckpoint={handleSelectCheckpoint}
+                onConfigUpdated={(cfg) => applyModelConfig(workspace, cfg)}
+                onResetSection={(section) => resetSection(workspace, section)}
+              />
+            )}
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+};

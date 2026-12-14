@@ -1,0 +1,325 @@
+import type { ModelConfigPayload, TemplateOptionItem } from "../api/types.ts";
+import { controlPayload } from "../components/create/controlOptionsState.ts";
+import { guidancePayload } from "../components/create/guidanceValues.ts";
+import { buildScheduledLoraPayload } from "../components/create/scheduledLoraState.ts";
+import {
+  getTemplateOptionValue,
+  type DerivedCapabilities,
+  type WorkspaceDraft,
+} from "./workspaceCapabilities.ts";
+
+export interface MediaWorkflowSummary {
+  template: string;
+  title: string;
+  description: string;
+  tasks: string[];
+  makes: "image" | "video" | "audio" | "3d" | "text";
+  images: number;
+  videos: number;
+  audios: number;
+  models: number;
+  prompt: boolean;
+  negative: boolean;
+  voice_ref?: boolean;
+  installed: boolean;
+  missing: string[];
+  options: TemplateOptionItem[];
+}
+
+function buildFilteredTemplateOptions(
+  options: TemplateOptionItem[],
+  templateValues: Record<string, Record<string, unknown>>,
+): Record<string, Record<string, unknown>> {
+  const result: Record<string, Record<string, unknown>> = {};
+  for (const opt of options) {
+    const val = getTemplateOptionValue(templateValues, opt);
+    if (val === undefined) continue;
+    for (const target of opt.targets) {
+      result[target.template] = {
+        ...(result[target.template] || {}),
+        [target.key]: val,
+      };
+    }
+  }
+  return result;
+}
+
+/**
+ * Builds the `POST /api/v1/generation/jobs` payload strictly from active
+ * capabilities so unsupported or cross-engine fields never leak into requests.
+ */
+export function buildGenerationPayload(
+  draft: WorkspaceDraft,
+  caps: DerivedCapabilities,
+  config: ModelConfigPayload | null,
+): Record<string, unknown> {
+  const options = [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions];
+  const comfyTemplateOptions = buildFilteredTemplateOptions(options, draft.templateValues);
+
+  // 1. Audio.cpp path: only prompt (if needed), seed, and declared audiocpp options
+  if (caps.isAudioCpp) {
+    return {
+      checkpoint: draft.checkpoint,
+      prompt: caps.supportsPrompt ? draft.prompt : "",
+      negative_prompt: "",
+      seed: draft.randomSeed ? -1 : draft.seed,
+      random_seed: draft.randomSeed,
+      image_number: 1,
+      comfy_template_options: comfyTemplateOptions,
+    };
+  }
+
+  const samplingVals: Record<string, unknown> = {};
+  for (const row of config?.sampling?.rows || []) {
+    samplingVals[row.key] = row.value;
+  }
+
+  // 2. ComfyUI Video / 3D / Audio path: spatial size + media controls + sampling + template opts
+  if (caps.mediaKind) {
+    const payload: Record<string, unknown> = {
+      checkpoint: draft.checkpoint,
+      prompt: caps.supportsPrompt ? draft.prompt : "",
+      negative_prompt: caps.supportsNegative ? draft.negativePrompt : "",
+      seed: caps.supportsSeed ? (draft.randomSeed ? -1 : draft.seed) : -1,
+      random_seed: caps.supportsSeed ? draft.randomSeed : true,
+      image_number: 1,
+      comfy_template: draft.selectedWorkflow,
+      comfy_template_options: comfyTemplateOptions,
+    };
+
+    if (caps.supportsSampling) {
+      if (draft.performancePreset) payload.performance = draft.performancePreset;
+      if (typeof samplingVals.custom_steps === "number") payload.steps = samplingVals.custom_steps;
+      if (typeof samplingVals.cfg === "number") payload.cfg = samplingVals.cfg;
+      if (typeof samplingVals.sampler_name === "string")
+        payload.sampler_name = samplingVals.sampler_name;
+      if (typeof samplingVals.scheduler === "string") payload.scheduler = samplingVals.scheduler;
+      if (typeof samplingVals.clip_skip === "number") payload.clip_skip = samplingVals.clip_skip;
+    }
+    if (caps.supportsSize) {
+      payload.width = draft.width;
+      payload.height = draft.height;
+      payload.aspect_ratio = draft.aspectRatio;
+    }
+    if (caps.videoLengthRange && draft.videoLength > 0) {
+      payload.video_length = draft.videoLength;
+    }
+    if (caps.videoFrameRateRange && draft.videoFrameRate > 0) {
+      payload.video_frame_rate = draft.videoFrameRate;
+    }
+    if (caps.audioDurationRange && draft.audioDuration > 0) {
+      payload.audio_duration = draft.audioDuration;
+    }
+    if (caps.supportsMediaImage && draft.startImage) {
+      payload.media_image = draft.startImage.path;
+    }
+    if (caps.supportsMediaVideo && draft.inputVideo) {
+      payload.media_video = draft.inputVideo.path;
+    }
+    if (caps.supportsMediaAudio && draft.inputAudio) {
+      payload.media_audio = draft.inputAudio.path;
+    }
+    if (Object.keys(draft.imageComponentOverrides).length > 0) {
+      payload.image_component_overrides = draft.imageComponentOverrides;
+    }
+    return payload;
+  }
+
+  // 3. ComfyUI Images path: full image features gated by model capabilities
+  const cnPresetTypes = config?.controlnet_preset_types || {};
+  const cnType = cnPresetTypes[draft.cnSelection];
+
+  const guidanceFieldList = config?.guidance_fields || [];
+  const guidance: Record<string, unknown> = {
+    cfg_guidance_mode: draft.cfgGuidanceMode,
+    freeu_v2: draft.freeuV2,
+    differential_diffusion: draft.diffDiffusion,
+    vae_tiled: draft.vaeTiled,
+    image_resize_mode: draft.imageResizeMode,
+  };
+  if (draft.samplingShift.trim()) guidance.sampling_shift = Number(draft.samplingShift);
+  if (draft.pagScale.trim()) guidance.pag_scale = Number(draft.pagScale);
+  Object.assign(
+    guidance,
+    guidancePayload(guidanceFieldList, draft.guidanceValues, [
+      "model",
+      ...(draft.lcmSampler ? (["lcm"] as const) : []),
+      ...(draft.vaeTiled ? (["vae"] as const) : []),
+      ...(draft.hiresEnabled && caps.supportsHires ? (["hires"] as const) : []),
+    ]),
+  );
+
+  const scheduledLora = caps.supportsScheduledLora
+    ? buildScheduledLoraPayload(draft.schedLora, config?.lora_hooks?.clip !== false)
+    : undefined;
+
+  const refAdapterPayload =
+    caps.supportsReferenceAdapter && draft.refAdapterMode !== "none"
+      ? {
+          reference_adapter: draft.refAdapterMode,
+          reference_adapter_model: draft.refAdapterModel,
+          ...(draft.refAdapterMode !== "photomaker"
+            ? { reference_adapter_vision: draft.refAdapterVision }
+            : {}),
+          reference_adapter_strength:
+            draft.refAdapterMode === "photomaker" ? 1 : draft.refAdapterStrength,
+          reference_adapter_image: draft.refAdapterImg?.path || "",
+        }
+      : undefined;
+
+  const payload: Record<string, unknown> = {
+    prompt: draft.prompt,
+    negative_prompt: caps.supportsNegative ? draft.negativePrompt : "",
+    checkpoint: draft.checkpoint,
+    performance: draft.performancePreset,
+    width: draft.width,
+    height: draft.height,
+    aspect_ratio: draft.aspectRatio,
+    steps: typeof samplingVals.custom_steps === "number" ? samplingVals.custom_steps : undefined,
+    cfg: typeof samplingVals.cfg === "number" ? samplingVals.cfg : undefined,
+    sampler_name:
+      typeof samplingVals.sampler_name === "string" ? samplingVals.sampler_name : undefined,
+    scheduler: typeof samplingVals.scheduler === "string" ? samplingVals.scheduler : undefined,
+    clip_skip: typeof samplingVals.clip_skip === "number" ? samplingVals.clip_skip : undefined,
+    seed: draft.randomSeed ? -1 : draft.seed,
+    random_seed: draft.randomSeed,
+    image_number: draft.imageNumber,
+    styles: draft.selectedStyles,
+    loras: draft.selectedLoras,
+    auto_negative: draft.autoNegative,
+    comfy_template: draft.selectedWorkflow,
+    comfy_template_options: comfyTemplateOptions,
+    automatic_upscale: draft.upscaler,
+    automatic_upscale_target:
+      draft.upscaler !== "Off" && draft.img2imgPath ? draft.upscaleTarget : "Generated image",
+    automatic_upscale_factor:
+      draft.upscaleFactor !== "any" && draft.upscaler !== "Off"
+        ? Number(draft.upscaleFactor)
+        : undefined,
+    hires_enabled: caps.supportsHires && draft.hiresEnabled,
+    guidance,
+    reference_images: draft.referenceImages.map((r) => r.path),
+    img2img_image: draft.img2imgPath || undefined,
+    img2img_strength: draft.img2imgPath ? draft.img2imgStrength : undefined,
+    cn_selection: draft.cnSelection !== "None" ? draft.cnSelection : undefined,
+    cn_model: draft.cnModel || undefined,
+    cn_strength: draft.cnSelection !== "None" ? draft.cnStrength : undefined,
+    cn_start: draft.cnSelection !== "None" ? draft.cnStart : undefined,
+    cn_stop: draft.cnSelection !== "None" ? draft.cnStop : undefined,
+    control_recipe: draft.controlRecipe !== "ordinary" ? draft.controlRecipe : undefined,
+    controlnet: controlPayload(draft.controlOpts, cnType, draft.controlRecipe),
+  };
+
+  if (draft.savedSettings?.path) {
+    payload.preset_selection = draft.savedSettings.path;
+  }
+  if (scheduledLora) {
+    payload.scheduled_lora = scheduledLora;
+  }
+  if (refAdapterPayload) {
+    payload.reference_adapter = refAdapterPayload;
+  }
+  if (caps.supportsHires && draft.hiresEnabled) {
+    payload.hires_scale = draft.hiresScale;
+    payload.hires_upscaler = draft.hiresUpscaler;
+    payload.hires_steps = draft.hiresSteps;
+    payload.hires_denoise = draft.hiresDenoise;
+  }
+  if (caps.supportsOutputFormat) {
+    payload.output_format = draft.outputFormat;
+    if (draft.outputBitDepth) payload.output_bit_depth = draft.outputBitDepth;
+    if (draft.outputColorSpace) payload.output_color_space = draft.outputColorSpace;
+    if (draft.outputFormat === "avif") payload.output_crf = draft.outputCrf;
+  }
+  if (caps.supportsYamlRecipe && draft.modelRecipePath.trim()) {
+    payload.model_recipe_path = draft.modelRecipePath.trim();
+    payload.extra = { clip_layer_source: draft.clipLayerSource };
+  }
+  if (Object.keys(draft.imageComponentOverrides).length > 0) {
+    payload.image_component_overrides = draft.imageComponentOverrides;
+  }
+  if (caps.supportsLayered) {
+    payload.qwen_layer_count = draft.qwenLayerCount;
+    if (draft.layerSource) payload.qwen_layer_source = draft.layerSource.path;
+  }
+  if (caps.supportsRefiner && draft.refinerModel) {
+    payload.sdxl_refiner = {
+      sdxl_refiner_model: draft.refinerModel,
+      sdxl_refiner_switch_step: draft.refinerSwitch,
+    };
+  }
+  if (caps.supportsGligenHypernetwork && draft.hypernetworkModel) {
+    payload.hypernetwork = {
+      hypernetwork_model: draft.hypernetworkModel,
+      hypernetwork_strength: draft.hypernetworkStrength,
+    };
+  }
+  if (caps.supportsGligenHypernetwork && draft.gligenModel) {
+    payload.gligen = {
+      gligen_model: draft.gligenModel,
+      gligen_layout: JSON.stringify(draft.gligenBoxes.filter((b) => b.text.trim())),
+    };
+  }
+  return payload;
+}
+
+export interface MediaWorkflowInputs {
+  sourceKind: "video" | "audio" | "3d";
+  sourcePath: string;
+  prompt: string;
+  negative: string;
+  imagePath?: string;
+  voiceRefPath?: string;
+  values: Record<string, unknown>;
+}
+
+export function validateMediaWorkflow(
+  row: MediaWorkflowSummary | null,
+  inputs: MediaWorkflowInputs,
+): string | null {
+  if (!row) return "Select a workflow first.";
+  if (!inputs.sourcePath) return `Select a source ${inputs.sourceKind} file first.`;
+  if (row.images > 0 && !inputs.imagePath) return "Upload or select the required input image.";
+  if (row.voice_ref && !inputs.voiceRefPath) return "Select a reference voice recording.";
+  return null;
+}
+
+export function buildMediaWorkflowPayload(
+  row: MediaWorkflowSummary,
+  inputs: MediaWorkflowInputs,
+): Record<string, unknown> {
+  const isAudioCpp = row.template.startsWith("audiocpp:");
+  const options: Record<string, Record<string, unknown>> = {};
+  for (const opt of row.options) {
+    const val = opt.name in inputs.values ? inputs.values[opt.name] : opt.default;
+    for (const target of opt.targets) {
+      options[target.template] = {
+        ...(options[target.template] || {}),
+        [target.key]: val,
+      };
+    }
+  }
+  const sourceField =
+    inputs.sourceKind === "video"
+      ? "media_video"
+      : inputs.sourceKind === "audio"
+        ? "media_audio"
+        : "media_model";
+
+  const payload: Record<string, unknown> = {
+    checkpoint: isAudioCpp ? row.template : "",
+    prompt: row.prompt ? inputs.prompt : "",
+    negative_prompt: row.negative ? inputs.negative : "",
+    comfy_template: isAudioCpp ? "" : row.template,
+    comfy_as_is: !isAudioCpp,
+    [sourceField]: inputs.sourcePath,
+    comfy_template_options: options,
+  };
+  if (row.voice_ref && inputs.voiceRefPath) {
+    payload.media_voice = inputs.voiceRefPath;
+  }
+  if (row.images > 0 && inputs.imagePath) {
+    payload.media_image = inputs.imagePath;
+  }
+  return payload;
+}
