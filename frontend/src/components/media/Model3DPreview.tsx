@@ -5,8 +5,11 @@ import { mediaUrl } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import type { Viewer } from "./model3dScene";
 
-// Kept in step with VIEWABLE_3D in model3dScene.ts, which loads only when needed.
-const VIEWABLE = new Set(["glb", "gltf", "obj", "ply", "stl"]);
+type Count = Viewer["count"];
+
+// Meshes (three.js loaders) and Gaussian splats (Spark); model3dScene.ts loads only
+// when one is shown.
+const VIEWABLE = new Set(["glb", "gltf", "obj", "ply", "stl", "spz", "splat", "ksplat", "sog"]);
 
 /** Orbitable three.js preview of a 3D result; other formats get a download card. */
 export function Model3DPreview({
@@ -24,7 +27,7 @@ export function Model3DPreview({
   const viewable = VIEWABLE.has(ext);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewerRef = useRef<Viewer | null>(null);
-  const [loaded, setLoaded] = useState<{ url: string; triangles: number | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ url: string; count: Count | null } | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -38,10 +41,10 @@ export function Model3DPreview({
           return;
         }
         viewerRef.current = viewer;
-        setLoaded({ url: resolved, triangles: viewer ? viewer.triangles : null });
+        setLoaded({ url: resolved, count: viewer ? viewer.count : null });
       })
       .catch(() => {
-        if (!cancelled) setLoaded({ url: resolved, triangles: null });
+        if (!cancelled) setLoaded({ url: resolved, count: null });
       });
     return () => {
       cancelled = true;
@@ -51,7 +54,13 @@ export function Model3DPreview({
   }, [resolved, ext, viewable]);
 
   const current = loaded?.url === resolved ? loaded : null;
-  const failed = current !== null && current.triangles === null;
+  const failed = current !== null && current.count === null;
+  const countLabel = (count: Count) =>
+    count.unit === "triangles"
+      ? t("{count} triangles", { count: count.value.toLocaleString() })
+      : count.unit === "splats"
+        ? t("{count} splats", { count: count.value.toLocaleString() })
+        : t("{count} points", { count: count.value.toLocaleString() });
 
   if (!viewable || failed) {
     return (
@@ -96,8 +105,8 @@ export function Model3DPreview({
       </div>
       <div className="flex items-center justify-between gap-2 px-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
         <span className="truncate">
-          {current?.triangles
-            ? `${filename || t("3D model")} · ${current.triangles.toLocaleString()} tris`
+          {current?.count?.value
+            ? `${filename || t("3D model")} · ${countLabel(current.count)}`
             : filename || t("3D model")}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">

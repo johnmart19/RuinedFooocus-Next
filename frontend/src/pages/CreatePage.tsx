@@ -21,9 +21,11 @@ import {
   ImagePlus,
   Music,
   Box,
+  Film,
 } from "lucide-react";
 import { apiFetch, mediaUrl, pickFile, revealInFolder, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { AudioPreview } from "@/components/media/AudioPreview";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { ControlOptions } from "@/components/create/ControlOptions";
 import {
@@ -889,6 +891,16 @@ export const CreatePage: React.FC = () => {
         : stageImageUrl;
 
   const usesCfg = modelConfig?.uses_cfg ?? true;
+  // A video, audio or 3D model shows only the controls its ComfyUI template takes.
+  const isStill = !modelConfig?.media;
+  const takes = (input: string) =>
+    isStill || !modelConfig?.media?.inputs || modelConfig.media.inputs.includes(input);
+  const usesStyles = takes("positive") && (isStill || modelConfig?.media?.kind === "video");
+  // Power-ups are hidden for media models; their tab falls back to Main.
+  const shownTab: InspectorTab =
+    (!isStill && inspectorTab === "powerups") || (!takes("positive") && inspectorTab === "prompt")
+      ? "main"
+      : inspectorTab;
   const resolutions = modelConfig?.resolutions || bootstrap?.resolutions || [];
   const templateOpts = modelConfig?.templates?.options || [];
   const primaryTemplateOpts = templateOpts.filter((o) => !o.advanced);
@@ -918,16 +930,11 @@ export const CreatePage: React.FC = () => {
               className="max-h-full max-w-full object-contain rounded-lg"
             />
           ) : !isRunning && activeImage?.kind === "audio" ? (
-            <div className="rf-panel rounded-xl p-6 space-y-3 w-full max-w-md">
-              <div className="flex items-center gap-2 text-xs font-medium text-[var(--rf-text-muted)]">
-                <Music className="w-4 h-4 text-[var(--rf-accent)]" />
-                <span className="truncate">{activeImage.filename}</span>
-              </div>
-              <audio
+            <div className="w-full max-w-2xl">
+              <AudioPreview
                 key={activeImage.path}
-                src={mediaUrl(activeImage.url || activeImage.path)}
-                controls
-                className="w-full"
+                url={activeImage.url || activeImage.path}
+                filename={activeImage.filename}
               />
             </div>
           ) : !isRunning && activeImage?.kind === "3d" ? (
@@ -937,6 +944,24 @@ export const CreatePage: React.FC = () => {
                 url={activeImage.url || activeImage.path}
                 filename={activeImage.filename}
               />
+            </div>
+          ) : !isStill && !isRunning && !activeImage ? (
+            // A video, audio or 3D model before its first result.
+            <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2">
+              {mediaFilter === "audio" ? (
+                <Music className="w-10 h-10 mx-auto opacity-30" />
+              ) : mediaFilter === "3d" ? (
+                <Box className="w-10 h-10 mx-auto opacity-30" />
+              ) : (
+                <Film className="w-10 h-10 mx-auto opacity-30" />
+              )}
+              <div>
+                {mediaFilter === "audio"
+                  ? t("Describe the sound or music and click Generate.")
+                  : mediaFilter === "3d"
+                    ? t("Add an input image and click Generate to make a 3D model.")
+                    : t("Describe the clip or add a start image, then click Generate.")}
+              </div>
             </div>
           ) : resolvedStageUrl ? (
             <img
@@ -1066,12 +1091,17 @@ export const CreatePage: React.FC = () => {
                 rows={3}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder={t(
-                  "Type prompt here... (Use --- on its own line for batch prompts, or Ctrl+Enter to generate)",
-                )}
+                disabled={!takes("positive")}
+                placeholder={
+                  takes("positive")
+                    ? t(
+                        "Type prompt here... (Use --- on its own line for batch prompts, or Ctrl+Enter to generate)",
+                      )
+                    : t("This model works from its input image and takes no prompt.")
+                }
                 className="rf-input w-full px-3 py-2 text-sm resize-y min-h-[68px]"
               />
-              {usesCfg && (
+              {usesCfg && takes("negative") && (
                 <textarea
                   rows={1}
                   value={negativePrompt}
@@ -1119,21 +1149,26 @@ export const CreatePage: React.FC = () => {
                 ["prompt", "Prompt tools"],
                 ["details", "Details"],
               ] as Array<[InspectorTab, string]>
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => setInspectorTab(id)}
-                data-active={inspectorTab === id ? "true" : "false"}
-                className="rf-segmented-btn flex-1 whitespace-nowrap"
-              >
-                {t(label)}
-              </button>
-            ))}
+            )
+              // Power-ups (ControlNet, image prompts, inpainting) are for still images.
+              .filter(([id]) => isStill || id !== "powerups")
+              // Prompt tools are for models that take a prompt.
+              .filter(([id]) => takes("positive") || id !== "prompt")
+              .map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => setInspectorTab(id)}
+                  data-active={shownTab === id ? "true" : "false"}
+                  className="rf-segmented-btn flex-1 whitespace-nowrap"
+                >
+                  {t(label)}
+                </button>
+              ))}
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4">
-          {inspectorTab === "main" && (
+          {shownTab === "main" && (
             <>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
@@ -1224,7 +1259,9 @@ export const CreatePage: React.FC = () => {
               )}
 
               {/* Size & Aspect Ratio */}
-              <div className="rf-panel rounded-xl p-3 space-y-2.5">
+              <div
+                className={`rf-panel rounded-xl p-3 space-y-2.5 ${takes("width") ? "" : "hidden"}`}
+              >
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Size")}</div>
                 <RfSelect
                   size="sm"
@@ -1515,7 +1552,7 @@ export const CreatePage: React.FC = () => {
                 )}
 
               {/* Styles */}
-              <div className="rf-panel rounded-xl p-3 space-y-2">
+              <div className={`rf-panel rounded-xl p-3 space-y-2 ${usesStyles ? "" : "hidden"}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--rf-text-muted)]">
                     {t("Styles")} ({selectedStyles.length})
@@ -1666,7 +1703,7 @@ export const CreatePage: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
-                      {t("Image number")}
+                      {isStill ? t("Image number") : t("Number of results")}
                     </label>
                     <input
                       type="number"
@@ -1720,10 +1757,10 @@ export const CreatePage: React.FC = () => {
                 </div>
               </div>
 
-              <SavedSettingsPanel value={savedSettings} onChange={setSavedSettings} />
+              {isStill && <SavedSettingsPanel value={savedSettings} onChange={setSavedSettings} />}
 
               {/* Hires Fix */}
-              <div className="rf-panel rounded-xl p-3 space-y-2">
+              <div className={`rf-panel rounded-xl p-3 space-y-2 ${isStill ? "" : "hidden"}`}>
                 <button
                   onClick={() => setHiresOpen(!hiresOpen)}
                   className="flex items-center justify-between w-full text-xs font-semibold text-[var(--rf-text-muted)] cursor-pointer"
@@ -1813,7 +1850,7 @@ export const CreatePage: React.FC = () => {
               </div>
 
               {/* Guidance & Native Options */}
-              <div className="rf-panel rounded-xl p-3 space-y-2">
+              <div className={`rf-panel rounded-xl p-3 space-y-2 ${isStill ? "" : "hidden"}`}>
                 <button
                   onClick={() => setGuidanceOpen(!guidanceOpen)}
                   className="flex items-center justify-between w-full text-xs font-semibold text-[var(--rf-text-muted)] cursor-pointer"
@@ -1998,7 +2035,9 @@ export const CreatePage: React.FC = () => {
                 </button>
                 {moreOpen && (
                   <div className="space-y-2.5 pt-2 border-t border-[var(--rf-border)] text-xs">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label
+                      className={`flex items-center gap-2 cursor-pointer ${takes("negative") ? "" : "hidden"}`}
+                    >
                       <input
                         type="checkbox"
                         checked={autoNegative}
@@ -2006,7 +2045,7 @@ export const CreatePage: React.FC = () => {
                       />
                       <span>{t("Automatic negative prompt")}</span>
                     </label>
-                    <div>
+                    <div className={isStill ? "" : "hidden"}>
                       <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
                         {t("Output format")}
                       </label>
@@ -2083,7 +2122,7 @@ export const CreatePage: React.FC = () => {
             </>
           )}
 
-          {inspectorTab === "models" && (
+          {shownTab === "models" && (
             <div className="space-y-3">
               <div className="flex gap-1 bg-[var(--rf-bg-input)] p-1 rounded-lg border border-[var(--rf-border)] text-xs">
                 {(
@@ -2374,7 +2413,7 @@ export const CreatePage: React.FC = () => {
             </div>
           )}
 
-          {inspectorTab === "powerups" && (
+          {shownTab === "powerups" && (
             <div className="space-y-3 text-xs">
               {/* Multi-image References */}
               <div className="rf-panel rounded-xl p-3 space-y-2">
@@ -2843,7 +2882,7 @@ export const CreatePage: React.FC = () => {
             </div>
           )}
 
-          {inspectorTab === "prompt" && (
+          {shownTab === "prompt" && (
             <div className="space-y-3">
               <ObpOptionsLoader
                 loaded={!!obpOptions}
@@ -3100,7 +3139,7 @@ export const CreatePage: React.FC = () => {
             </div>
           )}
 
-          {inspectorTab === "details" && (
+          {shownTab === "details" && (
             <div className="space-y-3 text-xs">
               <div className="rf-panel rounded-xl p-3 space-y-1.5">
                 <div className="font-semibold text-[var(--rf-text-muted)]">{t("Runtime")}</div>

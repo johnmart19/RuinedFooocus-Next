@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from "react";
+import { Download, Music, Pause, Play, ZoomIn } from "lucide-react";
+import type WaveSurfer from "wavesurfer.js";
+
+import { mediaUrl } from "@/api/client";
+import { useI18n } from "@/i18n/useI18n";
+
+const clock = (seconds: number) => {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+};
+
+/** Waveform player for an audio result (wavesurfer.js): play, seek, zoom, download. */
+export function AudioPreview({
+  url,
+  filename,
+  className = "",
+  autoPlay = false,
+}: {
+  url: string;
+  filename?: string;
+  className?: string;
+  autoPlay?: boolean;
+}) {
+  const { t } = useI18n();
+  const resolved = mediaUrl(url);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const playerRef = useRef<WaveSurfer | null>(null);
+  const [state, setState] = useState<{
+    url: string;
+    duration: number;
+    time: number;
+    playing: boolean;
+    failed: boolean;
+  } | null>(null);
+  const [zoom, setZoom] = useState(0);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    let disposed = false;
+    let player: WaveSurfer | null = null;
+    void import("wavesurfer.js").then(({ default: WaveSurferClass }) => {
+      if (disposed) return;
+      const styles = getComputedStyle(container);
+      player = WaveSurferClass.create({
+        container,
+        url: resolved,
+        height: 96,
+        waveColor: styles.getPropertyValue("--rf-text-dim").trim() || "#777",
+        progressColor: styles.getPropertyValue("--rf-accent").trim() || "#e8732c",
+        cursorColor: styles.getPropertyValue("--rf-text").trim() || "#ddd",
+        barWidth: 2,
+        barGap: 1,
+        barRadius: 2,
+        normalize: true,
+        dragToSeek: true,
+        autoplay: autoPlay,
+      });
+      playerRef.current = player;
+      const update = (patch: Partial<NonNullable<typeof state>>) =>
+        setState((prev) => ({
+          url: resolved,
+          duration: prev?.url === resolved ? prev.duration : 0,
+          time: prev?.url === resolved ? prev.time : 0,
+          playing: prev?.url === resolved ? prev.playing : false,
+          failed: false,
+          ...patch,
+        }));
+      player.on("ready", (duration) => update({ duration }));
+      player.on("timeupdate", (time) => update({ time }));
+      player.on("play", () => update({ playing: true }));
+      player.on("pause", () => update({ playing: false }));
+      player.on("finish", () => update({ playing: false }));
+      player.on("error", () => update({ failed: true }));
+    });
+    return () => {
+      disposed = true;
+      player?.destroy();
+      playerRef.current = null;
+    };
+  }, [resolved, autoPlay]);
+
+  const current = state?.url === resolved ? state : null;
+  const ready = Boolean(current?.duration);
+
+  return (
+    <div
+      className={`rf-panel rounded-xl p-4 space-y-3 w-full ${className}`}
+      data-media-preview="audio"
+    >
+      <div className="flex items-center gap-2 text-xs font-medium text-[var(--rf-text-muted)]">
+        <Music className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
+        <span className="truncate">{filename || t("Audio")}</span>
+      </div>
+      <div ref={containerRef} className="w-full min-h-24 rounded-lg bg-[var(--rf-bg-input)]" />
+      {current?.failed && (
+        <audio src={resolved} controls className="w-full">
+          <track kind="captions" />
+        </audio>
+      )}
+      <div className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => void playerRef.current?.playPause()}
+          className="rf-btn-primary p-1.5 cursor-pointer disabled:opacity-50"
+          title={current?.playing ? t("Pause") : t("Play")}
+          aria-label={current?.playing ? t("Pause") : t("Play")}
+        >
+          {current?.playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+        </button>
+        <span className="font-mono tabular-nums">
+          {clock(current?.time ?? 0)} / {clock(current?.duration ?? 0)}
+        </span>
+        <label className="flex items-center gap-1.5 ml-auto" title={t("Zoom")}>
+          <ZoomIn className="w-3.5 h-3.5" />
+          <input
+            type="range"
+            min={0}
+            max={400}
+            step={10}
+            value={zoom}
+            disabled={!ready}
+            onChange={(e) => {
+              const value = Number(e.target.value);
+              setZoom(value);
+              playerRef.current?.zoom(value);
+            }}
+            className="w-24 accent-[var(--rf-accent)]"
+            aria-label={t("Zoom")}
+          />
+        </label>
+        <a
+          href={resolved}
+          download={filename}
+          className="rf-btn-secondary px-2 py-0.5 inline-flex items-center gap-1"
+        >
+          <Download className="w-3 h-3" />
+          <span>{t("Download")}</span>
+        </a>
+      </div>
+    </div>
+  );
+}

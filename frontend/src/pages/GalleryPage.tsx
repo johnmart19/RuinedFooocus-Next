@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { apiFetch, mediaUrl, revealInFolder } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
+import { AudioPreview } from "@/components/media/AudioPreview";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
@@ -414,18 +415,11 @@ export const GalleryPage: React.FC = () => {
                 className="w-full max-h-64 object-contain rounded-lg bg-[var(--rf-bg-input)]"
               />
             ) : selected.kind === "audio" ? (
-              <div className="rf-panel rounded-lg p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
-                  <Music className="w-4 h-4 text-[var(--rf-accent)]" />
-                  <span className="truncate">{selected.filename}</span>
-                </div>
-                <audio
-                  key={selected.path}
-                  src={mediaUrl(selected.image_url)}
-                  controls
-                  className="w-full"
-                />
-              </div>
+              <AudioPreview
+                key={selected.path}
+                url={selected.image_url}
+                filename={selected.filename}
+              />
             ) : selected.kind === "3d" ? (
               <Model3DPreview
                 key={selected.path}
@@ -575,20 +569,12 @@ export const GalleryPage: React.FC = () => {
               className="max-h-full max-w-full object-contain"
             />
           ) : items[slideshowIdx].kind === "audio" ? (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="rf-panel rounded-xl p-6 space-y-3 w-full max-w-md cursor-default"
-            >
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Music className="w-5 h-5 text-[var(--rf-accent)]" />
-                <span className="truncate">{items[slideshowIdx].filename}</span>
-              </div>
-              <audio
+            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl cursor-default">
+              <AudioPreview
                 key={items[slideshowIdx].path}
-                src={mediaUrl(items[slideshowIdx].image_url)}
-                controls
+                url={items[slideshowIdx].image_url}
+                filename={items[slideshowIdx].filename}
                 autoPlay
-                className="w-full"
               />
             </div>
           ) : items[slideshowIdx].kind === "3d" ? (

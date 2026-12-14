@@ -1,6 +1,6 @@
 /**
  * three.js viewer for 3D results. Loaded on demand (dynamic import) so the main
- * bundle does not carry three.js.
+ * bundle does not carry three.js; Spark (Gaussian splats) loads only for splats.
  */
 import {
   ACESFilmicToneMapping,
@@ -26,59 +26,76 @@ import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 
-/** File types this viewer opens; other 3D outputs get a download card. */
-export const VIEWABLE_3D = ["glb", "gltf", "obj", "ply", "stl"] as const;
+/** Splat formats Spark reads; a PLY is a splat when it carries Gaussian properties. */
+const SPLAT_FORMATS = new Set(["spz", "splat", "ksplat", "sog"]);
 
 export interface Viewer {
-  triangles: number;
+  /** What the model is made of, e.g. 12 triangles or 262,144 splats. */
+  count: { value: number; unit: "triangles" | "points" | "splats" };
   reset(): void;
   dispose(): void;
 }
 
-async function loadObject(url: string, ext: string): Promise<Object3D> {
-  if (ext === "glb" || ext === "gltf") return (await new GLTFLoader().loadAsync(url)).scene;
-  if (ext === "obj") return new OBJLoader().loadAsync(url);
-  const geometry =
-    ext === "ply" ? await new PLYLoader().loadAsync(url) : await new STLLoader().loadAsync(url);
-  if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
-  const hasColors = Boolean(geometry.getAttribute("color"));
-  if (ext === "ply" && !geometry.index) {
-    // A PLY without faces is a point cloud (or a Gaussian splat's centres).
-    return new Points(
-      geometry,
-      new PointsMaterial({
-        size: 0.01,
-        sizeAttenuation: true,
-        vertexColors: hasColors,
-        color: hasColors ? 0xffffff : 0xd08a50,
-      }),
-    );
-  }
-  const material = new MeshStandardMaterial({
-    color: hasColors ? 0xffffff : 0xd08a50,
-    vertexColors: hasColors,
-    roughness: 0.6,
-    metalness: 0.05,
-    side: DoubleSide,
-  });
-  return new Mesh(geometry, material);
+function isGaussianPly(bytes: ArrayBuffer): boolean {
+  const head = new TextDecoder().decode(bytes.slice(0, 4096));
+  const end = head.indexOf("end_header");
+  return end > 0 && /property \w+ (f_dc_0|scale_0|rot_0)\b/.test(head.slice(0, end));
 }
 
-function countTriangles(root: Object3D): number {
-  let total = 0;
+function meshFromGeometry(geometry: ReturnType<PLYLoader["parse"]>, pointCloud: boolean): Object3D {
+  const hasColors = Boolean(geometry.getAttribute("color"));
+  const color = hasColors ? 0xffffff : 0xd08a50;
+  if (pointCloud) {
+    return new Points(
+      geometry,
+      new PointsMaterial({ size: 0.01, sizeAttenuation: true, vertexColors: hasColors, color }),
+    );
+  }
+  if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
+  return new Mesh(
+    geometry,
+    new MeshStandardMaterial({
+      color,
+      vertexColors: hasColors,
+      roughness: 0.6,
+      metalness: 0.05,
+      side: DoubleSide,
+    }),
+  );
+}
+
+async function loadMesh(bytes: ArrayBuffer, ext: string, url: string): Promise<Object3D> {
+  if (ext === "glb" || ext === "gltf") {
+    const base = url.slice(0, url.lastIndexOf("/") + 1);
+    return (await new GLTFLoader().parseAsync(bytes, base)).scene;
+  }
+  if (ext === "obj") return new OBJLoader().parse(new TextDecoder().decode(bytes));
+  if (ext === "ply") {
+    const geometry = new PLYLoader().parse(bytes);
+    return meshFromGeometry(geometry, !geometry.index);
+  }
+  return meshFromGeometry(new STLLoader().parse(bytes), false);
+}
+
+function describe(root: Object3D): Viewer["count"] {
+  let triangles = 0;
+  let points = 0;
   root.traverse((node) => {
     const mesh = node as Mesh;
-    if (!mesh.isMesh) return;
-    const geometry = mesh.geometry;
-    total += (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
+    if (!mesh.geometry?.attributes?.position) return;
+    const vertices = mesh.geometry.attributes.position.count;
+    if ((node as Points).isPoints) points += vertices;
+    else if (mesh.isMesh) triangles += (mesh.geometry.index?.count ?? vertices) / 3;
   });
-  return Math.round(total);
+  return triangles > 0
+    ? { value: Math.round(triangles), unit: "triangles" }
+    : { value: points, unit: "points" };
 }
 
 function disposeTree(root: Object3D) {
   root.traverse((node) => {
     const mesh = node as Mesh;
-    if (!mesh.geometry) return;
+    if (!mesh.geometry || !mesh.material) return;
     mesh.geometry.dispose();
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       for (const value of Object.values(material)) {
@@ -96,10 +113,22 @@ export async function mountViewer(
   ext: string,
   isCancelled: () => boolean,
 ): Promise<Viewer | null> {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  let bytes: ArrayBuffer;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    bytes = await response.arrayBuffer();
+  } catch {
+    return null;
+  }
+  if (isCancelled()) return null;
+  const splat = SPLAT_FORMATS.has(ext) || (ext === "ply" && isGaussianPly(bytes));
+
+  // Spark recommends no antialiasing for splats.
+  const renderer = new WebGLRenderer({ canvas, antialias: !splat, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMapping = splat ? renderer.toneMapping : ACESFilmicToneMapping;
 
   const scene = new Scene();
   scene.add(new HemisphereLight(0xffffff, 0x404050, 2));
@@ -123,17 +152,41 @@ export async function mountViewer(
   observer.observe(canvas);
   resize();
 
-  let root: Object3D | null = null;
+  const cleanups: Array<() => void> = [];
   const dispose = () => {
     observer.disconnect();
     renderer.setAnimationLoop(null);
     controls.dispose();
-    if (root) disposeTree(root);
+    for (const cleanup of cleanups) cleanup();
     renderer.dispose();
   };
 
+  let box: Box3;
+  let count: Viewer["count"];
   try {
-    root = await loadObject(url, ext);
+    if (splat) {
+      const { SparkRenderer, SplatMesh } = await import("@sparkjsdev/spark");
+      const spark = new SparkRenderer({ renderer });
+      scene.add(spark);
+      const splats = new SplatMesh({ fileBytes: bytes });
+      await splats.initialized;
+      // Splat files store y down; turn them upright like Spark's examples.
+      splats.quaternion.set(1, 0, 0, 0);
+      scene.add(splats);
+      splats.updateMatrixWorld(true);
+      box = splats.getBoundingBox(true).applyMatrix4(splats.matrixWorld);
+      count = { value: splats.packedSplats?.numSplats ?? 0, unit: "splats" };
+      cleanups.push(() => {
+        splats.dispose();
+        spark.dispose();
+      });
+    } else {
+      const root = await loadMesh(bytes, ext, url);
+      scene.add(root);
+      box = new Box3().setFromObject(root);
+      count = describe(root);
+      cleanups.push(() => disposeTree(root));
+    }
   } catch {
     dispose();
     return null;
@@ -142,10 +195,8 @@ export async function mountViewer(
     dispose();
     return null;
   }
-  scene.add(root);
 
   // Frame the model (three.js webgl_loader_gltf example).
-  const box = new Box3().setFromObject(root);
   const size = box.getSize(new Vector3());
   const center = box.getCenter(new Vector3());
   const maxSize = Math.max(size.x, size.y, size.z) || 1;
@@ -167,5 +218,5 @@ export async function mountViewer(
     controls.update();
     renderer.render(scene, camera);
   });
-  return { triangles: countTriangles(root), reset, dispose };
+  return { count, reset, dispose };
 }

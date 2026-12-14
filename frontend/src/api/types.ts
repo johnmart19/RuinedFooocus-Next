@@ -186,6 +186,8 @@ export interface MediaSettings {
   from_prompt: boolean;
   from_video?: boolean;
   from_audio?: boolean;
+  /** Create inputs the template takes (positive, negative, width, steps, cfg...). */
+  inputs?: string[];
 }
 
 export interface GuidanceField {

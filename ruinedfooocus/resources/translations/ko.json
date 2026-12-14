@@ -2702,5 +2702,15 @@
   "generation.frame_interpolation": "프레임 보간",
   "desktop.input_video": "입력 비디오",
   "desktop.input_audio": "입력 오디오",
-  "desktop.upscale_target": "업스케일 대상"
+  "desktop.upscale_target": "업스케일 대상",
+  "desktop.no_prompt_model": "이 모델은 입력 이미지로 작업하며 프롬프트를 사용하지 않습니다.",
+  "desktop.count_triangles": "삼각형 {count}개",
+  "desktop.count_splats": "스플랫 {count}개",
+  "desktop.count_points": "점 {count}개",
+  "desktop.audio_empty_hint": "소리나 음악을 설명하고 생성을 클릭하세요.",
+  "desktop.3d_empty_hint": "입력 이미지를 추가하고 생성을 클릭하면 3D 모델을 만듭니다.",
+  "desktop.video_empty_hint": "클립을 설명하거나 시작 이미지를 추가한 뒤 생성을 클릭하세요.",
+  "desktop.play": "재생",
+  "desktop.zoom": "확대",
+  "desktop.number_of_results": "결과 수"
 }

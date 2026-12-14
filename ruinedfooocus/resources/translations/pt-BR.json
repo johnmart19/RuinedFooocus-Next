@@ -2702,5 +2702,15 @@
   "generation.frame_interpolation": "Interpolação de quadros",
   "desktop.input_video": "Vídeo de entrada",
   "desktop.input_audio": "Áudio de entrada",
-  "desktop.upscale_target": "Alvo de upscaling"
+  "desktop.upscale_target": "Alvo de upscaling",
+  "desktop.no_prompt_model": "Este modelo trabalha a partir da imagem de entrada e não usa prompt.",
+  "desktop.count_triangles": "{count} triângulos",
+  "desktop.count_splats": "{count} splats",
+  "desktop.count_points": "{count} pontos",
+  "desktop.audio_empty_hint": "Descreva o som ou a música e clique em Gerar.",
+  "desktop.3d_empty_hint": "Adicione uma imagem de entrada e clique em Gerar para criar um modelo 3D.",
+  "desktop.video_empty_hint": "Descreva o clipe ou adicione uma imagem inicial e clique em Gerar.",
+  "desktop.play": "Reproduzir",
+  "desktop.zoom": "Zoom",
+  "desktop.number_of_results": "Número de resultados"
 }

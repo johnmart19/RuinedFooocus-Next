@@ -2702,5 +2702,15 @@
   "generation.frame_interpolation": "Interpolation d'images",
   "desktop.input_video": "Vidéo source",
   "desktop.input_audio": "Audio source",
-  "desktop.upscale_target": "Cible de mise à l'échelle"
+  "desktop.upscale_target": "Cible de mise à l'échelle",
+  "desktop.no_prompt_model": "Ce modèle part de son image d'entrée et ne prend pas de prompt.",
+  "desktop.count_triangles": "{count} triangles",
+  "desktop.count_splats": "{count} splats",
+  "desktop.count_points": "{count} points",
+  "desktop.audio_empty_hint": "Décrivez le son ou la musique et cliquez sur Générer.",
+  "desktop.3d_empty_hint": "Ajoutez une image d'entrée et cliquez sur Générer pour créer un modèle 3D.",
+  "desktop.video_empty_hint": "Décrivez le clip ou ajoutez une image de départ, puis cliquez sur Générer.",
+  "desktop.play": "Lire",
+  "desktop.zoom": "Zoom",
+  "desktop.number_of_results": "Nombre de résultats"
 }

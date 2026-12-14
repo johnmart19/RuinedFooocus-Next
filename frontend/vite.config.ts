@@ -14,9 +14,10 @@ export default defineConfig({
   },
   clearScreen: false,
   build: {
-    // three.js (the 3D result viewer) is one ~660 kB chunk loaded only when a 3D
-    // result is shown; every other chunk stays far below this.
-    chunkSizeWarningLimit: 700,
+    // Two chunks are large and load only when a 3D result is shown: three.js
+    // (~660 kB) and Spark, the Gaussian splat renderer with its WebAssembly
+    // (~2.7 MB). The app's own chunks stay under 400 kB.
+    chunkSizeWarningLimit: 2800,
   },
   server: {
     port: 5173,

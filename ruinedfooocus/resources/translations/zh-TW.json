@@ -2702,5 +2702,15 @@
   "generation.frame_interpolation": "畫格插值",
   "desktop.input_video": "輸入影片",
   "desktop.input_audio": "輸入音訊",
-  "desktop.upscale_target": "放大目標"
+  "desktop.upscale_target": "放大目標",
+  "desktop.no_prompt_model": "此模型以輸入圖片運作，不使用提示詞。",
+  "desktop.count_triangles": "{count} 個三角形",
+  "desktop.count_splats": "{count} 個高斯點",
+  "desktop.count_points": "{count} 個點",
+  "desktop.audio_empty_hint": "描述聲音或音樂，然後點擊生成。",
+  "desktop.3d_empty_hint": "加入輸入圖片並點擊生成以建立 3D 模型。",
+  "desktop.video_empty_hint": "描述片段或加入起始圖片，然後點擊生成。",
+  "desktop.play": "播放",
+  "desktop.zoom": "縮放",
+  "desktop.number_of_results": "結果數量"
 }

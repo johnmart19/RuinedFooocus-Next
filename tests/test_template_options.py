@@ -163,6 +163,40 @@ class AdvancedOptionTests(unittest.TestCase):
         self.assertTrue(all(option["advanced"] for option in advanced))
         self.assertEqual(advanced[0]["max"], 64)
 
+    def test_media_options_hide_what_create_sets_and_show_free_text(self):
+        # ACE Step: tags is the prompt, lyrics is free text; Save/fps/length are set
+        # by RF or by Create's own controls.
+        prompt = {
+            "1": {"class_type": "KSampler", "inputs": {"seed": 1, "model": ["9", 0]}},
+            "14": {
+                "class_type": "TextEncodeAceStepAudio",
+                "inputs": {"tags": "rock", "lyrics": "", "lyrics_strength": 1.0, "clip": ["9", 1]},
+            },
+            "57": {"class_type": "CreateVideo", "inputs": {"fps": 24.0, "images": ["8", 0]}},
+            "58": {
+                "class_type": "SaveAudioAdvanced",
+                "inputs": {"filename_prefix": "audio/ComfyUI", "audio": ["8", 0]},
+            },
+            "80": {"class_type": "LoadVideo", "inputs": {"file": "clip.mp4"}},
+        }
+        schemas = {
+            "tags": ("STRING", {"multiline": True}),
+            "lyrics": ("STRING", {"multiline": True}),
+            "lyrics_strength": ("FLOAT", {}),
+            "fps": ("FLOAT", {}),
+            "filename_prefix": ("STRING", {}),
+            "file": ("COMBO", {"choices": ["clip.mp4"]}),
+        }
+        with patch.object(
+            ct.wt, "widget_schema", side_effect=lambda cls, widget: schemas.get(widget, ("", {}))
+        ):
+            tags = Control("tags", "14", "tags", "rock", kind="STRING")
+            options = ct._advanced_options(Workflow(prompt, [tags], ["58"]), set())
+        names = {option["name"]: option for option in options}
+        self.assertEqual(set(names), {"14.lyrics", "14.lyrics_strength"})
+        self.assertFalse(names["14.lyrics"]["advanced"])
+        self.assertTrue(names["14.lyrics_strength"]["advanced"])
+
     def test_api_choices_match_labels_without_case_or_parentheses(self):
         self.assertEqual(ct._option_key("Magic prompt (rewrite the prompt)"), "magic prompt")
 

@@ -423,12 +423,17 @@ def media_settings(model):
         row.update({key: options[key] for key in ("min", "max", "step") if key in options})
         return row
 
+    kind = template_kind(template)
     return {
-        "kind": template_kind(template),
+        "kind": kind,
         "template": template,
         "length": field("length"),
-        "frame_rate": field("frame_rate"),
+        # A 3D template's frame rate only sets its turntable preview video.
+        "frame_rate": field("frame_rate") if kind != "3d" else None,
         "duration": field("duration"),
+        # The Create inputs the template takes (positive, negative, width, steps,
+        # cfg...): Create hides the rest, such as size for audio and 3D.
+        "inputs": sorted(found),
         "from_image": (
             media_template_for(model, True) is not None
             or media_template_for(model, True, with_video=True) is not None
@@ -2393,7 +2398,8 @@ def options(template_id):
 # model's own features (Ideogram 4.6's Snapback and magic prompt sampling, its
 # scheduler's mu/std/alpha, ...) and are offered as advanced options.
 PLUMBING = re.compile(
-    r"Loader|^KSampler|^Sampler|Select$|^CLIPTextEncode|^VAE(En|De)code|^LoadImage|^SaveImage"
+    r"Loader|^KSampler|^Sampler|Select$|^CLIPTextEncode|^VAE(En|De)code|^Load(Image|Video|Audio)"
+    r"|^SaveImage"
     r"|Preview|^Primitive|^Empty.*Latent|Switch|GetImageSize|Resize|^ImageScale|^RandomNoise"
     r"|Guider$|^Conditioning|^Reference(Multi)?Latent|^LatentCut|^Canny$|Invert|^Note|^Markdown"
     r"|^ResolutionSelector|Concatenate|^String"
@@ -2408,6 +2414,7 @@ ROLE_WIDGETS = {
     "denoise",
     "prompt",
     "text",
+    "filename_prefix",  # RF saves every result itself.
 }
 
 
@@ -2428,6 +2435,10 @@ def _advanced_options(flow, mapped):
     """Settings of the template's model-specific nodes, as advanced options."""
     classes = _node_mappings()[0]
     promoted = {(control.node, control.widget) for control in flow.controls}
+    # Inputs a main Create control already sets: the prompt (ACE Step's tags), a
+    # video's length and every frame rate.
+    bound = {(control.node, control.widget) for control in roles(flow).values()}
+    bound.update(frame_rate_controls(flow.prompt))
     result = []
     for key, node in flow.prompt.items():
         kind_name = node["class_type"]
@@ -2435,7 +2446,12 @@ def _advanced_options(flow, mapped):
             continue
         node_class = classes.get(kind_name)
         for widget, value in node["inputs"].items():
-            if isinstance(value, list) or widget in ROLE_WIDGETS or (key, widget) in promoted:
+            if (
+                isinstance(value, list)
+                or widget in ROLE_WIDGETS
+                or (key, widget) in promoted
+                or (key, widget) in bound
+            ):
                 continue
             kind, schema = wt.widget_schema(node_class, widget)
             if kind not in OPTION_KINDS or (
@@ -2448,7 +2464,9 @@ def _advanced_options(flow, mapped):
                     label=f"{_display_name(kind_name)}: {widget.replace('_', ' ')}",
                     kind=kind,
                     default=value,
-                    advanced=True,
+                    # Free text the prompt box does not cover (ACE Step's lyrics) is
+                    # shown with the main options.
+                    advanced=not (kind == "STRING" and schema.get("multiline")),
                     **{k: v for k, v in schema.items() if k != "tooltip"},
                     info=schema.get("tooltip", ""),
                 )

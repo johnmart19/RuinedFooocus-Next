@@ -2702,5 +2702,15 @@
   "generation.frame_interpolation": "Interpolazione fotogrammi",
   "desktop.input_video": "Video di ingresso",
   "desktop.input_audio": "Audio di ingresso",
-  "desktop.upscale_target": "Destinazione upscaling"
+  "desktop.upscale_target": "Destinazione upscaling",
+  "desktop.no_prompt_model": "Questo modello lavora dalla sua immagine di input e non usa prompt.",
+  "desktop.count_triangles": "{count} triangoli",
+  "desktop.count_splats": "{count} splat",
+  "desktop.count_points": "{count} punti",
+  "desktop.audio_empty_hint": "Descrivi il suono o la musica e fai clic su Genera.",
+  "desktop.3d_empty_hint": "Aggiungi un'immagine di input e fai clic su Genera per creare un modello 3D.",
+  "desktop.video_empty_hint": "Descrivi la clip o aggiungi un'immagine iniziale, poi fai clic su Genera.",
+  "desktop.play": "Riproduci",
+  "desktop.zoom": "Zoom",
+  "desktop.number_of_results": "Numero di risultati"
 }

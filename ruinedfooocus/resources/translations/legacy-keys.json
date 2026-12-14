@@ -2697,5 +2697,15 @@
   "Frame interpolation": "generation.frame_interpolation",
   "Input video": "desktop.input_video",
   "Input audio": "desktop.input_audio",
-  "Upscale target": "desktop.upscale_target"
+  "Upscale target": "desktop.upscale_target",
+  "This model works from its input image and takes no prompt.": "desktop.no_prompt_model",
+  "{count} triangles": "desktop.count_triangles",
+  "{count} splats": "desktop.count_splats",
+  "{count} points": "desktop.count_points",
+  "Describe the sound or music and click Generate.": "desktop.audio_empty_hint",
+  "Add an input image and click Generate to make a 3D model.": "desktop.3d_empty_hint",
+  "Describe the clip or add a start image, then click Generate.": "desktop.video_empty_hint",
+  "Play": "desktop.play",
+  "Zoom": "desktop.zoom",
+  "Number of results": "desktop.number_of_results"
 }

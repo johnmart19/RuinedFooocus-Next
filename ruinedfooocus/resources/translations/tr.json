@@ -2702,5 +2702,15 @@
   "generation.frame_interpolation": "Kare enterpolasyonu",
   "desktop.input_video": "Giriş videosu",
   "desktop.input_audio": "Giriş sesi",
-  "desktop.upscale_target": "Ölçekleme hedefi"
+  "desktop.upscale_target": "Ölçekleme hedefi",
+  "desktop.no_prompt_model": "Bu model giriş görüntüsünden çalışır ve istem almaz.",
+  "desktop.count_triangles": "{count} üçgen",
+  "desktop.count_splats": "{count} splat",
+  "desktop.count_points": "{count} nokta",
+  "desktop.audio_empty_hint": "Sesi veya müziği tarif edin ve Oluştur'a tıklayın.",
+  "desktop.3d_empty_hint": "Bir giriş görüntüsü ekleyin ve 3B model oluşturmak için Oluştur'a tıklayın.",
+  "desktop.video_empty_hint": "Klibi tarif edin veya bir başlangıç görüntüsü ekleyin, ardından Oluştur'a tıklayın.",
+  "desktop.play": "Oynat",
+  "desktop.zoom": "Yakınlaştır",
+  "desktop.number_of_results": "Sonuç sayısı"
 }

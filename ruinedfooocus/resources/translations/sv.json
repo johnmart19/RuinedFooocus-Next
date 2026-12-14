@@ -2702,5 +2702,15 @@
   "generation.frame_interpolation": "Bildruteinterpolering",
   "desktop.input_video": "Indatavideo",
   "desktop.input_audio": "Indataljud",
-  "desktop.upscale_target": "Uppskalningsmål"
+  "desktop.upscale_target": "Uppskalningsmål",
+  "desktop.no_prompt_model": "Den här modellen utgår från sin indatabild och tar ingen prompt.",
+  "desktop.count_triangles": "{count} trianglar",
+  "desktop.count_splats": "{count} splats",
+  "desktop.count_points": "{count} punkter",
+  "desktop.audio_empty_hint": "Beskriv ljudet eller musiken och klicka på Generera.",
+  "desktop.3d_empty_hint": "Lägg till en indatabild och klicka på Generera för att skapa en 3D-modell.",
+  "desktop.video_empty_hint": "Beskriv klippet eller lägg till en startbild och klicka sedan på Generera.",
+  "desktop.play": "Spela",
+  "desktop.zoom": "Zoom",
+  "desktop.number_of_results": "Antal resultat"
 }
