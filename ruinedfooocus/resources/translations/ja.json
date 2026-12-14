@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "最大インスタンス数",
   "desktop.one_image_per_object": "オブジェクトごとに 1 枚",
   "desktop.composition_mask_paint_where_the_overlay_shows": "合成マスク：オーバーレイを表示する場所を塗る",
-  "desktop.tapered_corners": "角を斜めにする"
+  "desktop.tapered_corners": "角を斜めにする",
+  "desktop.video": "動画",
+  "desktop.length_frames": "長さ (フレーム)",
+  "desktop.frame_rate": "フレームレート",
+  "desktop.about_seconds_s_of_video": "約 {seconds} 秒の動画です。",
+  "desktop.start_image": "開始画像",
+  "desktop.start_from_an_image_optional": "画像から開始 (任意)",
+  "desktop.video_model": "動画モデル",
+  "desktop.what_to_make": "作成するもの",
+  "desktop.images_and_videos": "画像と動画",
+  "desktop.videos": "動画"
 }

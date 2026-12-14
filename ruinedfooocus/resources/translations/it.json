@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "Istanze max",
   "desktop.one_image_per_object": "Un'immagine per oggetto",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Maschera di composizione: dipingi dove compare la sovrapposizione",
-  "desktop.tapered_corners": "Angoli smussati"
+  "desktop.tapered_corners": "Angoli smussati",
+  "desktop.video": "Video",
+  "desktop.length_frames": "Durata (fotogrammi)",
+  "desktop.frame_rate": "Fotogrammi al secondo",
+  "desktop.about_seconds_s_of_video": "Circa {seconds} s di video.",
+  "desktop.start_image": "Immagine iniziale",
+  "desktop.start_from_an_image_optional": "Parti da un'immagine (facoltativo)",
+  "desktop.video_model": "Modello video",
+  "desktop.what_to_make": "Cosa creare",
+  "desktop.images_and_videos": "Immagini e video",
+  "desktop.videos": "Video"
 }

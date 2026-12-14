@@ -34,6 +34,7 @@ export const GalleryPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const [folder, setFolder] = useState("");
+  const [kind, setKind] = useState("");
   const [outputsRoot, setOutputsRoot] = useState("");
   const [folders, setFolders] = useState<Array<{ label: string; path: string }>>([]);
   const [loading, setLoading] = useState(false);
@@ -58,8 +59,9 @@ export const GalleryPage: React.FC = () => {
 
   const loadGallery = async (
     targetPage = page,
-    opts?: { q?: string; folder?: string; sort?: string }
+    opts?: { q?: string; folder?: string; sort?: string; kind?: string }
   ) => {
+    const kindVal = opts?.kind !== undefined ? opts.kind : kind;
     const qVal = opts?.q !== undefined ? opts.q : query;
     const folderVal = opts?.folder !== undefined ? opts.folder : folder;
     const sortVal = opts?.sort !== undefined ? opts.sort : sort;
@@ -72,7 +74,7 @@ export const GalleryPage: React.FC = () => {
         pages: number;
         outputs_root?: string;
       }>(
-        `/api/v1/gallery?q=${encodeURIComponent(qVal)}&folder=${encodeURIComponent(folderVal)}&sort=${encodeURIComponent(sortVal)}&page=${targetPage}&page_size=48`
+        `/api/v1/gallery?q=${encodeURIComponent(qVal)}&folder=${encodeURIComponent(folderVal)}&sort=${encodeURIComponent(sortVal)}&kind=${encodeURIComponent(kindVal)}&page=${targetPage}&page_size=48`
       );
       setItems(res.items);
       setTotal(res.total);
@@ -235,6 +237,20 @@ export const GalleryPage: React.FC = () => {
           />
           <RfSelect
             size="sm"
+            value={kind}
+            onChange={(nextKind) => {
+              setKind(nextKind);
+              loadGallery(1, { kind: nextKind });
+            }}
+            options={[
+              { value: "", label: t("Images and videos") },
+              { value: "image", label: t("Images") },
+              { value: "video", label: t("Videos") },
+            ]}
+            className="min-w-[6.875rem]"
+          />
+          <RfSelect
+            size="sm"
             value={sort}
             onChange={(nextSort) => {
               setSort(nextSort);
@@ -297,7 +313,13 @@ export const GalleryPage: React.FC = () => {
                       : "hover:border-[var(--rf-border-strong)]"
                   }`}
                 >
-                  <div className="aspect-square bg-[var(--rf-bg-input)] overflow-hidden">
+                  <div className="aspect-square bg-[var(--rf-bg-input)] overflow-hidden relative">
+                    {item.kind === "video" && (
+                      <span className="absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.625rem] text-white">
+                        <Play className="w-3 h-3" />
+                        {item.duration ? `${item.duration.toFixed(1)} s` : t("Video")}
+                      </span>
+                    )}
                     <img
                       src={mediaUrl(item.thumbnail_url || item.image_url)}
                       alt={item.filename}
@@ -359,11 +381,23 @@ export const GalleryPage: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <img
-              src={mediaUrl(selected.image_url)}
-              alt={selected.filename}
-              className="w-full max-h-64 object-contain rounded-lg bg-[var(--rf-bg-input)]"
-            />
+            {selected.kind === "video" ? (
+              <video
+                key={selected.path}
+                src={mediaUrl(selected.image_url)}
+                poster={selected.thumbnail_url ? mediaUrl(selected.thumbnail_url) : undefined}
+                controls
+                loop
+                playsInline
+                className="w-full max-h-64 object-contain rounded-lg bg-[var(--rf-bg-input)]"
+              />
+            ) : (
+              <img
+                src={mediaUrl(selected.image_url)}
+                alt={selected.filename}
+                className="w-full max-h-64 object-contain rounded-lg bg-[var(--rf-bg-input)]"
+              />
+            )}
             <div className="grid grid-cols-2 gap-2 text-xs">
               <button
                 onClick={() => handleReplay(selected)}
@@ -372,13 +406,15 @@ export const GalleryPage: React.FC = () => {
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{t("Reuse setup")}</span>
               </button>
-              <button
-                onClick={() => openInEditor(selected.path)}
-                className="rf-btn-secondary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <PenTool className="w-3.5 h-3.5" />
-                <span>{t("Open in Editor")}</span>
-              </button>
+              {selected.kind !== "video" && (
+                <button
+                  onClick={() => openInEditor(selected.path)}
+                  className="rf-btn-secondary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>{t("Open in Editor")}</span>
+                </button>
+              )}
               <a
                 href={mediaUrl(selected.image_url)}
                 download={selected.filename}
@@ -483,11 +519,23 @@ export const GalleryPage: React.FC = () => {
               <X className="w-4 h-4" />
             </button>
           </div>
-          <img
-            src={mediaUrl(items[slideshowIdx].image_url)}
-            alt={items[slideshowIdx].filename}
-            className="max-h-full max-w-full object-contain"
-          />
+          {items[slideshowIdx].kind === "video" ? (
+            <video
+              key={items[slideshowIdx].path}
+              src={mediaUrl(items[slideshowIdx].image_url)}
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="max-h-full max-w-full object-contain"
+            />
+          ) : (
+            <img
+              src={mediaUrl(items[slideshowIdx].image_url)}
+              alt={items[slideshowIdx].filename}
+              className="max-h-full max-w-full object-contain"
+            />
+          )}
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs px-3 py-1 rounded-full">
             {slideshowIdx + 1} / {items.length} · Arrow keys / Space to {slideshowPaused ? "resume" : "pause"} / Click to exit
           </div>

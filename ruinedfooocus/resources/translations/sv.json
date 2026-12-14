@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "Max antal förekomster",
   "desktop.one_image_per_object": "En bild per objekt",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Kompositionsmask: måla där överlägget syns",
-  "desktop.tapered_corners": "Avsmalnande hörn"
+  "desktop.tapered_corners": "Avsmalnande hörn",
+  "desktop.video": "Video",
+  "desktop.length_frames": "Längd (bildrutor)",
+  "desktop.frame_rate": "Bildfrekvens",
+  "desktop.about_seconds_s_of_video": "Cirka {seconds} s video.",
+  "desktop.start_image": "Startbild",
+  "desktop.start_from_an_image_optional": "Börja från en bild (valfritt)",
+  "desktop.video_model": "Videomodell",
+  "desktop.what_to_make": "Vad ska skapas",
+  "desktop.images_and_videos": "Bilder och videor",
+  "desktop.videos": "Videor"
 }

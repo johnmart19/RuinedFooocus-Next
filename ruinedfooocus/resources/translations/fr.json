@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "Instances max.",
   "desktop.one_image_per_object": "Une image par objet",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Masque de composition : peindre là où la superposition apparaît",
-  "desktop.tapered_corners": "Coins effilés"
+  "desktop.tapered_corners": "Coins effilés",
+  "desktop.video": "Vidéo",
+  "desktop.length_frames": "Durée (images)",
+  "desktop.frame_rate": "Images par seconde",
+  "desktop.about_seconds_s_of_video": "Environ {seconds} s de vidéo.",
+  "desktop.start_image": "Image de départ",
+  "desktop.start_from_an_image_optional": "Partir d'une image (facultatif)",
+  "desktop.video_model": "Modèle vidéo",
+  "desktop.what_to_make": "Que créer",
+  "desktop.images_and_videos": "Images et vidéos",
+  "desktop.videos": "Vidéos"
 }

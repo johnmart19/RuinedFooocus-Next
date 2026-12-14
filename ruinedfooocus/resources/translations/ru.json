@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "Макс. экземпляров",
   "desktop.one_image_per_object": "Одно изображение на объект",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Маска композиции: закрасьте, где видно наложение",
-  "desktop.tapered_corners": "Скошенные углы"
+  "desktop.tapered_corners": "Скошенные углы",
+  "desktop.video": "Видео",
+  "desktop.length_frames": "Длина (кадры)",
+  "desktop.frame_rate": "Частота кадров",
+  "desktop.about_seconds_s_of_video": "Около {seconds} с видео.",
+  "desktop.start_image": "Начальное изображение",
+  "desktop.start_from_an_image_optional": "Начать с изображения (необязательно)",
+  "desktop.video_model": "Видеомодель",
+  "desktop.what_to_make": "Что создать",
+  "desktop.images_and_videos": "Изображения и видео",
+  "desktop.videos": "Видео"
 }

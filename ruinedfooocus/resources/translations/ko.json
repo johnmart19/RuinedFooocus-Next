@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "최대 인스턴스",
   "desktop.one_image_per_object": "객체마다 이미지 하나",
   "desktop.composition_mask_paint_where_the_overlay_shows": "합성 마스크: 오버레이가 보일 곳을 칠하기",
-  "desktop.tapered_corners": "모서리 깎기"
+  "desktop.tapered_corners": "모서리 깎기",
+  "desktop.video": "동영상",
+  "desktop.length_frames": "길이 (프레임)",
+  "desktop.frame_rate": "프레임 속도",
+  "desktop.about_seconds_s_of_video": "약 {seconds}초 길이의 동영상입니다.",
+  "desktop.start_image": "시작 이미지",
+  "desktop.start_from_an_image_optional": "이미지에서 시작 (선택 사항)",
+  "desktop.video_model": "동영상 모델",
+  "desktop.what_to_make": "만들 항목",
+  "desktop.images_and_videos": "이미지와 동영상",
+  "desktop.videos": "동영상"
 }

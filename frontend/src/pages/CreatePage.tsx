@@ -34,6 +34,7 @@ import { guidancePayload, type GuidanceValues } from "@/components/create/guidan
 import { LayeredPanel, type LayerSource } from "@/components/create/LayeredPanel";
 import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
 import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
+import { VideoPanel, type StartImage } from "@/components/create/VideoPanel";
 import type {
   GeneratedImageItem,
   GenerationJob,
@@ -109,6 +110,32 @@ export const CreatePage: React.FC = () => {
     setGuidanceValues((prev) => ({ ...prev, [key]: value }));
   const [qwenLayerCount, setQwenLayerCount] = useState(4);
   const [layerSource, setLayerSource] = useState<LayerSource | null>(null);
+  // Video models: the clip's length and frame rate, and the image it starts from.
+  const [videoLength, setVideoLength] = useState(0);
+  const [videoFrameRate, setVideoFrameRate] = useState(0);
+  const [startImage, setStartImage] = useState<StartImage | null>(null);
+  // Create's Image/Video switch follows the chosen model; each kind lists its own models.
+  const allCheckpoints = bootstrap?.checkpoints || [];
+  const mediaFilter: "image" | "video" =
+    allCheckpoints.find((c) => c.value === checkpoint)?.kind === "video" ? "video" : "image";
+  const hasVideoModels = allCheckpoints.some((c) => c.kind === "video");
+  const shownCheckpoints = allCheckpoints.filter(
+    (c) => (c.kind === "video" ? "video" : "image") === mediaFilter,
+  );
+  const lastOfKind = useRef<Record<string, string>>({});
+  const pickMediaKind = (kind: "image" | "video") => {
+    if (kind === mediaFilter) return;
+    lastOfKind.current[mediaFilter] = checkpoint;
+    const remembered = lastOfKind.current[kind];
+    const next =
+      allCheckpoints.find((c) => c.value === remembered) ??
+      allCheckpoints.find((c) => (c.kind === "video" ? "video" : "image") === kind);
+    if (!next) return;
+    setCheckpoint(next.value);
+    setSelectedWorkflow("");
+    setTemplateValues({});
+    setStartImage(null);
+  };
   const [refinerModel, setRefinerModel] = useState("");
   const [refinerSwitch, setRefinerSwitch] = useState(0.8);
 
@@ -340,7 +367,15 @@ export const CreatePage: React.FC = () => {
       }
       if (parsed.length > 0) setSelectedLoras(parsed);
     }
-    if (typeof replay.hires_enabled === "boolean") setHiresEnabled(replay.hires_enabled);
+    // A video: its length, frame rate and start image.
+    if (typeof replay.video_length === "number") setVideoLength(replay.video_length);
+    if (typeof replay.video_frame_rate === "number") setVideoFrameRate(replay.video_frame_rate);
+    if (typeof replay.media_image === "string" && typeof replay.media_image_url === "string") {
+      setStartImage({ path: replay.media_image, url: replay.media_image_url });
+    } else if (typeof replay.base_model_name === "string") {
+      setStartImage(null);
+    }
+        if (typeof replay.hires_enabled === "boolean") setHiresEnabled(replay.hires_enabled);
     if (typeof replay.hires_scale === "number") setHiresScale(replay.hires_scale);
     if (typeof replay.hires_upscaler === "string") setHiresUpscaler(replay.hires_upscaler);
     if (typeof replay.hires_steps === "number") setHiresSteps(replay.hires_steps);
@@ -412,6 +447,11 @@ export const CreatePage: React.FC = () => {
         if (sizedFor.current !== cfg.checkpoint) {
           sizedFor.current = cfg.checkpoint;
           followRecommendedSize(cfg);
+          // ...and a video model at its workflow's own length and frame rate.
+          if (cfg.media) {
+            setVideoLength(cfg.media.length?.default ?? 0);
+            setVideoFrameRate(cfg.media.frame_rate?.default ?? 0);
+          }
         }
       })
       .catch(() => {});
@@ -521,6 +561,7 @@ export const CreatePage: React.FC = () => {
             }
           : undefined;
 
+      const media = modelConfig?.media ?? null;
       const job = await apiFetch<GenerationJob>("/api/v1/generation/jobs", {
         method: "POST",
         body: JSON.stringify({
@@ -547,9 +588,11 @@ export const CreatePage: React.FC = () => {
           styles: selectedStyles,
           loras: selectedLoras,
           scheduled_lora: scheduledLora,
-          automatic_upscale: upscaler,
+          automatic_upscale: media ? "Off" : upscaler,
           automatic_upscale_factor:
-            upscaleFactor !== "any" && upscaler !== "Off" ? Number(upscaleFactor) : undefined,
+            !media && upscaleFactor !== "any" && upscaler !== "Off"
+              ? Number(upscaleFactor)
+              : undefined,
           auto_negative: autoNegative,
           comfy_template: selectedWorkflow,
           comfy_template_options: templateValues,
@@ -558,9 +601,12 @@ export const CreatePage: React.FC = () => {
           output_color_space: outputColorSpace || undefined,
           output_crf: outputFormat === "avif" ? outputCrf : undefined,
           reference_images: referenceImages.map((r) => r.path),
-          img2img_image: img2imgPath,
-          img2img_strength: img2imgPath ? img2imgStrength : undefined,
-          hires_enabled: hiresEnabled,
+          img2img_image: media ? undefined : img2imgPath,
+          img2img_strength: !media && img2imgPath ? img2imgStrength : undefined,
+          hires_enabled: !media && hiresEnabled,
+          video_length: media?.length && videoLength > 0 ? videoLength : undefined,
+          video_frame_rate: media?.frame_rate && videoFrameRate > 0 ? videoFrameRate : undefined,
+          media_image: media?.from_image ? startImage?.path : undefined,
           hires_scale: hiresScale,
           hires_upscaler: hiresUpscaler,
           hires_steps: hiresSteps,
@@ -820,7 +866,19 @@ export const CreatePage: React.FC = () => {
       {/* Left / Center Stage & Prompt */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col p-3 md:p-4 gap-3 overflow-y-auto lg:overflow-hidden">
         <div className="rf-panel rounded-xl flex-1 min-h-[280px] relative flex flex-col items-center justify-center overflow-hidden p-3">
-          {resolvedStageUrl ? (
+          {!isRunning && activeImage?.kind === "video" ? (
+            <video
+              key={activeImage.path}
+              src={mediaUrl(activeImage.url || activeImage.path)}
+              poster={activeImage.thumbnail_url ? mediaUrl(activeImage.thumbnail_url) : undefined}
+              controls
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="max-h-full max-w-full object-contain rounded-lg"
+            />
+          ) : resolvedStageUrl ? (
             <img
               src={resolvedStageUrl}
               alt="Preview"
@@ -869,14 +927,16 @@ export const CreatePage: React.FC = () => {
 
           {!isRunning && activeImage && (
             <div className="absolute top-3 right-3 flex items-center gap-1.5 rf-elevated/90 backdrop-blur px-2 py-1.5 rounded-lg shadow">
-              <button
-                onClick={() => openInEditor(activeImage.path)}
-                className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer"
-                title={t("Open in Editor")}
-              >
-                <PenTool className="w-3.5 h-3.5" />
-                <span>{t("Edit")}</span>
-              </button>
+              {activeImage.kind !== "video" && (
+                <button
+                  onClick={() => openInEditor(activeImage.path)}
+                  className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer"
+                  title={t("Open in Editor")}
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>{t("Edit")}</span>
+                </button>
+              )}
               <button
                 onClick={() => revealInFolder(activeImage.path)}
                 className="rf-btn-secondary p-1.5 cursor-pointer"
@@ -894,13 +954,15 @@ export const CreatePage: React.FC = () => {
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
-              <button
-                onClick={() => setLightboxUrl(resolvedStageUrl)}
-                className="rf-btn-secondary p-1.5 cursor-pointer"
-                title={t("Expand")}
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-              </button>
+              {activeImage.kind !== "video" && (
+                <button
+                  onClick={() => setLightboxUrl(resolvedStageUrl)}
+                  className="rf-btn-secondary p-1.5 cursor-pointer"
+                  title={t("Expand")}
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1006,7 +1068,7 @@ export const CreatePage: React.FC = () => {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                    {t("Image model")}
+                    {mediaFilter === "video" ? t("Video model") : t("Image model")}
                   </label>
                   {modelConfig?.family && (
                     <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium">
@@ -1014,19 +1076,43 @@ export const CreatePage: React.FC = () => {
                     </span>
                   )}
                 </div>
+                {hasVideoModels && (
+                  <div
+                    className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[var(--rf-bg-input)]"
+                    role="tablist"
+                    aria-label={t("What to make")}
+                  >
+                    {(["image", "video"] as const).map((kind) => (
+                      <button
+                        key={kind}
+                        role="tab"
+                        aria-selected={mediaFilter === kind}
+                        onClick={() => pickMediaKind(kind)}
+                        className={`py-1 text-xs rounded-md cursor-pointer ${
+                          mediaFilter === kind
+                            ? "bg-[var(--rf-accent)] text-white"
+                            : "text-[var(--rf-text-muted)]"
+                        }`}
+                      >
+                        {kind === "image" ? t("Image") : t("Video")}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <RfSelect
                   value={checkpoint}
                   onChange={(val) => {
                     setCheckpoint(val);
                     setSelectedWorkflow("");
                     setTemplateValues({});
+                    setStartImage(null);
                   }}
                   searchable
                   placeholder={t("No image models installed")}
                   options={
-                    (bootstrap?.checkpoints || []).length === 0
+                    shownCheckpoints.length === 0
                       ? [{ value: "", label: t("No image models installed") }]
-                      : (bootstrap?.checkpoints || []).map((c) => ({
+                      : shownCheckpoints.map((c) => ({
                           value: c.value,
                           label: c.label,
                         }))
@@ -1034,6 +1120,18 @@ export const CreatePage: React.FC = () => {
                   className="w-full"
                 />
               </div>
+
+              {modelConfig?.media && (
+                <VideoPanel
+                  media={modelConfig.media}
+                  length={videoLength}
+                  onLength={setVideoLength}
+                  frameRate={videoFrameRate}
+                  onFrameRate={setVideoFrameRate}
+                  startImage={startImage}
+                  onStartImage={setStartImage}
+                />
+              )}
 
               {/* Size & Aspect Ratio */}
               <div className="rf-panel rounded-xl p-3 space-y-2.5">

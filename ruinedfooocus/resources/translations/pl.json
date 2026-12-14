@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "Maks. wystąpień",
   "desktop.one_image_per_object": "Jeden obraz na obiekt",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Maska kompozycji: zamaluj, gdzie widać nakładkę",
-  "desktop.tapered_corners": "Ścięte narożniki"
+  "desktop.tapered_corners": "Ścięte narożniki",
+  "desktop.video": "Wideo",
+  "desktop.length_frames": "Długość (klatki)",
+  "desktop.frame_rate": "Liczba klatek na sekundę",
+  "desktop.about_seconds_s_of_video": "Około {seconds} s wideo.",
+  "desktop.start_image": "Obraz początkowy",
+  "desktop.start_from_an_image_optional": "Zacznij od obrazu (opcjonalnie)",
+  "desktop.video_model": "Model wideo",
+  "desktop.what_to_make": "Co utworzyć",
+  "desktop.images_and_videos": "Obrazy i filmy",
+  "desktop.videos": "Filmy"
 }

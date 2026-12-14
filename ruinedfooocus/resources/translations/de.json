@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "Max. Instanzen",
   "desktop.one_image_per_object": "Ein Bild pro Objekt",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Kompositionsmaske: malen, wo die Überlagerung sichtbar ist",
-  "desktop.tapered_corners": "Abgeschrägte Ecken"
+  "desktop.tapered_corners": "Abgeschrägte Ecken",
+  "desktop.video": "Video",
+  "desktop.length_frames": "Länge (Bilder)",
+  "desktop.frame_rate": "Bildrate",
+  "desktop.about_seconds_s_of_video": "Etwa {seconds} s Video.",
+  "desktop.start_image": "Startbild",
+  "desktop.start_from_an_image_optional": "Mit einem Bild beginnen (optional)",
+  "desktop.video_model": "Videomodell",
+  "desktop.what_to_make": "Was erstellen",
+  "desktop.images_and_videos": "Bilder und Videos",
+  "desktop.videos": "Videos"
 }

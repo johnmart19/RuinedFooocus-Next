@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "En fazla örnek",
   "desktop.one_image_per_object": "Nesne başına bir görüntü",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Birleştirme maskesi: katmanın göründüğü yeri boyayın",
-  "desktop.tapered_corners": "Pahlı köşeler"
+  "desktop.tapered_corners": "Pahlı köşeler",
+  "desktop.video": "Video",
+  "desktop.length_frames": "Uzunluk (kare)",
+  "desktop.frame_rate": "Kare hızı",
+  "desktop.about_seconds_s_of_video": "Yaklaşık {seconds} sn video.",
+  "desktop.start_image": "Başlangıç görseli",
+  "desktop.start_from_an_image_optional": "Bir görselden başla (isteğe bağlı)",
+  "desktop.video_model": "Video modeli",
+  "desktop.what_to_make": "Ne oluşturulsun",
+  "desktop.images_and_videos": "Görseller ve videolar",
+  "desktop.videos": "Videolar"
 }

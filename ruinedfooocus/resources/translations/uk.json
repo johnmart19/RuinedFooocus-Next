@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "Макс. екземплярів",
   "desktop.one_image_per_object": "Одне зображення на об'єкт",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Маска композиції: малюйте, де видно накладання",
-  "desktop.tapered_corners": "Скошені кути"
+  "desktop.tapered_corners": "Скошені кути",
+  "desktop.video": "Відео",
+  "desktop.length_frames": "Тривалість (кадри)",
+  "desktop.frame_rate": "Частота кадрів",
+  "desktop.about_seconds_s_of_video": "Приблизно {seconds} с відео.",
+  "desktop.start_image": "Початкове зображення",
+  "desktop.start_from_an_image_optional": "Почати із зображення (необов'язково)",
+  "desktop.video_model": "Відеомодель",
+  "desktop.what_to_make": "Що створити",
+  "desktop.images_and_videos": "Зображення та відео",
+  "desktop.videos": "Відео"
 }

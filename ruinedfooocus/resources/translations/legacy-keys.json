@@ -2635,5 +2635,15 @@
   "Max instances": "desktop.max_instances",
   "One image per object": "desktop.one_image_per_object",
   "Composition mask: paint where the overlay shows": "desktop.composition_mask_paint_where_the_overlay_shows",
-  "Tapered corners": "desktop.tapered_corners"
+  "Tapered corners": "desktop.tapered_corners",
+  "Video": "desktop.video",
+  "Length (frames)": "desktop.length_frames",
+  "Frame rate": "desktop.frame_rate",
+  "About {seconds} s of video.": "desktop.about_seconds_s_of_video",
+  "Start image": "desktop.start_image",
+  "Start from an image (optional)": "desktop.start_from_an_image_optional",
+  "Video model": "desktop.video_model",
+  "What to make": "desktop.what_to_make",
+  "Images and videos": "desktop.images_and_videos",
+  "Videos": "desktop.videos"
 }

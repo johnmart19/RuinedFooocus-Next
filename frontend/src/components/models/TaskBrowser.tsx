@@ -25,6 +25,14 @@ interface TaskItem {
   options: Array<{ name: string; label: string; kind: string }>;
   thumbnail_url: string | null;
   model: string | null;
+  /** What the workflow makes: "image" or "video". */
+  kind?: string;
+}
+
+/** Create runs text-to-image workflows and video workflows (from a prompt or an image). */
+const CREATE_TASKS = ["Text to Image", "Text to Video", "Image to Video"];
+function opensInCreate(item: TaskItem) {
+  return item.tasks.some((task) => CREATE_TASKS.includes(task));
 }
 
 interface TasksPayload {
@@ -235,7 +243,7 @@ export function TaskBrowser({ query }: { query: string }) {
                 {t("Download")} ({gib(item.missing_bytes)})
               </button>
             )}
-            {item.installed && item.model && item.tasks.includes("Text to Image") && (
+            {item.installed && item.model && opensInCreate(item) && (
               <button
                 onClick={() =>
                   replayInCreate({

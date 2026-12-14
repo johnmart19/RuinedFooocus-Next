@@ -32,6 +32,8 @@ export interface LocaleCatalogue {
 export interface ChoiceOption {
   label: string;
   value: string;
+  /** Image models: what the model makes ("image" or "video"). */
+  kind?: string;
 }
 
 export interface BootstrapPayload {
@@ -155,6 +157,24 @@ export interface ModelConfigPayload {
     rows?: Array<Record<string, unknown>>;
     [key: string]: unknown;
   } | null;
+  /** A video model's settings; null for image models. */
+  media?: MediaSettings | null;
+}
+
+export interface MediaRange {
+  default: number;
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
+export interface MediaSettings {
+  kind: "video" | "audio" | "3d";
+  template: string;
+  length: MediaRange | null;
+  frame_rate: MediaRange | null;
+  from_image: boolean;
+  from_prompt: boolean;
 }
 
 export interface GuidanceField {
@@ -179,6 +199,8 @@ export interface GeneratedImageItem {
   filename: string;
   url: string;
   thumbnail_url?: string;
+  /** "image" or "video". */
+  kind?: string;
 }
 
 export interface GenerationJob {
@@ -273,6 +295,10 @@ export interface GalleryItem {
   prompt: string;
   model: string;
   seed?: number;
+  /** "image" or "video". */
+  kind?: string;
+  /** A video's length in seconds. */
+  duration?: number | null;
 }
 
 export interface InstalledModelItem {

@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "Max. instanties",
   "desktop.one_image_per_object": "Eén afbeelding per object",
   "desktop.composition_mask_paint_where_the_overlay_shows": "Compositiemasker: schilder waar de overlay zichtbaar is",
-  "desktop.tapered_corners": "Afgeschuinde hoeken"
+  "desktop.tapered_corners": "Afgeschuinde hoeken",
+  "desktop.video": "Video",
+  "desktop.length_frames": "Lengte (frames)",
+  "desktop.frame_rate": "Framesnelheid",
+  "desktop.about_seconds_s_of_video": "Ongeveer {seconds} s video.",
+  "desktop.start_image": "Startafbeelding",
+  "desktop.start_from_an_image_optional": "Begin met een afbeelding (optioneel)",
+  "desktop.video_model": "Videomodel",
+  "desktop.what_to_make": "Wat maken",
+  "desktop.images_and_videos": "Afbeeldingen en video's",
+  "desktop.videos": "Video's"
 }

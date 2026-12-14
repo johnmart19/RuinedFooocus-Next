@@ -2640,5 +2640,15 @@
   "desktop.max_instances": "最大實例數",
   "desktop.one_image_per_object": "每個物件一張影像",
   "desktop.composition_mask_paint_where_the_overlay_shows": "合成遮罩：塗抹疊加層顯示的區域",
-  "desktop.tapered_corners": "斜切角"
+  "desktop.tapered_corners": "斜切角",
+  "desktop.video": "影片",
+  "desktop.length_frames": "長度 (影格)",
+  "desktop.frame_rate": "影格率",
+  "desktop.about_seconds_s_of_video": "約 {seconds} 秒影片。",
+  "desktop.start_image": "起始圖像",
+  "desktop.start_from_an_image_optional": "從圖像開始 (選用)",
+  "desktop.video_model": "影片模型",
+  "desktop.what_to_make": "要建立的內容",
+  "desktop.images_and_videos": "圖像和影片",
+  "desktop.videos": "影片"
 }
