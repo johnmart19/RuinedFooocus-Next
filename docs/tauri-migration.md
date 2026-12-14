@@ -181,16 +181,46 @@ Ordered by value. Each item names where to start.
    untested until run with a user account that accepted the licence.
 3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-4. **audio.cpp beyond text to speech:** its music, voice conversion, audio tools
-   and speech recognition models install from **Models → audio.cpp** but have no
-   Create or Editor controls yet (speech recognition could feed Chat).
+4. **audio.cpp beyond text to speech** (no GPU needed to write; one small GPU run
+   per task to verify). Its music, sound effect, voice conversion, separation,
+   enhancement and speech recognition models install from **Models → audio.cpp**
+   but have no Create or Editor controls. Plan:
+   - `backends/audiocpp/models.py`: `installed_models(tasks)` registers each
+     installed package once per task it supports (id `<package>@<task>`; spec
+     `tasks`: `tts`, `music`, `sfx`, `sep`, `vc`, `svc`, `s2s`, `edit`, `asr`...);
+     `model_settings` per task (`options.request` of the spec; `lyrics`, `tags`,
+     `negative_prompt` multiline).
+   - `backends/audiocpp/server.py`: register those ids in `_config`; add
+     `run_task(model, request)` for `POST /v1/tasks/run` (`request.text`,
+     `request.audio` = server-local WAV path, `request.voice_ref`,
+     `request.options`; the response's `result` carries `text`, base64 `audio`,
+     `sample_rate`, `channels`, or `artifacts`) and `transcribe(model, wav)` for
+     `POST /v1/audio/transcriptions` (JSON with a server-local WAV path; returns
+     `text`). Models resample input themselves; RF converts other formats to WAV
+     with PyAV first. Server API: `app/server/api.md` in audio.cpp's repository.
+   - Create (`features/generation/audiocpp_pipeline.py`, `bootstrap` checkpoint
+     list, `/generation/model-config`): add `music` and `sfx` models as
+     `audiocpp:<package>@<task>` under Audio; values without `@` stay text to
+     speech.
+   - Editor (`/api/v1/editor/media-workflows`, `MediaEditor.tsx`): for audio
+     sources list the installed `sep`, `vc`/`svc` (needs a reference voice
+     upload: add a `media_voice` job field), `s2s` and `edit` packages as
+     workflows; `asr` (also for videos' sound) returns text to show in the panel.
+     Separation returns several stems: save each as its own result.
 5. **Whole-clip VAE passes inside ComfyUI nodes** page into system RAM on Windows
    ROCm, where the driver pages instead of raising the out-of-memory error ComfyUI
-   uses to fall back to tiling: SeedVR2 video upscaling (~100 GB while decoding a
-   25-frame 1280×704 result; ComfyUI's SeedVR2 VAE underestimates its working
-   memory here) and VOID video inpainting (`VOIDInpaintConditioning` encodes the
-   clip whole: 14 GB for ~30 s). Both complete. RF tiles the VAE nodes of a graph,
-   not calls made inside a node; the fix belongs in ComfyUI.
+   uses to fall back to tiling: SeedVR2 video upscaling (~100 GB of system RAM while
+   decoding a 25-frame 1280×704 result, 118 of 128 GB in use) and VOID video
+   inpainting (`VOIDInpaintConditioning` encodes the clip whole: 14 GB for ~30 s).
+   `vram_budget._cap_allocator` (committed, **not yet verified on the GPU**) caps
+   PyTorch's allocator at the VRAM other processes leave free on Windows AMD, so
+   such a pass raises out-of-memory and ComfyUI retries it tiled. The one run with
+   it (VOID) logged "Ran out of memory when regular VAE encoding, retrying with
+   tiled VAE encoding" as intended before the user stopped it. To verify, one at a
+   time: VOID and SeedVR2 video on
+   `outputs/2026-12-14/fox_small_640.mp4` (shared memory and system RAM must stay
+   flat), then Anima, Qwen Image Edit 2511 and Wan 2.2 5B (their partial loads must
+   still work). Revert the cap if any of those fail.
 6. **Media workflows not yet run here:** RelayVSR video upscale (5 GB), Wan VACE,
    SAM 3D Body, character replacement, and UltraTex (needs the gated FLUX.2 Klein
    9B).
