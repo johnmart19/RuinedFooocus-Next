@@ -184,8 +184,10 @@ handles the common editing steps; the same source, mask and generation controls 
   your selected checkpoint, fine-tunes included; a workflow built on a dedicated model (for
   example Qwen Image Edit) runs that model and names it in the panel.
 - **Tool workflows** (upscale, background removal, depth, segmentation...) run as ComfyUI ships them.
-- A workflow that is not fully installed says it **downloads its files on the first run**;
-  tool workflows are downloaded under Models.
+- A workflow that is not fully installed says it **downloads its files on the first run**,
+  model and tool workflows alike; workflows built only from ComfyUI nodes need no download.
+- A workflow with a prompt enhancer receives your text as its user prompt; the enhancer's
+  own instructions stay as ComfyUI ships them.
 - Inpainting workflows switch the canvas to mask painting: paint the area to change. Only the
   painted area changes, and the result keeps the source image's size.
 - Workflows that take several images show a slot for each extra image; choose them before Run.

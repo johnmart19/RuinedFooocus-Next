@@ -68,6 +68,16 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   at the official workflow's size (longest side 640 px, source aspect kept): 20 steps at
   ~11.4 s/step, ~250 s per run, no shared-memory spill. A text-only request asks for the
   image to split.
+- **More workflows:** SeedVR2 3B upscale (512 → 2048 px, ~100 s including its first-run
+  download; Editor tool workflows fetch their files when they first run), SenseNova U1.6
+  text-to-image with its prompt enhancer (~90 s). Workflows with a prompt enhancer get
+  the prompt in their user-prompt field, never the enhancer's system prompt.
+- **Windows portable ZIP:** built with `tools/build_windows_portable.py` (bundles
+  `RuinedFooocus.exe`, leaves out `tests`, `tools` and `.github`); extracted and started
+  with its bundled Python it installs the ROCm runtime for gfx1100 and reaches ready in
+  ~7.5 minutes on first start.
+- **Narrow windows:** at 820 px wide the Create and Editor panels take the lower half and
+  scroll, keeping preview, prompt and Generate visible; no page overflows sideways.
 - **Models:** By task browser, catalogue downloads with progress and cancel, Civitai
   downloads that need login (with an API key), checkpoint inspect & quantization/FP16/BF16
   conversion drawer.
@@ -104,11 +114,11 @@ Ordered by value. Each item names where to start.
 2. **Gated templates:** licence-gated files (FLUX.2 Klein 9B) need the user's Hugging Face
    token with the licence accepted before they download; their class comes from sibling
    templates with the same ComfyUI model labels.
-3. **Release checks:** install the MSI on another PC; test the `tools/build_windows_portable.py`
-   ZIP end-to-end on another PC; the scoped `pip check` has unit tests but no real
+3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
+   without RF's development setup; the scoped `pip check` has unit tests but no real
    failing-install run.
-4. **Untested:** NVIDIA CUDA, Intel XPU, SeedVR2, live Civitai/Hugging Face popular feeds,
-   runtime install actions (`/api/v1/hardware/install`), narrow/mobile layouts.
+4. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
+   install actions (`/api/v1/hardware/install`), FLUX.2 Klein 9B (gated download).
 
 ## Rules for working here
 
