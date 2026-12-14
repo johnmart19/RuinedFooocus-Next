@@ -542,6 +542,37 @@ class AudioAnd3DTests(unittest.TestCase):
         with patch.object(ct, "workflow", return_value=only_linked):
             self.assertIsNone(ct.template_canvas("only_linked_flow"))
 
+    def test_audio_and_3d_catalogue_categories_and_media_template_fallback(self):
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue, model_tasks
+
+        self.assertEqual(catalogue.CATEGORIES.get("Audio templates"), "Music & SFX")
+        self.assertEqual(catalogue.CATEGORIES.get("3D templates"), "3D Model")
+        audio_ids = {entry["template"] for entry in catalogue.entries("Audio templates")}
+        threed_ids = {entry["template"] for entry in catalogue.entries("3D templates")}
+        self.assertIn("audio_ace_step_1_t2a_instrumentals", audio_ids)
+        self.assertIn("audio_ace_step_1_m2m_editing", audio_ids)
+        self.assertIn("audio_yue2_music_cover", audio_ids)
+        self.assertIn("3d_triposplat_image_to_gaussian_splat", threed_ids)
+        task_names = {name for name, _ in model_tasks.tasks()}
+        self.assertIn("Text to Audio", task_names)
+        self.assertIn("Image to 3D", task_names)
+
+        with (
+            patch.object(ct, "_resolve", return_value=Path("tripo.safetensors")),
+            patch.object(ct, "_defaults", return_value={}),
+            patch.object(ct, "native_class", return_value="TripoSplat"),
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.templates_for",
+                return_value=["3d_triposplat_image_to_gaussian_splat"],
+            ),
+            patch.object(ct, "text_to_image", return_value=False),
+            patch.object(ct, "from_prompt", return_value=False),
+            patch.object(ct, "media_inputs", return_value=("3d", 1, False)),
+        ):
+            self.assertEqual(
+                ct.template_for("tripo.safetensors"), "3d_triposplat_image_to_gaussian_splat"
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

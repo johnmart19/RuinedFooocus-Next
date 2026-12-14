@@ -106,6 +106,7 @@ def notify_artifact_published(destination, request=None, verified_signature=None
                     "embeddings",
                     "clip",
                     "clip_vision",
+                    "audio_encoders",
                     "vae",
                     "controlnet",
                     "upscalers",

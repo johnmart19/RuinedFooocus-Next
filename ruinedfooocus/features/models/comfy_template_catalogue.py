@@ -25,6 +25,8 @@ CATEGORIES = {
     "Image tool templates": "Image Tools",
     "Video templates": "Video",
     "Video tool templates": "Video Tools",
+    "Audio templates": "Music & SFX",
+    "3D templates": "3D Model",
 }
 # Categories whose workflows may be built only from ComfyUI's own nodes (no download).
 TOOL_CATEGORIES = frozenset(("Image tool templates", "Video tool templates"))
@@ -38,6 +40,7 @@ FOLDERS = {
     "text_encoders": "clip",
     "clip": "clip",
     "clip_vision": "clip_vision",
+    "audio_encoders": "audio_encoders",
     "vae": "vae",
     "loras": "loras",
     "controlnet": "controlnet",

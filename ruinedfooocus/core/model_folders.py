@@ -27,6 +27,7 @@ MODEL_DIRECTORIES = (
     "latent_upscale_models",
     "text_encoders",
     "clip_vision",
+    "audio_encoders",
     "style_models",
     "photomaker",
     "llm",

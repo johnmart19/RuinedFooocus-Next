@@ -22,7 +22,7 @@ import threading
 
 MODEL_LOADERS = ("UNETLoader", "CheckpointLoaderSimple")
 # Raised when RF changes which templates it maps, so the map is rebuilt.
-RULES = 3
+RULES = 4
 MAX_HEADER = 64 * 1024 * 1024
 
 
@@ -117,7 +117,7 @@ def generate(templates_root: Path, *, fetch=remote_header, classify=classify, lo
     for group in index:
         for template in group.get("templates") or []:
             name = template.get("name")
-            if template.get("mediaType") != "image" or not local_template(template):
+            if template.get("mediaType") not in ("image", "audio") or not local_template(template):
                 continue
             try:
                 document = json.loads((Path(templates_root) / f"{name}.json").read_text("utf-8"))

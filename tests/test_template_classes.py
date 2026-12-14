@@ -46,12 +46,20 @@ class TemplateClassTests(unittest.TestCase):
                         dict(base, name="gated", models=["Klein"]),
                         dict(base, name="lone", models=["Other"]),
                         dict(base, name="api", openSource=False),
+                        dict(name="audio_t2a", mediaType="audio", openSource=True),
                         dict(name="video", mediaType="video", openSource=True),
                     ]
                 }
             ]
             (root / "index.json").write_text(json.dumps(index), encoding="utf-8")
-            files = (("a", "u1"), ("b", "u1"), ("gated", "u2"), ("lone", "u4"), ("api", "u3"))
+            files = (
+                ("a", "u1"),
+                ("b", "u1"),
+                ("audio_t2a", "u1"),
+                ("gated", "u2"),
+                ("lone", "u4"),
+                ("api", "u3"),
+            )
             for name, url in files:
                 (root / f"{name}.json").write_text(
                     json.dumps(template(f"{name}.safetensors", url)), encoding="utf-8"
@@ -66,7 +74,7 @@ class TemplateClassTests(unittest.TestCase):
 
             rows = tc.generate(root, fetch=fetch, classify=lambda h: "Anima", log=lambda *_: None)
         # A gated file takes the class of templates with the same ComfyUI model labels.
-        self.assertEqual(sorted(rows), ["a", "b", "gated"])
+        self.assertEqual(sorted(rows), ["a", "audio_t2a", "b", "gated"])
         self.assertEqual(rows["a"], {"class": "Anima", "file": "a.safetensors"})
         self.assertEqual(rows["gated"], {"class": "Anima", "file": "gated.safetensors"})
         self.assertEqual(fetched, ["u1", "u2", "u4"])

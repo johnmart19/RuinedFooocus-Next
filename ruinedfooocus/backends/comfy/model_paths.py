@@ -8,6 +8,7 @@ NATIVE_IMAGE_FOLDERS = {
     "diffusion_models": "diffusion_models",
     "text_encoders": "clip",
     "clip_vision": "clip_vision",
+    "audio_encoders": "audio_encoders",
     "style_models": "style_models",
     "photomaker": "photomaker",
     "loras": "loras",

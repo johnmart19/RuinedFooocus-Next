@@ -45,7 +45,7 @@ def template_index():
     for category in json.loads((root / "index.json").read_text(encoding="utf-8")):
         for entry in category.get("templates", []):
             if (
-                entry.get("mediaType") == "image"
+                entry.get("mediaType") in ("image", "audio")
                 and "API" not in (entry.get("tags") or [])
                 and entry.get("openSource") is not False
             ):
@@ -328,15 +328,23 @@ def template_for(model):
         return match
     model_class = native_class(path)
     if model_class:
-        candidates = [
-            template_id
-            for template_id in template_classes.templates_for(model_class)
-            if text_to_image(template_id)
-        ] or [
-            template_id
-            for template_id in template_classes.templates_for(model_class)
-            if from_prompt(template_id)
-        ]
+        candidates = (
+            [
+                template_id
+                for template_id in template_classes.templates_for(model_class)
+                if text_to_image(template_id)
+            ]
+            or [
+                template_id
+                for template_id in template_classes.templates_for(model_class)
+                if from_prompt(template_id)
+            ]
+            or [
+                template_id
+                for template_id in template_classes.templates_for(model_class)
+                if media_inputs(template_id) is not None
+            ]
+        )
         if candidates:
             return _by_usage(candidates)
     if model_class and _relative(path, "checkpoints") is not None:

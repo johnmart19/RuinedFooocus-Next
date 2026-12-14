@@ -89,6 +89,7 @@ class PathManager:
         "path_outputs": "../outputs/",
         "path_clip": "../models/text_encoders/",
         "path_clip_vision": "../models/clip_vision/",
+        "path_audio_encoders": "../models/audio_encoders/",
         "path_style_models": "../models/style_models/",
         "path_photomaker": "../models/photomaker/",
         "path_cache": "../cache/",

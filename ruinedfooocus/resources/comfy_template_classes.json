@@ -3,7 +3,7 @@
   "versions": {
     "templates": "0.1.157",
     "comfy": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
-    "rules": 3
+    "rules": 4
   },
   "templates": {
     "3d_idol_image_to_gaussian_splat": {
@@ -45,6 +45,30 @@
     "audio_ace_step1_5_xl_turbo": {
       "class": "ACEStep15",
       "file": "acestep_v1.5_xl_turbo_bf16.safetensors"
+    },
+    "audio_ace_step_1_5_checkpoint": {
+      "class": "ACEStep15",
+      "file": "ace_step_1.5_turbo_aio.safetensors"
+    },
+    "audio_ace_step_1_5_split": {
+      "class": "ACEStep15",
+      "file": "acestep_v1.5_turbo.safetensors"
+    },
+    "audio_ace_step_1_5_split_4b": {
+      "class": "ACEStep15",
+      "file": "acestep_v1.5_turbo.safetensors"
+    },
+    "audio_ace_step_1_m2m_editing": {
+      "class": "ACEStep",
+      "file": "ace_step_v1_3.5b.safetensors"
+    },
+    "audio_ace_step_1_t2a_instrumentals": {
+      "class": "ACEStep",
+      "file": "ace_step_v1_3.5b.safetensors"
+    },
+    "audio_ace_step_1_t2a_song": {
+      "class": "ACEStep",
+      "file": "ace_step_v1_3.5b.safetensors"
     },
     "audio_minimax_music_3": {
       "class": "MiniMaxMusic3",
