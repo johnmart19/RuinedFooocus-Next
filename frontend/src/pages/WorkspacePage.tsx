@@ -22,12 +22,14 @@ import {
 import { EditorPage } from "@/pages/EditorPage";
 import { useAppStore } from "@/stores/useAppStore";
 import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import { cancelJob } from "@/lib/stopJob";
+import { isActive, latestJob } from "@/lib/jobs";
 
 export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace }) => {
   const { t } = useI18n();
   const bootstrap = useAppStore((s) => s.bootstrap);
-  const activeJob = useAppStore((s) => s.activeJob);
-  const setActiveJob = useAppStore((s) => s.setActiveJob);
+  const jobs = useAppStore((s) => s.jobs);
+  const trackJob = useAppStore((s) => s.trackJob);
   const pushToast = useAppStore((s) => s.pushToast);
   const pendingReplay = useAppStore((s) => s.pendingCreateReplay);
   const clearPendingReplay = useAppStore((s) => s.clearPendingCreateReplay);
@@ -258,20 +260,21 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     [draft, caps, activeConfig],
   );
 
-  const isRunning =
-    activeJob !== null && (activeJob.status === "running" || activeJob.status === "queued");
+  // This workspace's own latest job: another workspace's or an API client's job
+  // neither shows here nor blocks Generate, and Stop never reaches it.
+  const activeJob = useMemo(
+    () =>
+      latestJob(
+        jobs,
+        (job) =>
+          Boolean(job.checkpoint) &&
+          classifyCheckpoint(job.checkpoint, bootstrap).workspace === workspace,
+      ),
+    [jobs, bootstrap, workspace],
+  );
+  const isRunning = isActive(activeJob);
 
-  const results: GeneratedImageItem[] = useMemo(() => {
-    if (!activeJob || activeJob.images.length === 0) return [];
-    if (activeJob.checkpoint) {
-      const owner = classifyCheckpoint(activeJob.checkpoint, bootstrap).workspace;
-      return owner === workspace ? activeJob.images : [];
-    }
-    const expectedKind = workspace === "images" ? undefined : workspace;
-    return activeJob.images.filter((item) =>
-      expectedKind ? item.kind === expectedKind : !item.kind || item.kind === "image",
-    );
-  }, [activeJob, bootstrap, workspace]);
+  const results: GeneratedImageItem[] = useMemo(() => activeJob?.images || [], [activeJob]);
 
   useEffect(() => {
     if (!activeJob || activeJob.status !== "completed" || results.length === 0) return;
@@ -294,7 +297,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
         method: "POST",
         body: JSON.stringify(payload),
       });
-      setActiveJob(job);
+      trackJob(job);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed to start generation."));
     } finally {
@@ -307,18 +310,22 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     draft,
     caps,
     activeConfig,
-    setActiveJob,
+    trackJob,
     pushToast,
     t,
   ]);
 
+  const activeJobId = activeJob?.job_id;
   const handleStop = useCallback(async () => {
+    if (activeJobId == null) return;
     try {
-      await apiFetch("/api/v1/generation/stop", { method: "POST" });
+      await cancelJob(activeJobId);
     } catch (err) {
+      // It may have finished between the click and the request.
+      if (!isActive(useAppStore.getState().jobs[activeJobId])) return;
       pushToast("error", err instanceof Error ? err.message : t("Could not stop job."));
     }
-  }, [pushToast, t]);
+  }, [activeJobId, pushToast, t]);
 
   const handleSelectCheckpoint = (checkpoint: string) => {
     updateDraft(workspace, {

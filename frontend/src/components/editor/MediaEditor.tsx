@@ -34,6 +34,7 @@ import {
 } from "@/lib/requestBuilder";
 import { isOptionActive, optionId } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
+import { cancelJob } from "@/lib/stopJob";
 
 export type MediaKind = "video" | "audio" | "3d";
 
@@ -638,7 +639,10 @@ export function MediaEditor({
           {running ? (
             <button
               type="button"
-              onClick={() => void apiFetch("/api/v1/generation/stop", { method: "POST" })}
+              onClick={() => {
+                // The job's own polling shows how it ended (it may finish first).
+                if (jobId) void cancelJob(jobId).catch(() => undefined);
+              }}
               className="w-full py-2 rounded-lg bg-[var(--rf-danger)] text-[#141414] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <Square className="w-4 h-4 fill-current" />

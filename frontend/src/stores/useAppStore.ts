@@ -21,6 +21,7 @@ import type {
   GenerationJob,
   ThemeId,
 } from "@/api/types";
+import { addJob, applyJobEvent, headlineJob, isActive, refreshJob, type JobMap } from "@/lib/jobs";
 
 export interface ToastItem {
   id: string;
@@ -40,6 +41,9 @@ interface AppState {
   loginRequired: boolean;
   consoleOpen: boolean;
   toasts: ToastItem[];
+  /** Every recent job by id; pages pick their own (`latestJob`). */
+  jobs: JobMap;
+  /** What the app-wide indicator follows: the newest running job. */
   activeJob: GenerationJob | null;
   recentJobs: GenerationJob[];
   downloads: Record<string, DownloadItem>;
@@ -64,7 +68,15 @@ interface AppState {
   initApp: () => Promise<void>;
   refreshBootstrap: () => Promise<void>;
   toggleOffline: () => Promise<void>;
-  setActiveJob: (job: GenerationJob | null) => void;
+  trackJob: (job: GenerationJob) => void;
+}
+
+/** Jobs being fetched because only their events were seen. */
+const lookingUp = new Set<number>();
+
+/** The job map and the indicator's job derived from it. */
+function withJobs(jobs: JobMap): { jobs: JobMap; activeJob: GenerationJob | null } {
+  return { jobs, activeJob: headlineJob(jobs) };
 }
 
 const savedTheme = (localStorage.getItem("rf_theme") as ThemeId) || "dark";
@@ -94,6 +106,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   loginRequired: false,
   consoleOpen: false,
   toasts: [],
+  jobs: {},
   activeJob: null,
   recentJobs: [],
   downloads: {},
@@ -211,7 +224,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   clearPendingCreateReplay: () => set({ pendingCreateReplay: null }),
 
-  setActiveJob: (job) => set({ activeJob: job }),
+  trackJob: (job) => set((s) => withJobs(addJob(s.jobs, job))),
 
   changeLocale: async (locale) => {
     localStorage.setItem("rf_locale", locale);
@@ -259,123 +272,61 @@ export const useAppStore = create<AppState>((set, get) => ({
     backendWs.subscribe((event) => {
       const { type, payload } = event;
       if (type === "system.connected") {
-        // After a reconnect, a finish event may have been missed: ask for the job.
-        const job = get().activeJob;
-        if (job && (job.status === "queued" || job.status === "running")) {
+        // After a reconnect, a finish event may have been missed: ask for each live job.
+        for (const job of Object.values(get().jobs)) {
+          if (!isActive(job)) continue;
           void apiFetch<GenerationJob>(`/api/v1/generation/jobs/${job.job_id}`)
-            .then((fresh) => {
-              set((s) =>
-                s.activeJob?.job_id === fresh.job_id && fresh.status !== s.activeJob.status
-                  ? {
-                      activeJob: { ...s.activeJob, ...fresh },
-                      recentJobs:
-                        fresh.status === "completed"
-                          ? [{ ...s.activeJob, ...fresh }, ...s.recentJobs.slice(0, 19)]
-                          : s.recentJobs,
-                    }
-                  : s,
-              );
-            })
+            .then((fresh) => set((s) => withJobs(refreshJob(s.jobs, fresh))))
             .catch(() => {});
         }
-      } else if (type === "job.queued") {
-        set(() => ({
-          activeJob: {
-            job_id: Number(payload.job_id),
-            status: "queued",
-            prompt: String(payload.prompt || ""),
-            checkpoint: String(payload.checkpoint || ""),
-            width: 1024,
-            height: 1024,
-            image_number: 1,
-            progress: 0,
-            status_text: "Queued",
-            preview_url: null,
-            images: [],
-            error: null,
-            created_at: event.timestamp,
-            finished_at: null,
-          },
-        }));
       } else if (type === "job.audio") {
         // Speech played while it generates (audio.cpp streaming).
         if (typeof payload.audio === "string") {
           streamPlayer.push(Number(payload.job_id), Number(payload.index || 0), payload.audio);
         }
-      } else if (type === "job.progress") {
+      } else if (type.startsWith("job.")) {
+        const id = Number(payload.job_id);
+        const known = Boolean(get().jobs[id]?.checkpoint);
         set((s) => {
-          const cur = s.activeJob;
-          if (!cur || cur.job_id !== Number(payload.job_id)) return s;
+          const jobs = applyJobEvent(s.jobs, type, payload, event.timestamp);
+          const job = jobs[id];
           return {
-            activeJob: {
-              ...cur,
-              status: "running",
-              progress: typeof payload.progress === "number" ? payload.progress : cur.progress,
-              status_text: String(payload.status_text || cur.status_text),
-              preview_url:
-                typeof payload.preview_url === "string" ? payload.preview_url : cur.preview_url,
-            },
+            ...withJobs(jobs),
+            ...(type === "job.completed" && job
+              ? { recentJobs: [job, ...s.recentJobs.slice(0, 19)] }
+              : {}),
           };
         });
-      } else if (type === "job.completed") {
-        set((s) => {
-          const images = Array.isArray(payload.images)
+        // A job queued before this page loaded: learn its model, so the right
+        // workspace shows it.
+        if (!known && type !== "job.queued" && Number.isFinite(id) && !lookingUp.has(id)) {
+          lookingUp.add(id);
+          void apiFetch<GenerationJob>(`/api/v1/generation/jobs/${id}`)
+            .then((fresh) => set((s) => withJobs(refreshJob(s.jobs, fresh))))
+            .catch(() => {})
+            .finally(() => lookingUp.delete(id));
+        }
+        const t = (text: string) => get().messages[text] ?? text;
+        if (type === "job.completed") {
+          const done = Array.isArray(payload.images)
             ? (payload.images as GenerationJob["images"])
             : [];
-          const updated: GenerationJob = {
-            ...(s.activeJob || {
-              job_id: Number(payload.job_id),
-              prompt: "",
-              checkpoint: "",
-              width: 1024,
-              height: 1024,
-              image_number: images.length || 1,
-              preview_url: null,
-              error: null,
-              created_at: event.timestamp,
-            }),
-            status: "completed",
-            progress: 1,
-            status_text: "Completed",
-            images,
-            finished_at: event.timestamp,
-          };
-          return {
-            activeJob: updated,
-            recentJobs: [updated, ...s.recentJobs.slice(0, 19)],
-          };
-        });
-        const t = (text: string) => get().messages[text] ?? text;
-        const done = Array.isArray(payload.images)
-          ? (payload.images as GenerationJob["images"])
-          : [];
-        const kinds = new Set(done.map((item) => item.kind || "image"));
-        void notifyInBackground(
-          "RuinedFooocus",
-          t(
-            kinds.size === 1 && kinds.has("image")
-              ? "Your images are ready."
-              : "Your results are ready.",
-          ),
-        );
-      } else if (type === "job.failed" || type === "job.cancelled") {
-        streamPlayer.stop(Number(payload.job_id));
-        const err = String(payload.error || (type === "job.cancelled" ? "Cancelled" : "Failed"));
-        set((s) => {
-          if (!s.activeJob || s.activeJob.job_id !== Number(payload.job_id)) return s;
-          return {
-            activeJob: {
-              ...s.activeJob,
-              status: type === "job.cancelled" ? "cancelled" : "failed",
-              error: err,
-              finished_at: event.timestamp,
-            },
-          };
-        });
-        if (type === "job.failed") {
-          get().pushToast("error", err);
-          const t = (text: string) => get().messages[text] ?? text;
-          void notifyInBackground(t("Generation failed"), err);
+          const kinds = new Set(done.map((item) => item.kind || "image"));
+          void notifyInBackground(
+            "RuinedFooocus",
+            t(
+              kinds.size === 1 && kinds.has("image")
+                ? "Your images are ready."
+                : "Your results are ready.",
+            ),
+          );
+        } else if (type === "job.failed" || type === "job.cancelled") {
+          streamPlayer.stop(id);
+          if (type === "job.failed") {
+            const err = String(payload.error || "Failed");
+            get().pushToast("error", err);
+            void notifyInBackground(t("Generation failed"), err);
+          }
         }
       } else if (type.startsWith("download.")) {
         const id = String(payload.id || "");
