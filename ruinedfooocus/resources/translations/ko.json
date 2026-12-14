@@ -2879,5 +2879,10 @@
   "desktop.task_talking_video": "말하는 영상",
   "desktop.not_on_hugging_face": "Hugging Face에 없음",
   "desktop.needs_one_of_these_inputs": "다음 입력 중 하나 필요",
-  "desktop.inputs_match_no_workflow": "이 입력과 맞는 이 모델의 워크플로가 없습니다. 표시된 조합 중 하나를 사용하세요."
+  "desktop.inputs_match_no_workflow": "이 입력과 맞는 이 모델의 워크플로가 없습니다. 표시된 조합 중 하나를 사용하세요.",
+  "desktop.play_while_generating": "생성하면서 재생",
+  "desktop.play_while_generating_hint": "만들어지는 음성을 바로 듣습니다. 전체 클립은 끝나면 저장됩니다.",
+  "desktop.playing_as_it_generates": "생성하면서 재생 중",
+  "desktop.stop_playback": "재생 중지",
+  "desktop.your_results_are_ready": "결과가 준비되었습니다."
 }

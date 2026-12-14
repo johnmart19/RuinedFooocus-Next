@@ -41,6 +41,8 @@ class GenerationJobRequest(BaseModel):
     video_length: Optional[int] = Field(default=None, ge=1, le=2000)
     video_frame_rate: Optional[float] = Field(default=None, gt=0, le=240)
     audio_duration: Optional[float] = Field(default=None, gt=0, le=600)
+    # audio.cpp speech: play while it generates (models with a streaming mode).
+    stream_audio: bool = False
     media_image: Optional[str] = None
     media_video: Optional[str] = None
     media_audio: Optional[str] = None

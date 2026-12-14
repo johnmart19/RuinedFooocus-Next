@@ -192,7 +192,14 @@ export interface ModelConfigPayload {
   /** A video model's settings; null for image models. */
   media?: MediaSettings | null;
   /** audio.cpp models: the task, the options it needs and what it returns. */
-  audiocpp?: { task: string; task_label: string; required: string[]; output: string } | null;
+  audiocpp?: {
+    task: string;
+    task_label: string;
+    required: string[];
+    output: string;
+    /** The model can play while it generates (a streaming mode). */
+    streams?: boolean;
+  } | null;
 }
 
 export interface MediaRange {

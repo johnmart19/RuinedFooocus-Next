@@ -2879,5 +2879,10 @@
   "desktop.task_talking_video": "說話影片",
   "desktop.not_on_hugging_face": "Hugging Face 上沒有",
   "desktop.needs_one_of_these_inputs": "需要以下輸入之一",
-  "desktop.inputs_match_no_workflow": "這些輸入不符合此模型的任何工作流程；請使用列出的組合之一。"
+  "desktop.inputs_match_no_workflow": "這些輸入不符合此模型的任何工作流程；請使用列出的組合之一。",
+  "desktop.play_while_generating": "邊生成邊播放",
+  "desktop.play_while_generating_hint": "邊生成邊收聽語音；完成後儲存完整片段。",
+  "desktop.playing_as_it_generates": "正在邊生成邊播放",
+  "desktop.stop_playback": "停止播放",
+  "desktop.your_results_are_ready": "結果已就緒。"
 }

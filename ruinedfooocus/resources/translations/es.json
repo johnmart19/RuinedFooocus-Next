@@ -2879,5 +2879,10 @@
   "desktop.task_talking_video": "Vídeo parlante",
   "desktop.not_on_hugging_face": "No está en Hugging Face",
   "desktop.needs_one_of_these_inputs": "Necesita una de estas entradas",
-  "desktop.inputs_match_no_workflow": "Estas entradas no coinciden con ningún flujo de trabajo de este modelo; usa una de las combinaciones indicadas."
+  "desktop.inputs_match_no_workflow": "Estas entradas no coinciden con ningún flujo de trabajo de este modelo; usa una de las combinaciones indicadas.",
+  "desktop.play_while_generating": "Reproducir mientras se genera",
+  "desktop.play_while_generating_hint": "Escucha la voz mientras se crea; el clip completo se guarda al terminar.",
+  "desktop.playing_as_it_generates": "Reproduciendo mientras se genera",
+  "desktop.stop_playback": "Detener reproducción",
+  "desktop.your_results_are_ready": "Tus resultados están listos."
 }

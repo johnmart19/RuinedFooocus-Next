@@ -118,6 +118,8 @@ export interface WorkspaceDraft {
   videoLength: number;
   videoFrameRate: number;
   audioDuration: number;
+  /** audio.cpp speech: play while it generates, where the model streams. */
+  streamAudio: boolean;
   startImage: MediaRef | null;
   inputVideo: MediaRef | null;
   inputAudio: MediaRef | null;
@@ -253,6 +255,7 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     videoLength: 0,
     videoFrameRate: 0,
     audioDuration: 0,
+    streamAudio: true,
     startImage: null,
     inputVideo: null,
     inputAudio: null,

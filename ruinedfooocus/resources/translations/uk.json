@@ -2879,5 +2879,10 @@
   "desktop.task_talking_video": "Відео, що говорить",
   "desktop.not_on_hugging_face": "Немає на Hugging Face",
   "desktop.needs_one_of_these_inputs": "Потрібен один із цих входів",
-  "desktop.inputs_match_no_workflow": "Ці входи не відповідають жодному сценарію моделі; використайте одну з наведених комбінацій."
+  "desktop.inputs_match_no_workflow": "Ці входи не відповідають жодному сценарію моделі; використайте одну з наведених комбінацій.",
+  "desktop.play_while_generating": "Відтворювати під час генерації",
+  "desktop.play_while_generating_hint": "Слухайте мовлення під час створення; увесь кліп зберігається після завершення.",
+  "desktop.playing_as_it_generates": "Відтворюється під час генерації",
+  "desktop.stop_playback": "Зупинити відтворення",
+  "desktop.your_results_are_ready": "Результати готові."
 }

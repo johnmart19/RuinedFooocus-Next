@@ -1,4 +1,5 @@
 import React from "react";
+import { PlayWhileGenerating } from "@/components/media/StreamPlayback";
 import { Boxes, Dices, RotateCcw } from "lucide-react";
 import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
@@ -196,6 +197,15 @@ export const MediaInspector: React.FC<{
             requiresAudio={caps.requiresMediaAudio}
           />
         )}
+
+      {caps.isAudioCpp && activeConfig?.audiocpp?.streams && (
+        <div className="rf-panel rounded-xl p-3">
+          <PlayWhileGenerating
+            checked={draft.streamAudio !== false}
+            onChange={(next) => onUpdateDraft({ streamAudio: next })}
+          />
+        </div>
+      )}
 
       {/* Primary Template / Engine Options */}
       {caps.primaryTemplateOptions.length > 0 && (

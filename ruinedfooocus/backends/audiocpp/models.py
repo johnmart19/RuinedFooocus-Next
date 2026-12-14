@@ -102,6 +102,15 @@ TASKS = {
     ),
 }
 CREATE_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "create")
+# Speech tasks RF can play while they generate, for families whose spec lists a
+# streaming mode: the job runs through audio.cpp's streaming interface.
+STREAM_TASKS = frozenset({"tts", "design", "clone"})
+
+
+def streams(spec, task) -> bool:
+    return task in STREAM_TASKS and "streaming" in (spec.get("modes") or ())
+
+
 EDITOR_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "editor")
 ALL_TASKS = tuple(TASKS)
 TASK_LABELS = {task: info["label"] for task, info in TASKS.items()}
@@ -789,6 +798,7 @@ def installed_models(tasks=CREATE_TASKS) -> list[dict]:
                         route=TASKS[task]["route"],
                         path=str(model_path(package, spec)),
                         session=model_file_option(spec, package),
+                        streams=streams(spec, task),
                     )
                 )
     return result
@@ -892,6 +902,7 @@ def model_settings(package_id: str) -> dict | None:
         output=info["output"],
         needs_prompt=info.get("text") is not None,
         needs_voice_ref=bool(info.get("voice_ref")),
+        streams=streams(spec, task),
         # Some servers refuse a seed the spec does not declare (FireRed VAD).
         takes_seed=any(
             entry.get("name") == "seed"

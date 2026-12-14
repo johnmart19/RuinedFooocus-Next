@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { PlayWhileGenerating, StreamingStatus } from "@/components/media/StreamPlayback";
 import {
   Copy,
   Download,
@@ -134,6 +135,7 @@ export function MediaEditor({
   // The workflow the shown job ran, so its result keeps its own title after the
   // selection changes.
   const [jobRow, setJobRow] = useState<MediaWorkflowSummary | null>(null);
+  const [streamAudio, setStreamAudio] = useState(true);
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryLoading, setGalleryLoading] = useState(false);
@@ -259,6 +261,7 @@ export function MediaEditor({
         imagePath: image?.path,
         voiceRefPath: voiceRef?.path,
         values,
+        streamAudio,
       });
       const record = await apiFetch<JobRecord>("/api/v1/generation/jobs", {
         method: "POST",
@@ -391,6 +394,7 @@ export function MediaEditor({
             </div>
           </section>
         )}
+        <StreamingStatus jobId={job ? Number(job.job_id) : null} />
 
         {job?.status === "failed" && job.error && (
           <section className="rf-panel rounded-xl p-3 text-xs border border-[var(--rf-danger)] space-y-1">
@@ -579,6 +583,8 @@ export function MediaEditor({
             onChange={setImage}
           />
         )}
+
+        {row?.streams && <PlayWhileGenerating checked={streamAudio} onChange={setStreamAudio} />}
 
         {row && primaryOpts.length > 0 && (
           <div className="space-y-2.5">

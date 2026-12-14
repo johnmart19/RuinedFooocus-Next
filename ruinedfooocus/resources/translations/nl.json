@@ -2879,5 +2879,10 @@
   "desktop.task_talking_video": "Pratende video",
   "desktop.not_on_hugging_face": "Niet op Hugging Face",
   "desktop.needs_one_of_these_inputs": "Heeft een van deze invoeren nodig",
-  "desktop.inputs_match_no_workflow": "Deze invoer past bij geen workflow van dit model; gebruik een van de vermelde combinaties."
+  "desktop.inputs_match_no_workflow": "Deze invoer past bij geen workflow van dit model; gebruik een van de vermelde combinaties.",
+  "desktop.play_while_generating": "Afspelen tijdens genereren",
+  "desktop.play_while_generating_hint": "Hoor de spraak terwijl die wordt gemaakt; de volledige clip wordt aan het eind opgeslagen.",
+  "desktop.playing_as_it_generates": "Speelt af tijdens genereren",
+  "desktop.stop_playback": "Afspelen stoppen",
+  "desktop.your_results_are_ready": "Je resultaten zijn klaar."
 }

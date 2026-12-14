@@ -25,6 +25,8 @@ export interface MediaWorkflowSummary {
   prompt: boolean;
   negative: boolean;
   voice_ref?: boolean;
+  /** audio.cpp: the model can play while it generates. */
+  streams?: boolean;
   /** audio.cpp: what the prompt box is for ("prompt" or "transcript"). */
   prompt_role?: string | null;
   /** audio.cpp: options the model needs before it can run. */
@@ -80,6 +82,7 @@ export function buildGenerationPayload(
       random_seed: draft.randomSeed,
       image_number: 1,
       comfy_template_options: comfyTemplateOptions,
+      stream_audio: Boolean(config?.audiocpp?.streams && draft.streamAudio),
     };
   }
 
@@ -289,6 +292,8 @@ export interface MediaWorkflowInputs {
   imagePath?: string;
   voiceRefPath?: string;
   values: Record<string, unknown>;
+  /** Play while it generates, where the row streams. */
+  streamAudio?: boolean;
 }
 
 export function validateMediaWorkflow(
@@ -351,6 +356,7 @@ export function buildMediaWorkflowPayload(
     [sourceField]: inputs.sourcePath,
     comfy_template_options: options,
   };
+  if (isAudioCpp && row.streams && inputs.streamAudio) payload.stream_audio = true;
   if (row.voice_ref && inputs.voiceRefPath) {
     payload.media_voice = inputs.voiceRefPath;
   }

@@ -73,10 +73,17 @@ def _ensure_ws_listener():
         elif flag == "text":
             if job_rec is not None:
                 job_rec["text"] = str(product)
+        elif flag == "audio_chunk":
+            # Speech played while it generates: forwarded, not kept.
+            ws_manager.broadcast_sync("job.audio", {"job_id": task_id, **product}, owner=owner)
         elif flag == "details":
             if job_rec is not None and isinstance(product, dict):
                 job_rec["details"] = product
         elif flag == "results":
+            if job_rec is not None and job_rec.get("status") == "cancelled" and not product:
+                # A cancelled job ends with an empty result: it stays cancelled
+                # (a batch cancelled after some results still shows those).
+                return
             if isinstance(product, dict) and product.get("error"):
                 err = product["error"]
                 if job_rec is not None:
@@ -439,6 +446,7 @@ def _audiocpp_model_config(checkpoint):
             "accepts": [],
         },
         "audiocpp": {
+            "streams": bool(settings.get("streams")),
             "task": settings["task"],
             "task_label": settings["task_label"],
             "required": settings["required"],
@@ -717,6 +725,7 @@ def job_settings(payload: GenerationJobRequest):
         "automatic_upscale_target": payload.automatic_upscale_target,
         "auto_negative": payload.auto_negative,
         audiocpp_pipeline.MODEL_KEY: audio_model,
+        "stream_audio": bool(payload.stream_audio and audio_model),
         comfy_templates.WORKFLOW_KEY: payload.comfy_template,
         # Run the chosen workflow as ComfyUI ships it (the Editor's video, audio and
         # 3D tools), with its own models.

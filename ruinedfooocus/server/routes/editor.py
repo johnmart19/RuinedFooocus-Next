@@ -263,6 +263,7 @@ def get_media_workflows(kind: str):
                         prompt_role=settings["text"],
                         negative=False,
                         voice_ref=bool(settings["needs_voice_ref"]),
+                        streams=bool(settings.get("streams")),
                         required=settings["required"],
                         installed=True,
                         missing=[],

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { StreamingStatus } from "@/components/media/StreamPlayback";
 import {
   Box,
   Copy,
@@ -234,6 +235,16 @@ export const WorkspaceStage: React.FC<{
                 style={{ width: `${Math.round((activeJob.progress || 0.05) * 100)}%` }}
               />
             </div>
+            <div className="mt-1.5">
+              <StreamingStatus jobId={activeJob.job_id} />
+            </div>
+          </div>
+        )}
+
+        {/* Streamed speech can still be playing once the job has finished. */}
+        {!isRunning && activeJob && (
+          <div className="absolute bottom-3 left-3 right-3 empty:hidden">
+            <StreamingStatus jobId={activeJob.job_id} />
           </div>
         )}
 

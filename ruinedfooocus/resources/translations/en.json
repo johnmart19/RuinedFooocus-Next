@@ -2879,5 +2879,10 @@
   "desktop.task_talking_video": "Talking Video",
   "desktop.not_on_hugging_face": "Not on Hugging Face",
   "desktop.needs_one_of_these_inputs": "Needs one of these inputs",
-  "desktop.inputs_match_no_workflow": "These inputs match no workflow of this model; use one of the combinations listed."
+  "desktop.inputs_match_no_workflow": "These inputs match no workflow of this model; use one of the combinations listed.",
+  "desktop.play_while_generating": "Play while generating",
+  "desktop.play_while_generating_hint": "Hear the speech as it is made; the full clip is saved when it finishes.",
+  "desktop.playing_as_it_generates": "Playing as it generates",
+  "desktop.stop_playback": "Stop playback",
+  "desktop.your_results_are_ready": "Your results are ready."
 }

@@ -79,17 +79,23 @@ def _config(port, entries):
         "device": 0,
         "lazy_load": True,
         "max_loaded_models": 1,
-        "models": [_entry(entry) for entry in entries],
+        # Models that can play while they generate are also registered in
+        # streaming mode, under their id plus STREAM (loaded only when used).
+        "models": [_entry(entry) for entry in entries]
+        + [_entry(entry, stream=True) for entry in entries if entry.get("streams")],
     }
 
 
-def _entry(entry):
+STREAM = "+stream"
+
+
+def _entry(entry, stream=False):
     model = {
-        "id": entry["id"],
+        "id": entry["id"] + (STREAM if stream else ""),
         "family": entry["family"],
         "path": entry["path"],
         "task": entry.get("route") or SERVER_TASKS.get(entry["task"], entry["task"]),
-        "mode": "offline",
+        "mode": "streaming" if stream else "offline",
     }
     scopes = _SESSIONS.get(entry["id"]) or {}
     # Per-request adapter switching runs in a streaming session (audio.cpp serves
@@ -575,6 +581,41 @@ def speech(
     response = requests.post(f"http://127.0.0.1:{port}/v1/audio/speech", json=body, timeout=1800)
     _raise_for_error(response)
     return response.content
+
+
+def stream_task(model_id: str, request: dict, on_audio, cancelled=lambda: False) -> dict:
+    """Run a request through the model's streaming entry and return the final
+    result. ``on_audio(index, wav_bytes)`` gets each chunk as audio.cpp produces
+    it; ``cancelled()`` is checked between chunks and closes the stream."""
+    import requests
+
+    port = ensure_running()
+    server_id, _ = resolve_server_id(model_id)
+    body = {"model": server_id + STREAM, "request": request, "stream_format": "sse"}
+    with requests.post(
+        f"http://127.0.0.1:{port}/v1/tasks/stream", json=body, stream=True, timeout=1800
+    ) as response:
+        _raise_for_error(response)
+        index = 0
+        for line in response.iter_lines(decode_unicode=True):
+            if cancelled():
+                raise InterruptedError("Cancelled while streaming.")
+            if not line or not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            message = json.loads(data)
+            if message.get("type") == "task.stream.event":
+                audio = (message.get("event") or {}).get("audio")
+                if audio:
+                    on_audio(index, _decode_b64_bytes(audio))
+                    index += 1
+            elif message.get("type") == "task.stream.done":
+                return message.get("result") or {}
+            elif message.get("type") in ("error", "task.stream.error") or "error" in message:
+                raise RuntimeError(f"audio.cpp: {message.get('error') or message}")
+    raise RuntimeError("audio.cpp's stream ended without a result.")
 
 
 def run_task(model_id: str, request: dict) -> dict:

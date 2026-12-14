@@ -3,6 +3,7 @@ package runs (speech, voice design, music, sound effects, cloning, editing,
 separation, conversion, enhancement, transcription, alignment, diarization, voice
 activity, classification, wake words, turns and MIDI)."""
 
+import base64
 import time
 import uuid
 from pathlib import Path
@@ -280,7 +281,25 @@ class pipeline:
                 value = options.get(option["name"])
                 if value and option["kind"] == "FILE" and option.get("accept") == "audio/*":
                     options[option["name"]] = str(wav_of(value).resolve())
-            if task == "tts":
+            # Played while it generates: through the model's streaming entry, each
+            # chunk sent to the page as it comes; the full result is saved as usual.
+            streaming = bool(gen_data.get("stream_audio")) and settings["streams"]
+
+            def play(index, wav):
+                worker.add_result(
+                    gen_data["task_id"],
+                    "audio_chunk",
+                    {"index": index, "audio": base64.b64encode(wav).decode("ascii")},
+                )
+
+            def stopped():
+                try:
+                    worker.check_interrupt(gen_data)
+                except Exception:
+                    return True
+                return False
+
+            if task == "tts" and not streaming:
                 wav = server.speech(server_id, prompt_text, options=options, seed=seed, **fields)
                 path = cache / f"speech-{uuid.uuid4().hex}.wav"
                 path.write_bytes(wav)
@@ -313,7 +332,14 @@ class pipeline:
             if options:
                 request["options"] = options
 
-            result = server.run_task(server_id, request)
+            if streaming:
+                try:
+                    result = server.stream_task(server_id, request, play, stopped)
+                except InterruptedError:
+                    worker.check_interrupt(gen_data)  # reports the job as cancelled
+                    raise
+            else:
+                result = server.run_task(server_id, request)
             # Data the model returns besides its result (speaker probabilities,
             # embeddings): saved in outputs and named with the result.
             outputs = Path(shared.path_manager.model_paths.get("temp_outputs_path") or cache)

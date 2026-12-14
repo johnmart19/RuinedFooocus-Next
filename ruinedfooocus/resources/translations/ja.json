@@ -2879,5 +2879,10 @@
   "desktop.task_talking_video": "話す動画",
   "desktop.not_on_hugging_face": "Hugging Face にありません",
   "desktop.needs_one_of_these_inputs": "次のいずれかの入力が必要",
-  "desktop.inputs_match_no_workflow": "この入力の組み合わせに合うワークフローがありません。表示された組み合わせのいずれかを使ってください。"
+  "desktop.inputs_match_no_workflow": "この入力の組み合わせに合うワークフローがありません。表示された組み合わせのいずれかを使ってください。",
+  "desktop.play_while_generating": "生成しながら再生",
+  "desktop.play_while_generating_hint": "作られている音声をその場で聞けます。完成したクリップは終了時に保存されます。",
+  "desktop.playing_as_it_generates": "生成しながら再生中",
+  "desktop.stop_playback": "再生を停止",
+  "desktop.your_results_are_ready": "結果ができあがりました。"
 }

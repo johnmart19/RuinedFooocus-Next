@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { streamPlayer } from "@/lib/streamPlayer";
 import { notifyInBackground } from "@/api/notify";
 import {
   apiFetch,
@@ -296,6 +297,11 @@ export const useAppStore = create<AppState>((set, get) => ({
             finished_at: null,
           },
         }));
+      } else if (type === "job.audio") {
+        // Speech played while it generates (audio.cpp streaming).
+        if (typeof payload.audio === "string") {
+          streamPlayer.push(Number(payload.job_id), Number(payload.index || 0), payload.audio);
+        }
       } else if (type === "job.progress") {
         set((s) => {
           const cur = s.activeJob;
@@ -340,8 +346,20 @@ export const useAppStore = create<AppState>((set, get) => ({
           };
         });
         const t = (text: string) => get().messages[text] ?? text;
-        void notifyInBackground("RuinedFooocus", t("Your images are ready."));
+        const done = Array.isArray(payload.images)
+          ? (payload.images as GenerationJob["images"])
+          : [];
+        const kinds = new Set(done.map((item) => item.kind || "image"));
+        void notifyInBackground(
+          "RuinedFooocus",
+          t(
+            kinds.size === 1 && kinds.has("image")
+              ? "Your images are ready."
+              : "Your results are ready.",
+          ),
+        );
       } else if (type === "job.failed" || type === "job.cancelled") {
+        streamPlayer.stop(Number(payload.job_id));
         const err = String(payload.error || (type === "job.cancelled" ? "Cancelled" : "Failed"));
         set((s) => {
           if (!s.activeJob || s.activeJob.job_id !== Number(payload.job_id)) return s;
