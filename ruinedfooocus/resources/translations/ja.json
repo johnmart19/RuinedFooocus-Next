@@ -2876,5 +2876,6 @@
   "desktop.choose_file_types": "ファイルを選択 ({types})",
   "desktop.retry": "再試行",
   "desktop.downloading_ellipsis": "ダウンロード中...",
-  "desktop.task_talking_video": "話す動画"
+  "desktop.task_talking_video": "話す動画",
+  "desktop.not_on_hugging_face": "Hugging Face にありません"
 }

@@ -586,6 +586,8 @@ def catalogue(category: str | None = None) -> list[dict]:
                     # A running or finished download, so the page shows it after
                     # navigating away and back.
                     download=download_status(package["id"]),
+                    # Whether the files exist on Hugging Face, once checked.
+                    available=availability(package["id"]),
                 )
             )
         if not packages:
@@ -966,6 +968,47 @@ _CANCEL: dict[str, threading.Event] = {}
 _FILES_LOCK = threading.Lock()
 
 
+# Files each Hugging Face repository holds, listed once per repository and revision
+# for a while: a spec can name a file the repository does not have.
+_REPO_FILES: dict[tuple, tuple[float, frozenset]] = {}
+_REPO_FILES_SECONDS = 600
+_AVAILABILITY: dict[str, list[str]] = {}
+
+
+def _repo_files(repo: str, revision: str) -> frozenset:
+    import time
+
+    from huggingface_hub import HfApi
+
+    from ruinedfooocus.core.hub_download import _saved_token
+
+    key = (repo, revision)
+    cached = _REPO_FILES.get(key)
+    if cached and time.monotonic() - cached[0] < _REPO_FILES_SECONDS:
+        return cached[1]
+    files = frozenset(HfApi().list_repo_files(repo, revision=revision, token=_saved_token()))
+    _REPO_FILES[key] = (time.monotonic(), files)
+    return files
+
+
+def missing_files(package_id: str) -> list[str]:
+    """The package's files its repository does not have (needs the network)."""
+    spec, package = find_package(package_id)
+    if spec is None or not _downloadable(spec, package):
+        raise ValueError(f"Unknown or unsupported audio.cpp package: {package_id}")
+    source = _download_source(spec, package)
+    files = _repo_files(source["repo"], source.get("revision") or "main")
+    missing = [name for name in package["files"] if name not in files]
+    _AVAILABILITY[package_id] = missing
+    return missing
+
+
+def availability(package_id: str) -> bool | None:
+    """True or False once checked (install, or the availability check), else None."""
+    missing = _AVAILABILITY.get(package_id)
+    return None if missing is None else not missing
+
+
 def claim_install(package_id: str) -> bool:
     """Mark the package as downloading unless it already is (one install at a time)."""
     with _LOCK:
@@ -1020,6 +1063,24 @@ def install(package_id: str, cancelled=None) -> Path:
     revision = source.get("revision") or "main"
     with _LOCK:
         _DOWNLOADS[package_id].update(total=len(names), done=0, bytes=0, size=0)
+    try:
+        absent = [
+            name
+            for name in missing_files(package_id)
+            if not (directory / _local_name(package, name)).is_file()
+        ]
+    except Exception:  # Listing failed (offline, rate limit): the download says why.
+        absent = []
+    if absent:
+        message = (
+            f"Hugging Face has no {', '.join(Path(name).name for name in absent)} in "
+            f"{source['repo']}; audio.cpp's spec names a file that was not published."
+        )
+        with _LOCK:
+            _DOWNLOADS[package_id] = {"phase": "failed", "error": message, "unavailable": True}
+            _CANCEL.pop(package_id, None)
+        shutil.rmtree(staging, ignore_errors=True)
+        raise FileNotFoundError(message)
 
     def progress(received, size, _rate):
         with _LOCK:

@@ -2876,5 +2876,6 @@
   "desktop.choose_file_types": "Escolher arquivo ({types})",
   "desktop.retry": "Tentar de novo",
   "desktop.downloading_ellipsis": "Baixando...",
-  "desktop.task_talking_video": "Vídeo falante"
+  "desktop.task_talking_video": "Vídeo falante",
+  "desktop.not_on_hugging_face": "Não está no Hugging Face"
 }

@@ -2876,5 +2876,6 @@
   "desktop.choose_file_types": "파일 선택 ({types})",
   "desktop.retry": "다시 시도",
   "desktop.downloading_ellipsis": "다운로드 중...",
-  "desktop.task_talking_video": "말하는 영상"
+  "desktop.task_talking_video": "말하는 영상",
+  "desktop.not_on_hugging_face": "Hugging Face에 없음"
 }

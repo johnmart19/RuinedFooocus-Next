@@ -156,9 +156,20 @@ class AudioCppContractTests(unittest.TestCase):
             patch("ruinedfooocus.app.state.path_manager", manager, create=True),
             patch.object(runtime, "specs", return_value=SPECS),
             patch.object(runtime, "installed", return_value={"backend": "vulkan"}),
+            # The repository listing: every file the stand-in specs name is published.
+            patch.object(
+                models,
+                "_repo_files",
+                side_effect=lambda repo, revision: self.published,
+            ),
         ):
             item.start()
             self.addCleanup(item.stop)
+        self.published = frozenset(
+            name for spec in SPECS for package in spec["packages"] for name in package["files"]
+        )
+        models._AVAILABILITY.clear()
+        self.addCleanup(models._AVAILABILITY.clear)
         server._SESSIONS.clear()
         self.addCleanup(server._SESSIONS.clear)
 
@@ -466,6 +477,25 @@ class AudioCppContractTests(unittest.TestCase):
             self.assertTrue(models.claim_install("auk_small"))
             models.install("auk_small")
         self.assertTrue(models.is_installed(models.find_package("auk_small")[1]))
+
+    def test_a_file_missing_from_hugging_face_fails_before_downloading(self):
+        self.published = self.published - {"AuK/auk-small.gguf"}
+        self.assertIsNone(models.availability("auk_small"))
+        with self.transfer():
+            with self.assertRaises(FileNotFoundError) as caught:
+                models.install("auk_small")
+        self.assertIn("Hugging Face has no auk-small.gguf", str(caught.exception))
+        self.assertEqual(self.fetched, [])
+        status = models.download_status("auk_small")
+        self.assertEqual((status["phase"], status["unavailable"]), ("failed", True))
+        self.assertFalse(models.availability("auk_small"))
+        self.assertTrue(models.availability("auk_large") is None)
+        self.assertEqual(models.missing_files("auk_large"), [])
+        self.assertTrue(models.availability("auk_large"))
+        row = next(r for r in models.catalogue() if r["family"] == "auk")
+        flags = {p["id"]: p["available"] for p in row["packages"]}
+        self.assertEqual(flags, {"auk_small": False, "auk_large": True})
+        self.assertFalse((self.root / "AuK").exists())
 
     def test_a_sibling_file_placed_meanwhile_is_kept(self):
         def sibling_finishes_first(name, staging, event):

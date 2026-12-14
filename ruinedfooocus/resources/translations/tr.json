@@ -2876,5 +2876,6 @@
   "desktop.choose_file_types": "Dosya seç ({types})",
   "desktop.retry": "Yeniden dene",
   "desktop.downloading_ellipsis": "İndiriliyor...",
-  "desktop.task_talking_video": "Konuşan video"
+  "desktop.task_talking_video": "Konuşan video",
+  "desktop.not_on_hugging_face": "Hugging Face'te yok"
 }

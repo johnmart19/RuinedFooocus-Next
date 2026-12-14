@@ -2876,5 +2876,6 @@
   "desktop.choose_file_types": "Выбрать файл ({types})",
   "desktop.retry": "Повторить",
   "desktop.downloading_ellipsis": "Загрузка...",
-  "desktop.task_talking_video": "Говорящее видео"
+  "desktop.task_talking_video": "Говорящее видео",
+  "desktop.not_on_hugging_face": "Нет на Hugging Face"
 }

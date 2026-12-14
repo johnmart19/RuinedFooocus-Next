@@ -16,6 +16,8 @@ interface AudioCppPackage {
   uses: { task: string; label: string; place: "create" | "editor" }[];
   /** A part the family's models load (VAE, text model, vocoder), not a model. */
   component: boolean;
+  /** Whether its files exist on Hugging Face, once checked (null: not checked). */
+  available?: boolean | null;
   /** The server's download state for this package. */
   download?: {
     phase: string;
@@ -357,6 +359,13 @@ export function AudioCppBrowser({ query }: { query: string }) {
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
+                          </span>
+                        ) : pkg.available === false ? (
+                          <span
+                            className="shrink-0 text-[0.625rem] text-[var(--rf-text-dim)]"
+                            title={pkg.download?.error || undefined}
+                          >
+                            {t("Not on Hugging Face")}
                           </span>
                         ) : (
                           <button

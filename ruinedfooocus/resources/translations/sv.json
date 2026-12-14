@@ -2876,5 +2876,6 @@
   "desktop.choose_file_types": "Välj fil ({types})",
   "desktop.retry": "Försök igen",
   "desktop.downloading_ellipsis": "Laddar ned...",
-  "desktop.task_talking_video": "Talande video"
+  "desktop.task_talking_video": "Talande video",
+  "desktop.not_on_hugging_face": "Finns inte på Hugging Face"
 }

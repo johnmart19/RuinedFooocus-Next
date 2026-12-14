@@ -81,6 +81,21 @@ def package_status(package_id: str):
     return {**models.download_status(package_id), "installed": models.is_installed(package)}
 
 
+@router.get("/packages/{package_id}/availability", dependencies=[Depends(require_owner_mode)])
+def package_availability(package_id: str):
+    """Whether every file the package names exists on Hugging Face (one listing
+    of its repository, kept for a while)."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    try:
+        missing = models.missing_files(package_id)
+    except ValueError as error:
+        raise HTTPException(404, str(error)) from error
+    except Exception as error:
+        raise HTTPException(502, f"Could not reach Hugging Face: {error}") from error
+    return {"available": not missing, "missing": missing}
+
+
 @router.post("/packages/{package_id}/cancel", dependencies=[Depends(require_owner_mode)])
 def cancel_package_install(package_id: str):
     """Stop a running download; what it fetched so far is removed."""
