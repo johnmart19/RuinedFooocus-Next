@@ -102,6 +102,28 @@ class VramBudgetTests(unittest.TestCase):
         self.assertEqual(management.EXTRA_RESERVED_VRAM, 700 * 1024**2)
         control.set_simple_vram_headroom.assert_not_called()
 
+    def test_windows_rocm_allocator_cap_uses_full_reserve_and_clamps(self):
+        management, _ = self.stand_ins(is_amd=True, total_memory=24 * GIB)
+        management.get_torch_device = lambda: "cuda:0"
+        set_fraction = Mock()
+        fake_torch = SimpleNamespace(
+            cuda=SimpleNamespace(
+                get_device_properties=lambda _dev: SimpleNamespace(total_memory=24 * GIB),
+                set_per_process_memory_fraction=set_fraction,
+            )
+        )
+        with (
+            patch.object(vram_budget.platform, "system", return_value="Windows"),
+            patch.dict(sys.modules, {"torch": fake_torch}),
+        ):
+            reserve = vram_budget.apply(external=2 * GIB)
+            self.assertEqual(reserve, 6 * GIB)
+            set_fraction.assert_called_once_with(0.75, "cuda:0")
+
+            set_fraction.reset_mock()
+            vram_budget.apply(external=18 * GIB)
+            set_fraction.assert_called_once_with(0.5, "cuda:0")
+
 
 class AllocatorTests(unittest.TestCase):
     def _clean_env(self, extra=None):
