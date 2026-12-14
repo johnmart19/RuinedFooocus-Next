@@ -43,7 +43,7 @@ model-specific language branch is required.
 They have not received native-speaker review; model names, file identifiers and
 operation values stay literal.
 
-Crop to selection, text, morphology, HDR, MoGe output and face region controls
+Crop to selection, text, morphology, HDR and face region controls
 use the same draft catalogue pipeline. Their operation values, precision labels
 and OpenGL/DirectX identifiers remain literal; new drafts still require human
 linguistic review.

@@ -13,12 +13,11 @@ folders and reports permission errors; it never recreates an absent data-root mo
 Legacy aliases remain searchable without being recreated. Chat retrieval encoders
 use the separate `models/rag_embeddings` directory, not image textual inversions.
 
-Standalone Image tools additionally use `geometry_estimation` for native MoGe
-and Lotus depth safe tensors; Lotus also needs a compatible SD VAE. The
-`detection` folder holds a complete native MediaPipe face landmarker bundle for
-still facial overlays. RT-DETR/SAM retain their existing checkpoint/diffusion
-utility roots. Marigold albedo uses task-specific saved conditioning in
-`embeddings`, distinct from textual inversion. See
+`geometry_estimation` holds Depth Anything 3 and the Lotus depth checkpoint that
+ControlNet depth preprocessing can use (with a compatible SD VAE). The `detection`
+folder holds the MediaPipe face landmarker bundle for still facial overlays.
+RT-DETR/SAM retain their existing checkpoint/diffusion utility roots. ComfyUI's
+own depth, normal, pose and albedo workflows keep their files in ComfyUI's folders. See
 still geometry utilities.
 
 `model_patches` holds the patches ComfyUI templates load (Anima LLLite, Z-Image Fun,

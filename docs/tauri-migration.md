@@ -118,15 +118,9 @@ Ordered by value. Each item names where to start.
 2. **Gated templates:** licence-gated files (FLUX.2 Klein 9B) need the user's Hugging Face
    token with the licence accepted before they download; their class comes from sibling
    templates with the same ComfyUI model labels.
-3. **RF's own still-image utilities that duplicate ComfyUI workflows:** Lotus depth,
-   MoGe, Marigold albedo and whole-body pose (`features/image_processing/utility_*.py`,
-   `image_editing/lotus_depth.py`). The Editor lists them only when their components
-   resolve; ComfyUI's own workflows cover them. Retiring the code also means moving
-   Lotus/MoGe ControlNet depth preprocessing (`guide_control_compat.py`) and the
-   `controlnet.type` values in the API to the ComfyUI workflows.
-4. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
+3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-5. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
+4. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
    install actions (`/api/v1/hardware/install`), FLUX.2 Klein 9B (gated download).
 
 ## Rules for working here

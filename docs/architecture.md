@@ -204,9 +204,9 @@ GL-free. The existing worker owns artifacts and replay. See
 curves/effects for the unqualified
 platform/GL boundary and traced CPU evidence limits.
 
-Standalone Lotus/MoGe depth, MediaPipe facial overlays, SDPose maps and Marigold
-albedo are owned by `features/image_processing/depth_utilities.py` and its
-operation-specific native adapters. A typed request freezes RGBA source bytes,
+MediaPipe facial overlays are owned by `features/image_processing/depth_utilities.py`
+and its native adapter (`utility_face.py`); depth, normal, pose and albedo estimation
+run as ComfyUI's own workflows. A typed request freezes RGBA source bytes,
 dimensions, scalar options and exact component signatures. The existing image
 preparation service, serial worker, API and output writer carry these utilities
 without a generation checkpoint or prompt/sampling recipe. Native patchers own

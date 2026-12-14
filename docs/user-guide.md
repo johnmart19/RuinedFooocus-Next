@@ -345,25 +345,15 @@ JSON example, configured folders, compatibility checks and exact replay.
   incompatible files are excluded. Refresh lists newly installed files. Saved tool presets and Library
   metadata retain the selected file; changed or missing files need a new selection. Inpainting and
   background removal remain separate tools.
-- For Lotus depth, choose **Depth → Estimate from photo → Depth model → Lotus**,
-  then select an installed Lotus checkpoint and compatible SD VAE. The fixed native
-  recipe estimates a white-near depth map; input dimensions must be divisible by eight.
-  **Use supplied depth map** skips estimation. DA3 remains available from the same selector.
-- **Lotus depth** and **MoGe depth** create standalone relative depth maps.
-  MoGe also offers **Surface normals** with OpenGL or DirectX convention for
-  perspective images, and **360° panorama** depth for equirectangular sources.
-  Panorama supports depth only. **Face landmarks** offers **Landmark overlay**
-  or **Face region mask**. Select **All face regions** or **Custom regions** to
+- Depth, surface normals, whole-body pose and albedo are ComfyUI workflows under
+  **Editor → ComfyUI workflow** (Lotus depth, Depth Anything 3, MoGe, Marigold, SDPose);
+  their files download on the first run. Upload a normal map from them as a ControlNet
+  guide with its declared OpenGL or DirectX convention.
+- **Face landmarks** offers **Landmark overlay** or **Face region mask**. Select **All face regions** or **Custom regions** to
   build a mask; **Use result as selection mask** restores the original image and
   its alpha with the retained soft selection. This handoff requires an 8-bit sRGB
-  source and mask. **Whole-body pose** draws
-  an SDPose map for one person, and **Marigold albedo** estimates surface color
-  without lighting. Select the installed components shown for the chosen tool.
-  These tools preserve the source image size and alpha and use their own model,
-  independently of the generation checkpoint, prompt and sampler. Marigold needs
-  its dedicated albedo LoRA, VAE and saved conditioning with a compatible Qwen
-  Image Edit model. See still geometry utilities
-  for component folders, API fields, replay and qualification limits.
+  source and mask. It preserves the source image size and alpha and uses its own
+  model, independently of the generation checkpoint, prompt and sampler.
 - Upscaling is the **Upscale** switch in **Main → Size and upscale**; its options appear when it is on.
   Choose **2×** or **4×** to filter models by their actual native factor; **All native factors** exposes
   compatible specialist factors. Selecting a model can acquire its registered file on first use. The
@@ -534,9 +524,9 @@ JSON example, configured folders, compatibility checks and exact replay.
   preset before saving. Prompt rewrite offers Preview, Apply and Undo, protecting later edits to your prompt.
 - **Settings → Hardware & Runtime** lists detected GPUs, selects the compute backend for image generation, Chat (`llama.cpp`) and background removal, and provides a single **Use CPU for everything** switch.
 - **Auto** follows the native device, memory and precision policy. Explicit CPU
-  choices remain authoritative. Image adjustments, Face and MoGe report why an
+  choices remain authoritative. Image adjustments and Face report why an
   operation uses CPU; supported accelerator failures can retry once with fresh
-  CPU data or models. Face and MoGe recovery requires native CPU offloading;
+  CPU data or models. Face recovery requires native CPU offloading;
   explicit GPU-only mode can prevent it. Disable GPU-only and use Auto, or restart
   with `--cpu`, then submit again. Recovery does not save a new backend choice. See
   image utility devices and CPU recovery.
