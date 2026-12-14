@@ -79,6 +79,30 @@ function withJobs(jobs: JobMap): { jobs: JobMap; activeJob: GenerationJob | null
   return { jobs, activeJob: headlineJob(jobs) };
 }
 
+const TABS: readonly AppTab[] = [
+  "images",
+  "video",
+  "3d",
+  "audio",
+  "gallery",
+  "models",
+  "chat",
+  "settings",
+];
+
+/** The page the app was last on, so a reload or a new window returns to it. */
+function savedTab(): AppTab {
+  const saved = localStorage.getItem("rf_tab") as AppTab | null;
+  return saved && TABS.includes(saved) ? saved : "images";
+}
+
+// Every change of page is remembered, whoever makes it.
+queueMicrotask(() =>
+  useAppStore.subscribe((state, previous) => {
+    if (state.activeTab !== previous.activeTab) localStorage.setItem("rf_tab", state.activeTab);
+  }),
+);
+
 const savedTheme = (localStorage.getItem("rf_theme") as ThemeId) || "dark";
 const savedScale = Number(localStorage.getItem("rf_font_scale") || "1") || 1;
 const savedLocale = localStorage.getItem("rf_locale") || "en";
@@ -88,7 +112,7 @@ document.documentElement.style.setProperty("--rf-font-scale", String(savedScale)
 setApiLocale(savedLocale);
 
 export const useAppStore = create<AppState>((set, get) => ({
-  activeTab: "images",
+  activeTab: savedTab(),
   theme: savedTheme,
   fontScale: savedScale,
   locale: savedLocale,
@@ -257,6 +281,13 @@ export const useAppStore = create<AppState>((set, get) => ({
         bootstrapping: false,
       });
       backendWs.connect();
+      // Recent jobs (the server keeps them): after a reload or a new window the
+      // last results are still on their pages and a running job is still shown.
+      void apiFetch<{ jobs: GenerationJob[] }>("/api/v1/generation/jobs")
+        .then(({ jobs }) =>
+          set((s) => withJobs(jobs.reduce((all, job) => refreshJob(all, job), s.jobs))),
+        )
+        .catch(() => {});
     } catch (err) {
       set({ bootstrapping: false });
       get().pushToast(
