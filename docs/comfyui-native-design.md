@@ -114,3 +114,88 @@ RF keeps no per-family model data for things ComfyUI ships:
 
 Still to remove as the browser replaces them: the bundled catalogue and its
 model registry (`resources/model_catalogue`, `resources/model_metadata`).
+
+## Video
+
+Video models run through ComfyUI's video templates the same way image models run
+through image templates. Audio and 3D templates are recognised but not run yet.
+
+### What decides a workflow's media
+
+- **Kind** comes from the template's save node, read from the data type ComfyUI's
+  node takes (`workflow_templates.output_kind`): `VIDEO` (SaveVideo), frames with a
+  frame rate (SaveWEBM, SaveAnimatedWEBP) → video; `AUDIO` → audio; `MESH` or
+  `FILE_3D*` → 3D; image savers → image. A new ComfyUI save node of a known type
+  needs no RF change. `Preview*` nodes and text previews are not results.
+- **Runnable** (`comfy_templates.media_inputs`): RF fills prompts, seed, size,
+  length, frame rate and one still image (`LoadImage`). A template that loads a video
+  or an audio file (video-to-video, lip sync, frame interpolation, Wan S2V) or
+  several images is not run yet. With the bundled template package, 41 video
+  templates run: 18 from a prompt, 23 from a prompt and an image.
+- **Admission** (`image_scope.runs_media`): a ComfyUI class with a runnable video
+  template is accepted in Create, the component inventory and checkpoint checks.
+  Classes with only audio, 3D or unrunnable video templates stay turned away; the
+  fixed `_RETIRED_FAMILIES` list is the fallback while ComfyUI is not loaded.
+
+### Running
+
+- The model's template is the one that ships its file, else its class's most used
+  template that starts from a prompt (`template_for`). With a start image Create
+  picks a template that takes one (`media_template_for`). Wan 2.2 TI2V ships its
+  image input bypassed; a given image switches it on (`workflow(id, with_image=True)`),
+  so one template makes text-to-video and image-to-video, as ComfyUI intends.
+- Width, height, length (`video_length`, in frames) and frame rate
+  (`video_frame_rate`, set on every literal `fps`/`frame_rate` in the graph) bind to
+  the template's own nodes; video latents (`Wan22ImageToVideoLatent`, ...) count as
+  the canvas. Steps, CFG, sampler and options work as for images.
+- Hires fix and automatic upscale are skipped for video. LoRAs apply as for images.
+- Video is decoded with ComfyUI's `VAEDecodeTiled` (512 px tiles, 16 frames at a
+  time). Decoding a clip in one piece needs more than the GPU has (ComfyUI estimates
+  ~14 GB for 25 frames at 1280×704 with the Wan 2.2 VAE), and on Windows the driver
+  pages the overflow into shared memory instead of raising the out-of-memory error
+  that makes ComfyUI tile. Tiled decoding of that clip peaks at ~10.8 GB.
+- `workflow_runner.run` returns the files ComfyUI's save nodes report (`images`,
+  `audio`, `3d`); a video result is a `media_files.MediaResult`.
+
+### Outputs and metadata
+
+- The MP4 (or WebM) ComfyUI wrote moves into the dated outputs folder with RF's
+  file name. Its settings are stored beside it in `<file>.json`
+  (`core/media_files.py`), the same JSON a PNG keeps in `parameters`: prompt, seed,
+  template, options, `comfy_media`, size, `video_length`, `video_frame_rate`,
+  duration, and the start image's path. Deleting the video in Gallery deletes the
+  sidecar. **Reuse setup** reads the sidecar like PNG settings and restores the
+  model, workflow, prompt, seed, size, length, frame rate and the start image (while
+  that file still exists).
+- The Library indexes `.mp4`, `.webm`, `.mov` and `.mkv`, reads size and length with
+  PyAV (a ComfyUI dependency) and the settings from the sidecar. A video's
+  thumbnail is its first frame, cached in `cache/video-posters`.
+
+### Interface
+
+- **Create:** an Image · Video switch above the model list when a video model is
+  installed; each kind lists its own models (`/bootstrap` gives each checkpoint a
+  `kind`). A video model shows the **Video** panel: length, frame rate (defaults and
+  ranges from the template, `/generation/model-config` → `media`) and an optional
+  start image. The result plays in the preview area.
+- **Gallery:** videos carry a play badge with their length, play in the details
+  panel and the slideshow; **Images and videos / Images / Videos** filters the list.
+  Edit and Expand are for still images only.
+- **Models → By task:** ComfyUI's Video and Video Tools templates are listed and
+  downloaded like image templates; **Use in Create** opens Text to Video and Image
+  to Video workflows.
+- **API:** `POST /api/v1/generation/jobs` takes `video_length`, `video_frame_rate`
+  and `media_image` (the start image); each result has a `kind`.
+
+### VRAM
+
+By task's estimate adds working memory for a video's frames
+(`model_tasks.working_bytes`: ~0.55 GB per megapixel of each latent frame, four
+video frames per latent frame), so long or large clips show "uses system RAM".
+
+### Not done yet
+
+- Audio (`SaveAudio*`, ACE-Step, Stable Audio) and 3D (`SaveGLB`, Hunyuan3D, MoGe):
+  outputs, a player and a 3D viewer.
+- Video and audio inputs (`LoadVideo`, `LoadAudio`) for video-to-video, lip sync,
+  frame interpolation and music editing.

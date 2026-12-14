@@ -39,6 +39,7 @@ Gradio-based app and is not developed here.
 | `ruinedfooocus/server/routes/system.py`                | Health, bootstrap, hardware matrix and installs, maintenance                                                                         |
 | `ruinedfooocus/features/generation/comfy_templates.py` | Choosing, binding and running ComfyUI templates (Create and Editor)                                                                  |
 | `ruinedfooocus/backends/comfy/template_classes.py`     | Template → ComfyUI model class map, rebuilt at backend start after an update                                                         |
+| `ruinedfooocus/core/media_files.py`                    | Video (audio, 3D) result files: kind, size, poster frame, settings sidecar                                                           |
 | `ruinedfooocus/features/models/model_tasks.py`         | Tasks and models for Models → By task                                                                                                |
 | `ruinedfooocus/packaging/package_plan.py`              | Package installs; `pip check` scoped to RF's own packages                                                                            |
 | `frontend/src/pages/*.tsx`                             | The six pages                                                                                                                        |
@@ -97,6 +98,12 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   bundling `RuinedFooocus.exe` when built); no CSP violations.
 - **Startup install:** old packages (Gradio, `spandrel_extra_arches`) are removed at
   startup; a full start with dependency installation reaches ready.
+- **Video (Wan 2.2 5B TI2V, `video_wan2_2_5B_ti2v`):** through the jobs API, 25 frames
+  at 1280×704 sample at ~3.5 s/step (20 steps) with no shared-memory spill while
+  sampling; tiled decoding replaced a whole-clip decode that paged ~30 GB into shared
+  memory. The MP4, its settings sidecar and its Library entry (size, length, poster)
+  were checked. During tiled decoding ComfyUI moved ~3 GB of the diffusion model into
+  pinned RAM, which Windows reports as shared memory.
 - **Large edit models & VRAM budget:** DynamicVRAM tracks PyTorch allocations
   (`expandable_segments:False`) with scaled Windows ROCm headroom (`total_vram // 6`,
   capped at 4 GiB). Qwen Image Edit 2511 (19.12 GB + 8.74 GB text encoder + two
@@ -123,11 +130,12 @@ Ordered by value. Each item names where to start.
    `guidance_fields.fields_for`, which model-config returns as `guidance_fields`; the
    Create page renders that list (`components/create/GuidanceFields.tsx`), so a new
    `FIELD_SCHEMA` entry needs a key in `_keys_for`, a translated label and nothing in React.
-4. **ComfyUI media beyond still images:** ComfyUI ships video (about 60 workflows:
-   LTX, Wan, HunyuanVideo), 3D (Hunyuan3D, MoGe meshes, TripoSplat), music/speech and
-   LLM text-generation workflows. RF turns their models away in Create
-   (`image_scope.non_image_family`, read from ComfyUI's tags); supporting them needs
-   output handling for video/mesh/audio, a player in Gallery and Create controls.
+4. **ComfyUI media beyond still images:** video runs (see
+   [ComfyUI-native design → Video](comfyui-native-design.md#video)). Still open: the
+   desktop UI check of Create's Video panel, Gallery playback and Reuse setup for a
+   video; unloading the diffusion model before video decoding so nothing moves into
+   pinned RAM; audio (ACE-Step, Stable Audio) and 3D (Hunyuan3D, MoGe, TripoSplat)
+   outputs and viewers; video/audio inputs (`LoadVideo`, `LoadAudio`).
 5. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
 6. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime
