@@ -2875,5 +2875,6 @@
   "desktop.some_options_have_values_this_model_does_not_accept": "部分選項的值此模型不接受；請修改標紅的選項。",
   "desktop.choose_file_types": "選擇檔案 ({types})",
   "desktop.retry": "重試",
-  "desktop.downloading_ellipsis": "正在下載..."
+  "desktop.downloading_ellipsis": "正在下載...",
+  "desktop.task_talking_video": "說話影片"
 }

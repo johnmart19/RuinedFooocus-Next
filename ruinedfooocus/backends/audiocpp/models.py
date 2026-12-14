@@ -95,6 +95,11 @@ TASKS = {
     "midi": dict(
         label="Audio to MIDI", route="midi", place="editor", source="audio", output="midi"
     ),
+    # A face animated by speech: the families below declare it as "sfx" (audio.cpp's
+    # gen route), but it takes driving audio plus a portrait and returns video.
+    "talking": dict(
+        label="Talking Video", route="gen", place="editor", source="audio", output="video"
+    ),
 }
 CREATE_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "create")
 EDITOR_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "editor")
@@ -122,14 +127,10 @@ VARIANT_TASKS = {
 # a vocoder), not models of their own: marker in the package id, by family.
 COMPONENTS = {"auk": ("_vae_", "_qwen_"), "f5_tts": ("vocos",), "yue2": ("_vae_",)}
 COMPONENT_NOTE = "A part this family's models load; download it together with a model."
-# Families whose result is a video (raw RGB frames plus their size and frame rate)
-# that RF does not encode yet; their tasks are listed but not routed.
+# Families whose "sfx" task animates a portrait from speech and returns raw RGB
+# frames (with size and frame rate) that RF encodes into an MP4 with the audio.
 VIDEO_OUTPUT_FAMILIES = frozenset(
     {"latentsync", "liveavatar", "soulx_flashhead", "talkinghead", "ditto"}
-)
-VIDEO_OUTPUT_REASON = (
-    "Makes a video as raw frames that RF does not encode into a playable file yet; "
-    "use audio.cpp's own CLI for it."
 )
 # Options RF sets itself, or that only streaming and the CLI use.
 _RF_OPTIONS = {"seed", "stream_chunk_policy", "stream_frames_per_event", "phonemes"}
@@ -284,7 +285,8 @@ def package_tasks(spec, package) -> list[str]:
     """The spec tasks this package runs: its variant's, where audio.cpp restricts them."""
     if is_component(spec, package):
         return []
-    tasks = [task for task in spec.get("tasks") or [] if task in TASKS]
+    tasks = [rf_task(spec, task) for task in spec.get("tasks") or []]
+    tasks = [task for task in tasks if task in TASKS]
     package_id = str(package.get("id") or "").lower()
     for marker, allowed in VARIANT_TASKS.get(spec.get("family"), ()):
         if marker in package_id:
@@ -292,10 +294,15 @@ def package_tasks(spec, package) -> list[str]:
     return tasks
 
 
+def rf_task(spec, task: str) -> str:
+    """RF's name for a spec task: a video family's "sfx" is a talking video."""
+    if task == "sfx" and spec.get("family") in VIDEO_OUTPUT_FAMILIES:
+        return "talking"
+    return task
+
+
 def unrouted(spec) -> str | None:
-    """Why RF does not run the family's tasks, or None."""
-    if spec.get("family") in VIDEO_OUTPUT_FAMILIES:
-        return VIDEO_OUTPUT_REASON
+    """Why RF does not run the family's tasks, or None (every family runs now)."""
     return None
 
 
@@ -422,7 +429,13 @@ def data_file_problem(path: Path, accept: str) -> str | None:
     return None
 
 
+# Some specs type a portrait or video path as plain text.
+_MEDIA_TEXT_FILE = re.compile(r"_(?:image|video|audio)_file$")
+
+
 def _option(entry, scope="request"):
+    if entry.get("type") == "string" and _MEDIA_TEXT_FILE.search(entry.get("name") or ""):
+        entry = {**entry, "type": "path"}
     kind = _OPTION_KINDS.get(entry.get("type"))
     name = entry.get("name") or ""
     if kind is None or name in _RF_OPTIONS:
@@ -787,6 +800,10 @@ def check_value(option, value) -> str | None:
     return None if isinstance(value, str) else f"{label} must be text."
 
 
+_ONE_OF = re.compile(r"provide this or (\w+)", re.I)
+_FFMPEG = re.compile(r"requires ffmpeg", re.I)
+
+
 def _unknown(names, scope) -> list[str]:
     if not names:
         return []
@@ -854,6 +871,24 @@ def validate(
                     f"'{option['label']}' needs a {dependencies[needed]['label'].lower()}: "
                     f"install one in Models → audio.cpp and pick it."
                 )
+
+    # "Provide this or reference_video_file": one of the pair is needed.
+    for option in settings["options"]:
+        other = _ONE_OF.search(option.get("info") or "")
+        if other and other.group(1) in known and option["name"] < other.group(1):
+            if not (request_options.get(option["name"]) or request_options.get(other.group(1))):
+                problems.append(f"Add '{option['name']}' or '{other.group(1)}'.")
+    needs_ffmpeg = [
+        option["name"]
+        for option in settings["options"]
+        if _FFMPEG.search(option.get("info") or "")
+        and (option["required"] or request_options.get(option["name"]))
+    ]
+    if needs_ffmpeg and shutil.which("ffmpeg") is None:
+        problems.append(
+            f"'{needs_ffmpeg[0]}' needs FFmpeg on PATH, which audio.cpp uses to read the "
+            "video; install FFmpeg and restart RF."
+        )
 
     slots = {slot["name"]: slot for slot in settings["adapters"]}
     scales = {slot["scale"]: slot for slot in settings["adapters"] if slot["scale"]}

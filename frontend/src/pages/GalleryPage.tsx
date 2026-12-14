@@ -14,6 +14,7 @@ import {
   Download,
   Copy,
   Music,
+  FileMusic,
   Box,
 } from "lucide-react";
 import { apiFetch, mediaUrl, revealInFolder } from "@/api/client";
@@ -334,6 +335,13 @@ export const GalleryPage: React.FC = () => {
                           {item.duration ? `${item.duration.toFixed(1)} s` : t("Audio")}
                         </span>
                       </div>
+                    ) : item.kind === "midi" ? (
+                      <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
+                        <FileMusic className="w-8 h-8 text-[var(--rf-accent)]" />
+                        <span className="text-[0.625rem] font-medium">
+                          {item.duration ? `MIDI · ${item.duration.toFixed(1)} s` : "MIDI"}
+                        </span>
+                      </div>
                     ) : item.kind === "3d" ? (
                       <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
                         <Box className="w-8 h-8 text-[var(--rf-accent)]" />
@@ -420,6 +428,8 @@ export const GalleryPage: React.FC = () => {
                 url={selected.image_url}
                 filename={selected.filename}
               />
+            ) : selected.kind === "midi" ? (
+              <MidiCard item={selected} />
             ) : selected.kind === "3d" ? (
               <Model3DPreview
                 key={selected.path}
@@ -434,20 +444,26 @@ export const GalleryPage: React.FC = () => {
               />
             )}
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                onClick={() => handleReplay(selected)}
-                className="rf-btn-primary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{t("Reuse setup")}</span>
-              </button>
-              <button
-                onClick={() => openInEditor(selected.path)}
-                className="rf-btn-secondary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <PenTool className="w-3.5 h-3.5" />
-                <span>{t("Open in Editor")}</span>
-              </button>
+              {/* A MIDI file is a result to download or open in a DAW; nothing in
+                  Create or the Editor takes MIDI as an input. */}
+              {selected.kind !== "midi" && (
+                <button
+                  onClick={() => handleReplay(selected)}
+                  className="rf-btn-primary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t("Reuse setup")}</span>
+                </button>
+              )}
+              {selected.kind !== "midi" && (
+                <button
+                  onClick={() => openInEditor(selected.path)}
+                  className="rf-btn-secondary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>{t("Open in Editor")}</span>
+                </button>
+              )}
               <a
                 href={mediaUrl(selected.image_url)}
                 download={selected.filename}
@@ -575,6 +591,10 @@ export const GalleryPage: React.FC = () => {
                 autoPlay
               />
             </div>
+          ) : items[slideshowIdx].kind === "midi" ? (
+            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md cursor-default">
+              <MidiCard item={items[slideshowIdx]} />
+            </div>
           ) : items[slideshowIdx].kind === "3d" ? (
             <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl cursor-default">
               <Model3DPreview
@@ -599,3 +619,29 @@ export const GalleryPage: React.FC = () => {
     </div>
   );
 };
+
+/** A MIDI result: its length and a download (browsers cannot play MIDI themselves). */
+function MidiCard({ item }: { item: GalleryItem }) {
+  const { t } = useI18n();
+  return (
+    <div className="rf-panel rounded-lg p-4 flex items-center gap-3 text-xs">
+      <FileMusic className="w-8 h-8 shrink-0 text-[var(--rf-accent)]" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium" title={item.filename}>
+          {item.filename}
+        </div>
+        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+          {item.duration ? `MIDI · ${item.duration.toFixed(1)} s` : "MIDI"}
+        </div>
+      </div>
+      <a
+        href={mediaUrl(item.image_url)}
+        download={item.filename}
+        className="rf-btn-secondary py-1.5 px-2.5 flex items-center gap-1.5 shrink-0"
+      >
+        <Download className="w-3.5 h-3.5" />
+        <span>{t("Download")}</span>
+      </a>
+    </div>
+  );
+}

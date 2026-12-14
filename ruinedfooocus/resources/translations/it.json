@@ -2875,5 +2875,6 @@
   "desktop.some_options_have_values_this_model_does_not_accept": "Alcune opzioni hanno valori che questo modello non accetta; correggi quelle segnate in rosso.",
   "desktop.choose_file_types": "Scegli file ({types})",
   "desktop.retry": "Riprova",
-  "desktop.downloading_ellipsis": "Download in corso..."
+  "desktop.downloading_ellipsis": "Download in corso...",
+  "desktop.task_talking_video": "Video parlante"
 }

@@ -125,7 +125,45 @@ FILES = {
     "package_defaults": HF,
     "packages": [_package("file_tts_q8_0", "FileTTS", "model.gguf")],
 }
-SPECS = [KOKORO, QWEN3_TTS, SORTFORMER, ADAPTED, FILES]
+# Talking-portrait families as the release declares them: task "sfx", a portrait
+# typed as text, and LatentSync's video that audio.cpp reads with FFmpeg.
+DITTO = {
+    "family": "ditto",
+    "tasks": ["sfx"],
+    "options": {
+        "request": [
+            {
+                "name": "reference_image_file",
+                "type": "string",
+                "description": "Source portrait image; provide this or reference_video_file.",
+            },
+            {
+                "name": "reference_video_file",
+                "type": "string",
+                "description": "Source portrait video; provide this or reference_image_file.",
+            },
+        ]
+    },
+    "package_defaults": HF,
+    "packages": [_package("ditto_f16", "Ditto", "ditto.gguf")],
+}
+LATENTSYNC = {
+    "family": "latentsync",
+    "tasks": ["sfx"],
+    "options": {
+        "request": [
+            {
+                "name": "reference_video_file",
+                "type": "path",
+                "required": True,
+                "description": "Reference video containing the face. Requires FFmpeg on PATH.",
+            }
+        ]
+    },
+    "package_defaults": HF,
+    "packages": [_package("latentsync_q8_0", "LatentSync", "latentsync.gguf")],
+}
+SPECS = [KOKORO, QWEN3_TTS, SORTFORMER, ADAPTED, FILES, DITTO, LATENTSYNC]
 NPY = b"\x93NUMPY\x01\x00v\x00{'descr': '<f4', 'fortran_order': False, 'shape': (4,), }" + b" " * 40
 
 
@@ -481,6 +519,31 @@ class AudioCppPreflightTests(unittest.TestCase):
         self.assertTrue(target.is_relative_to(outputs))
         self.assertTrue(target.name.endswith("-voice_state_file.bin"))
         self.assertEqual(off, {})
+
+    # --- talking video -------------------------------------------------------
+    def test_a_talking_video_needs_a_portrait_image_or_video(self):
+        self.install("Ditto/ditto.gguf")
+        settings = models.model_settings("ditto_f16@talking")
+        kinds = {o["name"]: (o["kind"], o["accept"]) for o in settings["options"]}
+        self.assertEqual(kinds["reference_image_file"], ("FILE", "image/*"))
+        self.assertEqual(kinds["reference_video_file"], ("FILE", "video/*"))
+        self.assertEqual(
+            models.validate("ditto_f16@talking", {}),
+            ["Add 'reference_image_file' or 'reference_video_file'."],
+        )
+        self.assertEqual(
+            models.validate("ditto_f16@talking", {"reference_image_file": "face.png"}), []
+        )
+
+    def test_latentsync_says_when_ffmpeg_is_missing(self):
+        self.install("LatentSync/latentsync.gguf")
+        chosen = {"reference_video_file": "face.mp4"}
+        with patch("shutil.which", return_value=None):
+            self.assertIn(
+                "needs FFmpeg on PATH", models.validate("latentsync_q8_0@talking", chosen)[0]
+            )
+        with patch("shutil.which", return_value="C:/ffmpeg/ffmpeg.exe"):
+            self.assertEqual(models.validate("latentsync_q8_0@talking", chosen), [])
 
     # --- installs and running jobs -----------------------------------------
     def test_cancel_and_removal_routes_respect_running_work(self):

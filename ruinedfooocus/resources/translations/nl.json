@@ -2875,5 +2875,6 @@
   "desktop.some_options_have_values_this_model_does_not_accept": "Sommige opties hebben waarden die dit model niet accepteert; corrigeer de rood gemarkeerde.",
   "desktop.choose_file_types": "Bestand kiezen ({types})",
   "desktop.retry": "Opnieuw",
-  "desktop.downloading_ellipsis": "Downloaden..."
+  "desktop.downloading_ellipsis": "Downloaden...",
+  "desktop.task_talking_video": "Pratende video"
 }

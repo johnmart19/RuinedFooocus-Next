@@ -2875,5 +2875,6 @@
   "desktop.some_options_have_values_this_model_does_not_accept": "У некоторых параметров значения, которые эта модель не принимает; исправьте отмеченные красным.",
   "desktop.choose_file_types": "Выбрать файл ({types})",
   "desktop.retry": "Повторить",
-  "desktop.downloading_ellipsis": "Загрузка..."
+  "desktop.downloading_ellipsis": "Загрузка...",
+  "desktop.task_talking_video": "Говорящее видео"
 }

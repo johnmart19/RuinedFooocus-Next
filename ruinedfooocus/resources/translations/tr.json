@@ -2875,5 +2875,6 @@
   "desktop.some_options_have_values_this_model_does_not_accept": "Bazı seçeneklerin değerleri bu model tarafından kabul edilmiyor; kırmızıyla işaretlenenleri düzeltin.",
   "desktop.choose_file_types": "Dosya seç ({types})",
   "desktop.retry": "Yeniden dene",
-  "desktop.downloading_ellipsis": "İndiriliyor..."
+  "desktop.downloading_ellipsis": "İndiriliyor...",
+  "desktop.task_talking_video": "Konuşan video"
 }

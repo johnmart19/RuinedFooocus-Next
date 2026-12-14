@@ -262,13 +262,24 @@ class pipeline:
                 if callback is not None:
                     callback(1, 0, 0, 1, None)
                 return []
+            if settings["output"] == "video":
+                path = server.save_video(
+                    result, cache / f"{task}-{uuid.uuid4().hex}.mp4", audio=wav_source
+                )
+                report()
+                if callback is not None:
+                    callback(1, 0, 0, 1, None)
+                return [media_files.MediaResult(path, "video", media_files.video_info(path))]
             if settings["output"] == "midi":
                 files = server.save_artifacts(result, cache, task, {"midi": ".mid"})
                 if not files:
                     raise RuntimeError("audio.cpp returned no MIDI for this clip.")
                 if callback is not None:
                     callback(1, 0, 0, 1, None)
-                return [media_files.MediaResult(path, "midi", {}) for path in files]
+                return [
+                    media_files.MediaResult(path, "midi", media_files.midi_info(path))
+                    for path in files
+                ]
             out_paths, out_text = server.decode_task_outputs(result, cache, prefix=task or "task")
             report(out_text)
             if not out_paths and not out_text:

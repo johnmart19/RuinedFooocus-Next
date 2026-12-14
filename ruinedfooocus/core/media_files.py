@@ -17,10 +17,10 @@ AUDIO_SUFFIXES = frozenset({".flac", ".mp3", ".opus", ".ogg", ".wav", ".m4a"})
 MODEL_3D_SUFFIXES = frozenset(
     {".glb", ".gltf", ".obj", ".ply", ".stl", ".fbx", ".usdz", ".spz", ".splat", ".ksplat"}
 )
-# MIDI from audio.cpp's audio-to-MIDI models: a job result, not (yet) in the Library.
+# MIDI from audio.cpp's audio-to-MIDI models.
 MIDI_SUFFIXES = frozenset({".mid", ".midi"})
-# Video, audio and 3D results are indexed in the Library with a <file>.json sidecar.
-LIBRARY_SUFFIXES = VIDEO_SUFFIXES | AUDIO_SUFFIXES | MODEL_3D_SUFFIXES
+# Video, audio, MIDI and 3D results are indexed in the Library with a <file>.json sidecar.
+LIBRARY_SUFFIXES = VIDEO_SUFFIXES | AUDIO_SUFFIXES | MIDI_SUFFIXES | MODEL_3D_SUFFIXES
 SIDECAR = ".json"
 
 
@@ -184,6 +184,67 @@ def audio_info(path) -> dict:
             return info
     except Exception:
         return {}
+
+
+def _vlq(data, at):
+    value = 0
+    while at < len(data):
+        byte = data[at]
+        at += 1
+        value = (value << 7) | (byte & 0x7F)
+        if not byte & 0x80:
+            break
+    return value, at
+
+
+def midi_info(path) -> dict:
+    """{tracks, notes, duration} of a Standard MIDI File; empty when unreadable.
+    Reads the tempo map, so the length is in seconds as a player would play it."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return {}
+    if data[:4] != b"MThd" or len(data) < 14:
+        return {}
+    tracks, division = int.from_bytes(data[10:12], "big"), int.from_bytes(data[12:14], "big")
+    if division & 0x8000 or not division:
+        return {"tracks": tracks}  # SMPTE time: no tempo map to read.
+    at, tempos, notes, end_tick = 8 + int.from_bytes(data[4:8], "big"), [], 0, 0
+    for _ in range(tracks):
+        if data[at : at + 4] != b"MTrk":
+            break
+        length = int.from_bytes(data[at + 4 : at + 8], "big")
+        at, stop, tick, status = at + 8, at + 8 + length, 0, 0
+        while at < stop:
+            delta, at = _vlq(data, at)
+            tick += delta
+            byte = data[at]
+            if byte == 0xFF:
+                kind, at = data[at + 1], at + 2
+                size, at = _vlq(data, at)
+                if kind == 0x51 and size == 3:
+                    tempos.append((tick, int.from_bytes(data[at : at + 3], "big")))
+                at += size
+            elif byte in (0xF0, 0xF7):
+                size, at = _vlq(data, at + 1)
+                at += size
+            else:
+                if byte & 0x80:
+                    status, at = byte, at + 1
+                command = status & 0xF0
+                if command == 0x90 and at + 1 < len(data) and data[at + 1] > 0:
+                    notes += 1
+                at += 1 if command in (0xC0, 0xD0) else 2
+        end_tick = max(end_tick, tick)
+        at = stop
+    seconds, last_tick, tempo = 0.0, 0, 500000
+    for tempo_tick, value in sorted(tempos):
+        if tempo_tick >= end_tick:
+            break
+        seconds += (tempo_tick - last_tick) * tempo / division / 1e6
+        last_tick, tempo = tempo_tick, value
+    seconds += (end_tick - last_tick) * tempo / division / 1e6
+    return {"tracks": tracks, "notes": notes, "duration": round(seconds, 3)}
 
 
 def mesh_info(path) -> dict:

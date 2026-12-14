@@ -2875,5 +2875,6 @@
   "desktop.some_options_have_values_this_model_does_not_accept": "Деякі параметри мають значення, яких ця модель не приймає; виправте позначені червоним.",
   "desktop.choose_file_types": "Вибрати файл ({types})",
   "desktop.retry": "Повторити",
-  "desktop.downloading_ellipsis": "Завантаження..."
+  "desktop.downloading_ellipsis": "Завантаження...",
+  "desktop.task_talking_video": "Відео, що говорить"
 }

@@ -2875,5 +2875,6 @@
   "desktop.some_options_have_values_this_model_does_not_accept": "이 모델이 받지 않는 값이 있는 옵션이 있습니다. 빨간색으로 표시된 항목을 고치세요.",
   "desktop.choose_file_types": "파일 선택 ({types})",
   "desktop.retry": "다시 시도",
-  "desktop.downloading_ellipsis": "다운로드 중..."
+  "desktop.downloading_ellipsis": "다운로드 중...",
+  "desktop.task_talking_video": "말하는 영상"
 }

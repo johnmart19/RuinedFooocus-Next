@@ -69,7 +69,15 @@ export function MediaView({ item }: { item: { url: string; filename: string; kin
     return (
       <div className="rf-input rounded-lg p-3 flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
         <FileMusic className="w-4 h-4 shrink-0" />
-        <span className="truncate">{item.filename}</span>
+        <span className="truncate flex-1">{item.filename}</span>
+        <a
+          href={mediaUrl(item.url)}
+          download={item.filename}
+          title="MIDI"
+          className="rf-btn-secondary p-1.5 rounded shrink-0"
+        >
+          <Download className="w-3.5 h-3.5" />
+        </a>
       </div>
     );
   }

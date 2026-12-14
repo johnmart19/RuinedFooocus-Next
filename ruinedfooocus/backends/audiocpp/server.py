@@ -370,6 +370,102 @@ def save_artifacts(result: dict, cache_dir: Path, prefix: str, kinds: dict) -> l
     return paths
 
 
+def video_frames(result: dict) -> list[dict]:
+    """The result's raw video artifacts (``meta.format == "rgb24"``), in chunk order."""
+    found = []
+    for artifact in result.get("artifacts") or []:
+        meta = artifact.get("meta") if isinstance(artifact, dict) else None
+        if isinstance(meta, dict) and meta.get("format") == "rgb24" and artifact.get("payload"):
+            found.append(artifact)
+    return sorted(found, key=lambda item: int(item["meta"].get("chunk_index") or 0))
+
+
+def save_video(result: dict, out: Path, audio: Path | None = None) -> Path:
+    """Encode the result's rgb24 frames (all chunks, in order) as an H.264 MP4 at the
+    frame rate audio.cpp reports, with the driving audio when given, cut at the
+    video's end. Odd sizes are padded by one pixel (H.264 needs even sizes)."""
+    import av
+    import numpy as np
+
+    chunks = video_frames(result)
+    if not chunks:
+        raise RuntimeError("audio.cpp returned no video frames.")
+    meta = chunks[0]["meta"]
+    width, height = int(meta["width"]), int(meta["height"])
+    fps = float(meta.get("fps") or 25)
+    clips = []
+    for chunk in chunks:
+        info = chunk["meta"]
+        if (int(info["width"]), int(info["height"])) != (width, height):
+            raise RuntimeError("audio.cpp returned video chunks of different sizes.")
+        data = np.frombuffer(_decode_b64_bytes(chunk["payload"]), dtype=np.uint8)
+        count = int(info.get("frames") or data.size // (width * height * 3))
+        if data.size != count * width * height * 3:
+            raise RuntimeError(
+                f"audio.cpp's video has {data.size} bytes, not {count} frames of "
+                f"{width}x{height} RGB."
+            )
+        clips.append(data.reshape(count, height, width, 3))
+    seconds = sum(len(clip) for clip in clips) / fps
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    source = None
+    try:
+        with av.open(str(out), mode="w") as container:
+            video = container.add_stream("libx264", rate=round(fps))
+            video.width, video.height = width + width % 2, height + height % 2
+            video.pix_fmt = "yuv420p"
+            sound = None
+            if audio is not None and Path(audio).is_file():
+                source = av.open(str(audio))
+                incoming = next((s for s in source.streams if s.type == "audio"), None)
+                if incoming is not None:
+                    rate = incoming.codec_context.sample_rate or 48000
+                    sound = (container.add_stream("aac", rate=rate), incoming, rate)
+            for pixels in clips:
+                if (width % 2) or (height % 2):
+                    pixels = np.pad(
+                        pixels, ((0, 0), (0, height % 2), (0, width % 2), (0, 0)), mode="edge"
+                    )
+                for frame in pixels:
+                    for packet in video.encode(av.VideoFrame.from_ndarray(frame, format="rgb24")):
+                        container.mux(packet)
+            for packet in video.encode():
+                container.mux(packet)
+            if sound is not None:
+                _mux_audio(container, source, *sound, seconds)
+    except Exception:
+        out.unlink(missing_ok=True)
+        raise
+    finally:
+        if source is not None:
+            source.close()
+    return out
+
+
+def _mux_audio(container, source, stream, incoming, rate, seconds):
+    """Encode the driving audio as AAC, cut at the video's end."""
+    import av
+
+    resampler = av.AudioResampler(format="fltp", layout="stereo", rate=rate)
+    limit = int(seconds * rate)
+    written = 0
+    for frame in source.decode(incoming):
+        for chunk in resampler.resample(frame):
+            if written >= limit:
+                break
+            if written + chunk.samples > limit:
+                array = chunk.to_ndarray()[:, : limit - written]
+                chunk = av.AudioFrame.from_ndarray(array, format="fltp", layout="stereo")
+                chunk.sample_rate = rate
+            chunk.pts = written
+            written += chunk.samples
+            for packet in stream.encode(chunk):
+                container.mux(packet)
+    for packet in stream.encode():
+        container.mux(packet)
+
+
 def ensure_running() -> int:
     """The port of a server that serves every installed model."""
     server = runtime.server_path()

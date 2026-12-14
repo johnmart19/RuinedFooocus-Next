@@ -195,14 +195,76 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertTrue(paths["qwen3_tts_1_7b_base_q8_0@clone"].endswith("base-q8_0.gguf"))
         self.assertTrue(paths["qwen3_tts_1_7b_base_bf16@clone"].endswith("base-bf16.gguf"))
 
-    def test_video_families_are_listed_with_their_limit_but_not_routed(self):
+    def test_video_families_run_as_talking_video_in_the_editor(self):
         self.install("LatentSync/latentsync.gguf")
         row = next(r for r in models.catalogue() if r["family"] == "latentsync")
-        self.assertEqual(row["limitation"], models.VIDEO_OUTPUT_REASON)
-        self.assertEqual(row["packages"][0]["uses"], [])
-        self.assertFalse(
-            any(e["family"] == "latentsync" for e in models.installed_models(models.ALL_TASKS))
+        self.assertIsNone(row["limitation"])
+        self.assertEqual([u["task"] for u in row["packages"][0]["uses"]], ["talking"])
+        entry = next(
+            e for e in models.installed_models(models.ALL_TASKS) if e["family"] == "latentsync"
         )
+        self.assertEqual((entry["id"], entry["route"]), ("latentsync_q8_0@talking", "gen"))
+        settings = models.model_settings("latentsync_q8_0@talking")
+        self.assertEqual((settings["source"], settings["output"]), ("audio", "video"))
+
+    def test_rgb24_frames_become_an_mp4_with_the_driving_audio(self):
+        import av
+        import numpy as np
+
+        from ruinedfooocus.core import media_files
+
+        width, height, fps = 33, 17, 25
+
+        def chunk(index, frames, shade):
+            pixels = np.full((frames, height, width, 3), shade, dtype=np.uint8)
+            return {
+                "id": f"video_{index}",
+                "kind": "custom",
+                "payload": base64.b64encode(pixels.tobytes()).decode(),
+                "meta": {
+                    "format": "rgb24",
+                    "width": str(width),
+                    "height": str(height),
+                    "frames": str(frames),
+                    "fps": str(fps),
+                    "chunk_index": str(index),
+                },
+            }
+
+        # Two seconds of audio; 15 + 10 frames at 25 fps = one second of video.
+        audio = self.root / "speech.wav"
+        with av.open(str(audio), mode="w") as container:
+            stream = container.add_stream("pcm_s16le", rate=16000)
+            stream.layout = "mono"
+            frame = av.AudioFrame.from_ndarray(
+                np.zeros((1, 32000), dtype=np.int16), format="s16", layout="mono"
+            )
+            frame.sample_rate = 16000
+            for packet in stream.encode(frame):
+                container.mux(packet)
+            for packet in stream.encode():
+                container.mux(packet)
+        result = {"artifacts": [chunk(1, 10, 200), chunk(0, 15, 50), {"kind": "midi"}]}
+        out = server.save_video(result, self.root / "out" / "talk.mp4", audio=audio)
+        info = media_files.video_info(out)
+        self.assertEqual((info["width"], info["height"], info["frames"]), (34, 18, 25))
+        with av.open(str(out)) as container:
+            kinds = sorted(s.type for s in container.streams)
+            sound = next(s for s in container.streams if s.type == "audio")
+            seconds = float(sound.duration * sound.time_base)
+            first = next(container.decode(video=0)).to_ndarray(format="rgb24")
+        self.assertEqual(kinds, ["audio", "video"])
+        self.assertAlmostEqual(seconds, 1.0, delta=0.1)  # cut at the video's end
+        self.assertLess(abs(int(first[5, 5, 0]) - 50), 12)  # chunk 0 comes first
+
+        broken = {
+            "artifacts": [dict(chunk(0, 3, 0), meta={**chunk(0, 3, 0)["meta"], "frames": "4"})]
+        }
+        with self.assertRaises(RuntimeError):
+            server.save_video(broken, self.root / "out" / "bad.mp4")
+        self.assertFalse((self.root / "out" / "bad.mp4").exists())
+        with self.assertRaises(RuntimeError):
+            server.save_video({"artifacts": []}, self.root / "out" / "none.mp4")
 
     def test_options_keep_scopes_required_flags_files_and_lists(self):
         settings = models.model_settings("qwen3_tts_1_7b_voicedesign_q8_0@design")
@@ -431,6 +493,55 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertEqual(calls, ["auk-small.gguf", "tokenizer.json"])
         self.assertFalse((self.root / "AuK").exists())
         self.assertEqual(models.download_status("auk_small")["phase"], "failed")
+
+    def test_midi_results_are_read_and_listed_with_audio(self):
+        from ruinedfooocus.core import media_files
+        from ruinedfooocus.features.gallery.index_store import KIND_ROWS
+
+        def vlq(value):
+            out = [value & 0x7F]
+            while value > 0x7F:
+                value >>= 7
+                out.insert(0, (value & 0x7F) | 0x80)
+            return bytes(out)
+
+        # 480 ticks per beat; 120 bpm, then 240 bpm from tick 480: 0.5 s + 0.25 s.
+        events = (
+            vlq(0)
+            + b"\xff\x51\x03"
+            + (500000).to_bytes(3, "big")
+            + vlq(0)
+            + b"\x90\x3c\x40"  # note on
+            + vlq(480)
+            + b"\xff\x51\x03"
+            + (250000).to_bytes(3, "big")
+            + vlq(0)
+            + b"\x3e\x40"  # running status: another note on
+            + vlq(0)
+            + b"\x3c\x00"  # note on, velocity 0 = note off
+            + vlq(480)
+            + b"\x80\x3e\x00"
+            + vlq(0)
+            + b"\xff\x2f\x00"
+        )
+        data = (
+            b"MThd"
+            + (6).to_bytes(4, "big")
+            + (0).to_bytes(2, "big")
+            + (1).to_bytes(2, "big")
+            + (480).to_bytes(2, "big")
+            + b"MTrk"
+            + len(events).to_bytes(4, "big")
+            + events
+        )
+        path = self.root / "notes.mid"
+        path.write_bytes(data)
+        self.assertEqual(media_files.midi_info(path), {"tracks": 1, "notes": 2, "duration": 0.75})
+        self.assertEqual(media_files.kind(path), "midi")
+        self.assertIn(".mid", media_files.LIBRARY_SUFFIXES)
+        (self.root / "broken.mid").write_bytes(b"not midi")
+        self.assertEqual(media_files.midi_info(self.root / "broken.mid"), {})
+        self.assertIn("mid", str(KIND_ROWS["audio"]))
 
     def test_pipeline_takes_the_worker_calls_and_ignores_image_loras(self):
         # async_worker calls these on every pipeline before process().

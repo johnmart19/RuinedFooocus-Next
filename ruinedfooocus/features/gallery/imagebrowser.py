@@ -121,6 +121,8 @@ def get_media_metadata(path):
             info = media_files.audio_info(path)
         elif file_kind == "3d":
             info = media_files.mesh_info(path)
+        elif file_kind == "midi":
+            info = media_files.midi_info(path)
         else:
             info = {}
         metadata = dict(info, media=media_files.kind(path))

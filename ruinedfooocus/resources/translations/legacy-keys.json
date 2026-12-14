@@ -2868,5 +2868,6 @@
   "Some options have values this model does not accept; fix the ones marked in red.": "desktop.some_options_have_values_this_model_does_not_accept",
   "Choose file ({types})": "desktop.choose_file_types",
   "Retry": "desktop.retry",
-  "Downloading...": "desktop.downloading_ellipsis"
+  "Downloading...": "desktop.downloading_ellipsis",
+  "Talking Video": "desktop.task_talking_video"
 }

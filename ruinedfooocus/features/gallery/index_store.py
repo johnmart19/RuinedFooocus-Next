@@ -74,7 +74,8 @@ IMAGE_ROWS = _suffix_filter()
 KIND_ROWS = {
     "image": _suffix_filter(suffixes=MEDIA_SUFFIXES - media_files.LIBRARY_SUFFIXES),
     "video": _suffix_filter(suffixes=media_files.VIDEO_SUFFIXES),
-    "audio": _suffix_filter(suffixes=media_files.AUDIO_SUFFIXES),
+    # MIDI lists with audio: both come from audio models.
+    "audio": _suffix_filter(suffixes=media_files.AUDIO_SUFFIXES | media_files.MIDI_SUFFIXES),
     "3d": _suffix_filter(suffixes=media_files.MODEL_3D_SUFFIXES),
 }
 _LOCKS = {}

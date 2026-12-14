@@ -2875,5 +2875,6 @@
   "desktop.some_options_have_values_this_model_does_not_accept": "Vissa alternativ har värden som den här modellen inte accepterar; rätta de som är markerade i rött.",
   "desktop.choose_file_types": "Välj fil ({types})",
   "desktop.retry": "Försök igen",
-  "desktop.downloading_ellipsis": "Laddar ned..."
+  "desktop.downloading_ellipsis": "Laddar ned...",
+  "desktop.task_talking_video": "Talande video"
 }
