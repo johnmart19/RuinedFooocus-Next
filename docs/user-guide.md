@@ -489,7 +489,8 @@ JSON example, configured folders, compatibility checks and exact replay.
   does not change the selected model or other controls. Plain-text PNG parameters remain text.
   Use **Saved settings (PNG)** or Gallery's **Reuse full setup** to restore settings deliberately.
   **Details** shows the metadata; pasting its JSON into the prompt box also reuses the saved setup.
-- `Ctrl+Enter` generates, `Esc` toggles edit mode, **Cancel** stops, and Image number `0` generates forever.
+- `Ctrl+Enter` generates; **Stop** or `Esc` stops a running job (`Esc` in a text field, an
+  open list or a dialog only closes or leaves it). Image number `0` generates forever.
   A seed of `-1` is random.
 - **Gallery** searches earlier generations and keeps every output accessible. Search, refresh, and slideshow
   controls sit above the thumbnail grid. The grid uses cached WebP

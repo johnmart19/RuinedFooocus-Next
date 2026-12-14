@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { AlertCircle, Play, Square } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 import type { DerivedCapabilities, ValidationIssue } from "@/lib/workspaceCapabilities";
+import { isStopShortcut } from "@/lib/shortcuts";
 
 export const PromptDock: React.FC<{
   caps: DerivedCapabilities;
@@ -35,7 +36,7 @@ export const PromptDock: React.FC<{
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         if (canGenerate && !isRunning) onGenerate();
-      } else if (e.key === "Escape" && isRunning) {
+      } else if (isRunning && isStopShortcut(e)) {
         onStop();
       }
     };
