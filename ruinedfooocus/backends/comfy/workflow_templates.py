@@ -24,7 +24,7 @@ MEDIA_KINDS = ("image", "video", "audio", "3d")
 # Output nodes RF runs as a plain SaveImage: RF writes its own files and metadata.
 PLAIN_SAVE = frozenset({"SaveImageAdvanced"})
 CONTROL_VALUES = frozenset({"fixed", "randomize", "increment", "decrement"})
-SCALAR_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO", "COLOR"})
+SCALAR_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO", "COLOR", "LOAD_3D"})
 BYPASSED = (2, 4)
 
 
@@ -149,25 +149,24 @@ def widget_names(node_class, values):
                 names.append(None)
                 position += 1
 
-    for group in ("required", "optional"):
-        for name, value in (schema.get(group) or {}).items():
-            kind, options = _spec(value)
-            if _is_widget(kind):
-                add(name, kind, options)
-            elif kind == "COMFY_DYNAMICCOMBO_V3":
-                choice = values[position] if position < len(values) else None
-                names.append(name)
-                position += 1
-                for option in options.get("options", []):
-                    if option.get("key") != choice:
-                        continue
-                    for inner_group in ("required", "optional"):
-                        for inner, inner_value in (
-                            option.get("inputs", {}).get(inner_group) or {}
-                        ).items():
-                            inner_kind, inner_options = _spec(inner_value)
-                            if _is_widget(inner_kind):
-                                add(f"{name}.{inner}", inner_kind, inner_options)
+    def walk(schema_dict, prefix=""):
+        nonlocal position
+        for group in ("required", "optional"):
+            for name, value in (schema_dict.get(group) or {}).items():
+                kind, options = _spec(value)
+                full_name = f"{prefix}{name}"
+                if _is_widget(kind):
+                    add(full_name, kind, options)
+                elif kind == "COMFY_DYNAMICCOMBO_V3":
+                    choice = values[position] if position < len(values) else None
+                    names.append(full_name)
+                    position += 1
+                    for option in options.get("options", []):
+                        if option.get("key") == choice:
+                            walk(option.get("inputs") or {}, f"{full_name}.")
+                            break
+
+    walk(schema)
     return names
 
 
