@@ -86,7 +86,7 @@ export interface SamplingRow {
 export interface TemplateOptionItem {
   name: string;
   label: string;
-  kind: "BOOLEAN" | "INT" | "FLOAT" | "COMBO" | "STRING" | "FILE";
+  kind: "BOOLEAN" | "INT" | "FLOAT" | "COMBO" | "STRING" | "COLOR" | "FILE";
   /** audio.cpp: the model needs this value. */
   required?: boolean;
   /** audio.cpp FILE options: the media accepted (audio/*, video/*, image/*), or a
