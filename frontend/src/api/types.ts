@@ -237,6 +237,7 @@ export interface EditorCapabilities {
   rembg_models: string[];
   depth_models: ChoiceOption[];
   vision_models: ChoiceOption[];
+  segment_models?: ChoiceOption[];
   seedvr2_models: ChoiceOption[];
   wevisone_models?: ChoiceOption[];
   coco_classes: string[];

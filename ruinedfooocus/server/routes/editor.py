@@ -207,8 +207,13 @@ def get_editor_capabilities():
             {"label": label, "value": value}
             for label, value in native_vision.native_model_choices(shared.path_manager, "detect")
         ]
+        # Segmentation uses SAM models, not the object detectors above.
+        segment_models = [
+            {"label": label, "value": value}
+            for label, value in native_vision.native_model_choices(shared.path_manager, "segment")
+        ]
     except Exception:
-        depth_models, vision_models = [], []
+        depth_models, vision_models, segment_models = [], [], []
 
     try:
         seedvr2_models = [
@@ -236,6 +241,7 @@ def get_editor_capabilities():
         "rembg_models": rembg_models,
         "depth_models": depth_models,
         "vision_models": vision_models,
+        "segment_models": segment_models,
         "seedvr2_models": seedvr2_models,
         "wevisone_models": wevisone_models,
         "coco_classes": coco,

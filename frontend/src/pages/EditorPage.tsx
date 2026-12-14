@@ -158,6 +158,7 @@ export const EditorPage: React.FC = () => {
   const [rembgModel, setRembgModel] = useState("");
   const [rembgForce, setRembgForce] = useState(false);
   const [visionModel, setVisionModel] = useState("");
+  const [segmentModel, setSegmentModel] = useState("");
   const [wevisoneModel, setWevisoneModel] = useState("");
   const [wevisoneQuery, setWevisoneQuery] = useState("person");
   const [wevisoneMaxLength, setWevisoneMaxLength] = useState(4096);
@@ -284,6 +285,7 @@ export const EditorPage: React.FC = () => {
         }
         if (caps.rembg_models?.length) setRembgModel(caps.rembg_models[0]);
         if (caps.vision_models?.length) setVisionModel(caps.vision_models[0].value);
+        if (caps.segment_models?.length) setSegmentModel(caps.segment_models[0].value);
         if (caps.wevisone_models?.length) setWevisoneModel(caps.wevisone_models[0].value);
         if (caps.seedvr2_models?.length) setSeedvr2Model(caps.seedvr2_models[0].value);
         if (caps.depth_utilities?.length) setDepthUtilityKind(caps.depth_utilities[0].id);
@@ -457,7 +459,7 @@ export const EditorPage: React.FC = () => {
         pushToast("warning", t("Describe what to segment, for example person:2, dog."));
         return;
       }
-      toolResource = visionModel || undefined;
+      toolResource = segmentModel || undefined;
       options = {
         segment_positive_points: JSON.stringify(posPts),
         segment_negative_points: JSON.stringify(negPts),
@@ -1327,16 +1329,23 @@ export const EditorPage: React.FC = () => {
 
         {(action === "detect" || action === "segment") && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            {(capabilities?.vision_models?.length ?? 0) > 0 && (
+            {((action === "segment" ? capabilities?.segment_models : capabilities?.vision_models)
+              ?.length ?? 0) > 0 && (
               <div className="space-y-1">
                 <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
                   {t("Vision model")}
                 </label>
                 <RfSelect
                   size="sm"
-                  value={visionModel}
-                  onChange={(val) => setVisionModel(val)}
-                  options={(capabilities?.vision_models || []).map((m) => ({
+                  value={action === "segment" ? segmentModel : visionModel}
+                  onChange={(val) =>
+                    action === "segment" ? setSegmentModel(val) : setVisionModel(val)
+                  }
+                  options={(
+                    (action === "segment"
+                      ? capabilities?.segment_models
+                      : capabilities?.vision_models) || []
+                  ).map((m) => ({
                     value: m.value,
                     label: m.label,
                   }))}
