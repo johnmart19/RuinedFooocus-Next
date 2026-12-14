@@ -622,8 +622,9 @@ def job_settings(payload: GenerationJobRequest):
 
     if gen_data.get("cn_selection") == "Custom...":
         gen_data.setdefault("cn_type", payload.cn_type or "Img2Img")
-        gen_data.setdefault("cn_edge_low", 100)
-        gen_data.setdefault("cn_edge_high", 200)
+        # Canny thresholds are fractions (ComfyUI's Canny node takes 0.01–0.99).
+        gen_data.setdefault("cn_edge_low", 0.2)
+        gen_data.setdefault("cn_edge_high", 0.8)
         gen_data.setdefault("cn_upscale", "Off")
         gen_data.setdefault("cn_start", 0.0)
         gen_data.setdefault("cn_stop", 1.0)
