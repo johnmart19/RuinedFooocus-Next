@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "Maske ve Dekupe",
   "desktop.restore_upscale": "Onarım ve Büyütme",
   "desktop.adjust_compose": "Ayarla ve Birleştir",
-  "desktop.add_an_image_to_split_into_layers": "Katmanlara ayırmak için bir görsel ekleyin."
+  "desktop.add_an_image_to_split_into_layers": "Katmanlara ayırmak için bir görsel ekleyin.",
+  "desktop.text_prompt": "Metin istemi",
+  "desktop.needs_an_image": "Görsel gerekir",
+  "desktop.needs_a_video": "Video gerekir",
+  "desktop.needs_audio": "Ses gerekir",
+  "desktop.optional_image": "İsteğe bağlı görsel",
+  "desktop.optional_video": "İsteğe bağlı video",
+  "desktop.optional_audio": "İsteğe bağlı ses",
+  "desktop.add_input_audio_for_this_model": "Bu model için giriş sesi ekleyin.",
+  "desktop.add_the_required_inputs_describe_the_clip": "Gerekli girdileri ekleyin, klibi tanımlayın ve ardından Oluştur'a tıklayın."
 }

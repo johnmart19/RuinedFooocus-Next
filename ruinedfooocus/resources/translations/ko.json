@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "마스크 및 누끼",
   "desktop.restore_upscale": "복원 및 업스케일",
   "desktop.adjust_compose": "조정 및 합성",
-  "desktop.add_an_image_to_split_into_layers": "레이어로 분할할 이미지를 추가하세요."
+  "desktop.add_an_image_to_split_into_layers": "레이어로 분할할 이미지를 추가하세요.",
+  "desktop.text_prompt": "텍스트 프롬프트",
+  "desktop.needs_an_image": "이미지 필요",
+  "desktop.needs_a_video": "동영상 필요",
+  "desktop.needs_audio": "오디오 필요",
+  "desktop.optional_image": "이미지(선택)",
+  "desktop.optional_video": "동영상(선택)",
+  "desktop.optional_audio": "오디오(선택)",
+  "desktop.add_input_audio_for_this_model": "이 모델에 입력 오디오를 추가하세요.",
+  "desktop.add_the_required_inputs_describe_the_clip": "필요한 입력을 추가하고 클립을 설명한 다음 생성을 클릭하세요."
 }

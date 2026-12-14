@@ -149,7 +149,11 @@ export const WorkspaceStage: React.FC<{
       return (
         <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2 max-w-md px-4">
           <Film className="w-10 h-10 mx-auto opacity-30" />
-          <div>{t("Describe the clip or add a start image, then click Generate.")}</div>
+          <div>
+            {caps.requiresMediaImage || caps.requiresMediaVideo || caps.requiresMediaAudio
+              ? t("Add the required inputs, describe the clip, then click Generate.")
+              : t("Describe the clip or add a start image, then click Generate.")}
+          </div>
         </div>
       );
     }

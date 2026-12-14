@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "Maske & Freistellen",
   "desktop.restore_upscale": "Restaurieren & Hochskalieren",
   "desktop.adjust_compose": "Anpassen & Komponieren",
-  "desktop.add_an_image_to_split_into_layers": "Füge ein Bild hinzu, um es in Ebenen aufzuteilen."
+  "desktop.add_an_image_to_split_into_layers": "Füge ein Bild hinzu, um es in Ebenen aufzuteilen.",
+  "desktop.text_prompt": "Textprompt",
+  "desktop.needs_an_image": "Benötigt ein Bild",
+  "desktop.needs_a_video": "Benötigt ein Video",
+  "desktop.needs_audio": "Benötigt Audio",
+  "desktop.optional_image": "Optionales Bild",
+  "desktop.optional_video": "Optionales Video",
+  "desktop.optional_audio": "Optionales Audio",
+  "desktop.add_input_audio_for_this_model": "Füge für dieses Modell Eingabe-Audio hinzu.",
+  "desktop.add_the_required_inputs_describe_the_clip": "Füge die erforderlichen Eingaben hinzu, beschreibe den Clip und klicke dann auf Generieren."
 }

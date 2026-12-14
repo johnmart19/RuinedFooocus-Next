@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "Mask & urklipp",
   "desktop.restore_upscale": "Återställ & skala upp",
   "desktop.adjust_compose": "Justera & komponera",
-  "desktop.add_an_image_to_split_into_layers": "Lägg till en bild att dela upp i lager."
+  "desktop.add_an_image_to_split_into_layers": "Lägg till en bild att dela upp i lager.",
+  "desktop.text_prompt": "Textprompt",
+  "desktop.needs_an_image": "Kräver en bild",
+  "desktop.needs_a_video": "Kräver en video",
+  "desktop.needs_audio": "Kräver ljud",
+  "desktop.optional_image": "Valfri bild",
+  "desktop.optional_video": "Valfri video",
+  "desktop.optional_audio": "Valfritt ljud",
+  "desktop.add_input_audio_for_this_model": "Lägg till indataljud för den här modellen.",
+  "desktop.add_the_required_inputs_describe_the_clip": "Lägg till nödvändiga indata, beskriv klippet och klicka sedan på Generera."
 }

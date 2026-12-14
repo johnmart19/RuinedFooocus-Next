@@ -37,6 +37,10 @@ export interface ChoiceOption {
   kind?: string;
   /** Video, audio and 3D models: whether the model can start from a prompt. */
   from_prompt?: boolean;
+  /** Video, audio and 3D models: input media the model always needs. */
+  needs?: string[];
+  /** Video, audio and 3D models: all input media the model can take. */
+  accepts?: string[];
 }
 
 export interface BootstrapPayload {
@@ -189,6 +193,10 @@ export interface MediaSettings {
   from_prompt: boolean;
   from_video?: boolean;
   from_audio?: boolean;
+  /** Input media ("image", "video", "audio") every runnable template loads. */
+  needs?: string[];
+  /** Input media at least one runnable template loads. */
+  accepts?: string[];
   /** Create inputs the template takes (positive, negative, width, steps, cfg...). */
   inputs?: string[];
 }

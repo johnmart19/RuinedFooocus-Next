@@ -26,6 +26,7 @@ export function VideoPanel({
   onInputAudio,
   requiresImage = false,
   requiresVideo = false,
+  requiresAudio = false,
 }: {
   media: MediaSettings;
   length: number;
@@ -42,6 +43,7 @@ export function VideoPanel({
   onInputAudio?: (audio: StartImage | null) => void;
   requiresImage?: boolean;
   requiresVideo?: boolean;
+  requiresAudio?: boolean;
 }) {
   const { t } = useI18n();
   const heading = media.kind === "audio" ? t("Audio") : media.kind === "3d" ? t("3D") : t("Video");
@@ -130,6 +132,7 @@ export function VideoPanel({
           label={t("Input audio")}
           accept="audio/*"
           value={inputAudio}
+          required={requiresAudio}
           onChange={onInputAudio}
         />
       )}

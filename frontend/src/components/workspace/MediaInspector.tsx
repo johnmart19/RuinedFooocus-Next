@@ -11,6 +11,8 @@ import {
   countSectionOverrides,
   filterCheckpointsForWorkspace,
   getTemplateOptionValue,
+  inputLabels,
+  needsLabels,
   setTemplateOptionValue,
   type DerivedCapabilities,
   type WorkspaceDraft,
@@ -105,10 +107,33 @@ export const MediaInspector: React.FC<{
           options={
             models.length === 0
               ? [{ value: "", label: emptyModelsLabel }]
-              : models.map((m) => ({ value: m.value, label: m.label }))
+              : models.map((m) => {
+                  const needs = needsLabels(m).map((label) => t(label));
+                  return {
+                    value: m.value,
+                    label: needs.length ? `${m.label} · ${needs.join(", ")}` : m.label,
+                  };
+                })
           }
           className="w-full"
         />
+
+        {activeConfig?.media && (
+          <div className="flex flex-wrap gap-1" data-section="model-inputs">
+            {inputLabels(activeConfig.media, caps.supportsPrompt).map((label) => (
+              <span
+                key={label}
+                className={`rounded px-1.5 py-0.5 text-[0.625rem] ${
+                  label.startsWith("Needs")
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                    : "bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]"
+                }`}
+              >
+                {t(label)}
+              </span>
+            ))}
+          </div>
+        )}
 
         {activeConfig?.templates?.summary && (
           <p className="text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug">
@@ -160,6 +185,7 @@ export const MediaInspector: React.FC<{
             onInputAudio={(inputAudio) => onUpdateDraft({ inputAudio })}
             requiresImage={caps.requiresMediaImage}
             requiresVideo={caps.requiresMediaVideo}
+            requiresAudio={caps.requiresMediaAudio}
           />
         )}
 

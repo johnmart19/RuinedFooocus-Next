@@ -153,6 +153,7 @@ export interface DerivedCapabilities {
   requiresMediaImage: boolean;
   supportsMediaVideo: boolean;
   requiresMediaVideo: boolean;
+  requiresMediaAudio: boolean;
   supportsMediaAudio: boolean;
   supportsLoras: boolean;
   supportsScheduledLora: boolean;
@@ -320,6 +321,37 @@ function clampNumericOption(value: number, min: number | null, max: number | nul
   return out;
 }
 
+const SAMPLING_INPUTS = ["steps", "cfg", "sampler_name", "scheduler"];
+
+const NEEDS_LABELS: Record<string, string> = {
+  image: "Needs an image",
+  video: "Needs a video",
+  audio: "Needs audio",
+};
+const OPTIONAL_LABELS: Record<string, string> = {
+  image: "Optional image",
+  video: "Optional video",
+  audio: "Optional audio",
+};
+
+/** English labels (for t()) of what a video, audio or 3D model works from. */
+export function inputLabels(
+  entry: { needs?: string[]; accepts?: string[] } | null | undefined,
+  takesPrompt: boolean,
+): string[] {
+  const needs = entry?.needs ?? [];
+  const labels = takesPrompt ? ["Text prompt"] : [];
+  for (const kind of needs) if (NEEDS_LABELS[kind]) labels.push(NEEDS_LABELS[kind]);
+  for (const kind of entry?.accepts ?? [])
+    if (!needs.includes(kind) && OPTIONAL_LABELS[kind]) labels.push(OPTIONAL_LABELS[kind]);
+  return labels;
+}
+
+/** English labels of the input media a model always needs, for its name in a list. */
+export function needsLabels(entry: { needs?: string[] } | null | undefined): string[] {
+  return (entry?.needs ?? []).map((kind) => NEEDS_LABELS[kind]).filter(Boolean);
+}
+
 export function deriveCapabilities(
   config: ModelConfigPayload | null,
   workspace: WorkspaceId,
@@ -356,13 +388,13 @@ export function deriveCapabilities(
     mediaKind,
     isImage,
     isConfigStale,
-    supportsPrompt: isAudioCpp
-      ? media
-        ? Boolean(media.from_prompt)
-        : true
-      : media
-        ? Boolean(media.from_prompt)
-        : true,
+    // A video, audio or 3D model takes a prompt when its workflow has one, even
+    // when it also needs input media (Wan Fun Control, character replacement).
+    supportsPrompt: media
+      ? inputs
+        ? inputs.includes("positive")
+        : Boolean(media.from_prompt)
+      : true,
     supportsNegative:
       !isAudioCpp && (!media ? activeConfig?.uses_cfg !== false : hasInput("negative")),
     supportsStyles: isImage,
@@ -374,11 +406,13 @@ export function deriveCapabilities(
       (media
         ? media.kind !== "audio" && Boolean(inputs?.includes("width") && inputs?.includes("height"))
         : workspace === "images"),
+    // A media workflow without a sampler (character replacement) has no sampling.
     supportsSampling:
       !isAudioCpp &&
+      (!media || !inputs || SAMPLING_INPUTS.some((key) => inputs.includes(key))) &&
       ((activeConfig?.sampling?.rows?.length ?? 0) > 0 ||
         (activeConfig?.performance_choices?.length ?? 0) > 0),
-    supportsUsesCfg: Boolean(activeConfig?.uses_cfg),
+    supportsUsesCfg: Boolean(activeConfig?.uses_cfg) && (!media || hasInput("cfg")),
     supportsTiledVae: isImage && !activeConfig?.pixel_space,
     supportsSamplingShift: isImage && activeConfig?.image_guidance?.sampling_shift !== false,
     isLcmSampler: Boolean(
@@ -390,11 +424,16 @@ export function deriveCapabilities(
     videoFrameRateRange: media?.frame_rate ?? null,
     audioDurationRange: media?.duration ?? null,
     supportsMediaImage: Boolean(media?.from_image),
-    requiresMediaImage: Boolean(
-      media?.from_image && !media?.from_prompt && !media?.from_video && !media?.from_audio,
-    ),
+    requiresMediaImage: media?.needs
+      ? media.needs.includes("image")
+      : Boolean(
+          media?.from_image && !media?.from_prompt && !media?.from_video && !media?.from_audio,
+        ),
     supportsMediaVideo: Boolean(media?.from_video),
-    requiresMediaVideo: Boolean(media?.from_video && !media?.from_prompt && !media?.from_image),
+    requiresMediaVideo: media?.needs
+      ? media.needs.includes("video")
+      : Boolean(media?.from_video && !media?.from_prompt && !media?.from_image),
+    requiresMediaAudio: Boolean(media?.needs?.includes("audio")),
     supportsMediaAudio: Boolean(media?.from_audio),
     supportsLoras: isImage,
     supportsScheduledLora: isImage && Boolean(activeConfig?.lora_hooks?.model),
@@ -622,6 +661,9 @@ export function validateGeneration(
   }
   if (caps.requiresMediaVideo && !draft.inputVideo) {
     issues.push({ field: "inputVideo", message: "Add an input video for this model." });
+  }
+  if (caps.requiresMediaAudio && !draft.inputAudio) {
+    issues.push({ field: "inputAudio", message: "Add input audio for this model." });
   }
   if (caps.isAudioCpp && caps.supportsPrompt && !draft.prompt.trim()) {
     issues.push({ field: "prompt", message: "Enter text or a prompt to synthesize." });

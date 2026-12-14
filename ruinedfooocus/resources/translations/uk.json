@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "Маска та вирізання",
   "desktop.restore_upscale": "Відновлення та апскейл",
   "desktop.adjust_compose": "Корекція та композиція",
-  "desktop.add_an_image_to_split_into_layers": "Додайте зображення для розділення на шари."
+  "desktop.add_an_image_to_split_into_layers": "Додайте зображення для розділення на шари.",
+  "desktop.text_prompt": "Текстовий промпт",
+  "desktop.needs_an_image": "Потрібне зображення",
+  "desktop.needs_a_video": "Потрібне відео",
+  "desktop.needs_audio": "Потрібне аудіо",
+  "desktop.optional_image": "Зображення (необов'язково)",
+  "desktop.optional_video": "Відео (необов'язково)",
+  "desktop.optional_audio": "Аудіо (необов'язково)",
+  "desktop.add_input_audio_for_this_model": "Додайте вхідне аудіо для цієї моделі.",
+  "desktop.add_the_required_inputs_describe_the_clip": "Додайте потрібні вхідні дані, опишіть кліп і натисніть «Створити»."
 }

@@ -2818,5 +2818,14 @@
   "Mask & Cutout": "desktop.mask_cutout",
   "Restore & Upscale": "desktop.restore_upscale",
   "Adjust & Compose": "desktop.adjust_compose",
-  "Add an image to split into layers.": "desktop.add_an_image_to_split_into_layers"
+  "Add an image to split into layers.": "desktop.add_an_image_to_split_into_layers",
+  "Text prompt": "desktop.text_prompt",
+  "Needs an image": "desktop.needs_an_image",
+  "Needs a video": "desktop.needs_a_video",
+  "Needs audio": "desktop.needs_audio",
+  "Optional image": "desktop.optional_image",
+  "Optional video": "desktop.optional_video",
+  "Optional audio": "desktop.optional_audio",
+  "Add input audio for this model.": "desktop.add_input_audio_for_this_model",
+  "Add the required inputs, describe the clip, then click Generate.": "desktop.add_the_required_inputs_describe_the_clip"
 }

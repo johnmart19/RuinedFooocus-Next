@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "Маска и вырезка",
   "desktop.restore_upscale": "Восстановление и апскейл",
   "desktop.adjust_compose": "Коррекция и композиция",
-  "desktop.add_an_image_to_split_into_layers": "Добавьте изображение для разделения на слои."
+  "desktop.add_an_image_to_split_into_layers": "Добавьте изображение для разделения на слои.",
+  "desktop.text_prompt": "Текстовый промпт",
+  "desktop.needs_an_image": "Нужно изображение",
+  "desktop.needs_a_video": "Нужно видео",
+  "desktop.needs_audio": "Нужно аудио",
+  "desktop.optional_image": "Изображение (необязательно)",
+  "desktop.optional_video": "Видео (необязательно)",
+  "desktop.optional_audio": "Аудио (необязательно)",
+  "desktop.add_input_audio_for_this_model": "Добавьте входное аудио для этой модели.",
+  "desktop.add_the_required_inputs_describe_the_clip": "Добавьте нужные входные данные, опишите клип и нажмите «Создать»."
 }

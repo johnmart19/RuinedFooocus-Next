@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "Maska i wycinanie",
   "desktop.restore_upscale": "Przywracanie i skalowanie",
   "desktop.adjust_compose": "Dopasuj i komponuj",
-  "desktop.add_an_image_to_split_into_layers": "Dodaj obraz do podziału na warstwy."
+  "desktop.add_an_image_to_split_into_layers": "Dodaj obraz do podziału na warstwy.",
+  "desktop.text_prompt": "Prompt tekstowy",
+  "desktop.needs_an_image": "Wymaga obrazu",
+  "desktop.needs_a_video": "Wymaga wideo",
+  "desktop.needs_audio": "Wymaga audio",
+  "desktop.optional_image": "Opcjonalny obraz",
+  "desktop.optional_video": "Opcjonalne wideo",
+  "desktop.optional_audio": "Opcjonalne audio",
+  "desktop.add_input_audio_for_this_model": "Dodaj dźwięk wejściowy dla tego modelu.",
+  "desktop.add_the_required_inputs_describe_the_clip": "Dodaj wymagane dane wejściowe, opisz klip, a następnie kliknij Generuj."
 }

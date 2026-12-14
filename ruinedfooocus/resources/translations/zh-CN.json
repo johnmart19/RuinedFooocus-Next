@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "蒙版与抠图",
   "desktop.restore_upscale": "修复与放大",
   "desktop.adjust_compose": "调整与合成",
-  "desktop.add_an_image_to_split_into_layers": "请添加要拆分为图层的图像。"
+  "desktop.add_an_image_to_split_into_layers": "请添加要拆分为图层的图像。",
+  "desktop.text_prompt": "文本提示词",
+  "desktop.needs_an_image": "需要图像",
+  "desktop.needs_a_video": "需要视频",
+  "desktop.needs_audio": "需要音频",
+  "desktop.optional_image": "可选图像",
+  "desktop.optional_video": "可选视频",
+  "desktop.optional_audio": "可选音频",
+  "desktop.add_input_audio_for_this_model": "请为此模型添加输入音频。",
+  "desktop.add_the_required_inputs_describe_the_clip": "添加所需输入，描述片段，然后点击生成。"
 }

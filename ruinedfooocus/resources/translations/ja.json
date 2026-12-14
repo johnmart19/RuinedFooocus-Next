@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "マスク・切り抜き",
   "desktop.restore_upscale": "修復・高解像度化",
   "desktop.adjust_compose": "調整・合成",
-  "desktop.add_an_image_to_split_into_layers": "レイヤーに分割する画像を追加してください。"
+  "desktop.add_an_image_to_split_into_layers": "レイヤーに分割する画像を追加してください。",
+  "desktop.text_prompt": "テキストプロンプト",
+  "desktop.needs_an_image": "画像が必要",
+  "desktop.needs_a_video": "動画が必要",
+  "desktop.needs_audio": "音声が必要",
+  "desktop.optional_image": "画像（任意）",
+  "desktop.optional_video": "動画（任意）",
+  "desktop.optional_audio": "音声（任意）",
+  "desktop.add_input_audio_for_this_model": "このモデルには入力音声を追加してください。",
+  "desktop.add_the_required_inputs_describe_the_clip": "必要な入力を追加し、クリップを説明してから「生成」をクリックしてください。"
 }

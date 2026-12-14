@@ -2,7 +2,10 @@
 
 RuinedFooocus runs as a native **Tauri** desktop application (or over HTTP/WebSocket via `--listen`) backed by a local FastAPI + ComfyUI + audio.cpp server. The left navigation rail groups creative **Workspaces** (**Images**, **Video**, **3D**, **Audio**) alongside **Library & Tools** (**Gallery**, **Models**, **Chat**, **Settings**). On medium viewports (`~820 px`) the sidebar collapses cleanly to a compact icon rail; on very narrow windows navigation wraps above the workspace.
 
+Under each video, audio and 3D model, tags say what it works from: **Text prompt**, **Needs an image / a video / audio** (required, also shown in the model list) and **Optional image / video / audio**.
+
 Each workspace pairs a **Generate** tab with its dedicated processing/editing tab:
+
 - **Images**: **Generate** starts new images or conditioned runs (`Model`, `Size`, `Upscale`, `Hires fix`, `Styles`, `Sampling`, `LoRAs`, `Conditioning`, `Prompt tools`, `Details`), while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
 - **Video**: **Generate** configures ComfyUI video models (frames/FPS sliders with duration readout, start image, input video/audio dropzones, spatial size, sampling), while **Process & Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
 - **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Process & Texture** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.

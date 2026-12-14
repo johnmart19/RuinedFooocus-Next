@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "Masque et détourage",
   "desktop.restore_upscale": "Restaurer et agrandir",
   "desktop.adjust_compose": "Ajuster et composer",
-  "desktop.add_an_image_to_split_into_layers": "Ajoutez une image à séparer en calques."
+  "desktop.add_an_image_to_split_into_layers": "Ajoutez une image à séparer en calques.",
+  "desktop.text_prompt": "Prompt texte",
+  "desktop.needs_an_image": "Nécessite une image",
+  "desktop.needs_a_video": "Nécessite une vidéo",
+  "desktop.needs_audio": "Nécessite de l'audio",
+  "desktop.optional_image": "Image facultative",
+  "desktop.optional_video": "Vidéo facultative",
+  "desktop.optional_audio": "Audio facultatif",
+  "desktop.add_input_audio_for_this_model": "Ajoutez un audio d'entrée pour ce modèle.",
+  "desktop.add_the_required_inputs_describe_the_clip": "Ajoutez les entrées requises, décrivez le clip, puis cliquez sur Générer."
 }

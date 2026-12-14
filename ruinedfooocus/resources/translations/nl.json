@@ -2825,5 +2825,14 @@
   "desktop.mask_cutout": "Masker & uitsnijden",
   "desktop.restore_upscale": "Herstellen & opschalen",
   "desktop.adjust_compose": "Aanpassen & samenstellen",
-  "desktop.add_an_image_to_split_into_layers": "Voeg een afbeelding toe om in lagen te splitsen."
+  "desktop.add_an_image_to_split_into_layers": "Voeg een afbeelding toe om in lagen te splitsen.",
+  "desktop.text_prompt": "Tekstprompt",
+  "desktop.needs_an_image": "Vereist een afbeelding",
+  "desktop.needs_a_video": "Vereist een video",
+  "desktop.needs_audio": "Vereist audio",
+  "desktop.optional_image": "Optionele afbeelding",
+  "desktop.optional_video": "Optionele video",
+  "desktop.optional_audio": "Optionele audio",
+  "desktop.add_input_audio_for_this_model": "Voeg invoeraudio toe voor dit model.",
+  "desktop.add_the_required_inputs_describe_the_clip": "Voeg de vereiste invoer toe, beschrijf de clip en klik dan op Genereren."
 }

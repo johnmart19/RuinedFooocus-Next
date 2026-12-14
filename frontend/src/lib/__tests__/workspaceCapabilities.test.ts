@@ -13,6 +13,7 @@ import {
   createDefaultDraft,
   deriveCapabilities,
   filterCheckpointsForWorkspace,
+  inputLabels,
   reconcileDraftOnModelChange,
   validateGeneration,
 } from "../workspaceCapabilities.ts";
@@ -158,6 +159,57 @@ describe("workspace classification and filtering", () => {
 });
 
 describe("deriveCapabilities and stale guard", () => {
+  it("uses a media model's own inputs for prompt, required media and sampling", () => {
+    const media = (over: Record<string, unknown>) =>
+      makeBaseConfig({
+        checkpoint: "fun.safetensors",
+        media: {
+          kind: "video",
+          template: "t",
+          length: null,
+          frame_rate: null,
+          from_image: true,
+          from_prompt: false,
+          from_video: true,
+          ...over,
+        } as ModelConfigPayload["media"],
+      });
+    // Fun Control: a prompt plus a control video it always needs; an image is optional.
+    const fun = deriveCapabilities(
+      media({
+        inputs: ["positive", "steps", "cfg"],
+        needs: ["video"],
+        accepts: ["image", "video"],
+      }),
+      "video",
+      "comfyui",
+      "fun.safetensors",
+    );
+    assert.equal(fun.supportsPrompt, true);
+    assert.equal(fun.requiresMediaVideo, true);
+    assert.equal(fun.requiresMediaImage, false);
+    assert.equal(fun.supportsSampling, true);
+    assert.deepEqual(inputLabels({ needs: ["video"], accepts: ["image", "video"] }, true), [
+      "Text prompt",
+      "Needs a video",
+      "Optional image",
+    ]);
+    // A workflow with no sampler shows no sampling or CFG.
+    const noSampler = deriveCapabilities(
+      media({
+        inputs: ["positive", "seed"],
+        needs: ["image", "video"],
+        accepts: ["image", "video"],
+      }),
+      "video",
+      "comfyui",
+      "fun.safetensors",
+    );
+    assert.equal(noSampler.supportsSampling, false);
+    assert.equal(noSampler.supportsUsesCfg, false);
+    assert.equal(noSampler.requiresMediaImage, true);
+  });
+
   it("hides options only inpaint or outpaint templates use when generating images", () => {
     const option = (name: string, modes: string[]) => ({
       name,
