@@ -104,6 +104,21 @@ LIVE = {
     ("talkinghead_realtime_f16", "talking"): (
         "2026-12-14 · rev 3a735846 · v0.9.8-mr3-acemusic Vulkan · jobs API on a 2.5 s speech clip: 768x768 25 fps MP4, 63 frames (2.52 s) with 2.51 s AAC, Krea 2 portrait"
     ),
+    ("irodori_tts_v4_small_q8_0", "design"): (
+        "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: Japanese text with a voice instruction, 4.28 s of speech at 48 kHz"
+    ),
+    ("stable_audio_3_small_music_q8_0", "music"): (
+        "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: 10 s prompt, 10.0 s stereo 44.1 kHz"
+    ),
+    ("stable_audio_3_small_sfx_q8_0", "sfx"): (
+        "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: 6 s gravel footsteps prompt, 6.0 s stereo"
+    ),
+    ("stable_audio_3_small_music_q8_0", "edit"): (
+        "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: init audio (2.5 s speech) at noise 0.6, 6.0 s stereo"
+    ),
+    ("soulx_singer_svc_q8_0", "svc"): (
+        "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: 2.5 s source and voice reference, 2.51 s at 24 kHz"
+    ),
 }
 STALE = "old_setting_from_a_preset"
 # The server's own request schema (GET /openapi.json of the installed release),
