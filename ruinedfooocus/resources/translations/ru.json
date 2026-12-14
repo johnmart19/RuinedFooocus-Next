@@ -2873,5 +2873,7 @@
   "desktop.option_must_be_at_most_max": "Должно быть не больше {max}.",
   "desktop.option_pick_one_of_the_listed_choices": "Выберите один из предложенных вариантов.",
   "desktop.some_options_have_values_this_model_does_not_accept": "У некоторых параметров значения, которые эта модель не принимает; исправьте отмеченные красным.",
-  "desktop.choose_file_types": "Выбрать файл ({types})"
+  "desktop.choose_file_types": "Выбрать файл ({types})",
+  "desktop.retry": "Повторить",
+  "desktop.downloading_ellipsis": "Загрузка..."
 }

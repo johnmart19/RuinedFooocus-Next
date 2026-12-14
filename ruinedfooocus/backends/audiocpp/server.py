@@ -8,6 +8,7 @@ compete for VRAM.
 
 import atexit
 import base64
+import contextlib
 import json
 import re
 import socket
@@ -29,6 +30,28 @@ _LOCK = threading.Lock()
 _SERVER = {"process": None, "port": None, "signature": None, "log": None}
 # Session (and load) options per registered model id; a change reloads that model.
 _SESSIONS: dict[str, dict] = {}
+# Jobs using the server right now; updating the runtime or removing a model waits.
+_ACTIVE = {"count": 0}
+_ACTIVE_LOCK = threading.Lock()
+
+
+@contextlib.contextmanager
+def in_use():
+    """Mark the server busy while a job prepares and runs a request."""
+    with _ACTIVE_LOCK:
+        _ACTIVE["count"] += 1
+    try:
+        yield
+    finally:
+        with _ACTIVE_LOCK:
+            _ACTIVE["count"] -= 1
+
+
+def busy() -> bool:
+    with _ACTIVE_LOCK:
+        return _ACTIVE["count"] > 0
+
+
 START_SECONDS = 120
 
 

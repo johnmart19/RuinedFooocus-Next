@@ -2873,5 +2873,7 @@
   "desktop.option_must_be_at_most_max": "不能超過 {max}。",
   "desktop.option_pick_one_of_the_listed_choices": "請從列出的選項中選擇一個。",
   "desktop.some_options_have_values_this_model_does_not_accept": "部分選項的值此模型不接受；請修改標紅的選項。",
-  "desktop.choose_file_types": "選擇檔案 ({types})"
+  "desktop.choose_file_types": "選擇檔案 ({types})",
+  "desktop.retry": "重試",
+  "desktop.downloading_ellipsis": "正在下載..."
 }

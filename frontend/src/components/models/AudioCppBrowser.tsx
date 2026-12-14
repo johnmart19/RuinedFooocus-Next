@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useState } from "react";
-import { Check, Download, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Check, Download, Loader2, RefreshCw, Trash2, X } from "lucide-react";
 
 import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
@@ -16,6 +16,32 @@ interface AudioCppPackage {
   uses: { task: string; label: string; place: "create" | "editor" }[];
   /** A part the family's models load (VAE, text model, vocoder), not a model. */
   component: boolean;
+  /** The server's download state for this package. */
+  download?: {
+    phase: string;
+    done?: number;
+    total?: number;
+    bytes?: number;
+    size?: number;
+    file?: string;
+    error?: string;
+  };
+}
+
+function formatBytes(bytes: number) {
+  if (bytes >= 2 ** 30) return `${(bytes / 2 ** 30).toFixed(1)} GB`;
+  if (bytes >= 2 ** 20) return `${(bytes / 2 ** 20).toFixed(0)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/** "file 2/3 · 1.2 GB of 3.4 GB" for a running download. */
+function downloadText(download: NonNullable<AudioCppPackage["download"]>) {
+  const parts: string[] = [];
+  if (download.total)
+    parts.push(`${Math.min((download.done ?? 0) + 1, download.total)}/${download.total}`);
+  if (download.size)
+    parts.push(`${formatBytes(download.bytes ?? 0)} / ${formatBytes(download.size)}`);
+  return parts.join(" · ");
 }
 
 interface AudioCppFamily {
@@ -66,7 +92,6 @@ export function AudioCppBrowser({ query }: { query: string }) {
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
   const [state, setState] = useState<AudioCppState | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
-  const [progress, setProgress] = useState<Record<string, string>>({});
 
   const refresh = async () => {
     try {
@@ -81,13 +106,40 @@ export function AudioCppBrowser({ query }: { query: string }) {
     void load();
   }, []);
 
+  const packages = state?.families.flatMap((family) => family.packages) || [];
+  const downloading = packages.filter((pkg) => pkg.download?.phase === "downloading");
   const installing = ["checking", "downloading", "unpacking"].includes(state?.install.phase || "");
-  const anyBusy = installing || Object.values(busy).some(Boolean);
+  // Downloads run on the server: the page follows them while any runs, including
+  // after leaving the page and coming back.
+  const anyBusy = installing || downloading.length > 0 || Object.values(busy).some(Boolean);
   useEffect(() => {
     if (!anyBusy) return;
     const timer = window.setInterval(() => void load(), 1500);
     return () => window.clearInterval(timer);
   }, [anyBusy]);
+
+  // Report each download's end once, when it stops running.
+  const seen = useRef<Record<string, string>>({});
+  const report = useEffectEvent((pkgs: AudioCppPackage[]) => {
+    let installed = false;
+    for (const pkg of pkgs) {
+      const phase = pkg.download?.phase || "idle";
+      const before = seen.current[pkg.id];
+      seen.current[pkg.id] = phase;
+      if (before !== "downloading" || phase === "downloading") continue;
+      if (phase === "ready") installed = true;
+      else if (phase === "failed")
+        pushToast("error", `${pkg.name}: ${pkg.download?.error || t("Failed")}`);
+      else if (phase === "cancelled") pushToast("info", t("Download cancelled."));
+    }
+    if (installed) {
+      pushToast("success", t("Installed. It is listed under Create or the Editor."));
+      void refreshBootstrap();
+    }
+  });
+  useEffect(() => {
+    if (state) report(state.families.flatMap((family) => family.packages));
+  }, [state]);
 
   const installRuntime = async () => {
     try {
@@ -104,37 +156,23 @@ export function AudioCppBrowser({ query }: { query: string }) {
       await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}/install`, {
         method: "POST",
       });
-      // Poll until done; stop when the download stops progressing (the backend
-      // restarted, or the transfer stalled) instead of waiting forever.
-      let lastDone = -1;
-      let stalledSince = Date.now();
-      for (;;) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        const status = await apiFetch<{
-          phase: string;
-          error?: string;
-          installed: boolean;
-          done?: number;
-          total?: number;
-        }>(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}`);
-        if (status.phase === "failed") throw new Error(status.error || t("Failed"));
-        if (status.installed && status.phase !== "downloading") break;
-        if (status.phase !== "downloading") throw new Error(t("The download stopped."));
-        if ((status.done ?? 0) !== lastDone) {
-          lastDone = status.done ?? 0;
-          stalledSince = Date.now();
-          setProgress((cur) => ({ ...cur, [id]: `${status.done ?? 0}/${status.total ?? "?"}` }));
-        } else if (Date.now() - stalledSince > 30 * 60 * 1000) {
-          throw new Error(t("The download stopped."));
-        }
-      }
-      pushToast("success", t("Installed. It is listed under Create or the Editor."));
-      void refreshBootstrap();
+      seen.current[id] = "downloading";
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     } finally {
       setBusy((cur) => ({ ...cur, [id]: false }));
-      setProgress((cur) => ({ ...cur, [id]: "" }));
+      void refresh();
+    }
+  };
+
+  const cancelPackage = async (id: string) => {
+    try {
+      await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}/cancel`, {
+        method: "POST",
+      });
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
       void refresh();
     }
   };
@@ -305,10 +343,28 @@ export function AudioCppBrowser({ query }: { query: string }) {
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </span>
+                        ) : pkg.download?.phase === "downloading" ? (
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            <span className="flex items-center gap-1 text-[0.625rem] text-[var(--rf-text-muted)] tabular-nums">
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                              {downloadText(pkg.download) || t("Downloading...")}
+                            </span>
+                            <button
+                              onClick={() => void cancelPackage(pkg.id)}
+                              title={t("Cancel download")}
+                              aria-label={t("Cancel download")}
+                              className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
                         ) : (
                           <button
                             disabled={busy[pkg.id]}
                             onClick={() => void installPackage(pkg.id)}
+                            title={
+                              pkg.download?.phase === "failed" ? pkg.download.error : undefined
+                            }
                             className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
                           >
                             {busy[pkg.id] ? (
@@ -316,7 +372,9 @@ export function AudioCppBrowser({ query }: { query: string }) {
                             ) : (
                               <Download className="w-3 h-3" />
                             )}
-                            {busy[pkg.id] && progress[pkg.id] ? progress[pkg.id] : t("Download")}
+                            {pkg.download?.phase === "failed" || pkg.download?.phase === "cancelled"
+                              ? t("Retry")
+                              : t("Download")}
                           </button>
                         )}
                       </div>

@@ -2866,5 +2866,7 @@
   "Must be at most {max}.": "desktop.option_must_be_at_most_max",
   "Pick one of the listed choices.": "desktop.option_pick_one_of_the_listed_choices",
   "Some options have values this model does not accept; fix the ones marked in red.": "desktop.some_options_have_values_this_model_does_not_accept",
-  "Choose file ({types})": "desktop.choose_file_types"
+  "Choose file ({types})": "desktop.choose_file_types",
+  "Retry": "desktop.retry",
+  "Downloading...": "desktop.downloading_ellipsis"
 }

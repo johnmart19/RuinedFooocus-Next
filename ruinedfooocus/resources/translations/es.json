@@ -2873,5 +2873,7 @@
   "desktop.option_must_be_at_most_max": "Debe ser como máximo {max}.",
   "desktop.option_pick_one_of_the_listed_choices": "Elige una de las opciones de la lista.",
   "desktop.some_options_have_values_this_model_does_not_accept": "Algunas opciones tienen valores que este modelo no acepta; corrige las marcadas en rojo.",
-  "desktop.choose_file_types": "Elegir archivo ({types})"
+  "desktop.choose_file_types": "Elegir archivo ({types})",
+  "desktop.retry": "Reintentar",
+  "desktop.downloading_ellipsis": "Descargando..."
 }

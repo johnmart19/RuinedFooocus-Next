@@ -137,6 +137,14 @@ ALIGNER = {
 SPECS = [QWEN3_TTS, YUE2, LATENTSYNC, DIAR, MIDI, AUK, QWEN3_ASR, ALIGNER]
 
 
+def _outcome(function, *args):
+    try:
+        function(*args)
+        return "ok"
+    except Exception as error:
+        return type(error).__name__
+
+
 class AudioCppContractTests(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
@@ -323,27 +331,106 @@ class AudioCppContractTests(unittest.TestCase):
         models.remove("auk_large")
         self.assertFalse((self.root / "AuK").exists())
 
+    def transfer(self, behaviour=None):
+        """A stand-in for the streamed Hugging Face transfer: writes the file into
+        staging, unless ``behaviour(name, staging, event)`` raises or returns early."""
+
+        def fake(url, staging, progress, event, **_kwargs):
+            name = url.split("/resolve/main/", 1)[1]
+            self.fetched.append(name)
+            if behaviour is not None:
+                behaviour(name, Path(staging), event)
+            target = Path(staging) / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"new " + name.encode())
+            progress(4, 4, 0)
+            return target
+
+        self.fetched = []
+        return patch("ruinedfooocus.core.hub_download._transfer_hub_file", side_effect=fake)
+
     def test_a_failed_install_leaves_nothing_and_keeps_shared_files(self):
         self.install("AuK/tokenizer.json")
-        fetched = []
 
-        def download(repo_id, filename, revision, local_dir, token):
-            fetched.append(filename)
-            if filename.endswith(".gguf"):
-                raise OSError("network down")
-            raise AssertionError("the shared tokenizer is already installed")
+        def lose_connection(name, staging, event):
+            raise ConnectionError("network down")
 
-        with (
-            patch("huggingface_hub.hf_hub_download", side_effect=download),
-            patch("ruinedfooocus.core.hub_download._saved_token", return_value=None),
-        ):
-            with self.assertRaises(OSError):
+        with self.transfer(lose_connection):
+            with self.assertRaises(ConnectionError):
                 models.install("auk_small")
-        self.assertEqual(fetched, ["AuK/auk-small.gguf"])
+        self.assertEqual(self.fetched, ["AuK/auk-small.gguf"])  # the tokenizer is reused
         self.assertFalse((self.root / "AuK/auk-small.gguf").exists())
-        self.assertTrue((self.root / "AuK/tokenizer.json").exists())
+        self.assertEqual((self.root / "AuK/tokenizer.json").read_bytes(), b"gguf")
         self.assertEqual(models.download_status("auk_small")["phase"], "failed")
         self.assertFalse(any(p.name.startswith(".staging") for p in self.root.iterdir()))
+        # A retry after the failure succeeds.
+        with self.transfer():
+            models.install("auk_small")
+        self.assertTrue((self.root / "AuK/auk-small.gguf").is_file())
+        self.assertEqual(models.download_status("auk_small")["phase"], "ready")
+
+    def test_cancel_stops_a_download_mid_file_and_a_retry_works(self):
+        import threading
+
+        started, results = threading.Event(), []
+
+        def wait_for_cancel(name, staging, event):
+            (staging / "partial.part").write_bytes(b"half")
+            started.set()
+            if not event.wait(5):
+                raise AssertionError("never cancelled")
+            from ruinedfooocus.core.preparation import CancelledError
+
+            raise CancelledError()
+
+        self.assertTrue(models.claim_install("auk_small"))
+        self.assertFalse(models.claim_install("auk_small"))  # a duplicate request
+        with self.transfer(wait_for_cancel):
+            worker = threading.Thread(
+                target=lambda: results.append(_outcome(models.install, "auk_small"))
+            )
+            worker.start()
+            self.assertTrue(started.wait(5))
+            with self.assertRaises(RuntimeError):
+                models.remove("auk_small")  # not while it downloads
+            self.assertTrue(models.cancel_install("auk_small"))
+            worker.join(5)
+        self.assertEqual(results, ["CancelledError"])
+        self.assertEqual(models.download_status("auk_small")["phase"], "cancelled")
+        self.assertFalse(models.cancel_install("auk_small"))
+        self.assertFalse((self.root / "AuK").exists())
+        self.assertFalse(any(p.name.startswith(".staging") for p in self.root.iterdir()))
+        with self.transfer():
+            self.assertTrue(models.claim_install("auk_small"))
+            models.install("auk_small")
+        self.assertTrue(models.is_installed(models.find_package("auk_small")[1]))
+
+    def test_a_sibling_file_placed_meanwhile_is_kept(self):
+        def sibling_finishes_first(name, staging, event):
+            if name.endswith("tokenizer.json"):
+                self.install("AuK/tokenizer.json")  # auk_large installed it meanwhile
+
+        with self.transfer(sibling_finishes_first):
+            models.install("auk_small")
+        self.assertEqual((self.root / "AuK/tokenizer.json").read_bytes(), b"gguf")
+        self.assertTrue((self.root / "AuK/auk-small.gguf").is_file())
+
+    def test_a_failure_while_moving_files_takes_back_what_it_moved(self):
+        real_replace = Path.replace
+        calls = []
+
+        def replace(path, target):
+            calls.append(Path(target).name)
+            if len(calls) == 2:
+                raise OSError("disk full")
+            return real_replace(path, target)
+
+        with self.transfer(), patch.object(Path, "replace", replace):
+            with self.assertRaises(OSError):
+                models.install("auk_small")
+        self.assertEqual(calls, ["auk-small.gguf", "tokenizer.json"])
+        self.assertFalse((self.root / "AuK").exists())
+        self.assertEqual(models.download_status("auk_small")["phase"], "failed")
 
     def test_pipeline_takes_the_worker_calls_and_ignores_image_loras(self):
         # async_worker calls these on every pipeline before process().

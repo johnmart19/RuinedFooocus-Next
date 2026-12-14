@@ -144,6 +144,13 @@ class pipeline:
         return
 
     def process(self, gen_data=None, callback=None):
+        from ruinedfooocus.backends.audiocpp import server
+
+        # The runtime can't be updated, nor a model removed, while this runs.
+        with server.in_use():
+            return self._process(gen_data, callback)
+
+    def _process(self, gen_data, callback):
         import ruinedfooocus.app.async_worker as worker
         import ruinedfooocus.app.state as shared
         from ruinedfooocus.backends.audiocpp import models, server

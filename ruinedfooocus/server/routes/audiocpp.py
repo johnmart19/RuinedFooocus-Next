@@ -37,6 +37,8 @@ def install_runtime():
 
     if runtime.status()["phase"] in ("checking", "downloading", "unpacking"):
         raise HTTPException(409, "audio.cpp is already being installed.")
+    if server.busy():
+        raise HTTPException(409, "An audio.cpp job is running; update when it finishes.")
 
     def work():
         server.stop()
@@ -56,7 +58,7 @@ def install_package(package_id: str):
     spec, package = models.find_package(package_id)
     if spec is None:
         raise HTTPException(404, f"Unknown audio.cpp package: {package_id}")
-    if models.download_status(package_id).get("phase") == "downloading":
+    if not models.claim_install(package_id):
         raise HTTPException(409, "This package is already downloading.")
 
     def work():
@@ -79,15 +81,29 @@ def package_status(package_id: str):
     return {**models.download_status(package_id), "installed": models.is_installed(package)}
 
 
+@router.post("/packages/{package_id}/cancel", dependencies=[Depends(require_owner_mode)])
+def cancel_package_install(package_id: str):
+    """Stop a running download; what it fetched so far is removed."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    if not models.cancel_install(package_id):
+        raise HTTPException(409, "This package is not downloading.")
+    return {"phase": "cancelling"}
+
+
 @router.delete("/packages/{package_id}", dependencies=[Depends(require_owner_mode)])
 def remove_package(package_id: str):
     from ruinedfooocus.backends.audiocpp import models, server
 
+    if server.busy():
+        raise HTTPException(409, "An audio.cpp job is running; remove the model when it finishes.")
     try:
         server.stop()
         models.remove(package_id)
     except ValueError as error:
         raise HTTPException(404, str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(409, str(error)) from error
     return {"removed": package_id}
 
 

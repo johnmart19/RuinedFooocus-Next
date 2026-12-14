@@ -531,6 +531,9 @@ def catalogue(category: str | None = None) -> list[dict]:
                     tasks=[] if reason else tasks,
                     uses=[] if reason else [_use(task) for task in tasks],
                     component=is_component(spec, package),
+                    # A running or finished download, so the page shows it after
+                    # navigating away and back.
+                    download=download_status(package["id"]),
                 )
             )
         if not packages:
@@ -722,6 +725,8 @@ def eligibility(package_id: str) -> list[str]:
     """Why a package/task cannot run here now (empty when it can): known, routed,
     a task its variant runs, and every file on disk. The catalogue (model_settings)
     describes any declared package; this decides whether a job may start."""
+    if runtime.status().get("phase") in ("checking", "downloading", "unpacking"):
+        return ["audio.cpp is being updated; run this again when the update finishes."]
     clean_id, task = parse_model_id(package_id)
     spec, package = find_package(clean_id)
     if spec is None:
@@ -881,62 +886,124 @@ def download_status(package_id: str) -> dict:
         return dict(_DOWNLOADS.get(package_id) or {"phase": "idle"})
 
 
-def install(package_id: str, cancelled=lambda: False) -> Path:
+# Cancel switches for running installs, and one lock for moving files into place
+# and removing them, so two packages sharing a file never race on it.
+_CANCEL: dict[str, threading.Event] = {}
+_FILES_LOCK = threading.Lock()
+
+
+def claim_install(package_id: str) -> bool:
+    """Mark the package as downloading unless it already is (one install at a time)."""
+    with _LOCK:
+        if (_DOWNLOADS.get(package_id) or {}).get("phase") == "downloading":
+            return False
+        _DOWNLOADS[package_id] = {"phase": "downloading", "done": 0, "total": 0}
+        _CANCEL[package_id] = threading.Event()
+        return True
+
+
+def cancel_install(package_id: str) -> bool:
+    """Stop a running install; it removes what it fetched. False when none runs."""
+    with _LOCK:
+        event = _CANCEL.get(package_id)
+        running = (_DOWNLOADS.get(package_id) or {}).get("phase") == "downloading"
+    if event is None or not running:
+        return False
+    event.set()
+    return True
+
+
+def install(package_id: str, cancelled=None) -> Path:
     """Download a package's files from Hugging Face into its folder.
 
-    Every file is fetched into a staging folder first and moved into place only when
-    all of them arrived, so a failed or cancelled download leaves nothing behind and
-    never overwrites a file a sibling package already installed."""
-    from huggingface_hub import hf_hub_download
-
-    from ruinedfooocus.core.hub_download import _saved_token
+    Every file is streamed into a staging folder first (with byte progress, and a
+    cancel that stops mid-file) and moved into place only when all of them arrived,
+    so a failed or cancelled download leaves nothing behind. A file a sibling
+    package already installed is reused, never overwritten; if moving files into
+    place fails, the files this install moved are taken back out."""
+    from ruinedfooocus.core.hub_download import _transfer_hub_file
+    from ruinedfooocus.core.preparation import CancelledError
 
     spec, package = find_package(package_id)
     if spec is None or not _downloadable(spec, package):
         raise ValueError(f"Unknown or unsupported audio.cpp package: {package_id}")
+    with _LOCK:
+        if (
+            package_id not in _CANCEL
+            or (_DOWNLOADS.get(package_id) or {}).get("phase") != "downloading"
+        ):
+            _DOWNLOADS[package_id] = {"phase": "downloading", "done": 0, "total": 0}
+            _CANCEL[package_id] = threading.Event()
+        event = _CANCEL[package_id]
+    if cancelled is not None and cancelled():
+        event.set()
     source = _download_source(spec, package)
     directory = package_directory(package)
     staging = models_root() / f".staging-{package_id}"
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
     names = list(package["files"])
+    revision = source.get("revision") or "main"
     with _LOCK:
-        _DOWNLOADS[package_id] = {"phase": "downloading", "done": 0, "total": len(names)}
+        _DOWNLOADS[package_id].update(total=len(names), done=0, bytes=0, size=0)
+
+    def progress(received, size, _rate):
+        with _LOCK:
+            _DOWNLOADS[package_id].update(bytes=received, size=size)
+
+    moved: list[Path] = []
     try:
         fetched = []
         for index, name in enumerate(names):
-            if cancelled():
-                raise RuntimeError("Cancelled")
             target = directory / _local_name(package, name)
             if target.is_file():
                 # Shared with an installed sibling (tokenizer, codec, config).
                 fetched.append((None, target))
             else:
-                path = hf_hub_download(
-                    repo_id=source["repo"],
-                    filename=name,
-                    revision=source.get("revision") or "main",
-                    local_dir=staging,
-                    token=_saved_token(),
-                )
+                with _LOCK:
+                    _DOWNLOADS[package_id].update(file=Path(name).name, bytes=0, size=0)
+                url = f"https://huggingface.co/{source['repo']}/resolve/{revision}/{name}"
+                path = _transfer_hub_file(url, staging, progress, event)
                 fetched.append((Path(path), target))
             with _LOCK:
                 _DOWNLOADS[package_id]["done"] = index + 1
-        if cancelled():
-            raise RuntimeError("Cancelled")
-        for path, target in fetched:
-            if path is not None:
+        if event.is_set():
+            raise CancelledError()
+        with _FILES_LOCK:
+            for path, target in fetched:
+                if path is None or target.is_file():
+                    continue  # A sibling put the same file there meanwhile.
                 target.parent.mkdir(parents=True, exist_ok=True)
                 path.replace(target)
+                moved.append(target)
         with _LOCK:
-            _DOWNLOADS[package_id]["phase"] = "ready"
+            _DOWNLOADS[package_id] = {"phase": "ready", "done": len(names), "total": len(names)}
         return directory
+    except CancelledError:
+        _take_back(moved, directory)
+        with _LOCK:
+            _DOWNLOADS[package_id] = {"phase": "cancelled"}
+        raise
     except Exception as error:
+        _take_back(moved, directory)
         with _LOCK:
             _DOWNLOADS[package_id] = {"phase": "failed", "error": str(error)}
         raise
     finally:
+        with _LOCK:
+            _CANCEL.pop(package_id, None)
         shutil.rmtree(staging, ignore_errors=True)
+
+
+def _take_back(moved, directory):
+    """Remove files this install moved into place, and folders it left empty."""
+    with _FILES_LOCK:
+        for target in moved:
+            target.unlink(missing_ok=True)
+            folder = target.parent
+            while folder != directory.parent and folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()
+                folder = folder.parent
 
 
 def _files_in_use(except_id: str) -> set[Path]:
@@ -954,13 +1021,16 @@ def remove(package_id: str):
     spec, package = find_package(package_id)
     if spec is None:
         raise ValueError(f"Unknown audio.cpp package: {package_id}")
-    shared = _files_in_use(package["id"])
-    directory = package_directory(package)
-    for path in package_files(package):
-        if path.resolve() not in shared:
-            path.unlink(missing_ok=True)
-    # Drop folders the package left empty.
-    for folder in sorted({path.parent for path in package_files(package)}, reverse=True):
-        while folder != directory.parent and folder.is_dir() and not any(folder.iterdir()):
-            folder.rmdir()
-            folder = folder.parent
+    if download_status(package["id"]).get("phase") == "downloading":
+        raise RuntimeError("This package is downloading; cancel the download first.")
+    with _FILES_LOCK:
+        shared = _files_in_use(package["id"])
+        directory = package_directory(package)
+        for path in package_files(package):
+            if path.resolve() not in shared:
+                path.unlink(missing_ok=True)
+        # Drop folders the package left empty.
+        for folder in sorted({path.parent for path in package_files(package)}, reverse=True):
+            while folder != directory.parent and folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()
+                folder = folder.parent

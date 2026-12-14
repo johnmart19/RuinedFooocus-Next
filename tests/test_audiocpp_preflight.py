@@ -482,6 +482,59 @@ class AudioCppPreflightTests(unittest.TestCase):
         self.assertTrue(target.name.endswith("-voice_state_file.bin"))
         self.assertEqual(off, {})
 
+    # --- installs and running jobs -----------------------------------------
+    def test_cancel_and_removal_routes_respect_running_work(self):
+        headers = {"X-RF-Token": self.token}
+        nothing = self.client.post(
+            "/api/v1/audio-cpp/packages/kokoro_82m_q8_0/cancel", headers=headers
+        )
+        self.assertEqual(nothing.status_code, 409)
+        self.install("Kokoro-82M-GGUF/kokoro.gguf")
+        with server.in_use():
+            self.assertTrue(server.busy())
+            removing = self.client.delete(
+                "/api/v1/audio-cpp/packages/kokoro_82m_q8_0", headers=headers
+            )
+            self.assertEqual(removing.status_code, 409)
+            self.assertIn("job is running", removing.json()["detail"])
+            updating = self.client.post("/api/v1/audio-cpp/runtime/install", headers=headers)
+            self.assertEqual(updating.status_code, 409)
+        self.assertFalse(server.busy())
+        self.assertTrue((self.root / "Kokoro-82M-GGUF/kokoro.gguf").is_file())
+        with patch.object(server, "stop"):
+            removed = self.client.delete(
+                "/api/v1/audio-cpp/packages/kokoro_82m_q8_0", headers=headers
+            )
+        self.assertEqual(removed.status_code, 200, removed.text)
+        self.assertFalse((self.root / "Kokoro-82M-GGUF/kokoro.gguf").exists())
+
+    def test_jobs_wait_for_a_runtime_update(self):
+        self.install("Kokoro-82M-GGUF/kokoro.gguf")
+        with patch.object(runtime, "status", return_value={"phase": "unpacking"}):
+            self.assertRejected(self.post("kokoro_82m_q8_0@tts"), "audio.cpp is being updated")
+        self.assertEqual(self.queued, [])
+
+    def test_a_second_install_request_is_refused_while_one_runs(self):
+        headers = {"X-RF-Token": self.token}
+        with (
+            patch.object(models, "install"),
+            patch("ruinedfooocus.server.routes.audiocpp._background"),
+        ):
+            first = self.client.post(
+                "/api/v1/audio-cpp/packages/kokoro_82m_q8_0/install", headers=headers
+            )
+            second = self.client.post(
+                "/api/v1/audio-cpp/packages/kokoro_82m_q8_0/install", headers=headers
+            )
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertEqual(second.status_code, 409)
+        cancel = self.client.post(
+            "/api/v1/audio-cpp/packages/kokoro_82m_q8_0/cancel", headers=headers
+        )
+        self.assertEqual(cancel.status_code, 200)
+        models._DOWNLOADS.pop("kokoro_82m_q8_0", None)
+        models._CANCEL.pop("kokoro_82m_q8_0", None)
+
 
 if __name__ == "__main__":
     unittest.main()
