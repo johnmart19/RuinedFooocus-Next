@@ -308,9 +308,9 @@ export interface GalleryItem {
   prompt: string;
   model: string;
   seed?: number;
-  /** "image" or "video". */
+  /** "image", "video", "audio" or "3d". */
   kind?: string;
-  /** A video's length in seconds. */
+  /** A video's or audio clip's length in seconds. */
   duration?: number | null;
 }
 

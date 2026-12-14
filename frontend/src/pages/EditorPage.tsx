@@ -15,6 +15,8 @@ import {
   X,
   Download,
   Plus,
+  Music,
+  Box,
 } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
@@ -837,11 +839,22 @@ export const EditorPage: React.FC = () => {
                   className="aspect-square rounded-lg overflow-hidden border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer bg-[var(--rf-bg-input)]"
                   title={item.filename}
                 >
-                  <img
-                    src={mediaUrl(item.thumbnail_url || item.image_url)}
-                    alt={item.filename}
-                    className="w-full h-full object-cover"
-                  />
+                  {item.kind === "audio" || item.kind === "3d" ? (
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-[0.625rem] text-[var(--rf-text-muted)]">
+                      {item.kind === "audio" ? (
+                        <Music className="w-6 h-6 text-[var(--rf-accent)]" />
+                      ) : (
+                        <Box className="w-6 h-6 text-[var(--rf-accent)]" />
+                      )}
+                      <span className="uppercase">{item.filename.split(".").pop()}</span>
+                    </div>
+                  ) : (
+                    <img
+                      src={mediaUrl(item.thumbnail_url || item.image_url)}
+                      alt={item.filename}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                 </button>
               ))}
             </div>

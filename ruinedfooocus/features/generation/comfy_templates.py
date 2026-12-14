@@ -2497,9 +2497,11 @@ def _advanced_options(flow, mapped):
                     label=f"{_display_name(kind_name)}: {widget.replace('_', ' ')}",
                     kind=kind,
                     default=value,
-                    # Free text the prompt box does not cover (ACE Step's lyrics) is
-                    # shown with the main options.
-                    advanced=not (kind == "STRING" and schema.get("multiline")),
+                    # Free text a text encoder takes besides the prompt (ACE Step's
+                    # lyrics) is shown with the main options.
+                    advanced=not (
+                        kind == "STRING" and schema.get("multiline") and "TextEncode" in kind_name
+                    ),
                     **{k: v for k, v in schema.items() if k != "tooltip"},
                     info=schema.get("tooltip", ""),
                 )
