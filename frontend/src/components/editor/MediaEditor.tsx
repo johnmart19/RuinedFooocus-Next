@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import {
   Copy,
   Download,
+  FileMusic,
   FolderOpen,
   Loader2,
   Play,
@@ -63,6 +64,14 @@ const ACCEPT_BY_KIND: Record<MediaKind, string> = {
 
 /** Shows a video, audio clip or 3D model. */
 export function MediaView({ item }: { item: { url: string; filename: string; kind?: string } }) {
+  if (item.kind === "midi") {
+    return (
+      <div className="rf-input rounded-lg p-3 flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
+        <FileMusic className="w-4 h-4 shrink-0" />
+        <span className="truncate">{item.filename}</span>
+      </div>
+    );
+  }
   if (item.kind === "audio") return <AudioPreview url={item.url} filename={item.filename} />;
   if (item.kind === "3d") return <Model3DPreview url={item.url} filename={item.filename} />;
   if (item.kind === "video") {
@@ -362,7 +371,9 @@ export function MediaEditor({
           <section className="rf-panel rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[var(--rf-text-muted)]">
-                {t("Recognized text")}
+                {row?.tasks[0] === "Speech Recognition" || !row?.template.startsWith("audiocpp:")
+                  ? t("Recognized text")
+                  : `${t("Result")} · ${t(row.tasks[0] || "")}`}
               </span>
               <button
                 type="button"
@@ -481,7 +492,13 @@ export function MediaEditor({
               rows={3}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder={t("Describe the change")}
+              placeholder={
+                row.prompt_role === "transcript"
+                  ? t("Transcript to align with the audio")
+                  : row.template.endsWith("@clone")
+                    ? t("Text to speak in this voice")
+                    : t("Describe the change")
+              }
               className="rf-input w-full px-2.5 py-1.5 text-xs resize-y"
             />
             {row.negative && (

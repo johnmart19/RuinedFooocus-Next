@@ -13,7 +13,7 @@ export interface MediaWorkflowSummary {
   title: string;
   description: string;
   tasks: string[];
-  makes: "image" | "video" | "audio" | "3d" | "text";
+  makes: "image" | "video" | "audio" | "3d" | "text" | "midi";
   images: number;
   videos: number;
   audios: number;
@@ -21,6 +21,10 @@ export interface MediaWorkflowSummary {
   prompt: boolean;
   negative: boolean;
   voice_ref?: boolean;
+  /** audio.cpp: what the prompt box is for ("prompt" or "transcript"). */
+  prompt_role?: string | null;
+  /** audio.cpp: options the model needs before it can run. */
+  required?: string[];
   installed: boolean;
   missing: string[];
   options: TemplateOptionItem[];
@@ -30,10 +34,16 @@ function buildFilteredTemplateOptions(
   options: TemplateOptionItem[],
   templateValues: Record<string, Record<string, unknown>>,
 ): Record<string, Record<string, unknown>> {
+  // Only values the user set for the current model's options are sent: unset
+  // options keep the engine's defaults, and values left from another model
+  // (stale overrides) are dropped because only current options are read.
   const result: Record<string, Record<string, unknown>> = {};
   for (const opt of options) {
+    const isSet = opt.targets.some(
+      (target) => templateValues[target.template]?.[target.key] !== undefined,
+    );
+    if (!isSet) continue;
     const val = getTemplateOptionValue(templateValues, opt);
-    if (val === undefined) continue;
     for (const target of opt.targets) {
       result[target.template] = {
         ...(result[target.template] || {}),
@@ -285,6 +295,13 @@ export function validateMediaWorkflow(
   if (!inputs.sourcePath) return `Select a source ${inputs.sourceKind} file first.`;
   if (row.images > 0 && !inputs.imagePath) return "Upload or select the required input image.";
   if (row.voice_ref && !inputs.voiceRefPath) return "Select a reference voice recording.";
+  if (row.prompt_role === "transcript" && !inputs.prompt.trim())
+    return "Enter the transcript to align.";
+  for (const name of row.required || []) {
+    const value = inputs.values[name];
+    if (value === undefined || value === null || (typeof value === "string" && !value.trim()))
+      return "Fill in the options marked *; this model needs them.";
+  }
   return null;
 }
 

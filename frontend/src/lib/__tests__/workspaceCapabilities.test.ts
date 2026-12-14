@@ -588,7 +588,12 @@ describe("buildGenerationPayload prevents cross-engine leaks", () => {
     assert.equal("cn_selection" in payload, false);
     assert.equal("hires_enabled" in payload, false);
     assert.equal("output_format" in payload, false);
-    assert.deepEqual(payload.comfy_template_options, { audiocpp: { voice_id: "af_heart" } });
+    // An untouched option keeps the engine's default; a set one is sent.
+    assert.deepEqual(payload.comfy_template_options, {});
+    draft.templateValues = { audiocpp: { voice_id: "af_heart" }, stale_template: { x: 1 } };
+    assert.deepEqual(buildGenerationPayload(draft, caps, cfg).comfy_template_options, {
+      audiocpp: { voice_id: "af_heart" },
+    });
   });
 
   it("omits image-only fields on ComfyUI Video requests", () => {

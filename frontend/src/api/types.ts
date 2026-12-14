@@ -84,7 +84,13 @@ export interface SamplingRow {
 export interface TemplateOptionItem {
   name: string;
   label: string;
-  kind: "BOOLEAN" | "INT" | "FLOAT" | "COMBO" | "STRING";
+  kind: "BOOLEAN" | "INT" | "FLOAT" | "COMBO" | "STRING" | "FILE";
+  /** audio.cpp: the model needs this value. */
+  required?: boolean;
+  /** audio.cpp FILE options: the media accepted (audio/*, video/*, image/*). */
+  accept?: string;
+  /** audio.cpp: request, session (reloads the model) or adapter. */
+  scope?: string;
   default: unknown;
   info: string | null;
   advanced: boolean;
@@ -174,6 +180,8 @@ export interface ModelConfigPayload {
   } | null;
   /** A video model's settings; null for image models. */
   media?: MediaSettings | null;
+  /** audio.cpp models: the task, the options it needs and what it returns. */
+  audiocpp?: { task: string; task_label: string; required: string[]; output: string } | null;
 }
 
 export interface MediaRange {

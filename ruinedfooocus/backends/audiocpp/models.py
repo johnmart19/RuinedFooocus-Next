@@ -381,9 +381,8 @@ def catalogue(category: str | None = None) -> list[dict]:
 
 
 def _use(task):
-    info = TASKS[task]
-    where = "Create → Audio" if info["place"] == "create" else "Editor → Audio"
-    return f"{info['label']} ({where})"
+    """Where RF runs the task: its label and Create or the Editor."""
+    return {"task": task, "label": TASKS[task]["label"], "place": TASKS[task]["place"]}
 
 
 def parse_model_id(value: str) -> tuple[str, str | None]:

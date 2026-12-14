@@ -12,6 +12,8 @@ interface AudioCppPackage {
   default: boolean;
   installed: boolean;
   gated: boolean;
+  /** What the package does in RF and where: Create or the Editor's audio tools. */
+  uses: { task: string; label: string; place: "create" | "editor" }[];
 }
 
 interface AudioCppFamily {
@@ -21,8 +23,21 @@ interface AudioCppFamily {
   category: string;
   tasks: string[];
   languages: string[];
+  status: string;
+  /** Backends audio.cpp lists for the family; empty when it lists none. */
+  backends: string[];
+  adapters: boolean;
+  /** Why RF does not run the family yet, or null. */
+  limitation: string | null;
   packages: AudioCppPackage[];
 }
+
+const STATUS_LABELS: Record<string, string> = {
+  experimental: "Experimental",
+  community: "Community",
+  testing: "Testing",
+  wip: "Work in progress",
+};
 
 interface AudioCppState {
   runtime: { tag: string; backend: string; directory: string } | null;
@@ -49,6 +64,7 @@ export function AudioCppBrowser({ query }: { query: string }) {
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
   const [state, setState] = useState<AudioCppState | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
+  const [progress, setProgress] = useState<Record<string, string>>({});
 
   const refresh = async () => {
     try {
@@ -86,13 +102,29 @@ export function AudioCppBrowser({ query }: { query: string }) {
       await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}/install`, {
         method: "POST",
       });
+      // Poll until done; stop when the download stops progressing (the backend
+      // restarted, or the transfer stalled) instead of waiting forever.
+      let lastDone = -1;
+      let stalledSince = Date.now();
       for (;;) {
         await new Promise((resolve) => setTimeout(resolve, 1500));
-        const status = await apiFetch<{ phase: string; error?: string; installed: boolean }>(
-          `/api/v1/audio-cpp/packages/${encodeURIComponent(id)}`,
-        );
+        const status = await apiFetch<{
+          phase: string;
+          error?: string;
+          installed: boolean;
+          done?: number;
+          total?: number;
+        }>(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}`);
         if (status.phase === "failed") throw new Error(status.error || t("Failed"));
         if (status.installed && status.phase !== "downloading") break;
+        if (status.phase !== "downloading") throw new Error(t("The download stopped."));
+        if ((status.done ?? 0) !== lastDone) {
+          lastDone = status.done ?? 0;
+          stalledSince = Date.now();
+          setProgress((cur) => ({ ...cur, [id]: `${status.done ?? 0}/${status.total ?? "?"}` }));
+        } else if (Date.now() - stalledSince > 30 * 60 * 1000) {
+          throw new Error(t("The download stopped."));
+        }
       }
       pushToast("success", t("Installed. It is listed under Create or the Editor."));
       void refreshBootstrap();
@@ -100,6 +132,7 @@ export function AudioCppBrowser({ query }: { query: string }) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     } finally {
       setBusy((cur) => ({ ...cur, [id]: false }));
+      setProgress((cur) => ({ ...cur, [id]: "" }));
       void refresh();
     }
   };
@@ -188,23 +221,61 @@ export function AudioCppBrowser({ query }: { query: string }) {
           <section key={category} className="space-y-2">
             <h3 className="text-xs font-semibold text-[var(--rf-text-muted)]">
               {categoryLabel(category)}
-              {category === "speech_analysis" && (
-                <span className="font-normal"> · {t("download only")}</span>
-              )}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
               {rows.map((family) => (
                 <div key={family.family} className="rf-panel rounded-xl p-3 space-y-2 text-xs">
-                  <div className="font-semibold">{family.name}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{family.name}</span>
+                    <span className="flex gap-1 shrink-0 text-[0.625rem]">
+                      {family.adapters && (
+                        <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]">
+                          {t("Adapters")}
+                        </span>
+                      )}
+                      {family.status && family.status !== "supported" && (
+                        <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]">
+                          {t(STATUS_LABELS[family.status] || family.status)}
+                        </span>
+                      )}
+                    </span>
+                  </div>
                   <div className="text-[var(--rf-text-muted)] line-clamp-3">
                     {family.description}
                   </div>
+                  {family.limitation && (
+                    <div className="text-[0.6875rem] text-[var(--rf-danger)]">
+                      {t(family.limitation)}
+                    </div>
+                  )}
+                  {family.backends.length > 0 &&
+                    state.runtime &&
+                    !family.backends.includes(state.runtime.backend) && (
+                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t("audio.cpp lists it for {backends}; it may not run on {backend}.", {
+                          backends: family.backends.join(", "),
+                          backend: state.runtime.backend,
+                        })}
+                      </div>
+                    )}
                   <div className="space-y-1">
                     {family.packages.map((pkg) => (
                       <div key={pkg.id} className="flex items-center justify-between gap-2">
-                        <span className="truncate" title={pkg.id}>
-                          {pkg.name}
-                          {pkg.gated ? ` · ${t("needs a Hugging Face token")}` : ""}
+                        <span className="min-w-0" title={pkg.id}>
+                          <span className="block truncate">
+                            {pkg.name}
+                            {pkg.gated ? ` · ${t("needs a Hugging Face token")}` : ""}
+                          </span>
+                          {pkg.uses.length > 0 && (
+                            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+                              {pkg.uses
+                                .map(
+                                  (use) =>
+                                    `${t(use.label)} (${use.place === "create" ? t("Create") : t("Editor")})`,
+                                )
+                                .join(" · ")}
+                            </span>
+                          )}
                         </span>
                         {pkg.installed ? (
                           <span className="flex items-center gap-1.5 shrink-0">
@@ -228,7 +299,7 @@ export function AudioCppBrowser({ query }: { query: string }) {
                             ) : (
                               <Download className="w-3 h-3" />
                             )}
-                            {t("Download")}
+                            {busy[pkg.id] && progress[pkg.id] ? progress[pkg.id] : t("Download")}
                           </button>
                         )}
                       </div>

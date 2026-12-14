@@ -668,6 +668,16 @@ export function validateGeneration(
   if (caps.isAudioCpp && caps.supportsPrompt && !draft.prompt.trim()) {
     issues.push({ field: "prompt", message: "Enter text or a prompt to synthesize." });
   }
+  const missing = (config.audiocpp?.required || []).some((name) => {
+    const value = draft.templateValues.audiocpp?.[name];
+    return value === undefined || value === null || (typeof value === "string" && !value.trim());
+  });
+  if (missing) {
+    issues.push({
+      field: "templateOptions",
+      message: "Fill in the options marked *; this model needs them.",
+    });
+  }
   if (caps.supportsSize && (draft.width < 64 || draft.height < 64)) {
     issues.push({ field: "size", message: "Width and height must be at least 64 px." });
   }

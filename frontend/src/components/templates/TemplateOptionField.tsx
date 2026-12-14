@@ -1,12 +1,18 @@
+import { mediaUrl } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 
 /** One option of a ComfyUI template (a widget the template or a model node exposes). */
 export interface TemplateOptionLike {
   name: string;
   label: string;
-  kind: "BOOLEAN" | "INT" | "FLOAT" | "STRING" | "COMBO";
+  kind: "BOOLEAN" | "INT" | "FLOAT" | "STRING" | "COMBO" | "FILE";
   default?: unknown;
+  /** The model needs this value (audio.cpp's required options). */
+  required?: boolean;
+  /** FILE options: the media the server reads (audio/*, video/*, image/*). */
+  accept?: string;
   min?: number | null;
   max?: number | null;
   step?: number | null;
@@ -62,8 +68,33 @@ export function TemplateOptionField({
   const label = (
     <label className="block text-[var(--rf-text-muted)] text-[0.6875rem]">
       {formatLabel(option.label)}
+      {option.required && <span className="text-[var(--rf-accent)]"> *</span>}
     </label>
   );
+
+  if (option.kind === "FILE") {
+    // A file the engine reads from disk: uploaded, then sent as its server path.
+    const accept = option.accept || "";
+    const kind = accept.startsWith("video")
+      ? "video"
+      : accept.startsWith("audio")
+        ? "audio"
+        : "image";
+    const path = typeof value === "string" ? value : "";
+    return (
+      <div className="space-y-1 text-xs">
+        <MediaDropZone
+          kind={kind}
+          label={option.label}
+          accept={accept || "*/*"}
+          required={option.required}
+          value={path ? { path, url: mediaUrl(path), filename: path.split(/[\\/]/).pop() } : null}
+          onChange={(next) => onChange(next ? next.path : undefined)}
+        />
+        {info}
+      </div>
+    );
+  }
 
   if (option.kind === "COMBO") {
     return (
