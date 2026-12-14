@@ -114,7 +114,7 @@ LIVE = {
         "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: 6 s gravel footsteps prompt, 6.0 s stereo"
     ),
     ("stable_audio_3_small_music_q8_0", "edit"): (
-        "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: init audio (2.5 s speech) at noise 0.6, 6.0 s stereo"
+        "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: init audio (2.5 s speech) at noise 0.6, 6.0 s stereo; inpaint of a 1-2 s mask, 6.0 s"
     ),
     ("soulx_singer_svc_q8_0", "svc"): (
         "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: 2.5 s source and voice reference, 2.51 s at 24 kHz"

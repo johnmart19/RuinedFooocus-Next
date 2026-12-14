@@ -172,6 +172,21 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   Editor → Depth Anything 3 video depth on a clip, from the UI. Anima and Ideogram
   4.6 still images: 32 s and 44 s. Shared memory stayed within 0.25 GB of idle in
   every run.
+- **audio.cpp live runs (2026-12-14/15, `3a735846`–`566b3949`, RX 7900 XTX,
+  v0.9.8-mr3-acemusic Vulkan, jobs API):** separation (DBS-TIGER, 3 stems),
+  classification (CED tiny, "Speech synthesizer 65.3%"), turn detection (Smart
+  Turn, end of turn 98.9%), wake word (openWakeWord "alexa", nothing found),
+  enhancement (ReUSE), voice conversion (Tone Color VC), MIDI (Dettato, `.mid` in
+  the Library), diarization (Nemotron 3, one speaker 0–2.52 s), Talking Video
+  (TalkingHead realtime: 768×768 25 fps MP4, 63 frames with 2.51 s AAC from a Krea 2
+  portrait, 6.3 s), voice design (Irodori v4 Small, 4.28 s of speech), music (Stable
+  Audio 3 Small, 10.0 s stereo), sound effects (6.0 s), audio editing from init
+  audio and by inpainting a 1–2 s mask (6.0 s each) and singing voice conversion
+  (SoulX-Singer SVC, 2.51 s). Streaming Kokoro: chunks played about every 0.8 s before the job finished; Stop ended the
+  job cancelled and the server took the next request 0.2 s later. These runs found
+  and fixed: seeds outside the signed 32-bit range, raw JSON classification and
+  turn results, an empty wake-word result, SoulX SVS/SVC and Irodori 500M packages
+  offered for tasks their checkpoints cannot run, and options with no effect.
 - **audio.cpp contract and checks (2026-12-14, `a247c0f7`):** request and model
   settings of the same name are separate controls; jobs are refused before
   queuing for a package that isn't installed, a task its variant doesn't run,
@@ -245,22 +260,26 @@ Ordered by value. Each item names where to start.
    untested until run with a user account that accepted the licence.
 3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-4. **audio.cpp beyond what ran live:** live on the RX 7900 XTX (Vulkan,
-   v0.9.8-mr3-acemusic): Kokoro `tts` (Create), Drama 3 `clone`, Qwen3-ASR `asr`
-   with timestamps, FireRed VAD `vad` on its own and the Qwen3 forced aligner
-   `align` on its own (Editor). `tools/audiocpp_coverage.py` checks every other
-   routed package/task (803 of 870 declared; the rest are variant, component or
-   format exclusions) with 25,977 generated cases through the frontend's payload
-   code, the backend preflight and the pipeline with a stand-in server; every
-   task type also has a pipeline test. Simulated installs are not live runs. Open:
-   a live run per remaining task (`music`, `sfx`, `design`, `sep`, `vc`/`svc`,
-   `s2s`, `edit`, `diar`, `classify`, `wake_word`, `turn`, `midi`, Talking Video),
-   each needing its model downloaded (several GB for most), and one adapter (no
-   family installed here has adapter files). Fish Drama 3 adapters: upstream
-   c40ecd1 is not readable here, and audio.cpp `main` at 4dd866ba (2026-11-29)
-   declares no `lora_root`/`lora_id`, so per-request adapters stay unavailable
-   with a stated reason. Talking Video is verified on synthetic frames only;
-   LatentSync also needs FFmpeg on PATH.
+4. **audio.cpp beyond what ran live:** 19 package/tasks have run on the GPU (see
+   Verified). `tools/audiocpp_coverage.py` checks every routed package/task (797 of
+   870 declared; the rest are variant, component or format exclusions) through the
+   frontend's payload code, the backend preflight, the pipeline with a stand-in
+   server and oracles from the raw spec and the server's OpenAPI schema; the same
+   run against audio.cpp `main` (171 families) passes. Simulated installs are not
+   live runs. Still to run live, smallest first:
+
+   | What                   | Smallest model                        | Download     | Needs                                                                                   | Passes when                                                                                 |
+   | ---------------------- | ------------------------------------- | ------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+   | Fixed adapter          | Qwen3-ASR 0.6B (installed)            | adapter only | an audio.cpp LoRA for it                                                                | transcript changes with the adapter, None restores the base result, strength change reloads |
+   | Drama 3 switching      | Drama3-small IQ3_XXS (installed)      | adapter only | audio.cpp release newer than v0.9.8-mr3-acemusic (main 0dfe49b has it), a tower adapter | A, B, A, None in one session with no reload; the digest in each request                     |
+   | Music from a score     | SoulX-Singer SVS Q8_0                 | 1.1 GB       | reference and target metadata JSON                                                      | singing follows the score                                                                   |
+   | Other Talking Video    | LatentSync Q8_0                       | several GB   | FFmpeg on PATH                                                                          | MP4 with lip-synced frames and the driving audio                                            |
+   | Streaming design/clone | Irodori v4 Small, Drama 3 (installed) | none         | —                                                                                       | chunks play before completion; Stop cancels                                                 |
+
+   Fish Drama 3 per-request adapters run against audio.cpp main's spec in tests
+   (fixtures); the installed release declares no adapter slot for Drama 3, so the
+   app shows none.
+
 5. **Whole-clip / large-workspace VAE passes on Windows ROCm** page into system
    RAM because the AMD Windows driver pages over-commits instead of raising an
    out-of-memory error for ComfyUI's tiling fallback (affecting whole-clip SeedVR2

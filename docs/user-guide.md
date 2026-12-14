@@ -202,7 +202,9 @@ or cancelled one. A package whose file Hugging Face does not have says "Not on
 Hugging Face".
 
 - **Create → Audio → Audio.cpp:** text to speech, voice design, music and sound
-  effects. Type the text, set the model's options and Generate.
+  effects. Type the text, set the model's options and Generate. Speech models that
+  support it **Play while generating** (on by default): you hear the speech as it
+  is made, Stop ends it at once, and the full clip is saved when it finishes.
 - **Audio → Process & Clone → Audio.cpp:** with a clip open, clone its voice,
   edit, separate stems, convert or enhance it, transcribe it (also a video's
   sound), align a transcript, find speakers, voice activity, labels, wake words,
@@ -210,6 +212,12 @@ Hugging Face".
   Video** models (LatentSync, LiveAvatar, FlashHead, TalkingHead, Ditto) animate a
   portrait image or video from the open speech clip and return an MP4 with that
   audio.
+- Settings are grouped: **This run** (the common ones up front, the rest under
+  Advanced), **Adapter** and **Model settings** (changing these reloads the
+  model). Voices and languages show readable names with their code, for example
+  "Heart · American English, female (af_heart)" or "Japanese (ja)". Settings the
+  model would ignore for the task are not shown (input-audio settings appear only
+  where there is input audio).
 - Options marked * are required; a value the model does not accept is marked in
   red before you run. Some models have a setting twice: "(model default)" applies
   to every run and reloads the model, "(this run)" overrides it once.
@@ -221,8 +229,14 @@ Hugging Face".
   save a file the model writes (a voice state, a speaker embedding) next to the
   result; data a model returns (speaker probabilities) is saved the same way.
 - **Adapters:** put a family's audio.cpp adapters in
-  `models/audio_cpp/loras/<family>/`; pick one and its strength in the model's
-  options (None runs the base model).
+  `models/audio_cpp/loras/<family>/` (Fish Drama 3: one folder per adapter with
+  its `adapter.json` and `adapter.safetensors`); pick one and its strength under
+  **Adapter** (None runs the base model). Strength and rank limits appear once an
+  adapter is chosen. Where the installed audio.cpp supports it, **Switch adapters
+  without reloading** keeps the model loaded and changes adapters between runs;
+  otherwise a new adapter reloads the model.
+- **Timed results:** transcripts, aligned words, speaker turns and voice activity
+  are listed as rows with their time range and, for speakers, a speaker label.
 
 Results play in the waveform player and keep their settings for Reuse. MIDI
 results are in the Gallery under Audio, with a download.

@@ -149,7 +149,9 @@ not (`ruinedfooocus/backends/audiocpp/`):
   get one; a prompt-only task ignores input media a draft still carries.
 - **Variants:** a package runs its variant's tasks where audio.cpp decides them from
   the weights' config (`VARIANT_TASKS`: Qwen3-TTS Base → clone, CustomVoice → tts,
-  VoiceDesign → design; M5-TTS VoiceClone/CustomVoice; FireRedTTS3 Base/Instruct).
+  VoiceDesign → design; M5-TTS VoiceClone/CustomVoice; FireRedTTS3 Base/Instruct)
+  or from separate checkpoints (SoulX-Singer SVS → music, SVC → svc; Irodori-TTS
+  500M v3, which has no caption weights → tts and clone, not design).
   Component packages (AuK VAE/Qwen, F5-TTS Vocos, YuE2 VAE; `COMPONENTS`) are listed
   as parts, not models.
 - **Talking Video:** LatentSync, LiveAvatar, SoulX FlashHead, TalkingHead and Ditto
@@ -176,9 +178,20 @@ not (`ruinedfooocus/backends/audiocpp/`):
   "(model default)", and the UI keys every control by scope and target, never by
   name alone. Technical session settings (arenas, kernels, weight storage,
   caches) keep audio.cpp's defaults; options only a streaming run reads are left
-  out (`streaming_only`), since RF runs every model offline. Session and load keys
-  are sent as `<family>.<name>`, the form the server reads. Only values the user
-  set are sent.
+  out (`streaming_only`; RF sets the stream itself). Options with no effect are
+  left out too: ones the spec says are always ignored (`always_ignored`: Stable
+  Audio `max_batch`, Granite `language`), the spec's text fallback for a task with
+  a text box (RF always sends the text), and init/inpaint/`audio_input` settings
+  for a task without input audio. The language picker appears only when the
+  family lists more than one language, or for alignment, which must send it.
+  Session and load keys are sent as `<family>.<name>`, the form the server reads.
+  Only values the user set are sent; an option with `requires` (adapter strength,
+  rank) is shown and sent only while what it needs is set.
+- **Labels:** option names become words (`option_label`: units such as "(s)",
+  "ID", "length"); Kokoro voices read "Heart · American English, female
+  (af_heart)"; language codes show their name with the code kept; free-text
+  language options suggest the family's codes. Controls are grouped as **This
+  run**, **Adapter** and **Model settings** (the last reloads the model).
 - **Files:** `path`/`audio_path`/`path_list` options are classified by what the
   spec says they hold (`file_purpose`): media (audio, video, image: the media
   upload, audio converted to WAV), data files with the extensions the description
@@ -192,17 +205,41 @@ not (`ruinedfooocus/backends/audiocpp/`):
   for timestamps, `vad_model_path` for VAD chunking) gets a picker of installed
   models of that task; an option whose spec says it "requires" one is checked
   before queuing.
-- **Adapters:** spec adapter slots (`lora`/`lora_scale`, YuE2 `ar_lora`/`nar_lora`,
-  VibeVoice's session slot) are a picker plus strength per slot, listing files in
-  `models/audio_cpp/loras/<family>/` (image LoRAs never reach audio.cpp). None
-  runs the base model; switching adapters reloads the session. Strength is at
-  least 0 unless the spec says otherwise. Adapters chosen per request
-  (`lora_root`/`lora_id`) are left out and the family says so in Models: RF loads
-  fixed adapters only. The installed release's Fish Drama 3 spec has no adapter
-  slot; one appears when a release declares a fixed one.
+- **Adapters** (`models.adapter_slots`): each spec slot (`lora`, YuE2
+  `ar_lora`/`nar_lora`, VibeVoice's session slot) is a picker plus strength, with
+  the spec's limits, listing `models/audio_cpp/loras/<family>/` (image LoRAs never
+  reach audio.cpp). Most families take weight files (`.safetensors`, `.pt`,
+  `.pth`, `.bin`, `.ckpt`). Fish Drama 3 takes tower adapters: a folder with
+  `adapter.json` (format `drama3-tower-qkv-o-v1`, rank 1–64, alpha in (0, 256],
+  the weights' SHA-256) and `adapter.safetensors`; a folder that fails those
+  checks is listed with its problem and refused. None runs the base model.
+  - **Fixed:** the adapter is loaded with the session (`lora`, `lora_scale`,
+    `lora_max_rank`); choosing another reloads the model.
+  - **Switching** (a slot whose spec also has a session `<slot>_root` and a request
+    `<slot>_id`, Drama 3 on audio.cpp main): RF fills
+    `loras/<family>/.by-digest/<sha256 of adapter.json>` with the valid adapters,
+    loads the session once in streaming mode with `lora_root` and a rank limit
+    (the largest installed rank unless set), and sends the chosen adapter's digest
+    as `options.lora_id` per request; None sends no id and runs the base model.
+    Changing adapters reuses the loaded session. Fixed and switching are mutually
+    exclusive: the switch chooses which.
+  - **Runtime:** controls come from the installed release's spec only. The
+    installed v0.9.8-mr3-acemusic declares no Drama 3 slot, so none is shown;
+    tests run the behaviour against audio.cpp main's spec.
+- **Streaming** (`models.streams`: `tts`, `design`, `clone` of families with a
+  streaming mode): the server config gets a second, streaming-mode entry per
+  model (`<id>+stream`). With **Play while generating** on (default), the job runs
+  through `/v1/tasks/stream` (SSE); each audio event goes to the page as
+  `job.audio` and plays gaplessly (`frontend/src/lib/streamPlayer.ts`) while the
+  full clip is saved at the end. Stop closes the stream; the server stops within
+  an event or two and the job ends cancelled.
 - **Results:** `/v1/audio/speech` for `tts`, `/v1/tasks/run` for the rest. Words,
-  segments and speaker turns become timed text in the panel and job `details`;
-  speech analysis input is resampled to 16 kHz mono (the VAD models require it).
+  segments and speaker turns become timed text in the panel and job `details`
+  (rows with a time range and a speaker chip); classification scores read
+  "label — 65.3%", turn detection "End of turn: yes (98.9%)", and a detector that
+  finds nothing says "Nothing found in this clip." Speech analysis input is
+  resampled to 16 kHz mono (the VAD models require it). A seed is sent only to
+  families whose spec declares one, within signed 32-bit range.
   MIDI results are listed in the Library under Audio, with their length read from
   the tempo map.
 - **Checks before queuing** (`_check_audiocpp_job`, and again when the job starts,
@@ -227,9 +264,17 @@ not (`ruinedfooocus/backends/audiocpp/`):
   frontend's own code (`tools/audiocpp_payloads.ts`, Node) and sends each through
   the backend preflight. It fails on any payload with values outside their scope or
   missing, a valid case refused, an invalid value accepted, or a page that accepts
-  what the backend refuses. Its evidence levels: declared, downloadable, routed,
-  asserted (generated cases passed), task test (a pipeline test for the task type,
-  inherited by its packages) and live (with revision, runtime and date).
+  what the backend refuses. Oracles RF does not produce check the same cases:
+  each request against the raw spec JSON and the server's own OpenAPI request
+  schema (`tests/fixtures/audiocpp_openapi_<release>.json`); each case also runs
+  through the real pipeline against a stand-in server, capturing the HTTP bodies
+  and the model config built by `server._entry` (adapter values must reach the
+  native session config). Page flows cover clearing options, switching models
+  with incompatible saved settings and preset/Gallery reuse round trips;
+  `--specs <folder>` runs everything against another spec set (audio.cpp main).
+  Evidence is counted separately: frontend payloads, backend preflight, executed
+  pipeline runs, task-type pipeline tests and live GPU runs (with revision,
+  runtime and date).
 - **Runtime:** with `--cpu` audio.cpp runs on its CPU backend. RF frees ComfyUI's
   VRAM before an audio.cpp job and stops the server before other GPU work.
   eSpeak-ng (for Kokoro and other phonemizing models) comes from `espeakng-loader`.
