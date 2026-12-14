@@ -41,6 +41,8 @@ export interface ChoiceOption {
   needs?: string[];
   /** Video, audio and 3D models: all input media the model can take. */
   accepts?: string[];
+  /** Video, audio and 3D models: the input combinations a workflow exists for. */
+  ways?: string[][];
 }
 
 export interface BootstrapPayload {
@@ -214,6 +216,8 @@ export interface MediaSettings {
   needs?: string[];
   /** Input media at least one runnable template loads. */
   accepts?: string[];
+  /** The input combinations ([] = a prompt alone) a runnable template exists for. */
+  ways?: string[][];
   /** Create inputs the template takes (positive, negative, width, steps, cfg...). */
   inputs?: string[];
 }

@@ -196,6 +196,7 @@ def get_bootstrap(request: Request):
                 choice["from_prompt"] = bool(settings.get("from_prompt"))
                 choice["needs"] = settings.get("needs") or []
                 choice["accepts"] = settings.get("accepts") or []
+                choice["ways"] = settings.get("ways") or []
     except Exception:
         pass
     try:

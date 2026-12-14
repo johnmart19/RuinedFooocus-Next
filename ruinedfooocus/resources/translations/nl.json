@@ -2877,5 +2877,7 @@
   "desktop.retry": "Opnieuw",
   "desktop.downloading_ellipsis": "Downloaden...",
   "desktop.task_talking_video": "Pratende video",
-  "desktop.not_on_hugging_face": "Niet op Hugging Face"
+  "desktop.not_on_hugging_face": "Niet op Hugging Face",
+  "desktop.needs_one_of_these_inputs": "Heeft een van deze invoeren nodig",
+  "desktop.inputs_match_no_workflow": "Deze invoer past bij geen workflow van dit model; gebruik een van de vermelde combinaties."
 }

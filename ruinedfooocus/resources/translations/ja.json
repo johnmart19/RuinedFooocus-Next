@@ -2877,5 +2877,7 @@
   "desktop.retry": "再試行",
   "desktop.downloading_ellipsis": "ダウンロード中...",
   "desktop.task_talking_video": "話す動画",
-  "desktop.not_on_hugging_face": "Hugging Face にありません"
+  "desktop.not_on_hugging_face": "Hugging Face にありません",
+  "desktop.needs_one_of_these_inputs": "次のいずれかの入力が必要",
+  "desktop.inputs_match_no_workflow": "この入力の組み合わせに合うワークフローがありません。表示された組み合わせのいずれかを使ってください。"
 }

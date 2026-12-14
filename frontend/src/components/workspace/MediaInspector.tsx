@@ -12,6 +12,7 @@ import {
   filterCheckpointsForWorkspace,
   getTemplateOptionValue,
   inputLabels,
+  describeWays,
   needsLabels,
   optionId,
   setTemplateOptionValue,
@@ -19,6 +20,8 @@ import {
   type WorkspaceDraft,
 } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
+
+const ONE_OF = "Needs one of these inputs";
 
 export const MediaInspector: React.FC<{
   bootstrap: BootstrapPayload | null;
@@ -109,7 +112,9 @@ export const MediaInspector: React.FC<{
             models.length === 0
               ? [{ value: "", label: bootstrap ? emptyModelsLabel : t("Loading...") }]
               : models.map((m) => {
-                  const needs = needsLabels(m).map((label) => t(label));
+                  const needs = needsLabels(m).map((label) =>
+                    label === ONE_OF ? `${t(label)}: ${describeWays(m.ways ?? [], t)}` : t(label),
+                  );
                   return {
                     value: m.value,
                     label: needs.length ? `${m.label} · ${needs.join(", ")}` : m.label,
@@ -130,7 +135,9 @@ export const MediaInspector: React.FC<{
                     : "bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]"
                 }`}
               >
-                {t(label)}
+                {label === ONE_OF
+                  ? `${t(label)}: ${describeWays(activeConfig.media?.ways ?? [], t)}`
+                  : t(label)}
               </span>
             ))}
           </div>

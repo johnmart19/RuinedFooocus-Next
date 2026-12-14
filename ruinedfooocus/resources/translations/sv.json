@@ -2877,5 +2877,7 @@
   "desktop.retry": "Försök igen",
   "desktop.downloading_ellipsis": "Laddar ned...",
   "desktop.task_talking_video": "Talande video",
-  "desktop.not_on_hugging_face": "Finns inte på Hugging Face"
+  "desktop.not_on_hugging_face": "Finns inte på Hugging Face",
+  "desktop.needs_one_of_these_inputs": "Behöver en av dessa indata",
+  "desktop.inputs_match_no_workflow": "Dessa indata passar inget arbetsflöde för modellen; använd en av de listade kombinationerna."
 }

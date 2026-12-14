@@ -2877,5 +2877,7 @@
   "desktop.retry": "Повторить",
   "desktop.downloading_ellipsis": "Загрузка...",
   "desktop.task_talking_video": "Говорящее видео",
-  "desktop.not_on_hugging_face": "Нет на Hugging Face"
+  "desktop.not_on_hugging_face": "Нет на Hugging Face",
+  "desktop.needs_one_of_these_inputs": "Нужен один из этих входов",
+  "desktop.inputs_match_no_workflow": "Эти входы не подходят ни к одному сценарию модели; используйте одну из указанных комбинаций."
 }

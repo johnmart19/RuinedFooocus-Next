@@ -2877,5 +2877,7 @@
   "desktop.retry": "Réessayer",
   "desktop.downloading_ellipsis": "Téléchargement...",
   "desktop.task_talking_video": "Vidéo parlante",
-  "desktop.not_on_hugging_face": "Absent de Hugging Face"
+  "desktop.not_on_hugging_face": "Absent de Hugging Face",
+  "desktop.needs_one_of_these_inputs": "Nécessite l’une de ces entrées",
+  "desktop.inputs_match_no_workflow": "Ces entrées ne correspondent à aucun workflow de ce modèle ; utilisez l’une des combinaisons indiquées."
 }

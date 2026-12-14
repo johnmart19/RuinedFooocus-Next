@@ -6,7 +6,10 @@ import { buildGenerationPayload } from "../requestBuilder.ts";
 import {
   createDefaultDraft,
   deriveCapabilities,
+  describeWays,
   getTemplateOptionValue,
+  inputLabels,
+  matchesWay,
   optionId,
   reconcileDraftOnModelChange,
   setTemplateOptionValue,
@@ -109,5 +112,40 @@ describe("Create keeps same-name audio.cpp settings apart", () => {
         "Some options have values this model does not accept; fix the ones marked in red.",
       ),
     );
+  });
+});
+
+describe("ComfyUI media models that take one input or another", () => {
+  // A model with an image-to-video and a video-to-video workflow, and none from a
+  // prompt: one of the two is needed, never both.
+  const either = { needs: [], accepts: ["image", "video"], ways: [["image"], ["video"]] };
+  const optional = { needs: [], accepts: ["image"], ways: [[], ["image"]] };
+  const both = {
+    needs: ["image", "video"],
+    accepts: ["image", "video"],
+    ways: [["image", "video"]],
+  };
+
+  it("labels each case", () => {
+    assert.deepEqual(inputLabels(either, true), ["Text prompt", "Needs one of these inputs"]);
+    assert.deepEqual(inputLabels(optional, true), ["Text prompt", "Optional image"]);
+    assert.deepEqual(inputLabels(both, false), ["Needs an image", "Needs a video"]);
+    assert.equal(
+      describeWays(either.ways, (w) => w),
+      "Image / Video",
+    );
+    assert.equal(
+      describeWays(optional.ways, (w) => w),
+      "Prompt / Image",
+    );
+  });
+
+  it("accepts only combinations a workflow exists for", () => {
+    assert.equal(matchesWay(either.ways, ["image"]), true);
+    assert.equal(matchesWay(either.ways, ["video"]), true);
+    assert.equal(matchesWay(either.ways, []), false);
+    assert.equal(matchesWay(either.ways, ["video", "image"]), false);
+    assert.equal(matchesWay(both.ways, ["video", "image"]), true);
+    assert.equal(matchesWay(undefined, ["image"]), true);
   });
 });

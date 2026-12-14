@@ -2877,5 +2877,7 @@
   "desktop.retry": "Tentar de novo",
   "desktop.downloading_ellipsis": "Baixando...",
   "desktop.task_talking_video": "Vídeo falante",
-  "desktop.not_on_hugging_face": "Não está no Hugging Face"
+  "desktop.not_on_hugging_face": "Não está no Hugging Face",
+  "desktop.needs_one_of_these_inputs": "Precisa de uma destas entradas",
+  "desktop.inputs_match_no_workflow": "Estas entradas não correspondem a nenhum fluxo deste modelo; use uma das combinações listadas."
 }

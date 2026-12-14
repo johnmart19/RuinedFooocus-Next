@@ -2877,5 +2877,7 @@
   "desktop.retry": "Retry",
   "desktop.downloading_ellipsis": "Downloading...",
   "desktop.task_talking_video": "Talking Video",
-  "desktop.not_on_hugging_face": "Not on Hugging Face"
+  "desktop.not_on_hugging_face": "Not on Hugging Face",
+  "desktop.needs_one_of_these_inputs": "Needs one of these inputs",
+  "desktop.inputs_match_no_workflow": "These inputs match no workflow of this model; use one of the combinations listed."
 }

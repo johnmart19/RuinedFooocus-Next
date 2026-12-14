@@ -2877,5 +2877,7 @@
   "desktop.retry": "Повторити",
   "desktop.downloading_ellipsis": "Завантаження...",
   "desktop.task_talking_video": "Відео, що говорить",
-  "desktop.not_on_hugging_face": "Немає на Hugging Face"
+  "desktop.not_on_hugging_face": "Немає на Hugging Face",
+  "desktop.needs_one_of_these_inputs": "Потрібен один із цих входів",
+  "desktop.inputs_match_no_workflow": "Ці входи не відповідають жодному сценарію моделі; використайте одну з наведених комбінацій."
 }

@@ -434,25 +434,38 @@ def media_template_for(model, with_image, with_video=False, with_audio=False):
     return _by_usage(candidates) if candidates else None
 
 
-def media_needs(model):
-    """(needs, accepts): the input media ("image", "video", "audio") every runnable
-    template of the model loads, and those at least one of them loads. A model with
-    no runnable template returns ([], [])."""
+def media_ways(model) -> list[list[str]]:
+    """Every combination of input media ("image", "video", "audio") one of the
+    model's runnable templates takes; [] is a prompt alone. A model whose templates
+    take an image or a video, but not both, lists them as separate ways."""
     ways = []
     for image in (False, True):
         for video in (False, True):
             for audio in (False, True):
                 if media_template_for(model, image, with_video=video, with_audio=audio):
                     ways.append(
-                        {
+                        [
                             name
                             for name, used in (("image", image), ("video", video), ("audio", audio))
                             if used
-                        }
+                        ]
                     )
+    return ways
+
+
+def media_needs(model):
+    """(needs, accepts): the input media every runnable template of the model loads,
+    and those at least one of them loads. A model with no runnable template returns
+    ([], [])."""
+    ways = [set(way) for way in media_ways(model)]
     if not ways:
         return [], []
     return sorted(set.intersection(*ways)), sorted(set.union(*ways))
+
+
+def describe_ways(ways) -> str:
+    """ "a prompt alone; an image; a video + audio" for messages."""
+    return "; ".join(" + ".join(way) if way else "a prompt alone" for way in ways)
 
 
 def media_settings(model):
@@ -504,6 +517,8 @@ def media_settings(model):
         ),
         # The input media the model always needs, and all it can take.
         **dict(zip(("needs", "accepts"), media_needs(model), strict=True)),
+        # The input combinations a workflow exists for: Create refuses any other.
+        "ways": media_ways(model),
     }
 
 
@@ -3473,7 +3488,9 @@ def _candidate(data, values=None):
                 if (with_image or with_video or with_audio)
                 else "a prompt alone"
             )
-            return f"no official ComfyUI workflow for {family or 'this model'} from {wanted}"
+            ways = media_ways(model_path)
+            runs = f"; it runs from: {describe_ways(ways)}" if ways else ""
+            return f"no official ComfyUI workflow for {family or 'this model'} from {wanted}{runs}"
         return template, model_path, _components(plan)
     reason = eligible(data)
     if reason is not None:

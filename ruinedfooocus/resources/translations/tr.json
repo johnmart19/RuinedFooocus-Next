@@ -2877,5 +2877,7 @@
   "desktop.retry": "Yeniden dene",
   "desktop.downloading_ellipsis": "İndiriliyor...",
   "desktop.task_talking_video": "Konuşan video",
-  "desktop.not_on_hugging_face": "Hugging Face'te yok"
+  "desktop.not_on_hugging_face": "Hugging Face'te yok",
+  "desktop.needs_one_of_these_inputs": "Bu girdilerden biri gerekir",
+  "desktop.inputs_match_no_workflow": "Bu girdiler bu modelin hiçbir iş akışıyla eşleşmiyor; listelenen birleşimlerden birini kullanın."
 }

@@ -2877,5 +2877,7 @@
   "desktop.retry": "Ponów",
   "desktop.downloading_ellipsis": "Pobieranie...",
   "desktop.task_talking_video": "Mówiące wideo",
-  "desktop.not_on_hugging_face": "Brak na Hugging Face"
+  "desktop.not_on_hugging_face": "Brak na Hugging Face",
+  "desktop.needs_one_of_these_inputs": "Wymaga jednego z tych wejść",
+  "desktop.inputs_match_no_workflow": "Te wejścia nie pasują do żadnego przepływu tego modelu; użyj jednej z podanych kombinacji."
 }

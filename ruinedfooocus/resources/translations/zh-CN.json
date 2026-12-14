@@ -2877,5 +2877,7 @@
   "desktop.retry": "重试",
   "desktop.downloading_ellipsis": "正在下载...",
   "desktop.task_talking_video": "说话视频",
-  "desktop.not_on_hugging_face": "Hugging Face 上没有"
+  "desktop.not_on_hugging_face": "Hugging Face 上没有",
+  "desktop.needs_one_of_these_inputs": "需要以下输入之一",
+  "desktop.inputs_match_no_workflow": "这些输入不匹配此模型的任何工作流；请使用列出的组合之一。"
 }

@@ -417,22 +417,57 @@ const OPTIONAL_LABELS: Record<string, string> = {
   audio: "Optional audio",
 };
 
+const KIND_WORDS: Record<string, string> = { image: "Image", video: "Video", audio: "Audio" };
+
+type MediaEntry = { needs?: string[]; accepts?: string[]; ways?: string[][] } | null | undefined;
+
+/**
+ * Inputs one of which a model needs when no workflow runs from a prompt and none
+ * is shared by all of them (an image-to-video and a video-to-video workflow).
+ */
+export function oneOfKinds(entry: MediaEntry): string[] {
+  const ways = entry?.ways ?? [];
+  if (!ways.length || ways.some((way) => way.length === 0) || (entry?.needs ?? []).length)
+    return [];
+  return [...new Set(ways.flat())].sort();
+}
+
 /** English labels (for t()) of what a video, audio or 3D model works from. */
-export function inputLabels(
-  entry: { needs?: string[]; accepts?: string[] } | null | undefined,
-  takesPrompt: boolean,
-): string[] {
+export function inputLabels(entry: MediaEntry, takesPrompt: boolean): string[] {
   const needs = entry?.needs ?? [];
+  const oneOf = oneOfKinds(entry);
   const labels = takesPrompt ? ["Text prompt"] : [];
   for (const kind of needs) if (NEEDS_LABELS[kind]) labels.push(NEEDS_LABELS[kind]);
+  if (oneOf.length) {
+    labels.push("Needs one of these inputs");
+    return labels;
+  }
   for (const kind of entry?.accepts ?? [])
     if (!needs.includes(kind) && OPTIONAL_LABELS[kind]) labels.push(OPTIONAL_LABELS[kind]);
   return labels;
 }
 
 /** English labels of the input media a model always needs, for its name in a list. */
-export function needsLabels(entry: { needs?: string[] } | null | undefined): string[] {
-  return (entry?.needs ?? []).map((kind) => NEEDS_LABELS[kind]).filter(Boolean);
+export function needsLabels(entry: MediaEntry): string[] {
+  const labels = (entry?.needs ?? []).map((kind) => NEEDS_LABELS[kind]).filter(Boolean);
+  if (oneOfKinds(entry).length) labels.push("Needs one of these inputs");
+  return labels;
+}
+
+/** "Image / Video + Audio": the input combinations a model runs from, for messages. */
+export function describeWays(ways: string[][], word: (text: string) => string): string {
+  return ways
+    .map((way) =>
+      way.length ? way.map((kind) => word(KIND_WORDS[kind] || kind)).join(" + ") : word("Prompt"),
+    )
+    .join(" / ");
+}
+
+/** True when the inputs given match a combination one of the model's workflows takes. */
+export function matchesWay(ways: string[][] | undefined, given: string[]): boolean {
+  if (!ways?.length) return true;
+  const key = [...given].sort().join("+");
+  return ways.some((way) => [...way].sort().join("+") === key);
 }
 
 export function deriveCapabilities(
@@ -751,6 +786,19 @@ export function validateGeneration(
   }
   if (caps.requiresMediaAudio && !draft.inputAudio) {
     issues.push({ field: "inputAudio", message: "Add input audio for this model." });
+  }
+  // A model whose workflows take different inputs: what was given must match one.
+  const ways = config.media?.ways;
+  const given = [
+    ...(draft.startImage ? ["image"] : []),
+    ...(draft.inputVideo ? ["video"] : []),
+    ...(draft.inputAudio ? ["audio"] : []),
+  ];
+  if (caps.mediaKind && !matchesWay(ways, given) && !draft.selectedWorkflow) {
+    issues.push({
+      field: "media",
+      message: "These inputs match no workflow of this model; use one of the combinations listed.",
+    });
   }
   if (caps.isAudioCpp && caps.supportsPrompt && !draft.prompt.trim()) {
     issues.push({ field: "prompt", message: "Enter text or a prompt to synthesize." });

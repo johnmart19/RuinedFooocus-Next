@@ -2877,5 +2877,7 @@
   "desktop.retry": "다시 시도",
   "desktop.downloading_ellipsis": "다운로드 중...",
   "desktop.task_talking_video": "말하는 영상",
-  "desktop.not_on_hugging_face": "Hugging Face에 없음"
+  "desktop.not_on_hugging_face": "Hugging Face에 없음",
+  "desktop.needs_one_of_these_inputs": "다음 입력 중 하나 필요",
+  "desktop.inputs_match_no_workflow": "이 입력과 맞는 이 모델의 워크플로가 없습니다. 표시된 조합 중 하나를 사용하세요."
 }
