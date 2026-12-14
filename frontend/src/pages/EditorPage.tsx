@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
-import { EditorCanvas, type CanvasMode, type SegmentPoint } from "@/components/editor/EditorCanvas";
+import {
+  EditorCanvas,
+  type CanvasMode,
+  type SegmentBox,
+  type SegmentPoint,
+} from "@/components/editor/EditorCanvas";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
@@ -170,6 +175,12 @@ export const EditorPage: React.FC = () => {
   const [segmentPoints, setSegmentPoints] = useState<SegmentPoint[]>([]);
   const [segmentOutput, setSegmentOutput] = useState<"cutout" | "mask">("cutout");
   const [segmentRefine, setSegmentRefine] = useState(2);
+  // SAM prompts: points, boxes drawn on the image, or text categories (SAM 3).
+  const [segmentBy, setSegmentBy] = useState<"points" | "boxes" | "text">("points");
+  const [segmentBoxes, setSegmentBoxes] = useState<SegmentBox[]>([]);
+  const [segmentText, setSegmentText] = useState("");
+  const [segmentMaxInstances, setSegmentMaxInstances] = useState(16);
+  const [segmentIndividual, setSegmentIndividual] = useState(false);
   const [detectClass, setDetectClass] = useState("all");
   const [visionThreshold, setVisionThreshold] = useState(0.5);
   const [detectMaxCount, setDetectMaxCount] = useState(100);
@@ -206,6 +217,8 @@ export const EditorPage: React.FC = () => {
   const [composeY, setComposeY] = useState(0);
   const [composeW, setComposeW] = useState(0);
   const [composeH, setComposeH] = useState(0);
+  // Paint where the overlay shows; unpainted areas keep the background.
+  const [composeMasked, setComposeMasked] = useState(false);
   const [gridImages, setGridImages] = useState<Array<{ path: string; url: string }>>([]);
   const [gridColumns, setGridColumns] = useState(2);
   const [gridCellWidth, setGridCellWidth] = useState(512);
@@ -248,6 +261,8 @@ export const EditorPage: React.FC = () => {
   const [maskColorTol, setMaskColorTol] = useState(32);
   const [maskThreshold, setMaskThreshold] = useState(0.5);
   const [maskInvert, setMaskInvert] = useState(false);
+  const [maskTapered, setMaskTapered] = useState(true);
+  const [maskMargins, setMaskMargins] = useState({ left: 0, top: 0, right: 0, bottom: 0 });
 
   // Gallery modal
   const [galleryPickerTarget, setGalleryPickerTarget] = useState<
@@ -352,8 +367,14 @@ export const EditorPage: React.FC = () => {
       : action === "paint"
         ? "paint"
         : action === "segment"
-          ? "points"
-          : "view";
+          ? segmentBy === "boxes"
+            ? "boxes"
+            : segmentBy === "points"
+              ? "points"
+              : "view"
+          : action === "compose" && composeMasked
+            ? "mask"
+            : "view";
 
   const handleRun = async () => {
     if (!snapshot || busy) return;
@@ -414,13 +435,26 @@ export const EditorPage: React.FC = () => {
         detect_max_count: detectMaxCount,
       };
     } else if (action === "segment") {
-      const posPts = segmentPoints.filter((p) => p.positive).map(({ x, y }) => ({ x, y }));
-      const negPts = segmentPoints.filter((p) => !p.positive).map(({ x, y }) => ({ x, y }));
-      if (posPts.length === 0 && negPts.length === 0) {
+      const usePoints = segmentBy === "points";
+      const posPts = usePoints
+        ? segmentPoints.filter((p) => p.positive).map(({ x, y }) => ({ x, y }))
+        : [];
+      const negPts = usePoints
+        ? segmentPoints.filter((p) => !p.positive).map(({ x, y }) => ({ x, y }))
+        : [];
+      if (usePoints && posPts.length === 0 && negPts.length === 0) {
         pushToast(
           "warning",
           t("Click on the image to place at least one include or exclude point."),
         );
+        return;
+      }
+      if (segmentBy === "boxes" && segmentBoxes.length === 0) {
+        pushToast("warning", t("Draw at least one box on the image."));
+        return;
+      }
+      if (segmentBy === "text" && !segmentText.trim()) {
+        pushToast("warning", t("Describe what to segment, for example person:2, dog."));
         return;
       }
       toolResource = visionModel || undefined;
@@ -430,6 +464,14 @@ export const EditorPage: React.FC = () => {
         segment_output: segmentOutput,
         segment_refine_iterations: segmentRefine,
         vision_threshold: visionThreshold,
+        ...(segmentBy === "boxes" ? { segment_boxes: JSON.stringify(segmentBoxes) } : {}),
+        ...(segmentBy === "text" ? { segment_text: segmentText.trim() } : {}),
+        ...(segmentBy !== "points"
+          ? {
+              segment_max_instances: segmentMaxInstances,
+              segment_individual_masks: segmentIndividual,
+            }
+          : {}),
       };
     } else if (action === "wevisone-detect" || action === "wevisone-matte") {
       if (!wevisoneModel) {
@@ -502,6 +544,13 @@ export const EditorPage: React.FC = () => {
         composition_width: composeW,
         composition_height: composeH,
       };
+      if (composeMasked) {
+        if (!maskData) {
+          pushToast("warning", t("Paint where the overlay should show, or turn the mask off."));
+          return;
+        }
+        options.composition_mask = maskData;
+      }
     } else if (action === "image-grid") {
       options = {
         grid_paths: gridImages.map((g) => g.path),
@@ -555,6 +604,11 @@ export const EditorPage: React.FC = () => {
       options = {
         mask_operation: maskOp,
         mask_expand: maskExpand,
+        mask_tapered_corners: maskTapered,
+        mask_left: maskMargins.left,
+        mask_top: maskMargins.top,
+        mask_right: maskMargins.right,
+        mask_bottom: maskMargins.bottom,
         mask_channel: maskChannel,
         mask_color: maskColorHex,
         mask_color_tolerance: maskColorTol,
@@ -590,6 +644,7 @@ export const EditorPage: React.FC = () => {
       syncActionWithWorkflow(res.snapshot.guided_workflow);
       setMaskData(null);
       setSegmentPoints([]);
+      setSegmentBoxes([]);
       pushToast("success", t("Edit step completed."));
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Edit failed.");
@@ -766,6 +821,8 @@ export const EditorPage: React.FC = () => {
             onExportMask={setMaskData}
             points={segmentPoints}
             onChangePoints={setSegmentPoints}
+            boxes={segmentBoxes}
+            onChangeBoxes={setSegmentBoxes}
             onApplyPaint={async (dataUrl) => {
               const updated = await apiFetch<EditorSnapshot>(
                 `/api/v1/editor/sessions/${snapshot.session_id}/paint`,
@@ -847,7 +904,7 @@ export const EditorPage: React.FC = () => {
               { value: "upscale", label: t("Upscale selected image") },
               { value: "rembg", label: t("Remove background") },
               { value: "detect", label: t("Detect objects (RT-DETR)") },
-              { value: "segment", label: t("Segment by points (SAM)") },
+              { value: "segment", label: t("Segment (SAM)") },
               { value: "wevisone-detect", label: t("Detect objects (WeVisOne)") },
               { value: "wevisone-matte", label: t("Matte subject (WeVisOne)") },
               ...(capabilities?.depth_utilities?.length
@@ -1323,6 +1380,61 @@ export const EditorPage: React.FC = () => {
               <>
                 <div className="space-y-1">
                   <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                    {t("Segment by")}
+                  </label>
+                  <RfSelect
+                    size="sm"
+                    value={segmentBy}
+                    onChange={(val) => setSegmentBy(val as "points" | "boxes" | "text")}
+                    options={[
+                      { value: "points", label: t("Points") },
+                      { value: "boxes", label: t("Boxes") },
+                      { value: "text", label: t("Text (SAM 3)") },
+                    ]}
+                    className="w-full"
+                  />
+                </div>
+                {segmentBy === "text" && (
+                  <div className="space-y-1">
+                    <input
+                      type="text"
+                      value={segmentText}
+                      onChange={(e) => setSegmentText(e.target.value)}
+                      placeholder={t("person:2, dog")}
+                      className="rf-input w-full px-2 py-1"
+                    />
+                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      {t("Comma-separated categories; :N asks for up to N of each.")}
+                    </div>
+                  </div>
+                )}
+                {segmentBy !== "points" && (
+                  <div className="grid grid-cols-2 gap-2 items-center">
+                    <label className="flex items-center justify-between gap-2">
+                      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t("Max instances")}
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={64}
+                        value={segmentMaxInstances}
+                        onChange={(e) => setSegmentMaxInstances(Number(e.target.value))}
+                        className="rf-input w-16 px-2 py-1"
+                      />
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={segmentIndividual}
+                        onChange={(e) => setSegmentIndividual(e.target.checked)}
+                      />
+                      <span>{t("One image per object")}</span>
+                    </label>
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
                     {t("Output mode")}
                   </label>
                   <div className="flex gap-1.5">
@@ -1357,7 +1469,10 @@ export const EditorPage: React.FC = () => {
                   />
                   <span className="w-5 text-right font-mono">{segmentRefine}</span>
                 </label>
-                <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                <div
+                  className="text-[0.6875rem] text-[var(--rf-text-dim)]"
+                  hidden={segmentBy !== "points"}
+                >
                   {t("Points placed")}:{" "}
                   <span className="text-emerald-400 font-semibold">
                     +{segmentPoints.filter((p) => p.positive).length}
@@ -1750,6 +1865,14 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
             </div>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={composeMasked}
+                onChange={(e) => setComposeMasked(e.target.checked)}
+              />
+              <span>{t("Composition mask: paint where the overlay shows")}</span>
+            </label>
           </div>
         )}
 
@@ -2278,6 +2401,44 @@ export const EditorPage: React.FC = () => {
                   className="rf-input w-24 px-2 py-1"
                 />
               </label>
+            )}
+            {maskOp === "grow" && (
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={maskTapered}
+                  onChange={(e) => setMaskTapered(e.target.checked)}
+                />
+                <span>{t("Tapered corners")}</span>
+              </label>
+            )}
+            {maskOp === "feather" && (
+              <div className="grid grid-cols-4 gap-1.5">
+                {(["left", "top", "right", "bottom"] as const).map((edge) => (
+                  <label key={edge} className="space-y-0.5">
+                    <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      {
+                        {
+                          left: t("Left"),
+                          top: t("Top"),
+                          right: t("Right"),
+                          bottom: t("Bottom"),
+                        }[edge]
+                      }
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={16384}
+                      value={maskMargins[edge]}
+                      onChange={(e) =>
+                        setMaskMargins((prev) => ({ ...prev, [edge]: Number(e.target.value) }))
+                      }
+                      className="rf-input w-full px-1.5 py-1"
+                    />
+                  </label>
+                ))}
+              </div>
             )}
             {maskOp === "channel" && (
               <RfSelect

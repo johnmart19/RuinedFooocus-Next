@@ -1,4 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useI18n } from "@/i18n/useI18n";
 import {
   Crosshair,
   Eraser,
@@ -10,7 +11,15 @@ import {
   ZoomOut,
 } from "lucide-react";
 
-export type CanvasMode = "view" | "mask" | "paint" | "points";
+export type CanvasMode = "view" | "mask" | "paint" | "points" | "boxes";
+
+/** A rectangle in source-image pixels (SAM box prompt). */
+export interface SegmentBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export interface SegmentPoint {
   x: number;
@@ -26,6 +35,8 @@ interface EditorCanvasProps {
   onApplyPaint: (dataUrl: string) => Promise<void>;
   points?: SegmentPoint[];
   onChangePoints?: (points: SegmentPoint[]) => void;
+  boxes?: SegmentBox[];
+  onChangeBoxes?: (boxes: SegmentBox[]) => void;
 }
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
@@ -36,6 +47,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   onApplyPaint,
   points = [],
   onChangePoints,
+  boxes = [],
+  onChangeBoxes,
 }) => {
   const baseCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -52,7 +65,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   const [zoom, setZoom] = useState(1);
   const [hasStrokes, setHasStrokes] = useState(false);
 
+  const { t } = useI18n();
   const drawingRef = useRef(false);
+  // The box being dragged out, from its first corner to the pointer.
+  const [draftBox, setDraftBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(
+    null,
+  );
   const lastPtRef = useRef<{ x: number; y: number } | null>(null);
 
   const activeUrl = compareBefore && originalUrl ? originalUrl : imageUrl;
@@ -108,6 +126,17 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     clearOverlay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imageUrl]);
+
+  const clampToImage = (pt: { x: number; y: number }) => ({
+    x: Math.max(0, Math.min(imgDims.width, Math.round(pt.x))),
+    y: Math.max(0, Math.min(imgDims.height, Math.round(pt.y))),
+  });
+  const boxFromDraft = (d: { x0: number; y0: number; x1: number; y1: number }): SegmentBox => ({
+    x: Math.min(d.x0, d.x1),
+    y: Math.min(d.y0, d.y1),
+    width: Math.abs(d.x1 - d.x0),
+    height: Math.abs(d.y1 - d.y0),
+  });
 
   const getCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = drawCanvasRef.current;
@@ -241,6 +270,30 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               </span>
             </>
           )}
+          {mode === "boxes" && (
+            <>
+              <button
+                onClick={() => onChangeBoxes?.(boxes.slice(0, -1))}
+                disabled={boxes.length === 0}
+                className="rf-btn-secondary px-2 py-1 cursor-pointer"
+              >
+                {t("Undo box")}
+              </button>
+              <button
+                onClick={() => onChangeBoxes?.([])}
+                disabled={boxes.length === 0}
+                className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>
+                  {t("Clear")} ({boxes.length})
+                </span>
+              </button>
+              <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                {t("Drag on the image to draw a box around each object.")}
+              </span>
+            </>
+          )}
           {(mode === "mask" || mode === "paint") && (
             <>
               <button
@@ -369,6 +422,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 onChangePoints?.([...points, { x, y, positive }]);
                 return;
               }
+              if (mode === "boxes") {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const pt = clampToImage(getCoords(e));
+                setDraftBox({ x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y });
+                return;
+              }
               e.currentTarget.setPointerCapture(e.pointerId);
               drawingRef.current = true;
               const pt = getCoords(e);
@@ -376,6 +435,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               strokeSegment(pt, pt);
             }}
             onPointerMove={(e) => {
+              if (mode === "boxes") {
+                if (!draftBox) return;
+                const pt = clampToImage(getCoords(e));
+                setDraftBox({ ...draftBox, x1: pt.x, y1: pt.y });
+                return;
+              }
               if (!drawingRef.current || mode === "view" || mode === "points") return;
               const pt = getCoords(e);
               if (lastPtRef.current) {
@@ -383,12 +448,41 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               }
               lastPtRef.current = pt;
             }}
-            onPointerUp={finishStroke}
-            onPointerCancel={finishStroke}
+            onPointerUp={() => {
+              if (mode === "boxes") {
+                if (draftBox) {
+                  const box = boxFromDraft(draftBox);
+                  if (box.width >= 2 && box.height >= 2) onChangeBoxes?.([...boxes, box]);
+                }
+                setDraftBox(null);
+                return;
+              }
+              finishStroke();
+            }}
+            onPointerCancel={() => {
+              setDraftBox(null);
+              finishStroke();
+            }}
             className={`absolute inset-0 w-full h-full touch-none ${
               mode === "view" ? "pointer-events-none" : "cursor-crosshair"
             }`}
           />
+          {mode === "boxes" && (boxes.length > 0 || draftBox) && (
+            <div className="absolute inset-0 pointer-events-none">
+              {[...boxes, ...(draftBox ? [boxFromDraft(draftBox)] : [])].map((box, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    left: `${(box.x / Math.max(1, imgDims.width)) * 100}%`,
+                    top: `${(box.y / Math.max(1, imgDims.height)) * 100}%`,
+                    width: `${(box.width / Math.max(1, imgDims.width)) * 100}%`,
+                    height: `${(box.height / Math.max(1, imgDims.height)) * 100}%`,
+                  }}
+                  className="absolute border-2 border-emerald-400 bg-emerald-400/10"
+                />
+              ))}
+            </div>
+          )}
           {mode === "points" && points.length > 0 && (
             <div className="absolute inset-0 pointer-events-none">
               {points.map((pt, idx) => (
