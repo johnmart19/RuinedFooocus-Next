@@ -275,16 +275,24 @@ export function AudioCppBrowser({ query }: { query: string }) {
                               )}
                             </span>
                           )}
-                          {pkg.uses.length > 0 && (
-                            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
-                              {pkg.uses
+                          {pkg.uses.length > 0 &&
+                            (() => {
+                              const uses = pkg.uses
                                 .map(
                                   (use) =>
                                     `${t(use.label)} (${use.place === "create" ? t("Create") : t("Editor")})`,
                                 )
-                                .join(" · ")}
-                            </span>
-                          )}
+                                .join(" · ");
+                              // Narrow windows cut the line; the full list is in the tooltip.
+                              return (
+                                <span
+                                  className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]"
+                                  title={uses}
+                                >
+                                  {uses}
+                                </span>
+                              );
+                            })()}
                         </span>
                         {pkg.installed ? (
                           <span className="flex items-center gap-1.5 shrink-0">

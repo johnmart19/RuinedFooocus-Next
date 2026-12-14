@@ -258,7 +258,7 @@ export function MediaEditor({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
-      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto space-y-3 pr-1">
+      <div className="min-w-0 space-y-3 pr-1 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
         {/* Source Bar */}
         <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
@@ -442,7 +442,7 @@ export function MediaEditor({
       </div>
 
       {/* Right Workflow Inspector */}
-      <aside className="rf-elevated rounded-xl p-3.5 lg:w-[24.5rem] shrink-0 overflow-y-auto space-y-3 border border-[var(--rf-border)]">
+      <aside className="rf-elevated rounded-xl p-3.5 lg:w-[24.5rem] shrink-0 lg:overflow-y-auto space-y-3 border border-[var(--rf-border)]">
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {t("Workflow")}
