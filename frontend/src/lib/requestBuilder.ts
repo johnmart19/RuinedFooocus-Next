@@ -293,10 +293,17 @@ export function buildMediaWorkflowPayload(
   inputs: MediaWorkflowInputs,
 ): Record<string, unknown> {
   const isAudioCpp = row.template.startsWith("audiocpp:");
+  // Only settings the user changed are sent, so each engine keeps its own defaults
+  // and an explicit false or 0 is kept. Values go where the option's targets say;
+  // a row without targets uses the group its engine reads (audio.cpp's "audiocpp",
+  // a ComfyUI workflow's template id), so no value is dropped.
+  const group = isAudioCpp ? "audiocpp" : row.template;
   const options: Record<string, Record<string, unknown>> = {};
   for (const opt of row.options) {
-    const val = opt.name in inputs.values ? inputs.values[opt.name] : opt.default;
-    for (const target of opt.targets) {
+    if (!(opt.name in inputs.values)) continue;
+    const val = inputs.values[opt.name];
+    const targets = opt.targets?.length ? opt.targets : [{ template: group, key: opt.name }];
+    for (const target of targets) {
       options[target.template] = {
         ...(options[target.template] || {}),
         [target.key]: val,

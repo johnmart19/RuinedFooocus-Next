@@ -129,6 +129,7 @@ def get_editor_workflows(checkpoint: str = ""):
     from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.backends.comfy import template_classes
     from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
+    from ruinedfooocus.features.generation.template_options import with_targets
 
     def row(template, title, tags, installed, source, missing=(), model=None):
         return dict(
@@ -141,7 +142,7 @@ def get_editor_workflows(checkpoint: str = ""):
             model=model,
             source=source,
             mask=bool(comfy_templates.mask_inputs(template)),
-            options=comfy_templates.options(template),
+            options=with_targets(comfy_templates.options(template), template),
         )
 
     index = comfy_templates.template_index()
@@ -189,6 +190,7 @@ def get_media_workflows(kind: str):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
+    from ruinedfooocus.features.generation.template_options import AUDIOCPP_GROUP, with_targets
 
     counted = _MEDIA_SOURCE_LOADERS.get(kind)
     if counted is None:
@@ -226,7 +228,7 @@ def get_media_workflows(kind: str):
                 voice_ref=False,
                 installed=not missing,
                 missing=missing,
-                options=comfy_templates.options(template),
+                options=with_targets(comfy_templates.options(template), template),
             )
         )
     if kind in ("audio", "video"):
@@ -254,7 +256,7 @@ def get_media_workflows(kind: str):
                         voice_ref=bool(settings.get("needs_voice_ref")),
                         installed=True,
                         missing=[],
-                        options=settings.get("options") or [],
+                        options=with_targets(settings.get("options") or [], AUDIOCPP_GROUP),
                     )
                 )
         except Exception:  # audio.cpp is optional.

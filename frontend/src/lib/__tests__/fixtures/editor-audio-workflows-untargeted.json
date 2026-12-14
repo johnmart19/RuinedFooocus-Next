@@ -1,0 +1,390 @@
+{
+ "workflows": [
+  {
+   "template": "audio_ace_step_1_m2m_editing",
+   "title": "ACE Step v1 M2M Editing",
+   "description": "Edit existing songs to change style and lyrics using ACE-Step v1 M2M.",
+   "tasks": [
+    "Audio Editing",
+    "Audio"
+   ],
+   "makes": "audio",
+   "images": 0,
+   "videos": 0,
+   "audios": 1,
+   "models": 0,
+   "prompt": true,
+   "negative": false,
+   "voice_ref": false,
+   "installed": true,
+   "missing": [],
+   "options": [
+    {
+     "name": "51.shift",
+     "label": "Model Sampling SD3: shift",
+     "kind": "FLOAT",
+     "default": 5.000000000000001,
+     "advanced": true,
+     "min": 0.0,
+     "max": 100.0,
+     "step": 0.01,
+     "info": ""
+    },
+    {
+     "name": "50.multiplier",
+     "label": "Latent Operation Tonemap Reinhard: multiplier",
+     "kind": "FLOAT",
+     "default": 1.0000000000000002,
+     "advanced": true,
+     "min": 0.0,
+     "max": 100.0,
+     "step": 0.01,
+     "info": ""
+    },
+    {
+     "name": "14.lyrics",
+     "label": "Lyrics",
+     "kind": "STRING",
+     "default": "Verse\nNeon rain on my screen,\nDreams compile in silver sheen.\nNo weight, just motion,\nI’m plugged into emotion.\n\nChorus\nComfy Cloud — breathing light,\nCode and color, spark and wire.\nDrift through data, feel alive,\nIn your circuits, I arrive.",
+     "advanced": false,
+     "multiline": true,
+     "info": ""
+    },
+    {
+     "name": "14.lyrics_strength",
+     "label": "Text Encode Ace Step Audio: lyrics strength",
+     "kind": "FLOAT",
+     "default": 0.9900000000000002,
+     "advanced": true,
+     "min": 0.0,
+     "max": 10.0,
+     "step": 0.01,
+     "info": ""
+    }
+   ]
+  },
+  {
+   "template": "audiocpp:fish_drama3_small_iq3_xxs@clone",
+   "title": "Drama3-small IQ3_XXS · Voice Cloning (audio.cpp)",
+   "description": "Fish Audio Drama 3 native MoE speech generation, voice cloning, and continuation.",
+   "tasks": [
+    "Voice Cloning"
+   ],
+   "makes": "audio",
+   "images": 0,
+   "videos": 0,
+   "audios": 1,
+   "models": 0,
+   "prompt": true,
+   "negative": false,
+   "voice_ref": false,
+   "installed": true,
+   "missing": [],
+   "options": [
+    {
+     "name": "encode_reference_only",
+     "label": "Encode reference only",
+     "kind": "BOOLEAN",
+     "default": false,
+     "info": "Prepare reference VQ codes without generating speech. Use the task API to receive drama3_reference_v1 acoustic-token artifacts.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "reference_text",
+     "label": "Reference text",
+     "kind": "STRING",
+     "default": null,
+     "info": "Transcript of inline reference audio.",
+     "advanced": false,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": true
+    },
+    {
+     "name": "multi_reference_cond",
+     "label": "Multi reference cond",
+     "kind": "STRING",
+     "default": null,
+     "info": "Ordered references as JSON: [{text, audio_path or vq_codes}]. Speaker tags 0..15 select voices.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "references",
+     "label": "References",
+     "kind": "STRING",
+     "default": null,
+     "info": "Alias of multi_reference_cond.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "previous_takes",
+     "label": "Previous takes",
+     "kind": "STRING",
+     "default": null,
+     "info": "Continuation/edit history as a JSON array of {text, vq_codes or audio_path}; a string generates that earlier take first.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "previous_takes_file",
+     "label": "Previous takes file",
+     "kind": "STRING",
+     "default": null,
+     "info": "JSON history file containing a take object or an ordered array of earlier takes. Avoids the Windows command-line length limit for VQ grids.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "max_tokens",
+     "label": "Max tokens",
+     "kind": "INT",
+     "default": 1024,
+     "info": "Maximum generated acoustic frames per text chunk (about 21.5 frames/second).",
+     "advanced": true,
+     "min": 1,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "text_chunk_size",
+     "label": "Text chunk size",
+     "kind": "INT",
+     "default": 128,
+     "info": "Maximum characters per long-form chunk.",
+     "advanced": true,
+     "min": 1,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "skip_empty_chunks",
+     "label": "Skip empty chunks",
+     "kind": "BOOLEAN",
+     "default": false,
+     "info": "Skip text chunks that emit EOS before producing audio, matching upstream. The request fails if all chunks are empty.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "text_chunk_mode",
+     "label": "Text chunk mode",
+     "kind": "COMBO",
+     "default": "tag_aware",
+     "info": "Framework text chunking mode.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [
+      "word_budget",
+      "tag_aware",
+      "japanese",
+      "endline"
+     ],
+     "multiline": false
+    },
+    {
+     "name": "temperature",
+     "label": "Temperature",
+     "kind": "FLOAT",
+     "default": 1.0,
+     "info": "Main and residual sampling temperature. Zero makes the initial draws greedy; semantic repeat redraws retain the fixed Drama 3 RAS settings.",
+     "advanced": true,
+     "min": 0,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "top_p",
+     "label": "Top p",
+     "kind": "FLOAT",
+     "default": 0.9,
+     "info": "Inclusive nucleus cutoff before top-k filtering, matching Drama 3.",
+     "advanced": true,
+     "min": 0,
+     "max": 1,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "top_k",
+     "label": "Top k",
+     "kind": "INT",
+     "default": 4097,
+     "info": "Top-k candidate count. The default 4097 keeps every candidate (no cap), as Fish's Drama 3 Space does; 30 can stall in long silences.",
+     "advanced": true,
+     "min": 1,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    }
+   ]
+  },
+  {
+   "template": "audiocpp:qwen3_asr_0_6b_q8_0@asr",
+   "title": "Qwen3-ASR 0.6B Q8_0 GGUF · Speech Recognition (audio.cpp)",
+   "description": "Qwen ASR model family for language identification and speech recognition across 30 languages, 22 Chinese dialects, and multiple English accents, with robustness for noisy, long-form, and singing audio.",
+   "tasks": [
+    "Speech Recognition"
+   ],
+   "makes": "text",
+   "images": 0,
+   "videos": 0,
+   "audios": 1,
+   "models": 0,
+   "prompt": false,
+   "negative": false,
+   "voice_ref": false,
+   "installed": true,
+   "missing": [],
+   "options": [
+    {
+     "name": "language",
+     "label": "Language",
+     "kind": "STRING",
+     "default": null,
+     "info": "Recognition language code or label. Omit to detect language automatically; Auto also selects automatic detection.",
+     "advanced": false,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "max_tokens",
+     "label": "Max tokens",
+     "kind": "INT",
+     "default": null,
+     "info": "Maximum generated transcript tokens; omitted uses the checkpoint generation_config.json (512 when absent).",
+     "advanced": true,
+     "min": 1,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "return_timestamps",
+     "label": "Return timestamps",
+     "kind": "BOOLEAN",
+     "default": false,
+     "info": "Return word-level timestamps by running Qwen3 ForcedAligner after ASR; default false and requires forced_aligner_path when enabled. Offline only; streaming rejects true even when an aligner is configured.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "audio_chunk_mode",
+     "label": "Audio chunk mode",
+     "kind": "COMBO",
+     "default": "auto",
+     "info": "Audio chunking mode; default auto uses fixed chunks normally and VAD chunks when timestamps are requested. Offline only; streaming uses fixed-duration windows regardless of this selection.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [
+      "auto",
+      "fixed",
+      "vad",
+      "none"
+     ],
+     "multiline": false
+    },
+    {
+     "name": "audio_chunk_duration_sec",
+     "label": "Audio chunk duration sec",
+     "kind": "FLOAT",
+     "default": null,
+     "info": "Maximum audio chunk duration in seconds; must be > 0 when chunking or streaming. Ignored with audio_chunk_mode=none offline. Default 30 for streaming and offline transcription, or 15 for offline timestamps/VAD chunking.",
+     "advanced": true,
+     "min": 0,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "clamp_timestamps_to_audio",
+     "label": "Clamp timestamps to audio",
+     "kind": "BOOLEAN",
+     "default": false,
+     "info": "Opt-in guard for word timestamp output: keep repaired forced-aligner word spans inside the local audio chunk. Defaults to false to preserve existing timestamp repair behavior.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "trim_chunk_overlap",
+     "label": "Trim chunk overlap",
+     "kind": "BOOLEAN",
+     "default": false,
+     "info": "Opt-in trimming of punctuated text to retained aligned words at overlapping chunk boundaries. Only applies with return_timestamps=true and preserve_punctuation=true. Default false preserves complete ASR chunk text.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    },
+    {
+     "name": "preserve_punctuation",
+     "label": "Preserve punctuation",
+     "kind": "BOOLEAN",
+     "default": false,
+     "info": "Opt-in text output mode for timestamped chunked ASR: preserve ASR punctuation in text_output instead of rebuilding text from aligned words.",
+     "advanced": true,
+     "min": null,
+     "max": null,
+     "step": null,
+     "choices": [],
+     "multiline": false
+    }
+   ]
+  }
+ ]
+}

@@ -40,6 +40,24 @@ def mode_label(mode, locale="en"):
     return labels.get(mode, mode)
 
 
+# The option group audio.cpp's pipeline reads its request options from.
+AUDIOCPP_GROUP = "audiocpp"
+
+
+def with_targets(options, group):
+    """The options with the one place each value is sent: ``{group: {name: value}}``
+    in the job's template options. Every option list the UI receives (Create and the
+    Editor, ComfyUI and audio.cpp) carries targets, so a value is never dropped."""
+    return [
+        dict(
+            option,
+            targets=option.get("targets") or [{"template": group, "key": option["name"]}],
+            modes=option.get("modes") or [],
+        )
+        for option in options
+    ]
+
+
 def _safe(function, *args, default):
     try:
         return function(*args)

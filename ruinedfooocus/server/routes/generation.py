@@ -391,10 +391,9 @@ def _audiocpp_model_config(checkpoint):
     settings = audiocpp_models.model_settings(audiocpp_pipeline.model_id(checkpoint))
     if settings is None:
         raise HTTPException(404, "This audio.cpp model is not installed.")
-    options = [
-        dict(option, targets=[{"template": "audiocpp", "key": option["name"]}], modes=[])
-        for option in settings["options"]
-    ]
+    from ruinedfooocus.features.generation.template_options import AUDIOCPP_GROUP, with_targets
+
+    options = with_targets(settings["options"], AUDIOCPP_GROUP)
     inputs = ["positive", "seed"] if settings.get("needs_prompt", True) else ["seed"]
     return {
         "checkpoint": checkpoint,

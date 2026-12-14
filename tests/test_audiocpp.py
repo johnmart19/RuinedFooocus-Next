@@ -443,6 +443,68 @@ class AudioCppTests(unittest.TestCase):
         self.assertEqual(by_id["audiocpp:fish_drama3_small_iq3_xxs@clone"]["makes"], "audio")
         self.assertEqual(by_id["audiocpp:qwen3_asr_0_6b_q8_0@asr"]["makes"], "text")
         self.assertEqual([r["template"] for r in video_rows], ["audiocpp:qwen3_asr_0_6b_q8_0@asr"])
+        # Every option says where its value goes: the group the pipeline reads.
+        for row in audio_rows:
+            for option in row["options"]:
+                self.assertEqual(
+                    option["targets"], [{"template": "audiocpp", "key": option["name"]}]
+                )
+
+    def test_editor_values_reach_the_audiocpp_request_body(self):
+        # The values the frontend test sends for a Drama 3 clone row, as
+        # job_settings passes them through: explicit 0 and false are kept.
+        from ruinedfooocus.core import media_files
+
+        wav = self.root / "voice.wav"
+        wav.write_bytes(_wav_bytes())
+        sent = []
+
+        class Response:
+            ok = True
+            status_code = 200
+
+            def json(self):
+                return {"result": {"audio": base64.b64encode(_wav_bytes()).decode("ascii")}}
+
+        worker_stub = SimpleNamespace(add_result=lambda *a: None)
+        with (
+            _stand_in_module("ruinedfooocus.app.async_worker", worker_stub),
+            patch.object(server, "ensure_running", return_value=1234),
+            patch(
+                "requests.post",
+                side_effect=lambda url, json, timeout: sent.append((url, json)) or Response(),
+            ),
+            patch.object(media_files, "audio_info", return_value={"duration": 0.01}),
+        ):
+            audiocpp_pipeline.pipeline().process(
+                {
+                    "task_id": 7,
+                    audiocpp_pipeline.MODEL_KEY: "fish_drama3_small_iq3_xxs@clone",
+                    "prompt": "Hello there.",
+                    "media_audio_path": str(wav),
+                    "seed": 5,
+                    "comfy_template_options": {
+                        "audiocpp": {
+                            "reference_text": "Spoken words.",
+                            "top_k": 0,
+                            "encode_reference_only": False,
+                            "temperature": 0.7,
+                        }
+                    },
+                }
+            )
+        url, body = sent[0]
+        self.assertTrue(url.endswith("/v1/tasks/run"))
+        self.assertEqual(body["model"], "fish_drama3_small_iq3_xxs@clone")
+        self.assertEqual(
+            body["request"]["options"],
+            {
+                "reference_text": "Spoken words.",
+                "top_k": 0,
+                "encode_reference_only": False,
+                "temperature": 0.7,
+            },
+        )
 
 
 if __name__ == "__main__":
