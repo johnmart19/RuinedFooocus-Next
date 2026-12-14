@@ -2707,5 +2707,11 @@
   "Describe the clip or add a start image, then click Generate.": "desktop.video_empty_hint",
   "Play": "desktop.play",
   "Zoom": "desktop.zoom",
-  "Number of results": "desktop.number_of_results"
+  "Number of results": "desktop.number_of_results",
+  "Edit this result": "desktop.edit_this_result",
+  "Loading...": "desktop.loading_ellipsis",
+  "ComfyUI has no workflows for this kind of file yet.": "desktop.no_media_workflows",
+  "Downloads on the first run:": "desktop.downloads_on_first_run_colon",
+  "Describe the change": "desktop.describe_the_change",
+  "This workflow also takes an image": "desktop.workflow_also_takes_image"
 }

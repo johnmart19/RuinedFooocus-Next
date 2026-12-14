@@ -17,6 +17,7 @@ import {
   Plus,
 } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
+import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
 import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
 import {
   EditorCanvas,
@@ -102,6 +103,18 @@ const binsToPolyline = (bins: number[] | undefined, width = 280, height = 84): s
     .join(" ");
 };
 
+// Files the media editor opens instead of the image editor, by suffix.
+const MEDIA_SUFFIXES: Record<string, MediaKind> = Object.fromEntries([
+  ...["mp4", "webm", "mov", "mkv", "avi", "gif"].map((s) => [s, "video" as const]),
+  ...["flac", "mp3", "opus", "ogg", "wav", "m4a"].map((s) => [s, "audio" as const]),
+  ...["glb", "gltf", "obj", "ply", "stl", "fbx", "spz", "splat", "ksplat"].map((s) => [
+    s,
+    "3d" as const,
+  ]),
+]);
+const mediaKindOf = (path: string): MediaKind | null =>
+  MEDIA_SUFFIXES[path.split("?")[0].split(".").pop()?.toLowerCase() || ""] ?? null;
+
 const WORKFLOW_STEP_TO_ACTION: Record<string, EditorAction> = {
   rembg: "rembg",
   "generate-background": "generate-background",
@@ -119,6 +132,8 @@ export const EditorPage: React.FC = () => {
   const replayInCreate = useAppStore((s) => s.replayInCreate);
 
   const [capabilities, setCapabilities] = useState<EditorCapabilities | null>(null);
+  // A video, audio clip or 3D model open in the media editor (null: the image editor).
+  const [mediaSource, setMediaSource] = useState<MediaSource | null>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
   const [action, setAction] = useState<EditorAction>("template");
   const [prompt, setPrompt] = useState("");
@@ -317,12 +332,18 @@ export const EditorPage: React.FC = () => {
     path?: string,
     silent = false,
   ) => {
+    const kind = path ? mediaKindOf(path) : null;
+    if (path && kind) {
+      setMediaSource({ path, url: path, filename: path.split(/[\\/]/).pop() || path, kind });
+      return;
+    }
     try {
       const snap = await apiFetch<EditorSnapshot>("/api/v1/editor/sessions", {
         method: "POST",
         body: JSON.stringify({ source, path }),
       });
       setSnapshot(snap);
+      setMediaSource(null);
       setHistogram(null);
       setSegmentPoints([]);
       setMaskData(null);
@@ -352,7 +373,9 @@ export const EditorPage: React.FC = () => {
     setGalleryPickerTarget(target);
     setGalleryLoading(true);
     try {
-      const res = await apiFetch<{ items: GalleryItem[] }>("/api/v1/gallery?limit=48");
+      // A new source may be any kind; backgrounds and grid cells are images.
+      const kind = target === "source" ? "" : "&kind=image";
+      const res = await apiFetch<{ items: GalleryItem[] }>(`/api/v1/gallery?page_size=48${kind}`);
       setGalleryItems(res.items || []);
     } catch {
       setGalleryItems([]);
@@ -712,43 +735,141 @@ export const EditorPage: React.FC = () => {
 
   const wf = snapshot?.guided_workflow;
 
+  const sourceButtons = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <button
+        onClick={() => openSession("latest")}
+        className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+      >
+        <Sparkles className="w-3.5 h-3.5" />
+        <span>{t("Latest generated")}</span>
+      </button>
+      <button
+        onClick={() => openGalleryPicker("source")}
+        className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+      >
+        <FolderOpen className="w-3.5 h-3.5" />
+        <span>{t("Choose from Gallery")}</span>
+      </button>
+      <label className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer">
+        <Upload className="w-3.5 h-3.5" />
+        <span>{t("Upload")}</span>
+        <input
+          type="file"
+          accept={`image/*,video/*,audio/*,${Object.keys(MEDIA_SUFFIXES)
+            .filter((s) => MEDIA_SUFFIXES[s] === "3d")
+            .map((s) => "." + s)
+            .join(",")}`}
+          className="hidden"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+              const uploaded = await uploadMedia(file);
+              await openSession("upload", uploaded.path);
+            } catch (err) {
+              pushToast("error", err instanceof Error ? err.message : t("Failed"));
+            }
+          }}
+        />
+      </label>
+    </div>
+  );
+
+  // Gallery Image Picker Modal
+  const galleryPicker = galleryPickerTarget && (
+    <div
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+      onClick={() => setGalleryPickerTarget(null)}
+    >
+      <div
+        className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-4 py-3 border-b flex items-center justify-between">
+          <span className="font-semibold text-sm">
+            {galleryPickerTarget === "compose-bg"
+              ? t("Choose background image from Gallery")
+              : galleryPickerTarget === "grid-add"
+                ? t("Add image from Gallery to grid")
+                : t("Choose image from Gallery")}
+          </span>
+          <button
+            onClick={() => setGalleryPickerTarget(null)}
+            className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-4 overflow-y-auto flex-1">
+          {galleryLoading ? (
+            <div className="py-12 flex items-center justify-center text-xs text-[var(--rf-text-dim)] gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>{t("Loading Gallery...")}</span>
+            </div>
+          ) : galleryItems.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
+              {t("No generated images in Gallery yet.")}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+              {galleryItems.map((item) => (
+                <button
+                  key={item.path}
+                  onClick={async () => {
+                    const target = galleryPickerTarget;
+                    setGalleryPickerTarget(null);
+                    if (target === "compose-bg") {
+                      setBgPath(item.path);
+                      setBgPreviewUrl(mediaUrl(item.thumbnail_url || item.image_url));
+                    } else if (target === "grid-add") {
+                      setGridImages((prev) => [
+                        ...prev,
+                        {
+                          path: item.path,
+                          url: mediaUrl(item.thumbnail_url || item.image_url),
+                        },
+                      ]);
+                    } else {
+                      await openSession("gallery", item.path);
+                    }
+                  }}
+                  className="aspect-square rounded-lg overflow-hidden border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer bg-[var(--rf-bg-input)]"
+                  title={item.filename}
+                >
+                  <img
+                    src={mediaUrl(item.thumbnail_url || item.image_url)}
+                    alt={item.filename}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (mediaSource) {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col p-3 md:p-4 gap-3 overflow-hidden">
+        <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          {sourceButtons}
+        </div>
+        <MediaEditor source={mediaSource} onSource={setMediaSource} />
+        {galleryPicker}
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
       {/* Left/Center Canvas Area */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col p-3 md:p-4 gap-3">
         {/* Source & History Bar */}
         <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              onClick={() => openSession("latest")}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{t("Latest generated")}</span>
-            </button>
-            <button
-              onClick={() => openGalleryPicker("source")}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>{t("Choose from Gallery")}</span>
-            </button>
-            <label className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer">
-              <Upload className="w-3.5 h-3.5" />
-              <span>{t("Upload")}</span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const uploaded = await uploadMedia(file);
-                  await openSession("upload", uploaded.path);
-                }}
-              />
-            </label>
-          </div>
+          {sourceButtons}
 
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -2685,80 +2806,7 @@ export const EditorPage: React.FC = () => {
         )}
       </aside>
 
-      {/* Gallery Image Picker Modal */}
-      {galleryPickerTarget && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setGalleryPickerTarget(null)}
-        >
-          <div
-            className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 border-b flex items-center justify-between">
-              <span className="font-semibold text-sm">
-                {galleryPickerTarget === "compose-bg"
-                  ? t("Choose background image from Gallery")
-                  : galleryPickerTarget === "grid-add"
-                    ? t("Add image from Gallery to grid")
-                    : t("Choose image from Gallery")}
-              </span>
-              <button
-                onClick={() => setGalleryPickerTarget(null)}
-                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 overflow-y-auto flex-1">
-              {galleryLoading ? (
-                <div className="py-12 flex items-center justify-center text-xs text-[var(--rf-text-dim)] gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>{t("Loading Gallery...")}</span>
-                </div>
-              ) : galleryItems.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
-                  {t("No generated images in Gallery yet.")}
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
-                  {galleryItems.map((item) => (
-                    <button
-                      key={item.path}
-                      onClick={async () => {
-                        const target = galleryPickerTarget;
-                        setGalleryPickerTarget(null);
-                        if (target === "compose-bg") {
-                          setBgPath(item.path);
-                          setBgPreviewUrl(mediaUrl(item.thumbnail_url || item.image_url));
-                        } else if (target === "grid-add") {
-                          setGridImages((prev) => [
-                            ...prev,
-                            {
-                              path: item.path,
-                              url: mediaUrl(item.thumbnail_url || item.image_url),
-                            },
-                          ]);
-                        } else {
-                          await openSession("gallery", item.path);
-                        }
-                      }}
-                      className="aspect-square rounded-lg overflow-hidden border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer bg-[var(--rf-bg-input)]"
-                      title={item.filename}
-                    >
-                      <img
-                        src={mediaUrl(item.thumbnail_url || item.image_url)}
-                        alt={item.filename}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {galleryPicker}
     </div>
   );
 };

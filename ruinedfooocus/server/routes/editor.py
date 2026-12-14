@@ -177,6 +177,61 @@ def get_editor_workflows(checkpoint: str = ""):
     return {"model": model_rows, "tools": tool_rows}
 
 
+# The Editor's source kinds and the loader count each needs in a workflow.
+_MEDIA_SOURCE_LOADERS = {"video": "videos", "audio": "audios", "3d": "models"}
+
+
+@router.get("/media-workflows", dependencies=[Depends(require_owner_mode)])
+def get_media_workflows(kind: str):
+    """ComfyUI workflows that run on a video, audio clip or 3D model as ComfyUI ships
+    them (upscale, frame interpolation, video edit and inpaint, audio edit, music
+    cover, 3D texturing...), read from the installed templates."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
+
+    counted = _MEDIA_SOURCE_LOADERS.get(kind)
+    if counted is None:
+        raise HTTPException(400, f"Unknown source kind: {kind}")
+    rows = []
+    for template, entry in comfy_templates.template_index().items():
+        inputs = comfy_templates.edit_inputs(template)
+        if not inputs or inputs[counted] != 1:
+            continue
+        loaded = comfy_templates.loaded_names(template)
+        missing = [
+            item["name"]
+            for item in comfy_template_catalogue.required_files(template) or []
+            if item["name"] in loaded
+            and comfy_template_catalogue.installed_file(item, shared.path_manager) is None
+        ]
+        try:
+            found = comfy_templates.roles(comfy_templates.workflow(template))
+        except Exception:  # Not runnable with the installed ComfyUI.
+            continue
+        tags = entry.get("tags") or []
+        rows.append(
+            dict(
+                template=template,
+                title=entry.get("title") or template,
+                description=entry.get("description") or "",
+                tasks=[tag for tag in tags if tag not in model_tasks.DESCRIPTIVE_TAGS],
+                makes=inputs["kind"],
+                images=inputs["images"],
+                videos=inputs["videos"],
+                audios=inputs["audios"],
+                models=inputs["models"],
+                prompt="positive" in found,
+                negative="negative" in found,
+                installed=not missing,
+                missing=missing,
+                options=comfy_templates.options(template),
+            )
+        )
+    rows.sort(key=lambda row: (not row["installed"], row["title"].lower()))
+    return {"workflows": rows}
+
+
 @router.get("/capabilities", dependencies=[Depends(require_owner_mode)])
 def get_editor_capabilities():
     import ruinedfooocus.app.state as shared

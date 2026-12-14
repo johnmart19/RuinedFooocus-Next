@@ -2712,5 +2712,11 @@
   "desktop.video_empty_hint": "描述片段或加入起始圖片，然後點擊生成。",
   "desktop.play": "播放",
   "desktop.zoom": "縮放",
-  "desktop.number_of_results": "結果數量"
+  "desktop.number_of_results": "結果數量",
+  "desktop.edit_this_result": "編輯此結果",
+  "desktop.loading_ellipsis": "載入中...",
+  "desktop.no_media_workflows": "ComfyUI 尚無適用於此類檔案的工作流程。",
+  "desktop.downloads_on_first_run_colon": "首次執行時下載：",
+  "desktop.describe_the_change": "描述要做的修改",
+  "desktop.workflow_also_takes_image": "此工作流程還需要一張圖片"
 }

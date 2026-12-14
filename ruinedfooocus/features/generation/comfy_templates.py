@@ -72,13 +72,25 @@ def text_to_image(template_id):
 
 # Kinds of result Create runs, decided from ComfyUI save nodes (``wt.output_kind``).
 RUNNABLE_KINDS = ("image", "video", "audio", "3d")
-# Loaders of inputs the user supplies (image, video, audio).
-INPUT_LOADERS = ("LoadImage", "LoadImageMask", "LoadVideo", "LoadAudio")
+# Loaders of inputs the user supplies (image, video, audio, 3D model).
+INPUT_LOADERS = (
+    "LoadImage",
+    "LoadImageMask",
+    "LoadVideo",
+    "LoadAudio",
+    "Load3D",
+    "Load3DAdvanced",
+)
+# ComfyUI's 3D model loaders; both read model_file from the input/3d folder.
+MODEL_3D_LOADERS = ("Load3D", "Load3DAdvanced")
 # Request keys: the kind of result the chosen template makes, and staged input media.
 MEDIA_KEY = "comfy_media"
 MEDIA_IMAGE_KEY = "_comfy_media_image"
 MEDIA_VIDEO_KEY = "_comfy_media_video"
 MEDIA_AUDIO_KEY = "_comfy_media_audio"
+MEDIA_MODEL_KEY = "_comfy_media_model"
+# Request keys for the user's input video, audio and 3D model files.
+MEDIA_PATH_KEYS = ("media_video_path", "media_audio_path", "media_model_path")
 # Request keys for a video's length (frames), frame rate, and an audio clip's duration.
 LENGTH_KEY = "video_length"
 FRAME_RATE_KEY = "video_frame_rate"
@@ -170,6 +182,27 @@ def media_inputs(template_id):
     if specs is None:
         return None
     return specs["kind"], specs["images"], specs["optional_image"]
+
+
+@lru_cache(maxsize=None)
+def edit_inputs(template_id):
+    """What a workflow run as shipped takes and makes, for the Editor: the kind it
+    makes and how many images, videos, audio clips and 3D models it loads; None when
+    it loads more than one video, audio clip or 3D model (RF passes one of each)."""
+    try:
+        loaders = _input_loaders(template_id)
+        kind = template_kind(template_id)
+    except Exception:  # ComfyUI not loaded or a node missing: not runnable here.
+        return None
+    counts = {
+        "images": loaders.count("LoadImage"),
+        "videos": loaders.count("LoadVideo"),
+        "audios": loaders.count("LoadAudio"),
+        "models": sum(loaders.count(loader) for loader in MODEL_3D_LOADERS),
+    }
+    if counts["videos"] > 1 or counts["audios"] > 1 or counts["models"] > 1:
+        return None
+    return {"kind": kind, **counts}
 
 
 def from_prompt(template_id):
@@ -3725,14 +3758,18 @@ def staged_sources(data):
 
     from ruinedfooocus.features.image_editing import reference_adapters
 
-    if str(data.get(MEDIA_KEY) or "image") != "image":
-        # Media templates can take an optional/required image, video, and/or audio input.
+    if str(data.get(MEDIA_KEY) or "image") != "image" or any(
+        data.get(key) for key in MEDIA_PATH_KEYS
+    ):
+        # Media templates (and tool workflows run on a video, audio clip or 3D model)
+        # can take an optional/required image, video, audio and/or 3D model input.
         import shutil
 
         image = media_image(data)
         video_path = data.get("media_video_path")
         audio_path = data.get("media_audio_path")
-        if image is None and not video_path and not audio_path:
+        model_path = data.get("media_model_path")
+        if image is None and not video_path and not audio_path and not model_path:
             yield data
             return
         import folder_paths
@@ -3762,6 +3799,15 @@ def staged_sources(data):
                 shutil.copy2(src, dest)
                 temp_files.append(dest)
                 staged[MEDIA_AUDIO_KEY] = name
+            if model_path:
+                # Load3D lists files under ComfyUI's input/3d folder by relative path.
+                src = Path(model_path)
+                (folder / "3d").mkdir(exist_ok=True)
+                name = f"3d/rf-media-{uuid.uuid4().hex}{src.suffix or '.glb'}"
+                dest = folder / name
+                shutil.copy2(src, dest)
+                temp_files.append(dest)
+                staged[MEDIA_MODEL_KEY] = name
             yield staged
         finally:
             for temp in temp_files:
@@ -4050,8 +4096,19 @@ def compose_as_is(template_id, data, *, check=True):
     for control_name, value in values.items():
         control = by_name[control_name]
         prompt[control.node]["inputs"][control.widget] = value
-    for key, image in zip(image_loaders(template_id), data.get(EDIT_KEY) or (), strict=False):
+    images = data.get(EDIT_KEY) or ([data[MEDIA_IMAGE_KEY]] if data.get(MEDIA_IMAGE_KEY) else ())
+    for key, image in zip(image_loaders(template_id), images, strict=False):
         prompt[key]["inputs"]["image"] = image
+    # A tool workflow run on the user's video, audio clip or 3D model (Editor).
+    for loader, widget, staged in (
+        ("LoadVideo", "file", MEDIA_VIDEO_KEY),
+        ("LoadAudio", "audio", MEDIA_AUDIO_KEY),
+        *((name, "model_file", MEDIA_MODEL_KEY) for name in MODEL_3D_LOADERS),
+    ):
+        if data.get(staged):
+            for node in prompt.values():
+                if node["class_type"] == loader:
+                    node["inputs"][widget] = data[staged]
     _use_painted_mask(prompt, data)
     outputs = result_outputs(flow.prompt, flow.outputs)
     prompt = wt.prune(prompt, outputs)

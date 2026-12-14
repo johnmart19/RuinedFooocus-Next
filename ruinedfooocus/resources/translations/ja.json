@@ -2712,5 +2712,11 @@
   "desktop.video_empty_hint": "クリップを説明するか開始画像を追加して「生成」をクリックしてください。",
   "desktop.play": "再生",
   "desktop.zoom": "ズーム",
-  "desktop.number_of_results": "結果の数"
+  "desktop.number_of_results": "結果の数",
+  "desktop.edit_this_result": "この結果を編集",
+  "desktop.loading_ellipsis": "読み込み中...",
+  "desktop.no_media_workflows": "ComfyUI にはこの種類のファイル用のワークフローがまだありません。",
+  "desktop.downloads_on_first_run_colon": "初回実行時にダウンロード:",
+  "desktop.describe_the_change": "変更内容を説明",
+  "desktop.workflow_also_takes_image": "このワークフローは画像も使います"
 }

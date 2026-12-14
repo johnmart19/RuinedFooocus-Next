@@ -12,6 +12,11 @@ from ruinedfooocus.server.auth import require_auth
 router = APIRouter(prefix="/api/v1/media", tags=["media"])
 
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
+# Videos, audio and 3D models are larger; they are streamed to disk in chunks.
+MAX_MEDIA_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
+_MEDIA_UPLOAD_SUFFIXES = (
+    media_files.VIDEO_SUFFIXES | media_files.AUDIO_SUFFIXES | media_files.MODEL_3D_SUFFIXES
+)
 ALLOWED_UPLOAD_EXTENSIONS = (
     {
         ".png",
@@ -33,6 +38,7 @@ ALLOWED_UPLOAD_EXTENSIONS = (
     }
     | set(media_files.VIDEO_SUFFIXES)
     | set(media_files.AUDIO_SUFFIXES)
+    | set(media_files.MODEL_3D_SUFFIXES)
 )
 
 
@@ -156,12 +162,7 @@ async def upload_media_file(request: Request, file: UploadFile = File(...)):
     if suffix not in ALLOWED_UPLOAD_EXTENSIONS:
         raise HTTPException(400, f"Unsupported upload file type: {suffix}")
 
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
-    if not data:
-        raise HTTPException(400, "Uploaded file is empty.")
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "Uploaded file exceeds 64 MiB limit.")
-
+    limit = MAX_MEDIA_UPLOAD_BYTES if suffix in _MEDIA_UPLOAD_SUFFIXES else MAX_UPLOAD_BYTES
     upload_dir = Path(upload_folder(shared.path_manager))
     upload_id = uuid.uuid4().hex
     target = (upload_dir / f"{upload_id}{suffix}").resolve()
@@ -169,8 +170,18 @@ async def upload_media_file(request: Request, file: UploadFile = File(...)):
         raise HTTPException(400, "Invalid upload destination.")
 
     tmp = target.with_suffix(target.suffix + ".tmp")
+    size = 0
     try:
-        tmp.write_bytes(data)
+        with tmp.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > limit:
+                    raise HTTPException(
+                        413, f"Uploaded file exceeds the {limit // (1024 * 1024)} MiB limit."
+                    )
+                out.write(chunk)
+        if not size:
+            raise HTTPException(400, "Uploaded file is empty.")
         tmp.replace(target)
     finally:
         tmp.unlink(missing_ok=True)
@@ -193,5 +204,5 @@ async def upload_media_file(request: Request, file: UploadFile = File(...)):
         "url": media_file_url(target),
         "width": width,
         "height": height,
-        "size": len(data),
+        "size": size,
     }

@@ -563,6 +563,9 @@ def job_settings(payload: GenerationJobRequest):
         "automatic_upscale_target": payload.automatic_upscale_target,
         "auto_negative": payload.auto_negative,
         comfy_templates.WORKFLOW_KEY: payload.comfy_template,
+        # Run the chosen workflow as ComfyUI ships it (the Editor's video, audio and
+        # 3D tools), with its own models.
+        comfy_templates.AS_IS_KEY: bool(payload.comfy_template and payload.comfy_as_is),
         comfy_templates.OPTIONS_KEY: payload.comfy_template_options,
         "cn_selection": payload.cn_selection or "None",
         "hires_enabled": payload.hires_enabled,
@@ -599,6 +602,10 @@ def job_settings(payload: GenerationJobRequest):
         from ruinedfooocus.server.routes.media import _resolve_allowed_file
 
         gen_data["media_audio_path"] = str(_resolve_allowed_file(payload.media_audio))
+    if payload.media_model:
+        from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+        gen_data["media_model_path"] = str(_resolve_allowed_file(payload.media_model))
     if payload.output_format:
         gen_data["output_format"] = payload.output_format
     for key in ("output_bit_depth", "output_color_space", "output_crf"):
@@ -874,6 +881,7 @@ def replay_image_metadata(payload: ReplayRequest):
         ("media_image", "media_image_url"),
         ("media_video", "media_video_url"),
         ("media_audio", "media_audio_url"),
+        ("media_model", "media_model_url"),
     ):
         source_val = setup.get(path_key)
         if isinstance(source_val, str) and source_val:

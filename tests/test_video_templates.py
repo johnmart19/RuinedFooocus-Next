@@ -511,10 +511,25 @@ class AudioAnd3DTests(unittest.TestCase):
                         )
                     self.assertEqual(prompt["2"]["inputs"]["file"], "staged-clip.mp4")
                     self.assertEqual(prompt["3"]["inputs"]["audio"], "staged-voice.wav")
+
+                    # The Editor runs the same workflow as shipped on a video and audio.
+                    ct.edit_inputs.cache_clear()
+                    self.assertEqual(
+                        ct.edit_inputs("sync_lipsync"),
+                        {"kind": "video", "images": 0, "videos": 1, "audios": 1, "models": 0},
+                    )
+                    prompt, _ = ct.compose_as_is(
+                        "sync_lipsync",
+                        {ct.MEDIA_VIDEO_KEY: "edit-clip.mp4", ct.MEDIA_AUDIO_KEY: "edit.wav"},
+                        check=False,
+                    )
+                    self.assertEqual(prompt["2"]["inputs"]["file"], "edit-clip.mp4")
+                    self.assertEqual(prompt["3"]["inputs"]["audio"], "edit.wav")
                 finally:
                     ct.template_kind.cache_clear()
                     ct.media_loader_specs.cache_clear()
                     ct.media_inputs.cache_clear()
+                    ct.edit_inputs.cache_clear()
 
     def test_template_canvas_ignores_linked_list_dimensions_without_type_error(self):
         linked = wt.Workflow(

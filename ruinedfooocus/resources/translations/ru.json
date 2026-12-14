@@ -2712,5 +2712,11 @@
   "desktop.video_empty_hint": "Опишите клип или добавьте начальное изображение и нажмите «Создать».",
   "desktop.play": "Воспроизвести",
   "desktop.zoom": "Масштаб",
-  "desktop.number_of_results": "Количество результатов"
+  "desktop.number_of_results": "Количество результатов",
+  "desktop.edit_this_result": "Редактировать этот результат",
+  "desktop.loading_ellipsis": "Загрузка...",
+  "desktop.no_media_workflows": "В ComfyUI пока нет рабочих процессов для файлов этого типа.",
+  "desktop.downloads_on_first_run_colon": "Загружается при первом запуске:",
+  "desktop.describe_the_change": "Опишите изменение",
+  "desktop.workflow_also_takes_image": "Этот рабочий процесс также принимает изображение"
 }

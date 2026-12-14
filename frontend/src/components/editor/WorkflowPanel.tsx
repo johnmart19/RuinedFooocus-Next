@@ -1,18 +1,13 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import {
+  TemplateOptionField,
+  type TemplateOptionLike,
+} from "@/components/templates/TemplateOptionField";
 import { useI18n } from "@/i18n/useI18n";
 
-export interface WorkflowOption {
-  name: string;
-  label: string;
-  kind: "BOOLEAN" | "INT" | "FLOAT" | "STRING" | "COMBO";
-  default: unknown;
-  min?: number;
-  max?: number;
-  step?: number;
-  choices?: string[];
-  info?: string;
+export interface WorkflowOption extends TemplateOptionLike {
   advanced?: boolean;
 }
 
@@ -117,55 +112,14 @@ export function WorkflowPanel({
   const value = (option: WorkflowOption) =>
     option.name in values ? values[option.name] : option.default;
 
-  const control = (option: WorkflowOption) => {
-    const current = value(option);
-    if (option.kind === "BOOLEAN") {
-      return (
-        <label
-          key={option.name}
-          className="flex items-center gap-2 text-[0.6875rem] cursor-pointer"
-          title={option.info}
-        >
-          <input
-            type="checkbox"
-            checked={Boolean(current)}
-            onChange={(e) => set(option.name, e.target.checked)}
-            className="accent-[var(--rf-accent)]"
-          />
-          {option.label}
-        </label>
-      );
-    }
-    if (option.kind === "COMBO") {
-      return (
-        <div key={option.name} className="space-y-1" title={option.info}>
-          <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">{option.label}</label>
-          <RfSelect
-            size="sm"
-            value={String(current ?? "")}
-            onChange={(next) => set(option.name, next)}
-            options={option.choices || []}
-            className="w-full"
-          />
-        </div>
-      );
-    }
-    const numeric = option.kind === "INT" || option.kind === "FLOAT";
-    return (
-      <div key={option.name} className="space-y-1" title={option.info}>
-        <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">{option.label}</label>
-        <input
-          type={numeric ? "number" : "text"}
-          value={String(current ?? "")}
-          min={option.min}
-          max={option.max}
-          step={option.step ?? (option.kind === "INT" ? 1 : "any")}
-          onChange={(e) => set(option.name, numeric ? Number(e.target.value) : e.target.value)}
-          className="rf-input w-full px-2 py-1 text-xs"
-        />
-      </div>
-    );
-  };
+  const control = (option: WorkflowOption) => (
+    <TemplateOptionField
+      key={option.name}
+      option={option}
+      value={value(option)}
+      onChange={(next) => set(option.name, next)}
+    />
+  );
 
   const label = (item: WorkflowRow) =>
     `${item.source === "model" ? t("Model") : t("Tool")}: ${item.title}${

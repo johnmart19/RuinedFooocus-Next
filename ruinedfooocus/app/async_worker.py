@@ -1176,6 +1176,14 @@ def _process(gen_data):
                     prompt["comfy_template_options"] = dict(gen_data["comfy_template_options"])
                 if gen_data.get("comfy_workflow"):
                     prompt["comfy_workflow"] = gen_data["comfy_workflow"]
+                from ruinedfooocus.features.generation import comfy_templates
+
+                if gen_data.get(comfy_templates.AS_IS_KEY):
+                    # A workflow run as shipped uses its own models, not the
+                    # selected checkpoint: record the workflow as what made it.
+                    prompt[comfy_templates.AS_IS_KEY] = True
+                    prompt["base_model_name"] = gen_data["comfy_template"]
+                    prompt["base_model_hash"] = ""
             if "upscale" in pipeline.pipeline_type:
                 prompt.update(
                     width=_pixel_size(x)[0],
@@ -1254,7 +1262,12 @@ def _process(gen_data):
                 ):
                     if media.info.get(field) is not None:
                         prompt[key] = media.info[field]
-                for key in ("media_image_path", "media_video_path", "media_audio_path"):
+                for key in (
+                    "media_image_path",
+                    "media_video_path",
+                    "media_audio_path",
+                    "media_model_path",
+                ):
                     if gen_data.get(key):
                         prompt[key.removesuffix("_path")] = gen_data[key]
                 for key in (

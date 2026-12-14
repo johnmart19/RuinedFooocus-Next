@@ -26,6 +26,7 @@ import {
 import { apiFetch, mediaUrl, pickFile, revealInFolder, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { AudioPreview } from "@/components/media/AudioPreview";
+import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { ControlOptions } from "@/components/create/ControlOptions";
 import {
@@ -1012,16 +1013,14 @@ export const CreatePage: React.FC = () => {
 
           {!isRunning && activeImage && (
             <div className="absolute top-3 right-3 flex items-center gap-1.5 rf-elevated/90 backdrop-blur px-2 py-1.5 rounded-lg shadow">
-              {activeImage.kind !== "video" && (
-                <button
-                  onClick={() => openInEditor(activeImage.path)}
-                  className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer"
-                  title={t("Open in Editor")}
-                >
-                  <PenTool className="w-3.5 h-3.5" />
-                  <span>{t("Edit")}</span>
-                </button>
-              )}
+              <button
+                onClick={() => openInEditor(activeImage.path)}
+                className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer"
+                title={t("Open in Editor")}
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                <span>{t("Edit")}</span>
+              </button>
               <button
                 onClick={() => revealInFolder(activeImage.path)}
                 className="rf-btn-secondary p-1.5 cursor-pointer"
@@ -1513,9 +1512,9 @@ export const CreatePage: React.FC = () => {
                     </div>
 
                     {primaryTemplateOpts.map((opt) => (
-                      <TemplateOptionControl
+                      <TemplateOptionField
                         key={`${opt.name}-${opt.label}`}
-                        opt={opt}
+                        option={opt}
                         value={getTemplateOptionValue(opt)}
                         onChange={(v) => setTemplateOptionValue(opt, v)}
                       />
@@ -1537,9 +1536,9 @@ export const CreatePage: React.FC = () => {
                         {advancedOptsOpen && (
                           <div className="mt-2 space-y-2.5 pl-2 border-l border-[var(--rf-border)]">
                             {advancedTemplateOpts.map((opt) => (
-                              <TemplateOptionControl
+                              <TemplateOptionField
                                 key={`${opt.name}-${opt.label}`}
-                                opt={opt}
+                                option={opt}
                                 value={getTemplateOptionValue(opt)}
                                 onChange={(v) => setTemplateOptionValue(opt, v)}
                               />
@@ -3182,73 +3181,6 @@ export const CreatePage: React.FC = () => {
           />
         </div>
       )}
-    </div>
-  );
-};
-
-const TemplateOptionControl: React.FC<{
-  opt: TemplateOptionItem;
-  value: unknown;
-  onChange: (val: unknown) => void;
-}> = ({ opt, value, onChange }) => {
-  if (opt.kind === "BOOLEAN") {
-    return (
-      <label className="flex items-start gap-2 text-xs cursor-pointer">
-        <input
-          type="checkbox"
-          checked={Boolean(value)}
-          onChange={(e) => onChange(e.target.checked)}
-          className="mt-0.5"
-        />
-        <div>
-          <div>{opt.label}</div>
-          {opt.info && <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{opt.info}</div>}
-        </div>
-      </label>
-    );
-  }
-  if (opt.kind === "COMBO") {
-    return (
-      <div className="space-y-1 text-xs">
-        <label className="block text-[var(--rf-text-muted)]">{opt.label}</label>
-        <RfSelect
-          size="sm"
-          value={String(value ?? "")}
-          onChange={(val) => onChange(val)}
-          options={opt.choices}
-          className="w-full"
-        />
-        {opt.info && <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{opt.info}</div>}
-      </div>
-    );
-  }
-  if (opt.kind === "INT" || opt.kind === "FLOAT") {
-    return (
-      <div className="space-y-1 text-xs">
-        <label className="block text-[var(--rf-text-muted)]">{opt.label}</label>
-        <input
-          type="number"
-          value={Number(value ?? 0)}
-          min={opt.min ?? undefined}
-          max={opt.max ?? undefined}
-          step={opt.step ?? (opt.kind === "INT" ? 1 : 0.1)}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="rf-input w-full px-2.5 py-1.5 text-xs"
-        />
-        {opt.info && <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{opt.info}</div>}
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-1 text-xs">
-      <label className="block text-[var(--rf-text-muted)]">{opt.label}</label>
-      <input
-        type="text"
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-        className="rf-input w-full px-2.5 py-1.5 text-xs"
-      />
-      {opt.info && <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{opt.info}</div>}
     </div>
   );
 };

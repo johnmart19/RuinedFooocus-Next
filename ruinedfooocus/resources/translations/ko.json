@@ -2712,5 +2712,11 @@
   "desktop.video_empty_hint": "클립을 설명하거나 시작 이미지를 추가한 뒤 생성을 클릭하세요.",
   "desktop.play": "재생",
   "desktop.zoom": "확대",
-  "desktop.number_of_results": "결과 수"
+  "desktop.number_of_results": "결과 수",
+  "desktop.edit_this_result": "이 결과 편집",
+  "desktop.loading_ellipsis": "불러오는 중...",
+  "desktop.no_media_workflows": "ComfyUI에는 아직 이 종류의 파일을 위한 워크플로가 없습니다.",
+  "desktop.downloads_on_first_run_colon": "첫 실행 시 다운로드:",
+  "desktop.describe_the_change": "변경 내용을 설명하세요",
+  "desktop.workflow_also_takes_image": "이 워크플로는 이미지도 사용합니다"
 }

@@ -441,15 +441,13 @@ export const GalleryPage: React.FC = () => {
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{t("Reuse setup")}</span>
               </button>
-              {(!selected.kind || selected.kind === "image") && (
-                <button
-                  onClick={() => openInEditor(selected.path)}
-                  className="rf-btn-secondary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <PenTool className="w-3.5 h-3.5" />
-                  <span>{t("Open in Editor")}</span>
-                </button>
-              )}
+              <button
+                onClick={() => openInEditor(selected.path)}
+                className="rf-btn-secondary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                <span>{t("Open in Editor")}</span>
+              </button>
               <a
                 href={mediaUrl(selected.image_url)}
                 download={selected.filename}

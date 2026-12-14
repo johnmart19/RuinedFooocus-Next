@@ -150,6 +150,29 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertEqual(gallery.status_code, 200)
         self.assertIn("items", gallery.json())
 
+        # 3D models upload (streamed to disk) for the Editor's media workflows; empty
+        # files and unknown suffixes are refused.
+        model = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("mesh.glb", io.BytesIO(b"glTF" + bytes(60)), "model/gltf-binary")},
+            headers=self.headers,
+        )
+        self.assertEqual(model.status_code, 200)
+        self.assertEqual(model.json()["size"], 64)
+        self.assertTrue(model.json()["path"].endswith(".glb"))
+        empty = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("clip.mp4", io.BytesIO(b""), "video/mp4")},
+            headers=self.headers,
+        )
+        self.assertEqual(empty.status_code, 400)
+        unknown = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("tool.exe", io.BytesIO(b"MZ"), "application/octet-stream")},
+            headers=self.headers,
+        )
+        self.assertEqual(unknown.status_code, 400)
+
         # Create an editor session from a fresh upload, paint on it, and undo
         buf = io.BytesIO()
         Image.new("RGB", (32, 32), (10, 20, 30)).save(buf, format="PNG")

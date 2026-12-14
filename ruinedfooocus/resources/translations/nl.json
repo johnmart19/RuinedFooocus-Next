@@ -2712,5 +2712,11 @@
   "desktop.video_empty_hint": "Beschrijf de clip of voeg een startafbeelding toe en klik op Genereren.",
   "desktop.play": "Afspelen",
   "desktop.zoom": "Zoom",
-  "desktop.number_of_results": "Aantal resultaten"
+  "desktop.number_of_results": "Aantal resultaten",
+  "desktop.edit_this_result": "Dit resultaat bewerken",
+  "desktop.loading_ellipsis": "Laden...",
+  "desktop.no_media_workflows": "ComfyUI heeft nog geen workflows voor dit soort bestand.",
+  "desktop.downloads_on_first_run_colon": "Wordt bij de eerste run gedownload:",
+  "desktop.describe_the_change": "Beschrijf de wijziging",
+  "desktop.workflow_also_takes_image": "Deze workflow gebruikt ook een afbeelding"
 }
