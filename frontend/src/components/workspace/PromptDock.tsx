@@ -1,11 +1,41 @@
-import React, { useEffect } from "react";
-import { AlertCircle, Play, Square } from "lucide-react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { AlertCircle, ArrowRight, Play, Square } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
-import type { DerivedCapabilities, ValidationIssue } from "@/lib/workspaceCapabilities";
+import { revealField } from "@/lib/revealField";
 import { isStopShortcut } from "@/lib/shortcuts";
+import type { DerivedCapabilities, ValidationIssue } from "@/lib/workspaceCapabilities";
+
+/** What to type, by what the model does. */
+function placeholderFor(caps: DerivedCapabilities, audioTask: string | undefined): string {
+  if (caps.isAudioCpp) {
+    switch (audioTask) {
+      case "music":
+        return "Describe the music: genre, instruments, mood, tempo...";
+      case "sfx":
+        return "Describe the sound: what it is, where, how close...";
+      case "design":
+        return "Type the words to speak; describe the voice in the model's settings...";
+      default:
+        return "Type the words to speak...";
+    }
+  }
+  if (caps.workspace === "audio") return "Describe genre, instruments, mood, or sound...";
+  if (caps.workspace === "video") return "Describe the clip: scene, subject, motion, camera...";
+  if (caps.workspace === "3d") return "Describe the 3D subject or materials...";
+  return "Describe the image you want...";
+}
+
+/** Whether a modal layer (a dialog, a lightbox) is open above the page. */
+function modalOpen(): boolean {
+  return Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'));
+}
+
+const MAX_LINES = 10;
 
 export const PromptDock: React.FC<{
   caps: DerivedCapabilities;
+  /** The audio.cpp task (tts, design, music, sfx), for the prompt's wording. */
+  audioTask?: string;
   prompt: string;
   negativePrompt: string;
   onPromptChange: (value: string) => void;
@@ -17,6 +47,7 @@ export const PromptDock: React.FC<{
   onStop: () => void;
 }> = ({
   caps,
+  audioTask,
   prompt,
   negativePrompt,
   onPromptChange,
@@ -28,44 +59,56 @@ export const PromptDock: React.FC<{
   onStop,
 }) => {
   const { t } = useI18n();
-  const blockedReason = validationIssues[0]?.message || null;
-  const canGenerate = !submitting && !blockedReason;
+  const issue = validationIssues[0] || null;
+  const blocked = Boolean(issue);
+  const canGenerate = !submitting && !blocked && !isRunning;
+  const textRef = useRef<HTMLTextAreaElement>(null);
+
+  // The prompt box grows with its text, up to MAX_LINES, then scrolls.
+  useLayoutEffect(() => {
+    const box = textRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    const line = parseFloat(getComputedStyle(box).lineHeight) || 20;
+    const chrome = box.offsetHeight - box.clientHeight + 16;
+    box.style.height = `${Math.min(box.scrollHeight, line * MAX_LINES + chrome)}px`;
+  }, [prompt, caps.supportsPrompt]);
+
+  const run = () => {
+    if (isRunning || submitting) return;
+    // A blocked Generate takes the user to what is missing.
+    if (issue) revealField(issue.field);
+    else onGenerate();
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Held keys, text being composed (IME) and anything under a dialog are left alone.
+      if (e.repeat || e.isComposing || modalOpen()) return;
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
-        if (canGenerate && !isRunning) onGenerate();
+        if (!isRunning) run();
       } else if (isRunning && isStopShortcut(e)) {
         onStop();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [canGenerate, isRunning, onGenerate, onStop]);
-
-  const positivePlaceholder = caps.isAudioCpp
-    ? t("Enter text or script to synthesize...")
-    : caps.workspace === "audio"
-      ? t("Describe genre, instruments, mood, or sound...")
-      : caps.workspace === "video"
-        ? t("Describe the clip, motion, and scene... (Ctrl+Enter to generate)")
-        : caps.workspace === "3d"
-          ? t("Describe the 3D subject or materials...")
-          : t(
-              "Type prompt here... (Use --- on its own line for batch prompts, or Ctrl+Enter to generate)",
-            );
+  });
 
   return (
     <div className="rf-panel rounded-xl p-2.5 flex flex-col sm:flex-row gap-2.5 shrink-0">
       {caps.supportsPrompt ? (
         <div className="flex-1 flex flex-col gap-1.5 min-w-0">
           <textarea
+            ref={textRef}
+            data-rf-field="prompt"
             value={prompt}
             onChange={(e) => onPromptChange(e.target.value)}
-            placeholder={positivePlaceholder}
-            rows={caps.supportsNegative ? 2 : 3}
-            className="rf-input w-full px-3 py-2 text-sm resize-y min-h-[2.75rem]"
+            placeholder={t(placeholderFor(caps, audioTask))}
+            aria-label={t("Prompt")}
+            rows={3}
+            className="rf-input w-full px-3 py-2 text-sm leading-5 resize-none overflow-y-auto"
           />
           {caps.supportsNegative && (
             <input
@@ -73,34 +116,38 @@ export const PromptDock: React.FC<{
               value={negativePrompt}
               onChange={(e) => onNegativePromptChange(e.target.value)}
               placeholder={t("Negative prompt (optional)")}
+              aria-label={t("Negative prompt")}
               className="rf-input w-full px-3 py-1.5 text-xs"
             />
           )}
         </div>
       ) : (
         <div className="flex-1 flex items-center gap-2 px-2 text-xs text-[var(--rf-text-muted)]">
-          {blockedReason ? (
-            <>
-              <AlertCircle className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
-              <span>{t(blockedReason)}</span>
-            </>
+          {issue ? (
+            <span>{t("Add the inputs this model needs, then Generate.")}</span>
           ) : (
             <span>{t("Ready to generate from your selected inputs.")}</span>
           )}
         </div>
       )}
 
-      <div className="flex flex-col justify-center gap-1.5 sm:w-40 shrink-0">
-        {blockedReason && caps.supportsPrompt && !isRunning && (
-          <div className="text-[0.6875rem] text-[var(--rf-text-muted)] flex items-start gap-1 leading-tight">
-            <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0 mt-0.5" />
-            <span>{t(blockedReason)}</span>
-          </div>
+      <div className="flex flex-col justify-center gap-1.5 sm:w-44 shrink-0">
+        {issue && !isRunning && (
+          <button
+            type="button"
+            onClick={() => revealField(issue.field)}
+            className="text-left text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] flex items-start gap-1 leading-tight cursor-pointer group"
+          >
+            <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0 mt-px" />
+            <span className="flex-1">{t(issue.message)}</span>
+            <ArrowRight className="w-3 h-3 shrink-0 mt-px opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
+          </button>
         )}
         {isRunning ? (
           <button
             type="button"
             onClick={onStop}
+            title={t("Stop (Esc)")}
             className="w-full py-2.5 rounded-lg bg-[var(--rf-danger)] text-[#141414] font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer"
           >
             <Square className="w-4 h-4 fill-current" />
@@ -109,14 +156,24 @@ export const PromptDock: React.FC<{
         ) : (
           <button
             type="button"
-            onClick={onGenerate}
-            disabled={!canGenerate}
-            title={blockedReason ? t(blockedReason) : undefined}
-            className="w-full py-2.5 rf-btn-primary text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+            onClick={run}
+            aria-disabled={!canGenerate}
+            title={issue ? t(issue.message) : t("Generate (Ctrl+Enter)")}
+            className={`w-full py-2.5 rf-btn-primary text-sm flex items-center justify-center gap-2 ${
+              canGenerate ? "" : "opacity-50"
+            }`}
           >
             <Play className="w-4 h-4 fill-current" />
             <span>{t("Generate")}</span>
           </button>
+        )}
+        {caps.supportsPrompt && !issue && (
+          <span
+            className="hidden sm:block text-center text-[0.625rem] leading-tight text-[var(--rf-text-dim)]"
+            title={caps.isImage ? t("A line with --- starts another prompt") : undefined}
+          >
+            {isRunning ? t("Esc stops") : t("Ctrl+Enter generates")}
+          </span>
         )}
       </div>
     </div>

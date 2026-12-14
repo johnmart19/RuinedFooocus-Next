@@ -484,15 +484,7 @@ export function inputLabels(entry: MediaEntry, takesPrompt: boolean): string[] {
   }
   for (const kind of entry?.accepts ?? []) {
     if (needs.includes(kind) || !OPTIONAL_LABELS[kind]) continue;
-    // An input every workflow takes only together with another (Wan 2.2's
-    // control video needs a start image too).
-    const ways = (entry?.ways ?? []).filter((way) => way.includes(kind));
-    const partner = ways.length
-      ? ["image", "video", "audio"].find(
-          (other) =>
-            other !== kind && !needs.includes(other) && ways.every((w) => w.includes(other)),
-        )
-      : undefined;
+    const partner = partnerOf(entry, kind);
     labels.push(
       partner
         ? (OPTIONAL_WITH[`${kind}+${partner}`] ?? OPTIONAL_LABELS[kind])
@@ -500,6 +492,34 @@ export function inputLabels(entry: MediaEntry, takesPrompt: boolean): string[] {
     );
   }
   return labels;
+}
+
+/** The input an optional one is only ever taken together with (Wan 2.2's control
+ * video needs a start image too), or undefined. */
+function partnerOf(entry: MediaEntry, kind: string): string | undefined {
+  const needs = entry?.needs ?? [];
+  const ways = (entry?.ways ?? []).filter((way) => way.includes(kind));
+  if (!ways.length) return undefined;
+  return ["image", "video", "audio"].find(
+    (other) => other !== kind && !needs.includes(other) && ways.every((w) => w.includes(other)),
+  );
+}
+
+const FIELD_HINT_WITH: Record<string, string> = {
+  image: "Optional; used only together with a start image.",
+  video: "Optional; used only together with an input video.",
+  audio: "Optional; used only together with input audio.",
+};
+
+/** English hint (for t()) under a media input: whether the model needs it, takes
+ * it alone, or only together with another input. Null for a required input
+ * (its Required badge says so). */
+export function inputFieldHint(entry: MediaEntry, kind: string): string | null {
+  if ((entry?.needs ?? []).includes(kind)) return null;
+  if (oneOfKinds(entry).includes(kind)) return "One of the inputs this model needs.";
+  const partner = partnerOf(entry, kind);
+  if (partner) return FIELD_HINT_WITH[partner] ?? "Optional.";
+  return "Optional.";
 }
 
 const OPTIONAL_WITH: Record<string, string> = {

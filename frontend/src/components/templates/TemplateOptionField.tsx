@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Info } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { DataFileField } from "@/components/templates/DataFileField";
@@ -8,6 +9,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { LANGUAGE_OPTIONS, languageLabel } from "@/lib/languages";
 import { useAppStore } from "@/stores/useAppStore";
 import { optionProblem } from "@/lib/workspaceCapabilities";
+import { readableInfo } from "@/lib/optionInfo";
 
 /** One option of a ComfyUI template (a widget the template or a model node exposes). */
 export interface TemplateOptionLike {
@@ -70,10 +72,24 @@ export function TemplateOptionField({
   const isLanguage = LANGUAGE_OPTIONS.has(option.name);
   const choiceLabel = (choice: string) =>
     option.choice_labels?.[choice] ?? (isLanguage ? languageLabel(choice, locale) : choice);
+  // One readable line; the spec's full wording (command-line notes, rules the
+  // control already enforces) stays in the tooltip.
+  const described = readableInfo(option.info);
   const info = (
     <>
-      {option.info ? (
-        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{option.info}</div>
+      {described.short || described.full ? (
+        <div
+          className="text-[0.6875rem] leading-snug text-[var(--rf-text-dim)]"
+          title={described.full}
+        >
+          {described.short}
+          {described.full && (
+            <Info
+              className="inline w-3 h-3 ml-1 -mt-px opacity-70 cursor-help"
+              aria-label={described.full}
+            />
+          )}
+        </div>
       ) : null}
       {problem ? (
         <div role="alert" className="text-[0.625rem] text-[var(--rf-danger)]">
@@ -204,7 +220,7 @@ export function TemplateOptionField({
           max={option.max}
           step={option.step ?? (option.kind === "INT" ? 1 : 0.01)}
           defaultValue={defVal}
-          hint={option.info || undefined}
+          hint={described.full || described.short || undefined}
           onChange={(next) => onChange(next)}
         />
         {info}

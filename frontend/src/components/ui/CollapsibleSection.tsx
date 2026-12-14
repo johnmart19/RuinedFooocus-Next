@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
+import { isRevealFor, REVEAL_FIELD } from "@/lib/revealField";
 
 export const CollapsibleSection: React.FC<{
   title: string;
@@ -10,6 +11,8 @@ export const CollapsibleSection: React.FC<{
   open?: boolean;
   onToggle?: (open: boolean) => void;
   onReset?: () => void;
+  /** Draft fields inside: the section opens when one of them is revealed. */
+  fields?: readonly string[];
   children: React.ReactNode;
 }> = ({
   title,
@@ -19,6 +22,7 @@ export const CollapsibleSection: React.FC<{
   open: controlledOpen,
   onToggle,
   onReset,
+  fields,
   children,
 }) => {
   const { t } = useI18n();
@@ -30,8 +34,21 @@ export const CollapsibleSection: React.FC<{
     else setUncontrolledOpen(next);
   };
 
+  const fieldKey = fields?.join(" ") ?? "";
+  useEffect(() => {
+    if (!fieldKey) return;
+    const names = fieldKey.split(" ");
+    const open = (event: Event) => {
+      if (!isRevealFor(event, names)) return;
+      if (onToggle) onToggle(true);
+      else setUncontrolledOpen(true);
+    };
+    window.addEventListener(REVEAL_FIELD, open);
+    return () => window.removeEventListener(REVEAL_FIELD, open);
+  }, [fieldKey, onToggle]);
+
   return (
-    <div className="rf-panel rounded-xl overflow-hidden">
+    <div className="rf-panel rounded-xl overflow-hidden" data-rf-field={fieldKey || undefined}>
       <div className="flex items-center justify-between px-3 py-2.5 gap-2">
         <button
           type="button"

@@ -1,0 +1,19 @@
+/** Sentences for the command line or the runtime's internals, and limits and
+ * defaults the control already shows: kept in the tooltip, not shown inline. */
+const TECHNICAL =
+  /\bCLI\b|--[a-z]|\bprecedence:|^\s*default\b|\bdefaults? (?:to|is)\b|must be (?:finite|positive|non-?negative|in \()|\bstreaming mode\b|\bJSON\b/i;
+
+/**
+ * A spec description as one readable line under a setting: command-line
+ * references and technical sentences are left out; ``full`` keeps the original
+ * for a tooltip when anything was left out.
+ */
+export function readableInfo(text: string | null | undefined): { short: string; full?: string } {
+  const original = (text || "").trim();
+  if (!original) return { short: "" };
+  const cleaned = original.replace(/\s*\((?:[^()]*\bCLI\b[^()]*|[^()]*--[a-z][^()]*)\)/gi, "");
+  const sentences = cleaned.split(/(?<=[.!?])\s+/);
+  const kept = sentences.map((s) => s.trim()).filter((s) => s && !TECHNICAL.test(s));
+  const short = kept.slice(0, 1).join(" ");
+  return short === original ? { short } : { short, full: original };
+}

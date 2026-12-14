@@ -96,7 +96,7 @@ export const MediaInspector: React.FC<{
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
       {/* Model Selector */}
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" data-rf-field="checkpoint config">
         <div className="flex items-center justify-between gap-2">
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{modelLabel}</label>
           {bootstrap && models.length === 0 && (
@@ -216,7 +216,7 @@ export const MediaInspector: React.FC<{
 
       {/* Primary Template / Engine Options */}
       {primaryShown.length > 0 && (
-        <div className="rf-panel rounded-xl p-3 space-y-3">
+        <div className="rf-panel rounded-xl p-3 space-y-3" data-rf-field="templateOptions">
           <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {caps.isAudioCpp ? t("Voice & Synthesis Options") : t("Workflow options")}
           </div>
@@ -326,6 +326,7 @@ export const MediaInspector: React.FC<{
       {advancedShown.length > 0 && (
         <CollapsibleSection
           title={t("Advanced model options")}
+          fields={primaryShown.length ? [] : ["templateOptions"]}
           badgeCount={counts.template}
           onReset={() => onResetSection("template")}
         >

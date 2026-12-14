@@ -7,6 +7,7 @@ import type {
   WorkspaceId,
   WorkspaceTask,
 } from "@/lib/workspaceCapabilities";
+import { onSegmentedKeyDown } from "@/lib/segmented";
 
 const WORKSPACE_META: Record<
   WorkspaceId,
@@ -62,9 +63,15 @@ export const WorkspaceHeader: React.FC<{
 
         <div className="flex flex-wrap items-center gap-2">
           {workspace === "audio" && (
-            <div className="rf-segmented !p-0.5" role="group" aria-label={t("Audio engine")}>
+            <div
+              className="rf-segmented !p-0.5"
+              role="group"
+              aria-label={t("Audio engine")}
+              onKeyDown={onSegmentedKeyDown}
+            >
               <button
                 type="button"
+                aria-pressed={audioEngine === "comfyui"}
                 data-active={audioEngine === "comfyui" ? "true" : "false"}
                 onClick={() => onAudioEngineChange("comfyui")}
                 className="rf-segmented-btn !min-h-[26px] !px-2.5 text-xs"
@@ -73,6 +80,7 @@ export const WorkspaceHeader: React.FC<{
               </button>
               <button
                 type="button"
+                aria-pressed={audioEngine === "audiocpp"}
                 data-active={audioEngine === "audiocpp" ? "true" : "false"}
                 onClick={() => onAudioEngineChange("audiocpp")}
                 className="rf-segmented-btn !min-h-[26px] !px-2.5 text-xs"
@@ -82,11 +90,17 @@ export const WorkspaceHeader: React.FC<{
             </div>
           )}
 
-          <div className="rf-segmented !p-0.5" role="tablist" aria-label={t("Workspace task")}>
+          <div
+            className="rf-segmented !p-0.5"
+            role="tablist"
+            aria-label={t("Workspace task")}
+            onKeyDown={onSegmentedKeyDown}
+          >
             <button
               type="button"
               role="tab"
               aria-selected={task === "generate"}
+              tabIndex={task === "generate" ? 0 : -1}
               data-active={task === "generate" ? "true" : "false"}
               onClick={() => onTaskChange("generate")}
               className="rf-segmented-btn !min-h-[26px] !px-2.5 text-xs"
@@ -97,6 +111,7 @@ export const WorkspaceHeader: React.FC<{
               type="button"
               role="tab"
               aria-selected={task === "process"}
+              tabIndex={task === "process" ? 0 : -1}
               data-active={task === "process" ? "true" : "false"}
               onClick={() => onTaskChange("process")}
               className="rf-segmented-btn !min-h-[26px] !px-2.5 text-xs"

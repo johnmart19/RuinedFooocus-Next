@@ -252,6 +252,51 @@ html[data-theme="monochrome"] .rf-btn-primary {
   background-color: var(--rf-bg-selected);
 }
 
+/* One row that shares the width (the inspector's tabs): never wraps. */
+.rf-segmented-fill {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.125rem;
+  width: 100%;
+}
+
+.rf-segmented-fill > .rf-segmented-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A control the user was sent to (a blocked Generate): a brief highlight. */
+@keyframes rf-attention {
+  0%,
+  60% {
+    box-shadow:
+      0 0 0 3px var(--rf-accent-soft),
+      0 0 0 1px var(--rf-accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.rf-attention {
+  border-radius: var(--rf-radius);
+  animation: rf-attention 1.6s ease-out;
+}
+
+/* Keyboard focus is always visible, in the theme's accent. */
+:where(button, a[href], summary, [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--rf-accent);
+  outline-offset: 2px;
+}
+
+.rf-segmented-btn:focus-visible {
+  outline-offset: -2px;
+}
+
 /* ---- Hardware Matrix (Supported on this PC) matching original RuinedFooocus ---- */
 .rf-hw-matrix {
   display: flex;

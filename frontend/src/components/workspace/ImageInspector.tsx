@@ -35,6 +35,10 @@ import {
   type WorkspaceDraft,
 } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
+import { onSegmentedKeyDown } from "@/lib/segmented";
+import { REVEAL_FIELD } from "@/lib/revealField";
+
+const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes"];
 
 type InspectorTab = "main" | "models" | "conditioning" | "prompt" | "details";
 type EmbeddingTargetChoice = "auto" | "positive" | "negative";
@@ -92,6 +96,15 @@ export const ImageInspector: React.FC<{
   const setTab = useAppStore((s) => s.setTab);
 
   const [tab, setInspectorTab] = useState<InspectorTab>("main");
+  // "Go to the missing input": switch to the tab that holds the field.
+  useEffect(() => {
+    const show = (event: Event) => {
+      const field = String((event as CustomEvent).detail);
+      setInspectorTab(CONDITIONING_FIELDS.includes(field) ? "conditioning" : "main");
+    };
+    window.addEventListener(REVEAL_FIELD, show);
+    return () => window.removeEventListener(REVEAL_FIELD, show);
+  }, []);
   const [modelsSubTab, setModelsSubTab] = useState<"loras" | "embeddings" | "components">("loras");
   const [styleSearch, setStyleSearch] = useState("");
   const [styleViewMode, setStyleViewMode] = useState<"cards" | "compact">("cards");
@@ -270,7 +283,12 @@ export const ImageInspector: React.FC<{
     <div className="flex-1 min-h-0 flex flex-col">
       {/* Inspector Tab Bar */}
       <div className="px-3 pt-2.5 pb-1.5 shrink-0 overflow-x-auto border-b border-[var(--rf-border)]/60">
-        <div className="rf-segmented w-full justify-between">
+        <div
+          className="rf-segmented rf-segmented-fill"
+          role="tablist"
+          aria-label={t("Settings")}
+          onKeyDown={onSegmentedKeyDown}
+        >
           {(
             [
               ["main", t("Main"), 0],
@@ -284,8 +302,12 @@ export const ImageInspector: React.FC<{
               key={id}
               type="button"
               onClick={() => setInspectorTab(id)}
+              role="tab"
+              aria-selected={tab === id}
+              tabIndex={tab === id ? 0 : -1}
+              title={label}
               data-active={tab === id ? "true" : "false"}
-              className="rf-segmented-btn flex-1 whitespace-nowrap gap-1"
+              className="rf-segmented-btn whitespace-nowrap gap-1"
             >
               <span>{label}</span>
               {count > 0 && (
@@ -302,7 +324,7 @@ export const ImageInspector: React.FC<{
         {tab === "main" && (
           <>
             {/* Model & Workflow */}
-            <div className="space-y-2">
+            <div className="space-y-2" data-rf-field="checkpoint config">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("Image model")}
@@ -358,6 +380,7 @@ export const ImageInspector: React.FC<{
               caps.advancedTemplateOptions.length > 0) && (
               <CollapsibleSection
                 title={t("Workflow options")}
+                fields={["templateOptions"]}
                 badgeCount={counts.template}
                 defaultOpen={caps.primaryTemplateOptions.length > 0}
                 onReset={() => onResetSection("template")}

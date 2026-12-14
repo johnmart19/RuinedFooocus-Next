@@ -2,6 +2,7 @@ import type { MediaSettings } from "@/api/types";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
+import { inputFieldHint } from "@/lib/workspaceCapabilities";
 
 export interface StartImage {
   path: string;
@@ -47,10 +48,18 @@ export function VideoPanel({
 }) {
   const { t } = useI18n();
   const heading = media.kind === "audio" ? t("Audio") : media.kind === "3d" ? t("3D") : t("Video");
+  const hintFor = (kind: string) => {
+    const hint = inputFieldHint(media, kind);
+    return hint ? t(hint) : null;
+  };
   const seconds = frameRate > 0 ? length / frameRate : 0;
 
   return (
-    <div className="rf-panel rounded-xl p-3 space-y-3" data-section="media-panel">
+    <div
+      className="rf-panel rounded-xl p-3 space-y-3"
+      data-section="media-panel"
+      data-rf-field="media"
+    >
       <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{heading}</div>
 
       {media.kind === "audio" && media.duration && onAudioDuration && (
@@ -101,14 +110,10 @@ export function VideoPanel({
       {media.from_image && (
         <MediaDropZone
           kind="image"
-          label={
-            media.kind === "3d"
-              ? t("Input image")
-              : requiresImage
-                ? t("Input image")
-                : t("Start from an image (optional)")
-          }
+          label={media.kind === "3d" || requiresImage ? t("Input image") : t("Start image")}
           accept="image/*"
+          field="startImage"
+          hint={hintFor("image")}
           value={startImage}
           required={requiresImage}
           onChange={onStartImage}
@@ -120,6 +125,8 @@ export function VideoPanel({
           kind="video"
           label={t("Input video")}
           accept="video/*"
+          field="inputVideo"
+          hint={hintFor("video")}
           value={inputVideo}
           required={requiresVideo}
           onChange={onInputVideo}
@@ -131,6 +138,8 @@ export function VideoPanel({
           kind="audio"
           label={t("Input audio")}
           accept="audio/*"
+          field="inputAudio"
+          hint={hintFor("audio")}
           value={inputAudio}
           required={requiresAudio}
           onChange={onInputAudio}

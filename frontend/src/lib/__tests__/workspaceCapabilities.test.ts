@@ -746,3 +746,19 @@ describe("validation helpers", () => {
     assert.equal(counts.extras, 2);
   });
 });
+
+describe("input field hints", () => {
+  it("says whether an input is needed, optional, or only used with another", async () => {
+    const { inputFieldHint } = await import("../workspaceCapabilities.ts");
+    const wan = {
+      needs: [],
+      accepts: ["image", "video"],
+      ways: [[], ["image"], ["image", "video"]],
+    };
+    assert.equal(inputFieldHint(wan, "image"), "Optional.");
+    assert.equal(inputFieldHint(wan, "video"), "Optional; used only together with a start image.");
+    const oneOf = { needs: [], accepts: ["image", "video"], ways: [["image"], ["video"]] };
+    assert.equal(inputFieldHint(oneOf, "video"), "One of the inputs this model needs.");
+    assert.equal(inputFieldHint({ needs: ["video"], ways: [["video"]] }, "video"), null);
+  });
+});
