@@ -14,6 +14,29 @@ from ruinedfooocus.server.schemas import (
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
 
+def _compute_choices(choices):
+    """Saved compute choices, leaving out attention backends whose package is missing."""
+    from ruinedfooocus.backends.comfy.image_compute import ATTENTION_PACKAGES, _installed
+
+    result = {key: list(values) for key, values in choices.items()}
+    result["image_attention"] = [
+        value
+        for value in result.get("image_attention", [])
+        if value not in ATTENTION_PACKAGES or _installed(ATTENTION_PACKAGES[value])
+    ]
+    return result
+
+
+def _compute_fields():
+    """The label and explanation of each compute setting, for the Settings page."""
+    from ruinedfooocus.backends.comfy.image_compute import ADVANCED_CONTROLS, SETTING_LABELS
+
+    return {
+        key: {"label": label, "description": help_text}
+        for key, label, help_text in (*ADVANCED_CONTROLS, *SETTING_LABELS)
+    }
+
+
 def _available_profiles():
     from ruinedfooocus.core.paths import data_path
 
@@ -60,7 +83,8 @@ def get_settings():
             {"id": "soft", "name": "Soft Slate"},
             {"id": "monochrome", "name": "Monochrome"},
         ],
-        "compute_choices": {k: list(v) for k, v in COMPUTE_CHOICES.items()},
+        "compute_choices": _compute_choices(COMPUTE_CHOICES),
+        "compute_fields": _compute_fields(),
         "xllamacpp_backends": list(XLLAMACPP_BACKENDS),
         "rag_embedding_models": list(RAG_EMBEDDING_MODELS),
         "rag_embedding_devices": list(RAG_EMBEDDING_DEVICES),

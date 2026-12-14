@@ -54,7 +54,7 @@ ADVANCED_CONTROLS = (
     (
         "image_attention",
         "Attention implementation",
-        "Native PyTorch SDPA, Flash, Sage, AMD Composable Kernel (CK), split, or quad attention.",
+        "PyTorch SDPA, Flash, Sage, Comfy Kitchen (CK), split or quad attention. Flash and Sage need their package installed; without it RF keeps Auto.",
     ),
     (
         "image_attention_upcast",
@@ -82,7 +82,58 @@ ADVANCED_CONTROLS = (
         "Auto moves text encoders of 8 GB or more to system RAM before sampling, so large images keep the GPU to the diffusion model; they reload on the next image. Applies from the next image.",
     ),
 )
+# Labels for the remaining compute settings, shown on the Settings page.
+SETTING_LABELS = (
+    (
+        "image_device",
+        "Image device",
+        "Auto uses the GPU when one is available; CPU runs image generation on the processor.",
+    ),
+    (
+        "image_backend",
+        "Image backend",
+        "The PyTorch backend for image generation; Auto picks the one installed for your graphics card.",
+    ),
+    (
+        "image_dynamic_vram",
+        "Dynamic VRAM",
+        "Auto lets ComfyUI keep part of a large model in system RAM and stream it, instead of running out of graphics memory.",
+    ),
+    (
+        "image_async_offload",
+        "Async offload streams",
+        "How many streams move model weights between system RAM and the GPU in the background; Auto follows ComfyUI.",
+    ),
+    (
+        "image_fast_disk",
+        "Fast model loading",
+        "Auto lets ComfyUI read model files with its fast loader on fast drives; Disabled uses ordinary reads.",
+    ),
+    (
+        "image_vae_device",
+        "VAE device",
+        "CPU decodes images on the processor to save graphics memory, at the cost of speed.",
+    ),
+    (
+        "image_preview_method",
+        "Live preview",
+        "How the in-progress image is previewed: latent2rgb is fast and rough, taesd sharper, none turns previews off.",
+    ),
+)
 MEMORY_FIELDS = COMPUTE_MEMORY_FIELDS
+
+
+# Attention choices that need an optional package ComfyUI does not install.
+ATTENTION_PACKAGES = {"Flash": "flash_attn", "Sage": "sageattention"}
+
+
+def _installed(package):
+    from importlib.util import find_spec
+
+    try:
+        return find_spec(package) is not None
+    except (ImportError, ValueError):
+        return False
 
 
 def validate_compute(values):
@@ -241,6 +292,11 @@ def apply_compute(args, values, options=()):
         "--use-" + kind + "-attention"
         for kind in ("pytorch-cross", "split-cross", "quad-cross", "sage", "flash", "ck")
     }
+    package = ATTENTION_PACKAGES.get(attention)
+    if package is not None and not _installed(package):
+        # ComfyUI exits at startup when the chosen attention package is missing.
+        print(f"{attention} attention needs the {package} package; using Auto.", flush=True)
+        attention = "Auto"
     if attention != "Auto" and not options.intersection(attention_flags):
         attr = {
             "PyTorch": "use_pytorch_cross_attention",

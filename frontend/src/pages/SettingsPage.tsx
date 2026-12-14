@@ -1,5 +1,17 @@
 import React, { useEffect, useEffectEvent, useState } from "react";
-import { ChevronDown, ChevronRight, FolderOpen, Trash2, Power, Plug, Terminal, Plus, X, RefreshCw, Search } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  FolderOpen,
+  Trash2,
+  Power,
+  Plug,
+  Terminal,
+  Plus,
+  X,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, pickFolder, setApiConnection } from "@/api/client";
 import type { BackendInfo, ChatModelItem, ThemeId } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
@@ -42,6 +54,7 @@ interface SettingsPayload {
   locales: Array<{ code: string; name: string }>;
   themes: Array<{ id: string; name: string }>;
   compute_choices: Record<string, string[]>;
+  compute_fields?: Record<string, { label: string; description: string }>;
   xllamacpp_backends?: string[];
   rag_embedding_models?: string[];
   rag_embedding_devices?: string[];
@@ -80,14 +93,38 @@ const SETTINGS_SEARCH_INDEX: Array<{
   section: "appearance" | "profiles" | "hardware" | "connections" | "maintenance";
   keywords: string;
 }> = [
-  { label: "Theme & Color Palette", section: "appearance", keywords: "theme dark light soft monochrome" },
-  { label: "Language / Localization", section: "appearance", keywords: "language locale translation" },
+  {
+    label: "Theme & Color Palette",
+    section: "appearance",
+    keywords: "theme dark light soft monochrome",
+  },
+  {
+    label: "Language / Localization",
+    section: "appearance",
+    keywords: "language locale translation",
+  },
   { label: "Text Scale", section: "appearance", keywords: "font size text scale zoom" },
-  { label: "Settings Profiles & Next Launch", section: "profiles", keywords: "profile next launch create delete" },
-  { label: "Model & Output Folders", section: "profiles", keywords: "paths models outputs checkpoints loras archive" },
-  { label: "Detected GPUs & Supported on this PC", section: "hardware", keywords: "gpu rocm cuda xpu cpu vulkan hardware matrix" },
+  {
+    label: "Settings Profiles & Next Launch",
+    section: "profiles",
+    keywords: "profile next launch create delete",
+  },
+  {
+    label: "Model & Output Folders",
+    section: "profiles",
+    keywords: "paths models outputs checkpoints loras archive",
+  },
+  {
+    label: "Detected GPUs & Supported on this PC",
+    section: "hardware",
+    keywords: "gpu rocm cuda xpu cpu vulkan hardware matrix",
+  },
   { label: "Use CPU for everything", section: "hardware", keywords: "cpu everywhere force" },
-  { label: "ComfyUI Compute & VRAM", section: "hardware", keywords: "vram precision attention reserve headroom" },
+  {
+    label: "ComfyUI Compute & VRAM",
+    section: "hardware",
+    keywords: "vram precision attention reserve headroom",
+  },
   {
     label: "Local Chat Runtime (llama.cpp)",
     section: "hardware",
@@ -98,9 +135,21 @@ const SETTINGS_SEARCH_INDEX: Array<{
     section: "hardware",
     keywords: "rag documents embedding model device",
   },
-  { label: "Native Component Updates", section: "hardware", keywords: "comfyui llama updates channel pinned stable latest" },
-  { label: "Backend Connection & Startup Port", section: "connections", keywords: "url token port api offline startup console" },
-  { label: "Cache Storage & PyTorch Reinstall", section: "maintenance", keywords: "cache clean storage reinstall torch unload models" },
+  {
+    label: "Native Component Updates",
+    section: "hardware",
+    keywords: "comfyui llama updates channel pinned stable latest",
+  },
+  {
+    label: "Backend Connection & Startup Port",
+    section: "connections",
+    keywords: "url token port api offline startup console",
+  },
+  {
+    label: "Cache Storage & PyTorch Reinstall",
+    section: "maintenance",
+    keywords: "cache clean storage reinstall torch unload models",
+  },
 ];
 
 export const SettingsPage: React.FC = () => {
@@ -159,7 +208,12 @@ export const SettingsPage: React.FC = () => {
     cpu_everywhere?: boolean;
     native_update_channel?: string;
     native_sources?: {
-      repos?: Array<{ name: string; label: string; current?: string | null; rejected?: Array<[string, string]> }>;
+      repos?: Array<{
+        name: string;
+        label: string;
+        current?: string | null;
+        rejected?: Array<[string, string]>;
+      }>;
       last_result?: string;
     };
     reinstall_torch_pending?: boolean;
@@ -184,7 +238,7 @@ export const SettingsPage: React.FC = () => {
 
   const loadHardware = async (includeUnavail = showUnavailable) => {
     const h = await apiFetch<NonNullable<typeof hardwareData>>(
-      `/api/v1/hardware?include_unavailable=${includeUnavail}`
+      `/api/v1/hardware?include_unavailable=${includeUnavail}`,
     );
     setHardwareData(h);
     return h;
@@ -212,7 +266,7 @@ export const SettingsPage: React.FC = () => {
     setCacheBusy(true);
     try {
       const data = await apiFetch<{ roots: string[]; categories: CacheCategoryItem[] }>(
-        "/api/v1/maintenance/cache-stats"
+        "/api/v1/maintenance/cache-stats",
       );
       setCacheStats(data);
     } catch (err) {
@@ -228,7 +282,7 @@ export const SettingsPage: React.FC = () => {
         apiFetch<SettingsPayload>("/api/v1/settings"),
         apiFetch<typeof pathsData>("/api/v1/settings/paths"),
         apiFetch<NonNullable<typeof hardwareData>>(
-          `/api/v1/hardware?include_unavailable=${includeUnavail}`
+          `/api/v1/hardware?include_unavailable=${includeUnavail}`,
         ),
         apiFetch<ChatDiagnosticsPayload>("/api/v1/chat/models").catch(() => null),
       ]);
@@ -286,7 +340,7 @@ export const SettingsPage: React.FC = () => {
         {
           method: "POST",
           body: JSON.stringify({ target_id: targetId }),
-        }
+        },
       );
       setHardwareData(updated);
       const s = await apiFetch<SettingsPayload>("/api/v1/settings");
@@ -309,7 +363,7 @@ export const SettingsPage: React.FC = () => {
         {
           method: "POST",
           body: JSON.stringify({ target_id: targetId }),
-        }
+        },
       );
       setHardwareData(updated);
       const s = await apiFetch<SettingsPayload>("/api/v1/settings");
@@ -342,9 +396,7 @@ export const SettingsPage: React.FC = () => {
             <div className="mt-1 space-y-0.5 max-h-48 overflow-y-auto">
               {SETTINGS_SEARCH_INDEX.filter((item) => {
                 const q = settingsSearch.trim().toLowerCase();
-                return (
-                  item.label.toLowerCase().includes(q) || item.keywords.includes(q)
-                );
+                return item.label.toLowerCase().includes(q) || item.keywords.includes(q);
               }).map((item) => (
                 <button
                   key={item.label}
@@ -417,7 +469,7 @@ export const SettingsPage: React.FC = () => {
                     (loc) => ({
                       value: loc.code,
                       label: loc.name,
-                    })
+                    }),
                   )}
                   className="w-full"
                 />
@@ -486,16 +538,20 @@ export const SettingsPage: React.FC = () => {
                                 {
                                   method: "POST",
                                   body: JSON.stringify({ action: "use_next_launch", name: p }),
-                                }
+                                },
                               );
                               setSettingsData((prev) =>
-                                prev ? { ...prev, next_launch_profile: res.next_launch_profile } : prev
+                                prev
+                                  ? { ...prev, next_launch_profile: res.next_launch_profile }
+                                  : prev,
                               );
                               pushToast("info", `Next launch profile: ${res.next_launch_profile}`);
                             } catch (err) {
                               pushToast(
                                 "error",
-                                err instanceof Error ? err.message : "Could not set next launch profile."
+                                err instanceof Error
+                                  ? err.message
+                                  : "Could not set next launch profile.",
                               );
                             }
                           }}
@@ -518,7 +574,7 @@ export const SettingsPage: React.FC = () => {
                             } catch (err) {
                               pushToast(
                                 "error",
-                                err instanceof Error ? err.message : "Could not delete profile."
+                                err instanceof Error ? err.message : "Could not delete profile.",
                               );
                             }
                           }}
@@ -570,7 +626,7 @@ export const SettingsPage: React.FC = () => {
                     )}
                   </div>
                   {Object.entries(
-                    pathsData.resolved_paths || pathsData.editable_paths || pathsData.model_paths
+                    pathsData.resolved_paths || pathsData.editable_paths || pathsData.model_paths,
                   ).map(([key, val]) => (
                     <div key={key} className="flex items-center gap-2">
                       <span className="w-44 truncate text-[var(--rf-text-muted)]">{key}</span>
@@ -617,7 +673,7 @@ export const SettingsPage: React.FC = () => {
                         <button
                           onClick={() =>
                             updateArchiveFolders(
-                              pathsData.archive_folders.filter((item) => item !== folder)
+                              pathsData.archive_folders.filter((item) => item !== folder),
                             )
                           }
                           className="rf-btn-secondary p-1.5 text-[var(--rf-danger)] cursor-pointer"
@@ -730,7 +786,7 @@ export const SettingsPage: React.FC = () => {
                   <div className="font-medium">{t("Use CPU for everything")}</div>
                   <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                     {t(
-                      "Runs image generation, Chat and background removal on the CPU. Your individual choices are kept."
+                      "Runs image generation, Chat and background removal on the CPU. Your individual choices are kept.",
                     )}
                   </div>
                 </div>
@@ -758,7 +814,9 @@ export const SettingsPage: React.FC = () => {
                     <div className="rf-hw-matrix">
                       {hardwareData.support_matrix.cpuForced && (
                         <div className="rf-hw-banner">
-                          {t("Use CPU for everything is enabled — individual GPU selections are paused.")}
+                          {t(
+                            "Use CPU for everything is enabled — individual GPU selections are paused.",
+                          )}
                         </div>
                       )}
                       <div className="rf-hw-groups">
@@ -781,9 +839,7 @@ export const SettingsPage: React.FC = () => {
                                       <span className="rf-hw-name">{row.label}</span>
                                       <span className="rf-hw-runtime-tag">{row.runtimeLabel}</span>
                                     </div>
-                                    {row.detail && (
-                                      <div className="rf-hw-detail">{row.detail}</div>
-                                    )}
+                                    {row.detail && <div className="rf-hw-detail">{row.detail}</div>}
                                   </div>
                                   <div className="rf-hw-right">
                                     <span
@@ -850,18 +906,31 @@ export const SettingsPage: React.FC = () => {
             <div className="rf-panel rounded-xl p-5 space-y-4">
               <h2 className="text-sm font-semibold">{t("ComfyUI Compute & Memory Settings")}</h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {Object.entries(settingsData.compute_choices).map(([key, choices]) => (
-                  <div key={key}>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">{key}</label>
-                    <RfSelect
-                      size="sm"
-                      value={String(vals[key] ?? choices[0] ?? "Auto")}
-                      onChange={(val) => updateSettingValues({ [key]: val })}
-                      options={choices}
-                      className="w-full"
-                    />
-                  </div>
-                ))}
+                {Object.entries(settingsData.compute_choices).map(([key, choices]) => {
+                  const field = settingsData.compute_fields?.[key];
+                  return (
+                    <div key={key}>
+                      <label
+                        className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]"
+                        title={field ? t(field.description) : undefined}
+                      >
+                        {field ? t(field.label) : key}
+                      </label>
+                      <RfSelect
+                        size="sm"
+                        value={String(vals[key] ?? choices[0] ?? "Auto")}
+                        onChange={(val) => updateSettingValues({ [key]: val })}
+                        options={choices}
+                        className="w-full"
+                      />
+                      {field && (
+                        <p className="mt-1 text-[0.625rem] text-[var(--rf-text-muted)]">
+                          {t(field.description)}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     image_reserve_vram
@@ -872,7 +941,12 @@ export const SettingsPage: React.FC = () => {
                     onBlur={(e) => updateSettingValues({ image_reserve_vram: e.target.value })}
                     onChange={(e) =>
                       setSettingsData((prev) =>
-                        prev ? { ...prev, values: { ...prev.values, image_reserve_vram: e.target.value } } : prev
+                        prev
+                          ? {
+                              ...prev,
+                              values: { ...prev.values, image_reserve_vram: e.target.value },
+                            }
+                          : prev,
                       )
                     }
                     placeholder="Auto or 1.5 GB"
@@ -889,7 +963,12 @@ export const SettingsPage: React.FC = () => {
                     onBlur={(e) => updateSettingValues({ image_vram_headroom: e.target.value })}
                     onChange={(e) =>
                       setSettingsData((prev) =>
-                        prev ? { ...prev, values: { ...prev.values, image_vram_headroom: e.target.value } } : prev
+                        prev
+                          ? {
+                              ...prev,
+                              values: { ...prev.values, image_vram_headroom: e.target.value },
+                            }
+                          : prev,
                       )
                     }
                     placeholder="Auto"
@@ -967,8 +1046,7 @@ export const SettingsPage: React.FC = () => {
                     onChange={(val) => updateSettingValues({ xllamacpp_backend: val })}
                     options={
                       hardwareData?.llm_backends?.xllamacpp_choices ||
-                      settingsData.xllamacpp_backends ||
-                      ["Auto", "CPU", "Vulkan"]
+                      settingsData.xllamacpp_backends || ["Auto", "CPU", "Vulkan"]
                     }
                     className="w-full"
                   />
@@ -982,7 +1060,9 @@ export const SettingsPage: React.FC = () => {
                     min={-1}
                     max={256}
                     value={Number(vals.llm_n_gpu_layers ?? -1)}
-                    onChange={(e) => updateSettingValues({ llm_n_gpu_layers: Number(e.target.value) })}
+                    onChange={(e) =>
+                      updateSettingValues({ llm_n_gpu_layers: Number(e.target.value) })
+                    }
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   />
                 </div>
@@ -1010,7 +1090,9 @@ export const SettingsPage: React.FC = () => {
                     max={16384}
                     step={128}
                     value={Number(vals.llm_batch_size ?? 512)}
-                    onChange={(e) => updateSettingValues({ llm_batch_size: Number(e.target.value) })}
+                    onChange={(e) =>
+                      updateSettingValues({ llm_batch_size: Number(e.target.value) })
+                    }
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   />
                 </div>
@@ -1046,7 +1128,9 @@ export const SettingsPage: React.FC = () => {
                   <input
                     type="checkbox"
                     checked={Boolean(vals.llm_use_model_defaults)}
-                    onChange={(e) => updateSettingValues({ llm_use_model_defaults: e.target.checked })}
+                    onChange={(e) =>
+                      updateSettingValues({ llm_use_model_defaults: e.target.checked })
+                    }
                   />
                   <span>{t("Use GGUF model sampling defaults")}</span>
                 </label>
@@ -1077,7 +1161,14 @@ export const SettingsPage: React.FC = () => {
                       size="sm"
                       value={String(vals.llm_chat_reasoning_effort ?? "Auto")}
                       onChange={(val) => updateSettingValues({ llm_chat_reasoning_effort: val })}
-                      options={settingsData.reasoning_choices?.chat_effort || ["Auto", "Low", "Medium", "High"]}
+                      options={
+                        settingsData.reasoning_choices?.chat_effort || [
+                          "Auto",
+                          "Low",
+                          "Medium",
+                          "High",
+                        ]
+                      }
                       className="w-full"
                     />
                   </div>
@@ -1089,7 +1180,9 @@ export const SettingsPage: React.FC = () => {
                       size="sm"
                       value={String(vals.llm_rewrite_reasoning_mode ?? "Auto")}
                       onChange={(val) => updateSettingValues({ llm_rewrite_reasoning_mode: val })}
-                      options={settingsData.reasoning_choices?.rewrite_mode || ["Auto", "Off", "On"]}
+                      options={
+                        settingsData.reasoning_choices?.rewrite_mode || ["Auto", "Off", "On"]
+                      }
                       className="w-full"
                     />
                   </div>
@@ -1101,7 +1194,14 @@ export const SettingsPage: React.FC = () => {
                       size="sm"
                       value={String(vals.llm_rewrite_reasoning_effort ?? "Auto")}
                       onChange={(val) => updateSettingValues({ llm_rewrite_reasoning_effort: val })}
-                      options={settingsData.reasoning_choices?.rewrite_effort || ["Auto", "Low", "Medium", "High"]}
+                      options={
+                        settingsData.reasoning_choices?.rewrite_effort || [
+                          "Auto",
+                          "Low",
+                          "Medium",
+                          "High",
+                        ]
+                      }
                       className="w-full"
                     />
                   </div>
@@ -1150,7 +1250,9 @@ export const SettingsPage: React.FC = () => {
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
-                        <div className="text-[var(--rf-text-dim)]">{t("Installed local models")}</div>
+                        <div className="text-[var(--rf-text-dim)]">
+                          {t("Installed local models")}
+                        </div>
                         <div className="font-mono mt-0.5">{chatDiag.models.length}</div>
                       </div>
                     </div>
@@ -1167,14 +1269,17 @@ export const SettingsPage: React.FC = () => {
                         </pre>
                       </div>
                     )}
-                    {chatDiag.runtime_snapshot && Object.keys(chatDiag.runtime_snapshot).length > 0 && (
-                      <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 overflow-x-auto">
-                        <div className="text-[var(--rf-text-dim)] mb-1">{t("Runtime snapshot")}</div>
-                        <pre className="font-mono whitespace-pre-wrap">
-                          {JSON.stringify(chatDiag.runtime_snapshot, null, 2)}
-                        </pre>
-                      </div>
-                    )}
+                    {chatDiag.runtime_snapshot &&
+                      Object.keys(chatDiag.runtime_snapshot).length > 0 && (
+                        <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 overflow-x-auto">
+                          <div className="text-[var(--rf-text-dim)] mb-1">
+                            {t("Runtime snapshot")}
+                          </div>
+                          <pre className="font-mono whitespace-pre-wrap">
+                            {JSON.stringify(chatDiag.runtime_snapshot, null, 2)}
+                          </pre>
+                        </div>
+                      )}
                   </div>
                 ) : (
                   <div className="mt-2 text-[0.6875rem] text-[var(--rf-text-dim)]">
@@ -1198,7 +1303,11 @@ export const SettingsPage: React.FC = () => {
                   </label>
                   <RfSelect
                     size="sm"
-                    value={String(vals.rag_embedding_model ?? settingsData.rag_embedding_models?.[0] ?? "sentence-transformers/all-MiniLM-L6-v2")}
+                    value={String(
+                      vals.rag_embedding_model ??
+                        settingsData.rag_embedding_models?.[0] ??
+                        "sentence-transformers/all-MiniLM-L6-v2",
+                    )}
                     onChange={(val) => updateSettingValues({ rag_embedding_model: val })}
                     options={
                       settingsData.rag_embedding_models || [
@@ -1229,13 +1338,19 @@ export const SettingsPage: React.FC = () => {
                   <div>
                     <h2 className="text-sm font-semibold">{t("Native Component Updates")}</h2>
                     <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                      {t("ComfyUI, ComfyUI-GGUF, and llama.cpp release channel (applies next online start).")}
+                      {t(
+                        "ComfyUI, ComfyUI-GGUF, and llama.cpp release channel (applies next online start).",
+                      )}
                     </div>
                   </div>
                   <div className="w-56">
                     <RfSelect
                       size="sm"
-                      value={String(vals.native_update_channel ?? hardwareData.native_update_channel ?? "stable")}
+                      value={String(
+                        vals.native_update_channel ??
+                          hardwareData.native_update_channel ??
+                          "stable",
+                      )}
                       onChange={async (val) => {
                         await updateSettingValues({ native_update_channel: val });
                         await loadHardware();
@@ -1258,7 +1373,8 @@ export const SettingsPage: React.FC = () => {
                       >
                         <span className="font-medium truncate">{repo.name}</span>
                         <span className="text-[0.6875rem] font-mono text-[var(--rf-text-muted)] shrink-0">
-                          {repo.label} ({repo.current ? repo.current.slice(0, 10) : "not installed"})
+                          {repo.label} ({repo.current ? repo.current.slice(0, 10) : "not installed"}
+                          )
                         </span>
                       </div>
                     ))}
@@ -1287,7 +1403,9 @@ export const SettingsPage: React.FC = () => {
               <h2 className="text-sm font-semibold">{t("Backend Connection & API")}</h2>
               <div className="space-y-2">
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1">{t("Backend URL")}</label>
+                  <label className="block text-[var(--rf-text-muted)] mb-1">
+                    {t("Backend URL")}
+                  </label>
                   <input
                     type="url"
                     value={remoteUrl}
@@ -1349,7 +1467,9 @@ export const SettingsPage: React.FC = () => {
                       min={1}
                       max={65535}
                       value={Number(vals.startup_port ?? 7860)}
-                      onChange={(e) => updateSettingValues({ startup_port: Number(e.target.value) })}
+                      onChange={(e) =>
+                        updateSettingValues({ startup_port: Number(e.target.value) })
+                      }
                       className="rf-input w-full px-3 py-1.5"
                     />
                   </div>
@@ -1385,7 +1505,9 @@ export const SettingsPage: React.FC = () => {
                 <div>
                   <h2 className="text-sm font-semibold">{t("Cache Storage & Actions")}</h2>
                   <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Inspect derived cache sizes or clear temporary caches without touching models or outputs.")}
+                    {t(
+                      "Inspect derived cache sizes or clear temporary caches without touching models or outputs.",
+                    )}
                   </div>
                 </div>
                 <button
@@ -1409,7 +1531,9 @@ export const SettingsPage: React.FC = () => {
                       >
                         <div className="min-w-0 flex-1">
                           <div className="font-medium">{t(cat.label)}</div>
-                          <div className="text-[0.625rem] text-[var(--rf-text-dim)]">{cat.reason}</div>
+                          <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                            {cat.reason}
+                          </div>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
                           <span className="font-mono text-[0.6875rem] text-[var(--rf-text-muted)]">
@@ -1432,7 +1556,9 @@ export const SettingsPage: React.FC = () => {
                               {t("Clear")}
                             </button>
                           ) : (
-                            <span className="text-[0.625rem] text-[var(--rf-text-dim)]">{t("Retained")}</span>
+                            <span className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                              {t("Retained")}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -1471,14 +1597,14 @@ export const SettingsPage: React.FC = () => {
                       {
                         method: "POST",
                         body: JSON.stringify({ pending: nextPending }),
-                      }
+                      },
                     );
                     await loadHardware();
                     pushToast(
                       "info",
                       res.pending
                         ? t("PyTorch reinstall scheduled for next online launch.")
-                        : t("Cancelled pending PyTorch reinstall.")
+                        : t("Cancelled pending PyTorch reinstall."),
                     );
                   }}
                   className="rf-btn-secondary px-4 py-2 flex items-center gap-2 cursor-pointer"
