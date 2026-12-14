@@ -1,7 +1,6 @@
 """Local, signature-bound artifacts for native layout and attention guidance."""
 
 from dataclasses import dataclass
-from contextlib import ExitStack, contextmanager
 from pathlib import Path, PurePosixPath
 import copy
 import os
@@ -185,31 +184,3 @@ def local_choices(manager, role):
             except OSError:
                 continue
     return sorted(choices, key=str.casefold)
-
-
-@contextmanager
-def sampling_scope(owner, data, manager):
-    """Hold only requested auxiliary source leases through native sampling."""
-    from ruinedfooocus.features.generation.image_preparation import prepared_asset
-
-    with ExitStack() as stack:
-        captured = []
-        for key in ("_native_gligen_layout", "_native_hypernetwork"):
-            plan = data.get(key)
-            if plan is not None:
-                asset = plan.asset
-                path = stack.enter_context(
-                    prepared_asset(data, asset.role, asset.name, manager, CATEGORIES[asset.role])
-                )
-                captured.append((path, asset.signature))
-        try:
-            yield
-            if any(tuple(file_signature(path)) != signature for path, signature in captured):
-                raise ValueError(
-                    "A guidance file changed during sampling. Submit the request again."
-                )
-        finally:
-            if data.get("_native_hypernetwork") is not None:
-                from ruinedfooocus.features.image_editing.native_hypernetwork import offload
-
-                offload(owner)

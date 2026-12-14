@@ -89,8 +89,7 @@ Create refreshes recommended size captions when the browser changes language.
 The size and model dropdowns keep their backend values and preserve saved custom
 names. Chat applies the request language to model progress, candidate availability,
 and sampling summaries. Gallery uses the same locale for loading and metadata
-headings. Its standalone slideshow reads the current browser language from
-same-origin storage.
+headings.
 
 ## Contribute
 

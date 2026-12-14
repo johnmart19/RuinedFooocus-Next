@@ -126,23 +126,6 @@ def native_model_choices(manager, kind):
     return sorted(choices, key=lambda item: item[0].casefold())
 
 
-def installed_tool_choice(path, manager):
-    """Resolve a supported installed utility by its header, without runtime startup."""
-    path = Path(path).resolve()
-    before = tuple(file_signature(path))
-    for kind in ("detect", "segment"):
-        if not any(path.is_relative_to(root) for root in _roots(manager, kind)):
-            continue
-        try:
-            validate_model(path, kind)
-        except (ValueError, TypeError, OSError):
-            continue
-        if before != tuple(file_signature(path)):
-            raise ValueError("The installed utility changed. Refresh and select it again.")
-        return dict(kind=kind, resource="native_vision_model", value=str(path))
-    return None
-
-
 def _number(value, label, minimum, maximum, *, integer=False):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise ValueError(f"{label} must be a finite number.")

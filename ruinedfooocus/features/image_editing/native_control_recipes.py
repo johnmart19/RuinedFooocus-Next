@@ -50,10 +50,6 @@ def recipes_for_family(family):
     ]
 
 
-def reset_values():
-    return {"control_recipe": "ordinary", **dict.fromkeys(IMAGE_FIELDS)}
-
-
 def replay_values(metadata, *, clear_images=True):
     values = {key: metadata.get(key, default) for key, default in DEFAULTS.items()}
     if values["control_recipe"] not in ("ordinary", "union", "alimama-inpaint"):

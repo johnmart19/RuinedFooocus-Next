@@ -1,7 +1,6 @@
 """Bundled and user assistants; model selection is independent of persona."""
 
 import base64
-import functools
 import json
 import hashlib
 import io
@@ -30,20 +29,6 @@ def _saved_path(identity):
     if path.resolve().parent.parent != root:
         raise ValueError("Assistant path is outside the saved catalogue.")
     return path
-
-
-AVATAR_PREVIEW_SIZE = 768
-
-
-@functools.lru_cache(maxsize=16)
-def _avatar_preview(path, mtime_ns, size):
-    from PIL import Image
-
-    with Image.open(path) as image:
-        image.load()
-        preview = image.copy()
-    preview.thumbnail((AVATAR_PREVIEW_SIZE, AVATAR_PREVIEW_SIZE), Image.Resampling.LANCZOS)
-    return preview
 
 
 def _avatar(path, info):

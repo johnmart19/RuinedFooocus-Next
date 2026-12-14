@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi.responses import Response
 from PIL import Image, ImageOps
 
-from ruinedfooocus.app.state import settings, state
+from ruinedfooocus.app.state import state
 import ruinedfooocus.app.state as shared
 from ruinedfooocus.core.paths import asset_path
 
@@ -36,7 +36,6 @@ def get_last_image() -> str:
 def add_fastapi(app=None):
     from fastapi import HTTPException, Request
     from ruinedfooocus.core.cache_contract import configured_cache_root
-    from ruinedfooocus.features.gallery.slideshow import add_slideshow_route
     from ruinedfooocus.features.image_processing import native_image_formats
     from ruinedfooocus.integrations.web_access import require_ui_login
 
@@ -93,4 +92,3 @@ def add_fastapi(app=None):
         return Response(content=buf.getvalue(), media_type=LAST_IMAGE_FORMATS[kind])
 
     target_app.add_api_route("/last_image", last_image, methods=["GET"])
-    add_slideshow_route(target_app, shared.shared_cache["browser"], settings)

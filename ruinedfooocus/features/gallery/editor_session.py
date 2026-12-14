@@ -235,17 +235,6 @@ class OperationTicket:
         )
 
 
-@dataclass(frozen=True)
-class PreparedDerivedSelection:
-    session_id: str
-    revision: int
-    owner_key: str
-    operation_id: str
-    source: ArtifactRef
-    results: tuple
-    mask: ArtifactRef
-
-
 def _describe(path):
     from PIL import Image
     from ruinedfooocus.features.image_processing.native_image_formats import (

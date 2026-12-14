@@ -1,6 +1,5 @@
 """Local control-model choices from the pinned native loader's header branches."""
 
-from functools import lru_cache
 from pathlib import Path
 
 from ruinedfooocus.core.model_formats import NATIVE_TORCH_SUFFIXES, SAFETENSORS_SUFFIXES
@@ -118,37 +117,6 @@ def compatibility(info, family):
     if target == "SD":
         return "unknown" if set(families).intersection(("SD15", "SD20")) else "incompatible"
     return "compatible" if target in families else "incompatible"
-
-
-@lru_cache(maxsize=16)
-def _local_files(roots):
-    result, names = [], set()
-    for root_name in roots:
-        root = Path(root_name)
-        pending, visited = [root], set()
-        while pending:
-            directory = pending.pop()
-            try:
-                resolved = directory.resolve()
-                if not resolved.is_relative_to(root) or resolved in visited:
-                    continue
-                visited.add(resolved)
-                children = sorted(directory.iterdir())
-            except OSError:
-                continue
-            for path in children:
-                if path.is_dir():
-                    pending.append(path)
-                elif (
-                    path.suffix.lower() in (*SAFETENSORS_SUFFIXES, *NATIVE_TORCH_SUFFIXES)
-                    and path.is_file()
-                    and path.resolve().is_relative_to(root)
-                ):
-                    name = path.relative_to(root).as_posix()
-                    if name not in names:
-                        names.add(name)
-                        result.append((name, str(path)))
-    return tuple(sorted(result))
 
 
 def selected_control(manager, name, family, expected_signature=None):
