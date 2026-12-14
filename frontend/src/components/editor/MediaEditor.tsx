@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { TimedResult, type TimedDetails } from "@/components/media/TimedResult";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating, StreamingStatus } from "@/components/media/StreamPlayback";
@@ -36,6 +36,7 @@ import { isOptionActive, optionId } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { cancelJob } from "@/lib/stopJob";
 import { useResultActions } from "@/hooks/useResultActions";
+import { SEEK_MEDIA, seekFor, seekMedia } from "@/lib/seekMedia";
 
 /** The last workflow list per kind: shown at once when the Editor opens again,
  * then refreshed (what is installed may have changed). */
@@ -75,8 +76,44 @@ const ACCEPT_BY_KIND: Record<MediaKind, string> = {
   "3d": ".glb,.gltf,.obj,.ply,.stl,.fbx,.spz,.splat,.ksplat",
 };
 
+/** The Editor's source player: transcript timestamps seek it. */
+const SOURCE_CHANNEL = "editor-source";
+
+/** A video that a transcript row can seek. */
+function SeekableVideo({ url, seekChannel }: { url: string; seekChannel?: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (!seekChannel) return;
+    const onSeek = (event: Event) => {
+      const seconds = seekFor(event, seekChannel);
+      if (seconds === null || !ref.current) return;
+      ref.current.currentTime = seconds;
+      void ref.current.play().catch(() => {});
+    };
+    window.addEventListener(SEEK_MEDIA, onSeek);
+    return () => window.removeEventListener(SEEK_MEDIA, onSeek);
+  }, [seekChannel]);
+  return (
+    <video
+      ref={ref}
+      src={mediaUrl(url)}
+      controls
+      loop
+      playsInline
+      className="max-h-[55vh] w-full object-contain rounded-lg bg-[var(--rf-bg-input)]"
+    />
+  );
+}
+
 /** Shows a video, audio clip or 3D model. */
-export function MediaView({ item }: { item: { url: string; filename: string; kind?: string } }) {
+export function MediaView({
+  item,
+  seekChannel,
+}: {
+  item: { url: string; filename: string; kind?: string };
+  /** Let a transcript's timestamps move this player. */
+  seekChannel?: string;
+}) {
   if (item.kind === "midi") {
     return (
       <div className="rf-input rounded-lg p-3 flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
@@ -93,18 +130,11 @@ export function MediaView({ item }: { item: { url: string; filename: string; kin
       </div>
     );
   }
-  if (item.kind === "audio") return <AudioPreview url={item.url} filename={item.filename} />;
+  if (item.kind === "audio")
+    return <AudioPreview url={item.url} filename={item.filename} seekChannel={seekChannel} />;
   if (item.kind === "3d") return <Model3DPreview url={item.url} filename={item.filename} />;
   if (item.kind === "video") {
-    return (
-      <video
-        src={mediaUrl(item.url)}
-        controls
-        loop
-        playsInline
-        className="max-h-[55vh] w-full object-contain rounded-lg bg-[var(--rf-bg-input)]"
-      />
-    );
+    return <SeekableVideo url={item.url} seekChannel={seekChannel} />;
   }
   return (
     <img
@@ -375,7 +405,7 @@ export function MediaEditor({
         {/* Source Preview or Dropzone */}
         <section className="rf-panel rounded-xl p-3 space-y-2">
           {source ? (
-            <MediaView item={source} />
+            <MediaView item={source} seekChannel={SOURCE_CHANNEL} />
           ) : (
             <div className="py-4 max-w-md mx-auto">
               <MediaDropZone
@@ -443,7 +473,11 @@ export function MediaEditor({
                 {t("Copy")}
               </button>
             </div>
-            <TimedResult text={transcript} details={job?.details} />
+            <TimedResult
+              text={transcript}
+              details={job?.details}
+              onSeek={(seconds) => seekMedia(SOURCE_CHANNEL, seconds)}
+            />
           </section>
         )}
 

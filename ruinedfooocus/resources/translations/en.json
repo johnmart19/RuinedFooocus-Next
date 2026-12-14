@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "One of the inputs this model needs.",
   "desktop.file_elsewhere": "The file is on another computer.",
   "desktop.loaded_result_settings": "Loaded the settings this result was made with.",
-  "desktop.all_settings": "All settings"
+  "desktop.all_settings": "All settings",
+  "desktop.play_from_here": "Play from here"
 }

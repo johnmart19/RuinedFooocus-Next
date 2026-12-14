@@ -131,7 +131,7 @@ export const PromptDock: React.FC<{
         </div>
       )}
 
-      <div className="flex flex-col justify-center gap-1.5 sm:w-44 shrink-0">
+      <div className="flex flex-col justify-center gap-1.5 sm:w-32 xl:w-40 2xl:w-44 shrink-0">
         {issue && !isRunning && (
           <button
             type="button"

@@ -29,7 +29,16 @@ function stamp(value?: number) {
  * or (when nothing coarser came back) word, with the time range and, for
  * diarization, the speaker in a colour of its own.
  */
-export function TimedResult({ text, details }: { text: string; details?: TimedDetails | null }) {
+export function TimedResult({
+  text,
+  details,
+  onSeek,
+}: {
+  text: string;
+  details?: TimedDetails | null;
+  /** Jump the recording to a row's start (rows become buttons). */
+  onSeek?: (seconds: number) => void;
+}) {
   const { t } = useI18n();
   const rows =
     (details?.speaker_turns?.length && details.speaker_turns) ||
@@ -67,9 +76,20 @@ export function TimedResult({ text, details }: { text: string; details?: TimedDe
               key={index}
               className="flex items-baseline gap-2 px-1 py-0.5 rounded hover:bg-[var(--rf-bg-hover)]"
             >
-              <span className="font-mono text-[0.625rem] text-[var(--rf-text-dim)] shrink-0 tabular-nums">
-                {stamp(row.start)}–{stamp(row.end)}
-              </span>
+              {onSeek && row.start !== undefined ? (
+                <button
+                  type="button"
+                  onClick={() => onSeek(Number(row.start))}
+                  title={t("Play from here")}
+                  className="font-mono text-[0.625rem] text-[var(--rf-accent)] hover:underline shrink-0 tabular-nums cursor-pointer"
+                >
+                  {stamp(row.start)}–{stamp(row.end)}
+                </button>
+              ) : (
+                <span className="font-mono text-[0.625rem] text-[var(--rf-text-dim)] shrink-0 tabular-nums">
+                  {stamp(row.start)}–{stamp(row.end)}
+                </span>
+              )}
               {who && (
                 <span
                   className="shrink-0 rounded px-1.5 text-[0.625rem] font-medium text-black"

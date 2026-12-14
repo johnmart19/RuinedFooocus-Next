@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "Одне з вхідних даних, потрібних цій моделі.",
   "desktop.file_elsewhere": "Файл розташований на іншому комп'ютері.",
   "desktop.loaded_result_settings": "Завантажено налаштування, з якими створено цей результат.",
-  "desktop.all_settings": "Усі налаштування"
+  "desktop.all_settings": "Усі налаштування",
+  "desktop.play_from_here": "Відтворити звідси"
 }

@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "Een van de invoeren die dit model nodig heeft.",
   "desktop.file_elsewhere": "Het bestand staat op een andere computer.",
   "desktop.loaded_result_settings": "De instellingen waarmee dit resultaat is gemaakt, zijn geladen.",
-  "desktop.all_settings": "Alle instellingen"
+  "desktop.all_settings": "Alle instellingen",
+  "desktop.play_from_here": "Vanaf hier afspelen"
 }

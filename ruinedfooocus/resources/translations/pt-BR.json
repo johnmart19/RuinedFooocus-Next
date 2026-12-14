@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "Uma das entradas de que este modelo precisa.",
   "desktop.file_elsewhere": "O arquivo está em outro computador.",
   "desktop.loaded_result_settings": "As configurações usadas neste resultado foram carregadas.",
-  "desktop.all_settings": "Todas as configurações"
+  "desktop.all_settings": "Todas as configurações",
+  "desktop.play_from_here": "Reproduzir a partir daqui"
 }

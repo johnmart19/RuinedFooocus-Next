@@ -2924,5 +2924,6 @@
   "The file is on another computer.": "desktop.file_elsewhere",
   "Loaded the settings this result was made with.": "desktop.loaded_result_settings",
   "All settings": "desktop.all_settings",
-  "Frames": "desktop.frames"
+  "Frames": "desktop.frames",
+  "Play from here": "desktop.play_from_here"
 }

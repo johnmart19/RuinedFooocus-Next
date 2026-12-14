@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "L'une des entrées dont ce modèle a besoin.",
   "desktop.file_elsewhere": "Le fichier se trouve sur un autre ordinateur.",
   "desktop.loaded_result_settings": "Les réglages de ce résultat ont été chargés.",
-  "desktop.all_settings": "Tous les réglages"
+  "desktop.all_settings": "Tous les réglages",
+  "desktop.play_from_here": "Lire à partir d'ici"
 }

@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "Jedno z wejść wymaganych przez ten model.",
   "desktop.file_elsewhere": "Plik znajduje się na innym komputerze.",
   "desktop.loaded_result_settings": "Wczytano ustawienia, z którymi powstał ten wynik.",
-  "desktop.all_settings": "Wszystkie ustawienia"
+  "desktop.all_settings": "Wszystkie ustawienia",
+  "desktop.play_from_here": "Odtwórz od tego miejsca"
 }

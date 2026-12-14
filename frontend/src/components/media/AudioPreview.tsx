@@ -4,6 +4,7 @@ import type WaveSurfer from "wavesurfer.js";
 
 import { mediaUrl } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
+import { SEEK_MEDIA, seekFor } from "@/lib/seekMedia";
 
 const clock = (seconds: number) => {
   const whole = Math.max(0, Math.floor(seconds));
@@ -17,6 +18,7 @@ export function AudioPreview({
   className = "",
   autoPlay = false,
   bare = false,
+  seekChannel,
 }: {
   url: string;
   filename?: string;
@@ -24,6 +26,8 @@ export function AudioPreview({
   autoPlay?: boolean;
   /** Under a result bar that already names the file and saves it: no name, no Download. */
   bare?: boolean;
+  /** Seek requests on this channel (a transcript's timestamps) move this player. */
+  seekChannel?: string;
 }) {
   const { t } = useI18n();
   const resolved = mediaUrl(url);
@@ -83,6 +87,18 @@ export function AudioPreview({
       playerRef.current = null;
     };
   }, [resolved, autoPlay]);
+
+  useEffect(() => {
+    if (!seekChannel) return;
+    const onSeek = (event: Event) => {
+      const seconds = seekFor(event, seekChannel);
+      if (seconds === null || !playerRef.current) return;
+      playerRef.current.setTime(seconds);
+      void playerRef.current.play();
+    };
+    window.addEventListener(SEEK_MEDIA, onSeek);
+    return () => window.removeEventListener(SEEK_MEDIA, onSeek);
+  }, [seekChannel]);
 
   const current = state?.url === resolved ? state : null;
   const ready = Boolean(current?.duration);

@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "En av de indata modellen behöver.",
   "desktop.file_elsewhere": "Filen finns på en annan dator.",
   "desktop.loaded_result_settings": "Inställningarna som resultatet skapades med har lästs in.",
-  "desktop.all_settings": "Alla inställningar"
+  "desktop.all_settings": "Alla inställningar",
+  "desktop.play_from_here": "Spela härifrån"
 }

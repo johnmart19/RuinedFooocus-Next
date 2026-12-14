@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "이 모델에 필요한 입력 중 하나입니다.",
   "desktop.file_elsewhere": "이 파일은 다른 컴퓨터에 있습니다.",
   "desktop.loaded_result_settings": "이 결과를 만든 설정을 불러왔습니다.",
-  "desktop.all_settings": "모든 설정"
+  "desktop.all_settings": "모든 설정",
+  "desktop.play_from_here": "여기서부터 재생"
 }

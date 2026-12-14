@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "此模型所需的輸入之一。",
   "desktop.file_elsewhere": "該檔案在另一台電腦上。",
   "desktop.loaded_result_settings": "已載入生成此結果時的設定。",
-  "desktop.all_settings": "全部設定"
+  "desktop.all_settings": "全部設定",
+  "desktop.play_from_here": "從這裡播放"
 }

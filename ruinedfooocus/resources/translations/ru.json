@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "Одно из входных данных, нужных этой модели.",
   "desktop.file_elsewhere": "Файл находится на другом компьютере.",
   "desktop.loaded_result_settings": "Загружены настройки, с которыми создан этот результат.",
-  "desktop.all_settings": "Все настройки"
+  "desktop.all_settings": "Все настройки",
+  "desktop.play_from_here": "Воспроизвести отсюда"
 }

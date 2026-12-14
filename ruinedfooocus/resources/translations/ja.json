@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "このモデルに必要な入力のひとつです。",
   "desktop.file_elsewhere": "このファイルは別のコンピューターにあります。",
   "desktop.loaded_result_settings": "この結果を作った設定を読み込みました。",
-  "desktop.all_settings": "すべての設定"
+  "desktop.all_settings": "すべての設定",
+  "desktop.play_from_here": "ここから再生"
 }

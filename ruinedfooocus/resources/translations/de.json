@@ -2930,5 +2930,6 @@
   "desktop.hint_one_of": "Eine der Eingaben, die dieses Modell braucht.",
   "desktop.file_elsewhere": "Die Datei liegt auf einem anderen Computer.",
   "desktop.loaded_result_settings": "Die Einstellungen dieses Ergebnisses wurden geladen.",
-  "desktop.all_settings": "Alle Einstellungen"
+  "desktop.all_settings": "Alle Einstellungen",
+  "desktop.play_from_here": "Ab hier abspielen"
 }
