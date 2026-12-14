@@ -230,7 +230,11 @@ class pipeline:
                 if callback is not None:
                     callback(1, 0, 0, 1, None)
                 return [media_files.MediaResult(path, "audio", media_files.audio_info(path))]
-            source_media = gen_data.get("media_audio_path") or gen_data.get("media_video_path")
+            # Only a task that reads a source gets one: a prompt-only task ignores
+            # input media a draft may still carry.
+            source_media = settings["source"] and (
+                gen_data.get("media_audio_path") or gen_data.get("media_video_path")
+            )
             wav_source = wav_of(source_media) if source_media else None
             if settings["source"] and wav_source is None:
                 raise ValueError(f"{settings['task_label']} needs an audio or video source.")
@@ -242,7 +246,7 @@ class pipeline:
             if wav_source is not None:
                 key = "voice_ref" if settings["source"] == "voice" else "audio"
                 request[key] = str(wav_source.resolve())
-            voice_media = gen_data.get("media_voice_path")
+            voice_media = settings["needs_voice_ref"] and gen_data.get("media_voice_path")
             if voice_media:
                 request["voice_ref"] = str(wav_of(voice_media).resolve())
             elif settings["needs_voice_ref"]:
