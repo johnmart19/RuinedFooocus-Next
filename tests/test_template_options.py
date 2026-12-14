@@ -67,7 +67,7 @@ CONTROLS = [
 class TemplateOptionTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(
-            patch.object(ct, "workflow", return_value=Workflow(PROMPT, CONTROLS, ["2"]))
+            patch.object(ct, "workflow", return_value=Workflow(PROMPT, CONTROLS, list(PROMPT)))
         )
 
     def test_only_template_features_are_options(self):
@@ -402,3 +402,100 @@ class EditTemplateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OptionBindingTests(unittest.TestCase):
+    """Every listed option is written to its own node, whatever panel shows it."""
+
+    PROMPT = {
+        "1": {"class_type": "KSampler", "inputs": {"seed": 1, "positive": ["14", 0]}},
+        "14": {
+            "class_type": "TextEncodeAceStepAudio",
+            "inputs": {"tags": "rock", "lyrics": "", "lyrics_strength": 1.0},
+        },
+        "20": {"class_type": "PrimitiveFloat", "inputs": {"value": 1.5}},
+        "21": {"class_type": "PrimitiveFloat", "inputs": {"value": 3.0}},
+        "30": {"class_type": "PrimitiveBoolean", "inputs": {"value": False}},
+        "31": {"class_type": "TextGenerateV2", "inputs": {"max_length": 256, "prompt": "x"}},
+        "32": {
+            "class_type": "ComfySwitchNode",
+            "inputs": {"switch": ["30", 0], "on_true": ["31", 0], "on_false": ["14", 0]},
+        },
+        "40": {"class_type": "ContextWindowsManual", "inputs": {"context_length": 81}},
+        "50": {
+            "class_type": "SaveAudio",
+            "inputs": {"audio": ["1", 0], "a": ["20", 0], "b": ["21", 0], "c": ["32", 0]},
+        },
+    }
+    SCHEMAS = {
+        "lyrics": ("STRING", {"multiline": True}),
+        "lyrics_strength": ("FLOAT", {}),
+        "max_length": ("INT", {"min": 1, "max": 4096}),
+        "context_length": ("INT", {}),
+    }
+
+    def setUp(self):
+        controls = [
+            Control("tags", "14", "tags", "rock", label="prompt", kind="STRING"),
+            Control("seed", "1", "seed", 1, kind="INT"),
+            Control("Frame", "20", "value", 1.5, label="Frame Index (Second)", kind="FLOAT"),
+            Control("Frame_21", "21", "value", 3.0, label="Frame Index (Second)", kind="FLOAT"),
+            Control("enhance", "30", "value", False, label="Prompt enhance", kind="BOOLEAN"),
+        ]
+        flow = Workflow(self.PROMPT, controls, ["50"])
+        self.enterContext(patch.object(ct, "workflow", return_value=flow))
+        self.enterContext(
+            patch.object(
+                ct.wt,
+                "widget_schema",
+                side_effect=lambda cls, widget: self.SCHEMAS.get(widget, ("", {})),
+            )
+        )
+        self.enterContext(patch.object(ct, "safe_template_kind", return_value="audio"))
+        self.enterContext(patch.object(ct, "image_loaders", return_value=[]))
+
+    def run_with(self, chosen):
+        data = {"positive_prompt": "p", "seed": 1, ct.OPTIONS_KEY: chosen}
+        return ct.compose_as_is("t", data, check=False)[0]
+
+    def test_free_text_shown_with_the_main_options_reaches_its_node(self):
+        lyrics = {option["name"]: option for option in ct.options("t")}["14.lyrics"]
+        self.assertFalse(lyrics["advanced"])
+        prompt = self.run_with({"14.lyrics": "la la"})
+        self.assertEqual(prompt["14"]["inputs"]["lyrics"], "la la")
+        self.assertEqual(prompt["14"]["inputs"]["lyrics_strength"], 1.0)
+
+    def test_same_label_controls_stay_separate(self):
+        labels = {option["name"]: option["label"] for option in ct.options("t")}
+        self.assertNotEqual(labels["Frame"], labels["Frame_21"])
+        prompt = self.run_with({"Frame": 2.0})
+        self.assertEqual(prompt["20"]["inputs"]["value"], 2.0)
+        self.assertEqual(prompt["21"]["inputs"]["value"], 3.0)
+
+    def test_settings_behind_a_toggle_name_it_and_dead_nodes_are_hidden(self):
+        by_name = {option["name"]: option for option in ct.options("t")}
+        self.assertEqual(by_name["31.max_length"]["requires"], [{"key": "enhance", "value": True}])
+        self.assertNotIn("requires", by_name["14.lyrics"])
+        self.assertNotIn("40.context_length", by_name)
+        prompt = self.run_with({"enhance": True, "31.max_length": 512})
+        self.assertEqual(prompt["31"]["inputs"]["max_length"], 512)
+
+    def test_merging_never_joins_two_controls_of_one_template(self):
+        entries = ui.merged([("", "t", ct.options("t"))])
+        self.assertTrue(all(len(targets) == 1 for _, targets, _ in entries))
+
+    def test_a_toggle_on_the_switch_itself_stays_listed(self):
+        prompt = {
+            "1": {"class_type": "TextGenerateV2", "inputs": {"max_length": 256}},
+            "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "x"}},
+            "3": {
+                "class_type": "ComfySwitchNode",
+                "inputs": {"switch": False, "on_true": ["1", 0], "on_false": ["2", 0]},
+            },
+            "4": {"class_type": "SaveImage", "inputs": {"images": ["3", 0]}},
+        }
+        flow = Workflow(prompt, [Control("switch", "3", "switch", False, kind="BOOLEAN")], ["4"])
+        with patch.object(ct, "workflow", return_value=flow):
+            by_name = {option["name"]: option for option in ct.options("t")}
+        self.assertIn("switch", by_name)
+        self.assertEqual(by_name["1.max_length"]["requires"], [{"key": "switch", "value": True}])

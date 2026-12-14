@@ -311,12 +311,14 @@ export function optionId(opt: TemplateOptionItem, group = ""): string {
  * adapter). ``read`` returns a control's value by its target.
  */
 export function isOptionActive(
-  opt: { requires?: Array<{ template: string; key: string }> },
+  opt: { requires?: Array<{ template: string; key: string; value?: unknown }> },
   read: (template: string, key: string) => unknown,
 ): boolean {
   if (!opt.requires?.length) return true;
   return opt.requires.some((target) => {
     const value = read(target.template, target.key);
+    // A ComfyUI setting behind a switch: active while the switch has that value.
+    if (target.value !== undefined) return value === target.value;
     return (
       value !== undefined && value !== null && value !== "" && value !== "None" && value !== false
     );

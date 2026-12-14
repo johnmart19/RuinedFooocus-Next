@@ -114,7 +114,8 @@ export interface TemplateOptionItem {
   modes: string[];
   /** Shown and sent only while one of these controls is set (an adapter's
    * strength needs an adapter). */
-  requires?: Array<{ template: string; key: string }>;
+  /** Shown only while one of these is set (to ``value`` when given, else to anything). */
+  requires?: Array<{ template: string; key: string; value?: unknown }>;
 }
 
 export interface ModelConfigPayload {

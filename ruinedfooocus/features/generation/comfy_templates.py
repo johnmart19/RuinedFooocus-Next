@@ -2511,9 +2511,87 @@ def options(template_id):
                 default=control.default,
                 **{k: v for k, v in control.options.items() if k != "tooltip"},
                 info=control.options.get("tooltip", ""),
+                node=control.node,
+                widget=control.widget,
             )
         )
-    return result + _advanced_options(flow, mapped)
+    result += _advanced_options(flow, mapped)
+    return _number_repeats(_gate(flow, result))
+
+
+def _option_node(option):
+    """The node an option writes to."""
+    return option["name"].rsplit(".", 1)[0] if option.get("node_input") else option["node"]
+
+
+def _reachable(flow, outputs, changes):
+    """Nodes an output reaches with ``changes`` ({(node, widget): value}) applied."""
+    prompt = json.loads(json.dumps(flow.prompt))
+    for (node, widget), value in changes.items():
+        prompt[node]["inputs"][widget] = value
+    return set(wt.prune(prompt, outputs))
+
+
+def _switch_inputs(prompt, outputs):
+    """Switches an output depends on and the nodes that choose their branch (pruning
+    resolves switches away, so their toggles would look unused)."""
+    seen, stack, found = set(), [str(key) for key in outputs], set()
+    while stack:
+        key = stack.pop()
+        if key in seen or key not in prompt:
+            continue
+        seen.add(key)
+        node = prompt[key]
+        if node["class_type"] in wt.SWITCHES:
+            found.add(key)  # Its own switch widget may be the promoted toggle.
+        for name, value in node["inputs"].items():
+            if isinstance(value, list) and len(value) == 2:
+                stack.append(str(value[0]))
+                if name == "switch" and node["class_type"] in wt.SWITCHES:
+                    found.add(str(value[0]))
+    return found
+
+
+def _gate(flow, result):
+    """Options on nodes that only run behind a switch name the switch (``requires``);
+    options on nodes no switch reaches (bypassed or unused branches) are dropped."""
+    try:
+        outputs = result_outputs(flow.prompt, flow.outputs)
+        active = _reachable(flow, outputs, {}) | _switch_inputs(flow.prompt, outputs)
+    except Exception:  # A graph prune cannot read: keep every option as it was.
+        return result
+    gates = {}
+    for option in result:
+        if option["kind"] != "BOOLEAN":
+            continue
+        node = _option_node(option)
+        widget = option["name"].rsplit(".", 1)[1] if option.get("node_input") else option["widget"]
+        flipped = not bool(option["default"])
+        for key in _reachable(flow, outputs, {(node, widget): flipped}) - active:
+            gates.setdefault(key, []).append({"key": option["name"], "value": flipped})
+    kept = []
+    for option in result:
+        node = _option_node(option)
+        if node in active:
+            kept.append(option)
+        elif node in gates:
+            kept.append({**option, "requires": gates[node]})
+    return kept
+
+
+def _number_repeats(result):
+    """Two inputs with the same label (a video's two guide frames, a high- and a
+    low-noise model's shift) are separate settings: number them in graph order."""
+    counts = {}
+    for option in result:
+        counts[option["label"]] = counts.get(option["label"], 0) + 1
+    seen = {}
+    for option in result:
+        total = counts[option["label"]]
+        if total > 1:
+            seen[option["label"]] = seen.get(option["label"], 0) + 1
+            option["label"] = f"{option['label']} {seen[option['label']]}/{total}"
+    return result
 
 
 # Generic graph plumbing; the settings of every other node in a template are the
@@ -2525,6 +2603,10 @@ PLUMBING = re.compile(
     r"|Preview|^Primitive|^Empty.*Latent|Switch|GetImageSize|Resize|^ImageScale|^RandomNoise"
     r"|Guider$|^Conditioning|^Reference(Multi)?Latent|^LatentCut|^Canny$|Invert|^Note|^Markdown"
     r"|^ResolutionSelector|Concatenate|^String"
+    # Routing: expressions, text extraction and list/batch picks that wire the graph.
+    r"|^ComfyMathExpression$|^Regex(Replace|Extract)$|^JsonExtract|^GetItemFromList$"
+    r"|^ImageFromBatch$|^SolidMask$|^EmptyImage$|^RebatchImages$|^(Start|End)Loop$"
+    r"|^ImageToMask$"
 )
 ROLE_WIDGETS = {
     "seed",
@@ -2597,6 +2679,7 @@ def _advanced_options(flow, mapped):
                     kind=kind,
                     default=value,
                     advanced=not main_text,
+                    node_input=True,
                     **{k: v for k, v in schema.items() if k != "tooltip"},
                     info=schema.get("tooltip", ""),
                 )
@@ -2629,6 +2712,37 @@ def legacy_options(data):
 def _option_key(text):
     """Option names or labels as API clients write them: case and parentheses ignored."""
     return re.sub(r"\s*\(.*?\)", "", str(text)).strip().lower()
+
+
+def _chosen_options(template_id, chosen, values):
+    """Apply ``chosen`` ({option name or label: value}) to the template's options.
+
+    Promoted controls go into ``values``; inputs of other nodes are returned as
+    {"node.widget": value}. A label (as API clients write it) only matches when no
+    option has that exact name and no other option shares the label.
+    """
+    advanced = {}
+    if not chosen:
+        return advanced
+    found = options(template_id)
+    names = {option["name"] for option in found}
+    keyed = {_option_key(key): value for key, value in chosen.items() if key not in names}
+    label_count = {}
+    for option in found:
+        label_count[_option_key(option["label"])] = (
+            label_count.get(_option_key(option["label"]), 0) + 1
+        )
+    for option in found:
+        if option["name"] in chosen:
+            value = chosen[option["name"]]
+        else:
+            label = _option_key(option["label"])
+            if label_count[label] > 1 or label not in keyed:
+                continue
+            value = keyed[label]
+        target = advanced if option.get("node_input") else values
+        target[option["name"]] = option_value(option, value)
+    return advanced
 
 
 def option_value(option, value):
@@ -2874,16 +2988,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         # Choices are kept per template, so each mode applies its own.
         chosen = chosen.get(template_id) or {}
     chosen = {**legacy_options(data), **chosen}
-    keyed = {_option_key(key): value for key, value in chosen.items()}
-    advanced = {}
-    for option in options(template_id) if chosen else ():
-        found_value = chosen.get(
-            option["name"], keyed.get(_option_key(option["label"]), keyed.get(option["name"]))
-        )
-        if found_value is None and option["name"] not in chosen:
-            continue
-        target = advanced if option.get("advanced") else values
-        target[option["name"]] = option_value(option, found_value)
+    advanced = _chosen_options(template_id, chosen, values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     if gguf:
@@ -4200,16 +4305,7 @@ def compose_as_is(template_id, data, *, check=True):
     chosen = data.get(OPTIONS_KEY) or {}
     if any(isinstance(value, dict) for value in chosen.values()):
         chosen = chosen.get(template_id) or {}
-    keyed = {_option_key(key): value for key, value in chosen.items()}
-    advanced = {}
-    for option in options(template_id) if chosen else ():
-        found_value = chosen.get(
-            option["name"], keyed.get(_option_key(option["label"]), keyed.get(option["name"]))
-        )
-        if found_value is None and option["name"] not in chosen:
-            continue
-        target = advanced if option.get("advanced") else values
-        target[option["name"]] = option_value(option, found_value)
+    advanced = _chosen_options(template_id, chosen, values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     for name, value in advanced.items():

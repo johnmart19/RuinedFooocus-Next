@@ -52,12 +52,24 @@ def with_targets(options, group):
     Editor, ComfyUI and audio.cpp) carries targets, so a value is never dropped."""
     return [
         dict(
-            option,
+            {k: v for k, v in option.items() if k not in INTERNAL_KEYS},
             targets=option.get("targets") or [{"template": group, "key": option["name"]}],
             modes=option.get("modes") or [],
+            **_requires(option, group),
         )
         for option in options
     ]
+
+
+# Where a ComfyUI option is written in the graph: the server's business only.
+INTERNAL_KEYS = frozenset({"node", "widget", "node_input"})
+
+
+def _requires(option, group):
+    """The switch an option depends on, with the template it is set in."""
+    if not option.get("requires"):
+        return {}
+    return {"requires": [{"template": group, **gate} for gate in option["requires"]]}
 
 
 NO_ADAPTER = "None"
@@ -327,6 +339,7 @@ def build_model_template_payload(name, picked="", locale="en"):
                 "multiline": bool(option.get("multiline")),
                 "targets": [{"template": t_id, "key": k} for t_id, k in targets],
                 "modes": list(entry_modes),
+                **_requires(option, targets[0][0]),
             }
         )
     return {

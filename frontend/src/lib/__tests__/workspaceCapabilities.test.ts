@@ -10,6 +10,7 @@ import {
 import {
   classifyCheckpoint,
   countSectionOverrides,
+  isOptionActive,
   createDefaultDraft,
   deriveCapabilities,
   filterCheckpointsForWorkspace,
@@ -760,5 +761,20 @@ describe("input field hints", () => {
     const oneOf = { needs: [], accepts: ["image", "video"], ways: [["image"], ["video"]] };
     assert.equal(inputFieldHint(oneOf, "video"), "One of the inputs this model needs.");
     assert.equal(inputFieldHint({ needs: ["video"], ways: [["video"]] }, "video"), null);
+  });
+});
+
+describe("settings behind a ComfyUI switch", () => {
+  const enhancer = {
+    requires: [{ template: "t", key: "switch", value: true }],
+  };
+  it("show only while the switch has the value that runs them", () => {
+    const read = (values: Record<string, unknown>) => (_template: string, key: string) =>
+      values[key];
+    assert.equal(isOptionActive(enhancer, read({})), false);
+    assert.equal(isOptionActive(enhancer, read({ switch: false })), false);
+    assert.equal(isOptionActive(enhancer, read({ switch: true })), true);
+    const offSide = { requires: [{ template: "t", key: "switch", value: false }] };
+    assert.equal(isOptionActive(offSide, read({ switch: false })), true);
   });
 });
