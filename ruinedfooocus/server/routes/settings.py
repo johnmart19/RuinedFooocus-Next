@@ -119,7 +119,7 @@ def update_settings(payload: SettingsUpdateRequest):
     }
 
 
-class CivitaiKeyRequest(BaseModel):
+class ServiceKeyRequest(BaseModel):
     key: str = ""  # empty removes the saved key
 
 
@@ -132,7 +132,7 @@ def get_civitai_key():
 
 
 @router.put("/civitai-key", dependencies=[Depends(require_owner_mode)])
-def put_civitai_key(payload: CivitaiKeyRequest):
+def put_civitai_key(payload: ServiceKeyRequest):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core import secrets
     from ruinedfooocus.core.cache_contract import configured_cache_root
@@ -142,6 +142,22 @@ def put_civitai_key(payload: CivitaiKeyRequest):
     # Files that needed a login are checked again with the new key.
     popular_models.forget_login_results(configured_cache_root(shared.path_manager) / "popular")
     return {"saved": bool(secrets.get(secrets.CIVITAI))}
+
+
+@router.get("/huggingface-token", dependencies=[Depends(require_owner_mode)])
+def get_huggingface_token():
+    """Whether a Hugging Face token is saved; the token itself is never returned."""
+    from ruinedfooocus.core import secrets
+
+    return {"saved": bool(secrets.get(secrets.HUGGINGFACE))}
+
+
+@router.put("/huggingface-token", dependencies=[Depends(require_owner_mode)])
+def put_huggingface_token(payload: ServiceKeyRequest):
+    from ruinedfooocus.core import secrets
+
+    secrets.put(secrets.HUGGINGFACE, payload.key)
+    return {"saved": bool(secrets.get(secrets.HUGGINGFACE))}
 
 
 @router.post("/profiles", dependencies=[Depends(require_owner_mode)])

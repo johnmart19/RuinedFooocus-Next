@@ -860,6 +860,47 @@ class CivitaiKeyTests(unittest.TestCase):
                 secrets.put(secrets.CIVITAI, "")
                 self.assertEqual(secrets.get(secrets.CIVITAI), "")
 
+    def test_huggingface_token_is_sent_only_to_huggingface_and_route_saves_status(self) -> None:
+        import tempfile
+
+        from ruinedfooocus.core import secrets
+
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = SimpleNamespace(settings_path=Path(tmp) / "settings.json")
+            with patch("ruinedfooocus.app.state.settings", settings, create=True):
+                secrets.put(secrets.HUGGINGFACE, "hf_dummy")
+                self.assertEqual(
+                    secrets.auth_headers(
+                        "https://huggingface.co/org/model/resolve/main/file.safetensors"
+                    ),
+                    {"Authorization": "Bearer hf_dummy"},
+                )
+                self.assertEqual(
+                    secrets.auth_headers("https://cdn-lfs.huggingface.co/repos/foo"),
+                    {"Authorization": "Bearer hf_dummy"},
+                )
+                self.assertEqual(
+                    secrets.auth_headers("https://civitai.com/api/download/models/1"), {}
+                )
+                self.assertEqual(secrets.auth_headers("https://huggingface.co.evil.test/x"), {})
+
+                app = create_server_app(_make_args(session_token="hf-secret"))
+                client = TestClient(app)
+                headers = {"X-RF-Token": "hf-secret"}
+                status = client.get("/api/v1/settings/huggingface-token", headers=headers)
+                self.assertEqual(status.status_code, 200)
+                self.assertEqual(status.json(), {"saved": True})
+                self.assertNotIn("hf_dummy", status.text)
+
+                cleared = client.put(
+                    "/api/v1/settings/huggingface-token",
+                    json={"key": ""},
+                    headers=headers,
+                )
+                self.assertEqual(cleared.status_code, 200)
+                self.assertEqual(cleared.json(), {"saved": False})
+                self.assertEqual(secrets.get(secrets.HUGGINGFACE), "")
+
 
 class ModelTaskTests(unittest.TestCase):
     def test_vram_estimate_uses_largest_model_plus_working_memory(self) -> None:

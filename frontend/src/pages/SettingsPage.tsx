@@ -18,6 +18,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { CivitaiKeyPanel } from "@/components/settings/CivitaiKeyPanel";
+import { HuggingFaceTokenPanel } from "@/components/settings/HuggingFaceTokenPanel";
 
 interface SupportMatrixRow {
   id: string;
@@ -1399,6 +1400,7 @@ export const SettingsPage: React.FC = () => {
         {section === "connections" && (
           <div className="space-y-4 text-xs">
             <CivitaiKeyPanel />
+            <HuggingFaceTokenPanel />
             <div className="rf-panel rounded-xl p-5 space-y-4">
               <h2 className="text-sm font-semibold">{t("Backend Connection & API")}</h2>
               <div className="space-y-2">

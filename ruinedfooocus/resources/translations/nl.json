@@ -2675,5 +2675,12 @@
   "desktop.keyframe_count": "Aantal keyframes",
   "desktop.additional_scheduled_sources": "Extra geplande bronnen",
   "desktop.add_source": "Bron toevoegen",
-  "desktop.remove_source": "Bron verwijderen"
+  "desktop.remove_source": "Bron verwijderen",
+  "desktop.hugging_face_token_saved": "Hugging Face-token opgeslagen.",
+  "desktop.hugging_face_token_removed": "Hugging Face-token verwijderd.",
+  "desktop.hugging_face_token": "Hugging Face-token",
+  "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "Modellen met licentiebeperking zoals FLUX.2 Klein 9B vereisen een Hugging Face-token nadat je de modellicentie op huggingface.co hebt geaccepteerd. Het wordt op deze pc opgeslagen en alleen naar huggingface.co verzonden.",
+  "desktop.a_token_is_saved": "Er is een token opgeslagen.",
+  "desktop.no_token_saved": "Geen token opgeslagen.",
+  "desktop.paste_your_hugging_face_token": "Plak je Hugging Face-token"
 }

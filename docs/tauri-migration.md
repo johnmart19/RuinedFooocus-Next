@@ -125,9 +125,11 @@ Ordered by value. Each item names where to start.
    tasks and files come from ComfyUI's templates. The index records a digest per
    metadata shard: after editing a shard, update its digest (`tests/test_model_metadata.py`
    checks them).
-2. **Gated templates:** licence-gated files (FLUX.2 Klein 9B) need the user's Hugging Face
-   token with the licence accepted before they download; their class comes from sibling
-   templates with the same ComfyUI model labels.
+2. **Gated templates:** **Settings → Connections & API → Hugging Face token** saves
+   a token in the profile's `secrets.json` (sent only to `huggingface.co`) and surfaces a
+   direct prompt when a gated download returns 401/403; sibling templates with matching
+   ComfyUI model labels supply the class. Live gated downloads (FLUX.2 Klein 9B) remain
+   untested until run with a user account that accepted the licence.
 3. **ComfyUI media beyond still images:** video runs (see
    [ComfyUI-native design → Video](comfyui-native-design.md#video)). Still open: audio
    (ACE-Step, Stable Audio) and 3D (Hunyuan3D, MoGe, TripoSplat) outputs and viewers;

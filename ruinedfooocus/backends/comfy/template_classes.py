@@ -84,7 +84,10 @@ def remote_header(url: str, *, session=None, timeout=30) -> dict:
     host = (urlparse(url).hostname or "").lower()
     hf = host == "huggingface.co" or host.endswith(".huggingface.co")
     if hf:
-        headers = build_hf_headers()
+        from ruinedfooocus.core import secrets
+
+        saved_token = secrets.get(secrets.HUGGINGFACE) or None
+        headers = build_hf_headers(token=saved_token)
     else:
         from ruinedfooocus.core.secrets import auth_headers
 

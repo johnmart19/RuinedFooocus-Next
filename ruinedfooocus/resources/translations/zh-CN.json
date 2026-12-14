@@ -2675,5 +2675,12 @@
   "desktop.keyframe_count": "关键帧数量",
   "desktop.additional_scheduled_sources": "附加调度来源",
   "desktop.add_source": "添加来源",
-  "desktop.remove_source": "移除来源"
+  "desktop.remove_source": "移除来源",
+  "desktop.hugging_face_token_saved": "已保存 Hugging Face 令牌。",
+  "desktop.hugging_face_token_removed": "已移除 Hugging Face 令牌。",
+  "desktop.hugging_face_token": "Hugging Face 令牌",
+  "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "像 FLUX.2 Klein 9B 这样受许可限制的模型需要先在 huggingface.co 上同意模型许可，并提供 Hugging Face 令牌。该令牌仅保存在本机并仅发送给 huggingface.co。",
+  "desktop.a_token_is_saved": "已保存令牌。",
+  "desktop.no_token_saved": "未保存令牌。",
+  "desktop.paste_your_hugging_face_token": "粘贴您的 Hugging Face 令牌"
 }

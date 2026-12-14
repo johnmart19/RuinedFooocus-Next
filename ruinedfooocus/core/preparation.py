@@ -495,6 +495,18 @@ def transfer_file(request, staging, progress, cancelled):
             ),
             headers={"Accept-Encoding": "identity", **_service_auth(request.url)},
         ) as response:
+            if response.status_code in (401, 403):
+                try:
+                    from ruinedfooocus.core.secrets import _huggingface_host
+
+                    if _huggingface_host(request.url):
+                        raise IOError(
+                            "This Hugging Face file requires a token with its licence accepted. "
+                            "Accept the licence on huggingface.co and save your Hugging Face token "
+                            "in Settings → Connections & API."
+                        )
+                except ImportError:
+                    pass
             response.raise_for_status()
             last_update = check_transfer()
             encoded = response.headers.get("content-encoding", "identity").lower() != "identity"
@@ -543,7 +555,7 @@ _install_default_sync(preparation_service)
 
 
 def _service_auth(url):
-    """The user's saved key for this URL's service (Civitai), never for other hosts."""
+    """The user's saved key for this URL's service (Civitai or Hugging Face), never for other hosts."""
     try:
         from ruinedfooocus.core.secrets import auth_headers
 

@@ -2675,5 +2675,12 @@
   "desktop.keyframe_count": "Кількість ключових кадрів",
   "desktop.additional_scheduled_sources": "Додаткові джерела за розкладом",
   "desktop.add_source": "Додати джерело",
-  "desktop.remove_source": "Видалити джерело"
+  "desktop.remove_source": "Видалити джерело",
+  "desktop.hugging_face_token_saved": "Токен Hugging Face збережено.",
+  "desktop.hugging_face_token_removed": "Токен Hugging Face видалено.",
+  "desktop.hugging_face_token": "Токен Hugging Face",
+  "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "Моделі з обмеженим доступом, як-от FLUX.2 Klein 9B, потребують токена Hugging Face після прийняття ліцензії моделі на huggingface.co. Він зберігається на цьому ПК і надсилається лише на huggingface.co.",
+  "desktop.a_token_is_saved": "Токен збережено.",
+  "desktop.no_token_saved": "Токен не збережено.",
+  "desktop.paste_your_hugging_face_token": "Вставте свій токен Hugging Face"
 }

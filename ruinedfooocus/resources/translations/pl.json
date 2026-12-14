@@ -2675,5 +2675,12 @@
   "desktop.keyframe_count": "Liczba klatek kluczowych",
   "desktop.additional_scheduled_sources": "Dodatkowe zaplanowane źródła",
   "desktop.add_source": "Dodaj źródło",
-  "desktop.remove_source": "Usuń źródło"
+  "desktop.remove_source": "Usuń źródło",
+  "desktop.hugging_face_token_saved": "Zapisano token Hugging Face.",
+  "desktop.hugging_face_token_removed": "Usunięto token Hugging Face.",
+  "desktop.hugging_face_token": "Token Hugging Face",
+  "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "Modele wymagające akceptacji licencji, takie jak FLUX.2 Klein 9B, potrzebują tokena Hugging Face po zaakceptowaniu licencji modelu na huggingface.co. Jest on zapisywany na tym komputerze i wysyłany wyłącznie do huggingface.co.",
+  "desktop.a_token_is_saved": "Token jest zapisany.",
+  "desktop.no_token_saved": "Brak zapisanego tokena.",
+  "desktop.paste_your_hugging_face_token": "Wklej swój token Hugging Face"
 }

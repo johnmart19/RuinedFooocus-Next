@@ -2675,5 +2675,12 @@
   "desktop.keyframe_count": "Nombre d'images clés",
   "desktop.additional_scheduled_sources": "Sources planifiées supplémentaires",
   "desktop.add_source": "Ajouter une source",
-  "desktop.remove_source": "Supprimer la source"
+  "desktop.remove_source": "Supprimer la source",
+  "desktop.hugging_face_token_saved": "Jeton Hugging Face enregistré.",
+  "desktop.hugging_face_token_removed": "Jeton Hugging Face supprimé.",
+  "desktop.hugging_face_token": "Jeton Hugging Face",
+  "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "Les modèles soumis à licence tels que FLUX.2 Klein 9B nécessitent un jeton Hugging Face après avoir accepté la licence du modèle sur huggingface.co. Il est enregistré sur cet ordinateur et envoyé uniquement à huggingface.co.",
+  "desktop.a_token_is_saved": "Un jeton est enregistré.",
+  "desktop.no_token_saved": "Aucun jeton enregistré.",
+  "desktop.paste_your_hugging_face_token": "Collez votre jeton Hugging Face"
 }

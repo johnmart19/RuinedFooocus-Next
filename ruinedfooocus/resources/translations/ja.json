@@ -2675,5 +2675,12 @@
   "desktop.keyframe_count": "キーフレーム数",
   "desktop.additional_scheduled_sources": "追加のスケジュールソース",
   "desktop.add_source": "ソースを追加",
-  "desktop.remove_source": "ソースを削除"
+  "desktop.remove_source": "ソースを削除",
+  "desktop.hugging_face_token_saved": "Hugging Face トークンを保存しました。",
+  "desktop.hugging_face_token_removed": "Hugging Face トークンを削除しました。",
+  "desktop.hugging_face_token": "Hugging Face トークン",
+  "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "FLUX.2 Klein 9B などの承認制モデルには、huggingface.co でモデルライセンスに同意したうえで Hugging Face トークンが必要です。この PC に保存され、huggingface.co にのみ送信されます。",
+  "desktop.a_token_is_saved": "トークンが保存されています。",
+  "desktop.no_token_saved": "トークンは保存されていません。",
+  "desktop.paste_your_hugging_face_token": "Hugging Face トークンを貼り付け"
 }

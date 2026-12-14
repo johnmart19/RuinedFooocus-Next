@@ -2675,5 +2675,12 @@
   "desktop.keyframe_count": "Anahtar kare sayısı",
   "desktop.additional_scheduled_sources": "Ek zamanlanmış kaynaklar",
   "desktop.add_source": "Kaynak ekle",
-  "desktop.remove_source": "Kaynağı kaldır"
+  "desktop.remove_source": "Kaynağı kaldır",
+  "desktop.hugging_face_token_saved": "Hugging Face belirteci kaydedildi.",
+  "desktop.hugging_face_token_removed": "Hugging Face belirteci kaldırıldı.",
+  "desktop.hugging_face_token": "Hugging Face belirteci",
+  "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "FLUX.2 Klein 9B gibi lisans onaylı modeller, huggingface.co üzerinde model lisansını kabul ettikten sonra bir Hugging Face belirteci gerektirir. Bu bilgisayarda saklanır ve yalnızca huggingface.co adresine gönderilir.",
+  "desktop.a_token_is_saved": "Bir belirteç kayıtlı.",
+  "desktop.no_token_saved": "Kayıtlı belirteç yok.",
+  "desktop.paste_your_hugging_face_token": "Hugging Face belirtecinizi yapıştırın"
 }

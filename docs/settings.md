@@ -19,7 +19,7 @@ Clear an active PNG preset before saving those defaults.
 | Appearance & Language | Theme and colour palette, UI language, text scale                                                                                                                                                               |
 | Profiles & Storage    | Settings profiles and next-launch profile, model and output folders                                                                                                                                             |
 | Hardware & Runtime    | Detected GPUs, Supported on this PC, Use CPU for everything, ComfyUI compute and VRAM (preload, precision, attention, reserve), Local Chat runtime (llama.cpp, MoE CPU share), native component update channels |
-| Connections & API     | Backend connection, startup port, offline mode, API access, Civitai API key                                                                                                                                     |
+| Connections & API     | Backend connection, startup port, offline mode, API access, Civitai API key, Hugging Face token                                                                                                                 |
 | Maintenance           | Cache sizes and cleanup, PyTorch reinstall, unload all models                                                                                                                                                   |
 
 Installed checkpoints, components and LoRAs/embeddings are under **Models → Installed**;
@@ -264,13 +264,18 @@ CLI options; ordinary profiles have no password/key fields. Restricted guest mod
 and public-tunnel restrictions remain unchanged. Saving a connection preference
 does not open a port until restart.
 
-## Civitai API key
+## Civitai API key and Hugging Face token
 
 Some Civitai files are given only to signed-in accounts. Paste a Civitai API key
 under **Connections & API → Civitai API key** to download them. The key is saved in
 the current profile's `secrets.json`, is never shown again in the UI or returned by
 the API, and is sent only to `civitai.com`. Files marked _needs login_ are checked
 again after you save a key. Early Access files still need to be unlocked on Civitai.
+
+Gated Hugging Face models (such as FLUX.2 Klein 9B) require a Hugging Face token
+after you accept the model licence on `huggingface.co`. Paste the token under
+**Connections & API → Hugging Face token**; it is stored in the profile's
+`secrets.json`, never returned by the API, and sent only to `huggingface.co`.
 
 ## Repairing a failed install
 

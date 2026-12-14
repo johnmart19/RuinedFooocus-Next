@@ -2675,5 +2675,12 @@
   "desktop.keyframe_count": "키프레임 수",
   "desktop.additional_scheduled_sources": "추가 스케줄 소스",
   "desktop.add_source": "소스 추가",
-  "desktop.remove_source": "소스 제거"
+  "desktop.remove_source": "소스 제거",
+  "desktop.hugging_face_token_saved": "Hugging Face 토큰을 저장했습니다.",
+  "desktop.hugging_face_token_removed": "Hugging Face 토큰을 제거했습니다.",
+  "desktop.hugging_face_token": "Hugging Face 토큰",
+  "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "FLUX.2 Klein 9B 같은 승인 필요 모델은 huggingface.co에서 모델 라이선스에 동의한 후 Hugging Face 토큰이 필요합니다. 이 PC에 저장되며 huggingface.co로만 전송됩니다.",
+  "desktop.a_token_is_saved": "토큰이 저장되어 있습니다.",
+  "desktop.no_token_saved": "저장된 토큰이 없습니다.",
+  "desktop.paste_your_hugging_face_token": "Hugging Face 토큰을 붙여넣기"
 }
