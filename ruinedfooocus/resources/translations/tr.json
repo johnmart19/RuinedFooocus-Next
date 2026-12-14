@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "ComfyUI'de bu dosya türü için henüz iş akışı yok.",
   "desktop.downloads_on_first_run_colon": "İlk çalıştırmada indirilir:",
   "desktop.describe_the_change": "Değişikliği tarif edin",
-  "desktop.workflow_also_takes_image": "Bu iş akışı bir görüntü de alır"
+  "desktop.workflow_also_takes_image": "Bu iş akışı bir görüntü de alır",
+  "audiocpp.installed_in_create": "Yüklendi. Oluştur → Ses altında listelenir.",
+  "audiocpp.installed_version": "Yüklü: {tag} ({backend})",
+  "audiocpp.about": "ComfyUI'nin çalıştırmadığı ses modellerini çalıştırır: metinden konuşma ve daha fazlası.",
+  "audiocpp.update": "audio.cpp'yi güncelle",
+  "audiocpp.install": "audio.cpp'yi yükle",
+  "audiocpp.music_and_sound": "Müzik ve ses",
+  "audiocpp.voice_conversion": "Ses dönüştürme",
+  "audiocpp.audio_tools": "Ses araçları",
+  "audiocpp.speech_recognition": "Konuşma tanıma",
+  "audiocpp.speech_analysis": "Konuşma analizi",
+  "audiocpp.download_only": "yalnızca indirme; Oluştur metinden konuşma çalıştırır",
+  "audiocpp.needs_hf_token": "Hugging Face belirteci gerekir"
 }

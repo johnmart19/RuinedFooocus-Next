@@ -1239,23 +1239,29 @@ export const CreatePage: React.FC = () => {
                 />
               </div>
 
-              {modelConfig?.media && (
-                <VideoPanel
-                  media={modelConfig.media}
-                  length={videoLength}
-                  onLength={setVideoLength}
-                  frameRate={videoFrameRate}
-                  onFrameRate={setVideoFrameRate}
-                  audioDuration={audioDuration}
-                  onAudioDuration={setAudioDuration}
-                  startImage={startImage}
-                  onStartImage={setStartImage}
-                  inputVideo={inputVideo}
-                  onInputVideo={setInputVideo}
-                  inputAudio={inputAudio}
-                  onInputAudio={setInputAudio}
-                />
-              )}
+              {modelConfig?.media &&
+                (modelConfig.media.length ||
+                  modelConfig.media.frame_rate ||
+                  modelConfig.media.duration ||
+                  modelConfig.media.from_image ||
+                  modelConfig.media.from_video ||
+                  modelConfig.media.from_audio) && (
+                  <VideoPanel
+                    media={modelConfig.media}
+                    length={videoLength}
+                    onLength={setVideoLength}
+                    frameRate={videoFrameRate}
+                    onFrameRate={setVideoFrameRate}
+                    audioDuration={audioDuration}
+                    onAudioDuration={setAudioDuration}
+                    startImage={startImage}
+                    onStartImage={setStartImage}
+                    inputVideo={inputVideo}
+                    onInputVideo={setInputVideo}
+                    inputAudio={inputAudio}
+                    onInputAudio={setInputAudio}
+                  />
+                )}
 
               {/* Size & Aspect Ratio */}
               <div
@@ -1495,7 +1501,7 @@ export const CreatePage: React.FC = () => {
                         {modelConfig.templates.summary}
                       </p>
                     )}
-                    <div>
+                    <div className={modelConfig.templates.workflows.length > 0 ? "" : "hidden"}>
                       <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                         {t("Workflow")}
                       </label>

@@ -1,0 +1,207 @@
+"""Install audio.cpp's official release build for this PC and find its programs.
+
+The build comes from the project's latest GitHub release; GitHub's SHA-256 digest
+for each asset is checked before anything is unpacked. AMD and Intel GPUs use the
+Vulkan build, NVIDIA GPUs the CUDA build (with its CUDA runtime archive), other
+PCs the CPU build.
+"""
+
+import hashlib
+import json
+import platform
+import shutil
+import tarfile
+import threading
+import zipfile
+from pathlib import Path
+
+from ruinedfooocus.core.native_runtime_paths import native_runtime_root
+
+RELEASE_API = "https://api.github.com/repos/0xShug0/audio.cpp/releases/latest"
+_TIMEOUT = 60
+_STATE = {"phase": "idle", "message": "", "done": 0, "total": 0, "error": None}
+_LOCK = threading.Lock()
+
+
+def root() -> Path:
+    return native_runtime_root("audio.cpp")
+
+
+def _receipt() -> Path:
+    return root() / "installed.json"
+
+
+def installed() -> dict | None:
+    """{tag, backend, directory} of the installed build, or None."""
+    try:
+        data = json.loads(_receipt().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    directory = Path(data.get("directory", ""))
+    if not (directory / _exe("audiocpp_server")).is_file():
+        return None
+    return data
+
+
+def _exe(name):
+    return f"{name}.exe" if platform.system() == "Windows" else name
+
+
+def server_path() -> Path | None:
+    info = installed()
+    return Path(info["directory"]) / _exe("audiocpp_server") if info else None
+
+
+def backend() -> str:
+    """audio.cpp's backend for this PC: cuda, vulkan, metal or cpu."""
+    if platform.system() == "Darwin":
+        return "metal" if platform.machine() == "arm64" else "cpu"
+    try:
+        import torch
+
+        if torch.cuda.is_available() and not getattr(torch.version, "hip", None):
+            return "cuda"
+        if torch.cuda.is_available() or (hasattr(torch, "xpu") and torch.xpu.is_available()):
+            return "vulkan"  # AMD (ROCm) and Intel GPUs.
+    except Exception:  # No Torch here: the portable CPU build always runs.
+        pass
+    return "cpu"
+
+
+def asset_names(tag: str, kind: str) -> list[str]:
+    """The release archives to install for ``kind`` (cuda, vulkan, metal, cpu)."""
+    system = platform.system()
+    prefix = f"audio-{tag}"
+    if system == "Windows":
+        if kind == "cuda":
+            return [
+                f"{prefix}-bin-windows-x64-cuda13.3.zip",
+                f"{prefix}-cudart-windows-x64-cuda13.3.zip",
+            ]
+        flavour = "vulkan-portable" if kind == "vulkan" else "cpu-portable"
+        return [f"{prefix}-bin-windows-x64-{flavour}.zip"]
+    if system == "Darwin":
+        flavour = "arm64-metal" if kind == "metal" else "x64-cpu"
+        return [f"{prefix}-bin-macos-{flavour}.tar.gz"]
+    flavour = "vulkan-portable" if kind in ("vulkan", "cuda") else "cpu-portable"
+    return [f"{prefix}-bin-ubuntu-x64-{flavour}.tar.gz"]
+
+
+def latest_release() -> dict:
+    import requests
+
+    response = requests.get(RELEASE_API, timeout=_TIMEOUT)
+    response.raise_for_status()
+    return response.json()
+
+
+def status() -> dict:
+    with _LOCK:
+        return dict(_STATE)
+
+
+def _set(**fields):
+    with _LOCK:
+        _STATE.update(fields)
+
+
+def _download(asset, target: Path, cancelled):
+    import requests
+
+    digest = str(asset.get("digest") or "")
+    if not digest.startswith("sha256:"):
+        raise ValueError(f"{asset['name']} has no SHA-256 digest in the release")
+    expected = digest.split(":", 1)[1]
+    sha = hashlib.sha256()
+    part = target.with_name(target.name + ".part")
+    with requests.get(asset["browser_download_url"], stream=True, timeout=_TIMEOUT) as response:
+        response.raise_for_status()
+        with part.open("wb") as out:
+            for chunk in response.iter_content(1024 * 1024):
+                if cancelled():
+                    raise RuntimeError("Cancelled")
+                out.write(chunk)
+                sha.update(chunk)
+                with _LOCK:
+                    _STATE["done"] += len(chunk)
+    if sha.hexdigest() != expected:
+        part.unlink(missing_ok=True)
+        raise ValueError(f"{asset['name']} does not match its SHA-256 digest")
+    part.replace(target)
+
+
+def _unpack(archive: Path, directory: Path):
+    if archive.suffix == ".zip":
+        with zipfile.ZipFile(archive) as bundle:
+            for member in bundle.infolist():
+                destination = (directory / member.filename).resolve()
+                if not destination.is_relative_to(directory.resolve()):
+                    raise ValueError("The archive writes outside its folder")
+            bundle.extractall(directory)
+    else:
+        with tarfile.open(archive) as bundle:
+            bundle.extractall(directory, filter="data")
+
+
+def install(cancelled=lambda: False) -> dict:
+    """Download, verify and unpack the latest build; keeps the previous one until the
+    new one is in place."""
+    _set(phase="checking", message="Reading audio.cpp's latest release", error=None, done=0)
+    try:
+        release = latest_release()
+        tag = release["tag_name"]
+        kind = backend()
+        names = asset_names(tag, kind)
+        assets = {asset["name"]: asset for asset in release.get("assets", [])}
+        missing = [name for name in names if name not in assets]
+        if missing:
+            raise ValueError(f"The release has no {', '.join(missing)}")
+        _set(
+            phase="downloading",
+            message=f"Downloading audio.cpp {tag} ({kind})",
+            total=sum(assets[name]["size"] for name in names),
+        )
+        directory = root() / tag / kind
+        staging = root() / f".staging-{tag}-{kind}"
+        shutil.rmtree(staging, ignore_errors=True)
+        staging.mkdir(parents=True)
+        for name in names:
+            archive = staging / name
+            _download(assets[name], archive, cancelled)
+            _set(phase="unpacking", message=f"Unpacking {name}")
+            _unpack(archive, staging / "build")
+            archive.unlink()
+        shutil.rmtree(directory, ignore_errors=True)
+        directory.parent.mkdir(parents=True, exist_ok=True)
+        (staging / "build").replace(directory)
+        shutil.rmtree(staging, ignore_errors=True)
+        # Zips hold the programs at the top; tar archives may add a folder.
+        server = next(directory.rglob(_exe("audiocpp_server")), None)
+        if server is None:
+            raise ValueError("The release build has no audiocpp_server")
+        previous = installed()
+        info = {"tag": tag, "backend": kind, "directory": str(server.parent)}
+        _receipt().write_text(json.dumps(info, indent=2), encoding="utf-8")
+        if previous and Path(previous["directory"]) != directory:
+            shutil.rmtree(previous["directory"], ignore_errors=True)
+        _set(phase="ready", message=f"audio.cpp {tag} ({kind}) is installed")
+        return info
+    except Exception as error:
+        _set(phase="failed", message=str(error), error=str(error))
+        raise
+
+
+def specs() -> list[dict]:
+    """audio.cpp's model specs (``model_specs/*.json``) from the installed build."""
+    info = installed()
+    if not info:
+        return []
+    result = []
+    for path in sorted((Path(info["directory"]) / "model_specs").glob("*.json")):
+        try:
+            spec = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(spec, dict) and spec.get("family"):
+            result.append(spec)
+    return result

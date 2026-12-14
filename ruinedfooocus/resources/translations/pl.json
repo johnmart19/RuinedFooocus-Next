@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "ComfyUI nie ma jeszcze przepływów pracy dla tego typu pliku.",
   "desktop.downloads_on_first_run_colon": "Pobierane przy pierwszym uruchomieniu:",
   "desktop.describe_the_change": "Opisz zmianę",
-  "desktop.workflow_also_takes_image": "Ten przepływ pracy przyjmuje też obraz"
+  "desktop.workflow_also_takes_image": "Ten przepływ pracy przyjmuje też obraz",
+  "audiocpp.installed_in_create": "Zainstalowano. Znajduje się w Twórz → Audio.",
+  "audiocpp.installed_version": "Zainstalowano: {tag} ({backend})",
+  "audiocpp.about": "Uruchamia modele audio, których ComfyUI nie obsługuje: zamiana tekstu na mowę i więcej.",
+  "audiocpp.update": "Aktualizuj audio.cpp",
+  "audiocpp.install": "Zainstaluj audio.cpp",
+  "audiocpp.music_and_sound": "Muzyka i dźwięk",
+  "audiocpp.voice_conversion": "Konwersja głosu",
+  "audiocpp.audio_tools": "Narzędzia audio",
+  "audiocpp.speech_recognition": "Rozpoznawanie mowy",
+  "audiocpp.speech_analysis": "Analiza mowy",
+  "audiocpp.download_only": "tylko pobieranie; Twórz uruchamia zamianę tekstu na mowę",
+  "audiocpp.needs_hf_token": "wymaga tokenu Hugging Face"
 }

@@ -2713,5 +2713,17 @@
   "ComfyUI has no workflows for this kind of file yet.": "desktop.no_media_workflows",
   "Downloads on the first run:": "desktop.downloads_on_first_run_colon",
   "Describe the change": "desktop.describe_the_change",
-  "This workflow also takes an image": "desktop.workflow_also_takes_image"
+  "This workflow also takes an image": "desktop.workflow_also_takes_image",
+  "Installed. It is listed under Create → Audio.": "audiocpp.installed_in_create",
+  "Installed: {tag} ({backend})": "audiocpp.installed_version",
+  "Runs audio models ComfyUI does not: text to speech and more.": "audiocpp.about",
+  "Update audio.cpp": "audiocpp.update",
+  "Install audio.cpp": "audiocpp.install",
+  "Music and sound": "audiocpp.music_and_sound",
+  "Voice conversion": "audiocpp.voice_conversion",
+  "Audio tools": "audiocpp.audio_tools",
+  "Speech recognition": "audiocpp.speech_recognition",
+  "Speech analysis": "audiocpp.speech_analysis",
+  "download only; Create runs text to speech": "audiocpp.download_only",
+  "needs a Hugging Face token": "audiocpp.needs_hf_token"
 }

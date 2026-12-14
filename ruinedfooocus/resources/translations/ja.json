@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "ComfyUI にはこの種類のファイル用のワークフローがまだありません。",
   "desktop.downloads_on_first_run_colon": "初回実行時にダウンロード:",
   "desktop.describe_the_change": "変更内容を説明",
-  "desktop.workflow_also_takes_image": "このワークフローは画像も使います"
+  "desktop.workflow_also_takes_image": "このワークフローは画像も使います",
+  "audiocpp.installed_in_create": "インストールしました。作成 → オーディオに表示されます。",
+  "audiocpp.installed_version": "インストール済み: {tag} ({backend})",
+  "audiocpp.about": "ComfyUI が実行しない音声モデル（音声合成など）を実行します。",
+  "audiocpp.update": "audio.cpp を更新",
+  "audiocpp.install": "audio.cpp をインストール",
+  "audiocpp.music_and_sound": "音楽とサウンド",
+  "audiocpp.voice_conversion": "声質変換",
+  "audiocpp.audio_tools": "オーディオツール",
+  "audiocpp.speech_recognition": "音声認識",
+  "audiocpp.speech_analysis": "音声分析",
+  "audiocpp.download_only": "ダウンロードのみ。作成では音声合成を実行します",
+  "audiocpp.needs_hf_token": "Hugging Face トークンが必要"
 }

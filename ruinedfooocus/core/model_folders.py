@@ -31,6 +31,7 @@ MODEL_DIRECTORIES = (
     "style_models",
     "photomaker",
     "llm",
+    "audio_cpp",
     "vision",
     "inbox",
     "rag_embeddings",

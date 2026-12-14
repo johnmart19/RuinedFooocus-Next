@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "У ComfyUI поки немає робочих процесів для файлів цього типу.",
   "desktop.downloads_on_first_run_colon": "Завантажується під час першого запуску:",
   "desktop.describe_the_change": "Опишіть зміну",
-  "desktop.workflow_also_takes_image": "Цей робочий процес також приймає зображення"
+  "desktop.workflow_also_takes_image": "Цей робочий процес також приймає зображення",
+  "audiocpp.installed_in_create": "Встановлено. Модель є в розділі «Створити» → «Аудіо».",
+  "audiocpp.installed_version": "Встановлено: {tag} ({backend})",
+  "audiocpp.about": "Запускає аудіомоделі, яких немає в ComfyUI: синтез мовлення тощо.",
+  "audiocpp.update": "Оновити audio.cpp",
+  "audiocpp.install": "Встановити audio.cpp",
+  "audiocpp.music_and_sound": "Музика і звук",
+  "audiocpp.voice_conversion": "Перетворення голосу",
+  "audiocpp.audio_tools": "Аудіоінструменти",
+  "audiocpp.speech_recognition": "Розпізнавання мовлення",
+  "audiocpp.speech_analysis": "Аналіз мовлення",
+  "audiocpp.download_only": "лише завантаження; «Створити» запускає синтез мовлення",
+  "audiocpp.needs_hf_token": "потрібен токен Hugging Face"
 }

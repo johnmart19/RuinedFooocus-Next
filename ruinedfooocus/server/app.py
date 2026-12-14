@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 
 from ruinedfooocus.server.auth import configure_auth, create_auth_router, owner_from_websocket
 from ruinedfooocus.server.routes import (
+    audiocpp,
     chat,
     editor,
     gallery,
@@ -108,6 +109,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     app.include_router(editor.router)
     app.include_router(gallery.router)
     app.include_router(models.router)
+    app.include_router(audiocpp.router)
     app.include_router(prompting.router)
     app.include_router(chat.router)
     app.include_router(settings.router)

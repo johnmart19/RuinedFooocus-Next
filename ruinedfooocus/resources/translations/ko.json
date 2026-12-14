@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "ComfyUI에는 아직 이 종류의 파일을 위한 워크플로가 없습니다.",
   "desktop.downloads_on_first_run_colon": "첫 실행 시 다운로드:",
   "desktop.describe_the_change": "변경 내용을 설명하세요",
-  "desktop.workflow_also_takes_image": "이 워크플로는 이미지도 사용합니다"
+  "desktop.workflow_also_takes_image": "이 워크플로는 이미지도 사용합니다",
+  "audiocpp.installed_in_create": "설치했습니다. 만들기 → 오디오에 표시됩니다.",
+  "audiocpp.installed_version": "설치됨: {tag} ({backend})",
+  "audiocpp.about": "ComfyUI가 실행하지 않는 오디오 모델(음성 합성 등)을 실행합니다.",
+  "audiocpp.update": "audio.cpp 업데이트",
+  "audiocpp.install": "audio.cpp 설치",
+  "audiocpp.music_and_sound": "음악 및 사운드",
+  "audiocpp.voice_conversion": "음성 변환",
+  "audiocpp.audio_tools": "오디오 도구",
+  "audiocpp.speech_recognition": "음성 인식",
+  "audiocpp.speech_analysis": "음성 분석",
+  "audiocpp.download_only": "다운로드만 가능, 만들기는 음성 합성을 실행합니다",
+  "audiocpp.needs_hf_token": "Hugging Face 토큰 필요"
 }

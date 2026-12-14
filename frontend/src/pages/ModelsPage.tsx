@@ -16,6 +16,7 @@ import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { AudioCppBrowser } from "@/components/models/AudioCppBrowser";
 import { TaskBrowser } from "@/components/models/TaskBrowser";
 
 interface ComponentRow {
@@ -52,7 +53,8 @@ interface PopularPayload {
   items: Array<Record<string, unknown>>;
 }
 
-type DownloadTabSource = "Tasks" | "ComfyUI" | "Civitai" | "Hugging Face" | "Catalogue";
+type DownloadTabSource =
+  "Tasks" | "ComfyUI" | "AudioCpp" | "Civitai" | "Hugging Face" | "Catalogue";
 
 const INSTALLED_KINDS = [
   { value: "all", label: "All types" },
@@ -167,13 +169,13 @@ export const ModelsPage: React.FC = () => {
         loadInstalled();
       } else if (source === "Catalogue") {
         loadCatalogue(category);
-      } else if (source !== "Tasks") {
+      } else if (source !== "Tasks" && source !== "AudioCpp") {
         loadPopular(source, "", "", popularPeriod, includeMature);
       }
     },
   );
   const refreshPopular = useEffectEvent(() => {
-    if (subTab === "download" && downloadSource !== "Catalogue" && downloadSource !== "Tasks") {
+    if (subTab === "download" && !["Catalogue", "Tasks", "AudioCpp"].includes(downloadSource)) {
       loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, includeMature);
     }
   });
@@ -410,7 +412,14 @@ export const ModelsPage: React.FC = () => {
         <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex flex-wrap items-center gap-1">
             {(
-              ["Tasks", "ComfyUI", "Civitai", "Hugging Face", "Catalogue"] as DownloadTabSource[]
+              [
+                "Tasks",
+                "ComfyUI",
+                "AudioCpp",
+                "Civitai",
+                "Hugging Face",
+                "Catalogue",
+              ] as DownloadTabSource[]
             ).map((src) => (
               <button
                 key={src}
@@ -429,9 +438,11 @@ export const ModelsPage: React.FC = () => {
                   ? t("By task")
                   : src === "ComfyUI"
                     ? t("ComfyUI Templates")
-                    : src === "Catalogue"
-                      ? t("Bundled Catalogue")
-                      : src}
+                    : src === "AudioCpp"
+                      ? "audio.cpp"
+                      : src === "Catalogue"
+                        ? t("Bundled Catalogue")
+                        : src}
               </button>
             ))}
           </div>
@@ -621,6 +632,8 @@ export const ModelsPage: React.FC = () => {
             )
           ) : downloadSource === "Tasks" ? (
             <TaskBrowser query={query} />
+          ) : downloadSource === "AudioCpp" ? (
+            <AudioCppBrowser query={query} />
           ) : downloadSource === "Catalogue" ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
               {catalogue.map((entry) => (

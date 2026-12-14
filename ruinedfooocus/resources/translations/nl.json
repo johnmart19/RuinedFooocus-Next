@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "ComfyUI heeft nog geen workflows voor dit soort bestand.",
   "desktop.downloads_on_first_run_colon": "Wordt bij de eerste run gedownload:",
   "desktop.describe_the_change": "Beschrijf de wijziging",
-  "desktop.workflow_also_takes_image": "Deze workflow gebruikt ook een afbeelding"
+  "desktop.workflow_also_takes_image": "Deze workflow gebruikt ook een afbeelding",
+  "audiocpp.installed_in_create": "Geïnstalleerd. Het staat onder Maken → Audio.",
+  "audiocpp.installed_version": "Geïnstalleerd: {tag} ({backend})",
+  "audiocpp.about": "Draait audiomodellen die ComfyUI niet draait: tekst naar spraak en meer.",
+  "audiocpp.update": "audio.cpp bijwerken",
+  "audiocpp.install": "audio.cpp installeren",
+  "audiocpp.music_and_sound": "Muziek en geluid",
+  "audiocpp.voice_conversion": "Stemconversie",
+  "audiocpp.audio_tools": "Audiohulpmiddelen",
+  "audiocpp.speech_recognition": "Spraakherkenning",
+  "audiocpp.speech_analysis": "Spraakanalyse",
+  "audiocpp.download_only": "alleen downloaden; Maken draait tekst naar spraak",
+  "audiocpp.needs_hf_token": "vereist een Hugging Face-token"
 }

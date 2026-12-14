@@ -94,6 +94,7 @@ class PathManager:
         "path_photomaker": "../models/photomaker/",
         "path_cache": "../cache/",
         "path_llm": "../models/llm",
+        "path_audio_cpp": "../models/audio_cpp/",
         "path_vision": "../models/vision",
         "path_inbox": "../models/inbox",
         "path_presets": "presets",
@@ -265,6 +266,7 @@ class PathManager:
             "photomaker_path": model_path(self.paths["path_photomaker"]),
             "cache_path": self.get_abspath_folder(self.paths["path_cache"], required=True),
             "llm_path": model_path(self.paths["path_llm"]),
+            "audio_cpp_path": model_path(self.paths.get("path_audio_cpp", "../models/audio_cpp/")),
             "inbox_path": model_path(self.paths["path_inbox"]),
             "preset_path": self.get_abspath_folder(
                 data_path(self.paths["path_presets"]), required=True

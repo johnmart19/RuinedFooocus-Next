@@ -188,6 +188,21 @@ def get_bootstrap(request: Request):
             choice["kind"] = model_kind(path) if path else "image"
     except Exception:
         pass
+    try:
+        # Installed audio.cpp text-to-speech models, under Create's Audio.
+        from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+        from ruinedfooocus.features.generation.audiocpp_pipeline import PREFIX
+
+        ckpt_choices += [
+            {
+                "label": f"{entry['name']} (audio.cpp)",
+                "value": PREFIX + entry["id"],
+                "kind": "audio",
+            }
+            for entry in audiocpp_models.installed_models()
+        ]
+    except Exception:  # audio.cpp is optional.
+        pass
 
     from ruinedfooocus.core.paths import asset_path
 

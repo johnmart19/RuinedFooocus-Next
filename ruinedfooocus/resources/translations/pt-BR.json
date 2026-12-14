@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "O ComfyUI ainda não tem fluxos de trabalho para este tipo de arquivo.",
   "desktop.downloads_on_first_run_colon": "Baixado na primeira execução:",
   "desktop.describe_the_change": "Descreva a alteração",
-  "desktop.workflow_also_takes_image": "Este fluxo de trabalho também usa uma imagem"
+  "desktop.workflow_also_takes_image": "Este fluxo de trabalho também usa uma imagem",
+  "audiocpp.installed_in_create": "Instalado. Aparece em Criar → Áudio.",
+  "audiocpp.installed_version": "Instalado: {tag} ({backend})",
+  "audiocpp.about": "Executa modelos de áudio que o ComfyUI não executa: texto para fala e mais.",
+  "audiocpp.update": "Atualizar audio.cpp",
+  "audiocpp.install": "Instalar audio.cpp",
+  "audiocpp.music_and_sound": "Música e som",
+  "audiocpp.voice_conversion": "Conversão de voz",
+  "audiocpp.audio_tools": "Ferramentas de áudio",
+  "audiocpp.speech_recognition": "Reconhecimento de fala",
+  "audiocpp.speech_analysis": "Análise de fala",
+  "audiocpp.download_only": "apenas download; Criar executa texto para fala",
+  "audiocpp.needs_hf_token": "requer um token do Hugging Face"
 }

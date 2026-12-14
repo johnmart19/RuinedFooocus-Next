@@ -109,7 +109,18 @@ def update(gen_data):
     ):
         raise ValueError("Turn off inpainting before running a standalone image tool.")
 
+    from ruinedfooocus.features.generation import audiocpp_pipeline
+
+    if not gen_data.get(audiocpp_pipeline.MODEL_KEY):
+        # audio.cpp keeps its model in VRAM; other GPU work gets it back.
+        from ruinedfooocus.backends.audiocpp import server as audiocpp_server
+
+        audiocpp_server.stop()
     try:
+        if gen_data.get(audiocpp_pipeline.MODEL_KEY):
+            if state["pipeline"] is None or "audiocpp" not in state["pipeline"].pipeline_type:
+                state["pipeline"] = audiocpp_pipeline.pipeline()
+            return selected_pipeline()
         if gen_data.get("task_type") != "llama" and cn_type.lower() == "faceswap":
             raise ValueError(
                 "Face swapping is not available. Use Restore cropped face for restoration."

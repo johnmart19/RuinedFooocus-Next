@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "ComfyUI 尚無適用於此類檔案的工作流程。",
   "desktop.downloads_on_first_run_colon": "首次執行時下載：",
   "desktop.describe_the_change": "描述要做的修改",
-  "desktop.workflow_also_takes_image": "此工作流程還需要一張圖片"
+  "desktop.workflow_also_takes_image": "此工作流程還需要一張圖片",
+  "audiocpp.installed_in_create": "已安裝，可在「建立 → 音訊」中使用。",
+  "audiocpp.installed_version": "已安裝：{tag}（{backend}）",
+  "audiocpp.about": "執行 ComfyUI 不支援的音訊模型：文字轉語音等。",
+  "audiocpp.update": "更新 audio.cpp",
+  "audiocpp.install": "安裝 audio.cpp",
+  "audiocpp.music_and_sound": "音樂與音效",
+  "audiocpp.voice_conversion": "聲音轉換",
+  "audiocpp.audio_tools": "音訊工具",
+  "audiocpp.speech_recognition": "語音辨識",
+  "audiocpp.speech_analysis": "語音分析",
+  "audiocpp.download_only": "僅下載；「建立」執行文字轉語音",
+  "audiocpp.needs_hf_token": "需要 Hugging Face 權杖"
 }

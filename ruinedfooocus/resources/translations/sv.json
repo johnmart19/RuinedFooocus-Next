@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "ComfyUI har ännu inga arbetsflöden för den här filtypen.",
   "desktop.downloads_on_first_run_colon": "Laddas ner vid första körningen:",
   "desktop.describe_the_change": "Beskriv ändringen",
-  "desktop.workflow_also_takes_image": "Det här arbetsflödet tar också en bild"
+  "desktop.workflow_also_takes_image": "Det här arbetsflödet tar också en bild",
+  "audiocpp.installed_in_create": "Installerad. Den finns under Skapa → Ljud.",
+  "audiocpp.installed_version": "Installerad: {tag} ({backend})",
+  "audiocpp.about": "Kör ljudmodeller som ComfyUI inte kör: text till tal med mera.",
+  "audiocpp.update": "Uppdatera audio.cpp",
+  "audiocpp.install": "Installera audio.cpp",
+  "audiocpp.music_and_sound": "Musik och ljud",
+  "audiocpp.voice_conversion": "Röstkonvertering",
+  "audiocpp.audio_tools": "Ljudverktyg",
+  "audiocpp.speech_recognition": "Taligenkänning",
+  "audiocpp.speech_analysis": "Talanalys",
+  "audiocpp.download_only": "endast nedladdning; Skapa kör text till tal",
+  "audiocpp.needs_hf_token": "kräver en Hugging Face-token"
 }

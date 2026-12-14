@@ -108,9 +108,24 @@ def resolve_setup(value, models):
     metadata.setdefault("negative", "")
     if not isinstance(metadata["negative"], str):
         raise ValueError("The saved negative prompt must be text.")
-    checkpoint = resolve_resource(
-        models, "checkpoints", metadata.get("base_model_name"), metadata.get("base_model_hash")
-    )
+    saved = str(metadata.get("base_model_name") or "")
+    from ruinedfooocus.features.generation.audiocpp_pipeline import model_id
+
+    if model_id(saved):
+        # An audio.cpp model: Create selects it while its package is installed.
+        from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+
+        spec, package = audiocpp_models.find_package(model_id(saved))
+        if package is None or not audiocpp_models.is_installed(package):
+            raise ValueError(f"Install the audio.cpp model {model_id(saved)} in Models first.")
+        checkpoint = saved
+    elif metadata.get("comfy_as_is"):
+        # A workflow run as shipped (Editor) used its own models, not a checkpoint.
+        checkpoint = None
+    else:
+        checkpoint = resolve_resource(
+            models, "checkpoints", metadata.get("base_model_name"), metadata.get("base_model_hash")
+        )
     loras = []
     entries = metadata.get("loras") or []
     if not isinstance(entries, list):

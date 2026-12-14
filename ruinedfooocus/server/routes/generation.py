@@ -378,6 +378,56 @@ def _model_config_payload(
     }
 
 
+def _audiocpp_model_config(checkpoint):
+    """Create's settings for an audio.cpp text-to-speech model: a prompt, a seed and
+    the request options its audio.cpp spec declares (voice, language, speed...)."""
+    from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+    from ruinedfooocus.features.generation import audiocpp_pipeline
+
+    settings = audiocpp_models.model_settings(audiocpp_pipeline.model_id(checkpoint))
+    if settings is None:
+        raise HTTPException(404, "This audio.cpp model is not installed.")
+    options = [
+        dict(option, targets=[{"template": "audiocpp", "key": option["name"]}], modes=[])
+        for option in settings["options"]
+    ]
+    return {
+        "checkpoint": checkpoint,
+        "family": settings["family"],
+        "uses_cfg": False,
+        "pixel_space": False,
+        "is_sdxl": False,
+        "is_layered": False,
+        "supports_yaml_recipe": False,
+        "family_flags": {},
+        "performance_choices": [],
+        "selected_performance": "",
+        "templates": {
+            "modes": [],
+            "mode_labels": [],
+            "summary": settings["description"],
+            "workflows": [],
+            "options": options,
+        },
+        "resolutions": [],
+        "samplers": [],
+        "schedulers": [],
+        "guidance_fields": [],
+        "media": {
+            "kind": "audio",
+            "template": "",
+            "length": None,
+            "frame_rate": None,
+            "duration": None,
+            "inputs": ["positive", "seed"],
+            "from_image": False,
+            "from_prompt": True,
+            "from_video": False,
+            "from_audio": False,
+        },
+    }
+
+
 @router.get("/model-config", dependencies=[Depends(require_auth)])
 def get_model_config(
     checkpoint: str = Query(""),
@@ -385,7 +435,10 @@ def get_model_config(
     performance: str | None = Query(None),
 ):
     from ruinedfooocus.core.translation_manager import request_locale
+    from ruinedfooocus.features.generation import audiocpp_pipeline
 
+    if audiocpp_pipeline.model_id(checkpoint):
+        return _audiocpp_model_config(checkpoint)
     try:
         return _model_config_payload(
             checkpoint, workflow=workflow, performance=performance, locale=request_locale()
@@ -521,6 +574,12 @@ def job_settings(payload: GenerationJobRequest):
 
     defaults = dict(shared.settings.default_settings)
     checkpoint = payload.checkpoint or defaults.get("base_model") or ""
+    from ruinedfooocus.features.generation import audiocpp_pipeline
+
+    audio_model = audiocpp_pipeline.model_id(checkpoint)
+    if audio_model:
+        # An audio.cpp model is not a ComfyUI checkpoint: the job carries it apart.
+        checkpoint = defaults.get("base_model") or ""
     if not checkpoint:
         names = shared.models.get_names("checkpoints")
         if names:
@@ -562,6 +621,7 @@ def job_settings(payload: GenerationJobRequest):
         "automatic_upscale": payload.automatic_upscale,
         "automatic_upscale_target": payload.automatic_upscale_target,
         "auto_negative": payload.auto_negative,
+        audiocpp_pipeline.MODEL_KEY: audio_model,
         comfy_templates.WORKFLOW_KEY: payload.comfy_template,
         # Run the chosen workflow as ComfyUI ships it (the Editor's video, audio and
         # 3D tools), with its own models.

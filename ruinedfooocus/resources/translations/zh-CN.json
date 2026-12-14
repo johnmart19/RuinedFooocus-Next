@@ -2718,5 +2718,17 @@
   "desktop.no_media_workflows": "ComfyUI 还没有适用于此类文件的工作流。",
   "desktop.downloads_on_first_run_colon": "首次运行时下载：",
   "desktop.describe_the_change": "描述要做的修改",
-  "desktop.workflow_also_takes_image": "此工作流还需要一张图像"
+  "desktop.workflow_also_takes_image": "此工作流还需要一张图像",
+  "audiocpp.installed_in_create": "已安装，可在“创建 → 音频”中使用。",
+  "audiocpp.installed_version": "已安装：{tag}（{backend}）",
+  "audiocpp.about": "运行 ComfyUI 不支持的音频模型：文本转语音等。",
+  "audiocpp.update": "更新 audio.cpp",
+  "audiocpp.install": "安装 audio.cpp",
+  "audiocpp.music_and_sound": "音乐与音效",
+  "audiocpp.voice_conversion": "声音转换",
+  "audiocpp.audio_tools": "音频工具",
+  "audiocpp.speech_recognition": "语音识别",
+  "audiocpp.speech_analysis": "语音分析",
+  "audiocpp.download_only": "仅下载；“创建”运行文本转语音",
+  "audiocpp.needs_hf_token": "需要 Hugging Face 令牌"
 }

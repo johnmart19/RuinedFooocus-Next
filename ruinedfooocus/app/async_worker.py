@@ -1184,6 +1184,12 @@ def _process(gen_data):
                     prompt[comfy_templates.AS_IS_KEY] = True
                     prompt["base_model_name"] = gen_data["comfy_template"]
                     prompt["base_model_hash"] = ""
+            if gen_data.get("audiocpp_model"):
+                prompt["image_engine"] = "audio.cpp"
+                prompt["base_model_name"] = f"audiocpp:{gen_data['audiocpp_model']}"
+                prompt["base_model_hash"] = ""
+                if gen_data.get("comfy_template_options"):
+                    prompt["comfy_template_options"] = dict(gen_data["comfy_template_options"])
             if "upscale" in pipeline.pipeline_type:
                 prompt.update(
                     width=_pixel_size(x)[0],
