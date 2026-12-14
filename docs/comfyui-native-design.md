@@ -137,15 +137,19 @@ not (`ruinedfooocus/backends/audiocpp/`):
   `models/audio_cpp/<target folder>` (a saved Hugging Face token is used for
   gated ones). New models arrive with audio.cpp releases.
 - **Create & Editor:** every installed package is registered per supported task as
-  `<package>@<task>` in `audiocpp_server`'s config (`models.installed_models`). Create
+  `<package>@<task>` in `audiocpp_server`'s config (`models.installed_models`), mapping
+  human spec task names to server short codes (`clone` → `clon`, `music`/`sfx`/`edit`
+  → `gen`, `design` → `vdes`, `classify` → `cls`, `wake_word` → `wake`). Create
   lists text-to-speech (`tts`), music (`music`) and sound-effect (`sfx`) packages under
   **Audio**, showing each spec's `options.request` controls (`voice_id`, `lyrics`,
-  `tags`, `duration_sec`...). Editor **Media Workflows** lists `sep` (separation saving
-  each stem), `vc`/`svc` (with reference-voice upload `media_voice`), `s2s`
-  (enhancement), `edit`, and `asr` (speech recognition on both audio files and video
-  sound tracks, showing the transcript in the panel). Jobs call `/v1/audio/speech`,
-  `/v1/tasks/run` or `/v1/audio/transcriptions` after freeing ComfyUI's VRAM, converting
-  non-WAV inputs to WAV via PyAV (`server.to_wav`). Before any other GPU job RF stops
+  `tags`, `duration_sec`, enum presets such as `text_chunk_mode_full`, ...). Editor
+  **Media Workflows** lists voice cloning (`clone`, using the open audio clip as
+  `voice_ref` and surfacing `reference_text`), separation (`sep`, saving each stem),
+  voice conversion (`vc`/`svc` with reference-voice upload `media_voice`), enhancement
+  (`s2s`), editing (`edit`), and speech recognition (`asr` on both audio files and
+  video sound tracks, showing the transcript in the panel). Jobs call
+  `/v1/audio/speech`, `/v1/tasks/run` or `/v1/audio/transcriptions` after freeing
+  ComfyUI's VRAM, converting non-WAV inputs to WAV via PyAV (`server.to_wav`). Beforee any other GPU job RF stops
   the server, so audio.cpp and ComfyUI never hold VRAM at once. eSpeak-ng (for Kokoro
   and other phonemizing models) comes from the `espeakng-loader` package.
 

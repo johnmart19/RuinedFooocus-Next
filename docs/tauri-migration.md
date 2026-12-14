@@ -148,26 +148,45 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 - **audio.cpp (2026-12-14):** installed from **Models → audio.cpp** (release
   v0.9.8-mr3-acemusic, Vulkan build, SHA-256 checked; 165 model families listed).
   Kokoro 82M Q8_0 from Create → Audio, voice `bm_george`: 9.7 s including server
-  start, no shared-memory growth; Qwen3-ASR 0.6B transcribed the results word for
-  word. Create also lists `music` and `sfx` audio.cpp packages (`<package>@<task>`),
-  and the Editor's audio and video media views list separation (`sep`, saving each stem),
+  start, no shared-memory growth; Qwen3-ASR 0.6B transcribed results word for word
+  (`6.55 s`, +0.0 MB shared memory). Fish Audio Drama 3 (`fish_drama3_small_iq3_xxs`,
+  9.74 GB, no official ComfyUI template): Create → Audio TTS (`19.8 s`, +0.8 MB
+  shared memory, 2.28 s 44.1 kHz WAV), Editor → Audio Voice Cloning (`13.06 s`,
+  +1.2 MB shared memory, 2.55 s WAV) with `text_chunk_mode` preset enum choices and
+  directly visible `reference_text` field. Create lists `tts`, `music` and `sfx`
+  audio.cpp packages (`<package>@<task>`), `audiocpp_server` maps long task names
+  (`clone` → `clon`, `music`/`sfx`/`edit` → `gen`, etc.), and the Editor's audio
+  and video media views list cloning (`clone`), separation (`sep`, saving each stem),
   voice conversion (`vc`/`svc` with reference-voice upload), enhancement (`s2s`),
   editing (`edit`) and speech recognition (`asr`, returning text to the panel),
   converting non-WAV audio/video tracks with PyAV. Reuse setup restores the model,
   voice and text.
-- **Editor video workflows (2026-12-14):** Depth Anything 3 video depth 12 s;
-  frame interpolation 25 → 49 frames at 48 fps in 8.6 s (its model downloaded on
-  the first run into `models/frame_interpolation`); SDPose pose maps 34 s; Wan 2.1
-  Fun Control (reference image + control video, 77 frames at 960×544) 19 min. None
-  grew shared memory. VOID video inpainting removed the fox from a 640×352 clip
-  cleanly (2.5 min), with a 14 GB spill for ~30 s (see open work).
+- **Editor and media workflows verified on RX 7900 XTX (2026-12-14):** Depth
+  Anything 3 video depth 12 s; frame interpolation 25 → 49 frames at 48 fps in 8.6 s
+  (its model downloaded on the first run into `models/frame_interpolation`); SDPose
+  pose maps 34 s; Wan 2.1 Fun Control (reference image + control video, 77 frames at
+  960×544) 19 min; RelayVSR 2x video upscale (`utility_relayvsr_video_x2_upscale`)
+  on a 25-frame `640×352` clip → `1280×704` in `4.61 s` (+0.0 MB shared memory,
+  `1.4%` peak 3D engine); SAM 3D Body (`utility_sam3d_body`) on a 25-frame `640×352`
+  person clip in `48.89 s` (+252.2 MB shared memory, `3.0%` peak 3D engine, output
+  MP4 + 1.22 MB `.glb` mesh); SCAIL-2 int8 Character Replacement
+  (`video_wan21_scail2_character_replacement_int8`) on a 25-frame `640×352` clip +
+  portrait in `76.61 s` (+884.2 MB peak shared memory, `4.9%` peak 3D engine, two
+  output MP4s); VOID video inpainting on `fox_small_640.mp4` cleanly (`295.73 s`,
+  tiled VAE fallback logs present). Anima (`30.45 s`, +254.9 MB shared, `8.7%` peak
+  3D), Qwen Image Edit 2511 (`image_qwen_Image_2512` 50 steps `181.94 s`; two-image
+  `image_qwen_image_edit_2511` 40 steps `569.3 s` at `~13.8 s/step`, `15.8%` peak 3D,
+  +4.1 GB pinned DXCore shared memory), and Wan 2.2 5B (`88.16 s`, +0.0 MB shared,
+  `8.8%` peak 3D) all run cleanly.
 - **Large edit models & VRAM budget:** DynamicVRAM tracks PyTorch allocations
   (`expandable_segments:False`) with scaled Windows ROCm headroom (`total_vram // 6`,
-  capped at 4 GiB). Qwen Image Edit 2511 (19.12 GB + 8.74 GB text encoder + two
-  1024×1024 images) evicts the text encoder (0 GB), partial-loads the diffusion model
-  (~14.6 GB VRAM + ~4.5 GB pinned RAM), stays under `DXCore` budget through KSampler
-  and `VAEDecode`, keeps non-pinned sampling spill to ~0.3 GB, and runs at ~13.9 s/step
-  (~81 s for 5 steps cold, ~33 s consecutive 2-step warm run).
+  capped at 4 GiB) via `EXTRA_RESERVED_VRAM` and `set_simple_vram_headroom`, keeping
+  Qwen Image Edit 2511 partial loads (`~14.6 GB` VRAM + `~4.5 GB` pinned RAM) under
+  `DXCore` budget at `~13.8 s/step`. Note: capping PyTorch's allocator with
+  `torch.cuda.set_per_process_memory_fraction` breaks SeedVR2 video upscaling on
+  Windows ROCm (`VAEEncodeTiled` `comfy/ldm/seedvr/vae.py` `F.conv3d` requests
+  28.69 GiB under MIOpen and raises unrecoverable OOM), so allocator-fraction
+  capping is not enabled.
 
 ## Open work
 
@@ -186,27 +205,23 @@ Ordered by value. Each item names where to start.
    untested until run with a user account that accepted the licence.
 3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-4. **audio.cpp live GPU verification beyond TTS:** Create (`music`, `sfx`) and
-   Editor (`sep`, `vc`/`svc` with `media_voice`, `s2s`, `edit`, `asr` on audio and
-   video) paths are implemented and covered by CPU unit tests; one live GPU run per
-   task with downloaded weights remains to be verified.
-5. **Whole-clip VAE passes inside ComfyUI nodes** page into system RAM on Windows
-   ROCm, where the driver pages instead of raising the out-of-memory error ComfyUI
-   uses to fall back to tiling: SeedVR2 video upscaling (~100 GB of system RAM while
-   decoding a 25-frame 1280×704 result, 118 of 128 GB in use) and VOID video
-   inpainting (`VOIDInpaintConditioning` encodes the clip whole: 14 GB for ~30 s).
-   `vram_budget._cap_allocator` (committed, **not yet verified on the GPU**) caps
-   PyTorch's allocator at the VRAM other processes leave free on Windows AMD, so
-   such a pass raises out-of-memory and ComfyUI retries it tiled. The one run with
-   it (VOID) logged "Ran out of memory when regular VAE encoding, retrying with
-   tiled VAE encoding" as intended before the user stopped it. To verify, one at a
-   time: VOID and SeedVR2 video on
-   `outputs/2026-12-14/fox_small_640.mp4` (shared memory and system RAM must stay
-   flat), then Anima, Qwen Image Edit 2511 and Wan 2.2 5B (their partial loads must
-   still work). Revert the cap if any of those fail.
-6. **Media workflows not yet run here:** RelayVSR video upscale (5 GB), Wan VACE,
-   SAM 3D Body, character replacement, and UltraTex (needs the gated FLUX.2 Klein
-   9B).
+4. **audio.cpp live GPU verification for remaining tasks:** Create (`tts`, `clone`,
+   `asr` verified live with Drama 3 and Qwen3-ASR) leaves one live GPU run each
+   for `music`, `sfx`, `sep`, `vc`/`svc` (with `media_voice`), `s2s` and `edit`
+   with downloaded weights (all paths are covered by CPU unit tests).
+5. **Whole-clip / large-workspace VAE passes on Windows ROCm** page into system
+   RAM because the AMD Windows driver pages over-commits instead of raising an
+   out-of-memory error for ComfyUI's tiling fallback (affecting whole-clip SeedVR2
+   video decode and VOID's conditioning encode). Using
+   `set_per_process_memory_fraction` inside `vram_budget.py` is incompatible with
+   SeedVR2 (`F.conv3d` in `comfy/ldm/seedvr/vae.py` fails with a 28.69 GiB MIOpen
+   allocation request inside `VAEEncodeTiled`); any future prevention needs a
+   per-pass or MIOpen-safe tiling trigger in ComfyUI rather than a hard process
+   fraction cap.
+6. **Media workflows not yet run here:** Wan VACE (shipped templates wire the
+   32.29 GB `wan2.1_vace_14B_fp16` + 10.59 GB `umt5_xxl_fp16` weights as active,
+   exceeding 24 GB VRAM without 1.3B template switching) and UltraTex (needs the
+   gated FLUX.2 Klein 9B).
 7. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & API → Hugging Face token** with licence
