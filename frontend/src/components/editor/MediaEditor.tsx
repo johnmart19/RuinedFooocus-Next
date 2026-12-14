@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { Download, ImagePlus, Play, RefreshCw, Square, Wand2 } from "lucide-react";
+import { Copy, Download, ImagePlus, Mic, Play, RefreshCw, Square, Wand2 } from "lucide-react";
 
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
@@ -26,10 +26,11 @@ interface MediaWorkflow {
   title: string;
   description: string;
   tasks: string[];
-  makes: "image" | MediaKind;
+  makes: "image" | MediaKind | "text";
   images: number;
   prompt: boolean;
   negative: boolean;
+  voice_ref?: boolean;
   installed: boolean;
   missing: string[];
   options: Array<TemplateOptionLike & { advanced?: boolean }>;
@@ -48,6 +49,7 @@ interface JobRecord {
   progress: number;
   status_text: string;
   images: JobResult[];
+  text?: string | null;
   error: string | null;
 }
 
@@ -98,6 +100,11 @@ export function MediaEditor({
   const [prompt, setPrompt] = useState("");
   const [negative, setNegative] = useState("");
   const [image, setImage] = useState<{ path: string; url: string } | null>(null);
+  const [voiceRef, setVoiceRef] = useState<{
+    path: string;
+    url: string;
+    filename: string;
+  } | null>(null);
   const [job, setJob] = useState<JobRecord | null>(null);
 
   const load = useEffectEvent(async (kind: MediaKind) => {
@@ -142,17 +149,20 @@ export function MediaEditor({
 
   const run = async () => {
     if (!row) return;
+    const isAudioCpp = row.template.startsWith("audiocpp:");
     try {
       const record = await apiFetch<JobRecord>("/api/v1/generation/jobs", {
         method: "POST",
         body: JSON.stringify({
           prompt: row.prompt ? prompt : "",
           negative_prompt: row.negative ? negative : "",
-          comfy_template: row.template,
-          comfy_as_is: true,
-          comfy_template_options: { [row.template]: values },
+          checkpoint: isAudioCpp ? row.template : undefined,
+          comfy_template: isAudioCpp ? "" : row.template,
+          comfy_as_is: !isAudioCpp,
+          comfy_template_options: { [isAudioCpp ? "audiocpp" : row.template]: values },
           [SOURCE_FIELD[source.kind]]: source.path,
           media_image: row.images > 0 ? image?.path : undefined,
+          media_voice: row.voice_ref ? voiceRef?.path : undefined,
           image_number: 1,
         }),
       });
@@ -163,6 +173,7 @@ export function MediaEditor({
   };
 
   const results = job?.status === "completed" ? job.images : [];
+  const transcript = job?.status === "completed" && job.text ? job.text : "";
   const label = (item: MediaWorkflow) =>
     `${item.title}${item.installed ? "" : ` (${t("downloads its files on the first run")})`}`;
 
@@ -189,10 +200,34 @@ export function MediaEditor({
             </div>
           </section>
         )}
+        {transcript && (
+          <section className="rf-panel rounded-xl p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[var(--rf-text-muted)]">
+                {t("Recognized text")}
+              </span>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(transcript);
+                  pushToast("info", t("Copied"));
+                }}
+                className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+                {t("Copy")}
+              </button>
+            </div>
+            <pre className="rf-input p-2.5 text-xs whitespace-pre-wrap break-words font-sans">
+              {transcript}
+            </pre>
+          </section>
+        )}
         {results.map((item) => (
           <section key={item.path} className="rf-panel rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[var(--rf-text-muted)]">{t("Result")}</span>
+              <span className="font-semibold text-[var(--rf-text-muted)] truncate">
+                {t("Result")} · {item.filename}
+              </span>
               <div className="flex gap-1.5">
                 {(item.kind === "video" || item.kind === "audio" || item.kind === "3d") && (
                   <button
@@ -244,6 +279,7 @@ export function MediaEditor({
               onChange={(next) => {
                 setTemplate(next);
                 setValues({});
+                setVoiceRef(null);
               }}
               options={workflows.map((item) => ({ value: item.template, label: label(item) }))}
               className="w-full"
@@ -286,6 +322,35 @@ export function MediaEditor({
                 className="rf-input w-full px-2.5 py-1.5 text-xs resize-y"
               />
             )}
+          </div>
+        )}
+
+        {row?.voice_ref && (
+          <div className="space-y-1">
+            <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+              {t("Reference voice")}
+            </div>
+            <label className="flex items-center gap-2 text-xs cursor-pointer rf-input px-2 py-1.5">
+              <Mic className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                {voiceRef ? voiceRef.filename : t("Choose a voice recording")}
+              </span>
+              <input
+                type="file"
+                accept="audio/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const up = await uploadMedia(file);
+                    setVoiceRef({ path: up.path, url: up.url, filename: up.filename });
+                  } catch (err) {
+                    pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
+                  }
+                }}
+              />
+            </label>
           </div>
         )}
 
@@ -355,7 +420,7 @@ export function MediaEditor({
           </button>
         ) : (
           <button
-            disabled={!row || (row.images > 0 && !image)}
+            disabled={!row || (row.images > 0 && !image) || (Boolean(row.voice_ref) && !voiceRef)}
             onClick={() => void run()}
             className="w-full rf-btn-primary py-2 text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >

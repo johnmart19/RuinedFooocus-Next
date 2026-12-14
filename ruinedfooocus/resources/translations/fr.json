@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Reconnaissance vocale",
   "audiocpp.speech_analysis": "Analyse de la parole",
   "audiocpp.download_only": "téléchargement seul ; Créer exécute la synthèse vocale",
-  "audiocpp.needs_hf_token": "nécessite un jeton Hugging Face"
+  "audiocpp.needs_hf_token": "nécessite un jeton Hugging Face",
+  "desktop.recognized_text": "Texte reconnu",
+  "desktop.copied": "Copié",
+  "desktop.reference_voice": "Voix de référence",
+  "desktop.choose_a_voice_recording": "Choisir un enregistrement vocal",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Installé. Affiché dans Créer ou l’Éditeur.",
+  "desktop.download_only": "téléchargement uniquement"
 }

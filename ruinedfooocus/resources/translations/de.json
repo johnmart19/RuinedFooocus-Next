@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Spracherkennung",
   "audiocpp.speech_analysis": "Sprachanalyse",
   "audiocpp.download_only": "nur Download; Erstellen führt Sprachausgabe aus",
-  "audiocpp.needs_hf_token": "benötigt ein Hugging-Face-Token"
+  "audiocpp.needs_hf_token": "benötigt ein Hugging-Face-Token",
+  "desktop.recognized_text": "Erkannter Text",
+  "desktop.copied": "Kopiert",
+  "desktop.reference_voice": "Referenzstimme",
+  "desktop.choose_a_voice_recording": "Sprachaufnahme auswählen",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Installiert. Wird unter Erstellen oder im Editor aufgeführt.",
+  "desktop.download_only": "nur Download"
 }

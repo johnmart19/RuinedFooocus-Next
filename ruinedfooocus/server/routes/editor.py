@@ -223,11 +223,42 @@ def get_media_workflows(kind: str):
                 models=inputs["models"],
                 prompt="positive" in found,
                 negative="negative" in found,
+                voice_ref=False,
                 installed=not missing,
                 missing=missing,
                 options=comfy_templates.options(template),
             )
         )
+    if kind in ("audio", "video"):
+        try:
+            from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+            from ruinedfooocus.features.generation.audiocpp_pipeline import PREFIX
+
+            task_filter = audiocpp_models.EDITOR_TASKS if kind == "audio" else ("asr",)
+            for entry in audiocpp_models.installed_models(task_filter):
+                settings = audiocpp_models.model_settings(entry["id"]) or {}
+                task = entry["task"]
+                rows.append(
+                    dict(
+                        template=PREFIX + entry["id"],
+                        title=f"{entry['name']} · {entry['task_label']} (audio.cpp)",
+                        description=entry.get("description") or "",
+                        tasks=[entry["task_label"]],
+                        makes="text" if task in audiocpp_models.TEXT_OUTPUT_TASKS else "audio",
+                        images=0,
+                        videos=1 if kind == "video" else 0,
+                        audios=1 if kind == "audio" else 0,
+                        models=0,
+                        prompt=bool(settings.get("needs_prompt")),
+                        negative=False,
+                        voice_ref=bool(settings.get("needs_voice_ref")),
+                        installed=True,
+                        missing=[],
+                        options=settings.get("options") or [],
+                    )
+                )
+        except Exception:  # audio.cpp is optional.
+            pass
     rows.sort(key=lambda row: (not row["installed"], row["title"].lower()))
     return {"workflows": rows}
 

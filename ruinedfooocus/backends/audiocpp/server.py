@@ -7,14 +7,21 @@ compete for VRAM.
 """
 
 import atexit
+import base64
 import json
+import re
 import socket
 import subprocess
 import threading
 import time
+import uuid
+import wave
 from pathlib import Path
 
 from ruinedfooocus.backends.audiocpp import models, runtime
+
+_DATA_URI_RE = re.compile(r"^data:[^;]+;base64,", re.IGNORECASE)
+_SAFE_STEM_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 _LOCK = threading.Lock()
 _SERVER = {"process": None, "port": None, "signature": None, "log": None}
@@ -127,12 +134,151 @@ def _healthy(port):
         return False
 
 
+def resolve_server_id(model_ref: str) -> tuple[str, str]:
+    """Return ``(<package>@<task>, task)`` registered with ``audiocpp_server``."""
+    package_id, task = models.parse_model_id(model_ref)
+    if task is None:
+        settings = models.model_settings(package_id)
+        task = (settings or {}).get("task") or "tts"
+    return f"{package_id}@{task}", task
+
+
+def _raise_for_error(response):
+    if response.ok:
+        return
+    try:
+        message = response.json().get("error", {})
+        if isinstance(message, dict):
+            message = message.get("message") or message.get("detail")
+    except ValueError:
+        message = response.text[:300]
+    raise RuntimeError(f"audio.cpp: {message or response.status_code}")
+
+
+def to_wav(source: Path, cache_dir: Path) -> tuple[Path, bool]:
+    """Ensure ``source`` is a local WAV file, converting other media with PyAV."""
+    source = Path(source)
+    if source.suffix.lower() == ".wav":
+        return source, False
+    import av
+
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / f"input-{uuid.uuid4().hex}.wav"
+    tmp = target.with_suffix(".tmp")
+    resampler = None
+    channels = None
+    sample_rate = None
+    try:
+        with av.open(str(source)) as container:
+            audio_streams = [s for s in container.streams if s.type == "audio"]
+            if not audio_streams:
+                raise ValueError("This file has no audio track.")
+            stream = audio_streams[0]
+            rate = int(stream.rate or 16000)
+            layout = getattr(stream, "layout", None)
+            ch = len(layout.channels) if layout and getattr(layout, "channels", None) else 1
+            layout_name = "mono" if ch == 1 else "stereo"
+            resampler = av.AudioResampler(format="s16", layout=layout_name, rate=rate)
+            channels = 1 if layout_name == "mono" else 2
+            sample_rate = rate
+            with wave.open(str(tmp), "wb") as wav_out:
+                wav_out.setnchannels(channels)
+                wav_out.setsampwidth(2)
+                wav_out.setframerate(sample_rate)
+                for frame in container.decode(stream):
+                    for out_frame in resampler.resample(frame):
+                        wav_out.writeframes(bytes(out_frame.planes[0]))
+                for out_frame in resampler.resample(None):
+                    wav_out.writeframes(bytes(out_frame.planes[0]))
+        tmp.replace(target)
+        return target, True
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def _decode_b64_bytes(payload: str) -> bytes:
+    cleaned = _DATA_URI_RE.sub("", payload.strip())
+    return base64.b64decode(cleaned)
+
+
+def decode_task_outputs(
+    result: dict, cache_dir: Path, prefix: str = "task"
+) -> tuple[list[Path], str | None]:
+    """Extract WAV output path(s) and optional text from a ``/v1/tasks/run`` result."""
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    text_val = result.get("text")
+    text = text_val.strip() if isinstance(text_val, str) and text_val.strip() else None
+
+    paths: list[Path] = []
+    named = result.get("named_audio_outputs")
+    if isinstance(named, dict):
+        named_items = list(named.items())
+    elif isinstance(named, list):
+        named_items = [
+            (
+                str(item.get("name") or item.get("id") or f"stem_{idx}"),
+                item.get("audio") or item.get("data") or item.get("payload"),
+            )
+            for idx, item in enumerate(named)
+            if isinstance(item, dict)
+        ]
+    else:
+        named_items = []
+
+    for idx, (stem_name, b64_audio) in enumerate(named_items):
+        if not isinstance(b64_audio, str) or not b64_audio.strip():
+            continue
+        safe_stem = _SAFE_STEM_RE.sub("_", stem_name).strip("._") or f"stem_{idx}"
+        out = cache_dir / f"{prefix}-{safe_stem}-{uuid.uuid4().hex[:8]}.wav"
+        out.write_bytes(_decode_b64_bytes(b64_audio))
+        paths.append(out)
+
+    for idx, artifact in enumerate(result.get("artifacts") or []):
+        if not isinstance(artifact, dict):
+            continue
+        art_name = (
+            _SAFE_STEM_RE.sub("_", str(artifact.get("id") or f"stem_{idx}")).strip("._")
+            or f"stem_{idx}"
+        )
+        if isinstance(artifact.get("path"), str) and artifact["path"]:
+            src = Path(artifact["path"])
+            if src.is_file() and src.suffix.lower() in (
+                ".wav",
+                ".flac",
+                ".mp3",
+                ".ogg",
+                ".opus",
+                ".m4a",
+            ):
+                out = cache_dir / f"{prefix}-{art_name}-{uuid.uuid4().hex[:8]}{src.suffix.lower()}"
+                out.write_bytes(src.read_bytes())
+                paths.append(out)
+                continue
+        payload = artifact.get("payload")
+        if isinstance(payload, str) and payload.strip():
+            raw = _decode_b64_bytes(payload)
+            if raw[:4] == b"RIFF":
+                out = cache_dir / f"{prefix}-{art_name}-{uuid.uuid4().hex[:8]}.wav"
+                out.write_bytes(raw)
+                paths.append(out)
+
+    if not paths and isinstance(result.get("audio"), str) and result["audio"].strip():
+        out = cache_dir / f"{prefix}-{uuid.uuid4().hex}.wav"
+        out.write_bytes(_decode_b64_bytes(result["audio"]))
+        paths.append(out)
+
+    return paths, text
+
+
 def ensure_running() -> int:
     """The port of a server that serves every installed model."""
     server = runtime.server_path()
     if server is None:
         raise RuntimeError("Install audio.cpp in Models → Audio first.")
-    entries = models.installed_models()
+    entries = models.installed_models(models.ALL_TASKS)
     if not entries:
         raise RuntimeError("Install an audio.cpp model in Models → Audio first.")
     signature = json.dumps([str(server), entries], sort_keys=True)
@@ -175,7 +321,8 @@ def speech(model_id: str, text: str, *, options=None, seed=None, voice=None) -> 
     import requests
 
     port = ensure_running()
-    body = {"model": model_id, "input": text}
+    server_id, _ = resolve_server_id(model_id)
+    body = {"model": server_id, "input": text}
     if options:
         body["options"] = options
     if voice:
@@ -183,11 +330,36 @@ def speech(model_id: str, text: str, *, options=None, seed=None, voice=None) -> 
     if seed is not None:
         body["seed"] = str(seed)
     response = requests.post(f"http://127.0.0.1:{port}/v1/audio/speech", json=body, timeout=1800)
-    if not response.ok:
-        try:
-            message = response.json().get("error", {})
-            message = message.get("message") if isinstance(message, dict) else message
-        except ValueError:
-            message = response.text[:300]
-        raise RuntimeError(f"audio.cpp: {message or response.status_code}")
+    _raise_for_error(response)
     return response.content
+
+
+def run_task(model_id: str, request: dict) -> dict:
+    """Run any task on ``POST /v1/tasks/run`` and return its result dict."""
+    import requests
+
+    port = ensure_running()
+    server_id, _ = resolve_server_id(model_id)
+    body = {"model": server_id, "request": request}
+    response = requests.post(f"http://127.0.0.1:{port}/v1/tasks/run", json=body, timeout=1800)
+    _raise_for_error(response)
+    payload = response.json()
+    result = payload.get("result")
+    return result if isinstance(result, dict) else payload
+
+
+def transcribe(model_id: str, wav_path: Path, *, language: str | None = None) -> str:
+    """Transcribe ``wav_path`` via ``POST /v1/audio/transcriptions``."""
+    import requests
+
+    port = ensure_running()
+    server_id, _ = resolve_server_id(model_id)
+    body = {"model": server_id, "audio": str(Path(wav_path).resolve())}
+    if language:
+        body["language"] = language
+    response = requests.post(
+        f"http://127.0.0.1:{port}/v1/audio/transcriptions", json=body, timeout=1800
+    )
+    _raise_for_error(response)
+    payload = response.json()
+    return str(payload.get("text") or "").strip()

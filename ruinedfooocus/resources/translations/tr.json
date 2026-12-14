@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Konuşma tanıma",
   "audiocpp.speech_analysis": "Konuşma analizi",
   "audiocpp.download_only": "yalnızca indirme; Oluştur metinden konuşma çalıştırır",
-  "audiocpp.needs_hf_token": "Hugging Face belirteci gerekir"
+  "audiocpp.needs_hf_token": "Hugging Face belirteci gerekir",
+  "desktop.recognized_text": "Tanınan metin",
+  "desktop.copied": "Kopyalandı",
+  "desktop.reference_voice": "Referans ses",
+  "desktop.choose_a_voice_recording": "Bir ses kaydı seçin",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Yüklendi. Oluştur veya Düzenleyici altında listelenir.",
+  "desktop.download_only": "yalnızca indirme"
 }

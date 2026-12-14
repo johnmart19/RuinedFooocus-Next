@@ -70,6 +70,9 @@ def _ensure_ws_listener():
                 },
                 owner=owner,
             )
+        elif flag == "text":
+            if job_rec is not None:
+                job_rec["text"] = str(product)
         elif flag == "results":
             if isinstance(product, dict) and product.get("error"):
                 err = product["error"]
@@ -105,6 +108,7 @@ def _ensure_ws_listener():
                     {
                         "job_id": task_id,
                         "images": images,
+                        "text": job_rec.get("text") if job_rec is not None else None,
                         "duration_ms": duration_ms,
                     },
                     owner=owner,
@@ -379,8 +383,8 @@ def _model_config_payload(
 
 
 def _audiocpp_model_config(checkpoint):
-    """Create's settings for an audio.cpp text-to-speech model: a prompt, a seed and
-    the request options its audio.cpp spec declares (voice, language, speed...)."""
+    """Create's settings for an audio.cpp model: prompt/seed (when needed) and
+    the request options its audio.cpp spec declares."""
     from ruinedfooocus.backends.audiocpp import models as audiocpp_models
     from ruinedfooocus.features.generation import audiocpp_pipeline
 
@@ -391,6 +395,7 @@ def _audiocpp_model_config(checkpoint):
         dict(option, targets=[{"template": "audiocpp", "key": option["name"]}], modes=[])
         for option in settings["options"]
     ]
+    inputs = ["positive", "seed"] if settings.get("needs_prompt", True) else ["seed"]
     return {
         "checkpoint": checkpoint,
         "family": settings["family"],
@@ -419,9 +424,9 @@ def _audiocpp_model_config(checkpoint):
             "length": None,
             "frame_rate": None,
             "duration": None,
-            "inputs": ["positive", "seed"],
+            "inputs": inputs,
             "from_image": False,
-            "from_prompt": True,
+            "from_prompt": bool(settings.get("needs_prompt", True)),
             "from_video": False,
             "from_audio": False,
         },
@@ -662,6 +667,10 @@ def job_settings(payload: GenerationJobRequest):
         from ruinedfooocus.server.routes.media import _resolve_allowed_file
 
         gen_data["media_audio_path"] = str(_resolve_allowed_file(payload.media_audio))
+    if payload.media_voice:
+        from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+        gen_data["media_voice_path"] = str(_resolve_allowed_file(payload.media_voice))
     if payload.media_model:
         from ruinedfooocus.server.routes.media import _resolve_allowed_file
 
@@ -823,6 +832,7 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
         "status_text": "Queued",
         "preview_url": None,
         "images": [],
+        "text": None,
         "error": None,
         "created_at": time.time(),
         "finished_at": None,

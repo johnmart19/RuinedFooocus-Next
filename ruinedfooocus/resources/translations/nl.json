@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Spraakherkenning",
   "audiocpp.speech_analysis": "Spraakanalyse",
   "audiocpp.download_only": "alleen downloaden; Maken draait tekst naar spraak",
-  "audiocpp.needs_hf_token": "vereist een Hugging Face-token"
+  "audiocpp.needs_hf_token": "vereist een Hugging Face-token",
+  "desktop.recognized_text": "Herkende tekst",
+  "desktop.copied": "Gekopieerd",
+  "desktop.reference_voice": "Referentiestem",
+  "desktop.choose_a_voice_recording": "Kies een stemopname",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Geïnstalleerd. Staat bij Maken of de Editor.",
+  "desktop.download_only": "alleen downloaden"
 }

@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "音声認識",
   "audiocpp.speech_analysis": "音声分析",
   "audiocpp.download_only": "ダウンロードのみ。作成では音声合成を実行します",
-  "audiocpp.needs_hf_token": "Hugging Face トークンが必要"
+  "audiocpp.needs_hf_token": "Hugging Face トークンが必要",
+  "desktop.recognized_text": "認識されたテキスト",
+  "desktop.copied": "コピーしました",
+  "desktop.reference_voice": "参照音声",
+  "desktop.choose_a_voice_recording": "音声録音を選択",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "インストール済み。作成またはエディターに表示されます。",
+  "desktop.download_only": "ダウンロードのみ"
 }

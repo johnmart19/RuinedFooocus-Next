@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "語音辨識",
   "audiocpp.speech_analysis": "語音分析",
   "audiocpp.download_only": "僅下載；「建立」執行文字轉語音",
-  "audiocpp.needs_hf_token": "需要 Hugging Face 權杖"
+  "audiocpp.needs_hf_token": "需要 Hugging Face 權杖",
+  "desktop.recognized_text": "辨識文字",
+  "desktop.copied": "已複製",
+  "desktop.reference_voice": "參考音色",
+  "desktop.choose_a_voice_recording": "選擇語音錄音",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "已安裝。已在建立或編輯器中列出。",
+  "desktop.download_only": "僅限下載"
 }

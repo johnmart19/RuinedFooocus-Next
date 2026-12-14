@@ -44,6 +44,7 @@ class GenerationJobRequest(BaseModel):
     media_image: Optional[str] = None
     media_video: Optional[str] = None
     media_audio: Optional[str] = None
+    media_voice: Optional[str] = None
     media_model: Optional[str] = None  # A 3D model file for a workflow that loads one.
     comfy_as_is: bool = False  # Run comfy_template as shipped, with its own models.
     output_format: Optional[str] = None

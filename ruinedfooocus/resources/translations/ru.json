@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Распознавание речи",
   "audiocpp.speech_analysis": "Анализ речи",
   "audiocpp.download_only": "только загрузка; «Создать» запускает синтез речи",
-  "audiocpp.needs_hf_token": "нужен токен Hugging Face"
+  "audiocpp.needs_hf_token": "нужен токен Hugging Face",
+  "desktop.recognized_text": "Распознанный текст",
+  "desktop.copied": "Скопировано",
+  "desktop.reference_voice": "Эталонный голос",
+  "desktop.choose_a_voice_recording": "Выбрать запись голоса",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Установлено. Доступно в разделе Создать или Редактор.",
+  "desktop.download_only": "только загрузка"
 }

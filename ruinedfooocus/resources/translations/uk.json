@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Розпізнавання мовлення",
   "audiocpp.speech_analysis": "Аналіз мовлення",
   "audiocpp.download_only": "лише завантаження; «Створити» запускає синтез мовлення",
-  "audiocpp.needs_hf_token": "потрібен токен Hugging Face"
+  "audiocpp.needs_hf_token": "потрібен токен Hugging Face",
+  "desktop.recognized_text": "Розпізнаний текст",
+  "desktop.copied": "Скопійовано",
+  "desktop.reference_voice": "Еталонний голос",
+  "desktop.choose_a_voice_recording": "Вибрати запис голосу",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Встановлено. Доступно в розділі Створити або Редактор.",
+  "desktop.download_only": "лише завантаження"
 }

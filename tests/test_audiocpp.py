@@ -1,12 +1,32 @@
-"""audio.cpp: its release builds, model specs, packages and Create settings."""
+"""audio.cpp: its release builds, model specs, packages, tasks, Create/Editor wiring."""
 
+import base64
+from contextlib import contextmanager
+import io
+import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from ruinedfooocus.backends.audiocpp import models, runtime
+
+@contextmanager
+def _stand_in_module(name, module):
+    missing = object()
+    previous = sys.modules.get(name, missing)
+    sys.modules[name] = module
+    try:
+        yield module
+    finally:
+        if previous is missing:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = previous
+
+
+from ruinedfooocus.backends.audiocpp import models, runtime, server
 from ruinedfooocus.features.generation import audiocpp_pipeline
 
 SPEC = {
@@ -42,17 +62,98 @@ SPEC = {
         },
     ],
 }
-ASR = dict(SPEC, family="qwen3_asr", category="asr", tasks=["asr"], packages=[])
+ASR = {
+    **SPEC,
+    "family": "qwen3_asr",
+    "display_name": "Qwen3-ASR",
+    "category": "asr",
+    "tasks": ["asr"],
+    "options": {"request": [{"name": "language", "type": "string"}]},
+    "packages": [
+        {
+            "id": "qwen3_asr_0_6b_q8_0",
+            "format": "gguf",
+            "target_directory": "Qwen3-ASR-0.6B-GGUF",
+            "files": ["qwen3-asr.gguf"],
+        }
+    ],
+}
+MUSIC_EDIT = {
+    **SPEC,
+    "family": "ace_step",
+    "display_name": "ACE-Step",
+    "category": "audio_generation",
+    "tasks": ["music", "edit"],
+    "options": {
+        "request": [
+            {"name": "lyrics", "type": "string"},
+            {"name": "duration_sec", "type": "float", "default": 30},
+            {"name": "negative_prompt", "type": "string"},
+        ]
+    },
+    "packages": [
+        {
+            "id": "ace_step_turbo",
+            "format": "gguf",
+            "target_directory": "ace-step",
+            "files": ["model.gguf"],
+        }
+    ],
+}
+SEP = {
+    **SPEC,
+    "family": "htdemucs",
+    "display_name": "Demucs",
+    "category": "audio_tools",
+    "tasks": ["sep"],
+    "options": {"request": []},
+    "packages": [
+        {
+            "id": "htdemucs_f32",
+            "format": "gguf",
+            "target_directory": "htdemucs",
+            "files": ["htdemucs.gguf"],
+        }
+    ],
+}
+VC = {
+    **SPEC,
+    "family": "seed_vc",
+    "display_name": "Seed-VC",
+    "category": "voice_conversion",
+    "tasks": ["vc", "svc"],
+    "options": {"request": [{"name": "semitone_shift", "type": "int", "default": 0}]},
+    "packages": [
+        {
+            "id": "seed_vc_base",
+            "format": "gguf",
+            "target_directory": "seed-vc",
+            "files": ["seedvc.gguf"],
+        }
+    ],
+}
+
+
+def _wav_bytes() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * 160)
+    return buf.getvalue()
 
 
 class AudioCppTests(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name)
-        manager = SimpleNamespace(model_paths={"audio_cpp_path": str(self.root)})
+        self.manager = SimpleNamespace(
+            model_paths={"audio_cpp_path": str(self.root), "cache_path": str(self.root / "cache")}
+        )
         patches = [
-            patch("ruinedfooocus.app.state.path_manager", manager, create=True),
-            patch.object(runtime, "specs", return_value=[SPEC, ASR]),
+            patch("ruinedfooocus.app.state.path_manager", self.manager, create=True),
+            patch.object(runtime, "specs", return_value=[SPEC, ASR, MUSIC_EDIT, SEP, VC]),
         ]
         for item in patches:
             item.start()
@@ -80,16 +181,18 @@ class AudioCppTests(unittest.TestCase):
             )
 
     def test_catalogue_lists_downloadable_packages_and_install_state(self):
-        rows = models.catalogue()
+        rows = models.catalogue(category="tts")
         self.assertEqual([row["family"] for row in rows], ["kokoro_tts"])
+        self.assertEqual(len(models.catalogue()), 5)
         self.assertEqual([package["id"] for package in rows[0]["packages"]], ["kokoro_82m_q8_0"])
         self.assertFalse(rows[0]["packages"][0]["installed"])
         target = self.root / "Kokoro-82M-GGUF" / "kokoro-82m-q8_0.gguf"
         target.parent.mkdir(parents=True)
         target.write_bytes(b"gguf")
-        self.assertTrue(models.catalogue()[0]["packages"][0]["installed"])
+        self.assertTrue(models.catalogue(category="tts")[0]["packages"][0]["installed"])
         installed = models.installed_models()
-        self.assertEqual(installed[0]["id"], "kokoro_82m_q8_0")
+        self.assertEqual(installed[0]["id"], "kokoro_82m_q8_0@tts")
+        self.assertEqual(installed[0]["package_id"], "kokoro_82m_q8_0")
         self.assertEqual(installed[0]["task"], "tts")
         self.assertEqual(installed[0]["path"], str(target.parent))
 
@@ -101,9 +204,163 @@ class AudioCppTests(unittest.TestCase):
         self.assertEqual(options["voice_id"]["choices"], ["af_heart", "bm_george"])
         self.assertFalse(options["speed"]["advanced"])
 
+        music_settings = models.model_settings("ace_step_turbo@music")
+        self.assertEqual(music_settings["task"], "music")
+        self.assertTrue(music_settings["needs_prompt"])
+        mopts = {option["name"]: option for option in music_settings["options"]}
+        self.assertTrue(mopts["lyrics"]["multiline"])
+        self.assertFalse(mopts["duration_sec"]["advanced"])
+        self.assertTrue(models.model_settings("seed_vc_base@vc")["needs_voice_ref"])
+        self.assertTrue(models.model_settings("qwen3_asr_0_6b_q8_0@asr")["returns_text"])
+
+    def test_installed_models_register_each_task_separately(self):
+        for rel in (
+            Path("ace-step/model.gguf"),
+            Path("htdemucs/htdemucs.gguf"),
+            Path("seed-vc/seedvc.gguf"),
+            Path("Qwen3-ASR-0.6B-GGUF/qwen3-asr.gguf"),
+        ):
+            p = self.root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"gguf")
+
+        create_ids = {row["id"] for row in models.installed_models(models.CREATE_TASKS)}
+        self.assertEqual(create_ids, {"ace_step_turbo@music"})
+        editor_ids = {row["id"] for row in models.installed_models(models.EDITOR_TASKS)}
+        self.assertEqual(
+            editor_ids,
+            {
+                "ace_step_turbo@edit",
+                "htdemucs_f32@sep",
+                "seed_vc_base@vc",
+                "seed_vc_base@svc",
+                "qwen3_asr_0_6b_q8_0@asr",
+            },
+        )
+
     def test_create_model_values(self):
         self.assertEqual(audiocpp_pipeline.model_id("audiocpp:kokoro_82m_q8_0"), "kokoro_82m_q8_0")
+        self.assertEqual(
+            audiocpp_pipeline.model_id("audiocpp:ace_step_turbo@music"), "ace_step_turbo@music"
+        )
+        self.assertEqual(
+            server.resolve_server_id("kokoro_82m_q8_0"), ("kokoro_82m_q8_0@tts", "tts")
+        )
         self.assertIsNone(audiocpp_pipeline.model_id("anima.safetensors"))
+
+    def test_to_wav_and_decode_stems_and_pipeline_tasks(self):
+        import av
+
+        # Encode a real tiny MP3 clip and verify PyAV converts it to 16-bit PCM WAV.
+        mp3_path = self.root / "clip.mp3"
+        with av.open(str(mp3_path), mode="w") as container:
+            stream = container.add_stream("mp3", rate=24000, layout="mono")
+            frame = av.AudioFrame(format="fltp", layout="mono", samples=1152)
+            for p in frame.planes:
+                p.update(bytes(p.buffer_size))
+            frame.sample_rate = 24000
+            for pkt in stream.encode(frame):
+                container.mux(pkt)
+            for pkt in stream.encode(None):
+                container.mux(pkt)
+
+        wav_path, created = server.to_wav(mp3_path, self.root / "cache")
+        self.assertTrue(created)
+        self.assertTrue(wav_path.is_file())
+        with wave.open(str(wav_path), "rb") as w:
+            self.assertEqual(w.getsampwidth(), 2)
+        same_path, same_created = server.to_wav(wav_path, self.root / "cache")
+        self.assertFalse(same_created)
+        self.assertEqual(same_path, wav_path)
+
+        b64 = base64.b64encode(_wav_bytes()).decode("ascii")
+        stems, text = server.decode_task_outputs(
+            {"named_audio_outputs": {"vocals": b64, "drums": b64}, "text": "ok"},
+            self.root / "cache",
+            prefix="sep",
+        )
+        self.assertEqual(len(stems), 2)
+        self.assertTrue(all(p.is_file() for p in stems))
+        self.assertEqual(text, "ok")
+
+        from ruinedfooocus.core import media_files
+
+        pipe = audiocpp_pipeline.pipeline()
+        events = []
+        worker_stub = SimpleNamespace(add_result=lambda *a: events.append(a))
+        with (
+            _stand_in_module("ruinedfooocus.app.async_worker", worker_stub),
+            patch("ruinedfooocus.app.async_worker", worker_stub, create=True),
+            patch.object(
+                server,
+                "run_task",
+                side_effect=[
+                    {"named_audio_outputs": {"vocals": b64, "other": b64}},
+                    {"audio": b64},
+                ],
+            ) as mock_run,
+            patch.object(server, "transcribe", return_value="hello world") as mock_asr,
+            patch.object(media_files, "audio_info", return_value={"duration": 0.01}),
+        ):
+            sep_res = pipe.process(
+                {
+                    "task_id": 1,
+                    audiocpp_pipeline.MODEL_KEY: "htdemucs_f32@sep",
+                    "media_audio_path": str(wav_path),
+                    "seed": 42,
+                }
+            )
+            self.assertEqual(len(sep_res), 2)
+            vc_res = pipe.process(
+                {
+                    "task_id": 2,
+                    audiocpp_pipeline.MODEL_KEY: "seed_vc_base@vc",
+                    "media_audio_path": str(wav_path),
+                    "media_voice_path": str(wav_path),
+                    "seed": 42,
+                }
+            )
+            self.assertEqual(len(vc_res), 1)
+            self.assertEqual(
+                mock_run.call_args_list[1].args[1]["voice_ref"], str(wav_path.resolve())
+            )
+            asr_res = pipe.process(
+                {
+                    "task_id": 3,
+                    audiocpp_pipeline.MODEL_KEY: "qwen3_asr_0_6b_q8_0@asr",
+                    "media_video_path": str(mp3_path),
+                    "comfy_template_options": {"audiocpp": {"language": "en"}},
+                    "seed": 42,
+                }
+            )
+            self.assertEqual(asr_res, [])
+            mock_asr.assert_called_once()
+            self.assertIn((3, "text", "hello world"), events)
+
+    def test_editor_media_workflows_include_audiocpp_for_audio_and_video(self):
+        from ruinedfooocus.server.routes import editor as editor_routes
+
+        for rel in (
+            Path("htdemucs/htdemucs.gguf"),
+            Path("seed-vc/seedvc.gguf"),
+            Path("Qwen3-ASR-0.6B-GGUF/qwen3-asr.gguf"),
+        ):
+            p = self.root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"gguf")
+
+        with patch(
+            "ruinedfooocus.features.generation.comfy_templates.template_index", return_value={}
+        ):
+            audio_rows = editor_routes.get_media_workflows("audio")["workflows"]
+            video_rows = editor_routes.get_media_workflows("video")["workflows"]
+
+        by_id = {r["template"]: r for r in audio_rows}
+        self.assertIn("audiocpp:htdemucs_f32@sep", by_id)
+        self.assertEqual(by_id["audiocpp:htdemucs_f32@sep"]["makes"], "audio")
+        self.assertTrue(by_id["audiocpp:seed_vc_base@vc"]["voice_ref"])
+        self.assertEqual(by_id["audiocpp:qwen3_asr_0_6b_q8_0@asr"]["makes"], "text")
+        self.assertEqual([r["template"] for r in video_rows], ["audiocpp:qwen3_asr_0_6b_q8_0@asr"])
 
 
 if __name__ == "__main__":

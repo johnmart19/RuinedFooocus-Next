@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Riconoscimento vocale",
   "audiocpp.speech_analysis": "Analisi del parlato",
   "audiocpp.download_only": "solo download; Crea esegue la sintesi vocale",
-  "audiocpp.needs_hf_token": "richiede un token Hugging Face"
+  "audiocpp.needs_hf_token": "richiede un token Hugging Face",
+  "desktop.recognized_text": "Testo riconosciuto",
+  "desktop.copied": "Copiato",
+  "desktop.reference_voice": "Voce di riferimento",
+  "desktop.choose_a_voice_recording": "Scegli una registrazione vocale",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Installato. Elencato in Crea o nell’Editor.",
+  "desktop.download_only": "solo download"
 }

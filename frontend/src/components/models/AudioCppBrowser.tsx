@@ -46,6 +46,7 @@ const CATEGORIES = [
 export function AudioCppBrowser({ query }: { query: string }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
   const [state, setState] = useState<AudioCppState | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
 
@@ -93,7 +94,8 @@ export function AudioCppBrowser({ query }: { query: string }) {
         if (status.phase === "failed") throw new Error(status.error || t("Failed"));
         if (status.installed && status.phase !== "downloading") break;
       }
-      pushToast("success", t("Installed. It is listed under Create → Audio."));
+      pushToast("success", t("Installed. It is listed under Create or the Editor."));
+      void refreshBootstrap();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     } finally {
@@ -105,6 +107,7 @@ export function AudioCppBrowser({ query }: { query: string }) {
   const removePackage = async (id: string) => {
     try {
       await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}`, { method: "DELETE" });
+      void refreshBootstrap();
       void refresh();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
@@ -185,11 +188,8 @@ export function AudioCppBrowser({ query }: { query: string }) {
           <section key={category} className="space-y-2">
             <h3 className="text-xs font-semibold text-[var(--rf-text-muted)]">
               {categoryLabel(category)}
-              {category !== "tts" && (
-                <span className="font-normal">
-                  {" "}
-                  · {t("download only; Create runs text to speech")}
-                </span>
+              {category === "speech_analysis" && (
+                <span className="font-normal"> · {t("download only")}</span>
               )}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">

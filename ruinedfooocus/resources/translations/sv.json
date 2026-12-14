@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Taligenkänning",
   "audiocpp.speech_analysis": "Talanalys",
   "audiocpp.download_only": "endast nedladdning; Skapa kör text till tal",
-  "audiocpp.needs_hf_token": "kräver en Hugging Face-token"
+  "audiocpp.needs_hf_token": "kräver en Hugging Face-token",
+  "desktop.recognized_text": "Igenkänd text",
+  "desktop.copied": "Kopierad",
+  "desktop.reference_voice": "Referensröst",
+  "desktop.choose_a_voice_recording": "Välj en röstinspelning",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Installerad. Visas under Skapa eller Redigeraren.",
+  "desktop.download_only": "endast nedladdning"
 }

@@ -189,17 +189,21 @@ def get_bootstrap(request: Request):
     except Exception:
         pass
     try:
-        # Installed audio.cpp text-to-speech models, under Create's Audio.
+        # Installed audio.cpp Create models (TTS, music, SFX), under Create's Audio.
         from ruinedfooocus.backends.audiocpp import models as audiocpp_models
         from ruinedfooocus.features.generation.audiocpp_pipeline import PREFIX
 
         ckpt_choices += [
             {
-                "label": f"{entry['name']} (audio.cpp)",
-                "value": PREFIX + entry["id"],
+                "label": (
+                    f"{entry['name']} (audio.cpp)"
+                    if entry["task"] == "tts"
+                    else f"{entry['name']} · {entry['task_label']} (audio.cpp)"
+                ),
+                "value": PREFIX + (entry["package_id"] if entry["task"] == "tts" else entry["id"]),
                 "kind": "audio",
             }
-            for entry in audiocpp_models.installed_models()
+            for entry in audiocpp_models.installed_models(audiocpp_models.CREATE_TASKS)
         ]
     except Exception:  # audio.cpp is optional.
         pass

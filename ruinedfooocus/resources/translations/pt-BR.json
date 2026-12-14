@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Reconhecimento de fala",
   "audiocpp.speech_analysis": "Análise de fala",
   "audiocpp.download_only": "apenas download; Criar executa texto para fala",
-  "audiocpp.needs_hf_token": "requer um token do Hugging Face"
+  "audiocpp.needs_hf_token": "requer um token do Hugging Face",
+  "desktop.recognized_text": "Texto reconhecido",
+  "desktop.copied": "Copiado",
+  "desktop.reference_voice": "Voz de referência",
+  "desktop.choose_a_voice_recording": "Escolher uma gravação de voz",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Instalado. Listado em Criar ou no Editor.",
+  "desktop.download_only": "somente download"
 }

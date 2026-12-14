@@ -149,7 +149,12 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   v0.9.8-mr3-acemusic, Vulkan build, SHA-256 checked; 165 model families listed).
   Kokoro 82M Q8_0 from Create → Audio, voice `bm_george`: 9.7 s including server
   start, no shared-memory growth; Qwen3-ASR 0.6B transcribed the results word for
-  word. Reuse setup restores the model, voice and text.
+  word. Create also lists `music` and `sfx` audio.cpp packages (`<package>@<task>`),
+  and the Editor's audio and video media views list separation (`sep`, saving each stem),
+  voice conversion (`vc`/`svc` with reference-voice upload), enhancement (`s2s`),
+  editing (`edit`) and speech recognition (`asr`, returning text to the panel),
+  converting non-WAV audio/video tracks with PyAV. Reuse setup restores the model,
+  voice and text.
 - **Editor video workflows (2026-12-14):** Depth Anything 3 video depth 12 s;
   frame interpolation 25 → 49 frames at 48 fps in 8.6 s (its model downloaded on
   the first run into `models/frame_interpolation`); SDPose pose maps 34 s; Wan 2.1
@@ -181,32 +186,10 @@ Ordered by value. Each item names where to start.
    untested until run with a user account that accepted the licence.
 3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-4. **audio.cpp beyond text to speech** (no GPU needed to write; one small GPU run
-   per task to verify). Its music, sound effect, voice conversion, separation,
-   enhancement and speech recognition models install from **Models → audio.cpp**
-   but have no Create or Editor controls. Plan:
-   - `backends/audiocpp/models.py`: `installed_models(tasks)` registers each
-     installed package once per task it supports (id `<package>@<task>`; spec
-     `tasks`: `tts`, `music`, `sfx`, `sep`, `vc`, `svc`, `s2s`, `edit`, `asr`...);
-     `model_settings` per task (`options.request` of the spec; `lyrics`, `tags`,
-     `negative_prompt` multiline).
-   - `backends/audiocpp/server.py`: register those ids in `_config`; add
-     `run_task(model, request)` for `POST /v1/tasks/run` (`request.text`,
-     `request.audio` = server-local WAV path, `request.voice_ref`,
-     `request.options`; the response's `result` carries `text`, base64 `audio`,
-     `sample_rate`, `channels`, or `artifacts`) and `transcribe(model, wav)` for
-     `POST /v1/audio/transcriptions` (JSON with a server-local WAV path; returns
-     `text`). Models resample input themselves; RF converts other formats to WAV
-     with PyAV first. Server API: `app/server/api.md` in audio.cpp's repository.
-   - Create (`features/generation/audiocpp_pipeline.py`, `bootstrap` checkpoint
-     list, `/generation/model-config`): add `music` and `sfx` models as
-     `audiocpp:<package>@<task>` under Audio; values without `@` stay text to
-     speech.
-   - Editor (`/api/v1/editor/media-workflows`, `MediaEditor.tsx`): for audio
-     sources list the installed `sep`, `vc`/`svc` (needs a reference voice
-     upload: add a `media_voice` job field), `s2s` and `edit` packages as
-     workflows; `asr` (also for videos' sound) returns text to show in the panel.
-     Separation returns several stems: save each as its own result.
+4. **audio.cpp live GPU verification beyond TTS:** Create (`music`, `sfx`) and
+   Editor (`sep`, `vc`/`svc` with `media_voice`, `s2s`, `edit`, `asr` on audio and
+   video) paths are implemented and covered by CPU unit tests; one live GPU run per
+   task with downloaded weights remains to be verified.
 5. **Whole-clip VAE passes inside ComfyUI nodes** page into system RAM on Windows
    ROCm, where the driver pages instead of raising the out-of-memory error ComfyUI
    uses to fall back to tiling: SeedVR2 video upscaling (~100 GB of system RAM while

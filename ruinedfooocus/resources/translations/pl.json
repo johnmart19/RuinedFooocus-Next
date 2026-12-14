@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "Rozpoznawanie mowy",
   "audiocpp.speech_analysis": "Analiza mowy",
   "audiocpp.download_only": "tylko pobieranie; Twórz uruchamia zamianę tekstu na mowę",
-  "audiocpp.needs_hf_token": "wymaga tokenu Hugging Face"
+  "audiocpp.needs_hf_token": "wymaga tokenu Hugging Face",
+  "desktop.recognized_text": "Rozpoznany tekst",
+  "desktop.copied": "Skopiowano",
+  "desktop.reference_voice": "Głos referencyjny",
+  "desktop.choose_a_voice_recording": "Wybierz nagranie głosu",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "Zainstalowano. Widoczny w sekcji Utwórz lub Edytor.",
+  "desktop.download_only": "tylko pobieranie"
 }

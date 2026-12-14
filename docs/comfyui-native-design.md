@@ -136,17 +136,18 @@ not (`ruinedfooocus/backends/audiocpp/`):
   package's files download from its Hugging Face repository into
   `models/audio_cpp/<target folder>` (a saved Hugging Face token is used for
   gated ones). New models arrive with audio.cpp releases.
-- **Create:** installed text-to-speech packages are listed under **Audio** as
-  `audiocpp:<package>`; Create shows the request options the spec declares (voice,
-  language, speed…), and a job runs through `audiocpp_pipeline`: RF frees
-  ComfyUI's models, starts `audiocpp_server` with every installed package
-  (loaded on first use, one resident), sends `/v1/audio/speech` and saves the WAV
-  with its settings. Before any other GPU job RF stops the server, so audio.cpp
-  and ComfyUI never hold VRAM at once. eSpeak-ng (for Kokoro and other
-  phonemizing models) comes from the `espeakng-loader` package.
-- **Not yet in Create:** audio.cpp's music, voice conversion, audio tools and
-  speech recognition models install from Models but have no Create or Editor
-  controls.
+- **Create & Editor:** every installed package is registered per supported task as
+  `<package>@<task>` in `audiocpp_server`'s config (`models.installed_models`). Create
+  lists text-to-speech (`tts`), music (`music`) and sound-effect (`sfx`) packages under
+  **Audio**, showing each spec's `options.request` controls (`voice_id`, `lyrics`,
+  `tags`, `duration_sec`...). Editor **Media Workflows** lists `sep` (separation saving
+  each stem), `vc`/`svc` (with reference-voice upload `media_voice`), `s2s`
+  (enhancement), `edit`, and `asr` (speech recognition on both audio files and video
+  sound tracks, showing the transcript in the panel). Jobs call `/v1/audio/speech`,
+  `/v1/tasks/run` or `/v1/audio/transcriptions` after freeing ComfyUI's VRAM, converting
+  non-WAV inputs to WAV via PyAV (`server.to_wav`). Before any other GPU job RF stops
+  the server, so audio.cpp and ComfyUI never hold VRAM at once. eSpeak-ng (for Kokoro
+  and other phonemizing models) comes from the `espeakng-loader` package.
 
 ## Media (Video, Audio, 3D)
 

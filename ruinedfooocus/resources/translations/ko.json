@@ -2730,5 +2730,11 @@
   "audiocpp.speech_recognition": "음성 인식",
   "audiocpp.speech_analysis": "음성 분석",
   "audiocpp.download_only": "다운로드만 가능, 만들기는 음성 합성을 실행합니다",
-  "audiocpp.needs_hf_token": "Hugging Face 토큰 필요"
+  "audiocpp.needs_hf_token": "Hugging Face 토큰 필요",
+  "desktop.recognized_text": "인식된 텍스트",
+  "desktop.copied": "복사됨",
+  "desktop.reference_voice": "참조 음성",
+  "desktop.choose_a_voice_recording": "음성 녹음 선택",
+  "desktop.installed_it_is_listed_under_create_or_the_editor": "설치됨. 만들기 또는 편집기에 표시됩니다.",
+  "desktop.download_only": "다운로드 전용"
 }

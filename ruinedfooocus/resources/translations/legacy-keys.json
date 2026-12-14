@@ -2725,5 +2725,11 @@
   "Speech recognition": "audiocpp.speech_recognition",
   "Speech analysis": "audiocpp.speech_analysis",
   "download only; Create runs text to speech": "audiocpp.download_only",
-  "needs a Hugging Face token": "audiocpp.needs_hf_token"
+  "needs a Hugging Face token": "audiocpp.needs_hf_token",
+  "Recognized text": "desktop.recognized_text",
+  "Copied": "desktop.copied",
+  "Reference voice": "desktop.reference_voice",
+  "Choose a voice recording": "desktop.choose_a_voice_recording",
+  "Installed. It is listed under Create or the Editor.": "desktop.installed_it_is_listed_under_create_or_the_editor",
+  "download only": "desktop.download_only"
 }

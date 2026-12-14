@@ -12,8 +12,40 @@ from pathlib import Path
 
 from ruinedfooocus.backends.audiocpp import runtime
 
-# The audio.cpp tasks Create runs; their spec category.
-CREATE_TASKS = ("tts",)
+# The audio.cpp tasks Create runs, and the tasks Editor media workflows run.
+CREATE_TASKS = ("tts", "music", "sfx")
+EDITOR_TASKS = ("sep", "vc", "svc", "s2s", "edit", "asr")
+ALL_TASKS = CREATE_TASKS + EDITOR_TASKS
+VOICE_REF_TASKS = frozenset({"vc", "svc"})
+PROMPT_TASKS = frozenset({"tts", "music", "sfx", "edit"})
+TEXT_OUTPUT_TASKS = frozenset({"asr"})
+TASK_LABELS = {
+    "tts": "Text to Speech",
+    "music": "Music",
+    "sfx": "Sound Effects",
+    "sep": "Audio Separation",
+    "vc": "Voice Conversion",
+    "svc": "Singing Voice Conversion",
+    "s2s": "Audio Enhancement",
+    "edit": "Audio Editing",
+    "asr": "Speech Recognition",
+}
+_PRIMARY_OPTIONS = frozenset(
+    {
+        "voice_id",
+        "language",
+        "speed",
+        "instruction",
+        "instruct",
+        "lyrics",
+        "tags",
+        "duration_sec",
+        "negative_prompt",
+    }
+)
+_MULTILINE_OPTIONS = frozenset(
+    {"instruction", "instruct", "reference_text", "lyrics", "tags", "negative_prompt"}
+)
 _OPTION_KINDS = {
     "enum": "COMBO",
     "int": "INT",
@@ -76,14 +108,14 @@ def _option(entry):
         "kind": kind,
         "default": entry.get("default"),
         "info": entry.get("description") or "",
-        "advanced": entry["name"] not in ("voice_id", "language", "speed", "instruction"),
+        "advanced": entry["name"] not in _PRIMARY_OPTIONS,
         "min": entry.get("min"),
         "max": entry.get("max"),
         "step": None,
         "choices": [str(value) for value in entry.get("values") or []],
         "multiline": False,
     }
-    if kind == "STRING" and entry["name"] in ("instruction", "reference_text"):
+    if kind == "STRING" and entry["name"] in _MULTILINE_OPTIONS:
         option["multiline"] = True
     return option
 
@@ -123,40 +155,62 @@ def catalogue(category: str | None = None) -> list[dict]:
     return rows
 
 
+def parse_model_id(value: str) -> tuple[str, str | None]:
+    """Split ``<package>@<task>`` into ``(package, task)``, or ``(value, None)``."""
+    raw = str(value or "")
+    if "@" in raw:
+        package_id, task = raw.rsplit("@", 1)
+        return package_id, task or None
+    return raw, None
+
+
 def find_package(package_id: str):
-    """(spec, package) for a package id, or (None, None)."""
+    """(spec, package) for a package id (or ``<package>@<task>``), or (None, None)."""
+    clean_id, _ = parse_model_id(package_id)
     for spec in runtime.specs():
         for package in spec.get("packages", []):
-            if package.get("id") == package_id:
+            if package.get("id") == clean_id:
                 return spec, package
     return None, None
 
 
 def installed_models(tasks=CREATE_TASKS) -> list[dict]:
-    """Installed packages whose family runs one of ``tasks``."""
+    """Installed packages registered once per supported task in ``tasks``."""
+    allowed = tuple(tasks)
     result = []
     for spec in runtime.specs():
-        if not set(spec.get("tasks") or []) & set(tasks):
+        spec_tasks = [task for task in spec.get("tasks") or [] if task in allowed]
+        if not spec_tasks:
             continue
         for package in spec.get("packages", []):
             if _downloadable(spec, package) and is_installed(package):
-                result.append(
-                    dict(
-                        id=package["id"],
-                        family=spec["family"],
-                        name=package.get("display_name") or spec.get("display_name"),
-                        task=next(task for task in spec["tasks"] if task in tasks),
-                        path=str(package_directory(package)),
+                name = package.get("display_name") or spec.get("display_name") or spec["family"]
+                description = spec.get("description") or ""
+                for task in spec_tasks:
+                    result.append(
+                        dict(
+                            id=f"{package['id']}@{task}",
+                            package_id=package["id"],
+                            family=spec["family"],
+                            name=name,
+                            description=description,
+                            task=task,
+                            task_label=TASK_LABELS.get(task, task),
+                            path=str(package_directory(package)),
+                        )
                     )
-                )
     return result
 
 
 def model_settings(package_id: str) -> dict | None:
-    """What Create shows for an installed audio.cpp model, or None."""
-    spec, package = find_package(package_id)
+    """What Create and Editor show for an installed audio.cpp model, or None."""
+    clean_id, task = parse_model_id(package_id)
+    spec, _package = find_package(clean_id)
     if spec is None:
         return None
+    spec_tasks = list(spec.get("tasks") or [])
+    if task is None:
+        task = "tts" if "tts" in spec_tasks else (spec_tasks[0] if spec_tasks else "tts")
     options = [
         option
         for entry in (spec.get("options") or {}).get("request") or []
@@ -169,6 +223,11 @@ def model_settings(package_id: str) -> dict | None:
     return dict(
         family=spec.get("display_name") or spec["family"],
         description=spec.get("description") or "",
+        task=task,
+        task_label=TASK_LABELS.get(task, task),
+        needs_prompt=task in PROMPT_TASKS,
+        needs_voice_ref=task in VOICE_REF_TASKS,
+        returns_text=task in TEXT_OUTPUT_TASKS,
         options=options,
     )
 
