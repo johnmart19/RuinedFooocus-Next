@@ -99,7 +99,12 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   bundling `RuinedFooocus.exe` when built); no CSP violations.
 - **Startup install:** old packages (Gradio, `spandrel_extra_arches`) are removed at
   startup; a full start with dependency installation reaches ready.
-- **Video (Wan 2.2 5B TI2V, `video_wan2_2_5B_ti2v`):** from the desktop UI, text to
+- **Audio and 3D workflow pipeline:** ComfyUI audio (`SaveAudio*`, ACE-Step, Stable
+  Audio, `audio_duration` binding, `audio_info` via PyAV) and 3D (`SaveGLB`, Hunyuan3D,
+  TripoSplat, `mesh_info`, interactive `<canvas>` GLB orbit/zoom preview in Create and
+  Gallery) outputs, `<file>.json` sidecar replay, Gallery kind filters (`All media`,
+  `Images`, `Videos`, `Audio`, `3D`), and `TaskBrowser` **Use in Create** actions verified
+  against CPU unit tests and isolated browser playback/preview checks.
   video and image to video (Create's start image), 25 frames at 1280×704, Model
   Defaults: 81 s per clip, sampling 62 s (3.1 s/step) with the model fully in VRAM,
   decoding and loading ~19 s; shared memory peaks 0.25 GB above idle. The clip plays
@@ -130,10 +135,11 @@ Ordered by value. Each item names where to start.
    direct prompt when a gated download returns 401/403; sibling templates with matching
    ComfyUI model labels supply the class. Live gated downloads (FLUX.2 Klein 9B) remain
    untested until run with a user account that accepted the licence.
-3. **ComfyUI media beyond still images:** video runs (see
-   [ComfyUI-native design → Video](comfyui-native-design.md#video)). Still open: audio
-   (ACE-Step, Stable Audio) and 3D (Hunyuan3D, MoGe, TripoSplat) outputs and viewers;
-   video/audio inputs (`LoadVideo`, `LoadAudio`).
+3. **ComfyUI media inputs (`LoadVideo`, `LoadAudio`):** video and audio outputs,
+   players, Library indexing and interactive GLB 3D preview are implemented (see
+   [ComfyUI-native design → Video](comfyui-native-design.md#video)); still open:
+   `LoadVideo` and `LoadAudio` inputs for video-to-video, lip sync, frame interpolation
+   and music editing, plus live GPU runs with ACE-Step / Stable Audio / Hunyuan3D weights.
 4. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
 5. **Untested:** NVIDIA CUDA, Intel XPU, live Civitai/Hugging Face popular feeds, runtime

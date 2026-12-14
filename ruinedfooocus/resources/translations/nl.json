@@ -2682,5 +2682,18 @@
   "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "Modellen met licentiebeperking zoals FLUX.2 Klein 9B vereisen een Hugging Face-token nadat je de modellicentie op huggingface.co hebt geaccepteerd. Het wordt op deze pc opgeslagen en alleen naar huggingface.co verzonden.",
   "desktop.a_token_is_saved": "Er is een token opgeslagen.",
   "desktop.no_token_saved": "Geen token opgeslagen.",
-  "desktop.paste_your_hugging_face_token": "Plak je Hugging Face-token"
+  "desktop.paste_your_hugging_face_token": "Plak je Hugging Face-token",
+  "generation.text_to_music": "Tekst naar muziek",
+  "generation.text_to_speech": "Tekst naar spraak",
+  "generation.text_to_audio": "Tekst naar audio",
+  "generation.audio": "Audio",
+  "generation.image_to_3d": "Afbeelding naar 3D",
+  "generation.3d": "3D",
+  "desktop.duration_seconds": "Duur (seconden)",
+  "desktop.input_image": "Invoerafbeelding",
+  "desktop.3d_model": "3D-model",
+  "desktop.loading_3d_preview": "3D-voorvertoning laden...",
+  "desktop.reset_view": "Weergave resetten",
+  "desktop.audio_model": "Audiomodel",
+  "desktop.all_media": "Alle media"
 }

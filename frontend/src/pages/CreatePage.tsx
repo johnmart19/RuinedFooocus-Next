@@ -19,9 +19,12 @@ import {
   ArrowLeftRight,
   Layers,
   ImagePlus,
+  Music,
+  Box,
 } from "lucide-react";
 import { apiFetch, mediaUrl, pickFile, revealInFolder, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { ControlOptions } from "@/components/create/ControlOptions";
 import {
   controlPayload,
@@ -117,26 +120,29 @@ export const CreatePage: React.FC = () => {
     setGuidanceValues((prev) => ({ ...prev, [key]: value }));
   const [qwenLayerCount, setQwenLayerCount] = useState(4);
   const [layerSource, setLayerSource] = useState<LayerSource | null>(null);
-  // Video models: the clip's length and frame rate, and the image it starts from.
+  // Media models: video frames/fps, audio duration, and optional start/input image.
   const [videoLength, setVideoLength] = useState(0);
   const [videoFrameRate, setVideoFrameRate] = useState(0);
+  const [audioDuration, setAudioDuration] = useState(0);
   const [startImage, setStartImage] = useState<StartImage | null>(null);
-  // Create's Image/Video switch follows the chosen model; each kind lists its own models.
+  // Create's kind switch follows the chosen model; only kinds with installed models are offered.
   const allCheckpoints = bootstrap?.checkpoints || [];
-  const mediaFilter: "image" | "video" =
-    allCheckpoints.find((c) => c.value === checkpoint)?.kind === "video" ? "video" : "image";
-  const hasVideoModels = allCheckpoints.some((c) => c.kind === "video");
-  const shownCheckpoints = allCheckpoints.filter(
-    (c) => (c.kind === "video" ? "video" : "image") === mediaFilter,
+  const checkpointKind = (c: { kind?: string } | undefined): "image" | "video" | "audio" | "3d" =>
+    c?.kind === "video" || c?.kind === "audio" || c?.kind === "3d" ? c.kind : "image";
+  const mediaFilter = checkpointKind(allCheckpoints.find((c) => c.value === checkpoint));
+  const availableKinds = (["image", "video", "audio", "3d"] as const).filter((k) =>
+    allCheckpoints.some((c) => checkpointKind(c) === k),
   );
+  const hasMultipleMediaKinds = availableKinds.length > 1;
+  const shownCheckpoints = allCheckpoints.filter((c) => checkpointKind(c) === mediaFilter);
   const lastOfKind = useRef<Record<string, string>>({});
-  const pickMediaKind = (kind: "image" | "video") => {
+  const pickMediaKind = (kind: "image" | "video" | "audio" | "3d") => {
     if (kind === mediaFilter) return;
     lastOfKind.current[mediaFilter] = checkpoint;
     const remembered = lastOfKind.current[kind];
     const next =
       allCheckpoints.find((c) => c.value === remembered) ??
-      allCheckpoints.find((c) => (c.kind === "video" ? "video" : "image") === kind);
+      allCheckpoints.find((c) => checkpointKind(c) === kind);
     if (!next) return;
     setCheckpoint(next.value);
     setSelectedWorkflow("");
@@ -375,9 +381,10 @@ export const CreatePage: React.FC = () => {
       }
       if (parsed.length > 0) setSelectedLoras(parsed);
     }
-    // A video: its length, frame rate and start image.
+    // Media: video length/fps, audio duration, and start image.
     if (typeof replay.video_length === "number") setVideoLength(replay.video_length);
     if (typeof replay.video_frame_rate === "number") setVideoFrameRate(replay.video_frame_rate);
+    if (typeof replay.audio_duration === "number") setAudioDuration(replay.audio_duration);
     if (typeof replay.media_image === "string" && typeof replay.media_image_url === "string") {
       setStartImage({ path: replay.media_image, url: replay.media_image_url });
     } else if (typeof replay.base_model_name === "string") {
@@ -459,10 +466,11 @@ export const CreatePage: React.FC = () => {
         if (sizedFor.current !== cfg.checkpoint) {
           sizedFor.current = cfg.checkpoint;
           followRecommendedSize(cfg);
-          // ...and a video model at its workflow's own length and frame rate.
+          // ...and a media model at its workflow's own length, frame rate, or duration.
           if (cfg.media) {
             setVideoLength(cfg.media.length?.default ?? 0);
             setVideoFrameRate(cfg.media.frame_rate?.default ?? 0);
+            setAudioDuration(cfg.media.duration?.default ?? 0);
           }
         }
       })
@@ -614,6 +622,7 @@ export const CreatePage: React.FC = () => {
           hires_enabled: !media && hiresEnabled,
           video_length: media?.length && videoLength > 0 ? videoLength : undefined,
           video_frame_rate: media?.frame_rate && videoFrameRate > 0 ? videoFrameRate : undefined,
+          audio_duration: media?.duration && audioDuration > 0 ? audioDuration : undefined,
           media_image: media?.from_image ? startImage?.path : undefined,
           hires_scale: hiresScale,
           hires_upscaler: hiresUpscaler,
@@ -886,6 +895,27 @@ export const CreatePage: React.FC = () => {
               playsInline
               className="max-h-full max-w-full object-contain rounded-lg"
             />
+          ) : !isRunning && activeImage?.kind === "audio" ? (
+            <div className="rf-panel rounded-xl p-6 space-y-3 w-full max-w-md">
+              <div className="flex items-center gap-2 text-xs font-medium text-[var(--rf-text-muted)]">
+                <Music className="w-4 h-4 text-[var(--rf-accent)]" />
+                <span className="truncate">{activeImage.filename}</span>
+              </div>
+              <audio
+                key={activeImage.path}
+                src={mediaUrl(activeImage.url || activeImage.path)}
+                controls
+                className="w-full"
+              />
+            </div>
+          ) : !isRunning && activeImage?.kind === "3d" ? (
+            <div className="w-full max-w-xl">
+              <Model3DPreview
+                key={activeImage.path}
+                url={activeImage.url || activeImage.path}
+                filename={activeImage.filename}
+              />
+            </div>
           ) : resolvedStageUrl ? (
             <img
               src={resolvedStageUrl}
@@ -962,7 +992,7 @@ export const CreatePage: React.FC = () => {
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
-              {activeImage.kind !== "video" && (
+              {(!activeImage.kind || activeImage.kind === "image") && (
                 <button
                   onClick={() => setLightboxUrl(resolvedStageUrl)}
                   className="rf-btn-secondary p-1.5 cursor-pointer"
@@ -987,11 +1017,21 @@ export const CreatePage: React.FC = () => {
                     : "border-[var(--rf-border)]"
                 }`}
               >
-                <img
-                  src={mediaUrl(img.thumbnail_url || img.url || img.path)}
-                  alt={img.filename}
-                  className="w-full h-full object-cover"
-                />
+                {img.kind === "audio" ? (
+                  <div className="w-full h-full flex items-center justify-center bg-[var(--rf-bg-input)]">
+                    <Music className="w-6 h-6 text-[var(--rf-accent)]" />
+                  </div>
+                ) : img.kind === "3d" ? (
+                  <div className="w-full h-full flex items-center justify-center bg-[var(--rf-bg-input)]">
+                    <Box className="w-6 h-6 text-[var(--rf-accent)]" />
+                  </div>
+                ) : (
+                  <img
+                    src={mediaUrl(img.thumbnail_url || img.url || img.path)}
+                    alt={img.filename}
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </button>
             ))}
           </div>
@@ -1076,7 +1116,13 @@ export const CreatePage: React.FC = () => {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                    {mediaFilter === "video" ? t("Video model") : t("Image model")}
+                    {mediaFilter === "video"
+                      ? t("Video model")
+                      : mediaFilter === "audio"
+                        ? t("Audio model")
+                        : mediaFilter === "3d"
+                          ? t("3D model")
+                          : t("Image model")}
                   </label>
                   {modelConfig?.family && (
                     <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium">
@@ -1084,25 +1130,31 @@ export const CreatePage: React.FC = () => {
                     </span>
                   )}
                 </div>
-                {hasVideoModels && (
+                {hasMultipleMediaKinds && (
                   <div
-                    className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[var(--rf-bg-input)]"
+                    className="flex gap-1 p-0.5 rounded-lg bg-[var(--rf-bg-input)]"
                     role="tablist"
                     aria-label={t("What to make")}
                   >
-                    {(["image", "video"] as const).map((kind) => (
+                    {availableKinds.map((kind) => (
                       <button
                         key={kind}
                         role="tab"
                         aria-selected={mediaFilter === kind}
                         onClick={() => pickMediaKind(kind)}
-                        className={`py-1 text-xs rounded-md cursor-pointer ${
+                        className={`flex-1 py-1 text-xs rounded-md cursor-pointer ${
                           mediaFilter === kind
                             ? "bg-[var(--rf-accent)] text-white"
                             : "text-[var(--rf-text-muted)]"
                         }`}
                       >
-                        {kind === "image" ? t("Image") : t("Video")}
+                        {kind === "image"
+                          ? t("Image")
+                          : kind === "video"
+                            ? t("Video")
+                            : kind === "audio"
+                              ? t("Audio")
+                              : t("3D")}
                       </button>
                     ))}
                   </div>
@@ -1136,6 +1188,8 @@ export const CreatePage: React.FC = () => {
                   onLength={setVideoLength}
                   frameRate={videoFrameRate}
                   onFrameRate={setVideoFrameRate}
+                  audioDuration={audioDuration}
+                  onAudioDuration={setAudioDuration}
                   startImage={startImage}
                   onStartImage={setStartImage}
                 />

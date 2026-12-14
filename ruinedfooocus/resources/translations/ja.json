@@ -2682,5 +2682,18 @@
   "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "FLUX.2 Klein 9B などの承認制モデルには、huggingface.co でモデルライセンスに同意したうえで Hugging Face トークンが必要です。この PC に保存され、huggingface.co にのみ送信されます。",
   "desktop.a_token_is_saved": "トークンが保存されています。",
   "desktop.no_token_saved": "トークンは保存されていません。",
-  "desktop.paste_your_hugging_face_token": "Hugging Face トークンを貼り付け"
+  "desktop.paste_your_hugging_face_token": "Hugging Face トークンを貼り付け",
+  "generation.text_to_music": "テキストから音楽",
+  "generation.text_to_speech": "テキストから音声",
+  "generation.text_to_audio": "テキストからオーディオ",
+  "generation.audio": "オーディオ",
+  "generation.image_to_3d": "画像から 3D",
+  "generation.3d": "3D",
+  "desktop.duration_seconds": "長さ (秒)",
+  "desktop.input_image": "入力画像",
+  "desktop.3d_model": "3D モデル",
+  "desktop.loading_3d_preview": "3D プレビューを読み込み中...",
+  "desktop.reset_view": "視点をリセット",
+  "desktop.audio_model": "音声モデル",
+  "desktop.all_media": "すべてのメディア"
 }

@@ -2682,5 +2682,18 @@
   "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "像 FLUX.2 Klein 9B 這類受授權限制的模型需要先在 huggingface.co 上同意模型授權，並提供 Hugging Face 權杖。該權杖僅儲存在本機且只會傳送給 huggingface.co。",
   "desktop.a_token_is_saved": "已儲存權杖。",
   "desktop.no_token_saved": "尚未儲存權杖。",
-  "desktop.paste_your_hugging_face_token": "貼上您的 Hugging Face 權杖"
+  "desktop.paste_your_hugging_face_token": "貼上您的 Hugging Face 權杖",
+  "generation.text_to_music": "文生音樂",
+  "generation.text_to_speech": "文字轉語音",
+  "generation.text_to_audio": "文生音訊",
+  "generation.audio": "音訊",
+  "generation.image_to_3d": "圖生 3D",
+  "generation.3d": "3D",
+  "desktop.duration_seconds": "時長（秒）",
+  "desktop.input_image": "輸入影像",
+  "desktop.3d_model": "3D 模型",
+  "desktop.loading_3d_preview": "正在載入 3D 預覽...",
+  "desktop.reset_view": "重設視角",
+  "desktop.audio_model": "音訊模型",
+  "desktop.all_media": "所有媒體"
 }

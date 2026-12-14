@@ -2677,5 +2677,18 @@
   "Gated models such as FLUX.2 Klein 9B require a Hugging Face token after you accept the model licence on huggingface.co. It is stored on this PC and sent only to huggingface.co.": "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co",
   "A token is saved.": "desktop.a_token_is_saved",
   "No token saved.": "desktop.no_token_saved",
-  "Paste your Hugging Face token": "desktop.paste_your_hugging_face_token"
+  "Paste your Hugging Face token": "desktop.paste_your_hugging_face_token",
+  "Text to music": "generation.text_to_music",
+  "Text to speech": "generation.text_to_speech",
+  "Text to audio": "generation.text_to_audio",
+  "Audio": "generation.audio",
+  "Image to 3D": "generation.image_to_3d",
+  "3D": "generation.3d",
+  "Duration (seconds)": "desktop.duration_seconds",
+  "Input image": "desktop.input_image",
+  "3D model": "desktop.3d_model",
+  "Loading 3D preview...": "desktop.loading_3d_preview",
+  "Reset view": "desktop.reset_view",
+  "Audio model": "desktop.audio_model",
+  "All media": "desktop.all_media"
 }

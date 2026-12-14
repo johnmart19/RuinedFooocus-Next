@@ -26,6 +26,12 @@ def mode_label(mode, locale="en"):
         "Layout": localize("Layout", locale),
         "Text to Video": localize("Text to video", locale),
         "Image to Video": localize("Image to video", locale),
+        "Text to Music": localize("Text to music", locale),
+        "Text to Speech": localize("Text to speech", locale),
+        "Text to Audio": localize("Text to audio", locale),
+        "Audio": localize("Audio", locale),
+        "Image to 3D": localize("Image to 3D", locale),
+        "3D": localize("3D", locale),
     }
     return labels.get(mode, mode)
 

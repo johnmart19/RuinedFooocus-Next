@@ -110,18 +110,28 @@ def connect_database(path=None):
 
 
 def get_media_metadata(path):
-    from ruinedfooocus.features.models.image_scope import require_image_path
-
-    require_image_path(path)
     from ruinedfooocus.core import media_files
 
     if path.suffix.lower() in media_files.LIBRARY_SUFFIXES:
-        # A video's settings are in its sidecar; its size and length in the file.
-        metadata = dict(media_files.video_info(path), media=media_files.kind(path))
+        # Media settings live in the sidecar; format metadata comes from the file.
+        file_kind = media_files.suffix_kind(path)
+        if file_kind == "video":
+            info = media_files.video_info(path)
+        elif file_kind == "audio":
+            info = media_files.audio_info(path)
+        elif file_kind == "3d":
+            info = media_files.mesh_info(path)
+        else:
+            info = {}
+        metadata = dict(info, media=media_files.kind(path))
         parameters = media_files.read_parameters(path)
         if parameters is not None:
             metadata["parameters"] = json.dumps(parameters)
         return metadata
+
+    from ruinedfooocus.features.models.image_scope import require_image_path
+
+    require_image_path(path)
     if path.suffix.lower() in (".exr", ".avif"):
         from ruinedfooocus.features.image_processing.native_image_formats import read_image
 

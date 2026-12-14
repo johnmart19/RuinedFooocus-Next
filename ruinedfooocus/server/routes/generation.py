@@ -585,6 +585,8 @@ def job_settings(payload: GenerationJobRequest):
         gen_data[comfy_templates.LENGTH_KEY] = payload.video_length
     if payload.video_frame_rate is not None:
         gen_data[comfy_templates.FRAME_RATE_KEY] = payload.video_frame_rate
+    if payload.audio_duration is not None:
+        gen_data[comfy_templates.AUDIO_DURATION_KEY] = payload.audio_duration
     if payload.media_image:
         # The first frame of a video; not an image tool, so no ControlNet settings.
         gen_data["input_image"] = _load_pil(payload.media_image)
@@ -857,7 +859,7 @@ def replay_image_metadata(payload: ReplayRequest):
         setup["width"], setup["height"] = setup["generation_width"], setup["generation_height"]
     # A video: the length and frame rate that were asked for, and its start image while
     # that file still exists.
-    for key in ("video_length", "video_frame_rate"):
+    for key in ("video_length", "video_frame_rate", "audio_duration"):
         if setup.get(f"requested_{key}") is not None:
             setup[key] = setup[f"requested_{key}"]
     start = setup.get("media_image")

@@ -1256,7 +1256,11 @@ def _process(gen_data):
                         prompt[key] = media.info[field]
                 if gen_data.get("media_image_path"):
                     prompt["media_image"] = gen_data["media_image_path"]
-                for key in (comfy_templates.LENGTH_KEY, comfy_templates.FRAME_RATE_KEY):
+                for key in (
+                    comfy_templates.LENGTH_KEY,
+                    comfy_templates.FRAME_RATE_KEY,
+                    comfy_templates.AUDIO_DURATION_KEY,
+                ):
                     # What the user asked for, so Reuse sets the same controls.
                     if gen_data.get(key) not in (None, ""):
                         prompt[f"requested_{key}"] = gen_data[key]

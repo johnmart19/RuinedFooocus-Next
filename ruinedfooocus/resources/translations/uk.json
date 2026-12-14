@@ -2682,5 +2682,18 @@
   "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "Моделі з обмеженим доступом, як-от FLUX.2 Klein 9B, потребують токена Hugging Face після прийняття ліцензії моделі на huggingface.co. Він зберігається на цьому ПК і надсилається лише на huggingface.co.",
   "desktop.a_token_is_saved": "Токен збережено.",
   "desktop.no_token_saved": "Токен не збережено.",
-  "desktop.paste_your_hugging_face_token": "Вставте свій токен Hugging Face"
+  "desktop.paste_your_hugging_face_token": "Вставте свій токен Hugging Face",
+  "generation.text_to_music": "Текст у музику",
+  "generation.text_to_speech": "Текст у мовлення",
+  "generation.text_to_audio": "Текст в аудіо",
+  "generation.audio": "Аудіо",
+  "generation.image_to_3d": "Зображення у 3D",
+  "generation.3d": "3D",
+  "desktop.duration_seconds": "Тривалість (секунди)",
+  "desktop.input_image": "Вхідне зображення",
+  "desktop.3d_model": "3D-модель",
+  "desktop.loading_3d_preview": "Завантаження 3D-перегляду...",
+  "desktop.reset_view": "Скинути вигляд",
+  "desktop.audio_model": "Аудіомодель",
+  "desktop.all_media": "Усі медіа"
 }

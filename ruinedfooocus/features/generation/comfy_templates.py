@@ -70,18 +70,18 @@ def text_to_image(template_id):
     return not any(node.get("type") in ("LoadImage", "LoadImageMask") for node in nodes)
 
 
-# Kinds of result Create runs. ComfyUI's audio and 3D templates are recognised by
-# their save nodes (``wt.output_kind``) but not run yet.
-RUNNABLE_KINDS = ("image", "video")
+# Kinds of result Create runs, decided from ComfyUI save nodes (``wt.output_kind``).
+RUNNABLE_KINDS = ("image", "video", "audio", "3d")
 # Loaders of inputs the user supplies; RF fills one still image (LoadImage) only.
 INPUT_LOADERS = ("LoadImage", "LoadImageMask", "LoadVideo", "LoadAudio")
 # Request keys: the kind of result the chosen template makes, and the staged image
-# a video template starts from.
+# a video or 3D template starts from.
 MEDIA_KEY = "comfy_media"
 MEDIA_IMAGE_KEY = "_comfy_media_image"
-# Request keys for a video's length (frames) and frame rate.
+# Request keys for a video's length (frames), frame rate, and an audio clip's duration.
 LENGTH_KEY = "video_length"
 FRAME_RATE_KEY = "video_frame_rate"
+AUDIO_DURATION_KEY = "audio_duration"
 
 
 def _node_class(class_type):
@@ -378,6 +378,7 @@ def media_settings(model):
         "template": template,
         "length": field("length"),
         "frame_rate": field("frame_rate"),
+        "duration": field("duration"),
         "from_image": media_template_for(model, True) is not None,
         "from_prompt": media_template_for(model, False) is not None,
     }
@@ -1166,6 +1167,12 @@ MODE_TAGS = (
     "Layout",
     "Text to Video",
     "Image to Video",
+    "Text to Music",
+    "Text to Speech",
+    "Text to Audio",
+    "Audio",
+    "Image to 3D",
+    "3D",
 )
 MAX_TEMPLATE_IMAGES = 16
 
@@ -1194,8 +1201,14 @@ def mode_templates(model):
     """[(mode, template id)] for the modes RF runs through a template for this model."""
     if not model:
         return []
-    if model_kind(model) != "image":
-        return [("Text to Video", template_for(model))]
+    kind = model_kind(model)
+    if kind != "image":
+        label = {
+            "video": "Text to Video",
+            "audio": "Text to Music",
+            "3d": "Image to 3D",
+        }.get(kind, "Text to Video")
+        return [(label, template_for(model))]
     found = [
         ("Text to Image", template_for(model)),
         ("Image Edit", edit_template_for(model, MAX_TEMPLATE_IMAGES)),
@@ -2099,6 +2112,19 @@ def frame_rate_controls(prompt):
     ]
 
 
+def audio_duration_controls(prompt):
+    """[(node, widget)] of literal audio duration inputs (seconds / duration)."""
+    return [
+        (key, widget)
+        for key, node in prompt.items()
+        for widget in ("seconds", "duration")
+        if (widget == "seconds" and _latent(node))
+        or (widget == "duration" and "audio" in str(node.get("class_type", "")).lower())
+        if isinstance(node["inputs"].get(widget), (int, float))
+        and not isinstance(node["inputs"].get(widget), bool)
+    ]
+
+
 def roles(flow):
     """{role: control} for the controls RF fills in."""
     consumers = {}
@@ -2148,8 +2174,12 @@ def roles(flow):
             role = "seed"
         elif widget in ("width", "height", "steps", "cfg", "sampler_name", "scheduler", "denoise"):
             role = widget
+        elif widget == "tags" and "audio" in str(kind).lower():
+            role = polarity(control.node) or "positive"
         elif widget == "length" and _latent(flow.prompt[control.node]):
             role = "length"
+        elif widget == "seconds" and _latent(flow.prompt[control.node]):
+            role = "duration"
         elif widget in ("unet_name", "ckpt_name") and kind in MODEL_LOADERS:
             role = "model"
         else:
@@ -2168,6 +2198,7 @@ def roles(flow):
         "width": (LATENT_NODES, "width"),
         "height": (LATENT_NODES, "height"),
         "length": (LATENT_NODES, "length"),
+        "duration": (LATENT_NODES, "seconds"),
         "model": (tuple(MODEL_LOADERS), ("unet_name", "ckpt_name")),
     }
     for role, (classes, widgets) in unpromoted.items():
@@ -2181,7 +2212,7 @@ def roles(flow):
             for widget in widgets
             if widget in node["inputs"]
             and (
-                role in ("seed", "width", "height", "length")
+                role in ("seed", "width", "height", "length", "duration")
                 or not isinstance(node["inputs"][widget], list)
             )
         ]
@@ -2214,7 +2245,7 @@ def roles(flow):
             (key, name)
             for key, node in flow.prompt.items()
             if node["class_type"] != "CLIPTextEncode"
-            for name in ("prompt", "text")
+            for name in ("prompt", "text", "tags")
             if isinstance(node["inputs"].get(name), str) and polarity(key) == "positive"
         ]
         if len(fields) == 1:
@@ -2587,6 +2618,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         ("sampler_name", "sampler_name"),
         ("scheduler", "scheduler"),
         ("length", LENGTH_KEY),
+        ("duration", AUDIO_DURATION_KEY),
     ):
         control = found.get(role)
         value = data.get(key)
@@ -2616,7 +2648,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
 
                 value = random.randint(0, 2**32)
         values[control.name] = value
-    if "positive" not in found:
+    if "positive" not in found and not media_image_name:
         raise ValueError("the template has no prompt input")
     chosen = data.get(OPTIONS_KEY) or {}
     if any(isinstance(value, dict) for value in chosen.values()):
@@ -2655,6 +2687,11 @@ def compose(template_id, model_path, data, loras=(), components=None):
         for key, widget in frame_rate_controls(prompt):
             current = prompt[key]["inputs"][widget]
             prompt[key]["inputs"][widget] = type(current)(rate)
+    audio_secs = data.get(AUDIO_DURATION_KEY)
+    if media and audio_secs not in (None, ""):
+        for key, widget in audio_duration_controls(prompt):
+            current = prompt[key]["inputs"][widget]
+            prompt[key]["inputs"][widget] = type(current)(audio_secs)
     _use_painted_mask(prompt, data)
     # RF's chosen external text encoder / VAE replace the template defaults.
     for category, (embedded, path) in components.items():

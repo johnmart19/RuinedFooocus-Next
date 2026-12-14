@@ -2682,5 +2682,18 @@
   "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "I modelli con accesso limitato come FLUX.2 Klein 9B richiedono un token Hugging Face dopo aver accettato la licenza del modello su huggingface.co. Viene salvato su questo PC e inviato solo a huggingface.co.",
   "desktop.a_token_is_saved": "È salvato un token.",
   "desktop.no_token_saved": "Nessun token salvato.",
-  "desktop.paste_your_hugging_face_token": "Incolla il tuo token Hugging Face"
+  "desktop.paste_your_hugging_face_token": "Incolla il tuo token Hugging Face",
+  "generation.text_to_music": "Testo in musica",
+  "generation.text_to_speech": "Sintesi vocale",
+  "generation.text_to_audio": "Testo in audio",
+  "generation.audio": "Audio",
+  "generation.image_to_3d": "Immagine in 3D",
+  "generation.3d": "3D",
+  "desktop.duration_seconds": "Durata (secondi)",
+  "desktop.input_image": "Immagine di ingresso",
+  "desktop.3d_model": "Modello 3D",
+  "desktop.loading_3d_preview": "Caricamento anteprima 3D...",
+  "desktop.reset_view": "Ripristina vista",
+  "desktop.audio_model": "Modello audio",
+  "desktop.all_media": "Tutti i contenuti"
 }

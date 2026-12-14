@@ -998,3 +998,6 @@ class GenerationRecipeAndReferenceTests(unittest.TestCase):
         gen = job_settings(GenerationJobRequest(prompt="test", scheduled_lora=sched))
         for key in lora_hooks.FIELDS:
             self.assertIn(key, gen)
+
+        audio_gen = job_settings(GenerationJobRequest(prompt="ambient synth", audio_duration=30.0))
+        self.assertEqual(audio_gen["audio_duration"], 30.0)

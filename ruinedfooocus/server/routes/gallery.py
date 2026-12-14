@@ -29,7 +29,7 @@ def list_gallery(
     sort: str = Query("newest", description="newest | oldest | name"),
     page: int = Query(1, ge=1),
     page_size: int = Query(48, ge=1, le=100),
-    kind: str = Query("", description="image | video; empty lists both"),
+    kind: str = Query("", description="image | video | audio | 3d; empty lists all"),
 ):
     import os
     import ruinedfooocus.app.state as shared

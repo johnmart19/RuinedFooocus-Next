@@ -287,5 +287,123 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(ct.mode_templates("m.safetensors"), [("Text to Video", "t2v")])
 
 
+class AudioAnd3DTests(unittest.TestCase):
+    def test_audio_and_3d_kinds_and_library_suffixes(self):
+        from ruinedfooocus.features.gallery import index_store
+
+        for kind in ("image", "video", "audio", "3d"):
+            self.assertIn(kind, ct.RUNNABLE_KINDS)
+            self.assertIn(kind, index_store.KIND_ROWS)
+        self.assertIn(".wav", media_files.LIBRARY_SUFFIXES)
+        self.assertIn(".mp3", media_files.LIBRARY_SUFFIXES)
+        self.assertIn(".glb", media_files.LIBRARY_SUFFIXES)
+
+    def test_audio_duration_and_tags_role_detection_and_binding(self):
+        audio_nodes = {
+            **CLASSES,
+            "EmptyAceStep1.5LatentAudio": node_class(
+                {"seconds": ("FLOAT", {"min": 1, "max": 600})}, output=False
+            ),
+            "TextEncodeAceStepAudio1.5": node_class(
+                {"tags": ("STRING", {}), "duration": ("FLOAT", {})}, output=False
+            ),
+            "KSampler": node_class(
+                {"positive": ("CONDITIONING",), "latent_image": ("LATENT",)}, output=False
+            ),
+            "VAEDecodeAudio": node_class({"samples": ("LATENT",)}, output=False),
+            "SaveAudioAdvanced": node_class({"audio": ("AUDIO",)}),
+            "UNETLoader": node_class({"unet_name": (["ace.safetensors"],)}, output=False),
+        }
+        doc = {
+            "nodes": [
+                {
+                    "id": 1,
+                    "type": "UNETLoader",
+                    "mode": 0,
+                    "widgets_values": ["ace.safetensors"],
+                    "outputs": [{"type": "MODEL", "links": []}],
+                },
+                {
+                    "id": 2,
+                    "type": "TextEncodeAceStepAudio1.5",
+                    "mode": 0,
+                    "widgets_values": ["ambient piano", 120],
+                    "outputs": [{"type": "CONDITIONING", "links": [1]}],
+                },
+                {
+                    "id": 3,
+                    "type": "EmptyAceStep1.5LatentAudio",
+                    "mode": 0,
+                    "widgets_values": [120],
+                    "outputs": [{"type": "LATENT", "links": [2]}],
+                },
+                {
+                    "id": 5,
+                    "type": "KSampler",
+                    "mode": 0,
+                    "inputs": [
+                        {"name": "positive", "type": "CONDITIONING", "link": 1},
+                        {"name": "latent_image", "type": "LATENT", "link": 2},
+                    ],
+                    "outputs": [{"type": "LATENT", "links": [3]}],
+                },
+                {
+                    "id": 6,
+                    "type": "VAEDecodeAudio",
+                    "mode": 0,
+                    "inputs": [{"name": "samples", "type": "LATENT", "link": 3}],
+                    "outputs": [{"type": "AUDIO", "links": [4]}],
+                },
+                {
+                    "id": 4,
+                    "type": "SaveAudioAdvanced",
+                    "mode": 0,
+                    "inputs": [{"name": "audio", "type": "AUDIO", "link": 4}],
+                },
+            ],
+            "links": [
+                [1, 2, 0, 5, 0, "CONDITIONING"],
+                [2, 3, 0, 5, 1, "LATENT"],
+                [3, 5, 0, 6, 0, "LATENT"],
+                [4, 6, 0, 4, 0, "AUDIO"],
+            ],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "audio.json"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            flow = wt.load(path, audio_nodes)
+        found = ct.roles(flow)
+        self.assertEqual(found["positive"].widget, "tags")
+        self.assertEqual(found["duration"].widget, "seconds")
+        self.assertEqual(found["duration"].default, 120)
+        self.assertEqual(
+            ct.audio_duration_controls(flow.prompt), [("2", "duration"), ("3", "seconds")]
+        )
+
+    def test_audio_and_3d_sidecar_metadata(self):
+        import struct
+        import wave
+        from ruinedfooocus.features.gallery.imagebrowser import get_media_metadata
+
+        with tempfile.TemporaryDirectory() as folder:
+            wav_path = Path(folder) / "clip.wav"
+            with wave.open(str(wav_path), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(16000)
+                w.writeframes(struct.pack("<" + "h" * 1600, *([0] * 1600)))
+            media_files.write_parameters(wav_path, {"Prompt": "calm synth", "comfy_media": "audio"})
+            meta_audio = get_media_metadata(wav_path)
+            self.assertEqual(meta_audio["media"], "audio")
+            self.assertGreater(meta_audio.get("duration", 0), 0)
+
+            glb_path = Path(folder) / "mesh.glb"
+            glb_path.write_bytes(b"glTF\x02\x00\x00\x00")
+            media_files.write_parameters(glb_path, {"Prompt": "statue", "comfy_media": "3d"})
+            meta_3d = get_media_metadata(glb_path)
+            self.assertEqual(meta_3d["media"], "3d")
+            self.assertEqual(meta_3d["file_size"], len(b"glTF\x02\x00\x00\x00"))
+
+
 if __name__ == "__main__":
     unittest.main()

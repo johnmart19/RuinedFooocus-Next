@@ -70,10 +70,12 @@ def _suffix_filter(column="fullpath", suffixes=MEDIA_SUFFIXES):
 
 
 IMAGE_ROWS = _suffix_filter()
-# The Library's kind filter: still images or videos.
+# The Library's kind filter: still images, videos, audio or 3D models.
 KIND_ROWS = {
-    "image": _suffix_filter(suffixes=MEDIA_SUFFIXES - media_files.VIDEO_SUFFIXES),
+    "image": _suffix_filter(suffixes=MEDIA_SUFFIXES - media_files.LIBRARY_SUFFIXES),
     "video": _suffix_filter(suffixes=media_files.VIDEO_SUFFIXES),
+    "audio": _suffix_filter(suffixes=media_files.AUDIO_SUFFIXES),
+    "3d": _suffix_filter(suffixes=media_files.MODEL_3D_SUFFIXES),
 }
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()

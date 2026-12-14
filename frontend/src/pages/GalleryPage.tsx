@@ -13,9 +13,12 @@ import {
   X,
   Download,
   Copy,
+  Music,
+  Box,
 } from "lucide-react";
 import { apiFetch, mediaUrl, revealInFolder } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
+import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
@@ -49,7 +52,7 @@ export const GalleryPage: React.FC = () => {
   const loadFolders = async () => {
     try {
       const res = await apiFetch<{ folders: Array<{ label: string; path: string }> }>(
-        "/api/v1/gallery/folders"
+        "/api/v1/gallery/folders",
       );
       setFolders(res.folders);
     } catch {
@@ -59,7 +62,7 @@ export const GalleryPage: React.FC = () => {
 
   const loadGallery = async (
     targetPage = page,
-    opts?: { q?: string; folder?: string; sort?: string; kind?: string }
+    opts?: { q?: string; folder?: string; sort?: string; kind?: string },
   ) => {
     const kindVal = opts?.kind !== undefined ? opts.kind : kind;
     const qVal = opts?.q !== undefined ? opts.q : query;
@@ -74,7 +77,7 @@ export const GalleryPage: React.FC = () => {
         pages: number;
         outputs_root?: string;
       }>(
-        `/api/v1/gallery?q=${encodeURIComponent(qVal)}&folder=${encodeURIComponent(folderVal)}&sort=${encodeURIComponent(sortVal)}&kind=${encodeURIComponent(kindVal)}&page=${targetPage}&page_size=48`
+        `/api/v1/gallery?q=${encodeURIComponent(qVal)}&folder=${encodeURIComponent(folderVal)}&sort=${encodeURIComponent(sortVal)}&kind=${encodeURIComponent(kindVal)}&page=${targetPage}&page_size=48`,
       );
       setItems(res.items);
       setTotal(res.total);
@@ -116,7 +119,7 @@ export const GalleryPage: React.FC = () => {
   useEffect(() => {
     if (!selectedPath) return;
     apiFetch<{ metadata: Record<string, unknown> }>(
-      `/api/v1/gallery/item?path=${encodeURIComponent(selectedPath)}`
+      `/api/v1/gallery/item?path=${encodeURIComponent(selectedPath)}`,
     )
       .then((res) => setLoadedMeta(res.metadata))
       .catch(() => setLoadedMeta(null));
@@ -135,7 +138,8 @@ export const GalleryPage: React.FC = () => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (slideshowOpen && items.length > 0) {
         if (e.key === "ArrowRight") setSlideshowIdx((i) => (i + 1) % items.length);
-        else if (e.key === "ArrowLeft") setSlideshowIdx((i) => (i - 1 + items.length) % items.length);
+        else if (e.key === "ArrowLeft")
+          setSlideshowIdx((i) => (i - 1 + items.length) % items.length);
         else if (e.key === " ") {
           e.preventDefault();
           setSlideshowPaused((p) => !p);
@@ -243,9 +247,11 @@ export const GalleryPage: React.FC = () => {
               loadGallery(1, { kind: nextKind });
             }}
             options={[
-              { value: "", label: t("Images and videos") },
+              { value: "", label: t("All media") },
               { value: "image", label: t("Images") },
               { value: "video", label: t("Videos") },
+              { value: "audio", label: t("Audio") },
+              { value: "3d", label: t("3D") },
             ]}
             className="min-w-[6.875rem]"
           />
@@ -313,25 +319,41 @@ export const GalleryPage: React.FC = () => {
                       : "hover:border-[var(--rf-border-strong)]"
                   }`}
                 >
-                  <div className="aspect-square bg-[var(--rf-bg-input)] overflow-hidden relative">
+                  <div className="aspect-square bg-[var(--rf-bg-input)] overflow-hidden relative flex items-center justify-center">
                     {item.kind === "video" && (
                       <span className="absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.625rem] text-white">
                         <Play className="w-3 h-3" />
                         {item.duration ? `${item.duration.toFixed(1)} s` : t("Video")}
                       </span>
                     )}
-                    <img
-                      src={mediaUrl(item.thumbnail_url || item.image_url)}
-                      alt={item.filename}
-                      loading="lazy"
-                      onError={(e) => {
-                        const fallback = mediaUrl(item.image_url);
-                        if (e.currentTarget.src !== fallback) {
-                          e.currentTarget.src = fallback;
-                        }
-                      }}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                    />
+                    {item.kind === "audio" ? (
+                      <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
+                        <Music className="w-8 h-8 text-[var(--rf-accent)]" />
+                        <span className="text-[0.625rem] font-medium">
+                          {item.duration ? `${item.duration.toFixed(1)} s` : t("Audio")}
+                        </span>
+                      </div>
+                    ) : item.kind === "3d" ? (
+                      <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
+                        <Box className="w-8 h-8 text-[var(--rf-accent)]" />
+                        <span className="text-[0.625rem] font-medium uppercase">
+                          {item.filename.split(".").pop() || t("3D")}
+                        </span>
+                      </div>
+                    ) : (
+                      <img
+                        src={mediaUrl(item.thumbnail_url || item.image_url)}
+                        alt={item.filename}
+                        loading="lazy"
+                        onError={(e) => {
+                          const fallback = mediaUrl(item.image_url);
+                          if (e.currentTarget.src !== fallback) {
+                            e.currentTarget.src = fallback;
+                          }
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                      />
+                    )}
                   </div>
                   <div className="p-2">
                     <div className="text-[0.6875rem] font-medium truncate">{item.filename}</div>
@@ -391,6 +413,25 @@ export const GalleryPage: React.FC = () => {
                 playsInline
                 className="w-full max-h-64 object-contain rounded-lg bg-[var(--rf-bg-input)]"
               />
+            ) : selected.kind === "audio" ? (
+              <div className="rf-panel rounded-lg p-4 space-y-2">
+                <div className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
+                  <Music className="w-4 h-4 text-[var(--rf-accent)]" />
+                  <span className="truncate">{selected.filename}</span>
+                </div>
+                <audio
+                  key={selected.path}
+                  src={mediaUrl(selected.image_url)}
+                  controls
+                  className="w-full"
+                />
+              </div>
+            ) : selected.kind === "3d" ? (
+              <Model3DPreview
+                key={selected.path}
+                url={selected.image_url}
+                filename={selected.filename}
+              />
             ) : (
               <img
                 src={mediaUrl(selected.image_url)}
@@ -406,7 +447,7 @@ export const GalleryPage: React.FC = () => {
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{t("Reuse setup")}</span>
               </button>
-              {selected.kind !== "video" && (
+              {(!selected.kind || selected.kind === "image") && (
                 <button
                   onClick={() => openInEditor(selected.path)}
                   className="rf-btn-secondary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"
@@ -497,7 +538,11 @@ export const GalleryPage: React.FC = () => {
               onClick={() => setSlideshowPaused((p) => !p)}
               className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer"
             >
-              {slideshowPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              {slideshowPaused ? (
+                <Play className="w-3.5 h-3.5" />
+              ) : (
+                <Pause className="w-3.5 h-3.5" />
+              )}
               <span>{slideshowPaused ? t("Resume") : t("Pause")}</span>
             </button>
             <RfSelect
@@ -529,6 +574,31 @@ export const GalleryPage: React.FC = () => {
               playsInline
               className="max-h-full max-w-full object-contain"
             />
+          ) : items[slideshowIdx].kind === "audio" ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="rf-panel rounded-xl p-6 space-y-3 w-full max-w-md cursor-default"
+            >
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Music className="w-5 h-5 text-[var(--rf-accent)]" />
+                <span className="truncate">{items[slideshowIdx].filename}</span>
+              </div>
+              <audio
+                key={items[slideshowIdx].path}
+                src={mediaUrl(items[slideshowIdx].image_url)}
+                controls
+                autoPlay
+                className="w-full"
+              />
+            </div>
+          ) : items[slideshowIdx].kind === "3d" ? (
+            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl cursor-default">
+              <Model3DPreview
+                key={items[slideshowIdx].path}
+                url={items[slideshowIdx].image_url}
+                filename={items[slideshowIdx].filename}
+              />
+            </div>
           ) : (
             <img
               src={mediaUrl(items[slideshowIdx].image_url)}
@@ -537,7 +607,8 @@ export const GalleryPage: React.FC = () => {
             />
           )}
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs px-3 py-1 rounded-full">
-            {slideshowIdx + 1} / {items.length} · Arrow keys / Space to {slideshowPaused ? "resume" : "pause"} / Click to exit
+            {slideshowIdx + 1} / {items.length} · Arrow keys / Space to{" "}
+            {slideshowPaused ? "resume" : "pause"} / Click to exit
           </div>
         </div>
       )}

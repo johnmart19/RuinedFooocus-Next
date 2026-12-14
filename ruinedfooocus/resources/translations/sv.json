@@ -2682,5 +2682,18 @@
   "desktop.gated_models_such_as_flux_2_klein_9b_require_a_hugging_face_token_after_you_accept_the_model_licence_on_huggingface_co_it_is_stored_on_this_pc_and_sent_only_to_huggingface_co": "Licensbegränsade modeller som FLUX.2 Klein 9B kräver en Hugging Face-token efter att du har godkänt modellens licens på huggingface.co. Den sparas på denna dator och skickas endast till huggingface.co.",
   "desktop.a_token_is_saved": "En token är sparad.",
   "desktop.no_token_saved": "Ingen token sparad.",
-  "desktop.paste_your_hugging_face_token": "Klistra in din Hugging Face-token"
+  "desktop.paste_your_hugging_face_token": "Klistra in din Hugging Face-token",
+  "generation.text_to_music": "Text till musik",
+  "generation.text_to_speech": "Text till tal",
+  "generation.text_to_audio": "Text till ljud",
+  "generation.audio": "Ljud",
+  "generation.image_to_3d": "Bild till 3D",
+  "generation.3d": "3D",
+  "desktop.duration_seconds": "Längd (sekunder)",
+  "desktop.input_image": "Indatabild",
+  "desktop.3d_model": "3D-modell",
+  "desktop.loading_3d_preview": "Läser in 3D-förhandsgranskning...",
+  "desktop.reset_view": "Återställ vy",
+  "desktop.audio_model": "Ljudmodell",
+  "desktop.all_media": "Alla medier"
 }

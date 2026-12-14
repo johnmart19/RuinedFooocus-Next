@@ -17,8 +17,8 @@ AUDIO_SUFFIXES = frozenset({".flac", ".mp3", ".opus", ".ogg", ".wav", ".m4a"})
 MODEL_3D_SUFFIXES = frozenset(
     {".glb", ".gltf", ".obj", ".ply", ".stl", ".fbx", ".usdz", ".spz", ".splat", ".ksplat"}
 )
-# Kinds the Library lists and plays today; audio and 3D results follow.
-LIBRARY_SUFFIXES = VIDEO_SUFFIXES
+# Video, audio and 3D results are indexed in the Library with a <file>.json sidecar.
+LIBRARY_SUFFIXES = VIDEO_SUFFIXES | AUDIO_SUFFIXES | MODEL_3D_SUFFIXES
 SIDECAR = ".json"
 
 
@@ -151,3 +151,38 @@ def poster_file(path, cache_root) -> Path | None:
     image.save(temporary)
     os.replace(temporary, target)
     return target
+
+
+def audio_info(path) -> dict:
+    """{duration, sample_rate, channels} of an audio file read with PyAV; empty if unreadable."""
+    try:
+        import av
+
+        with av.open(str(path)) as container:
+            stream = next((s for s in container.streams if s.type == "audio"), None)
+            if stream is None:
+                return {}
+            duration = (
+                float(stream.duration * stream.time_base)
+                if stream.duration is not None and stream.time_base is not None
+                else (container.duration or 0) / 1_000_000
+            )
+            info = {"duration": round(duration, 3)}
+            if getattr(stream, "sample_rate", None):
+                info["sample_rate"] = int(stream.sample_rate)
+            channels = getattr(stream, "channels", None) or getattr(
+                getattr(stream, "codec_context", None), "channels", None
+            )
+            if channels:
+                info["channels"] = int(channels)
+            return info
+    except Exception:
+        return {}
+
+
+def mesh_info(path) -> dict:
+    """{file_size} for a 3D mesh/splat output file."""
+    try:
+        return {"file_size": int(Path(path).stat().st_size)}
+    except OSError:
+        return {}

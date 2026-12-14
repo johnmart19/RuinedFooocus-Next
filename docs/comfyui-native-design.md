@@ -201,9 +201,23 @@ By task's estimate adds working memory for a video's frames
 (`model_tasks.working_bytes`: ~0.55 GB per megapixel of each latent frame, four
 video frames per latent frame), so long or large clips show "uses system RAM".
 
+### Audio and 3D outputs
+
+- Audio (`SaveAudio*`, ACE-Step, Stable Audio) and 3D (`SaveGLB`, Hunyuan3D, MoGe,
+  TripoSplat) workflows run in **Create** alongside image and video templates
+  (`RUNNABLE_KINDS` in `comfy_templates.py`).
+- Audio templates bind `duration` (`audio_duration`) to `seconds` / `duration` inputs
+  (`EmptyLatentAudio`, `EmptyAceStep1.5LatentAudio`, `TextEncodeAceStepAudio1.5`), and
+  play in Create's stage and Gallery using `<audio controls>`.
+- Image-to-3D templates accept an input image (`LoadImage`) and render `.glb` meshes in
+  an interactive `<canvas>` turntable preview (`Model3DPreview.tsx`) with orbit/zoom and
+  download support, with a download card fallback for other 3D formats (`.ply`, `.splat`,
+  `.obj`, `.stl`).
+- The Library indexes `VIDEO_SUFFIXES`, `AUDIO_SUFFIXES`, and `MODEL_3D_SUFFIXES`
+  together (`core/media_files.py`), reading audio duration via PyAV (`audio_info`) and
+  3D file sizes (`mesh_info`), and storing `<file>.json` sidecars for Reuse setup.
+
 ### Not done yet
 
-- Audio (`SaveAudio*`, ACE-Step, Stable Audio) and 3D (`SaveGLB`, Hunyuan3D, MoGe):
-  outputs, a player and a 3D viewer.
 - Video and audio inputs (`LoadVideo`, `LoadAudio`) for video-to-video, lip sync,
   frame interpolation and music editing.

@@ -181,6 +181,7 @@ export interface MediaSettings {
   template: string;
   length: MediaRange | null;
   frame_rate: MediaRange | null;
+  duration?: MediaRange | null;
   from_image: boolean;
   from_prompt: boolean;
 }

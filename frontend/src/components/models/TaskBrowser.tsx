@@ -29,8 +29,18 @@ interface TaskItem {
   kind?: string;
 }
 
-/** Create runs text-to-image workflows and video workflows (from a prompt or an image). */
-const CREATE_TASKS = ["Text to Image", "Text to Video", "Image to Video"];
+/** Create runs text-to-image, video, audio and 3D workflows it can fill inputs for. */
+const CREATE_TASKS = [
+  "Text to Image",
+  "Text to Video",
+  "Image to Video",
+  "Text to Music",
+  "Text to Speech",
+  "Text to Audio",
+  "Audio",
+  "Image to 3D",
+  "3D",
+];
 function opensInCreate(item: TaskItem) {
   return item.tasks.some((task) => CREATE_TASKS.includes(task));
 }
@@ -81,10 +91,13 @@ export function TaskBrowser({ query }: { query: string }) {
         method: "POST",
         body: JSON.stringify({ template: row.template }),
       });
-      pushToast("info", t("Queued {count} download(s) for {name}", {
-        count: res.started?.length ?? 0,
-        name: row.title,
-      }));
+      pushToast(
+        "info",
+        t("Queued {count} download(s) for {name}", {
+          count: res.started?.length ?? 0,
+          name: row.title,
+        }),
+      );
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Download failed to start."));
     }
