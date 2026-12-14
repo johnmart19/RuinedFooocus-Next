@@ -36,9 +36,12 @@ Chat conversations are kept in memory only and end with the session. `settings`
 holds configuration and never prompt or chat text: **Save current defaults**
 saves the model, size, sampling, styles and similar choices, not the prompt or
 negative prompt, and clears prompt text an earlier version stored there. The
-browser keeps only the interface language and text size. Files you create
-deliberately stay where you put them: assistants, wildcard lists and saved
-PNG settings.
+browser keeps the interface language, text size, theme and the page you were
+on. Your Create drafts (prompts and settings per workspace, the audio engine,
+Generate or Process, the Editor's sources) last for the open window: they
+survive a reload and end when the window closes. Recent results come back from
+the backend after a reload. Files you create deliberately stay where you put
+them: assistants, wildcard lists and saved PNG settings.
 
 The right inspector of **Images → Generate** has five tabs. **Main** holds core creation settings: image model, workflow selector and options, size/aspect ratio, image number and seed, **Sampling**, **Upscale**, collapsible **Hires fix**, **Qwen Layered** (for layered models), **Styles** (cards/compact/search/bake), collapsible **Sampling & model guidance** (CFG normalization/guidance, sampling shift, PAG, FreeU, Differential Diffusion, Tiled VAE), collapsible **Output format & defaults** (PNG/WebP/AVIF CRF + **Save current defaults**), and **Saved settings (PNG)** (with click or PNG drag-and-drop). **Models** manages LoRAs, **Scheduled LoRA** hooks, embeddings (with Automatic/Positive/Negative target control), **SDXL Refiner & Hypernetwork**, checkpoint components, and local SDXL YAML recipes. **Conditioning** groups reference images, Img2Img & ControlNet (`ControlOptions`), Reference adapters, and **GLIGEN Grounded Layout**. **Prompt tools** holds One Button Prompt, Evolve/Variations, Qwen Rewrite, chat model rewrite, Image-to-Prompt captioning, and wildcards. **Details** shows runtime info, last image metadata, and the changelog. Collapsible sections show active override count badges and one-click section resets.
 
@@ -251,6 +254,28 @@ audio models a description, duration, lyrics (ACE Step) and an optional input cl
 3D models an input image and no prompt. Audio plays in a waveform player with seek
 and zoom; 3D models (glTF, OBJ, STL, PLY and Gaussian splats) open in a viewer you
 can orbit and zoom.
+
+### Files, results and the keyboard
+
+- **Drop files** onto the field that uses them (a start image, input video or
+  audio, a reference, a saved-settings PNG): only that field is filled, and a file
+  of the wrong type is refused with a message. An image dropped anywhere else
+  opens in the Editor.
+- **The result bar** above a result shows its file name and the prompt that made
+  it. **Edit** or **Process** opens it in the Editor; **Save a copy** asks where
+  to save it in the desktop app and downloads it in a browser; **Show in folder**
+  appears in the desktop app when the backend runs on the same PC; **Copy the
+  prompt used** copies that prompt (not what is in the box now), and **Use this
+  prompt** puts it back in the box. **Expand** shows an image full-window; Esc
+  closes it.
+- **Generate** says what it still needs beside the button; clicking it takes you
+  to that field (opening its tab or section). Media inputs say whether they are
+  optional or used only together with another input.
+- **Keys:** Ctrl+Enter generates and Esc stops this workspace's job (Esc in a
+  text field, an open list or a dialog only closes or leaves it). Arrow keys,
+  Home and End move between tabs such as the inspector's.
+- **Transcripts** and other timed results in the Editor: click a time range to
+  play the source recording from there.
 
 ### Desktop feature coverage
 

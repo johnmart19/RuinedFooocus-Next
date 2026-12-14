@@ -384,7 +384,10 @@ way image models run through image templates.
   downloaded like image templates; **Use in Create** opens their Create mode.
 - **API:** `POST /api/v1/generation/jobs` takes `video_length`, `video_frame_rate`,
   `audio_duration`, `media_image`, `media_video`, `media_audio`, `media_model` and
-  `comfy_as_is`; each result has a `kind`. Uploads stream to disk: 64 MiB for images
+  `comfy_as_is`; each result has a `kind`. `origin` (`create` or `editor`) says
+  which page started a job; API clients leave it out and their jobs are recorded
+  as `api`. Create shows, blocks Generate on and stops only its own jobs, per
+  workspace and audio engine. Uploads stream to disk: 64 MiB for images
   and documents, 2 GiB for video, audio and 3D files.
 
 ### VRAM

@@ -243,6 +243,20 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   28.69 GiB under MIOpen and raises unrecoverable OOM), so allocator-fraction
   capping is not enabled.
 
+- **Interface pass (2026-12-15, `58540b14`–current, WebUI on a CPU test
+  backend):** at 1024 × 680 the preview grows from about 290 to 430 px (icon
+  sidebar below 1280 px, narrower inspector, one-row tabs), checked also at 125 %
+  text, light theme, 820 px and 1920 × 1080 with no horizontal overflow and
+  Generate in view. Create → Kokoro speech → result bar → Process → back keeps
+  the draft, result and Editor source; Save produced the file with its name
+  (180 KB WAV); Copy reports a blocked clipboard instead of "Copied"; a blocked
+  Generate focused the prompt; reload restores drafts (session only), the page
+  and recent results; Gallery shows readable settings and Reuse restored
+  audio.cpp, Kokoro, prompt, speed and seed; FireRed VAD's time range played
+  the source from 0.39 s; Escape closing a list no longer stops a running job;
+  with an API job running, Stop on Images cancelled only the Images job. The
+  Editor's workflow list fell from about 2.5 s to 0.17 s.
+
 ## Open work
 
 Ordered by value. Each item names where to start.
@@ -293,7 +307,13 @@ Ordered by value. Each item names where to start.
    32.29 GB `wan2.1_vace_14B_fp16` + 10.59 GB `umt5_xxl_fp16` weights as active,
    exceeding 24 GB VRAM without 1.3B template switching) and UltraTex (needs the
    gated FLUX.2 Klein 9B).
-7. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
+7. **Desktop-only behaviour not checked in the native window:** file drops with
+   `dragDropEnabled: false` on WebView2 (at different display scales), the native
+   Save As dialog and `save_result_copy`/`save_result_bytes` writes, Show in
+   folder in Explorer, window restore and second-launch focus, notifications,
+   and the real Windows DPI scaling. These are covered by Rust unit tests, a
+   mocked bridge in the frontend tests and browser checks of the same pages.
+8. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & API → Hugging Face token** with licence
    accepted).
