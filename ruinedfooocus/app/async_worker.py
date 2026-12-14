@@ -1254,8 +1254,9 @@ def _process(gen_data):
                 ):
                     if media.info.get(field) is not None:
                         prompt[key] = media.info[field]
-                if gen_data.get("media_image_path"):
-                    prompt["media_image"] = gen_data["media_image_path"]
+                for key in ("media_image_path", "media_video_path", "media_audio_path"):
+                    if gen_data.get(key):
+                        prompt[key.removesuffix("_path")] = gen_data[key]
                 for key in (
                     comfy_templates.LENGTH_KEY,
                     comfy_templates.FRAME_RATE_KEY,

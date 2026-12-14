@@ -2695,5 +2695,11 @@
   "desktop.loading_3d_preview": "正在加载 3D 预览...",
   "desktop.reset_view": "重置视角",
   "desktop.audio_model": "音频模型",
-  "desktop.all_media": "全部媒体"
+  "desktop.all_media": "全部媒体",
+  "generation.video_to_video": "视频生视频",
+  "generation.video_edit": "视频编辑",
+  "generation.lip_sync": "对口型",
+  "generation.frame_interpolation": "帧插值",
+  "desktop.input_video": "输入视频",
+  "desktop.input_audio": "输入音频"
 }

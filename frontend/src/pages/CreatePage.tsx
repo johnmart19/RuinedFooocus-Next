@@ -125,6 +125,8 @@ export const CreatePage: React.FC = () => {
   const [videoFrameRate, setVideoFrameRate] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
   const [startImage, setStartImage] = useState<StartImage | null>(null);
+  const [inputVideo, setInputVideo] = useState<StartImage | null>(null);
+  const [inputAudio, setInputAudio] = useState<StartImage | null>(null);
   // Create's kind switch follows the chosen model; only kinds with installed models are offered.
   const allCheckpoints = bootstrap?.checkpoints || [];
   const checkpointKind = (c: { kind?: string } | undefined): "image" | "video" | "audio" | "3d" =>
@@ -148,6 +150,8 @@ export const CreatePage: React.FC = () => {
     setSelectedWorkflow("");
     setTemplateValues({});
     setStartImage(null);
+    setInputVideo(null);
+    setInputAudio(null);
   };
   const [refinerModel, setRefinerModel] = useState("");
   const [refinerSwitch, setRefinerSwitch] = useState(0.8);
@@ -390,6 +394,16 @@ export const CreatePage: React.FC = () => {
     } else if (typeof replay.base_model_name === "string") {
       setStartImage(null);
     }
+    if (typeof replay.media_video === "string" && typeof replay.media_video_url === "string") {
+      setInputVideo({ path: replay.media_video, url: replay.media_video_url });
+    } else if (typeof replay.base_model_name === "string") {
+      setInputVideo(null);
+    }
+    if (typeof replay.media_audio === "string" && typeof replay.media_audio_url === "string") {
+      setInputAudio({ path: replay.media_audio, url: replay.media_audio_url });
+    } else if (typeof replay.base_model_name === "string") {
+      setInputAudio(null);
+    }
     if (typeof replay.hires_enabled === "boolean") setHiresEnabled(replay.hires_enabled);
     if (typeof replay.hires_scale === "number") setHiresScale(replay.hires_scale);
     if (typeof replay.hires_upscaler === "string") setHiresUpscaler(replay.hires_upscaler);
@@ -624,6 +638,8 @@ export const CreatePage: React.FC = () => {
           video_frame_rate: media?.frame_rate && videoFrameRate > 0 ? videoFrameRate : undefined,
           audio_duration: media?.duration && audioDuration > 0 ? audioDuration : undefined,
           media_image: media?.from_image ? startImage?.path : undefined,
+          media_video: media?.from_video ? inputVideo?.path : undefined,
+          media_audio: media?.from_audio ? inputAudio?.path : undefined,
           hires_scale: hiresScale,
           hires_upscaler: hiresUpscaler,
           hires_steps: hiresSteps,
@@ -1166,6 +1182,8 @@ export const CreatePage: React.FC = () => {
                     setSelectedWorkflow("");
                     setTemplateValues({});
                     setStartImage(null);
+                    setInputVideo(null);
+                    setInputAudio(null);
                   }}
                   searchable
                   placeholder={t("No image models installed")}
@@ -1192,6 +1210,10 @@ export const CreatePage: React.FC = () => {
                   onAudioDuration={setAudioDuration}
                   startImage={startImage}
                   onStartImage={setStartImage}
+                  inputVideo={inputVideo}
+                  onInputVideo={setInputVideo}
+                  inputAudio={inputAudio}
+                  onInputAudio={setInputAudio}
                 />
               )}
 

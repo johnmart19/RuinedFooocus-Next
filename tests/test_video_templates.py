@@ -404,6 +404,118 @@ class AudioAnd3DTests(unittest.TestCase):
             self.assertEqual(meta_3d["media"], "3d")
             self.assertEqual(meta_3d["file_size"], len(b"glTF\x02\x00\x00\x00"))
 
+    def test_load_video_and_load_audio_specs_and_binding(self):
+        nodes = {
+            **CLASSES,
+            "LoadVideo": node_class({"file": (["clip.mp4"],)}, output=False),
+            "LoadAudio": node_class({"audio": (["voice.wav"],)}, output=False),
+            "LipSync": node_class(
+                {"model": ("MODEL",), "video": ("VIDEO",), "audio": ("AUDIO",)}, output=False
+            ),
+            "CheckpointLoaderSimple": node_class(
+                {"ckpt_name": (["sync.safetensors"],)}, output=False
+            ),
+        }
+        doc = {
+            "nodes": [
+                {
+                    "id": 1,
+                    "type": "CheckpointLoaderSimple",
+                    "mode": 0,
+                    "widgets_values": ["sync.safetensors"],
+                    "outputs": [{"type": "MODEL", "links": [4]}],
+                },
+                {
+                    "id": 2,
+                    "type": "LoadVideo",
+                    "mode": 0,
+                    "widgets_values": ["clip.mp4"],
+                    "outputs": [{"type": "VIDEO", "links": [1]}],
+                },
+                {
+                    "id": 3,
+                    "type": "LoadAudio",
+                    "mode": 0,
+                    "widgets_values": ["voice.wav"],
+                    "outputs": [{"type": "AUDIO", "links": [2]}],
+                },
+                {
+                    "id": 4,
+                    "type": "LipSync",
+                    "mode": 0,
+                    "inputs": [
+                        {"name": "model", "type": "MODEL", "link": 4},
+                        {"name": "video", "type": "VIDEO", "link": 1},
+                        {"name": "audio", "type": "AUDIO", "link": 2},
+                    ],
+                    "outputs": [{"type": "VIDEO", "links": [3]}],
+                },
+                {
+                    "id": 5,
+                    "type": "SaveVideo",
+                    "mode": 0,
+                    "widgets_values": ["video/ComfyUI"],
+                    "inputs": [{"name": "video", "type": "VIDEO", "link": 3}],
+                },
+            ],
+            "links": [
+                [1, 2, 0, 4, 1, "VIDEO"],
+                [2, 3, 0, 4, 2, "AUDIO"],
+                [3, 4, 0, 5, 0, "VIDEO"],
+                [4, 1, 0, 4, 0, "MODEL"],
+            ],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "sync_lipsync.json").write_text(json.dumps(doc), encoding="utf-8")
+            with (
+                patch.object(wt, "templates_root", return_value=root),
+                patch.object(ct, "_node_class", side_effect=nodes.get),
+                patch.object(
+                    ct,
+                    "workflow",
+                    side_effect=lambda tid, with_image=False: wt.load(root / f"{tid}.json", nodes),
+                ),
+            ):
+                ct.template_kind.cache_clear()
+                ct.media_loader_specs.cache_clear()
+                ct.media_inputs.cache_clear()
+                try:
+                    specs = ct.media_loader_specs("sync_lipsync")
+                    self.assertEqual(
+                        specs,
+                        {
+                            "kind": "video",
+                            "images": 0,
+                            "optional_image": False,
+                            "videos": 1,
+                            "audios": 1,
+                        },
+                    )
+                    self.assertEqual(ct.media_inputs("sync_lipsync"), ("video", 0, False))
+
+                    # Promptless compose succeeds with video and audio bound.
+                    with (
+                        patch.object(ct, "own_model", return_value=True),
+                        patch(
+                            "ruinedfooocus.backends.comfy.template_classes.load", return_value={}
+                        ),
+                    ):
+                        prompt, _ = ct.compose(
+                            "sync_lipsync",
+                            "sync.safetensors",
+                            {
+                                ct.MEDIA_VIDEO_KEY: "staged-clip.mp4",
+                                ct.MEDIA_AUDIO_KEY: "staged-voice.wav",
+                            },
+                        )
+                    self.assertEqual(prompt["2"]["inputs"]["file"], "staged-clip.mp4")
+                    self.assertEqual(prompt["3"]["inputs"]["audio"], "staged-voice.wav")
+                finally:
+                    ct.template_kind.cache_clear()
+                    ct.media_loader_specs.cache_clear()
+                    ct.media_inputs.cache_clear()
+
 
 if __name__ == "__main__":
     unittest.main()

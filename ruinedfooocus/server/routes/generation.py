@@ -588,9 +588,17 @@ def job_settings(payload: GenerationJobRequest):
     if payload.audio_duration is not None:
         gen_data[comfy_templates.AUDIO_DURATION_KEY] = payload.audio_duration
     if payload.media_image:
-        # The first frame of a video; not an image tool, so no ControlNet settings.
+        # The first frame of a video or 3D input image; not an image tool, so no ControlNet settings.
         gen_data["input_image"] = _load_pil(payload.media_image)
         gen_data["media_image_path"] = payload.media_image  # Saved, so Reuse restores it.
+    if payload.media_video:
+        from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+        gen_data["media_video_path"] = str(_resolve_allowed_file(payload.media_video))
+    if payload.media_audio:
+        from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+        gen_data["media_audio_path"] = str(_resolve_allowed_file(payload.media_audio))
     if payload.output_format:
         gen_data["output_format"] = payload.output_format
     for key in ("output_bit_depth", "output_color_space", "output_crf"):
@@ -862,13 +870,18 @@ def replay_image_metadata(payload: ReplayRequest):
     for key in ("video_length", "video_frame_rate", "audio_duration"):
         if setup.get(f"requested_{key}") is not None:
             setup[key] = setup[f"requested_{key}"]
-    start = setup.get("media_image")
-    if isinstance(start, str) and start:
-        from ruinedfooocus.integrations.media_paths import media_file_url
-        from ruinedfooocus.server.routes.media import _resolve_allowed_file
+    for path_key, url_key in (
+        ("media_image", "media_image_url"),
+        ("media_video", "media_video_url"),
+        ("media_audio", "media_audio_url"),
+    ):
+        source_val = setup.get(path_key)
+        if isinstance(source_val, str) and source_val:
+            from ruinedfooocus.integrations.media_paths import media_file_url
+            from ruinedfooocus.server.routes.media import _resolve_allowed_file
 
-        try:
-            setup["media_image_url"] = media_file_url(_resolve_allowed_file(start))
-        except HTTPException:
-            setup.pop("media_image", None)
+            try:
+                setup[url_key] = media_file_url(_resolve_allowed_file(source_val))
+            except HTTPException:
+                setup.pop(path_key, None)
     return {"setup": setup}

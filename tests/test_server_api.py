@@ -1001,3 +1001,29 @@ class GenerationRecipeAndReferenceTests(unittest.TestCase):
 
         audio_gen = job_settings(GenerationJobRequest(prompt="ambient synth", audio_duration=30.0))
         self.assertEqual(audio_gen["audio_duration"], 30.0)
+
+    def test_upload_audio_and_job_settings_media_inputs(self) -> None:
+        import struct
+        import wave
+
+        from ruinedfooocus.server.routes.generation import job_settings
+        from ruinedfooocus.server.schemas import GenerationJobRequest
+
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(struct.pack("<" + "h" * 160, *([0] * 160)))
+        buf.seek(0)
+        client = TestClient(create_server_app(_make_args(session_token="media-tok")))
+        up = client.post(
+            "/api/v1/media/upload",
+            files={"file": ("voice.wav", buf, "audio/wav")},
+            headers={"X-RF-Token": "media-tok"},
+        )
+        self.assertEqual(up.status_code, 200)
+        wav_path = up.json()["path"]
+
+        gen = job_settings(GenerationJobRequest(prompt="dub", media_audio=wav_path))
+        self.assertEqual(gen["media_audio_path"], str(Path(wav_path).resolve()))

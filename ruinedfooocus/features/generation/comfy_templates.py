@@ -72,12 +72,13 @@ def text_to_image(template_id):
 
 # Kinds of result Create runs, decided from ComfyUI save nodes (``wt.output_kind``).
 RUNNABLE_KINDS = ("image", "video", "audio", "3d")
-# Loaders of inputs the user supplies; RF fills one still image (LoadImage) only.
+# Loaders of inputs the user supplies (image, video, audio).
 INPUT_LOADERS = ("LoadImage", "LoadImageMask", "LoadVideo", "LoadAudio")
-# Request keys: the kind of result the chosen template makes, and the staged image
-# a video or 3D template starts from.
+# Request keys: the kind of result the chosen template makes, and staged input media.
 MEDIA_KEY = "comfy_media"
 MEDIA_IMAGE_KEY = "_comfy_media_image"
+MEDIA_VIDEO_KEY = "_comfy_media_video"
+MEDIA_AUDIO_KEY = "_comfy_media_audio"
 # Request keys for a video's length (frames), frame rate, and an audio clip's duration.
 LENGTH_KEY = "video_length"
 FRAME_RATE_KEY = "video_frame_rate"
@@ -123,39 +124,62 @@ def _input_loaders(template_id, with_image=False):
 
 
 @lru_cache(maxsize=None)
-def media_inputs(template_id):
-    """(kind, images, optional image) for a video, audio or 3D template Create can
-    run, else None. ``images`` is how many still images the graph needs (0: it starts
-    from the prompt, 1: from an image); ``optional image`` says the template ships a
-    bypassed image input that a given image switches on (Wan 2.2 TI2V makes text to
-    video and image to video from one graph). Templates that load a video or audio
-    file, or several images, are not run yet."""
+def media_loader_specs(template_id):
+    """Input requirements for a video, audio or 3D template Create can run, else None.
+
+    Supports at most one ``LoadImage`` (or optional bypassed ``LoadImage``),
+    at most one ``LoadVideo``, and at most one ``LoadAudio``.
+    """
     try:
         kind = template_kind(template_id)
         if kind == "image" or kind not in RUNNABLE_KINDS:
             return None
         loaders = _input_loaders(template_id)
-        if set(loaders) - {"LoadImage"} or len(loaders) > 1:
+        if set(loaders) - {"LoadImage", "LoadVideo", "LoadAudio"}:
+            return None
+        images = loaders.count("LoadImage")
+        videos = loaders.count("LoadVideo")
+        audios = loaders.count("LoadAudio")
+        if images > 1 or videos > 1 or audios > 1:
             return None
         optional = False
-        if not loaders:
+        if not images:
             document = json.loads(
                 (wt.templates_root() / f"{template_id}.json").read_text(encoding="utf-8")
             )
-            optional = bool(wt.bypassed(document, "LoadImage")) and _input_loaders(
-                template_id, True
-            ) == ["LoadImage"]
+            optional = (
+                bool(wt.bypassed(document, "LoadImage"))
+                and _input_loaders(template_id, True).count("LoadImage") == 1
+            )
     except Exception:  # ComfyUI not loaded or a node missing: not runnable here.
         return None
-    return kind, len(loaders), optional
+    return {
+        "kind": kind,
+        "images": images,
+        "optional_image": optional,
+        "videos": videos,
+        "audios": audios,
+    }
+
+
+@lru_cache(maxsize=None)
+def media_inputs(template_id):
+    """(kind, images, optional image) for a video, audio or 3D template Create can
+    run, else None."""
+    specs = media_loader_specs(template_id)
+    if specs is None:
+        return None
+    return specs["kind"], specs["images"], specs["optional_image"]
 
 
 def from_prompt(template_id):
-    """Whether Create runs the template from a prompt alone (text to image or video)."""
+    """Whether Create runs the template from a prompt alone (text to image, video or audio)."""
     if text_to_image(template_id):
         return True
-    found = media_inputs(template_id)
-    return found is not None and found[1] == 0
+    specs = media_loader_specs(template_id)
+    return (
+        specs is not None and specs["images"] == 0 and specs["videos"] == 0 and specs["audios"] == 0
+    )
 
 
 @lru_cache(maxsize=1)
@@ -329,30 +353,31 @@ def model_kind(model):
         return "image"
 
 
-def media_template_for(model, with_image):
-    """The model's most used video template for a prompt alone, or for a prompt and
-    one image (a template with an optional image input serves both)."""
+def media_template_for(model, with_image, with_video=False, with_audio=False):
+    """The model's most used media template matching the requested input media."""
     from ruinedfooocus.backends.comfy import template_classes
 
     default = template_for(model)
     model_class = native_class(model)
-    candidates = [
-        template_id
-        for template_id in (
-            template_classes.templates_for(model_class) if model_class else (default,)
-        )
-        if (found := media_inputs(template_id)) is not None
-        and (found[1] == 1 or found[2] if with_image else found[1] == 0)
-    ]
+    candidates = []
+    for template_id in template_classes.templates_for(model_class) if model_class else (default,):
+        found = media_inputs(template_id)
+        if found is None:
+            continue
+        specs = media_loader_specs(template_id)
+        has_videos = bool(specs["videos"]) if specs else False
+        has_audios = bool(specs["audios"]) if specs else False
+        if has_videos != bool(with_video) or has_audios != bool(with_audio):
+            continue
+        if (found[1] == 1 or found[2]) if with_image else found[1] == 0:
+            candidates.append(template_id)
     if default in candidates:
         return default
     return _by_usage(candidates) if candidates else None
 
 
 def media_settings(model):
-    """What Create shows for a video model, or None for an image model: the kind,
-    the template's length (frames) and frame rate with ComfyUI's ranges, and whether
-    the clip can start from an image."""
+    """What Create shows for a video, audio or 3D model, or None for an image model."""
     try:
         if model_kind(model) == "image":
             return None
@@ -379,8 +404,20 @@ def media_settings(model):
         "length": field("length"),
         "frame_rate": field("frame_rate"),
         "duration": field("duration"),
-        "from_image": media_template_for(model, True) is not None,
+        "from_image": (
+            media_template_for(model, True) is not None
+            or media_template_for(model, True, with_video=True) is not None
+            or media_template_for(model, True, with_audio=True) is not None
+        ),
         "from_prompt": media_template_for(model, False) is not None,
+        "from_video": (
+            media_template_for(model, False, with_video=True) is not None
+            or media_template_for(model, True, with_video=True) is not None
+        ),
+        "from_audio": (
+            media_template_for(model, False, with_audio=True) is not None
+            or media_template_for(model, True, with_audio=True) is not None
+        ),
     }
 
 
@@ -1167,6 +1204,10 @@ MODE_TAGS = (
     "Layout",
     "Text to Video",
     "Image to Video",
+    "Video to Video",
+    "Video Edit",
+    "Lip Sync",
+    "Frame Interpolation",
     "Text to Music",
     "Text to Speech",
     "Text to Audio",
@@ -2572,13 +2613,19 @@ def compose(template_id, model_path, data, loras=(), components=None):
     """The bound prompt before ComfyUI validates it (files may still be missing)."""
     media = template_kind(template_id) != "image"
     media_image_name = data.get(MEDIA_IMAGE_KEY) if media else None
+    media_video_name = data.get(MEDIA_VIDEO_KEY) if media else None
+    media_audio_name = data.get(MEDIA_AUDIO_KEY) if media else None
     if media:
-        found_inputs = media_inputs(template_id)
-        if found_inputs is None:
+        specs = media_loader_specs(template_id)
+        if specs is None:
             raise ValueError("RuinedFooocus cannot fill this workflow's inputs yet")
-        if found_inputs[1] and not media_image_name:
+        if specs["images"] and not media_image_name:
             raise ValueError("this workflow starts from an image: add one")
-        with_image = bool(media_image_name) and found_inputs[2]
+        if specs["videos"] and not media_video_name:
+            raise ValueError("this workflow needs an input video: add one")
+        if specs["audios"] and not media_audio_name:
+            raise ValueError("this workflow needs an input audio file: add one")
+        with_image = bool(media_image_name) and specs["optional_image"]
         flow = workflow(template_id, with_image)
     else:
         flow = workflow(template_id)
@@ -2648,7 +2695,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
 
                 value = random.randint(0, 2**32)
         values[control.name] = value
-    if "positive" not in found and not media_image_name:
+    if "positive" not in found and not (media_image_name or media_video_name or media_audio_name):
         raise ValueError("the template has no prompt input")
     chosen = data.get(OPTIONS_KEY) or {}
     if any(isinstance(value, dict) for value in chosen.values()):
@@ -2682,6 +2729,14 @@ def compose(template_id, model_path, data, loras=(), components=None):
         for node in prompt.values():
             if node["class_type"] == "LoadImage":
                 node["inputs"]["image"] = media_image_name
+    if media_video_name:
+        for node in prompt.values():
+            if node["class_type"] == "LoadVideo":
+                node["inputs"]["file"] = media_video_name
+    if media_audio_name:
+        for node in prompt.values():
+            if node["class_type"] == "LoadAudio":
+                node["inputs"]["audio"] = media_audio_name
     rate = data.get(FRAME_RATE_KEY)
     if media and rate not in (None, ""):
         for key, widget in frame_rate_controls(prompt):
@@ -3247,12 +3302,18 @@ def _candidate(data, values=None):
     model_path = _model_path(data, plan)
     family = getattr(plan, "family", None)
     if model_path and model_kind(model_path) != "image":
-        # A video model: Create's input image, if any, is the first frame.
+        with_image = media_image(data) is not None
+        with_video = bool(data.get("media_video_path"))
+        with_audio = bool(data.get("media_audio_path"))
         template = chosen_workflow(data, model_path) or media_template_for(
-            model_path, media_image(data) is not None
+            model_path, with_image, with_video=with_video, with_audio=with_audio
         )
         if template is None:
-            wanted = "an image and a prompt" if media_image(data) else "a prompt alone"
+            wanted = (
+                "the selected input media"
+                if (with_image or with_video or with_audio)
+                else "a prompt alone"
+            )
             return f"no official ComfyUI workflow for {family or 'this model'} from {wanted}"
         return template, model_path, _components(plan)
     reason = eligible(data)
@@ -3623,21 +3684,46 @@ def staged_sources(data):
     from ruinedfooocus.features.image_editing import reference_adapters
 
     if str(data.get(MEDIA_KEY) or "image") != "image":
-        # A video template takes at most Create's input image, as its first frame.
+        # Media templates can take an optional/required image, video, and/or audio input.
+        import shutil
+
         image = media_image(data)
-        if image is None:
+        video_path = data.get("media_video_path")
+        audio_path = data.get("media_audio_path")
+        if image is None and not video_path and not audio_path:
             yield data
             return
         import folder_paths
 
         folder = Path(folder_paths.get_input_directory())
         folder.mkdir(parents=True, exist_ok=True)
-        name = f"rf-media-{uuid.uuid4().hex}.png"
-        image.convert("RGB").save(folder / name)
+        staged = dict(data)
+        temp_files = []
         try:
-            yield {**data, MEDIA_IMAGE_KEY: name}
+            if image is not None:
+                name = f"rf-media-{uuid.uuid4().hex}.png"
+                dest = folder / name
+                image.convert("RGB").save(dest)
+                temp_files.append(dest)
+                staged[MEDIA_IMAGE_KEY] = name
+            if video_path:
+                src = Path(video_path)
+                name = f"rf-media-{uuid.uuid4().hex}{src.suffix or '.mp4'}"
+                dest = folder / name
+                shutil.copy2(src, dest)
+                temp_files.append(dest)
+                staged[MEDIA_VIDEO_KEY] = name
+            if audio_path:
+                src = Path(audio_path)
+                name = f"rf-media-{uuid.uuid4().hex}{src.suffix or '.wav'}"
+                dest = folder / name
+                shutil.copy2(src, dest)
+                temp_files.append(dest)
+                staged[MEDIA_AUDIO_KEY] = name
+            yield staged
         finally:
-            (folder / name).unlink(missing_ok=True)
+            for temp in temp_files:
+                temp.unlink(missing_ok=True)
         return
     explicit = str(data.get(WORKFLOW_KEY) or "")
     if explicit and image_loaders(explicit):

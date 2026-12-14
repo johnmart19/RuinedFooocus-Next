@@ -217,7 +217,11 @@ video frames per latent frame), so long or large clips show "uses system RAM".
   together (`core/media_files.py`), reading audio duration via PyAV (`audio_info`) and
   3D file sizes (`mesh_info`), and storing `<file>.json` sidecars for Reuse setup.
 
-### Not done yet
+### Media inputs (`LoadImage`, `LoadVideo`, `LoadAudio`)
 
-- Video and audio inputs (`LoadVideo`, `LoadAudio`) for video-to-video, lip sync,
-  frame interpolation and music editing.
+- Templates taking a single `LoadImage`, `LoadVideo` (`file`), and/or `LoadAudio`
+  (`audio`) input are selected automatically when Create attaches an image, video, or
+  audio file (`media_loader_specs`, `media_template_for`, `from_image`, `from_video`,
+  `from_audio`), covering video-to-video, lip sync, frame interpolation, and music editing.
+- Staged input files are copied into ComfyUI's input directory for the run and cleaned up
+  afterward; their paths are stored in `<file>.json` sidecars for Reuse setup.

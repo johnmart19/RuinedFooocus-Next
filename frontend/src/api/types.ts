@@ -184,6 +184,8 @@ export interface MediaSettings {
   duration?: MediaRange | null;
   from_image: boolean;
   from_prompt: boolean;
+  from_video?: boolean;
+  from_audio?: boolean;
 }
 
 export interface GuidanceField {

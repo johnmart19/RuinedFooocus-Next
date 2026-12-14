@@ -2695,5 +2695,11 @@
   "desktop.loading_3d_preview": "3D önizleme yükleniyor...",
   "desktop.reset_view": "Görünümü sıfırla",
   "desktop.audio_model": "Ses modeli",
-  "desktop.all_media": "Tüm medya"
+  "desktop.all_media": "Tüm medya",
+  "generation.video_to_video": "Videodan videoya",
+  "generation.video_edit": "Video düzenleme",
+  "generation.lip_sync": "Dudak senkronizasyonu",
+  "generation.frame_interpolation": "Kare enterpolasyonu",
+  "desktop.input_video": "Giriş videosu",
+  "desktop.input_audio": "Giriş sesi"
 }

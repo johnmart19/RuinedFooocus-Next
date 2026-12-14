@@ -6,29 +6,34 @@ import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
+from ruinedfooocus.core import media_files
 from ruinedfooocus.server.auth import require_auth
 
 router = APIRouter(prefix="/api/v1/media", tags=["media"])
 
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
-ALLOWED_UPLOAD_EXTENSIONS = {
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".webp",
-    ".bmp",
-    ".gif",
-    ".tiff",
-    ".tif",
-    ".avif",
-    ".exr",
-    ".txt",
-    ".pdf",
-    ".docx",
-    ".md",
-    ".csv",
-    ".json",
-}
+ALLOWED_UPLOAD_EXTENSIONS = (
+    {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".bmp",
+        ".gif",
+        ".tiff",
+        ".tif",
+        ".avif",
+        ".exr",
+        ".txt",
+        ".pdf",
+        ".docx",
+        ".md",
+        ".csv",
+        ".json",
+    }
+    | set(media_files.VIDEO_SUFFIXES)
+    | set(media_files.AUDIO_SUFFIXES)
+)
 
 
 def _template_media_roots() -> list[Path]:

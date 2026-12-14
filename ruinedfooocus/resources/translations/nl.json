@@ -2695,5 +2695,11 @@
   "desktop.loading_3d_preview": "3D-voorvertoning laden...",
   "desktop.reset_view": "Weergave resetten",
   "desktop.audio_model": "Audiomodel",
-  "desktop.all_media": "Alle media"
+  "desktop.all_media": "Alle media",
+  "generation.video_to_video": "Video naar video",
+  "generation.video_edit": "Videobewerking",
+  "generation.lip_sync": "Lipsynchronisatie",
+  "generation.frame_interpolation": "Frame-interpolatie",
+  "desktop.input_video": "Invoervideo",
+  "desktop.input_audio": "Invoeraudio"
 }

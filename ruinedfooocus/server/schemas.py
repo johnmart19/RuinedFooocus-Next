@@ -37,11 +37,13 @@ class GenerationJobRequest(BaseModel):
     auto_negative: bool = False
     comfy_template: str = ""
     comfy_template_options: dict[str, dict[str, Any]] = Field(default_factory=dict)
-    # Video & audio models: length in frames, frame rate, audio seconds, and optional start image.
+    # Video & audio models: length in frames, frame rate, audio seconds, and optional input media.
     video_length: Optional[int] = Field(default=None, ge=1, le=2000)
     video_frame_rate: Optional[float] = Field(default=None, gt=0, le=240)
     audio_duration: Optional[float] = Field(default=None, gt=0, le=600)
     media_image: Optional[str] = None
+    media_video: Optional[str] = None
+    media_audio: Optional[str] = None
     output_format: Optional[str] = None
     output_bit_depth: Optional[str] = None
     output_color_space: Optional[str] = None

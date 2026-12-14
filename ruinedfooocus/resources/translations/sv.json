@@ -2695,5 +2695,11 @@
   "desktop.loading_3d_preview": "Läser in 3D-förhandsgranskning...",
   "desktop.reset_view": "Återställ vy",
   "desktop.audio_model": "Ljudmodell",
-  "desktop.all_media": "Alla medier"
+  "desktop.all_media": "Alla medier",
+  "generation.video_to_video": "Video till video",
+  "generation.video_edit": "Videoredigering",
+  "generation.lip_sync": "Läppsynkning",
+  "generation.frame_interpolation": "Bildruteinterpolering",
+  "desktop.input_video": "Indatavideo",
+  "desktop.input_audio": "Indataljud"
 }

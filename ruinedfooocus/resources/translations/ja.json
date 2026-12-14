@@ -2695,5 +2695,11 @@
   "desktop.loading_3d_preview": "3D プレビューを読み込み中...",
   "desktop.reset_view": "視点をリセット",
   "desktop.audio_model": "音声モデル",
-  "desktop.all_media": "すべてのメディア"
+  "desktop.all_media": "すべてのメディア",
+  "generation.video_to_video": "動画から動画",
+  "generation.video_edit": "動画編集",
+  "generation.lip_sync": "リップシンク",
+  "generation.frame_interpolation": "フレーム補間",
+  "desktop.input_video": "入力動画",
+  "desktop.input_audio": "入力音声"
 }

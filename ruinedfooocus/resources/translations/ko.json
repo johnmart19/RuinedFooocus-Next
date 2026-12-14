@@ -2695,5 +2695,11 @@
   "desktop.loading_3d_preview": "3D 미리보기 불러오는 중...",
   "desktop.reset_view": "뷰 초기화",
   "desktop.audio_model": "오디오 모델",
-  "desktop.all_media": "모든 미디어"
+  "desktop.all_media": "모든 미디어",
+  "generation.video_to_video": "비디오에서 비디오로",
+  "generation.video_edit": "비디오 편집",
+  "generation.lip_sync": "립싱크",
+  "generation.frame_interpolation": "프레임 보간",
+  "desktop.input_video": "입력 비디오",
+  "desktop.input_audio": "입력 오디오"
 }

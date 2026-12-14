@@ -2695,5 +2695,11 @@
   "desktop.loading_3d_preview": "Завантаження 3D-перегляду...",
   "desktop.reset_view": "Скинути вигляд",
   "desktop.audio_model": "Аудіомодель",
-  "desktop.all_media": "Усі медіа"
+  "desktop.all_media": "Усі медіа",
+  "generation.video_to_video": "Відео у відео",
+  "generation.video_edit": "Редагування відео",
+  "generation.lip_sync": "Синхронізація губ",
+  "generation.frame_interpolation": "Інтерполяція кадрів",
+  "desktop.input_video": "Вхідне відео",
+  "desktop.input_audio": "Вхідне аудіо"
 }

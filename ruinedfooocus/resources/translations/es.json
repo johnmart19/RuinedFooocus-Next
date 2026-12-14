@@ -2695,5 +2695,11 @@
   "desktop.loading_3d_preview": "Cargando vista 3D...",
   "desktop.reset_view": "Restablecer vista",
   "desktop.audio_model": "Modelo de audio",
-  "desktop.all_media": "Todos los medios"
+  "desktop.all_media": "Todos los medios",
+  "generation.video_to_video": "Vídeo a vídeo",
+  "generation.video_edit": "Edición de vídeo",
+  "generation.lip_sync": "Sincronización labial",
+  "generation.frame_interpolation": "Interpolación de fotogramas",
+  "desktop.input_video": "Vídeo de entrada",
+  "desktop.input_audio": "Audio de entrada"
 }

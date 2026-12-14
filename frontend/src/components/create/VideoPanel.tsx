@@ -1,4 +1,4 @@
-import { ImageUp, X } from "lucide-react";
+import { Film, ImageUp, Music, X } from "lucide-react";
 import { mediaUrl, uploadMedia } from "@/api/client";
 import type { MediaSettings } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
@@ -7,9 +7,10 @@ import { useAppStore } from "@/stores/useAppStore";
 export interface StartImage {
   path: string;
   url: string;
+  filename?: string;
 }
 
-/** A video, audio or 3D model's own settings (frames/fps, duration, start/input image). */
+/** A video, audio or 3D model's own settings (frames/fps, duration, and input media). */
 export function VideoPanel({
   media,
   length,
@@ -20,6 +21,10 @@ export function VideoPanel({
   onAudioDuration,
   startImage,
   onStartImage,
+  inputVideo = null,
+  onInputVideo,
+  inputAudio = null,
+  onInputAudio,
 }: {
   media: MediaSettings;
   length: number;
@@ -30,15 +35,22 @@ export function VideoPanel({
   onAudioDuration?: (seconds: number) => void;
   startImage: StartImage | null;
   onStartImage: (image: StartImage | null) => void;
+  inputVideo?: StartImage | null;
+  onInputVideo?: (video: StartImage | null) => void;
+  inputAudio?: StartImage | null;
+  onInputAudio?: (audio: StartImage | null) => void;
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
 
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
+  const upload = async (
+    file: File | undefined,
+    setter: ((item: StartImage | null) => void) | undefined,
+  ) => {
+    if (!file || !setter) return;
     try {
       const res = await uploadMedia(file);
-      onStartImage({ path: res.path, url: res.url });
+      setter({ path: res.path, url: res.url, filename: res.filename || file.name });
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
     }
@@ -132,7 +144,69 @@ export function VideoPanel({
               accept="image/*"
               className="hidden"
               onChange={(e) => {
-                void upload(e.target.files?.[0]);
+                void upload(e.target.files?.[0], onStartImage);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        ))}
+      {media.from_video &&
+        onInputVideo &&
+        (inputVideo ? (
+          <div className="flex items-center gap-2">
+            <Film className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
+            <span className="flex-1 text-[0.6875rem] text-[var(--rf-text-muted)] truncate">
+              {inputVideo.filename || t("Input video")}
+            </span>
+            <button
+              onClick={() => onInputVideo(null)}
+              title={t("Clear")}
+              className="p-1 rounded rf-btn-secondary cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <label className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+            <Film className="w-3.5 h-3.5" />
+            {t("Input video")}
+            <input
+              type="file"
+              accept="video/*"
+              className="hidden"
+              onChange={(e) => {
+                void upload(e.target.files?.[0], onInputVideo);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        ))}
+      {media.from_audio &&
+        onInputAudio &&
+        (inputAudio ? (
+          <div className="flex items-center gap-2">
+            <Music className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
+            <span className="flex-1 text-[0.6875rem] text-[var(--rf-text-muted)] truncate">
+              {inputAudio.filename || t("Input audio")}
+            </span>
+            <button
+              onClick={() => onInputAudio(null)}
+              title={t("Clear")}
+              className="p-1 rounded rf-btn-secondary cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <label className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+            <Music className="w-3.5 h-3.5" />
+            {t("Input audio")}
+            <input
+              type="file"
+              accept="audio/*"
+              className="hidden"
+              onChange={(e) => {
+                void upload(e.target.files?.[0], onInputAudio);
                 e.target.value = "";
               }}
             />
