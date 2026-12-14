@@ -145,6 +145,17 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   Editor → Depth Anything 3 video depth on a clip, from the UI. Anima and Ideogram
   4.6 still images: 32 s and 44 s. Shared memory stayed within 0.25 GB of idle in
   every run.
+- **audio.cpp (2026-12-14):** installed from **Models → audio.cpp** (release
+  v0.9.8-mr3-acemusic, Vulkan build, SHA-256 checked; 165 model families listed).
+  Kokoro 82M Q8_0 from Create → Audio, voice `bm_george`: 9.7 s including server
+  start, no shared-memory growth; Qwen3-ASR 0.6B transcribed the results word for
+  word. Reuse setup restores the model, voice and text.
+- **Editor video workflows (2026-12-14):** Depth Anything 3 video depth 12 s;
+  frame interpolation 25 → 49 frames at 48 fps in 8.6 s (its model downloaded on
+  the first run into `models/frame_interpolation`); SDPose pose maps 34 s; Wan 2.1
+  Fun Control (reference image + control video, 77 frames at 960×544) 19 min. None
+  grew shared memory. VOID video inpainting removed the fox from a 640×352 clip
+  cleanly (2.5 min), with a 14 GB spill for ~30 s (see open work).
 - **Large edit models & VRAM budget:** DynamicVRAM tracks PyTorch allocations
   (`expandable_segments:False`) with scaled Windows ROCm headroom (`total_vram // 6`,
   capped at 4 GiB). Qwen Image Edit 2511 (19.12 GB + 8.74 GB text encoder + two
@@ -170,14 +181,20 @@ Ordered by value. Each item names where to start.
    untested until run with a user account that accepted the licence.
 3. **Release checks:** install the MSI on another PC and run the portable ZIP on a PC
    without RF's development setup.
-4. **More audio runtimes:** [audio.cpp](https://github.com/0xShug0/audio.cpp) for
-   audio models ComfyUI does not run; not started. ComfyUI's audio templates (ACE
-   Step, Stable Audio, YuE) run today.
-5. **Media workflows not yet run here:** the Editor lists every installed
-   ComfyUI workflow for videos, audio and 3D models; video upscale (RelayVSR,
-   SeedVR2), frame interpolation, VOID video inpainting, Wan VACE and UltraTex
-   (needs the gated FLUX.2 Klein 9B) have not been run end to end.
-6. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
+4. **audio.cpp beyond text to speech:** its music, voice conversion, audio tools
+   and speech recognition models install from **Models → audio.cpp** but have no
+   Create or Editor controls yet (speech recognition could feed Chat).
+5. **Whole-clip VAE passes inside ComfyUI nodes** page into system RAM on Windows
+   ROCm, where the driver pages instead of raising the out-of-memory error ComfyUI
+   uses to fall back to tiling: SeedVR2 video upscaling (~100 GB while decoding a
+   25-frame 1280×704 result; ComfyUI's SeedVR2 VAE underestimates its working
+   memory here) and VOID video inpainting (`VOIDInpaintConditioning` encodes the
+   clip whole: 14 GB for ~30 s). Both complete. RF tiles the VAE nodes of a graph,
+   not calls made inside a node; the fix belongs in ComfyUI.
+6. **Media workflows not yet run here:** RelayVSR video upscale (5 GB), Wan VACE,
+   SAM 3D Body, character replacement, and UltraTex (needs the gated FLUX.2 Klein
+   9B).
+7. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & API → Hugging Face token** with licence
    accepted).

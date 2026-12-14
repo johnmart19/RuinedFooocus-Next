@@ -68,6 +68,11 @@ In the Editor:
   enhancement, Snapback…) are listed, and appear in Create's Model options or
   the Editor when the model is chosen.
 
+A template file in a ComfyUI model folder RF has no setting for (frame
+interpolation, folders later releases add) downloads to `models/<folder>`, which
+RF registers with ComfyUI at startup (`comfy_template_catalogue._folder`,
+`model_paths.register_image_model_paths`).
+
 Civitai and Hugging Face models are classified by ComfyUI the same way and
 run on the templates of their class; a Civitai API key (Settings → Connections & API) lets RF download files Civitai serves only to signed-in users.
 
@@ -114,6 +119,34 @@ RF keeps no per-family model data for things ComfyUI ships:
 
 Still to remove as the browser replaces them: the bundled catalogue and its
 model registry (`resources/model_catalogue`, `resources/model_metadata`).
+
+## audio.cpp (text to speech and other audio models)
+
+[audio.cpp](https://github.com/0xShug0/audio.cpp) runs audio models ComfyUI does
+not (`ruinedfooocus/backends/audiocpp/`):
+
+- **Runtime:** **Models → audio.cpp → Install** downloads audio.cpp's latest
+  official release for the PC (Vulkan build for AMD and Intel GPUs, CUDA build
+  with its CUDA runtime for NVIDIA, otherwise CPU), checks each archive against
+  GitHub's SHA-256 digest, and unpacks it under `repositories/audio.cpp/<tag>/`.
+  **Update** installs a newer release the same way.
+- **Models:** read from the release's own `model_specs/*.json`: each family's
+  description, category (text to speech, music, voice conversion, audio tools,
+  speech recognition, speech analysis), tasks, request options and packages. A
+  package's files download from its Hugging Face repository into
+  `models/audio_cpp/<target folder>` (a saved Hugging Face token is used for
+  gated ones). New models arrive with audio.cpp releases.
+- **Create:** installed text-to-speech packages are listed under **Audio** as
+  `audiocpp:<package>`; Create shows the request options the spec declares (voice,
+  language, speed…), and a job runs through `audiocpp_pipeline`: RF frees
+  ComfyUI's models, starts `audiocpp_server` with every installed package
+  (loaded on first use, one resident), sends `/v1/audio/speech` and saves the WAV
+  with its settings. Before any other GPU job RF stops the server, so audio.cpp
+  and ComfyUI never hold VRAM at once. eSpeak-ng (for Kokoro and other
+  phonemizing models) comes from the `espeakng-loader` package.
+- **Not yet in Create:** audio.cpp's music, voice conversion, audio tools and
+  speech recognition models install from Models but have no Create or Editor
+  controls.
 
 ## Media (Video, Audio, 3D)
 
@@ -234,6 +267,14 @@ extractor) gets at most `NODE_BATCH_LIMIT` (4) frames per pass unless its
 `batch_size` option is set: ComfyUI reserves memory for the model's latent but not
 for such a node's per-frame features, and SDPose's 16 frames at 768×1024 spilled
 2–3 GB into system RAM on a 24 GB card (82 s; with 4 frames 34 s and no spill).
+
+Video workflows run as shipped (the Editor's) get the same treatment as Create's
+video templates: their `VAEDecode`/`VAEEncode` run tiled and the diffusion model
+is freed before each decode. SeedVR2's video VAE tiles itself and sizes its decode
+from ComfyUI's own working-memory estimate; on an RX 7900 XTX that estimate is too
+low, and decoding a 25-frame 1280×704 result maps ~100 GB of system RAM through the
+driver (the run completes in 209 s). This is in ComfyUI's SeedVR2 VAE; SeedVR2
+image upscaling is not affected.
 
 ### Audio and 3D outputs
 

@@ -208,6 +208,15 @@ ComfyUI ships it with its own models, downloading missing files on the first run
 **Edit this result** continues from the result. Uploads accept videos, audio and 3D
 files up to 2 GiB.
 
+### Text to speech with audio.cpp
+
+**Models → audio.cpp → Install audio.cpp** downloads audio.cpp for your GPU and
+lists its models by kind. Download a text-to-speech model (for example Kokoro 82M)
+and it appears in **Create → Audio** marked "(audio.cpp)": type the text, pick a
+voice, language and speed, and Generate. Results play in the waveform player and
+keep their settings for Reuse. **Update audio.cpp** installs its newest release
+and model list.
+
 ### Making videos, audio and 3D models in Create
 
 The switch above Create's model list picks **Image**, **Video**, **Audio** or **3D**

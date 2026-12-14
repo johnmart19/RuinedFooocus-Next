@@ -20,6 +20,13 @@ RT-DETR/SAM retain their existing checkpoint/diffusion utility roots. ComfyUI's
 own depth, normal, pose and albedo workflows keep their files in ComfyUI's folders. See
 still geometry utilities.
 
+Any other model folder ComfyUI defines (for example `frame_interpolation`, and the
+ones later ComfyUI releases add) is `models/<name>`: RF registers it with ComfyUI
+and downloads template files there, without a setting of its own.
+
+`audio_cpp` holds audio.cpp's model packages (**Models → audio.cpp**), each in the
+folder its audio.cpp spec names.
+
 `model_patches` holds the patches ComfyUI templates load (Anima LLLite, Z-Image Fun,
 Qwen DiffSynth) and Qwen Image 2.1 Union.
 

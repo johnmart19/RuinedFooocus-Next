@@ -50,6 +50,9 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   step is recorded and **Undo** takes it back. Videos, audio and 3D models open with
   every ComfyUI workflow that takes them: video upscale, frame interpolation, video
   depth and inpainting, audio editing, music cover, 3D texturing.
+- **Audio**: ComfyUI's music and audio workflows, plus text to speech with
+  [audio.cpp](https://github.com/0xShug0/audio.cpp) (Kokoro, Qwen3-TTS and dozens
+  more), installed from **Models → audio.cpp**.
 - **Gallery**: images, videos, audio (waveform player) and 3D models (meshes and
   Gaussian splats in an orbit viewer) with the settings that made them. Search them,
   filter by kind, reuse the settings, or open any of them in the Editor.
