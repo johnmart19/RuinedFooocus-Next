@@ -42,11 +42,6 @@ def saved_startup_policy(argv=None):
     return policy
 
 
-def source_updates_enabled(argv=None):
-    """Require an explicit opt-in in the selected profile."""
-    return saved_startup_policy(argv).get("startup_source_updates") is True
-
-
 def _policy_flag(options, flag, minimum):
     # These prefixes are unambiguous in the production parser. Honor argparse's
     # accepted abbreviations before the updater can perform any network work.

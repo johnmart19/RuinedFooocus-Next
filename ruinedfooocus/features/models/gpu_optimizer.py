@@ -7,8 +7,7 @@ ConvRot (grouped Hadamard) rotation, the layout those kernels read. Everything
 else is copied byte for byte and the original file is never modified.
 
 Quantization changes the numbers: the same seed gives a different image.
-`benchmark_pair` measures both files on this machine so the choice is made on
-evidence rather than on the format's name. Measured on an RX 7900 XTX with
+Measured on an RX 7900 XTX with
 ROCm 10.2 (2026-11-20): Anima 3988 MB to 2216 MB and about 7% faster; JANIMA
 5572 MB to 3081 MB, about 6% faster and 2.4 GB less GPU memory in use.
 """
@@ -45,10 +44,6 @@ BLOCK = re.compile(r"(?:^|\.)(?:[a-z_]*blocks|layers)\.(?:[a-z_]+\.)?\d+\.")
 # Embedders, modulation and output layers stay at full precision, as in published files.
 KEPT = ("adaln", "modulation", "embed", "emb_in", "final", "norm", "proj_out", "time_")
 OTHER_MODELS = ("text_encoders.", "cond_stage_model.", "conditioner.", "first_stage_model.", "vae.")
-BENCHMARK_PROMPT = (
-    "A lighthouse on a rocky coast under a cloudy sky, a person in a red coat "
-    "holding a lantern, detailed illustration."
-)
 
 
 def eligible(name, tensor):
@@ -423,75 +418,3 @@ def pair(name, names):
         if matches:
             return (name, matches[0])
     return None
-
-
-def device_memory_used():
-    """GPU memory in use on the image device in GiB, or None without a GPU."""
-    try:
-        import torch
-
-        if not torch.cuda.is_available():
-            return None
-        free, total = torch.cuda.mem_get_info()
-        return (total - free) / 2**30
-    except Exception:
-        return None
-
-
-def benchmark_pair(original, copy, *, size="1024x1024", runs=2, generate=None, memory=None):
-    """Generate with both files and report the last run of each, in seconds.
-
-    The first run of a model includes loading it, so only the last run is compared.
-    GPU memory is read after each model's last run, while it is still loaded; the
-    reading covers everything on the device, so compare the two, not the absolute.
-    """
-    memory = device_memory_used if memory is None else memory
-    if generate is None:
-        from ruinedfooocus.app import api_runtime
-
-        def generate(name):
-            resolved, selected = api_runtime.resolve_model("image/" + name, "image")
-            payload = dict(prompt=BENCHMARK_PROMPT, model=resolved, n=1, seed=1234, size=size)
-            api_runtime.wait_for_result(api_runtime.images(payload, selected))
-
-    timings, used = {}, {}
-    for name in (original, copy):
-        for _ in range(runs):
-            started = time.perf_counter()
-            generate(name)
-            timings[name] = time.perf_counter() - started
-        used[name] = memory()
-    first, second = timings[original], timings[copy]
-    change = (first - second) / first * 100
-    label = (
-        "INT8"
-        if copy.endswith(SUFFIX)
-        else "FP8"
-        if copy.endswith(FP8_SUFFIX)
-        else "BF16"
-        if copy.endswith(".bf16.safetensors")
-        else "FP16"
-        if copy.endswith(".fp16.safetensors")
-        else "optimized"
-    )
-    verdict = (
-        f"The {label} copy is {change:.0f}% faster."
-        if change >= 2
-        else f"The {label} copy is {-change:.0f}% slower."
-        if change <= -2
-        else "No measurable speed difference."
-    )
-    memory_note = ""
-    if used[original] is not None and used[copy] is not None:
-        memory_note = (
-            f" GPU memory in use: {used[original]:.1f} GiB with the original, "
-            f"{used[copy]:.1f} GiB with the copy."
-        )
-    return dict(
-        seconds=timings,
-        memory_gib=used,
-        change_percent=change,
-        message=f"{size}, run {runs} of {runs} each: {Path(original).name} {first:.1f} s, "
-        f"{Path(copy).name} {second:.1f} s. {verdict}{memory_note} "
-        "Both images are in the Gallery for a quality comparison.",
-    )

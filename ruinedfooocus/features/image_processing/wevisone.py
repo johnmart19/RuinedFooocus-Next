@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import hashlib
 import json
 import math
-from pathlib import Path
 
 from ruinedfooocus.features.image_processing import depth_utilities as common
 from ruinedfooocus.features.models.model_identity import cached_safetensors_header, file_signature
@@ -116,15 +115,6 @@ def model_choices(manager):
             except (OSError, ValueError):
                 continue
     return sorted(choices)
-
-
-def installed_tool_choice(path, manager):
-    path, _ = common.selected_file(manager, str(Path(path).resolve()), ("clip",))
-    signature = tuple(file_signature(path))
-    validate_model(path)
-    if tuple(file_signature(path)) != signature:
-        raise ValueError("The WeVisOne encoder changed. Refresh its installed record.")
-    return dict(kind="wevisone-matte", resource="wevisone_model", value=str(path))
 
 
 def capture_assets(data, manager, models=None):

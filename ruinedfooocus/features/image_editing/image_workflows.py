@@ -117,26 +117,6 @@ def _fraction(value, label, *, zero=False):
     return float(value)
 
 
-def preset_values(name, overrides=None):
-    """Persist only the finite scalar intent; resolve models and uploads on use."""
-    if name not in PRESETS:
-        raise ValueError("Choose background replacement or portrait enhancement.")
-    values = dict(PRESETS[name])
-    overrides = {} if overrides is None else overrides
-    if not isinstance(overrides, dict) or set(overrides) - set(values):
-        raise ValueError("A workflow preset stores only its supported scalar intent.")
-    values.update(overrides)
-    if values.get("background_mode", "select") not in ("select", "generate"):
-        raise ValueError("Choose a selected or generated background.")
-    if values.get("composition_mode", "SRC_OVER") != "SRC_OVER":
-        raise ValueError("The background preset uses native source-over composition.")
-    if values["image_resize_mode"] not in ("preserve", "pad", "crop"):
-        raise ValueError("Choose an explicit preserve, pad or crop image frame.")
-    if "denoise" in values:
-        values["denoise"] = _fraction(values["denoise"], "Denoise")
-    return dict(name=name, **values)
-
-
 @dataclass(frozen=True)
 class WorkflowCursor:
     workflow_id: str
@@ -465,28 +445,6 @@ def worker_request(step, store, *, owner):
     data.update({KEY: step, EDITOR_KEY: step.ticket})
     store.validate(step.ticket, owner=owner)
     return data
-
-
-def selected_background(step, store, *, owner):
-    """Return the owned selected artifact for success publication without compute."""
-    if step.action != "select-background":
-        raise ValueError("This step does not select a background image.")
-    store.validate(step.ticket, owner=owner)
-    ref = step.ticket.additional_images[0]
-    return ref.path, dict(
-        kind="processing",
-        operation="select-background",
-        computed=False,
-        geometry=dict(
-            policy="select-existing-background",
-            source=list(step.ticket.source.frame.size),
-            result=list(ref.frame.size),
-        ),
-        alpha_policy="selected background alpha",
-        precision_conversion=(
-            f"selected existing background: {ref.frame.dtype} {ref.frame.color_space}; original retained"
-        ),
-    )
 
 
 def bind_effective_plan(data, plan, *, store=None, owner=None):

@@ -3,8 +3,6 @@ import random
 import time
 from pathlib import Path
 
-from typing import Optional
-from urllib.parse import urlparse
 from ruinedfooocus.app.state import path_manager
 import json
 
@@ -87,45 +85,6 @@ def url_to_filename(url):
     url = url.replace(" ", "_")
     url = "".join(c for c in url if c in keep)
     return url
-
-
-def load_file_from_url(
-    url: str,
-    *,
-    model_dir: str,
-    progress: bool = True,
-    file_name: Optional[str] = None,
-) -> str:
-    """Download a file from `url` into `model_dir`, using the file present if possible.
-
-    Routes transfers through ``preparation_service`` for atomic staging,
-    single-flight deduplication, offline enforcement, and inventory sync.
-    """
-    target_dir = Path(model_dir)
-    target_dir.mkdir(parents=True, exist_ok=True)
-    if not file_name:
-        parts = urlparse(url)
-        file_name = Path(parts.path).name or Path(parts.path).stem
-
-    for file in target_dir.glob("**/*"):
-        if file.is_file() and file.name == file_name:
-            return str(file)
-
-    cached_file = target_dir / file_name
-    if not cached_file.exists():
-        from ruinedfooocus.features.models.component_status import offline
-
-        if offline():
-            raise RuntimeError(
-                f"Offline mode: cannot download {file_name}. Place it in {target_dir} or restart online."
-            )
-        from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
-
-        print(f'Downloading: "{url}" to {cached_file}\n')
-        request = PreparationRequest(url, cached_file, model_root=target_dir)
-        prepared = preparation_service.submit(request).result()
-        return str(prepared)
-    return str(cached_file)
 
 
 class TimeIt:

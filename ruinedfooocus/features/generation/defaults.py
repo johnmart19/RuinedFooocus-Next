@@ -54,13 +54,3 @@ STARTUP_DEFAULTS = {
     "lora_5_weight": 0.5,
     "auto_negative_prompt": False,
 }
-
-
-def startup_loras(settings):
-    if "startup_loras" in settings:
-        return [(entry["name"], entry["weight"]) for entry in settings["startup_loras"]]
-    return [
-        (settings[f"lora_{i}_model"], settings.get(f"lora_{i}_weight", 0.5))
-        for i in range(1, 6)
-        if settings.get(f"lora_{i}_model") not in (None, "", "None")
-    ]

@@ -119,10 +119,6 @@ def replay_values(metadata, *, clear_images=True):
     return values
 
 
-def reset_values():
-    return dict(composition_images=[], composition_mask=None)
-
-
 @dataclass(frozen=True)
 class OwnedImage:
     size: tuple
