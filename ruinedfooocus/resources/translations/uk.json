@@ -2872,5 +2872,6 @@
   "desktop.option_must_be_at_least_min": "Має бути не менше {min}.",
   "desktop.option_must_be_at_most_max": "Має бути не більше {max}.",
   "desktop.option_pick_one_of_the_listed_choices": "Виберіть один із наведених варіантів.",
-  "desktop.some_options_have_values_this_model_does_not_accept": "Деякі параметри мають значення, яких ця модель не приймає; виправте позначені червоним."
+  "desktop.some_options_have_values_this_model_does_not_accept": "Деякі параметри мають значення, яких ця модель не приймає; виправте позначені червоним.",
+  "desktop.choose_file_types": "Вибрати файл ({types})"
 }

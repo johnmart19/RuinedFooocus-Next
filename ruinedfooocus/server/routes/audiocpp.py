@@ -1,8 +1,11 @@
 """audio.cpp: install its runtime and models (Models → Audio)."""
 
+import re
 import threading
+import uuid
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from ruinedfooocus.server.auth import require_owner_mode
 
@@ -86,3 +89,55 @@ def remove_package(package_id: str):
     except ValueError as error:
         raise HTTPException(404, str(error)) from error
     return {"removed": package_id}
+
+
+@router.post("/files", dependencies=[Depends(require_owner_mode)])
+async def upload_data_file(
+    model: str = Query(..., description="<package>@<task>"),
+    option: str = Query(..., description="The path option the file is for"),
+    file: UploadFile = File(...),
+):
+    """A data file an audio.cpp option reads (speaker embedding, RVC index, noise
+    schedule...). Only the types that option takes are kept; media files go through
+    the media upload instead. Saved in RF's upload folder, so jobs and reuse find it."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.backends.audiocpp import models
+    from ruinedfooocus.integrations.media_paths import media_file_url, upload_folder
+
+    settings = models.model_settings(model)
+    target_option = next(
+        (o for o in (settings or {}).get("options") or [] if o["name"] == option), None
+    )
+    if target_option is None or target_option.get("purpose") != "data":
+        raise HTTPException(400, f"{model} has no data file option '{option}'.")
+    filename = Path(file.filename or "file").name
+    suffix = Path(filename).suffix.lower()
+    accept = target_option["accept"]
+    if suffix not in accept.split(","):
+        raise HTTPException(400, f"'{option}' takes {accept} files, not {suffix or 'this file'}.")
+    folder = Path(upload_folder(shared.path_manager)) / "audio-cpp"
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).stem).strip("._")[:60] or "file"
+    target = folder / f"{uuid.uuid4().hex[:8]}-{stem}{suffix}"
+    partial = target.with_name(target.name + ".part")
+    size = 0
+    try:
+        with partial.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > models.MAX_DATA_FILE_BYTES:
+                    raise HTTPException(413, "The file is larger than audio.cpp data files allow.")
+                out.write(chunk)
+        partial.replace(target)
+        problem = models.data_file_problem(target, accept)
+        if problem:
+            target.unlink(missing_ok=True)
+            raise HTTPException(400, problem)
+    finally:
+        partial.unlink(missing_ok=True)
+    return {
+        "filename": filename,
+        "path": str(target),
+        "url": media_file_url(target),
+        "size": size,
+    }

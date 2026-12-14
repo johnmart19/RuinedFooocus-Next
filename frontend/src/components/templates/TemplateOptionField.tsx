@@ -1,5 +1,6 @@
 import { mediaUrl } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { DataFileField } from "@/components/templates/DataFileField";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
@@ -13,8 +14,15 @@ export interface TemplateOptionLike {
   default?: unknown;
   /** The model needs this value (audio.cpp's required options). */
   required?: boolean;
-  /** FILE options: the media the server reads (audio/*, video/*, image/*). */
+  /** FILE options: the media the server reads (audio/*, video/*, image/*), or a data
+   * file's extensions (.npy,.safetensors). */
   accept?: string;
+  /** FILE options: "media" (an upload with a preview) or "data" (a checked data file). */
+  purpose?: string;
+  /** Data files: the upload URL that checks the file for this option. */
+  upload?: string;
+  /** Several files (a path list). */
+  list?: boolean;
   min?: number | null;
   max?: number | null;
   /** The value must be greater than min, not equal to it. */
@@ -87,8 +95,26 @@ export function TemplateOptionField({
     </label>
   );
 
+  if (option.kind === "FILE" && (option.purpose === "data" || !option.accept)) {
+    // A data file, never shown as a picture.
+    return (
+      <div className="space-y-1 text-xs">
+        <DataFileField
+          label={formatLabel(option.label)}
+          required={option.required}
+          accept={option.accept || ""}
+          upload={option.upload || "/api/v1/media/upload"}
+          multiple={option.list}
+          value={value}
+          onChange={onChange}
+        />
+        {info}
+      </div>
+    );
+  }
+
   if (option.kind === "FILE") {
-    // A file the engine reads from disk: uploaded, then sent as its server path.
+    // A media file the engine reads from disk: uploaded, then sent as its server path.
     const accept = option.accept || "";
     const kind = accept.startsWith("video")
       ? "video"

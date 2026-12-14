@@ -1,5 +1,7 @@
 """Model options and workflow descriptors from ComfyUI's official templates."""
 
+from urllib.parse import quote
+
 from ruinedfooocus.core.translation_manager import localize
 from ruinedfooocus.features.generation import comfy_templates
 
@@ -81,6 +83,13 @@ def audiocpp_options(settings):
         ],
         AUDIOCPP_GROUP,
     )
+    for option in request:
+        if option.get("purpose") == "data" and settings.get("model"):
+            # Data files go through the audio.cpp upload, which checks their type.
+            option["upload"] = (
+                f"/api/v1/audio-cpp/files?model={quote(settings['model'])}"
+                f"&option={quote(option['name'])}"
+            )
     session = with_targets(
         [
             dict(

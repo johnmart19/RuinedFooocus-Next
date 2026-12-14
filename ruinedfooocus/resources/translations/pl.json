@@ -2872,5 +2872,6 @@
   "desktop.option_must_be_at_least_min": "Musi wynosić co najmniej {min}.",
   "desktop.option_must_be_at_most_max": "Może wynosić najwyżej {max}.",
   "desktop.option_pick_one_of_the_listed_choices": "Wybierz jedną z podanych opcji.",
-  "desktop.some_options_have_values_this_model_does_not_accept": "Niektóre opcje mają wartości, których ten model nie akceptuje; popraw te zaznaczone na czerwono."
+  "desktop.some_options_have_values_this_model_does_not_accept": "Niektóre opcje mają wartości, których ten model nie akceptuje; popraw te zaznaczone na czerwono.",
+  "desktop.choose_file_types": "Wybierz plik ({types})"
 }

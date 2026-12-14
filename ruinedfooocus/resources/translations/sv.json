@@ -2872,5 +2872,6 @@
   "desktop.option_must_be_at_least_min": "Måste vara minst {min}.",
   "desktop.option_must_be_at_most_max": "Får vara högst {max}.",
   "desktop.option_pick_one_of_the_listed_choices": "Välj ett av de listade alternativen.",
-  "desktop.some_options_have_values_this_model_does_not_accept": "Vissa alternativ har värden som den här modellen inte accepterar; rätta de som är markerade i rött."
+  "desktop.some_options_have_values_this_model_does_not_accept": "Vissa alternativ har värden som den här modellen inte accepterar; rätta de som är markerade i rött.",
+  "desktop.choose_file_types": "Välj fil ({types})"
 }

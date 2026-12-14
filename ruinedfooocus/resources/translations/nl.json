@@ -2872,5 +2872,6 @@
   "desktop.option_must_be_at_least_min": "Moet minstens {min} zijn.",
   "desktop.option_must_be_at_most_max": "Mag hoogstens {max} zijn.",
   "desktop.option_pick_one_of_the_listed_choices": "Kies een van de vermelde opties.",
-  "desktop.some_options_have_values_this_model_does_not_accept": "Sommige opties hebben waarden die dit model niet accepteert; corrigeer de rood gemarkeerde."
+  "desktop.some_options_have_values_this_model_does_not_accept": "Sommige opties hebben waarden die dit model niet accepteert; corrigeer de rood gemarkeerde.",
+  "desktop.choose_file_types": "Bestand kiezen ({types})"
 }

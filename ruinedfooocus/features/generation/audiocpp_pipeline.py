@@ -43,8 +43,28 @@ def _group(gen_data, name) -> dict:
 def request_options(gen_data, settings) -> dict:
     """The request options to send, with list options split into lists. Only the
     model's own options are kept; anything else was rejected before queuing."""
-    known = {option["name"] for option in settings["options"]}
+    known = {option["name"]: option for option in settings["options"]}
     options = {k: v for k, v in _group(gen_data, REQUEST_GROUP).items() if k in known}
+    # An export switch becomes the path the model writes to (outputs/<date>/...).
+    for name, value in list(options.items()):
+        option = known[name]
+        if not option.get("export_suffix"):
+            continue
+        if value is True:
+            import ruinedfooocus.app.state as shared
+            from ruinedfooocus.core.util import generate_temp_filename
+
+            target = generate_temp_filename(
+                folder=shared.path_manager.model_paths["temp_outputs_path"],
+                extension=option["export_suffix"].lstrip("."),
+            )
+            target = target.with_name(
+                f"{target.stem}-{name.removeprefix('export_')}{target.suffix}"
+            )
+            target.parent.mkdir(parents=True, exist_ok=True)
+            options[name] = str(target)
+        else:
+            del options[name]
     lists = {option["name"] for option in settings["options"] if option.get("list")}
     for name in lists & set(options):
         value = options[name]
@@ -157,13 +177,21 @@ class pipeline:
         gen_data["image_engine"] = "audio.cpp"
         prompt_text = str(gen_data.get("prompt") or "").strip()
 
-        if task == "tts":
-            wav = server.speech(server_id, prompt_text, options=options, seed=seed)
-            path = cache / f"speech-{uuid.uuid4().hex}.wav"
-            path.write_bytes(wav)
-            if callback is not None:
-                callback(1, 0, 0, 1, None)
-            return [media_files.MediaResult(path, "audio", media_files.audio_info(path))]
+        exports = [
+            Path(options[option["name"]])
+            for option in settings["options"]
+            if option.get("export_suffix") and option["name"] in options
+        ]
+
+        def report(text=""):
+            # Files the model exported (a voice state, a speaker embedding) are named
+            # with the result, so they can be picked as inputs later.
+            saved = [f"Saved {path.name} in {path.parent}" for path in exports if path.is_file()]
+            if saved:
+                gen_data["audiocpp_exports"] = [str(path) for path in exports if path.is_file()]
+            combined = "\n\n".join(part for part in (text, "\n".join(saved)) if part)
+            if combined:
+                worker.add_result(gen_data["task_id"], "text", combined)
 
         temp_wavs: list[Path] = []
 
@@ -184,8 +212,16 @@ class pipeline:
             # Audio files the model reads from disk are converted to WAV first.
             for option in settings["options"]:
                 value = options.get(option["name"])
-                if value and option["kind"] == "FILE" and option.get("spec_type") == "audio_path":
+                if value and option["kind"] == "FILE" and option.get("accept") == "audio/*":
                     options[option["name"]] = str(wav_of(value).resolve())
+            if task == "tts":
+                wav = server.speech(server_id, prompt_text, options=options, seed=seed)
+                path = cache / f"speech-{uuid.uuid4().hex}.wav"
+                path.write_bytes(wav)
+                report()
+                if callback is not None:
+                    callback(1, 0, 0, 1, None)
+                return [media_files.MediaResult(path, "audio", media_files.audio_info(path))]
             source_media = gen_data.get("media_audio_path") or gen_data.get("media_video_path")
             wav_source = wav_of(source_media) if source_media else None
             if settings["source"] and wav_source is None:
@@ -227,8 +263,7 @@ class pipeline:
                     callback(1, 0, 0, 1, None)
                 return [media_files.MediaResult(path, "midi", {}) for path in files]
             out_paths, out_text = server.decode_task_outputs(result, cache, prefix=task or "task")
-            if out_text:
-                worker.add_result(gen_data["task_id"], "text", out_text)
+            report(out_text)
             if not out_paths and not out_text:
                 raise RuntimeError("audio.cpp returned no audio or text output.")
             if callback is not None:

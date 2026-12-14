@@ -2872,5 +2872,6 @@
   "desktop.option_must_be_at_least_min": "{min} 以上にしてください。",
   "desktop.option_must_be_at_most_max": "{max} 以下にしてください。",
   "desktop.option_pick_one_of_the_listed_choices": "一覧から選んでください。",
-  "desktop.some_options_have_values_this_model_does_not_accept": "このモデルが受け付けない値のオプションがあります。赤で示された項目を修正してください。"
+  "desktop.some_options_have_values_this_model_does_not_accept": "このモデルが受け付けない値のオプションがあります。赤で示された項目を修正してください。",
+  "desktop.choose_file_types": "ファイルを選択 ({types})"
 }

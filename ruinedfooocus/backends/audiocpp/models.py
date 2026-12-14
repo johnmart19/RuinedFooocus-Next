@@ -172,7 +172,7 @@ _OPTION_KINDS = {
     "audio_path": "FILE",
     # Lists: one entry per line.
     "string_list": "STRING",
-    "path_list": "STRING",
+    "path_list": "FILE",
 }
 _OPTION_PRESETS = {
     "weight_type_full": ("native", "f32", "f16", "bf16", "q8_0"),
@@ -329,6 +329,99 @@ def _limits(entry):
     return low, high, exclusive
 
 
+# Files a path option names, by what the spec's own description says about them.
+# A media file goes through RF's media uploads; a data file through the audio.cpp
+# data upload, which checks its type; an export is a file the model writes, so RF
+# picks the destination and offers a switch instead of a picker.
+# Formats a description names outright win over what the option's name suggests
+# (RVC's voice_model_path is a .pth checkpoint, not a voice recording).
+DATA_FILE_TYPES = (
+    (re.compile(r"\.npy\b", re.I), (".npy",)),
+    (re.compile(r"safetensors", re.I), (".safetensors",)),
+    (re.compile(r"\.pth\b|\.pt\b", re.I), (".pth", ".pt")),
+    (re.compile(r"\.index\b|faiss", re.I), (".index",)),
+    (re.compile(r"\bcsv\b", re.I), (".csv",)),
+    (re.compile(r"\bjson\b", re.I), (".json",)),
+)
+# Weaker hints, read only for options that are not media by name.
+DATA_FILE_HINTS = (
+    (re.compile(r"comma-separated|one frame per line|\btext\b", re.I), (".txt", ".csv")),
+    (re.compile(r"raw (?:f32|float32)|\bf32\b|float32", re.I), (".bin", ".raw", ".f32")),
+)
+# Data files with no stated format: voice states and noise schedules the model
+# wrote earlier.
+DATA_FILE_FALLBACK = (".safetensors", ".npy", ".bin")
+MAX_DATA_FILE_BYTES = 2 * 1024 * 1024 * 1024
+_EXPORT = re.compile(r"^export_")
+
+
+def file_purpose(entry) -> dict:
+    """What a path option's file is: ``{"purpose": "media"|"data"|"export",
+    "accept": ...}``. Media accepts a MIME family; data a list of extensions."""
+    name = (entry.get("name") or "").lower()
+    text = entry.get("description") or ""
+    if _EXPORT.match(name) or text.lower().startswith("export"):
+        suffix = ".safetensors" if re.search("safetensors", text, re.I) else ".bin"
+        return {"purpose": "export", "accept": "", "suffix": suffix}
+    if entry.get("type") == "audio_path":
+        return {"purpose": "media", "accept": "audio/*"}
+    for pattern, suffixes in DATA_FILE_TYPES:
+        if pattern.search(text):
+            return {"purpose": "data", "accept": ",".join(suffixes)}
+    if not name.endswith(("embedding_file", "state_file")):
+        for marker, accept in (
+            ("audio", "audio/*"),
+            ("voice", "audio/*"),
+            ("video", "video/*"),
+            ("image", "image/*"),
+        ):
+            if marker in name:
+                return {"purpose": "media", "accept": accept}
+    for pattern, suffixes in DATA_FILE_HINTS:
+        if pattern.search(text):
+            return {"purpose": "data", "accept": ",".join(suffixes)}
+    return {"purpose": "data", "accept": ",".join(DATA_FILE_FALLBACK)}
+
+
+def data_file_problem(path: Path, accept: str) -> str | None:
+    """Why ``path`` is not a file of one of the ``accept`` types, or None. Checks the
+    extension and the start of the file, so a renamed file is caught."""
+    suffix = path.suffix.lower()
+    allowed = [item for item in accept.split(",") if item]
+    if suffix not in allowed:
+        return f"Expected a {', '.join(allowed)} file, not {suffix or 'a file with no extension'}."
+    size = path.stat().st_size
+    if not size:
+        return "The file is empty."
+    if size > MAX_DATA_FILE_BYTES:
+        return f"The file is larger than {MAX_DATA_FILE_BYTES // 2**30} GiB."
+    with path.open("rb") as handle:
+        head = handle.read(4096)
+    if suffix == ".npy" and not head.startswith(b"\x93NUMPY"):
+        return "This is not a NumPy .npy file."
+    if suffix == ".safetensors":
+        length = int.from_bytes(head[:8], "little") if len(head) >= 8 else 0
+        if not (0 < length < size and head[8:9] == b"{"):
+            return "This is not a .safetensors file."
+    if suffix in (".pth", ".pt") and not (head.startswith(b"PK") or head[:1] == b"\x80"):
+        return "This is not a PyTorch checkpoint."
+    if suffix in (".bin", ".raw", ".f32") and size % 4:
+        return "A raw float32 file's size must be a multiple of 4 bytes."
+    if suffix in (".csv", ".txt", ".json"):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            return "The file is not UTF-8 text."
+        if suffix == ".json":
+            import json
+
+            try:
+                json.loads(text)
+            except ValueError:
+                return "The file is not valid JSON."
+    return None
+
+
 def _option(entry, scope="request"):
     kind = _OPTION_KINDS.get(entry.get("type"))
     name = entry.get("name") or ""
@@ -357,18 +450,23 @@ def _option(entry, scope="request"):
         option["min"], option["max"], option["exclusive_min"] = _limits(entry)
     if entry.get("type") in ("string_list", "path_list"):
         option["list"] = True
-        option["info"] = (option["info"] + " One entry per line.").strip()
+        if kind == "STRING":
+            option["info"] = (option["info"] + " One entry per line.").strip()
     if kind == "FILE":
-        lowered = name.lower()
-        option["accept"] = (
-            "audio/*"
-            if entry.get("type") == "audio_path" or "audio" in lowered or "voice" in lowered
-            else "video/*"
-            if "video" in lowered
-            else "image/*"
-            if "image" in lowered
-            else ""
-        )
+        purpose = file_purpose(entry)
+        option["purpose"] = purpose["purpose"]
+        option["accept"] = purpose["accept"]
+        if purpose["purpose"] == "export":
+            # RF picks where the model writes it; the user only turns it on.
+            option.update(
+                kind="BOOLEAN",
+                default=False,
+                label=name.removeprefix("export_").replace("_", " ").capitalize(),
+                info=(option["info"] + " Saved next to the result in outputs.").strip(),
+                export_suffix=purpose["suffix"],
+                multiline=False,
+            )
+            option.pop("list", None)
     return option
 
 
@@ -585,6 +683,7 @@ def model_settings(package_id: str) -> dict | None:
             ),
         )
     return dict(
+        model=f"{clean_id}@{task}",
         family=spec.get("display_name") or spec["family"],
         family_id=spec["family"],
         description=spec.get("description") or "",

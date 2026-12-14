@@ -87,8 +87,15 @@ export interface TemplateOptionItem {
   kind: "BOOLEAN" | "INT" | "FLOAT" | "COMBO" | "STRING" | "FILE";
   /** audio.cpp: the model needs this value. */
   required?: boolean;
-  /** audio.cpp FILE options: the media accepted (audio/*, video/*, image/*). */
+  /** audio.cpp FILE options: the media accepted (audio/*, video/*, image/*), or a
+   * data file's extensions (.npy,.safetensors). */
   accept?: string;
+  /** audio.cpp FILE options: "media" or "data" (a type-checked data file). */
+  purpose?: string;
+  /** audio.cpp data files: the upload URL that checks the file for this option. */
+  upload?: string;
+  /** audio.cpp: several values (a list of files or lines). */
+  list?: boolean;
   /** audio.cpp: request, session (reloads the model) or adapter. */
   scope?: string;
   default: unknown;

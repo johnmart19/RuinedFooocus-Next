@@ -600,9 +600,33 @@ def _check_audiocpp_job(model_ref, gen_data):
     settings = audiocpp_models.model_settings(model_ref)
     groups = gen_data.get(comfy_templates.OPTIONS_KEY) or {}
     chosen = dict(groups.get(audiocpp_pipeline.REQUEST_GROUP) or {})
+
+    def resolve(option, raw):
+        # A file the server reads from disk: inside the allowed folders, still there
+        # (a reused file may have been deleted) and, for data files, the right type.
+        try:
+            path = _resolve_allowed_file(str(raw))
+        except HTTPException as error:
+            name = Path(str(raw)).name or str(raw)
+            reason = "is outside the folders RF may read" if error.status_code == 403 else "is gone"
+            raise HTTPException(
+                400, f"The file for '{option['label']}' ({name}) {reason}; pick or upload it again."
+            ) from error
+        if option.get("purpose") == "data":
+            problem = audiocpp_models.data_file_problem(path, option["accept"])
+            if problem:
+                raise HTTPException(400, f"'{option['label']}': {problem}")
+        return str(path)
+
     for option in settings["options"]:
-        if option["kind"] == "FILE" and chosen.get(option["name"]):
-            chosen[option["name"]] = str(_resolve_allowed_file(chosen[option["name"]]))
+        value = chosen.get(option["name"])
+        if option["kind"] != "FILE" or value in (None, "", []):
+            continue
+        if option.get("list"):
+            items = value if isinstance(value, list) else str(value).splitlines()
+            chosen[option["name"]] = [resolve(option, item) for item in items if str(item).strip()]
+        else:
+            chosen[option["name"]] = resolve(option, value)
     if chosen:
         gen_data[comfy_templates.OPTIONS_KEY] = {
             **groups,

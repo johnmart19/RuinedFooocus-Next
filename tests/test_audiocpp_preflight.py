@@ -88,7 +88,45 @@ ADAPTED = {
     "package_defaults": HF,
     "packages": [_package("lora_tts_q8_0", "LoraTTS", "model.gguf")],
 }
-SPECS = [KOKORO, QWEN3_TTS, SORTFORMER, ADAPTED]
+# File options as the installed release declares them.
+FILES = {
+    "family": "file_tts",
+    "tasks": ["tts"],
+    "options": {
+        "request": [
+            {
+                "name": "speaker_embedding_file",
+                "type": "path",
+                "description": "float32 .npy speaker embedding with shape [2048] or [1,2048].",
+            },
+            {
+                "name": "voice_model_path",
+                "type": "path",
+                "description": "Optional user RVC .pth or .pt voice checkpoint path.",
+            },
+            {
+                "name": "retrieval_index_file",
+                "type": "path",
+                "description": "Optional user FAISS .index retrieval path.",
+            },
+            {
+                "name": "embeddings",
+                "type": "path_list",
+                "description": "CAMPPlus embedding file or list, with shape [192] or [1, 192].",
+            },
+            {
+                "name": "export_voice_state_file",
+                "type": "path",
+                "description": "Export the prepared voice state during session preparation.",
+            },
+            {"name": "target_voice", "type": "audio_path"},
+        ]
+    },
+    "package_defaults": HF,
+    "packages": [_package("file_tts_q8_0", "FileTTS", "model.gguf")],
+}
+SPECS = [KOKORO, QWEN3_TTS, SORTFORMER, ADAPTED, FILES]
+NPY = b"\x93NUMPY\x01\x00v\x00{'descr': '<f4', 'fortran_order': False, 'shape': (4,), }" + b" " * 40
 
 
 class AudioCppPreflightTests(unittest.TestCase):
@@ -122,6 +160,20 @@ class AudioCppPreflightTests(unittest.TestCase):
         )
         self.client = TestClient(app)
         self.queued = []
+        uploads = self.root / "uploads"
+        uploads.mkdir()
+        for item in (
+            patch(
+                "ruinedfooocus.integrations.media_paths.upload_folder",
+                return_value=str(uploads),
+            ),
+            patch(
+                "ruinedfooocus.server.routes.media._allowed_roots",
+                return_value=[self.root.resolve()],
+            ),
+        ):
+            item.start()
+            self.addCleanup(item.stop)
 
     def install(self, *paths):
         for relative in paths:
@@ -326,6 +378,109 @@ class AudioCppPreflightTests(unittest.TestCase):
             self.assertNotEqual(server._SERVER["signature"], first)
             server.use_session(model, {}, {})
         self.assertEqual(len(signatures), 2)
+
+    # --- files the model reads or writes -----------------------------------
+    def upload(self, option, name, data, model="file_tts_q8_0@tts"):
+        return self.client.post(
+            "/api/v1/audio-cpp/files",
+            params={"model": model, "option": option},
+            files={"file": (name, data)},
+            headers={"X-RF-Token": self.token},
+        )
+
+    def test_path_options_are_media_data_or_exports(self):
+        self.install("FileTTS/model.gguf")
+        options = {o["name"]: o for o in models.model_settings("file_tts_q8_0@tts")["options"]}
+        self.assertEqual(
+            (
+                options["speaker_embedding_file"]["purpose"],
+                options["speaker_embedding_file"]["accept"],
+            ),
+            ("data", ".npy"),
+        )
+        self.assertEqual(options["voice_model_path"]["accept"], ".pth,.pt")
+        self.assertEqual(options["retrieval_index_file"]["accept"], ".index")
+        self.assertTrue(options["embeddings"]["list"])
+        self.assertEqual(options["embeddings"]["kind"], "FILE")
+        self.assertEqual(options["target_voice"]["accept"], "audio/*")
+        export = options["export_voice_state_file"]
+        self.assertEqual(
+            (export["kind"], export["purpose"], export["default"]), ("BOOLEAN", "export", False)
+        )
+        controls = template_options.audiocpp_options(models.model_settings("file_tts_q8_0@tts"))
+        upload = next(c for c in controls if c["name"] == "speaker_embedding_file")["upload"]
+        self.assertIn("model=file_tts_q8_0%40tts", upload)
+
+    def test_data_uploads_are_checked_for_their_option(self):
+        self.install("FileTTS/model.gguf")
+        ok = self.upload("speaker_embedding_file", "speaker.npy", NPY)
+        self.assertEqual(ok.status_code, 200, ok.text)
+        self.assertTrue(Path(ok.json()["path"]).is_file())
+        for option, name, data, problem in (
+            ("speaker_embedding_file", "speaker.wav", NPY, "takes .npy files"),
+            ("speaker_embedding_file", "renamed.npy", b"RIFF....WAVE", "not a NumPy"),
+            ("speaker_embedding_file", "empty.npy", b"", "empty"),
+            ("voice_model_path", "voice.pth", b"hello", "not a PyTorch"),
+            ("target_voice", "voice.npy", NPY, "no data file option"),
+            ("old_setting", "x.npy", NPY, "no data file option"),
+        ):
+            with self.subTest(option=option, name=name):
+                response = self.upload(option, name, data)
+                self.assertEqual(response.status_code, 400, response.text)
+                self.assertIn(problem, response.json()["detail"])
+        # Nothing rejected is left behind.
+        kept = list((self.root / "uploads" / "audio-cpp").iterdir())
+        self.assertEqual([path.name.endswith("speaker.npy") for path in kept], [True])
+        # The shared media upload is not widened for data files.
+        media = self.client.post(
+            "/api/v1/media/upload",
+            files={"file": ("speaker.npy", NPY)},
+            headers={"X-RF-Token": self.token},
+        )
+        self.assertEqual(media.status_code, 400)
+
+    def test_a_selected_file_reaches_the_job_and_a_missing_one_is_explained(self):
+        self.install("FileTTS/model.gguf")
+        path = self.upload("speaker_embedding_file", "speaker.npy", NPY).json()["path"]
+        second = self.upload("embeddings", "b.npy", NPY).json()["path"]
+        ok = self.post(
+            "file_tts_q8_0@tts",
+            {"audiocpp": {"speaker_embedding_file": path, "embeddings": [path, second]}},
+        )
+        self.assertEqual(ok.status_code, 200, ok.text)
+        sent = self.queued[0]["comfy_template_options"]["audiocpp"]
+        self.assertEqual(sent["speaker_embedding_file"], str(Path(path).resolve()))
+        self.assertEqual(len(sent["embeddings"]), 2)
+        Path(path).unlink()
+        gone = self.post("file_tts_q8_0@tts", {"audiocpp": {"speaker_embedding_file": path}})
+        self.assertRejected(gone, "speaker.npy) is gone; pick or upload it again")
+        outside = self.post("file_tts_q8_0@tts", {"audiocpp": {"speaker_embedding_file": __file__}})
+        self.assertRejected(outside, "outside the folders RF may read")
+
+    def test_an_export_switch_becomes_a_destination_in_outputs(self):
+        self.install("FileTTS/model.gguf")
+        settings = models.model_settings("file_tts_q8_0@tts")
+        outputs = self.root / "outputs"
+        manager = SimpleNamespace(
+            model_paths={
+                "audio_cpp_path": str(self.root),
+                "cache_path": str(self.root / "cache"),
+                "temp_outputs_path": str(outputs),
+            }
+        )
+        with patch("ruinedfooocus.app.state.path_manager", manager, create=True):
+            on = audiocpp_pipeline.request_options(
+                {"comfy_template_options": {"audiocpp": {"export_voice_state_file": True}}},
+                settings,
+            )
+            off = audiocpp_pipeline.request_options(
+                {"comfy_template_options": {"audiocpp": {"export_voice_state_file": False}}},
+                settings,
+            )
+        target = Path(on["export_voice_state_file"])
+        self.assertTrue(target.is_relative_to(outputs))
+        self.assertTrue(target.name.endswith("-voice_state_file.bin"))
+        self.assertEqual(off, {})
 
 
 if __name__ == "__main__":
