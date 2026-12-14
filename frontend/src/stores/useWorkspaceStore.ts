@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { ModelConfigPayload } from "@/api/types";
 import { DEFAULT_CONTROL_OPTIONS } from "@/components/create/controlOptionsState";
 import { DEFAULT_SCHEDULED_LORA } from "@/components/create/scheduledLoraState";
@@ -60,9 +60,14 @@ const makeInitialDrafts = (): Record<DraftBucket, WorkspaceDraft> => ({
   audioCpp: createDefaultDraft(),
 });
 
-/** What survives a reload or a new window: each workspace's draft, the audio
- * engine, Generate or Process, and the Editor's sources. Model configs and
- * notices are fetched again. */
+/** What survives a reload: each workspace's draft, the audio engine, Generate
+ * or Process, and the Editor's sources. Kept in sessionStorage: drafts hold
+ * prompt text, which RuinedFooocus never stores beyond the session (only a
+ * result's own metadata keeps its prompt), so they end when the window closes.
+ * Model configs and notices are fetched again. */
+// A build of 15 Dec 2026 kept drafts in localStorage (on disk, across restarts).
+localStorage.removeItem("rf_workspace");
+
 type SavedWorkspace = Pick<
   WorkspaceState,
   "drafts" | "audioEngine" | "activeWorkspaceTask" | "mediaSources" | "defaultsApplied"
@@ -289,6 +294,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     {
       name: "rf_workspace",
       version: 1,
+      storage: createJSONStorage(() => sessionStorage),
       partialize: (state): SavedWorkspace => ({
         drafts: state.drafts,
         audioEngine: state.audioEngine,
