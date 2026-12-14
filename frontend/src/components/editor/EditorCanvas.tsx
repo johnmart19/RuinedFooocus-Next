@@ -68,9 +68,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   const { t } = useI18n();
   const drawingRef = useRef(false);
   // The box being dragged out, from its first corner to the pointer.
-  const [draftBox, setDraftBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(
-    null,
-  );
+  const [draftBox, setDraftBox] = useState<{
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+  } | null>(null);
   const lastPtRef = useRef<{ x: number; y: number } | null>(null);
 
   const activeUrl = compareBefore && originalUrl ? originalUrl : imageUrl;
@@ -299,7 +302,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               <button
                 onClick={() => setEraser(false)}
                 className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
-                  !eraser ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]" : "rf-btn-secondary"
+                  !eraser
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                    : "rf-btn-secondary"
                 }`}
               >
                 <Paintbrush className="w-3.5 h-3.5" />
@@ -401,10 +406,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
             aspectRatio: `${imgDims.width} / ${imgDims.height}`,
           }}
         >
-          <canvas
-            ref={baseCanvasRef}
-            className="w-full h-full block rounded-sm"
-          />
+          <canvas ref={baseCanvasRef} className="w-full h-full block rounded-sm" />
           <canvas
             ref={drawCanvasRef}
             onContextMenu={(e) => {

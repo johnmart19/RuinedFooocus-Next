@@ -104,7 +104,7 @@ export const ModelsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await apiFetch<{ items: InstalledModelItem[] }>(
-        `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(query)}`
+        `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(query)}`,
       );
       setInstalled(res.items);
     } catch (err) {
@@ -118,7 +118,7 @@ export const ModelsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await apiFetch<{ items: CatalogueModelItem[] }>(
-        `/api/v1/models/catalogue?category=${encodeURIComponent(cat)}&q=${encodeURIComponent(query)}`
+        `/api/v1/models/catalogue?category=${encodeURIComponent(cat)}&q=${encodeURIComponent(query)}`,
       );
       setCatalogue(res.items);
     } catch (err) {
@@ -133,7 +133,7 @@ export const ModelsPage: React.FC = () => {
     cat = popularCategory,
     sort = popularSort,
     period = popularPeriod,
-    mature = includeMature
+    mature = includeMature,
   ) => {
     if (src === "Catalogue") {
       await loadCatalogue();
@@ -170,7 +170,7 @@ export const ModelsPage: React.FC = () => {
       } else if (source !== "Tasks") {
         loadPopular(source, "", "", popularPeriod, includeMature);
       }
-    }
+    },
   );
   const refreshPopular = useEffectEvent(() => {
     if (subTab === "download" && downloadSource !== "Catalogue" && downloadSource !== "Tasks") {
@@ -201,7 +201,9 @@ export const ModelsPage: React.FC = () => {
   }, [query]);
 
   // A finished download shows as installed without pressing Refresh.
-  const completedDownloads = Object.values(downloads).filter((d) => d.status === "completed").length;
+  const completedDownloads = Object.values(downloads).filter(
+    (d) => d.status === "completed",
+  ).length;
   const seenCompleted = useRef(completedDownloads);
   useEffect(() => {
     if (completedDownloads <= seenCompleted.current) return;
@@ -221,9 +223,11 @@ export const ModelsPage: React.FC = () => {
   const loadCheckpointDetails = async (name: string) => {
     try {
       const [comp, qplan] = await Promise.all([
-        apiFetch<ComponentsPayload>(`/api/v1/models/checkpoints/${encodeURIComponent(name)}/components`),
+        apiFetch<ComponentsPayload>(
+          `/api/v1/models/checkpoints/${encodeURIComponent(name)}/components`,
+        ),
         apiFetch<QuantizePlanPayload>(
-          `/api/v1/models/checkpoints/${encodeURIComponent(name)}/quantize-plan`
+          `/api/v1/models/checkpoints/${encodeURIComponent(name)}/quantize-plan`,
         ),
       ]);
       setComponentsData(comp);
@@ -253,15 +257,15 @@ export const ModelsPage: React.FC = () => {
     if (!selectedModel) return;
     setComponentOverrides(nextOverrides);
     try {
-      const res = await apiFetch<{ choices: Record<string, string | null>; inventory: { rows?: ComponentRow[] } }>(
-        `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/components`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ overrides: nextOverrides }),
-        }
-      );
+      const res = await apiFetch<{
+        choices: Record<string, string | null>;
+        inventory: { rows?: ComponentRow[] };
+      }>(`/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/components`, {
+        method: "PUT",
+        body: JSON.stringify({ overrides: nextOverrides }),
+      });
       setComponentsData((prev) =>
-        prev ? { ...prev, choices: res.choices, inventory: res.inventory } : prev
+        prev ? { ...prev, choices: res.choices, inventory: res.inventory } : prev,
       );
       pushToast("success", t("Saved component selection."));
     } catch (err) {
@@ -275,7 +279,7 @@ export const ModelsPage: React.FC = () => {
     try {
       const res = await apiFetch<{ filename: string }>(
         `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/convert`,
-        { method: "POST", body: JSON.stringify({ target_dtype }) }
+        { method: "POST", body: JSON.stringify({ target_dtype }) },
       );
       pushToast("success", `Created ${target_dtype.toUpperCase()} copy: ${res.filename}`);
       loadInstalled();
@@ -405,42 +409,50 @@ export const ModelsPage: React.FC = () => {
       {subTab === "download" && (
         <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex flex-wrap items-center gap-1">
-            {(["Tasks", "ComfyUI", "Civitai", "Hugging Face", "Catalogue"] as DownloadTabSource[]).map(
-              (src) => (
-                <button
-                  key={src}
-                  onClick={() => {
-                    setDownloadSource(src);
-                    setPopularCategory("");
-                    setPopularSort("");
-                  }}
-                  className={`px-3 py-1 rounded-md cursor-pointer ${
-                    downloadSource === src
-                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
-                      : "rf-btn-secondary"
-                  }`}
-                >
-                  {src === "Tasks" ? t("By task") : src === "ComfyUI" ? t("ComfyUI Templates") : src === "Catalogue" ? t("Bundled Catalogue") : src}
-                </button>
-              )
-            )}
+            {(
+              ["Tasks", "ComfyUI", "Civitai", "Hugging Face", "Catalogue"] as DownloadTabSource[]
+            ).map((src) => (
+              <button
+                key={src}
+                onClick={() => {
+                  setDownloadSource(src);
+                  setPopularCategory("");
+                  setPopularSort("");
+                }}
+                className={`px-3 py-1 rounded-md cursor-pointer ${
+                  downloadSource === src
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                    : "rf-btn-secondary"
+                }`}
+              >
+                {src === "Tasks"
+                  ? t("By task")
+                  : src === "ComfyUI"
+                    ? t("ComfyUI Templates")
+                    : src === "Catalogue"
+                      ? t("Bundled Catalogue")
+                      : src}
+              </button>
+            ))}
           </div>
 
           {downloadSource === "Catalogue" && (
             <div className="flex flex-wrap items-center gap-1">
-              {(["all", "checkpoint", "lora", "upscaler", "chat", "component"] as const).map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setCatalogueCategory(cat)}
-                  className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
-                    catalogueCategory === cat
-                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
-                      : "rf-btn-secondary"
-                  }`}
-                >
-                  {t(cat === "all" ? "All" : cat)}
-                </button>
-              ))}
+              {(["all", "checkpoint", "lora", "upscaler", "chat", "component"] as const).map(
+                (cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setCatalogueCategory(cat)}
+                    className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
+                      catalogueCategory === cat
+                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                        : "rf-btn-secondary"
+                    }`}
+                  >
+                    {t(cat === "all" ? "All" : cat)}
+                  </button>
+                ),
+              )}
             </div>
           )}
           <button
@@ -492,7 +504,13 @@ export const ModelsPage: React.FC = () => {
                       onChange={(e) => {
                         const val = e.target.checked;
                         setIncludeMature(val);
-                        loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, val);
+                        loadPopular(
+                          downloadSource,
+                          popularCategory,
+                          popularSort,
+                          popularPeriod,
+                          val,
+                        );
                       }}
                     />
                     <span>{t("Mature")}</span>
@@ -518,7 +536,8 @@ export const ModelsPage: React.FC = () => {
                 />
               </div>
               <span className="font-mono text-[0.6875rem] w-24 text-right">
-                {Math.round(dl.progress * 100)}% · {(dl.bytes_per_sec / (1024 * 1024)).toFixed(1)} MB/s
+                {Math.round(dl.progress * 100)}% · {(dl.bytes_per_sec / (1024 * 1024)).toFixed(1)}{" "}
+                MB/s
               </span>
               <button
                 onClick={() => apiFetch(`/api/v1/models/downloads/${dl.id}`, { method: "DELETE" })}
@@ -543,9 +562,7 @@ export const ModelsPage: React.FC = () => {
                   {dl.status}
                 </span>
                 <span>{dl.filename}</span>
-                {dl.error && (
-                  <span className="ml-2 text-[var(--rf-danger)]">— {dl.error}</span>
-                )}
+                {dl.error && <span className="ml-2 text-[var(--rf-danger)]">— {dl.error}</span>}
               </span>
               <button
                 onClick={() => dismissDownload(dl.id)}
@@ -642,7 +659,7 @@ export const ModelsPage: React.FC = () => {
                         } catch (err) {
                           pushToast(
                             "error",
-                            err instanceof Error ? err.message : "Download failed to start."
+                            err instanceof Error ? err.message : "Download failed to start.",
                           );
                         }
                       }}
@@ -664,7 +681,9 @@ export const ModelsPage: React.FC = () => {
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
                 {(popular?.items || []).map((entry, idx) => {
-                  const title = String(entry.name || entry.title || entry.filename || `Item ${idx}`);
+                  const title = String(
+                    entry.name || entry.title || entry.filename || `Item ${idx}`,
+                  );
                   const family = String(entry.family || entry.base || entry.category || "");
                   const preview = typeof entry.preview_url === "string" ? entry.preview_url : "";
                   const isInst = Boolean(entry.installed);
@@ -724,7 +743,11 @@ export const ModelsPage: React.FC = () => {
                         </div>
                         <button
                           disabled={isInst || needsLogin}
-                          title={needsLogin ? t("Civitai only serves this file to signed-in users.") : undefined}
+                          title={
+                            needsLogin
+                              ? t("Civitai only serves this file to signed-in users.")
+                              : undefined
+                          }
                           onClick={async () => {
                             try {
                               const res = await apiFetch<{ started?: string[] }>(
@@ -735,14 +758,14 @@ export const ModelsPage: React.FC = () => {
                                     source: downloadSource,
                                     entry,
                                   }),
-                                }
+                                },
                               );
                               const count = res.started?.length ?? 1;
                               pushToast("info", `Queued ${count} download(s) for ${title}`);
                             } catch (err) {
                               pushToast(
                                 "error",
-                                err instanceof Error ? err.message : "Download failed to start."
+                                err instanceof Error ? err.message : "Download failed to start.",
                               );
                             }
                           }}
@@ -752,7 +775,11 @@ export const ModelsPage: React.FC = () => {
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>
-                            {isInst ? t("Installed") : needsLogin ? t("Needs a Civitai login") : t("Download")}
+                            {isInst
+                              ? t("Installed")
+                              : needsLogin
+                                ? t("Needs a Civitai login")
+                                : t("Download")}
                           </span>
                         </button>
                       </div>
@@ -781,7 +808,9 @@ export const ModelsPage: React.FC = () => {
             </div>
             {selectedModel.trigger_words.length > 0 && (
               <div className="rf-panel rounded-lg p-2.5 space-y-1">
-                <div className="font-semibold text-[var(--rf-text-muted)]">{t("Trigger words")}</div>
+                <div className="font-semibold text-[var(--rf-text-muted)]">
+                  {t("Trigger words")}
+                </div>
                 <div className="flex flex-wrap gap-1">
                   {selectedModel.trigger_words.map((w) => (
                     <span
@@ -802,7 +831,7 @@ export const ModelsPage: React.FC = () => {
                     onClick={async () => {
                       const res = await apiFetch<{ summary: string }>(
                         `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/inspect`,
-                        { method: "POST" }
+                        { method: "POST" },
                       );
                       setInspectSummary(res.summary);
                     }}
@@ -867,7 +896,7 @@ export const ModelsPage: React.FC = () => {
                         onClick={async () => {
                           await apiFetch(
                             `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/components/download`,
-                            { method: "POST" }
+                            { method: "POST" },
                           );
                           pushToast("info", t("Queued missing components."));
                         }}
@@ -937,7 +966,9 @@ export const ModelsPage: React.FC = () => {
             </div>
             <div className="p-4 space-y-3">
               <div>
-                <label className="block text-[var(--rf-text-muted)] mb-1">{t("Direct file URL")}</label>
+                <label className="block text-[var(--rf-text-muted)] mb-1">
+                  {t("Direct file URL")}
+                </label>
                 <input
                   type="url"
                   value={customUrl}
@@ -948,7 +979,9 @@ export const ModelsPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1">{t("Save folder")}</label>
+                  <label className="block text-[var(--rf-text-muted)] mb-1">
+                    {t("Save folder")}
+                  </label>
                   <RfSelect
                     size="sm"
                     value={customPathKey}
