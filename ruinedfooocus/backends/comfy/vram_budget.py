@@ -111,6 +111,34 @@ def _margin(management, aimdo_enabled):
     return min(4 * 1024**3, max(MARGIN, total_vram // 6))
 
 
+# Room left for the ROCm runtime and driver beside PyTorch's own allocations.
+ALLOCATOR_MARGIN = 256 * 1024 * 1024
+
+
+def _cap_allocator(management, external):
+    """Make PyTorch raise out-of-memory instead of the AMD Windows driver paging.
+
+    ComfyUI falls back to tiled VAE passes (and other smaller paths) when an
+    allocation fails, but on Windows the AMD driver pages an over-commit into shared
+    system RAM instead: a whole-clip VAE pass inside a node (SeedVR2 video decode,
+    VOID's conditioning encode) then maps tens of GB of RAM. Capping PyTorch's
+    allocator at the VRAM other processes leave free turns that into an
+    out-of-memory error ComfyUI handles."""
+    if platform.system() != "Windows" or not (
+        callable(getattr(management, "is_amd", None)) and management.is_amd()
+    ):
+        return
+    try:
+        import torch
+
+        device = management.get_torch_device()
+        total = torch.cuda.get_device_properties(device).total_memory
+        allowed = max(0.5, min(1.0, (total - external - ALLOCATOR_MARGIN) / total))
+        torch.cuda.set_per_process_memory_fraction(allowed, device)
+    except Exception as error:  # Without the cap the driver's paging still works.
+        logging.debug("PyTorch allocator cap unchanged: %s", error)
+
+
 def apply(external=None):
     """Set ComfyUI's reserve to what other processes hold now; returns it in bytes."""
     from comfy.cli_args import args
@@ -131,6 +159,7 @@ def apply(external=None):
     margin = _margin(management, aimdo_enabled)
     reserve = max(default, int(external) + margin)
     management.EXTRA_RESERVED_VRAM = reserve
+    _cap_allocator(management, int(external))
     if aimdo_enabled:
         try:
             import comfy_aimdo.control as control
