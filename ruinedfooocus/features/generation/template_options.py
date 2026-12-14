@@ -142,8 +142,10 @@ def audiocpp_options(settings):
                     info="Multiplies the adapter's own scale; 0 turns it off.",
                     advanced=False,
                     required=False,
+                    # The spec's own limits: the backend checks the same ones.
                     min=slot["scale_min"] if slot["scale_min"] is not None else 0.0,
-                    max=slot["scale_max"] if slot["scale_max"] is not None else 2.0,
+                    max=slot["scale_max"],
+                    exclusive_min=bool(slot.get("scale_exclusive")),
                     step=0.05,
                     multiline=False,
                     adapter_for=slot["name"],

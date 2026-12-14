@@ -143,27 +143,51 @@ not (`ruinedfooocus/backends/audiocpp/`):
   Editor's audio tools run `clone` (the open clip is the voice), `edit`, `sep`
   (one result per stem), `vc`/`svc` (target voice clip), `s2s`, `asr`, `align`
   (transcript in the prompt box), `diar`, `vad`, `classify`, `wake_word`, `turn`
-  (timed text results) and `midi` (`.mid` results); `asr`, `diar`, `vad` and
-  `classify` also run on a video's sound. Every package is registered per task it
-  runs as `<package>@<task>`.
+  (timed text results), `midi` (`.mid` results) and Talking Video (below); `asr`,
+  `diar`, `vad` and `classify` also run on a video's sound. Every package is
+  registered per task it runs as `<package>@<task>`. Only tasks that read a source
+  get one; a prompt-only task ignores input media a draft still carries.
 - **Variants:** a package runs its variant's tasks where audio.cpp decides them from
   the weights' config (`VARIANT_TASKS`: Qwen3-TTS Base → clone, CustomVoice → tts,
   VoiceDesign → design; M5-TTS VoiceClone/CustomVoice; FireRedTTS3 Base/Instruct).
   Component packages (AuK VAE/Qwen, F5-TTS Vocos, YuE2 VAE; `COMPONENTS`) are listed
-  as parts, not models. LatentSync, LiveAvatar, FlashHead, TalkingHead and Ditto
-  return raw video frames RF does not encode, so they are listed with that limit
-  and not routed (`VIDEO_OUTPUT_FAMILIES`).
+  as parts, not models.
+- **Talking Video:** LatentSync, LiveAvatar, SoulX FlashHead, TalkingHead and Ditto
+  declare their speech-to-portrait task as `sfx` (`VIDEO_OUTPUT_FAMILIES`,
+  `rf_task`); RF runs it in the Editor as `talking`: driving audio plus a portrait
+  image or video. They return `custom` artifacts of raw `rgb24` frames with
+  `width`, `height`, `frames` and `fps` in their meta (FlashHead in chunks with a
+  `chunk_index`). `server.save_video` joins the chunks in order, pads odd sizes for
+  H.264, encodes an MP4 at the reported rate and adds the driving audio as AAC, cut
+  at the video's end; a frame buffer of the wrong size is refused and leaves no
+  file. Portrait paths typed as plain text are file pickers; "provide this or
+  reference_video_file" pairs need one of the two; LatentSync's "Requires FFmpeg on
+  PATH" is checked before queuing.
 - **Model files:** the server loads each package's own GGUF (a folder holding
   several precisions is ambiguous to audio.cpp); families that name their model
   file (`model_gguf`: AuK, YuE2, LFM2) load their folder with that option set.
 - **Options:** request options keep the spec's types, ranges, presets and
-  `required` flags; `path`/`audio_path` options are uploads (allowed-folder checked;
-  audio converted to WAV), `string_list`/`path_list` are one entry per line.
-  User-facing session options (`audiocpp_session`), adapters (`audiocpp_adapters`)
-  and request options (`audiocpp`) are separate option groups; a session change
-  reloads that model. Technical session settings (arenas, kernels, weight storage,
-  caches) keep audio.cpp's defaults. Session and load keys are sent as
-  `<family>.<name>`, the form the server reads. Only values the user set are sent.
+  `required` flags, plus limits a spec states only in words ("Must be finite and
+  positive", "in (0, 1]"; `_limits`). User-facing session options
+  (`audiocpp_session`), adapters (`audiocpp_adapters`) and request options
+  (`audiocpp`) are separate groups; a session change reloads that model, a request
+  change does not. Ten families declare a setting in both scopes (Sortformer,
+  ZipVoice, MioTTS...): both stay separate controls, labelled "(this run)" and
+  "(model default)", and the UI keys every control by scope and target, never by
+  name alone. Technical session settings (arenas, kernels, weight storage,
+  caches) keep audio.cpp's defaults; options only a streaming run reads are left
+  out (`streaming_only`), since RF runs every model offline. Session and load keys
+  are sent as `<family>.<name>`, the form the server reads. Only values the user
+  set are sent.
+- **Files:** `path`/`audio_path`/`path_list` options are classified by what the
+  spec says they hold (`file_purpose`): media (audio, video, image: the media
+  upload, audio converted to WAV), data files with the extensions the description
+  names (`.npy`, `.safetensors`, `.pth`/`.pt`, `.index`, CSV, JSON, raw float32;
+  uploaded through `POST /api/v1/audio-cpp/files`, which accepts only that option's
+  types and checks the file's header), and exports (`export_*`: a switch; RF picks
+  a path in outputs). Path lists take several files. Data a model returns besides
+  its result (speaker probabilities, embeddings) is saved in outputs and named with
+  the result.
 - **Dependencies:** a model that loads another (Qwen3-ASR's `forced_aligner_path`
   for timestamps, `vad_model_path` for VAD chunking) gets a picker of installed
   models of that task; an option whose spec says it "requires" one is checked
@@ -171,16 +195,41 @@ not (`ruinedfooocus/backends/audiocpp/`):
 - **Adapters:** spec adapter slots (`lora`/`lora_scale`, YuE2 `ar_lora`/`nar_lora`,
   VibeVoice's session slot) are a picker plus strength per slot, listing files in
   `models/audio_cpp/loras/<family>/` (image LoRAs never reach audio.cpp). None
-  runs the base model. The installed release's Fish Drama 3 spec has no adapter
-  slot; one appears when a release declares it.
+  runs the base model; switching adapters reloads the session. Strength is at
+  least 0 unless the spec says otherwise. Adapters chosen per request
+  (`lora_root`/`lora_id`) are left out and the family says so in Models: RF loads
+  fixed adapters only. The installed release's Fish Drama 3 spec has no adapter
+  slot; one appears when a release declares a fixed one.
 - **Results:** `/v1/audio/speech` for `tts`, `/v1/tasks/run` for the rest. Words,
   segments and speaker turns become timed text in the panel and job `details`;
   speech analysis input is resampled to 16 kHz mono (the VAD models require it).
-- **Checks:** jobs are validated before queuing (required options, ranges,
-  sources, voice clips, installed adapters and dependencies).
-  `tools/audiocpp_coverage.py` builds every package/task's settings from the
-  installed release with simulated installs and reports coverage by state
-  (declared, downloadable, routed, installed, fixture, live) and failures by reason.
+  MIDI results are listed in the Library under Audio, with their length read from
+  the tempo map.
+- **Checks before queuing** (`_check_audiocpp_job`, and again when the job starts,
+  `models.validate`): the runtime is not being updated; the package is known,
+  installed and runs the task (`eligibility`); every option is one the model has
+  (an unknown one says it may come from an older preset); values have the right
+  type, are finite and within limits; required values, sources, voice clips,
+  files (still there, inside the allowed folders, the right type), installed
+  adapters and dependencies.
+- **Installs:** `models.install` checks the repository has every file first (a
+  spec can name an unpublished file: Chatterbox Turbo F16), streams each file into
+  a staging folder with byte progress and a cancel that stops mid-file, then moves
+  them into place; a file a sibling package already has is reused, and if a move
+  fails the files already moved are taken back out. One install per package runs
+  at a time. Models follows downloads from the server's state, so leaving the page
+  doesn't lose them. Removing a package keeps files other installed packages use;
+  neither removal nor a runtime update runs while an audio.cpp job is running.
+- **Coverage:** `tools/audiocpp_coverage.py` reads the installed release's specs,
+  simulates every package as installed, serializes each routed package/task's real
+  Create config or Editor row, generates cases (defaults, each option set, zero and
+  false, invalid values, a stale preset option), builds their payloads with the
+  frontend's own code (`tools/audiocpp_payloads.ts`, Node) and sends each through
+  the backend preflight. It fails on any payload with values outside their scope or
+  missing, a valid case refused, an invalid value accepted, or a page that accepts
+  what the backend refuses. Its evidence levels: declared, downloadable, routed,
+  asserted (generated cases passed), task test (a pipeline test for the task type,
+  inherited by its packages) and live (with revision, runtime and date).
 - **Runtime:** with `--cpu` audio.cpp runs on its CPU backend. RF frees ComfyUI's
   VRAM before an audio.cpp job and stops the server before other GPU work.
   eSpeak-ng (for Kokoro and other phonemizing models) comes from `espeakng-loader`.

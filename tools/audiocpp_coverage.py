@@ -1,116 +1,456 @@
 """audio.cpp coverage: what the installed release declares and what RF does with it.
 
-Reads the installed release's model_specs, simulates every downloadable package as
-installed (no weights needed) and builds each package/task's Create or Editor
-settings through RF's own code, so a contract error shows up as a failure here.
+Reads the installed release's model_specs and simulates every downloadable package
+as installed (no weights needed). For every package/task RF routes it then:
+
+  1. serializes the real Create config or Editor row, as the API sends it;
+  2. generates cases: defaults, each option set to a valid non-default value, zero
+     and false where valid, invalid values, and a stale option from an old preset;
+  3. builds each case's job payload with the frontend's own code
+     (tools/audiocpp_payloads.ts, run with Node) and keeps the page's messages;
+  4. sends the payload through the backend's preflight (the check every job passes
+     before it is queued) with test files for file options;
+  5. checks scope and omission (values only where their control points, nothing
+     unset, zero and false kept), required values, the result kind, that valid
+     cases are accepted and invalid ones refused, and that the page flags the
+     invalid values the backend refuses.
 
     venv/Scripts/python.exe tools/audiocpp_coverage.py [--json out.json] [--markdown out.md]
 
-States, from weakest to strongest:
+Evidence, from weakest to strongest:
   declared      a spec lists the family, package or task
   downloadable  RF can fetch the package (Hugging Face snapshot, gguf/safetensors)
   routed        RF runs the package/task from Create or the Editor
-  installed     the package's files are on this machine
-  fixture       a unit test covers the path with a stand-in spec
-  live          run end to end on a real model (see LIVE below)
+  asserted      the generated cases above passed for this package/task
+  task test     a unit test runs this task type through the pipeline (inherited by
+                every package of the task; not a test of the package itself)
+  live          run end to end on a real model (see LIVE: revision, runtime, date)
+Many declared family/variant/task combinations are intentionally not routed; the
+report gives each one's reason. Simulated install state is not a real install.
 """
 
 import argparse
 import collections
+import functools
 import json
+import math
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from ruinedfooocus.backends.audiocpp import models, runtime  # noqa: E402
-from ruinedfooocus.features.generation import template_options  # noqa: E402
 
-# Tasks a fixture test exercises (tests/test_audiocpp*.py).
-FIXTURE_TASKS = {"tts", "clone", "design", "music", "sep", "vc", "edit", "asr", "diar", "midi"}
-# Package/task pairs run end to end on a real model through the app, with the date.
+# Package/task pairs run end to end on a real model through the app.
 LIVE = {
-    ("kokoro_82m_q8_0", "tts"): "2026-12-14, Create, Vulkan",
-    ("fish_drama3_small_iq3_xxs", "clone"): "2026-12-14, Editor, Vulkan",
-    ("qwen3_asr_0_6b_q8_0", "asr"): "2026-12-14, Editor + FireRed VAD + Qwen3 aligner, Vulkan",
+    ("kokoro_82m_q8_0", "tts"): "2026-12-14 · rev ed48036b · v0.9.8-mr3-acemusic Vulkan · Create",
+    ("fish_drama3_small_iq3_xxs", "clone"): (
+        "2026-12-14 · rev ed48036b · v0.9.8-mr3-acemusic Vulkan · Editor"
+    ),
+    ("qwen3_asr_0_6b_q8_0", "asr"): (
+        "2026-12-14 · rev ed48036b · v0.9.8-mr3-acemusic Vulkan · Editor, "
+        "with FireRed VAD + Qwen3 aligner"
+    ),
 }
+STALE = "old_setting_from_a_preset"
+
+
+def task_tests():
+    """{task: [test files]} for tests that run a task type (``...@<task>``)."""
+    found = collections.defaultdict(set)
+    for path in (ROOT / "tests").glob("test_audiocpp*.py"):
+        text = path.read_text(encoding="utf-8")
+        for task in models.TASKS:
+            if re.search(rf'@{task}\b|^\s*"{task}": \(', text, re.M):
+                found[task].add(path.name)
+    return {task: sorted(files) for task, files in found.items()}
+
+
+def declared_rows(specs, real_installed):
+    """Every declared package/task with how far RF takes it, and why not further."""
+    rows = []
+    for spec in specs:
+        reason = models.unrouted(spec)
+        for package in spec.get("packages", []):
+            downloadable = models._downloadable(spec, package)
+            tasks = models.package_tasks(spec, package) if downloadable else []
+            for declared in spec.get("tasks") or []:
+                task = models.rf_task(spec, declared)
+                row = dict(
+                    family=spec["family"],
+                    package=package["id"],
+                    precision=package.get("precision") or "",
+                    declared_task=declared,
+                    task=task,
+                    downloadable=downloadable,
+                    routed=downloadable and not reason and task in tasks,
+                    installed=real_installed.get(package["id"], False),
+                    live=LIVE.get((package["id"], task)),
+                    reason=None,
+                )
+                if not downloadable:
+                    row["reason"] = "not downloadable (format or source)"
+                elif reason:
+                    row["reason"] = reason
+                elif task not in models.TASKS:
+                    row["reason"] = f"task '{task}' unknown to RF"
+                elif models.is_component(spec, package):
+                    row["reason"] = "a part other packages load, not a model"
+                elif task not in tasks:
+                    row["reason"] = "variant does not run this task"
+                rows.append(row)
+    return rows
+
+
+# --- case generation --------------------------------------------------------------
+
+DATA_HEADERS = {
+    ".npy": b"\x93NUMPY\x01\x00v\x00{'descr': '<f4', 'fortran_order': False, 'shape': (4,), }"
+    + b" " * 40,
+    ".safetensors": (2).to_bytes(8, "little") + b"{}",
+    ".pth": b"PK\x03\x04data",
+    ".pt": b"PK\x03\x04data",
+    ".index": b"IxFIdata",
+    ".csv": b"0.0,100.0\n",
+    ".json": b"[]",
+    ".txt": b"0.1,0.2\n",
+    ".bin": b"\x00\x00\x00\x00",
+    ".raw": b"\x00\x00\x00\x00",
+    ".f32": b"\x00\x00\x00\x00",
+}
+MEDIA_FILES = {"audio/*": ".wav", "video/*": ".mp4", "image/*": ".png"}
+
+
+class Files:
+    """Small test files for file options, inside the folder jobs may read."""
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+        self.made = {}
+
+    def for_option(self, option):
+        accept = option.get("accept") or ""
+        suffix = MEDIA_FILES.get(accept) or (accept.split(",")[0] if accept else ".bin")
+        if suffix not in self.made:
+            path = self.folder / f"fixture{suffix}"
+            path.write_bytes(DATA_HEADERS.get(suffix, b"RIFF0000WAVEdata"))
+            self.made[suffix] = str(path)
+        return [self.made[suffix]] if option.get("list") else self.made[suffix]
+
+    def missing(self, option):
+        path = str(self.folder / "deleted-since-it-was-chosen.npy")
+        return [path] if option.get("list") else path
+
+
+def _number(option, zero=False):
+    low, high, exclusive = option.get("min"), option.get("max"), option.get("exclusive_min")
+    is_int = option["kind"] == "INT"
+    if zero:
+        if (low is None or low < 0 or (low == 0 and not exclusive)) and (high is None or high >= 0):
+            return 0 if is_int else 0.0
+        return None
+    default = option.get("default")
+    candidates = []
+    if isinstance(default, (int, float)) and not isinstance(default, bool):
+        candidates += [default + 1, default - 1 if is_int else default * 0.5]
+    lo = low if low is not None else 0
+    hi = high if high is not None else lo + 10
+    candidates.append((lo + hi) / 2)
+    for value in candidates:
+        value = math.ceil(value) if is_int else round(float(value), 4)
+        if low is not None and (value < low or (exclusive and value <= low)):
+            continue
+        if high is not None and value > high:
+            continue
+        if value != default:
+            return value
+    return None
+
+
+def valid_value(option, files):
+    kind = option["kind"]
+    if kind == "BOOLEAN":
+        return not bool(option.get("default"))
+    if kind in ("INT", "FLOAT"):
+        return _number(option)
+    if kind == "COMBO":
+        choices = [c for c in option.get("choices") or [] if c != str(option.get("default"))]
+        return choices[-1] if choices else None
+    if kind == "FILE":
+        return files.for_option(option)
+    if option.get("list"):
+        return "first\nsecond"
+    return "test text"
+
+
+def invalid_value(option, files):
+    """A value the spec rules out, and whether the page itself must flag it."""
+    kind = option["kind"]
+    if kind in ("INT", "FLOAT"):
+        if option.get("max") is not None:
+            return option["max"] + 1, True
+        if option.get("min") is not None:
+            return option["min"] - 1, True
+        return "abc", True
+    if kind == "BOOLEAN":
+        return "yes", False
+    if kind == "COMBO" and option.get("choices"):
+        return "__not_a_choice__", True
+    if kind == "FILE":
+        return files.missing(option), False
+    return None, False
+
+
+def options_of(entry):
+    if entry["place"] == "editor":
+        return entry["row"]["options"]
+    return entry["config"]["templates"]["options"]
+
+
+def requirements(entry, files):
+    """Values every case of a row needs: required options, one of each
+    "provide this or" pair, and the models an option needs."""
+    values = {}
+    options = options_of(entry)
+    for option in options:
+        target = option["targets"][0]
+        if option.get("required"):
+            values[(target["template"], target["key"])] = valid_value(option, files)
+    for option in options:
+        other = re.search(r"provide this or (\w+)", option.get("info") or "", re.I)
+        if other and option["name"] < other.group(1):
+            target = option["targets"][0]
+            values.setdefault((target["template"], target["key"]), valid_value(option, files))
+    return values
+
+
+def dependencies(entry, option):
+    """Session dependency choices ``option`` needs (an aligner for timestamps)."""
+    needed = {}
+    for name in models._REQUIRES.findall(option.get("info") or ""):
+        for other in options_of(entry):
+            choices = [c for c in other.get("choices") or [] if c != models.NO_MODEL]
+            if other["name"] == name and other.get("dependency") and choices:
+                needed[(other["targets"][0]["template"], name)] = choices[0]
+    return needed
+
+
+def make_cases(entry, files):
+    base = requirements(entry, files)
+    cases = [("defaults", dict(base), "accept", False)]
+    for option in options_of(entry):
+        if option.get("dependency"):
+            continue
+        target = option["targets"][0]
+        key = (target["template"], target["key"])
+        label = f"{target['template']}.{option['name']}"
+        needs = {**base, **dependencies(entry, option)}
+        value = valid_value(option, files)
+        if value is not None:
+            cases.append((f"set:{label}", {**needs, key: value}, "accept", False))
+        if option["kind"] in ("INT", "FLOAT"):
+            zero = _number(option, zero=True)
+            if zero is not None:
+                cases.append((f"zero:{label}", {**needs, key: zero}, "accept", False))
+        elif option["kind"] == "BOOLEAN" and option.get("default") is not False:
+            cases.append((f"false:{label}", {**needs, key: False}, "accept", False))
+        bad, page_flags = invalid_value(option, files)
+        if bad is not None:
+            cases.append((f"invalid:{label}", {**needs, key: bad}, "refuse", page_flags))
+    cases.append(("stale", {**base, ("audiocpp", STALE): 1}, "accept", False))
+    return cases
+
+
+# --- the checks -------------------------------------------------------------------
+
+
+def serialize(pairs):
+    """The real Create configs and Editor rows for the routed pairs, as the API
+    sends them, keyed by ``package@task``."""
+    from ruinedfooocus.server.routes import editor, generation
+
+    entries = {}
+    with patch("ruinedfooocus.features.generation.comfy_templates.template_index", return_value={}):
+        for kind in ("audio", "video"):
+            for row in editor.get_media_workflows(kind)["workflows"]:
+                ref = row["template"].removeprefix("audiocpp:")
+                if row["template"].startswith("audiocpp:") and ref in pairs:
+                    entries.setdefault(ref, {"place": "editor", "row": row})
+    for ref in pairs:
+        task = models.parse_model_id(ref)[1]
+        if models.TASKS[task]["place"] == "create" and ref not in entries:
+            entries[ref] = {
+                "place": "create",
+                "config": generation._audiocpp_model_config(f"audiocpp:{ref}"),
+            }
+    return entries
+
+
+def run_payloads(cases, folder, node):
+    source, output = folder / "cases.json", folder / "payloads.json"
+    source.write_text(json.dumps(cases), encoding="utf-8")
+    subprocess.run(
+        [
+            node,
+            "--experimental-strip-types",
+            "--no-warnings",
+            str(ROOT / "tools" / "audiocpp_payloads.ts"),
+            str(source),
+            str(output),
+        ],
+        check=True,
+        cwd=ROOT,
+    )
+    return {item["id"]: item for item in json.loads(output.read_text(encoding="utf-8"))}
+
+
+def preflight(ref, settings, groups, files_folder):
+    """The backend's check before queuing; None when accepted, else its message."""
+    from fastapi import HTTPException
+
+    from ruinedfooocus.server.routes.generation import _check_audiocpp_job
+
+    gen_data = {
+        "prompt": "Hello there.",
+        "comfy_template_options": json.loads(json.dumps(groups)),
+    }
+    if settings["source"]:
+        gen_data["media_audio_path"] = str(files_folder / "fixture.wav")
+    if settings["needs_voice_ref"]:
+        gen_data["media_voice_path"] = str(files_folder / "fixture.wav")
+    try:
+        _check_audiocpp_job(ref, gen_data)
+    except HTTPException as error:
+        return str(error.detail)
+    return None
+
+
+def check(entries, cases, results, files_folder):
+    """Failures per package/task: [(case, problem)]."""
+    failures = collections.defaultdict(list)
+    for ref, entry in entries.items():
+        settings = models.model_settings(ref)
+        task = models.parse_model_id(ref)[1]
+        expected_kind = models.TASKS[task]["output"]
+        if entry["place"] == "editor":
+            made = entry["row"]["makes"]
+        else:
+            made = entry["config"]["audiocpp"]["output"]
+        if made != expected_kind:
+            failures[ref].append(("result kind", f"shows {made}, the task returns {expected_kind}"))
+        for name, values, expect, page_flags in cases[ref]:
+            result = results.get(f"{ref}|{name}") or {}
+            if "payload" not in result:
+                failures[ref].append((name, f"payload builder failed: {result.get('error')}"))
+                continue
+            groups = result["payload"].get("comfy_template_options") or {}
+            sent = {(g, k): v for g, kv in groups.items() for k, v in kv.items()}
+            wanted = {key: value for key, value in values.items() if key[1] != STALE}
+            if sent != wanted:
+                extra = {k: v for k, v in sent.items() if wanted.get(k, object()) != v}
+                lost = {k: v for k, v in wanted.items() if sent.get(k, object()) != v}
+                failures[ref].append((name, f"payload differs: sent {extra}, missing {lost}"))
+            problem = preflight(ref, settings, groups, files_folder)
+            if expect == "accept" and problem:
+                failures[ref].append((name, f"valid case refused: {problem}"))
+            if expect == "refuse" and not problem:
+                failures[ref].append((name, "invalid value accepted by the backend"))
+            if expect == "accept" and result["messages"]:
+                failures[ref].append((name, f"page refuses a valid case: {result['messages']}"))
+            if expect == "refuse" and page_flags and not result["messages"]:
+                failures[ref].append((name, "page accepts a value the backend refuses"))
+        # A stale option reaching the backend directly is refused with a reason.
+        stale = models.validate(ref, {STALE: 1}, None, None, check_install=False)
+        if not any("older preset" in problem for problem in stale):
+            failures[ref].append(("stale (direct)", f"not refused: {stale}"))
+    return failures
 
 
 def collect():
+    # Found before the checks below stand in for FFmpeg.
+    node = shutil.which("node") or shutil.which("node.exe")
+    if node is None:
+        raise SystemExit("Node is needed to build payloads with the frontend's code.")
     specs = runtime.specs()
-    with tempfile.TemporaryDirectory() as folder:
+    default = ROOT / "models" / "audio_cpp"
+    with patch(
+        "ruinedfooocus.app.state.path_manager",
+        SimpleNamespace(model_paths={"audio_cpp_path": str(default)}),
+        create=True,
+    ):
+        real_installed = {
+            package["id"]: models.is_installed(package)
+            for spec in specs
+            for package in spec.get("packages", [])
+        }
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        files_folder = folder / "files"
+        files_folder.mkdir()
+        (files_folder / "fixture.wav").write_bytes(b"RIFF0000WAVEdata")
         manager = SimpleNamespace(
-            model_paths={"audio_cpp_path": folder, "cache_path": str(Path(folder) / "cache")}
+            model_paths={
+                "audio_cpp_path": str(folder / "models"),
+                "cache_path": str(folder / "cache"),
+                "temp_outputs_path": str(folder / "outputs"),
+            }
         )
-        real_installed = {}
-        with patch("ruinedfooocus.app.state.path_manager", manager, create=True):
-            for spec in specs:
-                for package in spec.get("packages", []):
-                    real_installed[package["id"]] = False
-        # The real install state, from the default models folder.
-        default = Path(__file__).resolve().parents[1] / "models" / "audio_cpp"
-        real = SimpleNamespace(model_paths={"audio_cpp_path": str(default)})
-        with patch("ruinedfooocus.app.state.path_manager", real, create=True):
-            for spec in specs:
-                for package in spec.get("packages", []):
-                    real_installed[package["id"]] = models.is_installed(package)
         with (
             patch("ruinedfooocus.app.state.path_manager", manager, create=True),
             patch.object(models, "is_installed", return_value=True),
+            patch.object(runtime, "status", return_value={"phase": "ready"}),
+            patch.object(models.shutil, "which", return_value="ffmpeg"),
+            # The specs and simulated installs do not change during a run: look up
+            # packages and dependency choices once instead of scanning every time.
+            patch.object(runtime, "specs", return_value=specs),
+            patch.object(models, "find_package", functools.lru_cache(None)(models.find_package)),
+            patch.object(models, "installed_for", functools.lru_cache(None)(models.installed_for)),
+            patch(
+                "ruinedfooocus.server.routes.media._allowed_roots",
+                return_value=[files_folder.resolve()],
+            ),
         ):
-            rows, failures = [], collections.Counter()
-            examples = {}
-            for spec in specs:
-                family = spec["family"]
-                reason = models.unrouted(spec)
-                declared = [t for t in spec.get("tasks") or []]
-                packages = spec.get("packages", [])
-                for package in packages:
-                    downloadable = models._downloadable(spec, package)
-                    tasks = models.package_tasks(spec, package) if downloadable else []
-                    for task in declared:
-                        routed = downloadable and not reason and task in tasks
-                        state = dict(
-                            family=family,
-                            package=package["id"],
-                            precision=package.get("precision") or "",
-                            task=task,
-                            downloadable=downloadable,
-                            routed=routed,
-                            installed=real_installed.get(package["id"], False),
-                            fixture=routed and task in FIXTURE_TASKS,
-                            live=LIVE.get((package["id"], task)),
-                            place=models.TASKS.get(task, {}).get("place"),
-                            output=models.TASKS.get(task, {}).get("output"),
-                            route=models.TASKS.get(task, {}).get("route"),
-                            reason=None,
-                        )
-                        if not downloadable:
-                            state["reason"] = "not downloadable (format or source)"
-                        elif reason:
-                            state["reason"] = reason
-                        elif task not in models.TASKS:
-                            state["reason"] = f"task '{task}' unknown to RF"
-                        elif task not in tasks:
-                            state["reason"] = "variant does not run this task"
-                        if routed:
-                            try:
-                                settings = models.model_settings(f"{package['id']}@{task}")
-                                template_options.audiocpp_options(settings)
-                            except Exception as error:  # A contract bug: report it.
-                                key = f"{type(error).__name__}: {str(error)[:120]}"
-                                failures[key] += 1
-                                examples.setdefault(key, f"{package['id']}@{task}")
-                                state["routed"] = False
-                                state["reason"] = key
-                        rows.append(state)
-    return specs, rows, failures, examples
+            rows = declared_rows(specs, real_installed)
+            pairs = {f"{r['package']}@{r['task']}" for r in rows if r["routed"]}
+            entries = serialize(pairs)
+            files = Files(files_folder)
+            cases, payload_cases = {}, []
+            for ref, entry in entries.items():
+                cases[ref] = make_cases(entry, files)
+                for name, values, _expect, _flags in cases[ref]:
+                    payload_cases.append(
+                        {
+                            "id": f"{ref}|{name}",
+                            "place": entry["place"],
+                            "row": entry.get("row"),
+                            "config": entry.get("config"),
+                            "values": [
+                                {"group": g, "key": k, "value": v} for (g, k), v in values.items()
+                            ],
+                        }
+                    )
+            results = run_payloads(payload_cases, folder, node)
+            failures = check(entries, cases, results, files_folder)
+    tests = task_tests()
+    for row in rows:
+        ref = f"{row['package']}@{row['task']}"
+        row["serialized"] = ref in entries
+        row["cases"] = len(cases.get(ref, []))
+        row["asserted"] = bool(row["routed"] and ref in entries and not failures.get(ref))
+        row["task_tests"] = tests.get(row["task"], []) if row["routed"] else []
+        row["failures"] = failures.get(ref, [])
+    unserialized = sorted(pairs - set(entries))
+    return specs, rows, sum(len(c) for c in cases.values()), unserialized
 
 
-def summary(specs, rows):
+def summary(specs, rows, case_count, unserialized):
     def count(predicate, key):
         return len({key(row) for row in rows if predicate(row)})
 
@@ -132,12 +472,16 @@ def summary(specs, rows):
         "package_tasks": {
             "declared": count(lambda r: True, pair),
             "routed": count(lambda r: r["routed"], pair),
-            "fixture": count(lambda r: r["fixture"], pair),
+            "asserted": count(lambda r: r["asserted"], pair),
+            "task_test": count(lambda r: bool(r["task_tests"]), pair),
             "live": count(lambda r: r["live"], pair),
         },
+        "cases": case_count,
+        "unserialized": unserialized,
         "task_names": {
             "declared": sorted({r["task"] for r in rows}),
             "routed": sorted({r["task"] for r in rows if r["routed"]}),
+            "with_task_test": sorted({r["task"] for r in rows if r["task_tests"]}),
         },
         "not_routed": dict(
             collections.Counter(r["reason"] for r in rows if not r["routed"]).most_common()
@@ -145,20 +489,29 @@ def summary(specs, rows):
     }
 
 
-def markdown(found, failures, examples):
-    lines = ["# audio.cpp coverage", ""]
+def markdown(found, rows):
+    lines = ["# audio.cpp coverage", "", f"Runtime: {runtime.installed()}", ""]
     for group in ("families", "packages", "package_tasks"):
         values = found[group]
         lines.append(f"- **{group}**: " + ", ".join(f"{k} {v}" for k, v in values.items()))
+    names = found["task_names"]
     lines.append(
-        f"- **task names**: {len(found['task_names']['routed'])} routed of "
-        f"{len(found['task_names']['declared'])} declared"
+        f"- **task names**: {len(names['routed'])} routed of {len(names['declared'])} declared; "
+        f"{len(names['with_task_test'])} with a pipeline test"
     )
+    lines.append(f"- **generated cases**: {found['cases']}")
     lines += ["", "## Not routed, by reason", ""]
     lines += [f"- {count} × {reason}" for reason, count in found["not_routed"].items()]
-    lines += ["", "## Contract failures", ""]
-    lines += [f"- {n} × {k} (e.g. {examples[k]})" for k, n in failures.most_common()] or ["- none"]
-    lines += ["", "## Live verified", ""]
+    lines += ["", "## Failures (generated cases)", ""]
+    failed = [r for r in rows if r["failures"]]
+    for row in failed:
+        for name, problem in row["failures"]:
+            lines.append(f"- {row['package']}@{row['task']} · {name}: {problem}")
+    if found["unserialized"]:
+        lines.append(f"- not serialized by the API: {', '.join(found['unserialized'])}")
+    if not failed and not found["unserialized"]:
+        lines.append("- none")
+    lines += ["", "## Live verified (revision, runtime, date)", ""]
     lines += [f"- {p}@{t}: {note}" for (p, t), note in LIVE.items()]
     return "\n".join(lines) + "\n"
 
@@ -174,15 +527,15 @@ def main():
     if not runtime.specs():
         print("audio.cpp is not installed: no specs to check.")
         return 1
-    specs, rows, failures, examples = collect()
-    found = summary(specs, rows)
-    text = markdown(found, failures, examples)
+    specs, rows, case_count, unserialized = collect()
+    found = summary(specs, rows, case_count, unserialized)
+    text = markdown(found, rows)
     print(text)
     if args.json:
         Path(args.json).write_text(json.dumps({"summary": found, "rows": rows}, indent=1))
     if args.markdown:
         Path(args.markdown).write_text(text, encoding="utf-8")
-    return 1 if failures else 0
+    return 1 if any(r["failures"] for r in rows) or unserialized else 0
 
 
 if __name__ == "__main__":

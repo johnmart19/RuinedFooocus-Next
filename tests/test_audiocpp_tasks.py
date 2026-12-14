@@ -107,6 +107,25 @@ class AudioCppTaskTests(unittest.TestCase):
             }
         )
         specs = [_spec(f"fam_{task}", task, request) for task, (request, *_rest) in CASES.items()]
+        # A talking-portrait family: declared as "sfx", run as a talking video.
+        specs.append(
+            _spec(
+                "ditto",
+                "sfx",
+                [
+                    {
+                        "name": "reference_image_file",
+                        "type": "string",
+                        "description": "Source portrait image; provide this or reference_video_file.",
+                    },
+                    {
+                        "name": "reference_video_file",
+                        "type": "string",
+                        "description": "Source portrait video; provide this or reference_image_file.",
+                    },
+                ],
+            )
+        )
         for item in (
             patch("ruinedfooocus.app.state.path_manager", manager, create=True),
             patch.object(runtime, "specs", return_value=specs),
@@ -114,8 +133,9 @@ class AudioCppTaskTests(unittest.TestCase):
         ):
             item.start()
             self.addCleanup(item.stop)
-        for task in CASES:
-            target = self.root / f"fam_{task}" / f"fam_{task}.gguf"
+        for task in [*CASES, "ditto"]:
+            folder = "ditto" if task == "ditto" else f"fam_{task}"
+            target = self.root / folder / f"{folder}.gguf"
             target.parent.mkdir(parents=True)
             target.write_bytes(b"gguf")
         self.source = self.root / "clip.wav"
@@ -167,6 +187,52 @@ class AudioCppTaskTests(unittest.TestCase):
                 else:
                     self.assertEqual([item.kind for item in produced], ["audio"])
                     self.assertTrue(produced[0].path.is_file())
+
+    def test_talking_video_sends_the_portrait_and_returns_an_mp4(self):
+        import numpy as np
+
+        portrait = self.root / "face.png"
+        portrait.write_bytes(b"png")
+        frames = np.zeros((5, 16, 16, 3), dtype=np.uint8)
+        result = {
+            "artifacts": [
+                {
+                    "id": "ditto_video_rgb24",
+                    "kind": "custom",
+                    "payload": base64.b64encode(frames.tobytes()).decode(),
+                    "meta": {
+                        "format": "rgb24",
+                        "width": "16",
+                        "height": "16",
+                        "frames": "5",
+                        "fps": "25",
+                    },
+                }
+            ]
+        }
+        sent = []
+        worker = SimpleNamespace(add_result=lambda *args: None)
+        gen_data = {
+            "task_id": 1,
+            audiocpp_pipeline.MODEL_KEY: "ditto_q8_0@talking",
+            "prompt": "",
+            "media_audio_path": str(self.source),
+            "comfy_template_options": {"audiocpp": {"reference_image_file": str(portrait)}},
+        }
+        with (
+            patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
+            patch.object(
+                server, "run_task", side_effect=lambda m, r: sent.append((m, r)) or result
+            ),
+        ):
+            produced = audiocpp_pipeline.pipeline().process(gen_data)
+        model, request = sent[0]
+        self.assertEqual(model, "ditto_q8_0@talking")
+        self.assertEqual(request["options"], {"reference_image_file": str(portrait)})
+        self.assertTrue(request["audio"].endswith(".wav"))  # the driving speech
+        self.assertEqual([item.kind for item in produced], ["video"])
+        self.assertEqual(produced[0].path.suffix, ".mp4")
+        self.assertEqual(produced[0].info["frames"], 5)
 
     def test_tasks_route_to_audiocpp_codes(self):
         routes = {

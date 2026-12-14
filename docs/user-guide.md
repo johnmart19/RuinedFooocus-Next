@@ -196,22 +196,36 @@ files up to 2 GiB.
 **Models → audio.cpp → Install audio.cpp** downloads audio.cpp for your GPU and
 lists its models by kind. Each package says what it does and where before you
 download it (for example "Voice Cloning (Editor)"), with its status, adapter
-support, components and backend caveats.
+support, components and backend caveats. A download shows its file and bytes, can
+be cancelled, and keeps going if you leave the page; **Retry** restarts a failed
+or cancelled one. A package whose file Hugging Face does not have says "Not on
+Hugging Face".
 
 - **Create → Audio → Audio.cpp:** text to speech, voice design, music and sound
   effects. Type the text, set the model's options and Generate.
 - **Audio → Process & Clone → Audio.cpp:** with a clip open, clone its voice,
   edit, separate stems, convert or enhance it, transcribe it (also a video's
   sound), align a transcript, find speakers, voice activity, labels, wake words,
-  turns or MIDI. Text results show in the panel with timestamps.
-- Options marked * are required. A model that needs another (Qwen3-ASR's
-  timestamps need a forced aligner and a voice activity model) shows a picker of
-  the installed ones and says what needs it.
+  turns or MIDI. Text results show in the panel with timestamps. **Talking
+  Video** models (LatentSync, LiveAvatar, FlashHead, TalkingHead, Ditto) animate a
+  portrait image or video from the open speech clip and return an MP4 with that
+  audio.
+- Options marked * are required; a value the model does not accept is marked in
+  red before you run. Some models have a setting twice: "(model default)" applies
+  to every run and reloads the model, "(this run)" overrides it once.
+- A model that needs another (Qwen3-ASR's timestamps need a forced aligner and a
+  voice activity model) shows a picker of the installed ones and says what needs
+  it.
+- **Files:** options that read a data file (a speaker embedding `.npy`, an RVC
+  `.index`, a voice state) take only the types the model reads. "Export" switches
+  save a file the model writes (a voice state, a speaker embedding) next to the
+  result; data a model returns (speaker probabilities) is saved the same way.
 - **Adapters:** put a family's audio.cpp adapters in
   `models/audio_cpp/loras/<family>/`; pick one and its strength in the model's
   options (None runs the base model).
 
-Results play in the waveform player and keep their settings for Reuse.
+Results play in the waveform player and keep their settings for Reuse. MIDI
+results are in the Gallery under Audio, with a download.
 **Update audio.cpp** installs its newest release and model list.
 
 ### Making videos, audio and 3D models in Create
