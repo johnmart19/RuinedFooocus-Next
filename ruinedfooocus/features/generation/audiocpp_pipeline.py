@@ -1,15 +1,24 @@
-"""Create and Editor's audio.cpp pipeline for TTS, music, SFX, editing, separation, VC, and ASR."""
+"""Create and the Editor's audio.cpp pipeline: every task an installed audio.cpp
+package runs (speech, voice design, music, sound effects, cloning, editing,
+separation, conversion, enhancement, transcription, alignment, diarization, voice
+activity, classification, wake words, turns and MIDI)."""
 
 import uuid
 from pathlib import Path
 
-# The job field naming the audio.cpp model (`<package>` or `<package>@<task>`), and its option group.
+# The job field naming the audio.cpp model (`<package>` or `<package>@<task>`).
 MODEL_KEY = "audiocpp_model"
 PREFIX = "audiocpp:"
+# Option groups in the job's template options: request options, session options,
+# and adapters (slot name -> file, scale name -> strength).
+REQUEST_GROUP = "audiocpp"
+SESSION_GROUP = "audiocpp_session"
+ADAPTER_GROUP = "audiocpp_adapters"
 
 
 def model_id(name) -> str | None:
-    """The model ref of a Create/Editor value such as ``audiocpp:kokoro_82m_q8_0`` or ``audiocpp:ace_music_v1@music``."""
+    """The model ref of a Create/Editor value such as ``audiocpp:kokoro_82m_q8_0`` or
+    ``audiocpp:ace_music_v1@music``."""
     name = str(name or "")
     return name.removeprefix(PREFIX) if name.startswith(PREFIX) else None
 
@@ -25,12 +34,47 @@ def _unload_comfy():
         pass
 
 
-def _request_options(gen_data, model_ref: str) -> dict:
-    groups = gen_data.get("comfy_template_options") or {}
-    raw = (
-        groups.get("audiocpp") or groups.get(f"{PREFIX}{model_ref}") or groups.get(model_ref) or {}
-    )
-    return {key: value for key, value in raw.items() if value not in (None, "")}
+def _group(gen_data, name) -> dict:
+    """A template-option group's values; explicit False and 0 are kept, unset dropped."""
+    raw = (gen_data.get("comfy_template_options") or {}).get(name) or {}
+    return {key: value for key, value in raw.items() if value is not None and value != ""}
+
+
+def request_options(gen_data, settings) -> dict:
+    """The request options to send, with list options split into lists."""
+    options = _group(gen_data, REQUEST_GROUP)
+    lists = {option["name"] for option in settings["options"] if option.get("list")}
+    for name in lists & set(options):
+        value = options[name]
+        if isinstance(value, str):
+            options[name] = [line.strip() for line in value.splitlines() if line.strip()]
+    return options
+
+
+def session_scopes(gen_data, settings) -> tuple[dict, dict]:
+    """(session options, load options): the chosen session settings plus adapters.
+    Only adapters installed for the model's family are accepted."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    allowed = {option["name"] for option in settings["session_options"]}
+    session = {k: v for k, v in _group(gen_data, SESSION_GROUP).items() if k in allowed}
+    load = {}
+    chosen = _group(gen_data, ADAPTER_GROUP)
+    for slot in settings["adapters"]:
+        name = chosen.get(slot["name"])
+        if not name or name == "None":  # None runs the base model.
+            continue
+        if name not in slot["files"]:
+            raise ValueError(
+                f"Adapter '{name}' is not installed for {settings['family']}; "
+                "pick another or clear the adapter."
+            )
+        target = session if slot["scope"] == "session" else load
+        target[slot["name"]] = str(models.adapters_root(settings["family_id"]) / name)
+        scale = chosen.get(slot["scale"]) if slot["scale"] else None
+        if scale is not None:
+            target[slot["scale"]] = scale
+    return session, load
 
 
 def _seed(gen_data) -> int:
@@ -43,14 +87,24 @@ def _seed(gen_data) -> int:
     return gen_data["seed"]
 
 
+def _wav_rate(path) -> int | None:
+    import wave
+
+    try:
+        with wave.open(str(path), "rb") as clip:
+            return clip.getframerate()
+    except Exception:  # Not a plain PCM WAV: the result's own rate is used.
+        return None
+
+
 class pipeline:
     pipeline_type = ["audiocpp"]
     model_hash = ""
 
-    def load_base_model(self, name, hash=None):
-        return
+    def parse_gen_data(self, gen_data):
+        return gen_data
 
-    def load_loras(self, loras):
+    def load_base_model(self, name, unet_only=False, input_unet=None):
         return
 
     def process(self, gen_data=None, callback=None):
@@ -59,28 +113,31 @@ class pipeline:
         from ruinedfooocus.backends.audiocpp import models, server
         from ruinedfooocus.core import media_files
 
-        _unload_comfy()
         model_ref = str(gen_data[MODEL_KEY])
-        _, task = server.resolve_server_id(model_ref)
-        settings = models.model_settings(model_ref) or {}
-        label = settings.get("task_label") or "audio.cpp"
+        server_id, task = server.resolve_server_id(model_ref)
+        settings = models.model_settings(server_id)
+        if settings is None:
+            raise ValueError(f"audio.cpp model {model_ref} is not installed.")
+        options = request_options(gen_data, settings)
+        problems = models.validate(server_id, options)
+        if problems:
+            raise ValueError(" ".join(problems))
+        session, load = session_scopes(gen_data, settings)
+        _unload_comfy()
+        server.use_session(server_id, session, load)
         worker.add_result(
-            gen_data["task_id"], "preview", (-1, f"Running {label} with audio.cpp ...", None)
+            gen_data["task_id"],
+            "preview",
+            (-1, f"Running {settings['task_label']} with audio.cpp ...", None),
         )
-
-        options = _request_options(gen_data, model_ref)
         seed = _seed(gen_data)
         cache = Path(shared.path_manager.model_paths["cache_path"]) / "audio.cpp"
         cache.mkdir(parents=True, exist_ok=True)
         gen_data["image_engine"] = "audio.cpp"
+        prompt_text = str(gen_data.get("prompt") or "").strip()
 
         if task == "tts":
-            wav = server.speech(
-                model_ref,
-                str(gen_data.get("prompt") or ""),
-                options=options,
-                seed=seed,
-            )
+            wav = server.speech(server_id, prompt_text, options=options, seed=seed)
             path = cache / f"speech-{uuid.uuid4().hex}.wav"
             path.write_bytes(wav)
             if callback is not None:
@@ -88,48 +145,59 @@ class pipeline:
             return [media_files.MediaResult(path, "audio", media_files.audio_info(path))]
 
         temp_wavs: list[Path] = []
-        try:
-            source_media = gen_data.get("media_audio_path") or gen_data.get("media_video_path")
-            wav_source: Path | None = None
-            if source_media:
-                wav_source, created = server.to_wav(Path(source_media), cache)
-                if created:
-                    temp_wavs.append(wav_source)
 
-            if task == "asr":
-                if wav_source is None:
-                    raise ValueError("Speech recognition needs an audio or video source.")
-                language = options.get("language")
-                text = server.transcribe(
-                    model_ref,
-                    wav_source,
-                    language=str(language) if language else None,
-                )
+        def wav_of(source):
+            wav, created = server.to_wav(Path(source), cache)
+            if created:
+                temp_wavs.append(wav)
+            return wav
+
+        try:
+            # Audio files the model reads from disk are converted to WAV first.
+            for option in settings["options"]:
+                value = options.get(option["name"])
+                if value and option["kind"] == "FILE" and option.get("spec_type") == "audio_path":
+                    options[option["name"]] = str(wav_of(value).resolve())
+            source_media = gen_data.get("media_audio_path") or gen_data.get("media_video_path")
+            wav_source = wav_of(source_media) if source_media else None
+            if settings["source"] and wav_source is None:
+                raise ValueError(f"{settings['task_label']} needs an audio or video source.")
+            request: dict = {"seed": seed}
+            if prompt_text:
+                request["text"] = prompt_text
+            elif settings["text"] == "transcript":
+                raise ValueError("Transcript alignment needs the transcript in the prompt box.")
+            if wav_source is not None:
+                key = "voice_ref" if settings["source"] == "voice" else "audio"
+                request[key] = str(wav_source.resolve())
+            voice_media = gen_data.get("media_voice_path")
+            if voice_media:
+                request["voice_ref"] = str(wav_of(voice_media).resolve())
+            elif settings["needs_voice_ref"]:
+                raise ValueError(f"{settings['task_label']} needs a target voice clip.")
+            if options:
+                request["options"] = options
+
+            result = server.run_task(server_id, request)
+            found = server.details(result, _wav_rate(wav_source) if wav_source else None)
+            if found:
+                worker.add_result(gen_data["task_id"], "details", found)
+                gen_data["audiocpp_details"] = found
+            if settings["output"] == "text":
+                text = server.readable(result.get("text"), found)
+                if not text:
+                    raise RuntimeError("audio.cpp returned no result for this clip.")
                 worker.add_result(gen_data["task_id"], "text", text)
                 if callback is not None:
                     callback(1, 0, 0, 1, None)
                 return []
-
-            request: dict = {}
-            prompt_text = str(gen_data.get("prompt") or "").strip()
-            if prompt_text:
-                request["text"] = prompt_text
-            if wav_source is not None:
-                if task == "clone":
-                    request["voice_ref"] = str(wav_source.resolve())
-                else:
-                    request["audio"] = str(wav_source.resolve())
-            voice_media = gen_data.get("media_voice_path")
-            if voice_media:
-                voice_wav, created = server.to_wav(Path(voice_media), cache)
-                if created:
-                    temp_wavs.append(voice_wav)
-                request["voice_ref"] = str(voice_wav.resolve())
-            request["seed"] = seed
-            if options:
-                request["options"] = options
-
-            result = server.run_task(model_ref, request)
+            if settings["output"] == "midi":
+                files = server.save_artifacts(result, cache, task, {"midi": ".mid"})
+                if not files:
+                    raise RuntimeError("audio.cpp returned no MIDI for this clip.")
+                if callback is not None:
+                    callback(1, 0, 0, 1, None)
+                return [media_files.MediaResult(path, "midi", {}) for path in files]
             out_paths, out_text = server.decode_task_outputs(result, cache, prefix=task or "task")
             if out_text:
                 worker.add_result(gen_data["task_id"], "text", out_text)

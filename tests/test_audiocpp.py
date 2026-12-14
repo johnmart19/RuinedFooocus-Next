@@ -227,7 +227,8 @@ class AudioCppTests(unittest.TestCase):
         self.assertEqual(installed[0]["id"], "kokoro_82m_q8_0@tts")
         self.assertEqual(installed[0]["package_id"], "kokoro_82m_q8_0")
         self.assertEqual(installed[0]["task"], "tts")
-        self.assertEqual(installed[0]["path"], str(target.parent))
+        # The package's own GGUF: a folder with several precisions is ambiguous.
+        self.assertEqual(installed[0]["path"], str(target))
 
     def test_create_settings_come_from_the_spec_options(self):
         settings = models.model_settings("kokoro_82m_q8_0")
@@ -361,9 +362,20 @@ class AudioCppTests(unittest.TestCase):
                     {"named_audio_outputs": {"vocals": b64, "other": b64}},
                     {"audio": b64},
                     {"audio": b64},
+                    {
+                        "text": "hello world",
+                        "sample_rate": 16000,
+                        "segments": [
+                            {
+                                "start_sample": 0,
+                                "end_sample": 16000,
+                                "confidence": 1,
+                                "text": "hello world",
+                            }
+                        ],
+                    },
                 ],
             ) as mock_run,
-            patch.object(server, "transcribe", return_value="hello world") as mock_asr,
             patch.object(media_files, "audio_info", return_value={"duration": 0.01}),
         ):
             sep_res = pipe.process(
@@ -407,13 +419,17 @@ class AudioCppTests(unittest.TestCase):
                     "task_id": 3,
                     audiocpp_pipeline.MODEL_KEY: "qwen3_asr_0_6b_q8_0@asr",
                     "media_video_path": str(mp3_path),
-                    "comfy_template_options": {"audiocpp": {"language": "en"}},
+                    "comfy_template_options": {
+                        "audiocpp": {"language": "en", "return_timestamps": True}
+                    },
                     "seed": 42,
                 }
             )
             self.assertEqual(asr_res, [])
-            mock_asr.assert_called_once()
-            self.assertIn((3, "text", "hello world"), events)
+            # Every ASR option reaches the server, not only the language.
+            asr_req = mock_run.call_args_list[3].args[1]
+            self.assertEqual(asr_req["options"], {"language": "en", "return_timestamps": True})
+            self.assertIn((3, "text", "hello world\n\n[00:00.00–00:01.00] hello world"), events)
 
     def test_editor_media_workflows_include_audiocpp_for_audio_and_video(self):
         from ruinedfooocus.server.routes import editor as editor_routes

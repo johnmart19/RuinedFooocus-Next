@@ -22,19 +22,13 @@ from ruinedfooocus.backends.audiocpp import models, runtime
 
 _DATA_URI_RE = re.compile(r"^data:[^;]+;base64,", re.IGNORECASE)
 _SAFE_STEM_RE = re.compile(r"[^A-Za-z0-9._-]+")
-# model_specs/*.json declare human task names while audiocpp_server expects short codes.
-SERVER_TASKS = {
-    "clone": "clon",
-    "music": "gen",
-    "sfx": "gen",
-    "edit": "gen",
-    "design": "vdes",
-    "classify": "cls",
-    "wake_word": "wake",
-}
+# model_specs/*.json declare task names; audiocpp_server routes by short codes.
+SERVER_TASKS = {task: info["route"] for task, info in models.TASKS.items()}
 
 _LOCK = threading.Lock()
 _SERVER = {"process": None, "port": None, "signature": None, "log": None}
+# Session (and load) options per registered model id; a change reloads that model.
+_SESSIONS: dict[str, dict] = {}
 START_SECONDS = 120
 
 
@@ -44,26 +38,53 @@ def _free_port():
         return probe.getsockname()[1]
 
 
+def backend() -> str:
+    """The installed build's GPU backend, or ``cpu`` when RF runs with --cpu (every
+    audio.cpp build includes its CPU backend)."""
+    import os
+
+    if os.environ.get("TORCH_PLATFORM") == "cpu":
+        return "cpu"
+    return runtime.installed()["backend"]
+
+
 def _config(port, entries):
-    info = runtime.installed()
     return {
         "host": "127.0.0.1",
         "port": port,
-        "backend": info["backend"],
+        "backend": backend(),
         "device": 0,
         "lazy_load": True,
         "max_loaded_models": 1,
-        "models": [
-            {
-                "id": entry["id"],
-                "family": entry["family"],
-                "path": entry["path"],
-                "task": SERVER_TASKS.get(entry["task"], entry["task"]),
-                "mode": "offline",
-            }
-            for entry in entries
-        ],
+        "models": [_entry(entry) for entry in entries],
     }
+
+
+def _entry(entry):
+    model = {
+        "id": entry["id"],
+        "family": entry["family"],
+        "path": entry["path"],
+        "task": entry.get("route") or SERVER_TASKS.get(entry["task"], entry["task"]),
+        "mode": "offline",
+    }
+    scopes = _SESSIONS.get(entry["id"]) or {}
+    if scopes.get("session"):
+        model["session_options"] = dict(scopes["session"])
+    if scopes.get("load"):
+        model["load_options"] = dict(scopes["load"])
+    return model
+
+
+def use_session(model_ref: str, session: dict | None = None, load: dict | None = None):
+    """Set the session and load options (adapters included) the model runs with.
+    Omitted or empty clears them, so the next run uses the base model again."""
+    server_id, _ = resolve_server_id(model_ref)
+    scopes = {"session": dict(session or {}), "load": dict(load or {})}
+    if any(scopes.values()):
+        _SESSIONS[server_id] = scopes
+    else:
+        _SESSIONS.pop(server_id, None)
 
 
 def _cache() -> Path:
@@ -148,8 +169,8 @@ def resolve_server_id(model_ref: str) -> tuple[str, str]:
     """Return ``(<package>@<task>, task)`` registered with ``audiocpp_server``."""
     package_id, task = models.parse_model_id(model_ref)
     if task is None:
-        settings = models.model_settings(package_id)
-        task = (settings or {}).get("task") or "tts"
+        spec, package = models.find_package(package_id)
+        task = models.default_task(spec, package) if spec else "tts"
     return f"{package_id}@{task}", task
 
 
@@ -283,6 +304,24 @@ def decode_task_outputs(
     return paths, text
 
 
+def save_artifacts(result: dict, cache_dir: Path, prefix: str, kinds: dict) -> list[Path]:
+    """Write the result's artifacts of the given kinds (``{"midi": ".mid"}``)."""
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for index, artifact in enumerate(result.get("artifacts") or []):
+        if not isinstance(artifact, dict) or artifact.get("kind") not in kinds:
+            continue
+        payload = artifact.get("payload")
+        if not isinstance(payload, str) or not payload.strip():
+            continue
+        name = _SAFE_STEM_RE.sub("_", str(artifact.get("id") or index)).strip("._") or str(index)
+        out = cache_dir / f"{prefix}-{name}-{uuid.uuid4().hex[:8]}{kinds[artifact['kind']]}"
+        out.write_bytes(_decode_b64_bytes(payload))
+        paths.append(out)
+    return paths
+
+
 def ensure_running() -> int:
     """The port of a server that serves every installed model."""
     server = runtime.server_path()
@@ -291,7 +330,15 @@ def ensure_running() -> int:
     entries = models.installed_models(models.ALL_TASKS)
     if not entries:
         raise RuntimeError("Install an audio.cpp model in Models → Audio first.")
-    signature = json.dumps([str(server), entries], sort_keys=True)
+    signature = json.dumps(
+        [
+            str(server),
+            backend(),
+            entries,
+            {entry["id"]: _SESSIONS.get(entry["id"]) for entry in entries},
+        ],
+        sort_keys=True,
+    )
     if running() and _SERVER["signature"] == signature:
         return _SERVER["port"]
     stop()
@@ -358,18 +405,55 @@ def run_task(model_id: str, request: dict) -> dict:
     return result if isinstance(result, dict) else payload
 
 
-def transcribe(model_id: str, wav_path: Path, *, language: str | None = None) -> str:
-    """Transcribe ``wav_path`` via ``POST /v1/audio/transcriptions``."""
-    import requests
+def details(result: dict, sample_rate: int | None = None) -> dict:
+    """The structured parts of a task result: words, segments, speaker turns (times
+    in seconds), labels and other model-specific output."""
+    rate = result.get("sample_rate") or sample_rate or 16000
 
-    port = ensure_running()
-    server_id, _ = resolve_server_id(model_id)
-    body = {"model": server_id, "audio": str(Path(wav_path).resolve())}
-    if language:
-        body["language"] = language
-    response = requests.post(
-        f"http://127.0.0.1:{port}/v1/audio/transcriptions", json=body, timeout=1800
-    )
-    _raise_for_error(response)
-    payload = response.json()
-    return str(payload.get("text") or "").strip()
+    def seconds(item):
+        timed = dict(item)
+        for key in ("start_sample", "end_sample"):
+            if isinstance(item.get(key), (int, float)):
+                timed[key.replace("_sample", "")] = round(item[key] / rate, 3)
+        return timed
+
+    out = {}
+    for key in ("words", "segments", "speaker_turns"):
+        items = result.get(key)
+        if isinstance(items, list) and items:
+            out[key] = [seconds(item) for item in items if isinstance(item, dict)]
+    if result.get("custom_schema_output"):
+        out["output"] = result["custom_schema_output"]
+    if result.get("language"):
+        out["language"] = result["language"]
+    return out
+
+
+def readable(text: str | None, found: dict) -> str:
+    """Plain text for the result panel: the text, then timed segments or turns."""
+
+    def stamp(value):
+        minutes, rest = divmod(float(value or 0), 60)
+        return f"{int(minutes):02d}:{rest:05.2f}"
+
+    lines = [text.strip()] if text and text.strip() else []
+    turns = found.get("speaker_turns") or []
+    segments = found.get("segments") or []
+    if turns:
+        lines.append("")
+        lines += [
+            f"[{stamp(t.get('start'))}–{stamp(t.get('end'))}] {t.get('speaker_id', '?')}: "
+            f"{(t.get('text') or '').strip()}".rstrip(": ").rstrip()
+            for t in turns
+        ]
+    elif segments:
+        lines.append("")
+        lines += [
+            f"[{stamp(seg.get('start'))}–{stamp(seg.get('end'))}] {(seg.get('text') or '').strip()}".rstrip()
+            for seg in segments
+        ]
+    elif found.get("words") and not lines:
+        lines.append(" ".join(word.get("word", "") for word in found["words"]))
+    if found.get("output") and not lines:
+        lines.append(json.dumps(found["output"], ensure_ascii=False, indent=2))
+    return "\n".join(lines).strip()

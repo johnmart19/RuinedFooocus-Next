@@ -58,6 +58,71 @@ def with_targets(options, group):
     ]
 
 
+NO_ADAPTER = "None"
+
+
+def audiocpp_options(settings):
+    """Every control an audio.cpp model and task shows, with its target group:
+    request options (``audiocpp``), session options that reload the model
+    (``audiocpp_session``) and one picker plus strength per adapter slot
+    (``audiocpp_adapters``)."""
+    request = with_targets(settings["options"], AUDIOCPP_GROUP)
+    session = with_targets(
+        [
+            dict(
+                option, label=option["label"], info=(option["info"] + " Reloads the model.").strip()
+            )
+            for option in settings.get("session_options") or []
+        ],
+        "audiocpp_session",
+    )
+    adapters = []
+    for slot in settings.get("adapters") or []:
+        part = f"{slot['part']} " if slot["part"] else ""
+        folder = f"models/audio_cpp/loras/{settings['family_id']}"
+        adapters.append(
+            dict(
+                name=slot["name"],
+                label=f"{part}Adapter".strip(),
+                kind="COMBO",
+                scope="adapter",
+                default=NO_ADAPTER,
+                choices=[NO_ADAPTER, *slot["files"]],
+                info=(
+                    f"An audio.cpp adapter for this family, from {folder}. "
+                    "Changing it reloads the model; None runs the base model."
+                ),
+                advanced=False,
+                required=False,
+                min=None,
+                max=None,
+                step=None,
+                multiline=False,
+                adapter=True,
+            )
+        )
+        if slot["scale"]:
+            adapters.append(
+                dict(
+                    name=slot["scale"],
+                    label=f"{part}Adapter strength".strip(),
+                    kind="FLOAT",
+                    scope="adapter",
+                    default=slot["scale_default"] if slot["scale_default"] is not None else 1.0,
+                    choices=[],
+                    info="Multiplies the adapter's own scale; 0 turns it off.",
+                    advanced=False,
+                    required=False,
+                    min=slot["scale_min"] if slot["scale_min"] is not None else 0.0,
+                    max=slot["scale_max"] if slot["scale_max"] is not None else 2.0,
+                    step=0.05,
+                    multiline=False,
+                    adapter_for=slot["name"],
+                )
+            )
+    return request + with_targets(adapters, "audiocpp_adapters") + session
+
+
 def _safe(function, *args, default):
     try:
         return function(*args)

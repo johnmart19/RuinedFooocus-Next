@@ -73,6 +73,9 @@ def _ensure_ws_listener():
         elif flag == "text":
             if job_rec is not None:
                 job_rec["text"] = str(product)
+        elif flag == "details":
+            if job_rec is not None and isinstance(product, dict):
+                job_rec["details"] = product
         elif flag == "results":
             if isinstance(product, dict) and product.get("error"):
                 err = product["error"]
@@ -109,6 +112,7 @@ def _ensure_ws_listener():
                         "job_id": task_id,
                         "images": images,
                         "text": job_rec.get("text") if job_rec is not None else None,
+                        "details": job_rec.get("details") if job_rec is not None else None,
                         "duration_ms": duration_ms,
                     },
                     owner=owner,
@@ -391,9 +395,9 @@ def _audiocpp_model_config(checkpoint):
     settings = audiocpp_models.model_settings(audiocpp_pipeline.model_id(checkpoint))
     if settings is None:
         raise HTTPException(404, "This audio.cpp model is not installed.")
-    from ruinedfooocus.features.generation.template_options import AUDIOCPP_GROUP, with_targets
+    from ruinedfooocus.features.generation.template_options import audiocpp_options
 
-    options = with_targets(settings["options"], AUDIOCPP_GROUP)
+    options = audiocpp_options(settings)
     inputs = ["positive", "seed"] if settings.get("needs_prompt", True) else ["seed"]
     return {
         "checkpoint": checkpoint,
@@ -430,6 +434,12 @@ def _audiocpp_model_config(checkpoint):
             "from_audio": False,
             "needs": [],
             "accepts": [],
+        },
+        "audiocpp": {
+            "task": settings["task"],
+            "task_label": settings["task_label"],
+            "required": settings["required"],
+            "output": settings["output"],
         },
     }
 
@@ -573,6 +583,46 @@ def _load_pil(path_str: str):
         return img.copy()
 
 
+def _check_audiocpp_job(model_ref, gen_data):
+    """Reject an audio.cpp job that cannot run before it is queued: unknown model,
+    missing required options, values outside the spec, and file options outside the
+    allowed folders (the server reads those paths from disk)."""
+    from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+    from ruinedfooocus.features.generation import audiocpp_pipeline, comfy_templates
+    from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+    settings = audiocpp_models.model_settings(model_ref)
+    if settings is None:
+        raise HTTPException(404, "This audio.cpp model is not installed.")
+    groups = gen_data.get(comfy_templates.OPTIONS_KEY) or {}
+    chosen = dict(groups.get(audiocpp_pipeline.REQUEST_GROUP) or {})
+    for option in settings["options"]:
+        if option["kind"] == "FILE" and chosen.get(option["name"]):
+            chosen[option["name"]] = str(_resolve_allowed_file(chosen[option["name"]]))
+    if chosen:
+        gen_data[comfy_templates.OPTIONS_KEY] = {
+            **groups,
+            audiocpp_pipeline.REQUEST_GROUP: chosen,
+        }
+    present = {key: value for key, value in chosen.items() if value not in (None, "")}
+    problems = audiocpp_models.validate(model_ref, present)
+    if settings["text"] == "transcript" and not str(gen_data.get("prompt") or "").strip():
+        problems.append("Enter the transcript to align.")
+    if settings["source"] and not (
+        gen_data.get("media_audio_path") or gen_data.get("media_video_path")
+    ):
+        problems.append(f"{settings['task_label']} needs an audio or video source.")
+    if settings["needs_voice_ref"] and not gen_data.get("media_voice_path"):
+        problems.append(f"{settings['task_label']} needs a target voice clip.")
+    adapters = groups.get(audiocpp_pipeline.ADAPTER_GROUP) or {}
+    for slot in settings["adapters"]:
+        name = adapters.get(slot["name"])
+        if name and name != "None" and name not in slot["files"]:
+            problems.append(f"Adapter '{name}' is not installed for {settings['family']}.")
+    if problems:
+        raise HTTPException(400, " ".join(problems))
+
+
 def job_settings(payload: GenerationJobRequest):
     """A Create job's settings from the request and the saved defaults."""
     import ruinedfooocus.app.state as shared
@@ -676,6 +726,8 @@ def job_settings(payload: GenerationJobRequest):
         from ruinedfooocus.server.routes.media import _resolve_allowed_file
 
         gen_data["media_model_path"] = str(_resolve_allowed_file(payload.media_model))
+    if audio_model:
+        _check_audiocpp_job(audio_model, gen_data)
     if payload.output_format:
         gen_data["output_format"] = payload.output_format
     for key in ("output_bit_depth", "output_color_space", "output_crf"):
@@ -834,6 +886,7 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
         "preview_url": None,
         "images": [],
         "text": None,
+        "details": None,
         "error": None,
         "created_at": time.time(),
         "finished_at": None,

@@ -190,7 +190,7 @@ def get_media_workflows(kind: str):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
-    from ruinedfooocus.features.generation.template_options import AUDIOCPP_GROUP, with_targets
+    from ruinedfooocus.features.generation.template_options import with_targets
 
     counted = _MEDIA_SOURCE_LOADERS.get(kind)
     if counted is None:
@@ -236,27 +236,36 @@ def get_media_workflows(kind: str):
             from ruinedfooocus.backends.audiocpp import models as audiocpp_models
             from ruinedfooocus.features.generation.audiocpp_pipeline import PREFIX
 
-            task_filter = audiocpp_models.EDITOR_TASKS if kind == "audio" else ("asr",)
+            from ruinedfooocus.features.generation.template_options import audiocpp_options
+
+            task_filter = (
+                audiocpp_models.EDITOR_TASKS
+                if kind == "audio"
+                else tuple(audiocpp_models.VIDEO_SOURCE_TASKS)
+            )
             for entry in audiocpp_models.installed_models(task_filter):
-                settings = audiocpp_models.model_settings(entry["id"]) or {}
-                task = entry["task"]
+                settings = audiocpp_models.model_settings(entry["id"])
+                if settings is None:
+                    continue
                 rows.append(
                     dict(
                         template=PREFIX + entry["id"],
                         title=f"{entry['name']} · {entry['task_label']} (audio.cpp)",
                         description=entry.get("description") or "",
                         tasks=[entry["task_label"]],
-                        makes="text" if task in audiocpp_models.TEXT_OUTPUT_TASKS else "audio",
+                        makes=settings["output"],
                         images=0,
                         videos=1 if kind == "video" else 0,
                         audios=1 if kind == "audio" else 0,
                         models=0,
-                        prompt=bool(settings.get("needs_prompt")),
+                        prompt=bool(settings["needs_prompt"]),
+                        prompt_role=settings["text"],
                         negative=False,
-                        voice_ref=bool(settings.get("needs_voice_ref")),
+                        voice_ref=bool(settings["needs_voice_ref"]),
+                        required=settings["required"],
                         installed=True,
                         missing=[],
-                        options=with_targets(settings.get("options") or [], AUDIOCPP_GROUP),
+                        options=audiocpp_options(settings),
                     )
                 )
         except Exception:  # audio.cpp is optional.

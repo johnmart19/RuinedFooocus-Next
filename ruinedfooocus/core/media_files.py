@@ -17,6 +17,8 @@ AUDIO_SUFFIXES = frozenset({".flac", ".mp3", ".opus", ".ogg", ".wav", ".m4a"})
 MODEL_3D_SUFFIXES = frozenset(
     {".glb", ".gltf", ".obj", ".ply", ".stl", ".fbx", ".usdz", ".spz", ".splat", ".ksplat"}
 )
+# MIDI from audio.cpp's audio-to-MIDI models: a job result, not (yet) in the Library.
+MIDI_SUFFIXES = frozenset({".mid", ".midi"})
 # Video, audio and 3D results are indexed in the Library with a <file>.json sidecar.
 LIBRARY_SUFFIXES = VIDEO_SUFFIXES | AUDIO_SUFFIXES | MODEL_3D_SUFFIXES
 SIDECAR = ".json"
@@ -25,6 +27,8 @@ SIDECAR = ".json"
 def suffix_kind(path) -> str:
     """image, video, audio or 3d from the suffix alone (no file read)."""
     suffix = Path(path).suffix.lower()
+    if suffix in MIDI_SUFFIXES:
+        return "midi"
     if suffix in VIDEO_SUFFIXES:
         return "video"
     if suffix in AUDIO_SUFFIXES:
@@ -38,6 +42,8 @@ def kind(path) -> str:
     """image, video, audio or 3d, from the file's suffix. Animated WebP and PNG are
     video when their file holds several frames."""
     suffix = Path(path).suffix.lower()
+    if suffix in MIDI_SUFFIXES:
+        return "midi"
     if suffix in VIDEO_SUFFIXES:
         return "video"
     if suffix in AUDIO_SUFFIXES:
