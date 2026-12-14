@@ -88,15 +88,62 @@ def _comfy_classes():
     return value
 
 
+# ComfyUI workflow tags for media RF does not produce.
+_NON_IMAGE_TAGS = frozenset(
+    (
+        "Video",
+        "Text to Video",
+        "Image to Video",
+        "Video to Video",
+        "Video Edit",
+        "FLF2V",
+        "Lip Sync",
+        "Reference to Video",
+        "Motion Control",
+        "Frame Interpolation",
+        "3D",
+        "Image to 3D",
+        "Text to Music",
+        "Text to Speech",
+        "Audio",
+        "Speech",
+    )
+)
+_MEDIA = {"at": -1e9, "value": frozenset()}
+
+
+def non_image_family(family):
+    """True for a ComfyUI model class whose every official workflow makes video, 3D,
+    music or speech. Read from ComfyUI's template data, so new media models are
+    recognised as soon as ComfyUI ships their workflows."""
+    import time
+
+    now = time.monotonic()
+    if now - _MEDIA["at"] >= 60:
+        try:
+            from ruinedfooocus.backends.comfy import template_classes
+            from ruinedfooocus.features.generation.comfy_templates import template_index
+
+            index, by_class = template_index(), {}
+            for template, row in template_classes.load().items():
+                tags = set((index.get(template) or {}).get("tags") or ())
+                by_class.setdefault(row.get("class"), []).append(bool(tags & _NON_IMAGE_TAGS))
+            value = frozenset(c for c, flags in by_class.items() if flags and all(flags))
+        except Exception:
+            value = _MEDIA["value"]
+        _MEDIA.update(at=now, value=value)
+    return family in _MEDIA["value"]
+
+
 def retired_family(family):
-    return family in _RETIRED_FAMILIES or without_template(family)
+    return family in _RETIRED_FAMILIES or non_image_family(family) or without_template(family)
 
 
 def require_image_family(family):
+    if family in _RETIRED_FAMILIES or non_image_family(family):
+        raise ValueError(MESSAGE)
     if without_template(family):
         raise ValueError(NO_TEMPLATE_MESSAGE)
-    if family in _RETIRED_FAMILIES:
-        raise ValueError(MESSAGE)
 
 
 def admitted_native_family(family):
