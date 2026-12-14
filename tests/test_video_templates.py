@@ -516,6 +516,32 @@ class AudioAnd3DTests(unittest.TestCase):
                     ct.media_loader_specs.cache_clear()
                     ct.media_inputs.cache_clear()
 
+    def test_template_canvas_ignores_linked_list_dimensions_without_type_error(self):
+        linked = wt.Workflow(
+            prompt={
+                "1": {
+                    "class_type": "EmptyLatentImage",
+                    "inputs": {"width": ["10", 0], "height": ["11", 0], "batch_size": 1},
+                },
+                "2": {
+                    "class_type": "Wan22ImageToVideoLatent",
+                    "inputs": {"width": 1280, "height": 704, "length": ["12", 0]},
+                },
+            }
+        )
+        with patch.object(ct, "workflow", return_value=linked):
+            self.assertEqual(ct.template_canvas("linked_flow"), (1280, 704, None))
+        only_linked = wt.Workflow(
+            prompt={
+                "1": {
+                    "class_type": "EmptyLatentImage",
+                    "inputs": {"width": ["10", 0], "height": ["11", 0], "batch_size": 1},
+                }
+            }
+        )
+        with patch.object(ct, "workflow", return_value=only_linked):
+            self.assertIsNone(ct.template_canvas("only_linked_flow"))
+
 
 if __name__ == "__main__":
     unittest.main()

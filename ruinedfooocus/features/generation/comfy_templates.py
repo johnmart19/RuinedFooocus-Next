@@ -428,20 +428,19 @@ def template_canvas(template_id):
         flow = workflow(template_id)
     except Exception:
         return None
-    sizes = {
-        (
-            node["inputs"].get("width"),
-            node["inputs"].get("height"),
-            node["inputs"].get("length"),
-        )
-        for node in flow.prompt.values()
-        if _latent(node)
-    }
-    sizes = {size for size in sizes if all(type(value) is int for value in size[:2])}
+    sizes = set()
+    for node in flow.prompt.values():
+        if not _latent(node):
+            continue
+        width = node["inputs"].get("width")
+        height = node["inputs"].get("height")
+        if type(width) is not int or type(height) is not int:
+            continue
+        length = node["inputs"].get("length")
+        sizes.add((width, height, length if type(length) is int else None))
     if len(sizes) != 1:
         return None
-    width, height, length = sizes.pop()
-    return width, height, length if type(length) is int else None
+    return sizes.pop()
 
 
 def safe_template_kind(template_id):
