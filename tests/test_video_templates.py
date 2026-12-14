@@ -658,3 +658,22 @@ class AudioAnd3DTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MaskResultTests(unittest.TestCase):
+    def test_a_mask_preview_of_a_video_is_saved_as_a_video_at_its_frame_rate(self):
+        prompt = {
+            "1": {"class_type": "GetVideoComponents", "inputs": {"video": ["0", 0]}},
+            "2": {"class_type": "SAM3_Detect", "inputs": {"image": ["1", 0]}},
+            "3": {"class_type": "MaskPreview", "inputs": {"masks": ["2", 0]}},
+        }
+        wt._save_masks(prompt, "3")
+        self.assertEqual(prompt["3"]["class_type"], "SaveVideo")
+        self.assertEqual(prompt["3:rf_video"]["inputs"]["fps"], ["1", 2])
+        self.assertEqual(prompt["3:rf_masks"]["inputs"]["mask"], ["2", 0])
+
+    def test_a_mask_preview_of_an_image_is_saved_as_an_image(self):
+        prompt = {"3": {"class_type": "MaskPreview", "inputs": {"masks": ["2", 0]}}}
+        wt._save_masks(prompt, "3")
+        self.assertEqual(prompt["3"]["class_type"], "SaveImage")
+        self.assertEqual(prompt["3"]["inputs"]["images"], ["3:rf_masks", 0])

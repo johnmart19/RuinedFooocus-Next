@@ -23,6 +23,9 @@ IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage", "SaveImageAdvanced"})
 MEDIA_KINDS = ("image", "video", "audio", "3d")
 # Output nodes RF runs as a plain SaveImage: RF writes its own files and metadata.
 PLAIN_SAVE = frozenset({"SaveImageAdvanced"})
+# A workflow whose only result is a mask preview (SAM3 video segmentation) saves the
+# masks: as a black-and-white video at the source's frame rate, or as images.
+MASK_PREVIEWS = frozenset({"MaskPreview"})
 CONTROL_VALUES = frozenset({"fixed", "randomize", "increment", "decrement"})
 SCALAR_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO", "COLOR", "LOAD_3D"})
 BYPASSED = (2, 4)
@@ -314,7 +317,9 @@ class Converter:
                 continue
             if node["type"] in self.subgraphs:
                 self._walk_outputs(self._enter(scope, node), outputs)
-            elif output_kind(node["type"], self.classes.get(node["type"])):
+            elif node["type"] in MASK_PREVIEWS or output_kind(
+                node["type"], self.classes.get(node["type"])
+            ):
                 self._emit(scope, node)
                 key = scope.node_id(node)
                 if node["type"] in PLAIN_SAVE:
@@ -404,10 +409,44 @@ class Converter:
     def convert(self):
         outputs = []
         self._walk_outputs(self.root, outputs)
-        if not outputs:
-            raise TemplateError("the template has no image, video, audio or 3D output")
         self.prompt = {key: value for key, value in self.prompt.items() if value}
+        for key in outputs:
+            if self.prompt[key]["class_type"] in MASK_PREVIEWS:
+                _save_masks(self.prompt, key)
+        if not any(self.prompt[key]["class_type"] not in MASK_PREVIEWS for key in outputs):
+            raise TemplateError("the template has no image, video, audio or 3D output")
         return Workflow(self.prompt, self._controls(), outputs)
+
+
+def _save_masks(prompt, key):
+    """Replace mask preview ``key`` with a save of the masks as images, or as a video
+    when the masks come from a loaded video (its frame rate is kept)."""
+    masks = prompt[key]["inputs"].get("masks") or prompt[key]["inputs"].get("mask")
+    image = f"{key}:rf_masks"
+    prompt[image] = {"class_type": "MaskToImage", "inputs": {"mask": masks}}
+    components = next(
+        (k for k, node in prompt.items() if node["class_type"] == "GetVideoComponents"), None
+    )
+    if components is None:
+        prompt[key] = {
+            "class_type": "SaveImage",
+            "inputs": {"images": [image, 0], "filename_prefix": "ComfyUI"},
+        }
+        return
+    video = f"{key}:rf_video"
+    prompt[video] = {
+        "class_type": "CreateVideo",
+        "inputs": {"images": [image, 0], "fps": [components, 2]},
+    }
+    prompt[key] = {
+        "class_type": "SaveVideo",
+        "inputs": {
+            "video": [video, 0],
+            "filename_prefix": "ComfyUI",
+            "format": "auto",
+            "codec": "auto",
+        },
+    }
 
 
 def convert(document, node_classes=None):
