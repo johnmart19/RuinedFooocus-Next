@@ -99,13 +99,14 @@ def _pip_install(name, version):
     return result.returncode == 0
 
 
-def heal(log=print, root=None, install=_pip_install) -> bool:
+def heal(log=print, root=None, install=_pip_install):
     """Remove damaged packages and reinstall what PyPI has at the same version (startup
-    reads settings before the package plan runs); True when anything was repaired."""
+    reads settings before the package plan runs). None when nothing was damaged,
+    otherwise the packages left for the next package install (a full repair)."""
     root = Path(root or site_packages())
     leftovers, broken = damaged(root)
     if not leftovers and not broken:
-        return False
+        return None
     names = sorted({info.name.split("-")[0] for info in broken})
     log(
         f"Repairing {len(names)} damaged package(s)"
@@ -124,4 +125,4 @@ def heal(log=print, root=None, install=_pip_install) -> bool:
             later.append(name)
     if later:
         log(f"Reinstalling with the next package install: {', '.join(later)}", flush=True)
-    return True
+    return later

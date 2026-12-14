@@ -45,7 +45,8 @@ class SelfHealTests(unittest.TestCase):
                 return True
 
             quiet = dict(log=lambda *a, **k: None, root=root, install=reinstall)
-            self.assertTrue(self_heal.heal(**quiet))
+            # Everything was reinstalled directly: no full repair needed.
+            self.assertEqual(self_heal.heal(**quiet), [])
             # The damaged package is reinstalled at its own version.
             self.assertEqual(installed, [("bad", "1.0")])
             self.assertFalse((root / "~nnxruntime").exists())
@@ -53,7 +54,7 @@ class SelfHealTests(unittest.TestCase):
             self.assertFalse((root / "bad" / "core.py").exists())
             self.assertTrue(good.exists() and (root / "good" / "__init__.py").exists())
             # Nothing left to repair.
-            self.assertFalse(self_heal.heal(**quiet))
+            self.assertIsNone(self_heal.heal(**quiet))
 
     def test_an_unreadable_record_marks_the_package_damaged(self):
         with tempfile.TemporaryDirectory() as folder:

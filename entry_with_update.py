@@ -25,7 +25,7 @@ if repair and not skip_dependency_install():
     # A crash or power cut during an install can leave damaged package files; remove
     # them so the install below and the repaired package plan put them back.
     print("Checking installed packages for damage...", flush=True)
-    healed = heal()
+    healed = heal() is not None
 
 if not skip_dependency_install():
     from ruinedfooocus.core.dependency_cache import needed, record
@@ -118,12 +118,14 @@ try:
     import ruinedfooocus.app.bootstrap  # noqa: E402,F401
 except (SyntaxError, ImportError) as error:
     # A damaged installed package (a power cut during an install) stops startup before
-    # the installer can run. Repair once: remove damaged packages, restart with --repair.
+    # the installer can run. Repair once: reinstall damaged packages and restart, with a
+    # full --repair only when some could not be reinstalled directly.
     from ruinedfooocus.packaging.self_heal import heal
 
     if repair or skip_dependency_install():
         raise
     print(f"Startup failed: {error}. Checking installed packages for damage...", flush=True)
-    if not heal():
+    later = heal()
+    if later is None:
         raise
-    os.execv(sys.executable, [sys.executable, *sys.argv, "--repair"])
+    os.execv(sys.executable, [sys.executable, *sys.argv, *(["--repair"] if later else [])])
