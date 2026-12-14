@@ -2,7 +2,7 @@
 
 `ruinedfooocus/server/routes/editor.py` binds the [owned editor history](editor-history.md) to the React + Tauri UI
 (`EditorPage.tsx`, `GalleryPage.tsx`). **Open in Editor** validates Gallery's
-selection fence, adopts the original through `editing_workflow.open_editor`, and
+selection fence, adopts the original through `POST /api/v1/editor/sessions`, and
 updates the active Editor snapshot and source. Chat's deliberate Open action
 uses this same controller and owned history. Prompt, negative and available saved
 model are published through the existing browser draft fence. Ordinary edits
@@ -59,21 +59,9 @@ reset. Request/selection fences and private, no-store HTTP responses stay intact
 | Open in Editor                                     | Adopt the exact original and saved prompt/model/target into the shared editor; Run is explicit                                       |
 | Models → Use installed file in Image tools         | Revalidate the installed resource, set its operation and file atomically, open Editor/More tools; wait for Generate                  |
 
-`gallery.editing_workflow.build_library_request` copies the current Create
-controls, replaces only explicit Library intent and clears old source-dependent
-inputs. It retains sampling options, active LoRAs, framing and current component
-choices. A different checkpoint clears component overrides belonging to the
-previous checkpoint; its own persisted component defaults remain available.
-Manual output dimensions use the existing target-size plan. Upscaling and
-background/depth utilities use their existing preparation and native loaders.
-Rendered prompts stay literal by default. **Apply current styles and negative
-processing** explicitly reuses selected styles and automatic-negative settings;
-random prompt replacement remains off for the Library instruction.
-The internal rendered-prompt marker prevents command dispatch, metadata-looking
-JSON from changing the selected model/components, and implicit batch splitting.
-Metadata payloads cannot set this private marker. Selected styles can still use
-their own explicit prompt helper; unrelated One Button enhancer settings do not
-prepare a helper for this Library request.
+An Editor run (`POST /api/v1/editor/sessions/{id}/run`) sends its own prompt,
+negative prompt, image model, action and that action's options; Create's other
+controls are not copied. Output size follows the source unless the action sets one.
 
 `generation.ui_request.build_ui_request` resolves input-only upscaling and PNG
 preset intent for both entry points. `ui.app.generate_request` uses the existing
@@ -109,19 +97,15 @@ replay populates every restored field and clears stale references via `replayInC
 The settings and destination update apply atomically. Stop uses the explicit job ID
 held by the UI store and owner check.
 
-Library inpainting uses `checkpoint_features()['inpaint']`, including current
-SDXL aliases, Flux Fill, Qwen Image 2.1 and inspected native nine-channel SD1/2
-contracts. Native source/mask conditioning stays with the existing pipeline.
-Ordinary edits reset `native_edit_recipe` to Automatic; full setup validates and
-restores the saved compatible recipe while asking for new reference uploads.
+Inpainting runs the model's own ComfyUI inpaint workflow (for example Anima LLLite,
+Flux Fill, Qwen Image InstantX) and falls back to RF's masked route for SDXL. Ordinary
+edits reset `native_edit_recipe` to Automatic; full setup validates and restores the
+saved compatible recipe while asking for new reference uploads.
 
-`image_editing.tool_activation` resolves callable installed upscalers, native
-BiRefNet and DA3 by actual local identity and native/header contracts. It rejects
-incomplete, replaced, unsupported and priority-shadowed files. Both Library and
-the Hub use its operation/resource transaction. Image Tools `.input` handlers
-load deliberate user defaults; `.change` handlers update presentation without
-overwriting explicit resource or denoise values. Use does not start computation,
-download files or persist settings.
+Installed tools (upscalers, BiRefNet, Depth Anything 3 and the other ComfyUI tool
+workflows) are listed by `GET /api/v1/editor/workflows` and
+`GET /api/v1/editor/capabilities`; choosing one starts nothing, and a workflow with
+missing files fetches them when it first runs.
 
 Precision originals remain unchanged. Editing uses an explicitly described
 8-bit sRGB working copy; `image_source` records original filename/SHA-256,

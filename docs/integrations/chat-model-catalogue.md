@@ -17,31 +17,13 @@ identity and runtime checks. No model discovery action downloads or hashes weigh
 Capture and direct model resolution use the same canonical destination for a
 relative catalogue name. Choosing an absolute custom path keeps that separate file.
 
-`model_browser.model_action_state(value, downloads, session, roots=...)` returns
-`download_visible`, `cancel_visible` and `load_available`. An absolute installed
-selection uses its exact path. A downloadable basename uses its declared tuple and
-configured category roots. Download is offered for a missing selected candidate
-when no owned transfer is pending; Cancel is offered only for the session's pending
-transfer. These projections never activate or unload a model. Eligibility checks
-still decide whether a present file can load on the selected runtime.
-
-`selection_choices` returns valid browsing choices or an empty selection rather
-than injecting an unavailable artifact. `ChatModelSession.active` remains separate
-from its browsing selection and transfer revision. UI search/source filtering can
-clear browsing without replacing the already loaded model or its Chat history.
-The UI owner wires these helpers to selection and transfer terminal events.
-
-Each Chat app keeps at most three `ModelCatalogueCache` browsing views (combined,
-Installed and Download). Warm search/filter events reuse that snapshot without
-recursive discovery or GGUF header reads. Deliberately expanding **Model library**
-revalidates files changed outside the app, preserves an available exact selection,
-and reapplies search. Reindex remains available to internal callers; no manual
-Refresh button occupies the main flow. Import, hide/delete, transfer
-termination, verified Hub GGUF commits in Chat/vision roots and Hub selection
-invalidate it; configured roots, hidden files,
-saved explicit path and catalogue destinations also form its context. Concurrent
-cold callers share one scan, and a writer invalidating an in-flight scan prevents
-that older result from becoming the snapshot. Live `local_models`, preparation
+The Chat page lists installed and downloadable models from
+`GET /api/v1/chat/models`. An absolute installed selection uses its exact path; a
+downloadable entry uses its declared file and the configured Chat model folders.
+Downloading or choosing a model never changes the loaded model or the conversation;
+eligibility checks still decide whether a present file can load on the selected
+runtime. The list is cached and rebuilt when files are imported, hidden, deleted or
+downloaded, or when the configured folders change; concurrent callers share one scan. Live `local_models`, preparation
 and model resolution retain their filesystem and identity checks.
 
 Search publication uses the Chat session lock, its selection revision and a

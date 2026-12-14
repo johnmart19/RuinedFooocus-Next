@@ -126,42 +126,28 @@ Relevant preset scalars supply each step's defaults; explicit step parameters
 take precedence. The captured preset and the effective step settings both remain
 in that operation's lineage.
 
-`begin_workflow` creates a cursor bound to the current session revision. The
-background sequence is remove background → select or generate background →
+The background sequence is remove background → select or generate background →
 compose → prompt edit → upscale. Portrait enhancement is prompt edit → upscale.
-The caller explicitly submits each next step; no step starts its successor.
-Composition binds the completed background as current and the exact retained
-foreground as its additional image. Every completed operation has its own P3
-source/target/parameters/effective plan and result ID. Inherited generation
-provenance remains separate from operation execution.
-
-`sequence_actions` and `cursor_actions` list a preset's concrete actions for display.
-`advance_workflow` requires the exact operation ID in a newly completed P3
-snapshot. Failed, canceled, replaced and stale tickets cannot advance it.
-`skip_background_removal` only skips a current already-transparent source; it
-keeps the revision and creates no fictitious completed operation. An opaque
-source cannot use this shortcut. Undo/redo or another completed edit changes the
-revision, invalidating an old cursor and mask capture. Owners remain isolated.
+Each step is a captured operation with its own source, target, parameters,
+effective plan and result ID; inherited generation provenance stays separate.
 
 ## Editor guided workflow
 
-The Editor's **Guided workflow** image action holds one cursor per browser session
-(`EditorWorkspace.workflow`). Start calls `begin_workflow` on the open image;
-Run passes the cursor to `capture_step` only while that action is selected, and
-only for its `next_action` at the cursor's revision. A stale cursor (undo, redo
-or another edit) is refused with a request to end and restart, never repaired.
-Select background completes in the UI and advances at once. Worker steps advance
-after the worker publishes the result: `publish_editor_result` adds the bound
-`operation_id` to the terminal, and the UI calls `advance_workflow` with
-`completed_step(step, operation_id)`, because binding the final plan replaces the
-draft ticket's operation ID. Running exactly the cursor's current step on its session and revision attaches
-the cursor even when another image-action chip is showing, and the panel keeps the
-workflow view for any of its steps, because a finished step's action and cursor
-updates can reach the refresh in either order. The preset radios stay interactive:
-a locked radio reaches callbacks as an empty value, and a running workflow follows
-its captured preset. Skip uses `skip_background_removal` and is offered
-only when the current frame has alpha. The panel's progress and buttons are
-returned by each handler rather than relying on a State change event.
+The Editor's **Guided workflow** runs through the Editor API, one workflow per
+session:
+
+- `POST /api/v1/editor/sessions/{id}/workflow/start` with `workflow`
+  (`background_refine_upscale` or `refine_upscale`) and, for the first, `background`
+  (`image` from the Gallery or an upload, or `prompt` to generate one) returns the
+  steps and the current one.
+- Each step is an ordinary `POST .../run` of its action (`rembg`,
+  `generate-background`, `compose`, `edit`, `upscale`). Only a run that produced a new
+  image moves the workflow to its next step; the last one completes it.
+- `POST .../workflow/skip` moves past the current step without running it;
+  `POST .../workflow/end` drops the workflow.
+
+The current state comes back as `guided_workflow` in each response and in the
+`editor.updated` event.
 
 ```sh
 python tools/check_cpu.py

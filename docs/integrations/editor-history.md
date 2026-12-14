@@ -12,8 +12,9 @@ remain in [`app/bootstrap.py`](../../ruinedfooocus/app/bootstrap.py).
 existing still image. `SessionSnapshot` keeps immutable `original`, separate
 `current`, `revision`, `head_id`, inherited `source_generation` and bounded
 completed `steps`. Source replacement starts another session. The history store
-retains no full-size pixels. `open_editor(record, metadata, ...)` is the Library
-adapter; `snapshot` reads and `reopen` recovers the same owned manifest.
+retains no full-size pixels. `POST /api/v1/editor/sessions` opens one from the latest
+result, a Gallery image or an upload; `snapshot` reads and `reopen` recovers the same
+owned manifest.
 
 `ArtifactRef` contains opaque `artifact_id`, kind, SHA-256, existing file signature
 and `ImageFrame`: oriented width/height, mode, dtype, color space and alpha policy.
@@ -97,8 +98,7 @@ draft without cancelling the captured job or clearing its result. **Open result
 in Editor** opens the same completed history. **Open in Editor**, grid/composition
 handoffs and **Continue in Create** remain explicit navigation choices.
 
-`bind_image` adopts an additional existing background/overlay without moving the
-head. `bind_mask(session_id, path, image_id, inverted=..., owner=...)` accepts only
+`bind_mask(session_id, path, image_id, inverted=..., owner=...)` accepts only
 an 8-bit single-channel selection mask with the exact oriented source dimensions. It
 records `source_image_id`, `source_frame_id`, purpose `selection-mask`, channel
 `L` and explicit inversion. RGBA cutouts cannot act as masks. Generic operations
@@ -129,14 +129,13 @@ retains the existing ticket. Workflow adapters must also update their step's tic
 
 ## Caller and terminal boundaries
 
-`editing_workflow.build_library_request` accepts optional `editor_context`,
-`editor_store` and trusted `owner`. It resolves current before reading pixels,
-requires the Library record to match, and freezes the normal operation request.
-Callers without context retain their existing source-local behavior.
-Scalar intent uses the existing Library replay field contract, including native
-guidance fields, `cn_strength` denoise and explicit image resize mode. Owned
-inpainting requires an adopted `mask_id` before pixel preparation and loads that
-mask's authoritative frame/inversion; an unrelated supplied brush is not reused.
+An Editor run (`POST /api/v1/editor/sessions/{id}/run`) carries `editor_context`
+(session, revision, source and optional `mask_id`); the worker resolves the current
+image before reading pixels. Scalar intent uses the saved-settings field contract,
+including native guidance fields, `cn_strength` denoise and explicit image resize
+mode. Owned inpainting requires an adopted `mask_id` before pixel preparation and
+loads that mask's authoritative frame/inversion; an unrelated supplied brush is not
+reused.
 
 `image_composition.capture` preserves the ticket and workflow marker. With a
 ticket, `bind_editor_inputs` reads its current/additional artifacts through the

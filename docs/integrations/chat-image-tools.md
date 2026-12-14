@@ -30,19 +30,12 @@ Grounded attachment turns exclude image tools and retain their existing bounded
 retrieval and source-provenance controls. Assistant/system/avatar stores, styles,
 Random Prompt, One Button and optional rewriting keep their existing owners.
 
-`llama_vision.reference_capabilities` separates source applicability from image
-generation permission: compatible vision review can keep the reference selector
-visible while generation is Off. Upload is shown only for Uploaded image;
-denoise applies only to an available non-native edit source. Selected source,
-available pixels, model vision support and initialized projector are distinct.
-
-`attachments.attachment_capabilities` is the picker/help projection of the
-actual bounded parser set: `.txt`, `.md`, `.csv`, `.json`, `.docx`, `.rag`, plus
+Chat attachments use a bounded parser set: `.txt`, `.md`, `.csv`, `.json`, `.docx`, `.rag`, plus
 `.pdf` only when the pinned parser metadata matches. Limits remain four files,
 256 KiB each and 1 MiB total; choose a `.rag` manifest alone. PDF supports
 extractable text, at most 32 pages, without OCR, scanned or encrypted documents.
 DOCX extracts document text through the bounded standard-library XML/ZIP child.
-Neither this projection nor document parsing prepares a model or probes a GPU.
+Document parsing never prepares a model or probes a GPU.
 
 ## Using image actions in Chat
 
