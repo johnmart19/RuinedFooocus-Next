@@ -647,6 +647,8 @@ class Handler(SimpleHTTPRequestHandler):
                     },
                 }
             )
+        if path == "/api/v1/gallery/folders":
+            return self._json({"folders": [{"label": "Outputs", "path": "D:/fixture/outputs"}]})
         if path == "/api/v1/gallery":
             return self._json(
                 {"items": GALLERY, "total": len(GALLERY), "page": 1, "pages": 1, "folders": []}

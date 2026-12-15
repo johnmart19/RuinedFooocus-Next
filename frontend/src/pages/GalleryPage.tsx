@@ -83,7 +83,7 @@ export const GalleryPage: React.FC = () => {
       const res = await apiFetch<{ folders: Array<{ label: string; path: string }> }>(
         "/api/v1/gallery/folders",
       );
-      setFolders(res.folders);
+      setFolders(res.folders ?? []);
     } catch {
       // ignore
     }

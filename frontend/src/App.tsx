@@ -1,4 +1,5 @@
 import React, { Activity, Suspense, lazy, useEffect, useState } from "react";
+import { PageErrorBoundary } from "@/components/ui/PageErrorBoundary";
 import { Loader2 } from "lucide-react";
 import { Shell } from "@/components/Shell";
 import { useAppStore } from "@/stores/useAppStore";
@@ -72,7 +73,7 @@ export const App: React.FC = () => {
           // shortcuts) stop while it is hidden.
           <Activity key={page} mode={page === activeTab ? "visible" : "hidden"}>
             <div data-rf-page={page} className="contents">
-              {renderPage(page)}
+              <PageErrorBoundary page={page}>{renderPage(page)}</PageErrorBoundary>
             </div>
           </Activity>
         ))}
