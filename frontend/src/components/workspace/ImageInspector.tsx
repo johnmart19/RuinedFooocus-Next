@@ -522,6 +522,7 @@ export const ImageInspector: React.FC<{
                   </label>
                   <input
                     type="number"
+                    aria-label={t("Image number")}
                     min={1}
                     max={64}
                     value={draft.imageNumber}

@@ -682,3 +682,20 @@ class EnumChoiceTests(unittest.TestCase):
 
         self.assertEqual(ct.wt.choice_key(ResizeType.SCALE_BY), "scale by multiplier")
         self.assertEqual(ct.wt.choice_key("on"), "on")
+
+
+class LongLabelTests(unittest.TestCase):
+    def test_a_sentence_label_moves_to_the_info_text(self):
+        options = [
+            {
+                "name": "resize_type.multiplier",
+                "widget": "resize_type.multiplier",
+                "label": "Scale factor (e.g., 2.0 doubles size, 0.5 halves size).",
+                "info": "",
+            },
+            {"name": "steps", "widget": "value", "label": "Steps", "info": ""},
+        ]
+        short = ct._short_labels(options)
+        self.assertEqual(short[0]["label"], "Multiplier")
+        self.assertTrue(short[0]["info"].startswith("Scale factor"))
+        self.assertEqual(short[1]["label"], "Steps")

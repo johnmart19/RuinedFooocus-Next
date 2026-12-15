@@ -66,6 +66,7 @@ export const SliderNumberField: React.FC<{
           )}
           <input
             type="number"
+            aria-label={label}
             min={min ?? undefined}
             max={max ?? undefined}
             step={step ?? "any"}
@@ -84,6 +85,7 @@ export const SliderNumberField: React.FC<{
       {hasBoundedRange && (
         <input
           type="range"
+          aria-label={label}
           min={min!}
           max={max!}
           step={step ?? (Number.isInteger(min) && Number.isInteger(max) ? 1 : 0.01)}

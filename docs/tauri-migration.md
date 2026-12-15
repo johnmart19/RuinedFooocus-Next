@@ -286,6 +286,14 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   with intercepted job requests, the Gallery 440 ms / 70 ms selection race,
   Gallery and Editor state across pages, an intercepted Editor failure after
   leaving the page ("The edit in Images failed: …"), no horizontal overflow.
+  Then, live: a Depth Anything 3 Editor run started and left for the Gallery
+  showed the dot on Images, then "The edit is ready in Images." and a new step.
+  Video (Wan 2.2), 3D (TripoSplat, held until its required input image),
+  ComfyUI Audio (ACE Step) and audio.cpp (Drama 3, streaming) each built their
+  own request. Keyboard: Tab runs sidebar → task tabs → prompt → Generate →
+  inspector with a visible ring, the inspector tabs take one stop, and every
+  number field has a name. The light theme is readable on Images. Sentence-long
+  workflow labels became short names with the sentence as info.
 
 ## Open work
 

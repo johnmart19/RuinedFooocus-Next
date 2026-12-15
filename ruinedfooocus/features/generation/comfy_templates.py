@@ -2524,7 +2524,26 @@ def options(template_id):
             )
         )
     result += _advanced_options(flow, mapped)
-    return _number_repeats(_known_conditions(_gate(flow, result)))
+    return _number_repeats(_short_labels(_known_conditions(_gate(flow, result))))
+
+
+LONG_LABEL = 48
+
+
+def _short_labels(result):
+    """A template author's sentence used as a label ("Resolution the model runs at
+    (longest side, multiple of 14)...") becomes the info text; the label is the
+    input's own name."""
+    for option in result:
+        if len(option["label"]) <= LONG_LABEL:
+            continue
+        widget = option.get("widget") or option["name"].split(".", 1)[-1]
+        short = widget.split(".")[-1].replace("_", " ").strip()
+        if not short:
+            continue
+        option["info"] = option.get("info") or option["label"]
+        option["label"] = short[:1].upper() + short[1:]
+    return result
 
 
 def _known_conditions(result):
