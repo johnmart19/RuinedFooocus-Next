@@ -1,9 +1,10 @@
 name: Desktop release build
 
-# Builds the Windows desktop app (RuinedFooocus.exe, Tauri) and the release
-# downloads: its installers, the portable zip with the app and its own Python,
-# the source zip and SHA256SUMS.txt. A pushed release tag (DD.MM.YYYY) attaches
-# them to that tag's GitHub release; a manual run keeps them as an artifact.
+# Builds the desktop app (Tauri) and the release downloads. Windows: the
+# installers, the portable zip with RuinedFooocus.exe and its own Python, and the
+# source zip. Linux: .deb, .rpm and AppImage. Each platform writes its own
+# SHA256SUMS file. A pushed release tag (DD.MM.YYYY) attaches them to that tag's
+# GitHub release; a manual run keeps them as artifacts.
 
 on:
   push:
@@ -60,7 +61,7 @@ jobs:
           python tools/build_source_archive.py --output "release/RuinedFooocus-$VERSION-source.zip"
           cp frontend/src-tauri/target/release/bundle/msi/*.msi release/
           cp frontend/src-tauri/target/release/bundle/nsis/*-setup.exe release/
-          cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+          cd release && sha256sum * > SHA256SUMS-windows.txt && cat SHA256SUMS-windows.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ruinedfooocus-${{ env.VERSION }}-windows
@@ -69,6 +70,54 @@ jobs:
       - name: Attach to the release
         if: github.ref_type == 'tag'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" release/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  linux:
+    # 22.04 keeps the packages' glibc requirement low enough for current distributions.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: System libraries (Tauri prerequisites)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf xdg-utils libxdo-dev libssl-dev build-essential file
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build the desktop app and packages
+        working-directory: frontend
+        run: npx tauri build
+      - name: Release downloads
+        run: |
+          mkdir -p release
+          cp frontend/src-tauri/target/release/bundle/deb/*.deb release/
+          cp frontend/src-tauri/target/release/bundle/rpm/*.rpm release/
+          cp frontend/src-tauri/target/release/bundle/appimage/*.AppImage release/
+          cd release && sha256sum * > SHA256SUMS-linux.txt && cat SHA256SUMS-linux.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ruinedfooocus-${{ env.VERSION }}-linux
+          path: release/
+          if-no-files-found: error
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$GITHUB_REF_NAME" release/* --clobber --repo "$GITHUB_REPOSITORY"

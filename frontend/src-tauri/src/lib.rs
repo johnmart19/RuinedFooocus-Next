@@ -88,6 +88,15 @@ impl BackendProcessManager {
                     .stderr(Stdio::null())
                     .status();
             }
+            #[cfg(unix)]
+            {
+                // The backend leads its own process group (see `start`): end all of it.
+                let _ = Command::new("kill")
+                    .args(["-KILL", "--", &format!("-{pid}")])
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status();
+            }
             let _ = child.kill();
             let _ = child.wait();
         }
@@ -185,6 +194,13 @@ impl BackendProcessManager {
             use std::os::windows::process::CommandExt;
             const CREATE_NO_WINDOW: u32 = 0x08000000;
             cmd.creation_flags(CREATE_NO_WINDOW);
+        }
+        // Its own process group, so stopping the backend also stops what it started
+        // (the audio.cpp server, installers), as taskkill /T does on Windows.
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            cmd.process_group(0);
         }
 
         match cmd.spawn() {
@@ -338,7 +354,12 @@ fn find_python(root: &Path) -> PathBuf {
             return c;
         }
     }
-    PathBuf::from("python")
+    // Linux and macOS install Python 3 as `python3`; a bare `python` often does not exist.
+    if cfg!(windows) {
+        PathBuf::from("python")
+    } else {
+        PathBuf::from("python3")
+    }
 }
 
 fn pick_free_port() -> Option<u16> {
