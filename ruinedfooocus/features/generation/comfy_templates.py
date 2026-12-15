@@ -2516,7 +2516,7 @@ def options(template_id):
                 + (f" ({branch[control.node]})" if control.node in branch else ""),
                 kind=control.kind,
                 default=control.default,
-                **{k: v for k, v in control.options.items() if k != "tooltip"},
+                **{k: v for k, v in control.options.items() if k not in SCHEMA_ONLY},
                 info=control.options.get("tooltip", ""),
                 node=control.node,
                 widget=control.widget,
@@ -2570,9 +2570,40 @@ def _choice_condition(flow, node, widget, promoted_names):
     _, schema = wt.widget_schema(node_class, widget)
     if "parent_choice" not in schema:
         return {}
-    parent = widget.split(".", 1)[0]
-    key = promoted_names.get((node, parent), f"{node}.{parent}")
-    return {"requires": [{"key": key, "value": schema["parent_choice"]}]}
+    return _chain_condition(node, schema, promoted_names)
+
+
+def _chain_condition(node, schema, promoted_names):
+    """The choices a dynamic input needs. A choice above it (a nested choice's
+    parent) that every path shares must hold (``requires_all``); the choice that
+    brings it is one of those that do (``choice_any``: "openpose" and "scail"
+    both bring a stick radius)."""
+    chains = schema.get("choice_chains") or []
+    if not chains:
+        return {}
+
+    def gate(path, choice):
+        return {"key": promoted_names.get((node, path), f"{node}.{path}"), "value": choice}
+
+    found = {}
+    depth = min(len(chain) for chain in chains)
+    shared = []
+    for level in range(depth - 1):
+        states = {chain[level] for chain in chains}
+        if len(states) == 1:
+            shared.append(gate(*chains[0][level]))
+    parents = []
+    for chain in chains:
+        state = gate(*chain[-1])
+        if state not in parents:
+            parents.append(state)
+    if len(parents) == 1:
+        shared.append(parents[0])
+    else:
+        found["choice_any"] = parents
+    if shared:
+        found["requires_all"] = shared
+    return found
 
 
 def _option_node(option):
@@ -2656,20 +2687,27 @@ def _gate(flow, result):
     kept = []
     for option in result:
         node = _option_node(option)
-        # A dynamic choice's own input keeps its condition on the choice.
-        nested = list(option.pop("requires", None) or [])
+        # A dynamic choice's own input keeps its conditions on the choices: all of
+        # the choices above it, and one of those that bring it.
+        nested = list(option.pop("requires_all", None) or [])
+        choice_any = list(option.pop("choice_any", None) or [])
         own = option["name"]
+        entry = None
         if node in active:
             needs_all = nested + [g for g in kept_only_if.get(node, []) if g["key"] != own]
-            kept.append({**option, **({"requires_all": needs_all} if needs_all else {})})
+            entry = {**option, **({"requires_all": needs_all} if needs_all else {})}
         elif node in turned_on:
             any_of = [g for g in turned_on[node] if g["key"] != own]
             entry = {**option, **({"requires": any_of} if any_of else {})}
             if nested:
                 entry["requires_all"] = nested
-            kept.append(entry)
         elif node in pair_on:
-            kept.append({**option, "requires_all": nested + pair_on[node]})
+            entry = {**option, "requires_all": nested + pair_on[node]}
+        if entry is not None:
+            # Only one any-of list exists: a switch's wins (showing more, not less).
+            if choice_any and "requires" not in entry:
+                entry["requires"] = choice_any
+            kept.append(entry)
     return kept
 
 
@@ -2775,8 +2813,8 @@ def _advanced_options(flow, mapped):
             # Free text a text encoder takes besides the prompt (ACE Step's lyrics)
             # is shown with the main options, under the input's own name.
             main_text = kind == "STRING" and schema.get("multiline") and "TextEncode" in kind_name
-            parent = widget.split(".", 1)[0] if "parent_choice" in schema else None
-            shown = widget.split(".", 1)[1] if parent else widget
+            parent = widget.rsplit(".", 1)[0] if "parent_choice" in schema else None
+            shown = widget.rsplit(".", 1)[1] if parent else widget
             input_name = str(schema.get("display_name") or shown).replace("_", " ")
             result.append(
                 dict(
@@ -2792,26 +2830,16 @@ def _advanced_options(flow, mapped):
                     node_input=True,
                     **{k: v for k, v in schema.items() if k not in SCHEMA_ONLY},
                     info=schema.get("tooltip", ""),
-                    # An input of one dynamic choice: shown while that choice is picked.
-                    **(
-                        {
-                            "requires": [
-                                {
-                                    # The choice may be a promoted control of its own.
-                                    "key": promoted.get((key, parent), f"{key}.{parent}"),
-                                    "value": schema["parent_choice"],
-                                }
-                            ]
-                        }
-                        if parent
-                        else {}
-                    ),
+                    # An input of one dynamic choice: shown while that choice (and
+                    # any choice above it) is picked; the choice may be a promoted
+                    # control of its own.
+                    **(_chain_condition(key, schema, promoted) if parent else {}),
                 )
             )
     return result
 
 
-SCHEMA_ONLY = frozenset({"tooltip", "display_name", "parent_choice"})
+SCHEMA_ONLY = frozenset({"tooltip", "display_name", "parent_choice", "choice_chains"})
 
 
 def _apply_values(prompt, flow, found, values, advanced):
@@ -2840,14 +2868,15 @@ def _fill_dynamic_inputs(prompt):
         for widget, value in list(node["inputs"].items()):
             if isinstance(value, list) or "." in widget:
                 continue
-            choices = wt.dynamic_choices(node_class, widget)
-            if not choices:
+            if not wt.dynamic_choices(node_class, widget):
                 continue
-            keep = wt.dynamic_inputs(node_class, widget, value)
+            # The whole chosen path, nested choices included ("format: glb" keeps
+            # "format.mesh_style" and the inputs its own choice brings).
+            keep, defaults = wt.dynamic_tree(node_class, widget, node["inputs"])
             for name in [k for k in node["inputs"] if k.startswith(f"{widget}.")]:
                 if name not in keep and not isinstance(node["inputs"][name], list):
                     del node["inputs"][name]
-            for name, default in wt.dynamic_defaults(node_class, widget, value).items():
+            for name, default in defaults.items():
                 node["inputs"].setdefault(name, default)
 
 

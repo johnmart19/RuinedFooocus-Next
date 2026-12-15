@@ -673,6 +673,124 @@ class DynamicChoiceApplyTests(unittest.TestCase):
         )
 
 
+class NestedChoiceTests(unittest.TestCase):
+    """SAM3D Body's BuildPoseFile: format -> mesh_style -> inputs that two styles share."""
+
+    class PoseFile:
+        @staticmethod
+        def INPUT_TYPES():
+            radius = ("FLOAT", {"default": 0.02})
+            return {
+                "required": {
+                    "format": (
+                        "COMFY_DYNAMICCOMBO_V3",
+                        {
+                            "options": [
+                                {
+                                    "key": "glb",
+                                    "inputs": {
+                                        "required": {
+                                            "mesh_style": (
+                                                "COMFY_DYNAMICCOMBO_V3",
+                                                {
+                                                    "options": [
+                                                        {"key": "body_mesh", "inputs": {}},
+                                                        {
+                                                            "key": "openpose",
+                                                            "inputs": {
+                                                                "required": {
+                                                                    "stick_radius_m": radius
+                                                                }
+                                                            },
+                                                        },
+                                                        {
+                                                            "key": "scail",
+                                                            "inputs": {
+                                                                "required": {
+                                                                    "stick_radius_m": radius,
+                                                                    "face_style": (
+                                                                        "COMBO",
+                                                                        {"default": "full"},
+                                                                    ),
+                                                                }
+                                                            },
+                                                        },
+                                                    ]
+                                                },
+                                            ),
+                                            "bone_smooth_window": ("INT", {"default": 0}),
+                                        }
+                                    },
+                                },
+                                {
+                                    "key": "bvh",
+                                    "inputs": {"required": {"units": ("COMBO", {"default": "m"})}},
+                                },
+                            ]
+                        },
+                    )
+                }
+            }
+
+    def shipped(self):
+        return {
+            "127": {
+                "class_type": "BuildPoseFile",
+                "inputs": {
+                    "format": "glb",
+                    "format.mesh_style": "scail",
+                    "format.mesh_style.stick_radius_m": 0.022,
+                    "format.mesh_style.face_style": "full",
+                    "format.bone_smooth_window": 0,
+                    "pose_data": ["130", 0],
+                },
+            }
+        }
+
+    def apply(self, values=None, advanced=None):
+        prompt = self.shipped()
+        flow = Workflow(prompt, [Control("format", "127", "format", "glb", kind="COMBO")], ["127"])
+        with patch.object(
+            ct, "_node_mappings", return_value=({"BuildPoseFile": self.PoseFile}, {})
+        ):
+            built = json.loads(json.dumps(prompt))
+            ct._apply_values(built, flow, {}, values or {}, advanced or {})
+        return built["127"]["inputs"]
+
+    def test_the_shipped_nested_inputs_survive(self):
+        self.assertEqual(self.apply(), self.shipped()["127"]["inputs"])
+
+    def test_edits_inside_a_nested_choice_are_kept(self):
+        inputs = self.apply(advanced={"127.format.mesh_style.stick_radius_m": 0.05})
+        self.assertEqual(inputs["format.mesh_style.stick_radius_m"], 0.05)
+        self.assertEqual(inputs["format.mesh_style.face_style"], "full")
+
+    def test_another_nested_choice_drops_only_what_it_does_not_bring(self):
+        inputs = self.apply(advanced={"127.format.mesh_style": "openpose"})
+        self.assertEqual(inputs["format.mesh_style.stick_radius_m"], 0.022)
+        self.assertNotIn("format.mesh_style.face_style", inputs)
+        self.assertEqual(inputs["format.bone_smooth_window"], 0)
+
+    def test_another_outer_choice_drops_the_whole_branch(self):
+        inputs = self.apply(values={"format": "bvh"})
+        self.assertEqual(inputs, {"format": "bvh", "format.units": "m", "pose_data": ["130", 0]})
+
+    def test_conditions_name_every_choice_above_and_the_choices_that_bring_it(self):
+        with patch.object(
+            ct, "_node_mappings", return_value=({"BuildPoseFile": self.PoseFile}, {})
+        ):
+            _, schema = ct.wt.widget_schema(self.PoseFile, "format.mesh_style.stick_radius_m")
+            found = ct._chain_condition("127", schema, {})
+        self.assertEqual(found["requires_all"], [{"key": "127.format", "value": "glb"}])
+        self.assertEqual(
+            found["choice_any"],
+            [
+                {"key": "127.format.mesh_style", "value": "openpose"},
+                {"key": "127.format.mesh_style", "value": "scail"},
+            ],
+        )
+
+
 class EnumChoiceTests(unittest.TestCase):
     def test_enum_choice_keys_are_their_saved_values(self):
         import enum

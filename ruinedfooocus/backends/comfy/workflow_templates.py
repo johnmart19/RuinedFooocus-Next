@@ -100,25 +100,62 @@ def widget_schema(node_class, widget):
             return "COMBO", {"choices": keys, **_kept(options)}
         return str(kind), _kept(options)
     if "." in widget:
-        # An input of one dynamic choice is saved as "<choice widget>.<input>".
-        parent, sub = widget.split(".", 1)
-        for choice in dynamic_choices(node_class, parent):
-            for group in ("required", "optional"):
-                value = (choice.get("inputs") or {}).get(group, {}).get(sub)
-                if value is not None:
-                    kind, options = _spec(value)
-                    if isinstance(kind, list):
-                        found = ("COMBO", {"choices": list(kind)})
-                    elif kind == "COMBO":
-                        found = ("COMBO", {"choices": list(options.get("options") or [])})
-                    elif kind == DYNAMIC_COMBO:
-                        # A choice inside a choice: offered by its keys.
-                        keys = [choice_key(c.get("key")) for c in options.get("options") or []]
-                        found = ("COMBO", {"choices": keys, **_kept(options)})
-                    else:
-                        found = (str(kind), _kept(options))
-                    return found[0], {**found[1], "parent_choice": choice_key(choice.get("key"))}
+        # An input of one dynamic choice is saved as "<choice widget>.<input>", and
+        # one inside a nested choice as "<choice>.<nested choice>.<input>".
+        found_specs = _nested_inputs(node_class, widget)
+        if found_specs:
+            value, chain = found_specs[0]
+            kind, options = _spec(value)
+            if isinstance(kind, list):
+                found = ("COMBO", {"choices": list(kind)})
+            elif kind == "COMBO":
+                found = ("COMBO", {"choices": list(options.get("options") or [])})
+            elif kind == DYNAMIC_COMBO:
+                # A choice inside a choice: offered by its keys.
+                keys = [choice_key(c.get("key")) for c in options.get("options") or []]
+                found = ("COMBO", {"choices": keys, **_kept(options)})
+            else:
+                found = (str(kind), _kept(options))
+            # The choices that bring it (several choices may share an input
+            # name), each with every choice above it when nested.
+            return found[0], {
+                **found[1],
+                "parent_choice": chain[-1][1],
+                "choice_chains": [c for _, c in found_specs],
+            }
     return "", {}
+
+
+def _choice_inputs(choice):
+    """{name: spec} of the inputs one dynamic choice brings."""
+    found = {}
+    for group in ("required", "optional"):
+        found.update((choice.get("inputs") or {}).get(group) or {})
+    return found
+
+
+def _nested_inputs(node_class, widget):
+    """Every (spec, [(choice path, choice key), ...]) that brings a dotted dynamic
+    input, outer choice first; [] when no choice brings it."""
+    parts = widget.split(".")
+    found = []
+
+    def walk(path, choices, rest, chain):
+        for choice in choices:
+            inputs = _choice_inputs(choice)
+            if rest[0] not in inputs:
+                continue
+            here = [*chain, (path, choice_key(choice.get("key")))]
+            spec = inputs[rest[0]]
+            if len(rest) == 1:
+                found.append((spec, here))
+                continue
+            kind, options = _spec(spec)
+            if kind == DYNAMIC_COMBO:
+                walk(f"{path}.{rest[0]}", options.get("options") or [], rest[1:], here)
+
+    walk(parts[0], dynamic_choices(node_class, parts[0]), parts[1:], [])
+    return found
 
 
 DYNAMIC_COMBO = "COMFY_DYNAMICCOMBO_V3"
@@ -159,6 +196,34 @@ def dynamic_inputs(node_class, widget, key):
         for group in ("required", "optional")
         for sub in ((choice.get("inputs") or {}).get(group) or {})
     }
+
+
+def dynamic_tree(node_class, widget, inputs):
+    """The inputs the chosen path of dynamic choice ``widget`` brings, nested
+    choices included: (names, {name: default}). A nested choice's value is the
+    one in ``inputs``, else its default, else its first choice."""
+    names, defaults = set(), {}
+
+    def walk(path, choices, picked):
+        for choice in choices:
+            if choice_key(choice.get("key")) != str(picked):
+                continue
+            for sub, spec in _choice_inputs(choice).items():
+                name = f"{path}.{sub}"
+                names.add(name)
+                kind, options = _spec(spec)
+                if "default" in options:
+                    defaults[name] = options["default"]
+                if kind == DYNAMIC_COMBO:
+                    nested = options.get("options") or []
+                    value = inputs.get(name, options.get("default"))
+                    if value is None and nested:
+                        value = choice_key(nested[0].get("key"))
+                        defaults[name] = value
+                    walk(name, nested, value)
+
+    walk(widget, dynamic_choices(node_class, widget), inputs.get(widget))
+    return names, defaults
 
 
 def dynamic_defaults(node_class, widget, key):
