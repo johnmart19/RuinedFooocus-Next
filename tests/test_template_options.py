@@ -293,9 +293,7 @@ class UnpromotedRoleTests(unittest.TestCase):
         self.assertEqual(ct.roles(flow)["seed"].node, "1")
         with patch.object(ct, "workflow", return_value=flow):
             labels = [option["label"] for option in ct.options("t")]
-        self.assertEqual(
-            labels, ["Turbo mode?", "Steps (Turbo Mode: on)", "Steps (Turbo Mode: off)"]
-        )
+        self.assertEqual(labels, ["Turbo mode?", "Steps (Turbo mode on)", "Steps (Turbo mode off)"])
 
     def test_media_needs_are_what_every_runnable_template_loads(self):
         # Fun Control style: runs from a control video, with or without a start image.
@@ -569,3 +567,25 @@ class FakeCombo:
     @staticmethod
     def INPUT_TYPES():
         return {"required": {"choice": (["x"], {})}}
+
+
+class MaskInputTests(unittest.TestCase):
+    def test_restoring_the_source_transparency_is_not_a_painted_mask(self):
+        prompt = {
+            "1": {"class_type": "LoadImage", "inputs": {"image": "x.png"}},
+            "2": {
+                "class_type": "JoinImageWithAlpha",
+                "inputs": {"image": ["9", 0], "alpha": ["1", 1]},
+            },
+        }
+        with (
+            patch.object(ct, "workflow", return_value=Workflow(prompt, [], ["2"])),
+            patch.object(ct, "image_loaders", return_value=("1",)),
+        ):
+            self.assertEqual(ct.mask_inputs("t"), {})
+        prompt["2"] = {"class_type": "SetLatentNoiseMask", "inputs": {"mask": ["1", 1]}}
+        with (
+            patch.object(ct, "workflow", return_value=Workflow(prompt, [], ["2"])),
+            patch.object(ct, "image_loaders", return_value=("1",)),
+        ):
+            self.assertEqual(ct.mask_inputs("t"), {"loader": True})

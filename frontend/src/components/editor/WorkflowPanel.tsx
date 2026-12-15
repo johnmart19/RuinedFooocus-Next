@@ -6,9 +6,13 @@ import {
   type TemplateOptionLike,
 } from "@/components/templates/TemplateOptionField";
 import { useI18n } from "@/i18n/useI18n";
+import { isOptionActive } from "@/lib/workspaceCapabilities";
+import { X } from "lucide-react";
 
 export interface WorkflowOption extends TemplateOptionLike {
   advanced?: boolean;
+  /** Shown only while one of these switches has this value. */
+  requires?: Array<{ template: string; key: string; value?: unknown }>;
 }
 
 interface WorkflowRow {
@@ -22,6 +26,9 @@ interface WorkflowRow {
   model?: string | null;
   source: "model" | "tool";
   mask: boolean;
+  /** Whether the workflow reads a prompt and a negative prompt. */
+  prompt?: boolean;
+  negative?: boolean;
   options: WorkflowOption[];
 }
 
@@ -30,6 +37,7 @@ export interface WorkflowChoice {
   as_is: boolean;
   values: Record<string, unknown>;
   needsPrompt: boolean;
+  takesNegative: boolean;
   usesMask: boolean;
   /** Images after the current one, for workflows that take several (data URLs). */
   extraImages: string[];
@@ -75,15 +83,24 @@ export function WorkflowPanel({
 
   const row = rows.find((item) => item.template === template) || null;
   const extraSlots = row ? Math.max(0, row.images - 1) : 0;
+  // Settings behind a switch (turbo off, prompt enhancer on) show only in that state,
+  // and only the settings shown are sent.
+  const shown = row
+    ? row.options.filter((option) => isOptionActive(option, (_template, key) => values[key]))
+    : [];
   const report = useEffectEvent(() => {
     const given = extras.slice(0, extraSlots).filter(Boolean);
+    const sent = Object.fromEntries(
+      shown.filter((option) => option.name in values).map((o) => [o.name, values[o.name]]),
+    );
     onChange(
       row
         ? {
             template: row.template,
             as_is: row.source === "tool",
-            values,
-            needsPrompt: row.source === "model",
+            values: sent,
+            needsPrompt: row.prompt ?? row.source === "model",
+            takesNegative: row.negative ?? row.source === "model",
             usesMask: row.mask,
             extraImages: given,
             missingImages: extraSlots - given.length,
@@ -96,7 +113,7 @@ export function WorkflowPanel({
   }, [row, values, extras]);
 
   const pickExtra = (index: number, file: File | undefined) => {
-    if (!file) return;
+    if (!file || !file.type.startsWith("image/")) return;
     const reader = new FileReader();
     reader.onload = () =>
       setExtras((current) => {
@@ -159,23 +176,44 @@ export function WorkflowPanel({
             {t("This workflow also takes these images:")}
           </p>
           {Array.from({ length: extraSlots }, (_, index) => (
-            <label
-              key={index}
-              className="flex items-center gap-2 text-[0.6875rem] cursor-pointer rf-input px-2 py-1"
-            >
-              {extras[index] ? (
-                <img src={extras[index]} alt="" className="h-8 w-8 object-cover rounded" />
-              ) : null}
-              <span>
-                {t("Image")} {index + 2}: {extras[index] ? t("Change") : t("Choose a file")}
-              </span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={(e) => pickExtra(index, e.target.files?.[0])}
-              />
-            </label>
+            <div key={index} className="flex items-center gap-1">
+              <label
+                className="flex-1 min-w-0 flex items-center gap-2 text-[0.6875rem] cursor-pointer rf-input px-2 py-1"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  pickExtra(index, e.dataTransfer.files?.[0]);
+                }}
+              >
+                {extras[index] ? (
+                  <img src={extras[index]} alt="" className="h-8 w-8 object-cover rounded" />
+                ) : null}
+                <span className="truncate">
+                  {t("Image")} {index + 2}:{" "}
+                  {extras[index] ? t("Change") : t("Choose or drop a file")}
+                </span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => pickExtra(index, e.target.files?.[0])}
+                />
+              </label>
+              {extras[index] && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExtras((current) => current.map((item, i) => (i === index ? "" : item)))
+                  }
+                  aria-label={`${t("Remove")} ${t("Image")} ${index + 2}`}
+                  title={t("Remove")}
+                  className="rf-btn-secondary p-1 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -188,12 +226,12 @@ export function WorkflowPanel({
           ))}
         </div>
       )}
-      {row && row.options.filter((option) => !option.advanced).map(control)}
-      {row && row.options.some((option) => option.advanced) && (
+      {shown.filter((option) => !option.advanced).map(control)}
+      {shown.some((option) => option.advanced) && (
         <details className="text-[0.6875rem]">
           <summary className="cursor-pointer text-[var(--rf-text-muted)]">{t("Advanced")}</summary>
           <div className="space-y-2 pt-2">
-            {row.options.filter((option) => option.advanced).map(control)}
+            {shown.filter((option) => option.advanced).map(control)}
           </div>
         </details>
       )}

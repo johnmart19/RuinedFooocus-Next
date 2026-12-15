@@ -2487,11 +2487,11 @@ def options(template_id):
         toggle = by_node.get(str(switch[0])) if isinstance(switch, list) else None
         if toggle is None or toggle.kind != "BOOLEAN":
             continue
-        name = str(toggle.label or toggle.name).rstrip("?").strip()
+        name = _control_label(toggle).rstrip("?").strip()
         for side, state in (("on_true", "on"), ("on_false", "off")):
             source = node["inputs"].get(side)
             if isinstance(source, list):
-                branch.setdefault(str(source[0]), f"{name}: {state}")
+                branch.setdefault(str(source[0]), f"{name} {state}")
     result = []
     for control in flow.controls:
         if control.name in mapped or control.kind not in OPTION_KINDS:
@@ -4413,8 +4413,12 @@ def mask_inputs(template_id):
     painters = [key for key, node in flow.prompt.items() if node["class_type"] == "Painter"]
     loaders = image_loaders(template_id)
     source = loaders[0] if loaders else None
+    # Putting the source's transparency back on the result (an upscaler's
+    # JoinImageWithAlpha) is not a painted mask.
     loader_mask = source is not None and any(
-        value == [source, 1] for node in flow.prompt.values() for value in node["inputs"].values()
+        value == [source, 1] and name != "alpha"
+        for node in flow.prompt.values()
+        for name, value in node["inputs"].items()
     )
     result = {}
     if painters:

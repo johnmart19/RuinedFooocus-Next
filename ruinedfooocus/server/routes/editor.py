@@ -132,7 +132,14 @@ def get_editor_workflows(checkpoint: str = ""):
     from ruinedfooocus.features.generation.template_options import with_targets
 
     def row(template, title, tags, installed, source, missing=(), model=None):
+        try:
+            found = comfy_templates.roles(comfy_templates.workflow(template))
+        except Exception:  # Not convertible here: the run reports why.
+            found = {}
         return dict(
+            # What the workflow reads, so the Editor shows only those inputs.
+            prompt="positive" in found,
+            negative="negative" in found,
             template=template,
             title=title,
             tasks=[tag for tag in tags if tag not in model_tasks.DESCRIPTIVE_TAGS],
@@ -386,22 +393,24 @@ def get_editor_capabilities():
 @router.post("/sessions", dependencies=[Depends(require_owner_mode)])
 def create_editor_session(payload: EditorSessionCreateRequest, request: Request):
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core import media_files
     from ruinedfooocus.features.gallery.editor_session import default_store
-    from ruinedfooocus.features.gallery.index_store import IMAGE_ROWS, index_connection
+    from ruinedfooocus.features.gallery.index_store import KIND_ROWS, index_connection
 
     owner = current_request_owner(request)
     source_path: Path | None = None
 
     if payload.source == "latest":
         last = shared.state.get("last_image")
-        if last and Path(last).is_file():
+        # The latest result may be a clip or a model; the Editor opens images only.
+        if last and Path(last).is_file() and media_files.suffix_kind(last) == "image":
             source_path = Path(last).resolve()
         else:
             browser = shared.shared_cache.get("browser")
             if browser is not None:
                 with index_connection(browser) as conn:
                     row = conn.execute(
-                        f"SELECT fullpath FROM images WHERE {IMAGE_ROWS} ORDER BY rowid DESC LIMIT 1"
+                        f"SELECT fullpath FROM images WHERE {KIND_ROWS['image']} ORDER BY rowid DESC LIMIT 1"
                     ).fetchone()
                     if row and Path(row[0]).is_file():
                         source_path = Path(row[0]).resolve()
@@ -412,6 +421,8 @@ def create_editor_session(payload: EditorSessionCreateRequest, request: Request)
 
     if source_path is None:
         raise HTTPException(404, "No source image is available to open in Editor.")
+    if media_files.suffix_kind(source_path) != "image":
+        raise HTTPException(415, "The Editor opens images. Open this file from Video, Audio or 3D.")
 
     from ruinedfooocus.features.gallery.image_metadata import read_metadata
 

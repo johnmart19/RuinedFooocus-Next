@@ -718,7 +718,7 @@ export const GalleryPage: React.FC = () => {
   );
 };
 
-/** A MIDI result: its length and a download (browsers cannot play MIDI themselves). */
+/** A MIDI result: its length (the window cannot play MIDI; Save a copy below exports it). */
 function MidiCard({ item }: { item: GalleryItem }) {
   const { t } = useI18n();
   return (
@@ -731,15 +731,10 @@ function MidiCard({ item }: { item: GalleryItem }) {
         <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
           {item.duration ? `MIDI · ${item.duration.toFixed(1)} s` : "MIDI"}
         </div>
+        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+          {t("Open a saved copy in a MIDI player or music app.")}
+        </div>
       </div>
-      <a
-        href={mediaUrl(item.image_url)}
-        download={item.filename}
-        className="rf-btn-secondary py-1.5 px-2.5 flex items-center gap-1.5 shrink-0"
-      >
-        <Download className="w-3.5 h-3.5" />
-        <span>{t("Download")}</span>
-      </a>
     </div>
   );
 }

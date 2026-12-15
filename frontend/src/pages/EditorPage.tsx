@@ -1220,25 +1220,30 @@ export const EditorPage: React.FC = () => {
                 </label>
               </div>
             )}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                {t("Prompt")}
-              </label>
-              <textarea
-                rows={3}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder={t("Describe what to change, outpaint, or fill...")}
-                className="rf-input w-full px-3 py-2 text-xs"
-              />
-              <textarea
-                rows={2}
-                value={negativePrompt}
-                onChange={(e) => setNegativePrompt(e.target.value)}
-                placeholder={t("Negative prompt (optional)")}
-                className="rf-input w-full px-3 py-1.5 text-xs"
-              />
-            </div>
+            {/* A ComfyUI workflow shows only the prompts it reads (an upscaler has none). */}
+            {(action !== "template" || workflowChoice?.needsPrompt !== false) && (
+              <div className="space-y-1.5" data-rf-field="prompt">
+                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
+                  {t("Prompt")}
+                </label>
+                <textarea
+                  rows={3}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  placeholder={t("Describe what to change, outpaint, or fill...")}
+                  className="rf-input w-full px-3 py-2 text-xs"
+                />
+                {(action !== "template" || workflowChoice?.takesNegative !== false) && (
+                  <textarea
+                    rows={2}
+                    value={negativePrompt}
+                    onChange={(e) => setNegativePrompt(e.target.value)}
+                    placeholder={t("Negative prompt (optional)")}
+                    className="rf-input w-full px-3 py-1.5 text-xs"
+                  />
+                )}
+              </div>
+            )}
             {action !== "outpaint" && action !== "template" && (
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
