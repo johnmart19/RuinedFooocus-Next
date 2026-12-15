@@ -525,7 +525,10 @@ export function setTemplateOptionValue(
 ): Record<string, Record<string, unknown>> {
   const next = { ...templateValues };
   for (const target of opt.targets) {
-    next[target.template] = { ...(next[target.template] || {}), [target.key]: newValue };
+    const group = { ...(next[target.template] || {}), [target.key]: newValue };
+    // Undefined resets: the engine's default applies again.
+    if (newValue === undefined) delete group[target.key];
+    next[target.template] = group;
   }
   return next;
 }
@@ -539,6 +542,12 @@ function fitsKind(opt: TemplateOptionItem, value: unknown): boolean {
       return typeof value === "boolean";
     case "FILE":
       return typeof value === "string" || Array.isArray(value);
+    case "BOX":
+    case "CURVE":
+      return !!value && typeof value === "object" && !Array.isArray(value);
+    case "BOXES":
+    case "COLORS":
+      return Array.isArray(value);
     default:
       return typeof value === "string" || typeof value === "number";
   }

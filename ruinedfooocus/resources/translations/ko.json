@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "이 모델의 설정을 불러오는 중…",
   "desktop.config_not_loaded_retry": "이 모델의 설정을 불러오지 못했습니다. 다시 시도한 후 생성하세요.",
   "desktop.workflow_needs_image": "이 워크플로에는 입력 이미지가 필요합니다: 이미지 투 이미지에서 추가하세요.",
-  "desktop.workflow_needs_images": "이 워크플로에는 입력 이미지가 더 필요합니다: 입력 이미지와 참조 이미지를 추가하세요."
+  "desktop.workflow_needs_images": "이 워크플로에는 입력 이미지가 더 필요합니다: 입력 이미지와 참조 이미지를 추가하세요.",
+  "desktop.boxes_draw_hint": "캔버스에서 드래그해 상자를 그립니다.",
+  "desktop.box_holds": "내용",
+  "desktop.box_object": "객체",
+  "desktop.remove_box": "상자 제거",
+  "desktop.box_text": "쓸 텍스트",
+  "desktop.box_desc": "이 상자에 담을 내용",
+  "desktop.box_colours": "상자 색상",
+  "desktop.curve_point": "점",
+  "desktop.curve_hint": "클릭해 점을 추가하고, 드래그해 옮기고, 두 번 클릭해 제거합니다.",
+  "desktop.move_earlier": "앞으로",
+  "desktop.move_later": "뒤로",
+  "desktop.add_colour": "색상 추가",
+  "desktop.add_box": "상자 추가"
 }

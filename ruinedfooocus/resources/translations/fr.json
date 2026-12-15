@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Chargement des réglages de ce modèle…",
   "desktop.config_not_loaded_retry": "Les réglages de ce modèle n'ont pas été chargés. Réessayez, puis Générer.",
   "desktop.workflow_needs_image": "Ce workflow a besoin d'une image d'entrée : ajoutez-la sous Image vers image.",
-  "desktop.workflow_needs_images": "Ce workflow a besoin de plus d'images : ajoutez une image d'entrée et des images de référence."
+  "desktop.workflow_needs_images": "Ce workflow a besoin de plus d'images : ajoutez une image d'entrée et des images de référence.",
+  "desktop.boxes_draw_hint": "Faites glisser sur le canevas pour dessiner un cadre.",
+  "desktop.box_holds": "Contient",
+  "desktop.box_object": "Objet",
+  "desktop.remove_box": "Supprimer le cadre",
+  "desktop.box_text": "Texte à écrire",
+  "desktop.box_desc": "Ce que montre ce cadre",
+  "desktop.box_colours": "Couleurs du cadre",
+  "desktop.curve_point": "Point",
+  "desktop.curve_hint": "Cliquez pour ajouter un point, faites-le glisser pour le déplacer, double-cliquez pour le supprimer.",
+  "desktop.move_earlier": "Avancer",
+  "desktop.move_later": "Reculer",
+  "desktop.add_colour": "Ajouter une couleur",
+  "desktop.add_box": "Ajouter un cadre"
 }

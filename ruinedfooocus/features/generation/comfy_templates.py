@@ -2478,6 +2478,9 @@ INTERNAL_WIDGETS = frozenset(
         ("Load3D", "viewport_state"),
     }
 )
+# Nodes whose widgets are implementation, not settings: a GLSL pass's shader
+# source and output sizing (the adjustment's own values reach it as inputs).
+INTERNAL_NODES = frozenset({"GLSLShader"})
 MODEL_FILE_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft")
 
 
@@ -2524,10 +2527,22 @@ def options(template_id):
         if toggle is None or toggle.kind != "BOOLEAN":
             continue
         name = _control_label(toggle).rstrip("?").strip()
+        # A node both sides use (Anima's control node, under the turbo LoRA and
+        # without it) applies either way: it gets no "(Turbo mode off)".
+        try:
+            outputs = result_outputs(flow.prompt, flow.outputs)
+            target = (toggle.node, toggle.widget)
+            reach = {state: _reachable(flow, outputs, {target: state}) for state in (True, False)}
+        except Exception:  # A graph prune cannot read: label by the side alone.
+            reach = None
         for side, state in (("on_true", "on"), ("on_false", "off")):
             source = node["inputs"].get(side)
-            if isinstance(source, list):
-                branch.setdefault(str(source[0]), f"{name} {state}")
+            if not isinstance(source, list):
+                continue
+            key = str(source[0])
+            if reach is not None and key in reach[state == "off"]:
+                continue
+            branch.setdefault(key, f"{name} {state}")
     result = []
     promoted_names = {(control.node, control.widget): control.name for control in flow.controls}
     for control in flow.controls:
@@ -2554,10 +2569,28 @@ def options(template_id):
             )
         )
     result += _advanced_options(flow, mapped)
-    return _number_repeats(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
+    return _number_repeats(
+        _box_extent(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
+    )
 
 
-ACRONYMS = {"llm": "LLM", "cfg": "CFG", "lora": "LoRA", "loras": "LoRAs", "vae": "VAE"}
+def _box_extent(result):
+    """Crop regions of one template cut one source (Pixal3D's four views of a
+    sheet): each is drawn in the area they span together ("extent", shown, not a
+    limit; the real source size is known only when it runs)."""
+    boxes = [o["default"] for o in result if o["kind"] == "BOX" and isinstance(o["default"], dict)]
+    if len(boxes) > 1:
+        extent = {
+            "width": max(b["x"] + b["width"] for b in boxes),
+            "height": max(b["y"] + b["height"] for b in boxes),
+        }
+        for option in result:
+            if option["kind"] == "BOX":
+                option["extent"] = extent
+    return result
+
+
+ACRONYMS = {"llm": "LLM", "cfg": "CFG", "lora": "LoRA", "loras": "LoRAs", "vae": "VAE", "pe": "PE"}
 ACRONYM_WORD = re.compile(r"\b(" + "|".join(ACRONYMS) + r")\b", re.IGNORECASE)
 
 
@@ -2845,6 +2878,16 @@ SWITCH_NODE = re.compile(r"Switch|^PrimitiveBoolean$")
 SWITCH_TITLE = re.compile(r"^(?:If/Else Switch|Switch|Boolean)\s*[:(]\s*(.+?)\)?\s*$", re.I)
 
 
+def _node_name(flow, key, kind_name):
+    """A node as the template author named it: its title, the named group it
+    sits in, else ComfyUI's display name for its class."""
+    groups = getattr(flow, "groups", {}) or {}
+    # One group is the workflow itself ("Text to Image (Krea-2 Turbo)"): it names
+    # nothing. Several (Glow, Film Grain, ...) each name their settings.
+    group = groups.get(key) if len(set(groups.values())) > 1 else None
+    return (getattr(flow, "titles", {}) or {}).get(key) or group or _display_name(kind_name)
+
+
 def _switch_label(flow, key):
     """(label, info) for a switch node's switch: the author's title without its
     "Switch:" or "Boolean (...)" wrapping; untitled, what each side uses."""
@@ -2881,7 +2924,7 @@ def _advanced_options(flow, mapped):
         # A switch node is routing, but its switch is a setting (prompt enhance
         # on or off, a speed LoRA on or off): listed under the author's title.
         switch_node = bool(SWITCH_NODE.search(kind_name))
-        if PLUMBING.search(kind_name) and not switch_node:
+        if (PLUMBING.search(kind_name) and not switch_node) or kind_name in INTERNAL_NODES:
             continue
         node_class = classes.get(kind_name)
         inputs = dict(node["inputs"])
@@ -2939,7 +2982,9 @@ def _advanced_options(flow, mapped):
                         if structured
                         else input_name.capitalize()
                         if main_text
-                        else f"{_display_name(kind_name)}: {input_name}"
+                        # Named by the author's title or the group it sits in
+                        # ("Film Grain: choice"), else by the node's own name.
+                        else f"{_node_name(flow, key, kind_name)}: {input_name}"
                     ),
                     kind=kind,
                     default=value,

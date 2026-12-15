@@ -95,7 +95,22 @@ export interface OptionVariant {
 export interface TemplateOptionItem {
   name: string;
   label: string;
-  kind: "BOOLEAN" | "INT" | "FLOAT" | "COMBO" | "STRING" | "COLOR" | "FILE";
+  kind:
+    | "BOOLEAN"
+    | "INT"
+    | "FLOAT"
+    | "COMBO"
+    | "STRING"
+    | "COLOR"
+    | "FILE"
+    | "BOX"
+    | "BOXES"
+    | "CURVE"
+    | "COLORS";
+  /** Box layouts: the node's pixel grid. */
+  canvas?: { width: number; height: number } | null;
+  /** Crop regions: the area a template's crops span together (shown, not a limit). */
+  extent?: { width: number; height: number } | null;
   /** audio.cpp: the model needs this value. */
   required?: boolean;
   /** audio.cpp FILE options: the media accepted (audio/*, video/*, image/*), or a

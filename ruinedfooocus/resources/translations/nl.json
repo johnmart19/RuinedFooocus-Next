@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Instellingen van dit model laden…",
   "desktop.config_not_loaded_retry": "De instellingen van dit model zijn niet geladen. Probeer opnieuw en genereer daarna.",
   "desktop.workflow_needs_image": "Deze workflow heeft een invoerafbeelding nodig: voeg er een toe onder Afbeelding naar afbeelding.",
-  "desktop.workflow_needs_images": "Deze workflow heeft meer invoerafbeeldingen nodig: voeg een invoerafbeelding en referentieafbeeldingen toe."
+  "desktop.workflow_needs_images": "Deze workflow heeft meer invoerafbeeldingen nodig: voeg een invoerafbeelding en referentieafbeeldingen toe.",
+  "desktop.boxes_draw_hint": "Sleep op het canvas om een kader te tekenen.",
+  "desktop.box_holds": "Bevat",
+  "desktop.box_object": "Object",
+  "desktop.remove_box": "Kader verwijderen",
+  "desktop.box_text": "Te schrijven tekst",
+  "desktop.box_desc": "Wat dit kader toont",
+  "desktop.box_colours": "Kaderkleuren",
+  "desktop.curve_point": "Punt",
+  "desktop.curve_hint": "Klik om een punt toe te voegen, sleep om het te verplaatsen, dubbelklik om het te verwijderen.",
+  "desktop.move_earlier": "Naar voren",
+  "desktop.move_later": "Naar achteren",
+  "desktop.add_colour": "Kleur toevoegen",
+  "desktop.add_box": "Kader toevoegen"
 }

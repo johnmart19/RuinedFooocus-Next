@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Carregando as configurações deste modelo…",
   "desktop.config_not_loaded_retry": "As configurações deste modelo não foram carregadas. Tente de novo e depois Gere.",
   "desktop.workflow_needs_image": "Este fluxo precisa de uma imagem de entrada: adicione em Imagem para imagem.",
-  "desktop.workflow_needs_images": "Este fluxo precisa de mais imagens: adicione uma imagem de entrada e imagens de referência."
+  "desktop.workflow_needs_images": "Este fluxo precisa de mais imagens: adicione uma imagem de entrada e imagens de referência.",
+  "desktop.boxes_draw_hint": "Arraste na tela para desenhar uma caixa.",
+  "desktop.box_holds": "Contém",
+  "desktop.box_object": "Objeto",
+  "desktop.remove_box": "Remover caixa",
+  "desktop.box_text": "Texto a escrever",
+  "desktop.box_desc": "O que esta caixa mostra",
+  "desktop.box_colours": "Cores da caixa",
+  "desktop.curve_point": "Ponto",
+  "desktop.curve_hint": "Clique para adicionar um ponto, arraste para movê-lo, clique duas vezes para removê-lo.",
+  "desktop.move_earlier": "Mover para antes",
+  "desktop.move_later": "Mover para depois",
+  "desktop.add_colour": "Adicionar cor",
+  "desktop.add_box": "Adicionar caixa"
 }

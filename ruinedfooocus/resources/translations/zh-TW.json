@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "正在載入此模型的設定…",
   "desktop.config_not_loaded_retry": "未能載入此模型的設定。請重試後再生成。",
   "desktop.workflow_needs_image": "此工作流程需要一張輸入圖像：請在「圖生圖」中新增。",
-  "desktop.workflow_needs_images": "此工作流程需要更多輸入圖像：請新增輸入圖像與參考圖像。"
+  "desktop.workflow_needs_images": "此工作流程需要更多輸入圖像：請新增輸入圖像與參考圖像。",
+  "desktop.boxes_draw_hint": "在畫布上拖曳以繪製方框。",
+  "desktop.box_holds": "內容",
+  "desktop.box_object": "物件",
+  "desktop.remove_box": "移除方框",
+  "desktop.box_text": "要寫的文字",
+  "desktop.box_desc": "此方框顯示的內容",
+  "desktop.box_colours": "方框顏色",
+  "desktop.curve_point": "點",
+  "desktop.curve_hint": "按一下新增點，拖曳移動，按兩下刪除。",
+  "desktop.move_earlier": "前移",
+  "desktop.move_later": "後移",
+  "desktop.add_colour": "新增顏色",
+  "desktop.add_box": "新增方框"
 }

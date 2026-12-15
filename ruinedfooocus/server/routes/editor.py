@@ -181,6 +181,21 @@ def get_editor_workflows(checkpoint: str = ""):
             continue
         installed = comfy_template_catalogue.is_installed(entry, shared.path_manager)
         tool_rows.append(row(entry["template"], entry["name"], tags, installed, "tool"))
+    # ComfyUI's basic image workflows that need no model (colour curves, mask
+    # compositing): they run on the image as they are.
+    listed = {item["template"] for item in (*model_rows, *tool_rows)}
+    for template, entry in index.items():
+        models = [m for m in entry.get("models") or [] if m and m != "None"]
+        if (
+            template in listed
+            or models
+            or entry.get("mediaType") != "image"
+            or "Node Basics" not in (entry.get("tags") or [])
+            or not comfy_templates.image_loaders(template)
+        ):
+            continue
+        title = entry.get("title") or template.replace("_", " ")
+        tool_rows.append(row(template, title, entry.get("tags") or [], True, "tool"))
     tool_rows.sort(key=lambda item: not item["installed"])
     return {"model": model_rows, "tools": tool_rows}
 

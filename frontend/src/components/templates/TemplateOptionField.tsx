@@ -3,6 +3,12 @@ import { Info } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { DataFileField } from "@/components/templates/DataFileField";
+import {
+  BoxesField,
+  BoxField,
+  ColorsField,
+  CurveField,
+} from "@/components/templates/StructuredFields";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
@@ -15,7 +21,22 @@ import { readableInfo } from "@/lib/optionInfo";
 export interface TemplateOptionLike {
   name: string;
   label: string;
-  kind: "BOOLEAN" | "INT" | "FLOAT" | "STRING" | "COMBO" | "COLOR" | "FILE";
+  kind:
+    | "BOOLEAN"
+    | "INT"
+    | "FLOAT"
+    | "STRING"
+    | "COMBO"
+    | "COLOR"
+    | "FILE"
+    | "BOX"
+    | "BOXES"
+    | "CURVE"
+    | "COLORS";
+  /** Box layouts: the node's pixel grid. */
+  canvas?: { width: number; height: number } | null;
+  /** Crop regions: the area a template's crops span together (shown, not a limit). */
+  extent?: { width: number; height: number } | null;
   default?: unknown;
   /** The model needs this value (audio.cpp's required options). */
   required?: boolean;
@@ -160,6 +181,35 @@ export function TemplateOptionField({
           value={path ? { path, url: mediaUrl(path), filename: path.split(/[\\/]/).pop() } : null}
           onChange={(next) => onChange(next ? next.path : undefined)}
         />
+        {info}
+      </div>
+    );
+  }
+
+  if (
+    option.kind === "BOX" ||
+    option.kind === "BOXES" ||
+    option.kind === "CURVE" ||
+    option.kind === "COLORS"
+  ) {
+    const common = {
+      value,
+      fallback: option.default,
+      label: option.label,
+      onChange,
+    };
+    return (
+      <div className="space-y-1 text-xs">
+        {label}
+        {option.kind === "BOX" ? (
+          <BoxField {...common} canvas={option.canvas} extent={option.extent} />
+        ) : option.kind === "BOXES" ? (
+          <BoxesField {...common} canvas={option.canvas} />
+        ) : option.kind === "CURVE" ? (
+          <CurveField {...common} />
+        ) : (
+          <ColorsField {...common} />
+        )}
         {info}
       </div>
     );

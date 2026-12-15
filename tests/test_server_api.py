@@ -355,6 +355,14 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
     def test_route_preview_names_the_workflow_a_job_would_run(self):
         from ruinedfooocus.features.generation import comfy_templates
 
+        import sys
+        import types
+
+        # The worker module needs ComfyUI; the route only uses its job preparation.
+        async_worker = types.SimpleNamespace(capture_image_data=lambda data: data)
+        stub = patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": async_worker})
+        stub.start()
+        self.addCleanup(stub.stop)
         body = {"prompt": "p", "checkpoint": "krea2.safetensors"}
         with (
             patch.object(
@@ -374,7 +382,9 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertTrue(found.json()["mode"])
         # The job's own settings are what is routed.
         self.assertEqual(candidate.call_args.args[0]["prompt"], "p")
-        with patch.object(comfy_templates, "_candidate", return_value="no template"):
+        with (
+            patch.object(comfy_templates, "_candidate", return_value="no template"),
+        ):
             none = self.client.post("/api/v1/generation/route", json=body, headers=self.headers)
         self.assertEqual(none.json(), {"template": None, "mode": None, "reason": "no template"})
 

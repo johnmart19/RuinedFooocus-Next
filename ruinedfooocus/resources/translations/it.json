@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Caricamento delle impostazioni del modello…",
   "desktop.config_not_loaded_retry": "Le impostazioni del modello non sono state caricate. Riprova, poi Genera.",
   "desktop.workflow_needs_image": "Questo workflow richiede un'immagine di input: aggiungila in Immagine a immagine.",
-  "desktop.workflow_needs_images": "Questo workflow richiede più immagini: aggiungi un'immagine di input e immagini di riferimento."
+  "desktop.workflow_needs_images": "Questo workflow richiede più immagini: aggiungi un'immagine di input e immagini di riferimento.",
+  "desktop.boxes_draw_hint": "Trascina sulla tela per disegnare un riquadro.",
+  "desktop.box_holds": "Contiene",
+  "desktop.box_object": "Oggetto",
+  "desktop.remove_box": "Rimuovi riquadro",
+  "desktop.box_text": "Testo da scrivere",
+  "desktop.box_desc": "Cosa mostra questo riquadro",
+  "desktop.box_colours": "Colori del riquadro",
+  "desktop.curve_point": "Punto",
+  "desktop.curve_hint": "Clic per aggiungere un punto, trascina per spostarlo, doppio clic per rimuoverlo.",
+  "desktop.move_earlier": "Sposta prima",
+  "desktop.move_later": "Sposta dopo",
+  "desktop.add_colour": "Aggiungi colore",
+  "desktop.add_box": "Aggiungi riquadro"
 }

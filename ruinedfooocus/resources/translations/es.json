@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Cargando los ajustes de este modelo…",
   "desktop.config_not_loaded_retry": "No se cargaron los ajustes de este modelo. Reintenta y luego genera.",
   "desktop.workflow_needs_image": "Este flujo necesita una imagen de entrada: añádela en Imagen a imagen.",
-  "desktop.workflow_needs_images": "Este flujo necesita más imágenes de entrada: añade una imagen de entrada e imágenes de referencia."
+  "desktop.workflow_needs_images": "Este flujo necesita más imágenes de entrada: añade una imagen de entrada e imágenes de referencia.",
+  "desktop.boxes_draw_hint": "Arrastra en el lienzo para dibujar un cuadro.",
+  "desktop.box_holds": "Contiene",
+  "desktop.box_object": "Objeto",
+  "desktop.remove_box": "Quitar cuadro",
+  "desktop.box_text": "Texto a escribir",
+  "desktop.box_desc": "Qué muestra este cuadro",
+  "desktop.box_colours": "Colores del cuadro",
+  "desktop.curve_point": "Punto",
+  "desktop.curve_hint": "Haz clic para añadir un punto, arrástralo para moverlo y haz doble clic para quitarlo.",
+  "desktop.move_earlier": "Mover antes",
+  "desktop.move_later": "Mover después",
+  "desktop.add_colour": "Añadir color",
+  "desktop.add_box": "Añadir cuadro"
 }

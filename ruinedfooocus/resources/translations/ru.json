@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Загрузка настроек этой модели…",
   "desktop.config_not_loaded_retry": "Не удалось загрузить настройки модели. Повторите, затем нажмите «Создать».",
   "desktop.workflow_needs_image": "Этому процессу нужно входное изображение: добавьте его в разделе «Изображение в изображение».",
-  "desktop.workflow_needs_images": "Этому процессу нужно больше изображений: добавьте входное изображение и референсы."
+  "desktop.workflow_needs_images": "Этому процессу нужно больше изображений: добавьте входное изображение и референсы.",
+  "desktop.boxes_draw_hint": "Проведите по холсту, чтобы нарисовать рамку.",
+  "desktop.box_holds": "Содержит",
+  "desktop.box_object": "Объект",
+  "desktop.remove_box": "Удалить рамку",
+  "desktop.box_text": "Текст для надписи",
+  "desktop.box_desc": "Что показывает эта рамка",
+  "desktop.box_colours": "Цвета рамки",
+  "desktop.curve_point": "Точка",
+  "desktop.curve_hint": "Щёлкните, чтобы добавить точку, перетащите, чтобы сдвинуть, дважды щёлкните, чтобы удалить.",
+  "desktop.move_earlier": "Переместить раньше",
+  "desktop.move_later": "Переместить позже",
+  "desktop.add_colour": "Добавить цвет",
+  "desktop.add_box": "Добавить рамку"
 }

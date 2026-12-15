@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "このモデルの設定を読み込み中…",
   "desktop.config_not_loaded_retry": "このモデルの設定を読み込めませんでした。再試行してから生成してください。",
   "desktop.workflow_needs_image": "このワークフローには入力画像が必要です：「画像から画像」で追加してください。",
-  "desktop.workflow_needs_images": "このワークフローにはさらに入力画像が必要です：入力画像と参照画像を追加してください。"
+  "desktop.workflow_needs_images": "このワークフローにはさらに入力画像が必要です：入力画像と参照画像を追加してください。",
+  "desktop.boxes_draw_hint": "キャンバス上をドラッグして枠を描きます。",
+  "desktop.box_holds": "内容",
+  "desktop.box_object": "オブジェクト",
+  "desktop.remove_box": "枠を削除",
+  "desktop.box_text": "書く文字",
+  "desktop.box_desc": "この枠に描くもの",
+  "desktop.box_colours": "枠の色",
+  "desktop.curve_point": "点",
+  "desktop.curve_hint": "クリックで点を追加、ドラッグで移動、ダブルクリックで削除します。",
+  "desktop.move_earlier": "前へ",
+  "desktop.move_later": "後ろへ",
+  "desktop.add_colour": "色を追加",
+  "desktop.add_box": "枠を追加"
 }

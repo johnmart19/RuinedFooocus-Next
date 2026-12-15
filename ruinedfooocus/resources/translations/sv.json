@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Läser in den här modellens inställningar…",
   "desktop.config_not_loaded_retry": "Modellens inställningar lästes inte in. Försök igen och generera sedan.",
   "desktop.workflow_needs_image": "Det här arbetsflödet behöver en indatabild: lägg till en under Bild till bild.",
-  "desktop.workflow_needs_images": "Det här arbetsflödet behöver fler indatabilder: lägg till en indatabild och referensbilder."
+  "desktop.workflow_needs_images": "Det här arbetsflödet behöver fler indatabilder: lägg till en indatabild och referensbilder.",
+  "desktop.boxes_draw_hint": "Dra på ytan för att rita en ruta.",
+  "desktop.box_holds": "Innehåller",
+  "desktop.box_object": "Objekt",
+  "desktop.remove_box": "Ta bort ruta",
+  "desktop.box_text": "Text att skriva",
+  "desktop.box_desc": "Vad rutan visar",
+  "desktop.box_colours": "Rutans färger",
+  "desktop.curve_point": "Punkt",
+  "desktop.curve_hint": "Klicka för att lägga till en punkt, dra för att flytta den, dubbelklicka för att ta bort den.",
+  "desktop.move_earlier": "Flytta tidigare",
+  "desktop.move_later": "Flytta senare",
+  "desktop.add_colour": "Lägg till färg",
+  "desktop.add_box": "Lägg till ruta"
 }

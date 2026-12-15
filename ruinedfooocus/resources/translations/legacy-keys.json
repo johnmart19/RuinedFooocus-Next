@@ -2945,5 +2945,18 @@
   "Loading this model's settings…": "desktop.config_loading",
   "This model's settings did not load. Retry, then Generate.": "desktop.config_not_loaded_retry",
   "This workflow needs an input image: add one under Image to image.": "desktop.workflow_needs_image",
-  "This workflow needs more input images: add an input image and reference images.": "desktop.workflow_needs_images"
+  "This workflow needs more input images: add an input image and reference images.": "desktop.workflow_needs_images",
+  "Drag on the canvas to draw a box.": "desktop.boxes_draw_hint",
+  "Holds": "desktop.box_holds",
+  "Object": "desktop.box_object",
+  "Remove box": "desktop.remove_box",
+  "Text to write": "desktop.box_text",
+  "What this box shows": "desktop.box_desc",
+  "Box colours": "desktop.box_colours",
+  "Point": "desktop.curve_point",
+  "Click to add a point, drag to move it, double-click to remove it.": "desktop.curve_hint",
+  "Move earlier": "desktop.move_earlier",
+  "Move later": "desktop.move_later",
+  "Add colour": "desktop.add_colour",
+  "Add box": "desktop.add_box"
 }

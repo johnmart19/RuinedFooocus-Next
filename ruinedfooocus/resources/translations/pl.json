@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Wczytywanie ustawień tego modelu…",
   "desktop.config_not_loaded_retry": "Nie wczytano ustawień tego modelu. Spróbuj ponownie, a potem Generuj.",
   "desktop.workflow_needs_image": "Ten przepływ wymaga obrazu wejściowego: dodaj go w sekcji Obraz do obrazu.",
-  "desktop.workflow_needs_images": "Ten przepływ wymaga więcej obrazów: dodaj obraz wejściowy i obrazy referencyjne."
+  "desktop.workflow_needs_images": "Ten przepływ wymaga więcej obrazów: dodaj obraz wejściowy i obrazy referencyjne.",
+  "desktop.boxes_draw_hint": "Przeciągnij po płótnie, aby narysować ramkę.",
+  "desktop.box_holds": "Zawiera",
+  "desktop.box_object": "Obiekt",
+  "desktop.remove_box": "Usuń ramkę",
+  "desktop.box_text": "Tekst do napisania",
+  "desktop.box_desc": "Co pokazuje ta ramka",
+  "desktop.box_colours": "Kolory ramki",
+  "desktop.curve_point": "Punkt",
+  "desktop.curve_hint": "Kliknij, aby dodać punkt, przeciągnij, aby go przesunąć, kliknij dwukrotnie, aby usunąć.",
+  "desktop.move_earlier": "Przesuń wcześniej",
+  "desktop.move_later": "Przesuń później",
+  "desktop.add_colour": "Dodaj kolor",
+  "desktop.add_box": "Dodaj ramkę"
 }

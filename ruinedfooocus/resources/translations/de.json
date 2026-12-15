@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Einstellungen dieses Modells werden geladen…",
   "desktop.config_not_loaded_retry": "Die Einstellungen dieses Modells wurden nicht geladen. Erneut versuchen, dann Generieren.",
   "desktop.workflow_needs_image": "Dieser Workflow braucht ein Eingabebild: unter „Bild zu Bild“ hinzufügen.",
-  "desktop.workflow_needs_images": "Dieser Workflow braucht mehr Eingabebilder: ein Eingabebild und Referenzbilder hinzufügen."
+  "desktop.workflow_needs_images": "Dieser Workflow braucht mehr Eingabebilder: ein Eingabebild und Referenzbilder hinzufügen.",
+  "desktop.boxes_draw_hint": "Auf der Fläche ziehen, um einen Rahmen zu zeichnen.",
+  "desktop.box_holds": "Enthält",
+  "desktop.box_object": "Objekt",
+  "desktop.remove_box": "Rahmen entfernen",
+  "desktop.box_text": "Zu schreibender Text",
+  "desktop.box_desc": "Was dieser Rahmen zeigt",
+  "desktop.box_colours": "Rahmenfarben",
+  "desktop.curve_point": "Punkt",
+  "desktop.curve_hint": "Klicken fügt einen Punkt hinzu, Ziehen verschiebt ihn, Doppelklick entfernt ihn.",
+  "desktop.move_earlier": "Nach vorn",
+  "desktop.move_later": "Nach hinten",
+  "desktop.add_colour": "Farbe hinzufügen",
+  "desktop.add_box": "Rahmen hinzufügen"
 }

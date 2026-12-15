@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Bu modelin ayarları yükleniyor…",
   "desktop.config_not_loaded_retry": "Bu modelin ayarları yüklenemedi. Yeniden deneyin, sonra Oluşturun.",
   "desktop.workflow_needs_image": "Bu iş akışı bir giriş görseli gerektirir: Görselden görsele bölümünden ekleyin.",
-  "desktop.workflow_needs_images": "Bu iş akışı daha fazla görsel gerektirir: bir giriş görseli ve referans görseller ekleyin."
+  "desktop.workflow_needs_images": "Bu iş akışı daha fazla görsel gerektirir: bir giriş görseli ve referans görseller ekleyin.",
+  "desktop.boxes_draw_hint": "Kutu çizmek için tuvalde sürükleyin.",
+  "desktop.box_holds": "İçerik",
+  "desktop.box_object": "Nesne",
+  "desktop.remove_box": "Kutuyu kaldır",
+  "desktop.box_text": "Yazılacak metin",
+  "desktop.box_desc": "Bu kutunun gösterdiği",
+  "desktop.box_colours": "Kutu renkleri",
+  "desktop.curve_point": "Nokta",
+  "desktop.curve_hint": "Nokta eklemek için tıklayın, taşımak için sürükleyin, kaldırmak için çift tıklayın.",
+  "desktop.move_earlier": "Öne al",
+  "desktop.move_later": "Arkaya al",
+  "desktop.add_colour": "Renk ekle",
+  "desktop.add_box": "Kutu ekle"
 }

@@ -61,6 +61,8 @@ class Workflow:
     choices: dict = field(default_factory=dict)
     # Node titles the template author wrote ("Enable 4steps LoRA?"), by node.
     titles: dict = field(default_factory=dict)
+    # The named group (subgraph) each node sits in ("Film Grain"), by node.
+    groups: dict = field(default_factory=dict)
 
 
 def _link(raw):
@@ -394,6 +396,7 @@ class Converter:
         self.prompt = {}
         self.choices = {}
         self.titles = {}
+        self.groups = {}
         self.root = _Scope(document, "")
 
     # --- link resolution -------------------------------------------------------------
@@ -526,6 +529,8 @@ class Converter:
                 inputs[name] = {"__value__": value} if isinstance(value, list) else value
         if node.get("title"):
             self.titles[key] = str(node["title"])
+        if scope.instance is not None and scope.instance[2].get("name"):
+            self.groups[key] = str(scope.instance[2]["name"])
         for item in node.get("inputs", []):
             if item.get("link") is None:
                 continue
@@ -652,7 +657,12 @@ class Converter:
         if not outputs:
             raise TemplateError("the template has no image, video, audio or 3D output")
         return Workflow(
-            self.prompt, self._controls(), outputs, dict(self.choices), dict(self.titles)
+            self.prompt,
+            self._controls(),
+            outputs,
+            dict(self.choices),
+            dict(self.titles),
+            dict(self.groups),
         )
 
 

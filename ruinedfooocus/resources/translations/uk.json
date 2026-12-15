@@ -2951,5 +2951,18 @@
   "desktop.config_loading": "Завантаження налаштувань цієї моделі…",
   "desktop.config_not_loaded_retry": "Не вдалося завантажити налаштування моделі. Повторіть, потім натисніть «Створити».",
   "desktop.workflow_needs_image": "Цьому процесу потрібне вхідне зображення: додайте його в розділі «Зображення в зображення».",
-  "desktop.workflow_needs_images": "Цьому процесу потрібно більше зображень: додайте вхідне зображення та референси."
+  "desktop.workflow_needs_images": "Цьому процесу потрібно більше зображень: додайте вхідне зображення та референси.",
+  "desktop.boxes_draw_hint": "Проведіть по полотну, щоб намалювати рамку.",
+  "desktop.box_holds": "Містить",
+  "desktop.box_object": "Об'єкт",
+  "desktop.remove_box": "Видалити рамку",
+  "desktop.box_text": "Текст для напису",
+  "desktop.box_desc": "Що показує ця рамка",
+  "desktop.box_colours": "Кольори рамки",
+  "desktop.curve_point": "Точка",
+  "desktop.curve_hint": "Клацніть, щоб додати точку, перетягніть, щоб зсунути, двічі клацніть, щоб видалити.",
+  "desktop.move_earlier": "Перемістити раніше",
+  "desktop.move_later": "Перемістити пізніше",
+  "desktop.add_colour": "Додати колір",
+  "desktop.add_box": "Додати рамку"
 }

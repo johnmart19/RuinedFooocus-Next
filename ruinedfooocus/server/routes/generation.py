@@ -890,8 +890,12 @@ def preview_generation_route(payload: GenerationJobRequest):
     from ruinedfooocus.core.translation_manager import request_locale
     from ruinedfooocus.features.generation.template_options import mode_label
 
+    from ruinedfooocus.app import async_worker as worker
+
     try:
-        gen_data = job_settings(payload)
+        # The same preparation a queued job gets (its model file and plan), then
+        # the same routing.
+        gen_data = worker.capture_image_data(job_settings(payload))
         route = comfy_templates._candidate(gen_data)
     except (ValueError, KeyError, OSError) as error:
         return {"template": None, "mode": None, "reason": str(error)}
