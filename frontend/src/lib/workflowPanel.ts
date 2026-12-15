@@ -1,4 +1,4 @@
-import { effectiveReader, isOptionActive, type OptionGate } from "./workspaceCapabilities.ts";
+import { effectiveReader, shownOptions, type OptionGate } from "./workspaceCapabilities.ts";
 
 /** A ComfyUI workflow row's option as the image Editor's workflow panel gets it. */
 export interface PanelOption {
@@ -22,7 +22,7 @@ export function panelSelection<T extends PanelOption>(
     options.map((option) => ({ ...option, targets: [{ template, key: option.name }] })),
     (_template, key) => values[key],
   );
-  const shown = options.filter((option) => isOptionActive(option, read));
+  const shown = shownOptions(options, read);
   const sent = Object.fromEntries(
     shown
       .filter((option) => option.name in values)

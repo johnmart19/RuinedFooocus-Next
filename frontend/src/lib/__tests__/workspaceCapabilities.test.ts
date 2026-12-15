@@ -12,6 +12,9 @@ import {
   configFitsDraft,
   countSectionOverrides,
   replayTemplatePatch,
+  resolveVariant,
+  shownOptions,
+  optionProblem,
   effectiveReader,
   isOptionActive,
   createDefaultDraft,
@@ -1150,5 +1153,75 @@ describe("nested choices in a workflow's options", () => {
       ),
     );
     assert.deepEqual(active({ "127.format": "bvh" }), ["127.format"]);
+  });
+});
+
+describe("an input several choices bring uses the picked choice's limits", () => {
+  const T = "utility_sam3d_body";
+  const style = {
+    name: "127.format.mesh_style",
+    label: "Mesh style",
+    kind: "COMBO" as const,
+    default: "scail",
+    info: null,
+    advanced: true,
+    min: null,
+    max: null,
+    step: null,
+    choices: ["openpose", "scail"],
+    multiline: false,
+    targets: [{ template: T, key: "127.format.mesh_style" }],
+    modes: [],
+  };
+  const radius = {
+    ...style,
+    name: "127.format.mesh_style.stick_radius_m",
+    label: "Stick radius m",
+    kind: "FLOAT" as const,
+    default: 0.022,
+    min: 0.002,
+    max: 0.1,
+    choices: [],
+    targets: [{ template: T, key: "127.format.mesh_style.stick_radius_m" }],
+    variants: [
+      {
+        when: [{ template: T, key: "127.format.mesh_style", value: "openpose" }],
+        max: 0.05,
+        default: 0.008,
+      },
+      {
+        when: [{ template: T, key: "127.format.mesh_style", value: "scail" }],
+        max: 0.1,
+        default: 0.022,
+      },
+    ],
+  };
+  const options = [style, radius];
+  const at = (values: Record<string, unknown>) => {
+    const read = effectiveReader(options, (_t, key) => values[key]);
+    return { read, shown: shownOptions(options, read)[1] };
+  };
+
+  it("OpenPose shows its own maximum and default; SCAIL its own", () => {
+    const openpose = at({ "127.format.mesh_style": "openpose" });
+    assert.equal(openpose.shown.max, 0.05);
+    assert.equal(openpose.read(T, "127.format.mesh_style.stick_radius_m"), 0.008);
+    assert.ok(optionProblem(openpose.shown, 0.08));
+    const scail = at({});
+    assert.equal(scail.shown.max, 0.1);
+    assert.equal(optionProblem(scail.shown, 0.08), null);
+    // Back to OpenPose: its limits apply again; an explicit value is kept.
+    const back = at({
+      "127.format.mesh_style": "openpose",
+      "127.format.mesh_style.stick_radius_m": 0,
+    });
+    assert.equal(back.read(T, "127.format.mesh_style.stick_radius_m"), 0);
+  });
+
+  it("the resolved option keeps everything else", () => {
+    const read = effectiveReader(options, () => undefined);
+    const resolved = resolveVariant(radius, read);
+    assert.equal(resolved.name, radius.name);
+    assert.deepEqual(resolved.targets, radius.targets);
   });
 });

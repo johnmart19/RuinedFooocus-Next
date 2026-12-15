@@ -16,7 +16,7 @@ import {
   inputLabels,
   describeWays,
   activeReader,
-  isOptionActive,
+  shownOptions,
   needsLabels,
   optionId,
   setTemplateOptionValue,
@@ -65,8 +65,8 @@ export const MediaInspector: React.FC<{
     [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
     draft.templateValues,
   );
-  const primaryShown = caps.primaryTemplateOptions.filter((opt) => isOptionActive(opt, read));
-  const advancedShown = caps.advancedTemplateOptions.filter((opt) => isOptionActive(opt, read));
+  const primaryShown = shownOptions(caps.primaryTemplateOptions, read);
+  const advancedShown = shownOptions(caps.advancedTemplateOptions, read);
 
   const modelLabel = caps.isAudioCpp
     ? t("Audio.cpp model")

@@ -5,6 +5,7 @@ import type {
   MediaRange,
   MediaSettings,
   ModelConfigPayload,
+  OptionVariant,
   TemplateOptionItem,
 } from "../api/types.ts";
 import {
@@ -347,20 +348,63 @@ export const draftReader =
  * Explicit false, zero and empty values are kept.
  */
 export function effectiveReader(
-  options: Array<{ default?: unknown; targets?: Array<{ template: string; key: string }> }>,
+  options: Array<{
+    default?: unknown;
+    targets?: Array<{ template: string; key: string }>;
+    variants?: OptionVariant[];
+  }>,
   read: (template: string, key: string) => unknown,
 ): (template: string, key: string) => unknown {
-  const defaults = new Map<string, unknown>();
+  const owners = new Map<string, (typeof options)[number]>();
   for (const opt of options) {
     for (const target of opt.targets || []) {
       const id = `${target.template}\u0000${target.key}`;
-      if (!defaults.has(id)) defaults.set(id, opt.default);
+      if (!owners.has(id)) owners.set(id, opt);
     }
   }
-  return (template, key) => {
+  const effective = (template: string, key: string, depth = 0): unknown => {
     const value = read(template, key);
-    return value !== undefined ? value : defaults.get(`${template}\u0000${key}`);
+    if (value !== undefined) return value;
+    const opt = owners.get(`${template}\u0000${key}`);
+    if (!opt) return undefined;
+    // An input several choices bring defaults to the picked choice's default.
+    if (opt.variants?.length && depth < 8) {
+      const variant = opt.variants.find((v) =>
+        v.when.every(
+          (gate) => String(effective(gate.template, gate.key, depth + 1)) === String(gate.value),
+        ),
+      );
+      if (variant && "default" in variant) return variant.default;
+    }
+    return opt.default;
   };
+  return (template, key) => effective(template, key);
+}
+
+/** ``opt`` with the limits, step, choices and default of the choice now picked,
+ * for an input several choices bring; unchanged otherwise. */
+export function resolveVariant<T extends { variants?: OptionVariant[]; default?: unknown }>(
+  opt: T,
+  read: (template: string, key: string) => unknown,
+): T {
+  const variant = opt.variants?.find((v) =>
+    v.when.every((gate) => String(read(gate.template, gate.key)) === String(gate.value)),
+  );
+  if (!variant) return opt;
+  const { when: _when, ...limits } = variant;
+  return { ...opt, ...limits };
+}
+
+/** The options that apply now, each with the picked choice's limits. */
+export function shownOptions<
+  T extends {
+    variants?: OptionVariant[];
+    default?: unknown;
+    requires?: OptionGate[];
+    requires_all?: OptionGate[];
+  },
+>(options: T[], read: (template: string, key: string) => unknown): T[] {
+  return options.filter((opt) => isOptionActive(opt, read)).map((opt) => resolveVariant(opt, read));
 }
 
 /** The draft's effective reader for ``options``. */
@@ -1054,7 +1098,7 @@ export function validateGeneration(
   }
   const all = config.templates?.options || [];
   const read = activeReader(all, draft.templateValues);
-  const options = all.filter((opt) => isOptionActive(opt, read));
+  const options = shownOptions(all, read);
   const missing = options.some(
     (opt) =>
       opt.required &&

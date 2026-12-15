@@ -117,26 +117,49 @@ def widget_schema(node_class, widget):
         # one inside a nested choice as "<choice>.<nested choice>.<input>".
         found_specs = _nested_inputs(node_class, widget)
         if found_specs:
-            value, chain = found_specs[0]
-            kind, options = _spec(value)
-            if isinstance(kind, list):
-                found = ("COMBO", {"choices": list(kind)})
-            elif kind == "COMBO":
-                found = ("COMBO", {"choices": list(options.get("options") or [])})
-            elif kind == DYNAMIC_COMBO:
-                # A choice inside a choice: offered by its keys.
-                keys = [choice_key(c.get("key")) for c in options.get("options") or []]
-                found = ("COMBO", {"choices": keys, **_kept(options)})
-            else:
-                found = (str(kind), _kept(options))
-            # The choices that bring it (several choices may share an input
-            # name), each with every choice above it when nested.
-            return found[0], {
-                **found[1],
-                "parent_choice": chain[-1][1],
-                "choice_chains": [c for _, c in found_specs],
+            described = [_describe(value) for value, _ in found_specs]
+            kind, first = described[0]
+            schema = {
+                **first,
+                "parent_choice": found_specs[0][1][-1][1],
+                # The choices that bring it (several choices may share an input
+                # name), each with every choice above it when nested.
+                "choice_chains": [chain for _, chain in found_specs],
             }
+            if len(found_specs) > 1 and any(d != described[0] for d in described[1:]):
+                # Each choice's own limits and default (SCAIL's stick radius goes to
+                # 0.08, OpenPose's to 0.05); the option shows the widest.
+                schema["variants"] = [
+                    {"chain": chain, **options, **_default(value)}
+                    for (value, chain), (_, options) in zip(found_specs, described, strict=True)
+                ]
+                lows = [d[1].get("min") for d in described]
+                highs = [d[1].get("max") for d in described]
+                schema["min"] = None if None in lows else min(lows)
+                schema["max"] = None if None in highs else max(highs)
+            return kind, schema
     return "", {}
+
+
+def _describe(value):
+    """(kind, options) of one input spec, as an option shows it."""
+    kind, options = _spec(value)
+    if options.get("widgetType"):
+        kind = options["widgetType"]
+    if isinstance(kind, list):
+        return "COMBO", {"choices": list(kind)}
+    if kind == "COMBO":
+        return "COMBO", {"choices": list(options.get("options") or [])}
+    if kind == DYNAMIC_COMBO:
+        # A choice inside a choice: offered by its keys.
+        keys = [choice_key(c.get("key")) for c in options.get("options") or []]
+        return "COMBO", {"choices": keys, **_kept(options)}
+    return str(kind), _kept(options)
+
+
+def _default(value):
+    _, options = _spec(value)
+    return {"default": options["default"]} if "default" in options else {}
 
 
 def _choice_inputs(choice):

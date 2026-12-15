@@ -7,6 +7,7 @@ import {
   activeReader,
   isFilled,
   isOptionActive,
+  shownOptions,
   OPTION_VALUES_MESSAGE,
   optionId,
   optionProblem,
@@ -312,16 +313,12 @@ export function validateMediaWorkflow(
     return "Enter the transcript to align.";
   const group = row.template.startsWith("audiocpp:") ? "audiocpp" : row.template;
   const read = editorReader(row, inputs.values, group);
-  for (const opt of row.options) {
-    if (!isOptionActive(opt, read)) continue;
+  const shown = shownOptions(row.options, read);
+  for (const opt of shown) {
     if (opt.required && !isFilled(inputs.values[optionId(opt, group)]))
       return "Fill in the options marked *; this model needs them.";
   }
-  if (
-    row.options.some(
-      (opt) => isOptionActive(opt, read) && optionProblem(opt, inputs.values[optionId(opt, group)]),
-    )
-  )
+  if (shown.some((opt) => optionProblem(opt, inputs.values[optionId(opt, group)])))
     return OPTION_VALUES_MESSAGE;
   return null;
 }

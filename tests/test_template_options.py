@@ -838,7 +838,8 @@ class NestedChoiceTests(unittest.TestCase):
 
     def test_another_nested_choice_drops_only_what_it_does_not_bring(self):
         inputs = self.apply(advanced={"127.format.mesh_style": "openpose"})
-        self.assertEqual(inputs["format.mesh_style.stick_radius_m"], 0.022)
+        # Untouched, it takes the new choice's default.
+        self.assertEqual(inputs["format.mesh_style.stick_radius_m"], 0.02)
         self.assertNotIn("format.mesh_style.face_style", inputs)
         self.assertEqual(inputs["format.bone_smooth_window"], 0)
 
@@ -860,6 +861,96 @@ class NestedChoiceTests(unittest.TestCase):
                 {"key": "127.format.mesh_style", "value": "scail"},
             ],
         )
+
+
+class ChoiceLimitTests(unittest.TestCase):
+    """SAM3D: OpenPose and SCAIL both bring a stick radius, with their own limits."""
+
+    class PoseFile:
+        @staticmethod
+        def INPUT_TYPES():
+            def style(key, high, default):
+                return {
+                    "key": key,
+                    "inputs": {
+                        "required": {
+                            "stick_radius_m": (
+                                "FLOAT",
+                                {"default": default, "min": 0.002, "max": high, "step": 0.001},
+                            )
+                        }
+                    },
+                }
+
+            mesh = (
+                "COMFY_DYNAMICCOMBO_V3",
+                {"options": [style("openpose", 0.05, 0.008), style("scail", 0.1, 0.022)]},
+            )
+            return {
+                "required": {
+                    "format": (
+                        "COMFY_DYNAMICCOMBO_V3",
+                        {"options": [{"key": "glb", "inputs": {"required": {"mesh_style": mesh}}}]},
+                    )
+                }
+            }
+
+    def shipped(self):
+        return {
+            "127": {
+                "class_type": "BuildPoseFile",
+                "inputs": {
+                    "format": "glb",
+                    "format.mesh_style": "scail",
+                    "format.mesh_style.stick_radius_m": 0.022,
+                },
+            }
+        }
+
+    def test_the_schema_lists_each_choices_limits(self):
+        kind, schema = ct.wt.widget_schema(self.PoseFile, "format.mesh_style.stick_radius_m")
+        self.assertEqual((kind, schema["min"], schema["max"]), ("FLOAT", 0.002, 0.1))
+        self.assertEqual(
+            [(v["chain"][-1][1], v["max"], v["default"]) for v in schema["variants"]],
+            [("openpose", 0.05, 0.008), ("scail", 0.1, 0.022)],
+        )
+
+    def test_a_value_is_bounded_by_the_picked_choice(self):
+        option = {
+            "name": "127.format.mesh_style.stick_radius_m",
+            "kind": "FLOAT",
+            "default": 0.022,
+            "min": 0.002,
+            "max": 0.1,
+            "variants": [
+                {"when": [{"key": "127.format.mesh_style", "value": "openpose"}], "max": 0.05},
+                {"when": [{"key": "127.format.mesh_style", "value": "scail"}], "max": 0.1},
+            ],
+        }
+        scail = ct.variant_for(option, {"127.format.mesh_style": "scail"}.get)
+        openpose = ct.variant_for(option, {"127.format.mesh_style": "openpose"}.get)
+        self.assertEqual(ct.option_value(scail, 0.08), 0.08)
+        self.assertEqual(ct.option_value(openpose, 0.08), 0.05)
+
+    def apply(self, advanced):
+        prompt = self.shipped()
+        flow = Workflow(prompt, [], ["127"])
+        with patch.object(
+            ct, "_node_mappings", return_value=({"BuildPoseFile": self.PoseFile}, {})
+        ):
+            built = json.loads(json.dumps(prompt))
+            ct._apply_values(built, flow, {}, {}, advanced)
+        return built["127"]["inputs"]
+
+    def test_an_untouched_input_takes_the_new_choices_default(self):
+        inputs = self.apply({"127.format.mesh_style": "openpose"})
+        self.assertEqual(inputs["format.mesh_style.stick_radius_m"], 0.008)
+        # Set with the switch, it is kept; back on SCAIL, the shipped value stays.
+        inputs = self.apply(
+            {"127.format.mesh_style": "openpose", "127.format.mesh_style.stick_radius_m": 0.03}
+        )
+        self.assertEqual(inputs["format.mesh_style.stick_radius_m"], 0.03)
+        self.assertEqual(self.apply({})["format.mesh_style.stick_radius_m"], 0.022)
 
 
 class SwitchNodeTests(unittest.TestCase):

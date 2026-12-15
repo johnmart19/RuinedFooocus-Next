@@ -83,6 +83,15 @@ export interface SamplingRow {
   sourceUrl: string | null;
 }
 
+export interface OptionVariant {
+  when: Array<{ template: string; key: string; value?: unknown }>;
+  min?: number | null;
+  max?: number | null;
+  step?: number | null;
+  default?: unknown;
+  choices?: string[];
+}
+
 export interface TemplateOptionItem {
   name: string;
   label: string;
@@ -112,6 +121,9 @@ export interface TemplateOptionItem {
   multiline: boolean;
   targets: Array<{ template: string; key: string }>;
   modes: string[];
+  /** An input several choices bring (SAM3D's stick radius under OpenPose and
+   * SCAIL): each choice's own limits and default, while ``when`` holds. */
+  variants?: OptionVariant[];
   /** Shown and sent only while one of these controls is set (an adapter's
    * strength needs an adapter). */
   /** Shown only while one of these is set (to ``value`` when given, else to anything). */

@@ -2585,6 +2585,36 @@ def _choice_condition(flow, node, widget, promoted_names):
     return _chain_condition(node, schema, promoted_names)
 
 
+def _variants(node, schema, promoted_names):
+    """{"variants": [...]}: an input several choices bring with their own limits
+    and defaults, each with the choice that brings it ("when")."""
+    found = []
+    for variant in schema.get("variants") or ():
+        path, choice = variant["chain"][-1]
+        found.append(
+            {
+                "when": [
+                    {"key": promoted_names.get((node, path), f"{node}.{path}"), "value": choice}
+                ],
+                **{
+                    k: variant[k]
+                    for k in ("min", "max", "step", "default", "choices")
+                    if k in variant
+                },
+            }
+        )
+    return {"variants": found} if found else {}
+
+
+def variant_for(option, read):
+    """``option`` with the limits and default of the choice now picked (``read``:
+    an option name to its value), for an input several choices bring."""
+    for variant in option.get("variants") or ():
+        if all(str(read(gate["key"])) == str(gate["value"]) for gate in variant["when"]):
+            return {**option, **{k: v for k, v in variant.items() if k != "when"}}
+    return option
+
+
 def _chain_condition(node, schema, promoted_names):
     """The choices a dynamic input needs. A choice above it (a nested choice's
     parent) that every path shares must hold (``requires_all``); the choice that
@@ -2875,6 +2905,7 @@ def _advanced_options(flow, mapped):
                     node_input=True,
                     **{k: v for k, v in schema.items() if k not in SCHEMA_ONLY},
                     info=switch_info or schema.get("tooltip", ""),
+                    **_variants(key, schema, promoted),
                     # An input of one dynamic choice: shown while that choice (and
                     # any choice above it) is picked; the choice may be a promoted
                     # control of its own.
@@ -2884,7 +2915,7 @@ def _advanced_options(flow, mapped):
     return result
 
 
-SCHEMA_ONLY = frozenset({"tooltip", "display_name", "parent_choice", "choice_chains"})
+SCHEMA_ONLY = frozenset({"tooltip", "display_name", "parent_choice", "choice_chains", "variants"})
 
 
 def _apply_values(prompt, flow, found, values, advanced):
@@ -2892,23 +2923,30 @@ def _apply_values(prompt, flow, found, values, advanced):
     then promoted controls and RF's roles (``values``, by control name), then the
     inputs each dynamic choice brings, so a choice picked through a promoted control
     gets its own inputs too."""
+    before = {key: dict(node["inputs"]) for key, node in prompt.items()}
+    explicit = set()
     for name, value in advanced.items():
         node, widget = name.split(".", 1)  # node ids have no dots; widgets can
         prompt[node]["inputs"][widget] = value
+        explicit.add((node, widget))
     by_name = {control.name: control for control in (*flow.controls, *found.values())}
     for control_name, value in values.items():
         control = by_name[control_name]
         prompt[control.node]["inputs"][control.widget] = value
-    _fill_dynamic_inputs(prompt)
+        explicit.add((control.node, control.widget))
+    _fill_dynamic_inputs(prompt, before, explicit)
 
 
-def _fill_dynamic_inputs(prompt):
+def _fill_dynamic_inputs(prompt, before=None, explicit=()):
     """Make each dynamic choice carry exactly the inputs it brings: the picked
     choice's inputs keep a value the user set and get their defaults otherwise, and
     inputs of the other choices are removed ("Output: sky mask" drops the depth
-    settings and adds "colored")."""
+    settings and adds "colored"). When this run picks another choice than the
+    graph had (``before``), an input both choices bring takes the new choice's
+    default unless the run set it (``explicit``): SCAIL's stick radius default,
+    not OpenPose's value."""
     classes = _node_mappings()[0]
-    for node in prompt.values():
+    for key, node in prompt.items():
         node_class = classes.get(node["class_type"])
         for widget, value in list(node["inputs"].items()):
             if isinstance(value, list) or "." in widget:
@@ -2921,8 +2959,22 @@ def _fill_dynamic_inputs(prompt):
             for name in [k for k in node["inputs"] if k.startswith(f"{widget}.")]:
                 if name not in keep and not isinstance(node["inputs"][name], list):
                     del node["inputs"][name]
+            old = (before or {}).get(key, node["inputs"])
             for name, default in defaults.items():
-                node["inputs"].setdefault(name, default)
+                if (key, name) not in explicit and _picked_path_changed(name, old, node["inputs"]):
+                    node["inputs"][name] = default
+                else:
+                    node["inputs"].setdefault(name, default)
+
+
+def _picked_path_changed(name, old, new):
+    """Whether a choice on the path to dotted input ``name`` differs between the
+    graph's inputs ``old`` and this run's ``new``."""
+    parts = name.split(".")
+    return any(
+        old.get(".".join(parts[:depth])) != new.get(".".join(parts[:depth]))
+        for depth in range(1, len(parts))
+    )
 
 
 # Request and metadata fields from before Ideogram 4.6 ran through its template,
@@ -2970,6 +3022,14 @@ def _chosen_options(template_id, chosen, values):
         label_count[_option_key(option["label"])] = (
             label_count.get(_option_key(option["label"]), 0) + 1
         )
+    by_name = {option["name"]: option for option in found}
+
+    def read(name):
+        # A parent's value as this run sets it, else its default.
+        if name in chosen:
+            return chosen[name]
+        return by_name[name]["default"] if name in by_name else None
+
     for option in found:
         if option["name"] in chosen:
             value = chosen[option["name"]]
@@ -2979,7 +3039,9 @@ def _chosen_options(template_id, chosen, values):
                 continue
             value = keyed[label]
         target = advanced if option.get("node_input") else values
-        target[option["name"]] = option_value(option, value)
+        # Bounded by the limits of the choice this run picks (SCAIL's, not
+        # OpenPose's, stick radius).
+        target[option["name"]] = option_value(variant_for(option, read), value)
     return advanced
 
 

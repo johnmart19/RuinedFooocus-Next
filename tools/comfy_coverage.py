@@ -119,7 +119,14 @@ def needed_states(option, by_name):
     """{parent: value} for the switch and choice states the option needs that differ
     from their defaults (a parent already at the needed value is left untouched);
     None when a named parent is not listed."""
-    gates = list(option.get("requires_all") or []) + list(option.get("requires") or [])[:1]
+    # One of the "requires" states is enough: one its parent already has, if any.
+    any_of = list(option.get("requires") or [])
+    held = [
+        gate
+        for gate in any_of
+        if gate["key"] in by_name and str(by_name[gate["key"]]["default"]) == str(gate["value"])
+    ]
+    gates = list(option.get("requires_all") or []) + (held or any_of)[:1]
     states = {}
     for gate in gates:
         parent = by_name.get(gate["key"])
@@ -500,7 +507,10 @@ def check_template(template, report, cases, expect):
             ):
                 problem = "setting it to its default changes the graph"
         else:
-            problem = expected(after, option, value)
+            # Bounded by the limits of the choice these states pick.
+            picked = {name: by_name[name]["default"] for name in by_name}
+            picked.update(states)
+            problem = expected(after, ct.variant_for(option, picked.get), value)
             if not problem:
                 shared = set(before) & set(after)
                 others = [
@@ -515,6 +525,26 @@ def check_template(template, report, cases, expect):
                     problem = f"also changed {sorted(others)[:3]}"
         if problem:
             report["option failures"].append((template, option["label"], problem))
+        # An input several choices bring: a second valid value under each choice,
+        # bounded by that choice's own limits.
+        for variant in option.get("variants") or ():
+            branch = {**states, **{gate["key"]: gate["value"] for gate in variant["when"]}}
+            limited = {**option, **{k: v for k, v in variant.items() if k != "when"}}
+            other = changed_value(limited)
+            report["branch checks"] += 1
+            if other is None:
+                report["skipped"].append((template, option["label"], "no other value here"))
+                continue
+            try:
+                graph = build(template, {**branch, option["name"]: other})
+            except Exception as error:  # noqa: BLE001
+                report["option failures"].append((template, option["label"], f"branch: {error}"))
+                continue
+            got = graph.get(node, {}).get("inputs", {}).get(widget)
+            if json.dumps(got) != json.dumps(ct.option_value(limited, other)):
+                report["option failures"].append(
+                    (template, option["label"], f"under {branch}: graph has {got!r}")
+                )
         values = [{"group": template, "key": k, "value": v} for k, v in states.items()]
         values.append({"group": template, "key": option["name"], "value": value})
         cases.append(
@@ -602,6 +632,7 @@ def main():
         "conversion errors": [],
         "options": 0,
         "options checked": 0,
+        "branch checks": 0,
         "skipped": [],
         "option failures": [],
         "omitted": [],

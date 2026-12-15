@@ -32,7 +32,7 @@ import {
   validateMediaWorkflow,
   type MediaWorkflowSummary,
 } from "@/lib/requestBuilder";
-import { isOptionActive, optionId } from "@/lib/workspaceCapabilities";
+import { optionId, shownOptions } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { cancelJob } from "@/lib/stopJob";
 import { useResultActions } from "@/hooks/useResultActions";
@@ -325,7 +325,7 @@ export function MediaEditor({
   const transcript = job?.status === "completed" ? (job.text || "").trim() : "";
   // Controls that apply now (an adapter's strength shows once an adapter is chosen).
   const read = row ? editorReader(row, values, optionGroup) : () => undefined;
-  const shown = row ? row.options.filter((o) => isOptionActive(o, read)) : [];
+  const shown = row ? shownOptions(row.options, read) : [];
   const primaryOpts = shown.filter((o) => !o.advanced);
   const advancedOpts = shown.filter((o) => o.advanced);
 

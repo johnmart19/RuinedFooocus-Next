@@ -30,7 +30,7 @@ import {
   activeReader,
   countSectionOverrides,
   filterCheckpointsForWorkspace,
-  isOptionActive,
+  shownOptions,
   getTemplateOptionValue,
   optionId,
   setTemplateOptionValue,
@@ -101,12 +101,8 @@ export const ImageInspector: React.FC<{
     [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
     draft.templateValues,
   );
-  const primaryOptions = caps.primaryTemplateOptions.filter((opt) =>
-    isOptionActive(opt, templateRead),
-  );
-  const advancedOptions = caps.advancedTemplateOptions.filter((opt) =>
-    isOptionActive(opt, templateRead),
-  );
+  const primaryOptions = shownOptions(caps.primaryTemplateOptions, templateRead);
+  const advancedOptions = shownOptions(caps.advancedTemplateOptions, templateRead);
   const pushToast = useAppStore((s) => s.pushToast);
   const setTab = useAppStore((s) => s.setTab);
 
