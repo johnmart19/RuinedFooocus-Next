@@ -31,6 +31,7 @@ import { SettingsList } from "@/components/gallery/SettingsList";
 import { modelName } from "@/lib/modelName";
 import { latestOnly } from "@/lib/latest";
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { model3dPoster } from "@/lib/model3dPoster";
 
 // What an empty Library says for each media filter.
 const EMPTY_BY_KIND: Record<string, string> = {
@@ -316,22 +317,39 @@ export const GalleryPage: React.FC = () => {
             ]}
             className="min-w-[8.75rem]"
           />
-          <RfSelect
-            size="sm"
-            value={kind}
-            onChange={(nextKind) => {
-              setKind(nextKind);
-              loadGallery(1, { kind: nextKind });
-            }}
-            options={[
-              { value: "", label: t("All media") },
-              { value: "image", label: t("Images") },
-              { value: "video", label: t("Videos") },
-              { value: "audio", label: t("Audio") },
-              { value: "3d", label: t("3D") },
-            ]}
-            className="min-w-[6.875rem]"
-          />
+          <div
+            role="tablist"
+            aria-label={t("Media")}
+            className="flex gap-1 bg-[var(--rf-bg-input)] p-1 rounded-lg border border-[var(--rf-border)]"
+          >
+            {(
+              [
+                ["", "All"],
+                ["image", "Images"],
+                ["video", "Videos"],
+                ["3d", "3D"],
+                ["audio", "Music & audio"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value || "all"}
+                type="button"
+                role="tab"
+                aria-selected={kind === value}
+                onClick={() => {
+                  setKind(value);
+                  loadGallery(1, { kind: value });
+                }}
+                className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer ${
+                  kind === value
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                    : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
+                }`}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
           <RfSelect
             size="sm"
             value={sort}
@@ -446,13 +464,7 @@ export const GalleryPage: React.FC = () => {
                         {item.prompt && <PromptQuote text={item.prompt} />}
                       </div>
                     ) : item.kind === "3d" ? (
-                      <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
-                        <Box className="w-8 h-8 text-[var(--rf-accent)]" />
-                        <span className="text-[0.625rem] font-medium uppercase">
-                          {item.filename.split(".").pop() || t("3D")}
-                        </span>
-                        {item.prompt && <PromptQuote text={item.prompt} />}
-                      </div>
+                      <Model3DCard item={item} />
                     ) : (
                       <img
                         src={mediaUrl(item.thumbnail_url || item.image_url)}
@@ -780,6 +792,59 @@ function PromptQuote({ text }: { text: string }) {
   return (
     <span className="text-[0.6875rem] leading-snug text-[var(--rf-text-muted)] text-center line-clamp-3 px-1 [overflow-wrap:anywhere]">
       “{text}”
+    </span>
+  );
+}
+
+/** A 3D result's card: its picture, rendered once by the 3D viewer when missing. */
+function Model3DCard({ item }: { item: GalleryItem }) {
+  const [poster, setPoster] = useState<string | null>(null);
+  const [state, setState] = useState<"saved" | "making" | "none">("saved");
+  const ext = item.filename.split(".").pop() || "3D";
+  if (state === "saved" && item.thumbnail_url) {
+    return (
+      <span className="relative w-full h-full">
+        <img
+          src={mediaUrl(item.thumbnail_url)}
+          alt={item.filename}
+          loading="lazy"
+          onError={() => {
+            setState("making");
+            void model3dPoster(item.path, item.image_url, item.filename).then((image) => {
+              setPoster(image);
+              setState(image ? "making" : "none");
+            });
+          }}
+          className="w-full h-full object-cover"
+        />
+        <Model3DBadge ext={ext} />
+      </span>
+    );
+  }
+  if (poster) {
+    return (
+      <span className="relative w-full h-full">
+        <img src={poster} alt={item.filename} className="w-full h-full object-cover" />
+        <Model3DBadge ext={ext} />
+      </span>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
+      <Box
+        className={`w-8 h-8 text-[var(--rf-accent)] ${state === "making" ? "animate-pulse" : ""}`}
+      />
+      <span className="text-[0.625rem] font-medium uppercase">{ext}</span>
+      {item.prompt && <PromptQuote text={item.prompt} />}
+    </div>
+  );
+}
+
+function Model3DBadge({ ext }: { ext: string }) {
+  return (
+    <span className="absolute top-1.5 right-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-[0.5625rem] text-white uppercase">
+      <Box className="w-3 h-3" />
+      {ext}
     </span>
   );
 }

@@ -133,6 +133,22 @@ def poster(path):
     return None
 
 
+def model3d_poster_path(path, cache_root) -> Path | None:
+    """Where the still picture of a 3D model is kept in RF's cache (one per file
+    version). The window renders it once with its 3D viewer and sends it."""
+    import hashlib
+
+    path = Path(path)
+    try:
+        status = path.stat()
+    except OSError:
+        return None
+    key = hashlib.sha256(
+        f"{path.resolve()}|{status.st_size}|{status.st_mtime_ns}".encode()
+    ).hexdigest()[:32]
+    return Path(cache_root) / "3d-posters" / f"{key}.webp"
+
+
 def poster_file(path, cache_root) -> Path | None:
     """The video's first frame as a PNG in RF's cache (made once per file version),
     for thumbnails; None when the file cannot be decoded."""

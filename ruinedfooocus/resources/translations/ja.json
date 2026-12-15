@@ -3145,5 +3145,7 @@
   "desktop.models_video_models": "動画モデル",
   "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "同名のファイルが既にあるため、{n} 個のファイルはそのまま残ります。",
   "desktop.models_auto_sort": "モデルを自動でメディアフォルダーに整理",
-  "desktop.models_auto_sort_hint": "古いフォルダーやここで選んだフォルダー内のファイルを、同じフォルダー内の画像・動画・オーディオ・3D フォルダーへ移動します。他のプログラムがこれらのフォルダーを使う場合はオフにしてください。"
+  "desktop.models_auto_sort_hint": "古いフォルダーやここで選んだフォルダー内のファイルを、同じフォルダー内の画像・動画・オーディオ・3D フォルダーへ移動します。他のプログラムがこれらのフォルダーを使う場合はオフにしてください。",
+  "desktop.gallery_media": "メディア",
+  "desktop.gallery_music_audio": "音楽とオーディオ"
 }

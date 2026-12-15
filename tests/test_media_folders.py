@@ -164,3 +164,38 @@ class DownloadFolderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TemplateDownloadRouteTests(unittest.TestCase):
+    def test_a_3d_template_downloads_into_models_3d(self):
+        from fastapi.testclient import TestClient
+
+        from ruinedfooocus.server.app import create_server_app
+        from ruinedfooocus.server.routes import models as models_route
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        item = dict(
+            name="trellis_2_shape_vae_bf16.safetensors",
+            folder="vae",
+            media="3d",
+            url="https://huggingface.co/a/b/resolve/main/x.safetensors",
+        )
+        entry = dict(template="3d_example", files=[item])
+        queued = []
+        with (
+            patch.object(catalogue, "entries", return_value=[entry]),
+            patch.object(catalogue, "missing_files", return_value=[item]),
+            patch.object(
+                catalogue, "resolve", side_effect=lambda i: dict(i, bytes=1, sha256="0" * 64)
+            ),
+            patch.object(
+                models_route,
+                "_enqueue_download",
+                side_effect=lambda **kw: queued.append(kw) or "id",
+            ),
+        ):
+            client = TestClient(create_server_app(None))
+            reply = client.post("/api/v1/models/tasks/download", json={"template": "3d_example"})
+        self.assertEqual(reply.status_code, 200, reply.text)
+        destination = Path(queued[0]["destination"])
+        self.assertEqual((media_of(destination), destination.parent.name), ("3d", "vae"))

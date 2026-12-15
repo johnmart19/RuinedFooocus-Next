@@ -67,6 +67,8 @@ export interface Viewer {
   dispose(): void;
   /** Meshes only: the model in another format (splats have no mesh to export). */
   exportAs?: (format: MeshFormat) => Promise<Uint8Array>;
+  /** A still picture of the model from the starting view, as a WebP data URL. */
+  snapshot(): string;
 }
 
 function isGaussianPly(bytes: ArrayBuffer): boolean {
@@ -254,5 +256,10 @@ export async function mountViewer(
     renderer.render(scene, camera);
   });
   const exportAs = mesh ? (format: MeshFormat) => exportMesh(mesh as Object3D, format) : undefined;
-  return { count, reset, dispose, exportAs };
+  // Render and read in one go: the drawing buffer is kept until the frame ends.
+  const snapshot = () => {
+    renderer.render(scene, camera);
+    return canvas.toDataURL("image/webp", 0.85);
+  };
+  return { count, reset, dispose, exportAs, snapshot };
 }

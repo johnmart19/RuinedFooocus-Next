@@ -3145,5 +3145,7 @@
   "desktop.models_video_models": "Videomodeller",
   "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} filer ligger kvar eftersom en fil med samma namn redan finns där.",
   "desktop.models_auto_sort": "Sortera modeller i mediemappar automatiskt",
-  "desktop.models_auto_sort_hint": "Filer i de gamla platta mapparna eller i mappar du valt här flyttas till undermappar för Bilder, Video, Ljud och 3D i samma mapp. Stäng av om andra program använder mapparna."
+  "desktop.models_auto_sort_hint": "Filer i de gamla platta mapparna eller i mappar du valt här flyttas till undermappar för Bilder, Video, Ljud och 3D i samma mapp. Stäng av om andra program använder mapparna.",
+  "desktop.gallery_media": "Media",
+  "desktop.gallery_music_audio": "Musik och ljud"
 }

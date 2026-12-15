@@ -805,10 +805,14 @@ def download_popular_model(payload: PopularDownloadRequest):
         started = []
         for file_item in missing:
             resolved = comfy_template_catalogue.resolve(file_item)
-            folders = shared.path_manager.get_model_folders(resolved["folder"])
-            if not folders:
-                continue
-            dest = Path(folders[0]).expanduser().resolve() / resolved["name"]
+            try:
+                # The template's media folder (models/3d/... for a 3D template).
+                dest = shared.path_manager.download_destination(
+                    resolved["folder"], resolved["name"], media=resolved.get("media")
+                )
+            except ValueError as error:
+                raise HTTPException(400, str(error)) from error
+            dest = Path(dest).expanduser().resolve()
             started.append(
                 _enqueue_download(
                     url=resolved["url"],

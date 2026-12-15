@@ -4,6 +4,7 @@ from pathlib import Path
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from pydantic import BaseModel, Field
 from fastapi.responses import FileResponse
 
 from ruinedfooocus.core import media_files
@@ -125,6 +126,17 @@ def get_media_file(
                 thumb_path = Path(make_thumb(poster))
             if thumb_path.is_file():
                 return FileResponse(str(thumb_path))
+    if thumb and resolved.suffix.lower() in media_files.MODEL_3D_SUFFIXES:
+        # A 3D model's picture, rendered once by the window; 404 until then.
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+
+        poster = media_files.model3d_poster_path(
+            resolved, configured_cache_root(shared.path_manager)
+        )
+        if poster is None or not poster.is_file():
+            raise HTTPException(404, "No picture of this 3D model yet.")
+        return FileResponse(str(poster))
     if thumb and resolved.suffix.lower() in {
         ".png",
         ".jpg",
@@ -151,6 +163,45 @@ def get_media_file(
         if thumb_path.is_file():
             return FileResponse(str(thumb_path))
     return FileResponse(str(resolved))
+
+
+class PosterRequest(BaseModel):
+    path: str
+    # A data URL (image/webp or image/png) rendered by the window's 3D viewer.
+    image: str = Field(max_length=4 * 1024 * 1024)
+
+
+@router.post("/poster", dependencies=[Depends(require_auth)])
+def save_model_poster(body: PosterRequest):
+    """Keep the still picture the window rendered of a 3D model, for Gallery cards."""
+    import base64
+    import io
+    import os
+
+    import ruinedfooocus.app.state as shared
+    from PIL import Image
+
+    from ruinedfooocus.core import media_files
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    resolved = _resolve_allowed_file(body.path)
+    if resolved.suffix.lower() not in media_files.MODEL_3D_SUFFIXES:
+        raise HTTPException(400, "Pictures are kept only for 3D models.")
+    header, _, data = body.image.partition(",")
+    if header not in ("data:image/webp;base64", "data:image/png;base64"):
+        raise HTTPException(400, "Send a WebP or PNG data URL.")
+    try:
+        image = Image.open(io.BytesIO(base64.b64decode(data, validate=True)))
+        image.load()
+    except Exception as error:
+        raise HTTPException(400, "The picture could not be read.") from error
+    image.thumbnail((512, 512))
+    target = media_files.model3d_poster_path(resolved, configured_cache_root(shared.path_manager))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".tmp")
+    image.save(temporary, format="WEBP", quality=85)
+    os.replace(temporary, target)
+    return {"saved": True}
 
 
 def _forget_old_conversions(folder: Path, age_seconds: int = 24 * 3600):

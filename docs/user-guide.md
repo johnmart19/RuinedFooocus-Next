@@ -297,6 +297,31 @@ example **Decoding and saving the video...**.
   MP3, FLAC, Ogg, Opus or M4A; the result itself is not changed.
 - **Export as...** in the 3D viewer writes a mesh as GLB, OBJ, STL or PLY. Gaussian
   splats have no mesh and keep their own format.
+- **Gallery** has tabs for **All**, **Images**, **Videos**, **3D** and **Music &
+  audio**. A 3D card shows a picture of the model, which the window renders once
+  with its 3D viewer and keeps in the cache.
+
+#### What the 3D models make, and Blender
+
+ComfyUI's 3D templates (Models → 3D) make:
+
+- **Textured meshes** (Pixal3D or TRELLIS.2, one image in): a GLB with UVs and PBR
+  textures (base colour, metallic/roughness/occlusion, normal). Blender opens it with
+  File → Import → glTF 2.0. A full-body character comes out at about 700,000
+  triangles; **Decimate Mesh: target face count** in the template's options lowers
+  that. Models are not rigged: for animation, rig them in Blender (Rigify) or a
+  service such as Mixamo; a front-facing, A- or T-posed input image helps.
+- **Untextured meshes** (Hunyuan3D 2.0/2.1, from one image or several views): shape
+  only, for sculpting, printing or texturing with **UltraTex** (3D → Process &
+  Texture).
+- **Gaussian splats** (TripoSplat, Idol): photo-like point clouds for viewing; they
+  have no mesh, so Blender needs a splat add-on to show them.
+- **Depth to mesh** (MoGe): a mesh of a photo's or panorama's surface.
+- **SAM 3D Body**: a human body mesh from a photo.
+
+For a character, first make a full-body, front-facing picture on a plain background
+in Images (for example with Anima), then use it as the 3D input.
+
 - **MIDI** results play in the window with a simple built-in synth, and **Save as WAV**
   renders them to audio. The MIDI file keeps every instrument for a music app.
 

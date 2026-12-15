@@ -3145,5 +3145,7 @@
   "desktop.models_video_models": "影片模型",
   "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} 個檔案因目標已有同名檔案而保留在原處。",
   "desktop.models_auto_sort": "自動依媒體資料夾整理模型",
-  "desktop.models_auto_sort_hint": "舊的平鋪資料夾或你在此選擇的資料夾中的檔案，會移到同一資料夾內的影像、影片、音訊和 3D 子資料夾。如果其他程式也使用這些資料夾，請關閉此項。"
+  "desktop.models_auto_sort_hint": "舊的平鋪資料夾或你在此選擇的資料夾中的檔案，會移到同一資料夾內的影像、影片、音訊和 3D 子資料夾。如果其他程式也使用這些資料夾，請關閉此項。",
+  "desktop.gallery_media": "媒體",
+  "desktop.gallery_music_audio": "音樂與音訊"
 }

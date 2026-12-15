@@ -3145,5 +3145,7 @@
   "desktop.models_video_models": "Video modelleri",
   "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "Aynı adlı dosya zaten bulunduğu için {n} dosya yerinde kalıyor.",
   "desktop.models_auto_sort": "Modelleri otomatik olarak medya klasörlerine ayır",
-  "desktop.models_auto_sort_hint": "Eski düz klasörlerdeki veya burada seçtiğiniz klasörlerdeki dosyalar aynı klasörün içindeki Görseller, Video, Ses ve 3D klasörlerine taşınır. Bu klasörleri başka programlar kullanıyorsa kapatın."
+  "desktop.models_auto_sort_hint": "Eski düz klasörlerdeki veya burada seçtiğiniz klasörlerdeki dosyalar aynı klasörün içindeki Görseller, Video, Ses ve 3D klasörlerine taşınır. Bu klasörleri başka programlar kullanıyorsa kapatın.",
+  "desktop.gallery_media": "Medya",
+  "desktop.gallery_music_audio": "Müzik ve ses"
 }

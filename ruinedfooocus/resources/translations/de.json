@@ -3145,5 +3145,7 @@
   "desktop.models_video_models": "Videomodelle",
   "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} Dateien bleiben, wo sie sind, weil dort schon eine Datei mit diesem Namen liegt.",
   "desktop.models_auto_sort": "Modelle automatisch in Medienordner sortieren",
-  "desktop.models_auto_sort_hint": "Dateien in den alten flachen Ordnern oder in hier gewählten Ordnern wandern in Unterordner für Bilder, Video, Audio und 3D im selben Ordner. Schalte das aus, wenn andere Programme diese Ordner nutzen."
+  "desktop.models_auto_sort_hint": "Dateien in den alten flachen Ordnern oder in hier gewählten Ordnern wandern in Unterordner für Bilder, Video, Audio und 3D im selben Ordner. Schalte das aus, wenn andere Programme diese Ordner nutzen.",
+  "desktop.gallery_media": "Medien",
+  "desktop.gallery_music_audio": "Musik & Audio"
 }

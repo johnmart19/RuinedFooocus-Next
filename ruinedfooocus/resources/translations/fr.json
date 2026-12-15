@@ -3145,5 +3145,7 @@
   "desktop.models_video_models": "Modèles vidéo",
   "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} fichiers restent en place, car un fichier de ce nom s'y trouve déjà.",
   "desktop.models_auto_sort": "Trier automatiquement les modèles dans les dossiers de média",
-  "desktop.models_auto_sort_hint": "Les fichiers des anciens dossiers plats ou des dossiers choisis ici passent dans des sous-dossiers Images, Vidéo, Audio et 3D du même dossier. Désactivez ceci si d'autres programmes utilisent ces dossiers."
+  "desktop.models_auto_sort_hint": "Les fichiers des anciens dossiers plats ou des dossiers choisis ici passent dans des sous-dossiers Images, Vidéo, Audio et 3D du même dossier. Désactivez ceci si d'autres programmes utilisent ces dossiers.",
+  "desktop.gallery_media": "Médias",
+  "desktop.gallery_music_audio": "Musique et audio"
 }

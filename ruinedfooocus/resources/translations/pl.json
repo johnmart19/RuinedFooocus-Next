@@ -3145,5 +3145,7 @@
   "desktop.models_video_models": "Modele wideo",
   "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "Pliki ({n}) zostają na miejscu, bo plik o tej nazwie już tam jest.",
   "desktop.models_auto_sort": "Automatycznie sortuj modele do folderów mediów",
-  "desktop.models_auto_sort_hint": "Pliki ze starych płaskich folderów lub z wybranych tu folderów trafiają do podfolderów Obrazy, Wideo, Audio i 3D w tym samym folderze. Wyłącz to, jeśli inne programy używają tych folderów."
+  "desktop.models_auto_sort_hint": "Pliki ze starych płaskich folderów lub z wybranych tu folderów trafiają do podfolderów Obrazy, Wideo, Audio i 3D w tym samym folderze. Wyłącz to, jeśli inne programy używają tych folderów.",
+  "desktop.gallery_media": "Media",
+  "desktop.gallery_music_audio": "Muzyka i audio"
 }
