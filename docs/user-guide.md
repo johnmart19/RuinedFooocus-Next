@@ -87,7 +87,9 @@ flow so their links remain usable without covering another control.
   boxes can be drawn, moved, resized and described, and each tone curve gets a large
   graph with typed points. **Done** keeps the changes, **Cancel** or Esc drops them.
   Colour palettes are edited in place, with exact hex values. On a short window the
-  editor shows the canvas and the properties one at a time.
+  editor shows the canvas and the properties one at a time. Crop and layout canvases
+  zoom from 100 to 600 % (the zoom buttons, or Ctrl + wheel at the cursor); **Fit**
+  shows the whole canvas again.
 - Crops are checked against the actual source image. When a template's crops were
   set for a larger sheet, the editor says so and offers **Fit regions to the
   source**, which scales every region onto your image (stretched, and said so, when

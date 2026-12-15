@@ -426,7 +426,11 @@ way image models run through image templates.
   wide, two scrolling rows when narrow, Canvas / Properties tabs when short.
   Crops are drawn on the source image when it loads; the template's defaults are
   for its reference sheet, so regions past the source's edges are flagged, can be
-  fitted (`fitBoxes`, each axis scaled on its own) and keep Done disabled.
+  fitted (`fitBoxes`, each axis scaled on its own) and keep Done disabled. Crop
+  and layout canvases sit in a `ZoomFrame` (100–600 %, Ctrl + wheel); the canvas
+  maps the pointer through `getScreenCTM()`, so zoom needs no other change. A
+  video or 3D model's start image counts as the workflow's input image
+  (`workflowInputsIssue`), as the job binds `media_image` to it.
   Editors (`components/templates/StructuredFields.tsx`):
   crop regions (BOX: drag or type pixels; a template's crops share one drawing
   area), box layouts (BOXES: draw, move, resize, add and remove boxes on the

@@ -380,6 +380,21 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   folders). Video and audio empty stages and the light theme checked at 1024 × 680
   and 1440 × 900. Not checked: native window, real DPI, file drops, real
   generation; the deferred live checks in Open work stay deferred.
+  Second round, same rules: in German at 820 × 680 / 125 % the layout editor with
+  10 boxes, the curve editor and the crop editor with its validation messages
+  scroll entirely above the footer (scroll area ends at the footer's top); the
+  disabled-Done reason has its own line (it had doubled the footer's height) and
+  the crop Fit banner shows on both Canvas and Properties. Canvas zoom: a 40 px
+  drag at 200 % moved a box 57 → 92 (35 canvas units, as expected); zoom keeps
+  the view centre fixed and Ctrl + wheel the point under the cursor. 3D: an
+  explicit Pixal3D workflow with an input image no longer reports a missing
+  "Image to image" input, and Ctrl+Enter built the job with `media_image` (one
+  intercepted write). Audio Editor: the source reads Voice to clone or Recording
+  to analyse, from the workflow list captured from the backend. The per-page
+  error boundary caught a Models crash on a reply without `items` (now guarded).
+  Models and Gallery: full-name tooltips, kind badges, Clear search on empty
+  results, Gallery search as you type (8 → 1 → 0 → 8). Not checked: audio player
+  and timed-transcript results (no fixture job results), native window.
 
 ## Open work
 
