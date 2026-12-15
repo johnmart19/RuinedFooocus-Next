@@ -326,11 +326,13 @@ def validator_self_check(graph, outputs):
     for key, node in graph.items():
         node_class = classes.get(node["class_type"])
         for widget, value in node["inputs"].items():
-            kind, _ = wt.widget_schema(node_class, widget)
+            kind, schema = wt.widget_schema(node_class, widget)
             if kind != "COMBO" or not isinstance(value, str) or "." in widget:
                 continue
-            if wt.dynamic_choices(node_class, widget):
-                continue  # A plain choice list: ComfyUI checks those against the list.
+            # A plain choice list ComfyUI knows: it checks those (not a dynamic
+            # choice, nor a Custom Combo whose options live in the workflow file).
+            if wt.dynamic_choices(node_class, widget) or not schema.get("choices"):
+                continue
             if value.lower().endswith(ASSET_SUFFIXES):
                 continue
             broken = json.loads(json.dumps(graph))
