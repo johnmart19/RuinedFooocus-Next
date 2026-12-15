@@ -4803,6 +4803,7 @@ def compose_as_is(template_id, data, *, check=True):
     _use_painted_mask(prompt, data)
     _frame_mesh_without_viewport(prompt)
     _unwrap_mesh_without_uvs(prompt, data)
+    _cut_out_3d_subject(prompt)
     outputs = result_outputs(flow.prompt, flow.outputs)
     if data.get(EDIT_KEY) and len(outputs) > 1:
         outputs = editor_result(flow.prompt, outputs, advanced)
@@ -4850,6 +4851,55 @@ def _frame_mesh_without_viewport(prompt):
             if "MESH" not in kinds:
                 continue
             node["inputs"][name] = [_mesh_of(prompt, str(value[0])), 0]
+
+
+BACKGROUND_MODEL = "birefnet.safetensors"
+
+
+def _cut_out_3d_subject(prompt):
+    """Hunyuan3D's templates give the picture straight to the model, which then
+    builds the background too (a wall behind the character). Its own pipeline cuts
+    the subject out first; RF does the same with ComfyUI's Remove Background
+    (BiRefNet) and Image Crop To Mask on white, as the Pixal3D template does. Only
+    when the template has no background removal of its own. BiRefNet is listed
+    with the template's files (comfy_template_catalogue), so it downloads with them."""
+    if not any("Hunyuan3D" in node["class_type"] for node in prompt.values()):
+        return
+    if any(node["class_type"] == "RemoveBackground" for node in prompt.values()):
+        return
+    model = "rf-bg-model"
+    for key, node in list(prompt.items()):
+        if node["class_type"] != "CLIPVisionEncode":
+            continue
+        image = node["inputs"].get("image")
+        source = prompt.get(str(image[0])) if isinstance(image, list) else None
+        if source is None or source["class_type"] != "LoadImage":
+            continue
+        prompt.setdefault(
+            model,
+            {
+                "class_type": "LoadBackgroundRemovalModel",
+                "inputs": {"bg_removal_name": BACKGROUND_MODEL},
+            },
+        )
+        mask, crop = f"rf-bg-mask-{key}", f"rf-bg-crop-{key}"
+        prompt[mask] = {
+            "class_type": "RemoveBackground",
+            "inputs": {"bg_removal_model": [model, 0], "image": image},
+        }
+        prompt[crop] = {
+            "class_type": "ImageCropToMask",
+            "inputs": {
+                "images": image,
+                "masks": [mask, 0],
+                "width": 1024,
+                "height": 1024,
+                "pad_factor": 1.1,
+                "grow_mask": 0,
+                "background": "#ffffff",
+            },
+        }
+        node["inputs"]["image"] = [crop, 0]
 
 
 # Nodes that paint into a mesh's UV layout, so the mesh needs one.

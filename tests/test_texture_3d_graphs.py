@@ -114,3 +114,45 @@ class Texture3DGraphTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CutOutTests(unittest.TestCase):
+    def test_hunyuan_gets_the_subject_cut_out_on_white(self):
+        prompt = {
+            "2": {"class_type": "LoadImage", "inputs": {"image": "a.png"}},
+            "13": {
+                "class_type": "CLIPVisionEncode",
+                "inputs": {"image": ["2", 0], "crop": "center"},
+            },
+            "6": {
+                "class_type": "Hunyuan3Dv2Conditioning",
+                "inputs": {"clip_vision_output": ["13", 0]},
+            },
+        }
+        ct._cut_out_3d_subject(prompt)
+        crop = prompt["13"]["inputs"]["image"][0]
+        self.assertEqual(prompt[crop]["class_type"], "ImageCropToMask")
+        self.assertEqual(prompt[crop]["inputs"]["background"], "#ffffff")
+        mask = prompt[crop]["inputs"]["masks"][0]
+        self.assertEqual(prompt[mask]["class_type"], "RemoveBackground")
+
+    def test_a_template_with_its_own_cut_out_is_left_alone(self):
+        prompt = {
+            "2": {"class_type": "LoadImage", "inputs": {"image": "a.png"}},
+            "9": {"class_type": "RemoveBackground", "inputs": {"image": ["2", 0]}},
+            "13": {"class_type": "CLIPVisionEncode", "inputs": {"image": ["2", 0]}},
+            "6": {
+                "class_type": "Hunyuan3Dv2Conditioning",
+                "inputs": {"clip_vision_output": ["13", 0]},
+            },
+        }
+        ct._cut_out_3d_subject(prompt)
+        self.assertEqual(prompt["13"]["inputs"]["image"], ["2", 0])
+
+    def test_hunyuan_templates_list_birefnet_to_download(self):
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        files = catalogue.required_files("3d_hunyuan3d-v2.1") or []
+        names = {item["name"]: item for item in files}
+        self.assertIn("birefnet.safetensors", names)
+        self.assertEqual(names["birefnet.safetensors"]["folder"], "background_removal")

@@ -123,8 +123,10 @@ def prepare_environment(skip_install=False):
             run(
                 # Modules RF no longer uses: spandrel_extra_arches (ComfyUI's optional
                 # non-commercial upscale architectures, which call the deprecated
-                # torch.jit.script) and Gradio from the old UI.
-                f'"{python}" -m pip uninstall --quiet -y llama-cpp-python spandrel_extra_arches gradio gradio_client',
+                # torch.jit.script) and Gradio from the old UI, with hf-gradio, which
+                # needs gradio_client and so fails pip check once Gradio is gone.
+                f'"{python}" -m pip uninstall --quiet -y llama-cpp-python spandrel_extra_arches '
+                "gradio gradio_client hf-gradio",
                 "Check for old modules",
                 "Couldn't check old modules",
                 live=False,

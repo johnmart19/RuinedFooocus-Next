@@ -11,6 +11,9 @@ GRAPH_EDIT_NODES = frozenset(
         # 3D texturing run headless: the loaded mesh, and UVs for a mesh without them
         "Get3DComponents",
         "UnwrapMesh",
+        "LoadBackgroundRemovalModel",
+        "RemoveBackground",
+        "ImageCropToMask",
         # Text encoding, conditioning and hooks
         "CLIPLoader",
         "CLIPSetLastLayer",

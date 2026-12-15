@@ -193,7 +193,24 @@ def required_files(name: str, root: Path | None = None) -> list[dict] | None:
         item.update(repository=match.group(1), revision=match.group(2), path=match.group(3))
         item["folder"] = folder
         item["media"] = template_media(name)
-    return files
+    return files + _added_files(name, document, files, root)
+
+
+# Files RF's own graph steps need on top of a template's (see comfy_templates):
+# Hunyuan3D gets the subject cut out with BiRefNet, as its own pipeline does.
+CUT_OUT_FILE = "birefnet.safetensors"
+CUT_OUT_SOURCE = "3d_pixal3d_trellis2_image_to_model"
+
+
+def _added_files(name, document, files, root):
+    if name == CUT_OUT_SOURCE or any(item["name"] == CUT_OUT_FILE for item in files):
+        return []
+    if "Hunyuan3Dv2Conditioning" not in json.dumps(document):
+        return []
+    source = required_files(CUT_OUT_SOURCE, root) or []
+    return [
+        dict(item, media=template_media(name)) for item in source if item["name"] == CUT_OUT_FILE
+    ]
 
 
 @functools.lru_cache(maxsize=4)
