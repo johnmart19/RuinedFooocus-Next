@@ -120,6 +120,10 @@ def payload(stamp, workdir):
 
 def collect(out, patterns):
     out.mkdir(parents=True, exist_ok=True)
+    # This build replaces the installers and sums an earlier one left in `out`.
+    for stale in ("*.msi", "*-setup.exe", "*.deb", "*.rpm", "*.AppImage", "SHA256SUMS-*.txt"):
+        for path in out.glob(stale):
+            path.unlink()
     copied = []
     for folder, pattern in patterns:
         for path in sorted((BUNDLE / folder).glob(pattern)):
@@ -159,6 +163,9 @@ def main():
         say("Installing the frontend's packages")
         run([tool("npm"), "ci"], cwd=FRONTEND)
         payload(stamp, workdir)
+        # Installers from earlier builds (other versions) stay in the bundle folders.
+        for folder in ("msi", "nsis", "deb", "rpm", "appimage"):
+            shutil.rmtree(BUNDLE / folder, ignore_errors=True)
         say("Building the desktop app and its installers (this takes a few minutes)")
         run(
             [tool("npx"), "tauri", "build", "--config", "src-tauri/tauri.payload.json"],
