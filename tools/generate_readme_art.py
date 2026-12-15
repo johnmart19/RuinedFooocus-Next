@@ -121,7 +121,7 @@ def hero():
       <text x="48" y="58" text-anchor="middle" font-size="30" font-weight="900" fill="url(#glyph)">RF</text>
     </g>"""
     s += t(148, 72, "RuinedFooocus", 36, INK, 800, extra=' letter-spacing="-0.5"')
-    b, w = pill(446, 50, "DESKTOP APP · TAURI", GOLD, 11, 24)
+    b, w = pill(446, 50, "DESKTOP APP · WINDOWS · LINUX", GOLD, 11, 24)
     s += b
     b2, _ = pill(446 + w + 8, 50, "GPL-3.0", GREEN, 11, 24)
     s += b2
@@ -142,7 +142,7 @@ def hero():
     s += '<line x1="30" y1="146" x2="850" y2="146" stroke="#2a231d" stroke-width="1"/>'
     chips = [
         ("ComfyUI official workflows", ORANGE),
-        ("llama.cpp Chat", TEAL),
+        ("llama.cpp · audio.cpp", TEAL),
         ("CUDA · ROCm · XPU · CPU", RED),
         ("REST · OpenAI API · MCP", VIOLET),
         ("Python 3.11–3.14", GOLD),
@@ -236,7 +236,7 @@ def workspace():
             "Images & Editing",
             ORANGE,
             "Image models, LoRAs, Conditioning & Edit.",
-            "Interactive masks, guides, upscaling & layers.",
+            "Crop, layout & curve editors; masks & upscaling.",
         ),
         (
             "Video, 3D & Audio",
@@ -441,7 +441,7 @@ def runtimes():
     s += t(
         30,
         306,
-        "Switch backends in Settings → Hardware & Runtime. If an install fails, the desktop app offers Repair and restart.",
+        "Windows, Linux and WSL (on WSL, AMD ROCm is a preview: start with --rocm10). Repair in Settings → Hardware.",
         11,
         DIM,
     )
@@ -490,7 +490,14 @@ def architecture():
         ],
         GOLD,
     )
-    s += card(236, 82, 70, "Desktop app", ["Tauri + React", "REST and WebSocket /api/v1"], ORANGE)
+    s += card(
+        236,
+        82,
+        70,
+        "Desktop app",
+        ["Tauri + React: exe, deb, AppImage", "REST and WebSocket /api/v1"],
+        ORANGE,
+    )
     s += card(236, 160, 48, "OpenAI-style API", ["--api"], VIOLET)
     s += card(236, 216, 48, "MCP server", ["--mcp"], VIOLET)
     s += card(
@@ -513,7 +520,7 @@ def architecture():
         648, 82, 76, "ComfyUI", ["Official workflow templates", "and nodes; executor"], ORANGE
     )
     s += card(648, 166, 48, "ComfyUI-GGUF", ["GGUF image models"], GOLD)
-    s += card(648, 222, 48, "llama.cpp", ["Chat and prompt tools"], TEAL)
+    s += card(648, 222, 48, "llama.cpp · audio.cpp", ["Chat, prompt tools, speech"], TEAL)
     for x1, y1, x2, y2 in [
         (226, 117, 236, 117),
         (432, 117, 442, 117),

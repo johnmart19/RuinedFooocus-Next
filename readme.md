@@ -34,12 +34,15 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 ## What you get
 
 <p align="center">
-  <img src=".github/assets/workspace.svg" alt="The desktop app: Create, Editor, Gallery, Models, Chat and Settings in one window" width="880" />
+  <img src=".github/assets/workspace.svg" alt="The desktop app: Images, Video, 3D and Audio workspaces, Gallery, Models, Chat and Settings in one window" width="880" />
 </p>
 
-- **Create**: prompt, model and size, then Generate. Each model runs its official
-  ComfyUI workflow across images, video, audio and 3D with that workflow's own sizes,
-  steps, options, and optional input image, video, or audio. Styles, LoRAs (including
+- **Images, Video, 3D and Audio**: one workspace each, with **Generate** and an
+  **Editor**. Write a prompt, pick a model and Generate. Each model runs its official
+  ComfyUI workflow with that workflow's own sizes, steps, options, and input image,
+  video or audio; **Automatic** picks the workflow for your inputs and says what is
+  missing when none fits. Crop regions, box layouts, tone curves and palettes have
+  large visual editors with zoom. Styles, LoRAs (including
   Scheduled LoRA keyframes), embeddings, image prompts and other Power-ups, and a
   2× or 4× upscale switch. One Button Prompt and wildcards write random prompts
   without an LLM.
@@ -61,19 +64,24 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   embeddings, and a download catalogue with Civitai and Hugging Face models.
   Drop a file into `models/inbox` and it is sorted into the right folder.
 - **Chat**: local assistants with vision, file attachments, Markdown replies and
-  optional image actions. The same model can rewrite your prompts for Create.
+  optional image actions. The same model can rewrite your prompts for Generate.
 - **Settings**: profiles, themes, interface languages, image and Chat runtimes,
   local connections, Civitai API key and Hugging Face token for gated models, and
   maintenance, all searchable.
 
 ## Quick start
 
-**Windows, nothing else to install:** from the
-[latest release](https://github.com/johnmart19/RuinedFooocus-Next/releases/latest),
-download `RuinedFooocus-<version>-windows-portable.zip`, extract it and start
-`RuinedFooocus.exe` (the desktop window) or `RuinedFooocus.bat`. It carries its own Python; the first
-start installs the image runtime for your NVIDIA, AMD or Intel GPU (or CPU) into
-that folder, which downloads several GB. A current GPU driver is still required.
+Downloads are on the
+[latest release](https://github.com/johnmart19/RuinedFooocus-Next/releases/latest):
+
+- **Windows, nothing else to install:** `RuinedFooocus-<version>-windows-portable.zip`.
+  Extract it and start `RuinedFooocus.exe` (the desktop window) or `RuinedFooocus.bat`.
+- **Windows installer** (`.msi` or `-setup.exe`) and **Linux packages** (`.deb`,
+  `.rpm`, AppImage) install the desktop window only. It runs the backend from a
+  RuinedFooocus folder (the portable zip, or a clone set up with the launcher below)
+  and asks for that folder the first time. It carries its own Python; the first
+  start installs the image runtime for your NVIDIA, AMD or Intel GPU (or CPU) into
+  that folder, which downloads several GB. A current GPU driver is still required.
 
 **From source** (Windows, Linux and WSL), you need [Git](https://git-scm.com/) and
 Python **3.11–3.14** (3.13 is a good
@@ -92,17 +100,19 @@ Then start it:
 | Linux and WSL | `./RuinedFooocus.sh` |
 
 The launcher creates a `venv`, installs the PyTorch build for your GPU and opens
-the interface in your browser. For the desktop window, build the Tauri app once
-(`cd frontend`, `npm.cmd install`, `npx tauri build`) and start it; it runs the
-backend from this folder by itself. The first install downloads several GB. To use another
+the interface in your browser. For the desktop window, install it from the
+release, or build it once (`cd frontend`, `npm install`, `npx tauri build`); it
+runs the backend from this folder by itself. The first install downloads several GB. To use another
 interpreter, set `PYTHON` or activate a virtual environment first; on apt-based
-Linux the launcher can install missing Python, venv and OpenMP packages for you.
+Linux the launcher can install missing Python, venv and OpenMP packages for you. On
+WSL with an AMD GPU, start with `./RuinedFooocus.sh --rocm10`: ROCm on WSL is AMD's
+technical preview, so it is chosen explicitly.
 
 Your first image:
 
 1. Open **Models → By task → Text to image**, pick a model (Anima is the default)
    and download it (nothing downloads until you ask).
-2. In **Create**, write a prompt under the preview and select **Generate**.
+2. In **Images**, write a prompt under the preview and select **Generate**.
 3. The result and its settings appear in **Gallery**.
 
 For Chat, open **Chat**, **Download** the default

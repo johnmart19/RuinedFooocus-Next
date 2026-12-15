@@ -37,7 +37,7 @@ holds configuration and never prompt or chat text: **Save current defaults**
 saves the model, size, sampling, styles and similar choices, not the prompt or
 negative prompt, and clears prompt text an earlier version stored there. The
 browser keeps the interface language, text size, theme and the page you were
-on. Your Create drafts (prompts and settings per workspace, the audio engine,
+on. Your workspace drafts (prompts and settings per workspace, the audio engine,
 Generate or Process, the Editor's sources) and the Gallery's search, filters,
 page and selection last for the open window: they
 survive a reload and end when the window closes. Recent results come back from
@@ -62,7 +62,7 @@ flow so their links remain usable without covering another control.
   is decoded locally). Filter by category, workflow or quantization; select a card for its cached preview,
   source/license, companion status and resource information. Downloads have progress
   and cancellation and do not activate a model. Use an installed checkpoint explicitly
-  in Create, or keep selecting local models there. **Browse model catalogue** in Create
+  in Images, or keep selecting local models there. **Browse model catalogue** in Images
   opens this same view. See [model folders and acquisition](model-folders.md).
 - A model is supported when ComfyUI recognises its file and ships an official image workflow
   template for that kind of model, for example SDXL (including Pony, Illustrious and NoobAI),
@@ -73,9 +73,9 @@ flow so their links remain usable without covering another control.
 - **Models → By task** lists every task ComfyUI's templates cover (text to image, image edit,
   inpaint, ControlNet, upscaling, background removal, depth and more). Each task shows the models
   that can do it with their download size; pick one to download it or open it.
-- **Model options** in Create lists the selected model's own options from its official
+- **Model options** in each workspace lists the selected model's own options from its official
   ComfyUI template (for example magic prompt, turbo mode, prompt enhancement). They
-  apply when Create runs the template. Its **Workflow** list picks any official
+  apply when Generate runs the template. Its **Workflow** list picks any official
   ComfyUI template for the model (for example relight or depth control); images come
   from Image tools. Automatic picks one from the request and names it ("Automatic ·
   Text to image"); only that workflow's options show and are sent, and options you
@@ -104,7 +104,7 @@ flow so their links remain usable without covering another control.
 - Generate always uses what the page shows: it waits for a sampling change you just
   made and for the selected workflow's settings to load. If they fail to load, the
   message beside Generate offers **Retry**.
-- Create and the Editor show only the controls the selected model uses. Models that
+- Generate and the Editor show only the controls the selected model uses. Models that
   sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
   CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`
   sampler; VAE decoding is hidden for pixel-space models; the SDXL refiner export
@@ -127,7 +127,7 @@ flow so their links remain usable without covering another control.
 
 ## Prompts and styles
 
-- **Create → Generation → Styles** groups visual styles by category. Select several to apply them in
+- **Images → Main → Styles** groups visual styles by category. Select several to apply them in
   order when generating, or add `<style:name>` directly. Search keeps selections in other groups.
   Preview shows style text without running enhancement; Bake into prompt applies it once and clears
   those selections, with Undo that protects later edits. Optional prompt processors are in **Prompt tools**.
@@ -171,7 +171,7 @@ flow so their links remain usable without covering another control.
 
 Open **Models → Installed → LoRAs & embeddings** for one preview-card list. Search by publisher name or filename; the optional All/LoRA/Embedding filter only narrows the list. LoRAs and embeddings can be active together.
 
-Double-click a card or drag it into the selected area to activate it. Select a LoRA card to change its weight or remove it. Each embedding under **Create → Models → Embeddings** has its own target selector (**Automatic**, **Positive**, **Negative**): **Automatic** recognizes negative embeddings such as `lazyneg`, `lazyhand`, `EasyNegative` and `badhandv4`; other embeddings default to Positive. Choose a different target and press **Activate** to move an unchanged reference inserted by this session. Other resources and prompt text remain intact. Manually typed, edited or replayed references stay under your control; edit those directly in the prompt.
+Double-click a card or drag it into the selected area to activate it. Select a LoRA card to change its weight or remove it. Each embedding under **Images → Models → Embeddings** has its own target selector (**Automatic**, **Positive**, **Negative**): **Automatic** recognizes negative embeddings such as `lazyneg`, `lazyhand`, `EasyNegative` and `badhandv4`; other embeddings default to Positive. Choose a different target and press **Activate** to move an unchanged reference inserted by this session. Other resources and prompt text remain intact. Manually typed, edited or replayed references stay under your control; edit those directly in the prompt.
 
 You can also type an installed embedding's name, for example `lazypos, 1girl` and `lazyneg, lazyhand` in the negative prompt. Readable triggers go at the start of the chosen prompt. The native CLIP encoding path resolves installed, unambiguous triggers to ComfyUI references internally; explicit `embedding:name` syntax remains supported. Selected cards show active LoRA weights and Positive/Negative references. **Remove** undoes only an unchanged insertion owned by this session.
 
@@ -215,7 +215,7 @@ handles the common editing steps; the same source, mask and generation controls 
 
 ### Videos, audio and 3D models in the Editor
 
-Open a video, audio clip or 3D model from **Gallery**, **Create** (**Edit**) or
+Open a video, audio clip or 3D model from **Gallery**, a workspace's **Editor** or
 **Upload**, and the Editor shows it with every installed ComfyUI workflow that takes
 that kind of file: for videos upscale, frame interpolation, depth and pose maps,
 inpainting, editing and video-to-video; for audio ACE Step editing and music cover;
@@ -235,7 +235,7 @@ be cancelled, and keeps going if you leave the page; **Retry** restarts a failed
 or cancelled one. A package whose file Hugging Face does not have says "Not on
 Hugging Face".
 
-- **Create → Audio → Audio.cpp:** text to speech, voice design, music and sound
+- **Audio → Audio.cpp:** text to speech, voice design, music and sound
   effects. Type the text, set the model's options and Generate. Speech models that
   support it **Play while generating** (on by default): you hear the speech as it
   is made, Stop ends it at once, and the full clip is saved when it finishes.
@@ -276,10 +276,10 @@ Results play in the waveform player and keep their settings for Reuse. MIDI
 results are in the Gallery under Audio, with a download.
 **Update audio.cpp** installs its newest release and model list.
 
-### Making videos, audio and 3D models in Create
+### Making videos, audio and 3D models
 
-The switch above Create's model list picks **Image**, **Video**, **Audio** or **3D**
-(kinds with an installed model). Each shows only what its ComfyUI workflow uses:
+The **Video**, **3D** and **Audio** workspaces in the sidebar each list their
+installed models. Each shows only what its ComfyUI workflow uses:
 video models take a prompt, size, length, frame rate and an optional start image
 (offered in the middle of the empty stage as well as under the settings);
 audio models a description, duration, lyrics (ACE Step) and an optional input clip;
@@ -321,14 +321,14 @@ can orbit and zoom.
 
 These capabilities have controls in the desktop UI:
 checkpoint tools (**Models → Installed** drawer), PhotoMaker references
-(**Create → Power-ups → Reference adapter**), local YAML checkpoint recipes
-(**Create → Models → Components**), per-embedding Positive/Negative targets
-(**Create → Models → Embeddings**), **Chat model diagnostics**, **Documents and RAG**,
+(**Images → Conditioning → Reference adapter**), local YAML checkpoint recipes
+(**Images → Models → Components**), per-embedding Positive/Negative targets
+(**Images → Models → Embeddings**), **Chat model diagnostics**, **Documents and RAG**,
 **Refresh chat runtime**, and saved **Reasoning defaults** (**Settings → Hardware & Runtime**),
 WeVisOne detection and matting (**Editor → Image action**), and **RGB curves**
 (**Editor → Adjust image**).
 
-Create shows each model's own guidance options and hides the ones that do nothing for it:
+The workspaces show each model's own guidance options and hides the ones that do nothing for it:
 
 - **Native sampling & guidance:** CFG normalisation (strength, before-CFG, and Lens's recipe
   strength), the Qwen Image 2.1 schedule, MOSS edit format/strength and skip layer guidance,
@@ -371,8 +371,8 @@ selects an installed reviewed SDXL depth ControlNet for you; write a prompt and 
 After **Select background** or **Generate background** the Editor shows the next step:
 choose **Compose foreground and background** to put the subject back on it.
 Undo back to the background restores the retained subject for another composition.
-With no image model installed, Create shows **Download default image model** under
-the model selector (disabled, with the reason, in offline mode).
+With no image model installed, download one from **Models → By task → Text to
+image** (not available in offline mode).
 
 SAM segmentation keeps the photo open. Choose returned instances under **Mask selection**
 below the result thumbnails, then use **Use result as selection mask** to attach their combined mask for
@@ -386,7 +386,7 @@ To extend a canvas with a compatible checkpoint, leave the brush blank and set t
 desired margins under **Power-ups → Inpainting → Extend canvas**. Painted strokes
 and attached selection masks keep their own frame. Selecting a different Power-up
 releases any attached editing guide. Editor tools use the current image even when
-Create is set to upscale an upload.
+Generate is set to upscale an upload.
 **Restore cropped face** processes an already cropped face; it does not detect
 and replace faces in a full photo.
 
@@ -528,7 +528,7 @@ JSON example, configured folders, compatibility checks and exact replay.
   For its official full `.ckpt`, first use **Models → Installed → Model → Checkpoint tools → Inspect**; its workflow controls refresh automatically.
   Inspect verifies the published source checksum; it does not scan tensor integrity. Its encoder and VAE
   appear as built in, so separate component downloads are unnecessary.
-- In **Create**, drop an image on the main image with an empty prompt to reuse its saved prompt text.
+- In **Images**, drop an image on the main image with an empty prompt to reuse its saved prompt text.
   **Editor** uploads keep the edit instruction untouched. Uploading never starts image description. **Prompt tools → Describe image**
   explicitly describes the current image using the engine selected in Settings; **Undo description**
   restores the previous prompt while protecting later edits.
@@ -547,7 +547,7 @@ JSON example, configured folders, compatibility checks and exact replay.
 
 - **Generation → More options → Saved settings (PNG)** reuses a RuinedFooocus PNG's model/LoRAs, sampling and/or size for each
   generation while keeping your current prompt. Clear the preset to return to your controls. Choose the
-  groups in **Create → Saved settings (PNG)**; **Save current defaults** instead remembers
+  groups in **Images → Main → Saved settings (PNG)**; **Save current defaults** instead remembers
   your choices for the next launch.
 - Full generation settings are embedded in each PNG. Uploading one on the main image fills an
   empty prompt with its rendered prompt, falling back to its original prompt when needed; it
@@ -569,7 +569,7 @@ JSON example, configured folders, compatibility checks and exact replay.
   **Use current sampling settings** to clear the saved setup while keeping local text/source.
   **Paste generation parameters** takes the parameters text other tools write (Civitai's "copy
   generation data", Forge, A1111 and many ComfyUI exports): the prompt, the **Negative prompt:** block
-  and the settings line that starts with **Steps:**. **Use pasted setup** fills Create with the prompt,
+  and the settings line that starts with **Steps:**. **Use pasted setup** fills the Images workspace with the prompt,
   negative prompt, steps, CFG, sampler, scheduler, seed, size and clip skip, switches to Own settings
   and selects the named model when it is installed, matched by file name and, when given, the hash
   (Civitai's short 10-character hash works). PNGs that carry such text in Gallery also work with
@@ -583,8 +583,8 @@ JSON example, configured folders, compatibility checks and exact replay.
   downloads remain in Gallery, and its **Stop** affects only that job, including while the job is still
   being prepared: it then never starts and the page shows "Stopped.". Browsing another image prepares a
   separate next draft without cancelling the accepted job. **Open result in Editor** opens its completed
-  image history. **Open in Editor**, **Start image grid**, **Start image composition** and **Continue in Create**
-  remain explicit navigation choices. Create keeps its current draft while you work locally in Gallery.
+  image history. **Open in Editor**, **Start image grid** and **Start image composition**
+  remain explicit navigation choices. The workspace keeps its current draft while you work locally in Gallery.
   The separate **Slideshow** fits complete images within the screen and reads one image at a time from the
   local Gallery index. It works offline. Thumbnail size and cleanup are under
   [Settings → Maintenance → Cache storage](settings.md#cache-storage).
@@ -646,8 +646,8 @@ JSON example, configured folders, compatibility checks and exact replay.
   Select **General chat** for a conversation without a character persona. See [saved assistants](chat-assistants.md)
   for Save as, startup selection and conflict handling.
 - **Chat image actions and vision:** Choose **Text only**, **Preview image** (prompt drafting only) or
-  **Auto images** in the top bar so Chat generates or updates Create prompts when asked; check
-  **Allow Create prompt updates** under **Sampling** to enable inline **Apply prompt to Create** proposals.
+  **Auto images** in the top bar so Chat generates or updates the Images prompt when asked; check
+  **Allow prompt updates in Images** under **Sampling** to enable inline **Apply prompt to Images** proposals.
   Attach images with **Attach latest generated image**, **Attach image from Gallery** or **Attach image**.
   Models with a matching GGUF vision projector inspect images directly; text-only models use the selected
   **Vision fallback** under **Sampling** (**Auto**, an installed Vision LLM GGUF, or **Florence-2**,
@@ -674,7 +674,7 @@ the window is in the background.
 
 - Defaults for the UI in `settings/settings.json`, custom resolutions in `settings/resolutions.json`, custom
   performance presets, UI themes and [UI translations](localization.md).
-- **Create → Save current defaults** stores the selected model, prompt, styles, LoRAs, size, seed and sampling
+- **Images → Main → Save current defaults** stores the selected model, prompt, styles, LoRAs, size, seed and sampling
   choices for the next launch. It never stores uploads or a previous generated image. Clear an active generation
   preset before saving. Prompt rewrite offers Preview, Apply and Undo, protecting later edits to your prompt.
 - **Settings → Hardware & Runtime** lists detected GPUs, selects the compute backend for image generation, Chat (`llama.cpp`) and background removal, and provides a single **Use CPU for everything** switch.
@@ -709,11 +709,11 @@ The local `/last_image` preview preserves image dimensions by default. Supply
 Preview sizes are limited to 16,384 pixels per side and 16,777,216 pixels overall.
 The `format` parameter selects PNG (default), JPEG, WebP, AVIF, GIF, BMP, TIFF or ICO.
 
-1. **Random Prompt:** open Create → Prompt tools → Random Prompt and click **Generate prompt**, with an optional subject. Its quick defaults do not reuse configurable One Button state or call Chat. Prompt options contains seed and append mode. Undo restores your previous draft.
+1. **Random Prompt:** open Images → Prompt tools → One Button Prompt and click **Generate prompt**, with an optional subject. Its quick defaults do not reuse configurable One Button state or call Chat. Prompt options contains seed and append mode. Undo restores your previous draft.
 2. **One Button Prompt:** choose a preset, optionally enter a subject and click **Generate prompt**. Choose Custom for advanced controls; Format and enhancement contains optional model-aware format and local Chat enhancement. If you edited the draft while a result was being built, it appears as Pending prompt with Apply result or Dismiss result. The main **Generate** remains the separate image action. Applying a generated draft turns off automatic prompt replacement so the image uses that draft.
 3. **Styles:** choose a category and real styles (headings cannot be selected), Preview, then Bake into prompt if desired. Inspect the result before Generate.
 4. **Variations:** put up to nine parent prompts in the prompt box separated by `---`, choose Use current prompts as parents, select a parent and Preview variations. Select an indexed candidate; Apply changes text only.
-5. **Gallery:** select a result and use Original/Rendered prompt or Reuse full setup in its local draft; Create stays unchanged. Choose a local action without running inference during navigation-only checks. Open in Editor explicitly and check original dimensions/history. Try selecting another thumbnail and opening it during a refresh. Changing page or search starts a new selection. In Editor, check Latest generated and Choose from Gallery, including a technical output that must not replace Latest. PNG metadata cannot reconstruct absent uploads or masks.
+5. **Gallery:** select a result and use Original/Rendered prompt or Reuse full setup in its local draft; the workspace stays unchanged. Choose a local action without running inference during navigation-only checks. Open in Editor explicitly and check original dimensions/history. Try selecting another thumbnail and opening it during a refresh. Changing page or search starts a new selection. In Editor, check Latest generated and Choose from Gallery, including a technical output that must not replace Latest. PNG metadata cannot reconstruct absent uploads or masks.
 6. **Power-ups:** choose Image to image, input a reference and set denoise/framing. Preserve source proportions; explicit padded sizing fits uniformly. The tool is configured now; Generate executes it later.
 
 Random Prompt, One Button, Random Style, seed randomness, wildcards, prompt variations and optional LLM enhancement are distinct operations. See [prompt data](prompt-data.md) for their data ownership. No preview action is a claim of final image quality.
