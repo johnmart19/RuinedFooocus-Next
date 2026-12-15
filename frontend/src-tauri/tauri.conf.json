@@ -55,6 +55,28 @@
       "rpm": {
         "depends": ["python3", "git"]
       }
+    },
+    "windows": {
+      "nsis": {
+        "languages": [
+          "English",
+          "German",
+          "Spanish",
+          "French",
+          "Italian",
+          "Japanese",
+          "Korean",
+          "Dutch",
+          "Polish",
+          "PortugueseBR",
+          "Russian",
+          "Swedish",
+          "Turkish",
+          "Ukrainian",
+          "SimpChinese",
+          "TradChinese"
+        ]
+      }
     }
   }
 }
