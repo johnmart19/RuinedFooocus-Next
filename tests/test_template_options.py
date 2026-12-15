@@ -953,6 +953,43 @@ class ChoiceLimitTests(unittest.TestCase):
         self.assertEqual(self.apply({})["format.mesh_style.stick_radius_m"], 0.022)
 
 
+class StructuredValueTests(unittest.TestCase):
+    def test_shapes_are_checked_and_bad_values_fall_back(self):
+        box = {"kind": "BOX", "default": {"x": 0, "y": 0, "width": 10, "height": 10}}
+        self.assertEqual(
+            ct.option_value(box, {"x": 4.4, "y": 2, "width": 50, "height": 60}),
+            {"x": 4, "y": 2, "width": 50, "height": 60},
+        )
+        self.assertEqual(
+            ct.option_value(box, {"x": -1, "y": 0, "width": 5, "height": 5}), box["default"]
+        )
+        colors = {"kind": "COLORS", "default": ["#000000"]}
+        self.assertEqual(ct.option_value(colors, ["#112233"]), ["#112233"])
+        self.assertEqual(ct.option_value(colors, ["red"]), ["#000000"])
+        curve = {
+            "kind": "CURVE",
+            "default": {"points": [[0, 0], [1, 1]], "interpolation": "linear"},
+        }
+        got = ct.option_value(
+            curve, {"points": [[1, 1], [0.5, 1.4], [0, 0]], "interpolation": "linear"}
+        )
+        self.assertEqual(got["points"], [[0.0, 0.0], [0.5, 1.0], [1.0, 1.0]])
+        self.assertEqual(got["interpolation"], "linear")
+        boxes = {"kind": "BOXES", "default": []}
+        laid = ct.option_value(
+            boxes,
+            [{"x": 0, "y": 0, "width": 8, "height": 8, "metadata": {"type": "text", "text": "A"}}],
+        )
+        self.assertEqual(laid[0]["metadata"], {"type": "text", "text": "A", "palette": []})
+
+    def test_a_list_value_is_written_wrapped(self):
+        prompt = {"9": {"class_type": "BuildJsonPromptIdeogram", "inputs": {}}}
+        flow = Workflow(prompt, [], ["9"])
+        with patch.object(ct, "_node_mappings", return_value=({}, {})):
+            ct._apply_values(prompt, flow, {}, {}, {"9.color_palette": ["#112233"]})
+        self.assertEqual(prompt["9"]["inputs"]["color_palette"], {"__value__": ["#112233"]})
+
+
 class SwitchNodeTests(unittest.TestCase):
     def flow(self, titles):
         prompt = {

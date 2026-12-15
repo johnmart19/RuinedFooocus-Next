@@ -85,6 +85,16 @@ def changed_value(option):
         return "rf coverage text"
     if kind == "COLOR":
         return "#336699" if str(default).lower() != "#336699" else "#996633"
+    if kind == "BOX":
+        return {**default, "x": int(default["x"]) + 1}
+    if kind == "BOXES":
+        if default:
+            return [{**default[0], "x": int(default[0]["x"]) + 1}, *default[1:]]
+        return [{"x": 0, "y": 0, "width": 64, "height": 64, "metadata": {"type": "obj"}}]
+    if kind == "CURVE":
+        return {**default, "points": [[0.0, 0.0], [0.5, 0.4], [1.0, 1.0]]}
+    if kind == "COLORS":
+        return [*default[:15], "#336699"]
     low, high = option.get("min"), option.get("max")
     base = default or 0
     step = option.get("step") or (1 if kind == "INT" else 0.1)
@@ -141,7 +151,7 @@ def expected(graph, option, value):
     node, widget = option_target(option)
     if node not in graph:
         return f"its node {node} is not in the graph"
-    got = graph[node]["inputs"].get(widget)
+    got = ct._unwrapped(graph[node]["inputs"].get(widget))
     if json.dumps(got) != json.dumps(ct.option_value(option, value)):
         return f"graph has {got!r}"
     return None
@@ -204,6 +214,9 @@ def classify(flow, listed):
                 found["model file"].append(item)
             elif widget in OUTPUT_WIDGETS:
                 found["output detail"].append(item)
+            elif (node["class_type"], widget) in ct.INTERNAL_WIDGETS:
+                # An editor's own state (a canvas's last upstream value, a preview's view).
+                found["internal state"].append(item)
             elif ct.PLUMBING.search(node["class_type"]) or "." in widget:
                 found["routing"].append(item)
             else:

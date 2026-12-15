@@ -2447,7 +2447,37 @@ def template_sampling(model):
 
 
 OPTIONS_KEY = "comfy_template_options"
-OPTION_KINDS = ("BOOLEAN", "INT", "FLOAT", "STRING", "COMBO", "COLOR")
+OPTION_KINDS = (
+    "BOOLEAN",
+    "INT",
+    "FLOAT",
+    "STRING",
+    "COMBO",
+    "COLOR",
+    "BOX",
+    "BOXES",
+    "CURVE",
+    "COLORS",
+)
+# ComfyUI's structured widgets, as the kind of option RF shows an editor for: a
+# crop region, bounding boxes with their text, a tone curve, a colour palette.
+STRUCTURED_KINDS = {
+    "BOUNDING_BOX": "BOX",
+    "BOUNDING_BOXES": "BOXES",
+    "CURVE": "CURVE",
+    "COLORS": "COLORS",
+}
+STRUCTURED_LABELS = {"BOXES": "Layout boxes", "COLORS": "Color palette"}
+# Widget state a node's own editor keeps, with no effect of its own on the result
+# (the bounding-box canvas's last upstream value, a camera preview's view).
+INTERNAL_WIDGETS = frozenset(
+    {
+        ("CreateBoundingBoxes", "last_incoming"),
+        ("CameraAngle", "view"),
+        ("Load3DAdvanced", "viewport_state"),
+        ("Load3D", "viewport_state"),
+    }
+)
 MODEL_FILE_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft")
 
 
@@ -2872,7 +2902,14 @@ def _advanced_options(flow, mapped):
                 or (key, widget) in bound
             ):
                 continue
+            if (kind_name, widget) in INTERNAL_WIDGETS:
+                continue
             kind, schema = wt.widget_schema(node_class, widget)
+            structured = kind in STRUCTURED_KINDS
+            if structured:
+                kind = STRUCTURED_KINDS[kind]
+                value = _unwrapped(value)
+                schema = {**schema, **_canvas(node["inputs"])}
             if kind == "COMBO" and not schema.get("choices"):
                 # A Custom Combo's options are in the template; none known: not a setting.
                 if not flow.choices.get(key):
@@ -2895,13 +2932,18 @@ def _advanced_options(flow, mapped):
                     label=(
                         switch_label
                         if switch_label
+                        # A curve or crop is named by its node ("Red", "RGB Master").
+                        else flow.titles.get(key)
+                        or STRUCTURED_LABELS.get(kind)
+                        or f"{_display_name(kind_name)}: {input_name}"
+                        if structured
                         else input_name.capitalize()
                         if main_text
                         else f"{_display_name(kind_name)}: {input_name}"
                     ),
                     kind=kind,
                     default=value,
-                    advanced=not main_text,
+                    advanced=not (main_text or structured),
                     node_input=True,
                     **{k: v for k, v in schema.items() if k not in SCHEMA_ONLY},
                     info=switch_info or schema.get("tooltip", ""),
@@ -2915,7 +2957,24 @@ def _advanced_options(flow, mapped):
     return result
 
 
-SCHEMA_ONLY = frozenset({"tooltip", "display_name", "parent_choice", "choice_chains", "variants"})
+SCHEMA_ONLY = frozenset(
+    {"tooltip", "display_name", "parent_choice", "choice_chains", "variants", "socketless"}
+)
+
+
+def _unwrapped(value):
+    """A list widget value as the graph wraps it (``{"__value__": [...]}``), bare."""
+    if isinstance(value, dict) and set(value) == {"__value__"}:
+        return value["__value__"]
+    return value
+
+
+def _canvas(inputs):
+    """{"canvas": {width, height}} for a box editor whose node sets its pixel grid."""
+    width, height = inputs.get("width"), inputs.get("height")
+    if isinstance(width, int) and isinstance(height, int) and width > 0 and height > 0:
+        return {"canvas": {"width": width, "height": height}}
+    return {}
 
 
 def _apply_values(prompt, flow, found, values, advanced):
@@ -2927,7 +2986,9 @@ def _apply_values(prompt, flow, found, values, advanced):
     explicit = set()
     for name, value in advanced.items():
         node, widget = name.split(".", 1)  # node ids have no dots; widgets can
-        prompt[node]["inputs"][widget] = value
+        # A list value is sent wrapped as ComfyUI's frontend sends it: a bare
+        # list is a link.
+        prompt[node]["inputs"][widget] = {"__value__": value} if isinstance(value, list) else value
         explicit.add((node, widget))
     by_name = {control.name: control for control in (*flow.controls, *found.values())}
     for control_name, value in values.items():
@@ -3045,6 +3106,63 @@ def _chosen_options(template_id, chosen, values):
     return advanced
 
 
+HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def _box(value):
+    """A box in image pixels ({x, y, width, height}, whole numbers, at least 1 px)."""
+    if not isinstance(value, dict):
+        return None
+    try:
+        box = {key: int(round(float(value[key]))) for key in ("x", "y", "width", "height")}
+    except (KeyError, TypeError, ValueError):
+        return None
+    if box["x"] < 0 or box["y"] < 0 or box["width"] < 1 or box["height"] < 1:
+        return None
+    return box
+
+
+def _structured_value(kind, value):
+    """A crop region, boxes, curve or palette checked for shape, or None."""
+    if kind == "BOX":
+        return _box(value)
+    if kind == "COLORS":
+        if not isinstance(value, list) or len(value) > 16:
+            return None
+        colors = [str(c) for c in value]
+        return colors if all(HEX_COLOR.fullmatch(c) for c in colors) else None
+    if kind == "CURVE":
+        if not isinstance(value, dict) or not isinstance(value.get("points"), list):
+            return None
+        try:
+            points = sorted(
+                [min(max(float(x), 0.0), 1.0), min(max(float(y), 0.0), 1.0)]
+                for x, y in value["points"]
+            )
+        except (TypeError, ValueError):
+            return None
+        if len(points) < 2:
+            return None
+        return {**value, "points": points}
+    if kind == "BOXES":
+        if not isinstance(value, list):
+            return None
+        boxes = []
+        for item in value:
+            box = _box(item)
+            if box is None:
+                return None
+            meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+            palette = meta.get("palette") or []
+            if not isinstance(palette, list) or not all(
+                HEX_COLOR.fullmatch(str(c)) for c in palette
+            ):
+                return None
+            boxes.append({**box, "metadata": {**meta, "palette": [str(c) for c in palette]}})
+        return boxes
+    return None
+
+
 def option_value(option, value):
     """``value`` coerced and bounded to one option's ComfyUI schema, or the default."""
     kind = option["kind"]
@@ -3062,6 +3180,9 @@ def option_value(option, value):
         if kind == "COLOR":
             text = str(value)
             return text if re.fullmatch(r"#[0-9a-fA-F]{6}", text) else option["default"]
+        if kind in ("BOX", "BOXES", "CURVE", "COLORS"):
+            found = _structured_value(kind, value)
+            return option["default"] if found is None else found
         if kind == "COMBO":
             # Choices can mix text and numbers ("auto", 8, 10); the page sends text.
             return next(
