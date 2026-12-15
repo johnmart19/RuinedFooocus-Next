@@ -1,5 +1,6 @@
 """Model options and workflow descriptors from ComfyUI's official templates."""
 
+import json
 from urllib.parse import quote
 
 from ruinedfooocus.core.translation_manager import localize
@@ -284,21 +285,100 @@ def summary(name, locale="en"):
     )
 
 
+def _same_setting(option, labels):
+    """What two templates' options must share to be one control: label, kind,
+    default, choices, limits, and the settings they depend on (by label, since
+    node ids differ between templates)."""
+
+    def conditions(key):
+        return tuple(
+            sorted(
+                (labels.get(gate["key"], gate["key"]), json.dumps(gate["value"], default=str))
+                for gate in option.get(key) or ()
+            )
+        )
+
+    return (
+        option["label"],
+        option["kind"],
+        bool(option.get("advanced")),
+        json.dumps(option.get("default"), default=str),
+        json.dumps(list(option.get("choices") or []), default=str),
+        option.get("min"),
+        option.get("max"),
+        option.get("step"),
+        conditions("requires"),
+        conditions("requires_all"),
+    )
+
+
 def merged(groups):
     """One entry per option across modes: (option, [(template, name), ...], modes).
 
     Templates of the same model often share an input (Ideogram's magic prompt is in
     both its text-to-image and edit templates); one control then sets it for all.
+    Only identical settings are joined: Krea 2's prompt enhance is on by default
+    for text to image and off for style reference, so each keeps its own control,
+    and so does anything that depends on one of them.
     """
-    entries = {}
+    labels = {
+        template: {option["name"]: option["label"] for option in options}
+        for _, template, options in groups
+    }
+    entries = []  # [option, [(template, name)], [modes]]
+    by_key = {}
     for mode, template, options in groups:
         for option in options:
-            key = (option["label"], option["kind"], bool(option.get("advanced")))
-            entry = entries.setdefault(key, (option, [], []))
+            key = _same_setting(option, labels[template])
+            index = by_key.get(key)
+            if index is not None and template not in {t for t, _ in entries[index][1]}:
+                entry = entries[index]
+            else:
+                entry = [option, [], [], {}]
+                by_key[key] = len(entries)
+                entries.append(entry)
             entry[1].append((template, option["name"]))
+            entry[3][template] = (mode, option)
             if mode and mode not in entry[2]:
                 entry[2].append(mode)
-    return list(entries.values())
+
+    def parents(entry):
+        """For each target, the entries its conditions name in that template."""
+        found = set()
+        for template, (_, option) in entry[3].items():
+            for key in ("requires", "requires_all"):
+                for gate in option.get(key) or ():
+                    for i, other in enumerate(entries):
+                        if (template, gate["key"]) in other[1]:
+                            found.add((labels[template].get(gate["key"]), i))
+        return found
+
+    # A joined setting whose switch was kept apart per template is split too.
+    changed = True
+    while changed:
+        changed = False
+        for index, entry in enumerate(list(entries)):
+            if len(entry[1]) < 2:
+                continue
+            seen = {}
+            for label, parent in parents(entry):
+                seen.setdefault(label, set()).add(parent)
+            if all(len(found) == 1 for found in seen.values()):
+                continue
+            entries.pop(index)
+            for template, (mode, option) in reversed(list(entry[3].items())):
+                entries.insert(
+                    index,
+                    [
+                        option,
+                        [(template, option["name"])],
+                        [mode] if mode else [],
+                        {template: (mode, option)},
+                    ],
+                )
+            changed = True
+            break
+    return [(option, targets, modes) for option, targets, modes, _ in entries]
 
 
 def _store_all(current, targets, new):
@@ -321,8 +401,15 @@ def build_model_template_payload(name, picked="", locale="en"):
         groups = template_options(name)
     entries = merged(groups)
     several = len({mode for mode, _, _ in groups if mode}) > 1
+    # A setting kept apart per mode (different defaults or limits) is named by mode.
+    label_counts = {}
+    for option, _, _ in entries:
+        label_counts[option["label"]] = label_counts.get(option["label"], 0) + 1
     rendered_options = []
     for option, targets, entry_modes in entries:
+        label = option["label"]
+        if label_counts[label] > 1 and entry_modes:
+            label = f"{label} ({', '.join(mode_label(mode, locale) for mode in entry_modes)})"
         info = option.get("info") or None
         if several and entry_modes and len(entry_modes) < len(groups):
             where = ", ".join(mode_label(mode, locale) for mode in entry_modes)
@@ -330,7 +417,7 @@ def build_model_template_payload(name, picked="", locale="en"):
         rendered_options.append(
             {
                 "name": option["name"],
-                "label": option["label"],
+                "label": label,
                 "kind": option["kind"],
                 "default": option["default"],
                 "info": info,

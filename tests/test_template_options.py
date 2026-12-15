@@ -145,6 +145,77 @@ class TemplateOptionTests(unittest.TestCase):
         self.assertEqual(entries[0][1], [("t2i", "magic"), ("edit", "magic_edit")])
         self.assertEqual(entries[0][2], ["Text to Image", "Image Edit"])
 
+    def test_settings_with_different_defaults_stay_apart_with_their_dependents(self):
+        # Krea 2: prompt enhance is on for text to image, off for style reference;
+        # each token limit depends on its own template's switch.
+        def krea(default, switch):
+            return [
+                dict(name=switch, label="Prompt enhance", kind="BOOLEAN", default=default),
+                dict(
+                    name="7.max_tokens",
+                    label="Llm max token",
+                    kind="INT",
+                    default=512,
+                    requires_all=[{"key": switch, "value": True}],
+                ),
+            ]
+
+        entries = ui.merged(
+            [
+                ("Text to Image", "t2i", krea(True, "value_1")),
+                ("Image Edit", "style", krea(False, "value")),
+            ]
+        )
+        self.assertEqual(
+            sorted(targets for _, targets, _ in entries),
+            [
+                [("style", "7.max_tokens")],
+                [("style", "value")],
+                [("t2i", "7.max_tokens")],
+                [("t2i", "value_1")],
+            ],
+        )
+        defaults = {targets[0]: option["default"] for option, targets, _ in entries}
+        self.assertEqual(defaults[("t2i", "value_1")], True)
+        self.assertEqual(defaults[("style", "value")], False)
+
+    def test_settings_with_different_limits_stay_apart(self):
+        length = dict(name="max_length", label="Max length", kind="INT", default=4096, max=8192)
+        entries = ui.merged(
+            [
+                ("Text to Image", "t2i", [length]),
+                ("Image Edit", "edit", [dict(length, default=8192)]),
+            ]
+        )
+        self.assertEqual(len(entries), 2)
+
+    def test_a_setting_kept_apart_is_named_by_its_mode(self):
+        groups = [
+            (
+                "Text to Image",
+                "t2i",
+                [dict(name="a", label="Prompt enhance", kind="BOOLEAN", default=True)],
+            ),
+            (
+                "Image Edit",
+                "edit",
+                [dict(name="b", label="Prompt enhance", kind="BOOLEAN", default=False)],
+            ),
+        ]
+        with (
+            patch.object(ui, "template_options", return_value=groups),
+            patch.object(ui, "model_modes", return_value=["Text to Image", "Image Edit"]),
+            patch.object(ui, "workflow_choices", return_value=[]),
+        ):
+            payload = ui.build_model_template_payload("krea2.safetensors")
+        labels = {
+            o["targets"][0]["template"]: (o["label"], o["default"]) for o in payload["options"]
+        }
+        self.assertEqual(labels["t2i"][1], True)
+        self.assertEqual(labels["edit"][1], False)
+        self.assertNotEqual(labels["t2i"][0], labels["edit"][0])
+        self.assertTrue(labels["t2i"][0].startswith("Prompt enhance ("))
+
 
 class AdvancedOptionTests(unittest.TestCase):
     def test_model_specific_node_settings_are_advanced_options(self):
