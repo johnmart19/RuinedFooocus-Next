@@ -346,6 +346,9 @@ def build_model_template_payload(name, picked="", locale="en"):
             }
         )
     return {
+        # The workflow these options were built for ("" for Automatic), so a
+        # page can tell a response for another selection from its own.
+        "picked": picked,
         "modes": list(modes),
         "mode_labels": [mode_label(mode, locale) for mode in modes],
         "summary": summary(name, locale),

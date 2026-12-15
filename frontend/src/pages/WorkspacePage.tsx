@@ -12,9 +12,10 @@ import { useI18n } from "@/i18n/useI18n";
 import { buildGenerationPayload } from "@/lib/requestBuilder";
 import {
   classifyCheckpoint,
+  configFitsDraft,
   deriveCapabilities,
   filterCheckpointsForWorkspace,
-  templateValuesFromReplay,
+  replayTemplatePatch,
   validateGeneration,
   type WorkspaceDraft,
   type WorkspaceId,
@@ -57,6 +58,9 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   const [lastMeta, setLastMeta] = useState<Record<string, unknown> | null>(null);
 
   const configSeqRef = useRef(0);
+  // Bumped to fetch the model config again (a sampling edit's response that
+  // arrived after the model or workflow changed is dropped, then refreshed).
+  const [configRefresh, setConfigRefresh] = useState(0);
   const replaySamplingRef = useRef<{
     checkpoint: string;
     values: Record<string, unknown>;
@@ -113,12 +117,11 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     }
     if (typeof replay.prompt === "string") patch.prompt = replay.prompt;
     if (typeof replay.negative === "string") patch.negativePrompt = replay.negative;
-    if (typeof replay.comfy_template === "string") patch.selectedWorkflow = replay.comfy_template;
-    // Model-specific values (a workflow's options, audio.cpp's request, model and
-    // adapter settings), grouped by where each goes. The model's options, once
-    // loaded, drop any that no longer apply.
-    const savedOptions = templateValuesFromReplay(replay.comfy_template_options);
-    if (savedOptions) patch.templateValues = savedOptions;
+    // The workflow and model-specific values (a workflow's options, audio.cpp's
+    // request, model and adapter settings), grouped by where each goes. A saved
+    // result replaces the draft's; the model's options, once loaded, drop any
+    // that no longer apply.
+    Object.assign(patch, replayTemplatePatch(replay));
     if (typeof replay.width === "number") {
       patch.width = replay.width;
       patch.aspectRatio = "Custom...";
@@ -232,6 +235,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                   field: row.key,
                   value: nextVal,
                   performance: cfg.selected_performance || draft.performancePreset,
+                  workflow: draft.selectedWorkflow,
                 }),
               });
             } catch {
@@ -253,7 +257,23 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     task,
     workspace,
     applyModelConfig,
+    configRefresh,
   ]);
+
+  // A sampling edit's response: applied only while it still belongs to the
+  // draft; otherwise the config is fetched again for the current pick.
+  const handleConfigUpdated = useCallback(
+    (cfg: ModelConfigPayload) => {
+      const state = useWorkspaceStore.getState();
+      const current = state.drafts[bucketForWorkspace(workspace, state.audioEngine)];
+      if (!configFitsDraft(cfg, current)) {
+        setConfigRefresh((n) => n + 1);
+        return;
+      }
+      applyModelConfig(workspace, cfg);
+    },
+    [workspace, applyModelConfig],
+  );
 
   const activeConfig = draft.checkpoint ? modelConfigs[draft.checkpoint] || null : null;
   const caps = useMemo(
@@ -416,7 +436,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                 lastMeta={lastMeta}
                 onUpdateDraft={(patch) => updateDraft("images", patch)}
                 onSelectCheckpoint={handleSelectCheckpoint}
-                onConfigUpdated={(cfg) => applyModelConfig("images", cfg)}
+                onConfigUpdated={handleConfigUpdated}
                 onResetSection={(section) => resetSection("images", section)}
               />
             ) : (
@@ -428,7 +448,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                 lastSeed={lastSeed !== null && Number.isFinite(lastSeed) ? lastSeed : null}
                 onUpdateDraft={(patch) => updateDraft(workspace, patch)}
                 onSelectCheckpoint={handleSelectCheckpoint}
-                onConfigUpdated={(cfg) => applyModelConfig(workspace, cfg)}
+                onConfigUpdated={handleConfigUpdated}
                 onResetSection={(section) => resetSection(workspace, section)}
               />
             )}

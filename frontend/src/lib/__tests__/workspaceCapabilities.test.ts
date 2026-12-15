@@ -9,7 +9,9 @@ import {
 } from "../requestBuilder.ts";
 import {
   classifyCheckpoint,
+  configFitsDraft,
   countSectionOverrides,
+  replayTemplatePatch,
   effectiveReader,
   isOptionActive,
   createDefaultDraft,
@@ -870,5 +872,132 @@ describe("only settings the run can use are counted and sent", () => {
       (_t, key) => ({ a: false })[key],
     );
     assert.equal(read(T, "a"), false);
+  });
+});
+
+describe("a sampling edit keeps the selected workflow", () => {
+  const W = "image_anima_lllite_depth_control_to_image";
+  const output = {
+    name: "output",
+    label: "Output type",
+    kind: "COMBO",
+    default: "depth",
+    info: null,
+    advanced: false,
+    min: null,
+    max: null,
+    step: null,
+    choices: ["depth", "sky_mask"],
+    multiline: false,
+    targets: [{ template: W, key: "output" }],
+    modes: [],
+  };
+  const forWorkflow = (picked: string, cfg = 3.5) => {
+    const config = makeBaseConfig();
+    config.templates.picked = picked;
+    config.templates.workflows = [{ value: W, label: "Depth" }] as ChoiceOption[];
+    config.templates.options = (picked === W ? [output] : []) as typeof config.templates.options;
+    config.sampling.rows = config.sampling.rows.map((row) =>
+      row.key === "cfg" ? { ...row, value: cfg } : row,
+    );
+    return config;
+  };
+  const edited = () => ({
+    ...createDefaultDraft(),
+    checkpoint: makeBaseConfig().checkpoint,
+    prompt: "p",
+    selectedWorkflow: W,
+    templateValues: { [W]: { output: "sky_mask" } },
+  });
+
+  it("a response for the selected workflow keeps its options and is sent", () => {
+    const config = forWorkflow(W, 4.5);
+    const draft = edited();
+    assert.equal(configFitsDraft(config, draft), true);
+    const { draft: next } = reconcileDraftOnModelChange(draft, config);
+    const caps = deriveCapabilities(config, "images", "comfyui", config.checkpoint);
+    const sent = buildGenerationPayload(next, caps, config);
+    assert.equal(sent.comfy_template, W);
+    assert.deepEqual(sent.comfy_template_options, { [W]: { output: "sky_mask" } });
+    assert.equal(countSectionOverrides(next, config).template, 1);
+  });
+
+  it("a response built for Automatic, another model or a late pick is refused", () => {
+    const draft = edited();
+    assert.equal(configFitsDraft(forWorkflow(""), draft), false);
+    assert.equal(
+      configFitsDraft({ ...forWorkflow(W), checkpoint: "other.safetensors" }, draft),
+      false,
+    );
+    assert.equal(configFitsDraft(forWorkflow(W), { ...draft, selectedWorkflow: "" }), false);
+    // Older servers don't say which workflow; the checkpoint still has to match.
+    const legacy = forWorkflow(W);
+    delete legacy.templates.picked;
+    assert.equal(configFitsDraft(legacy, draft), true);
+  });
+});
+
+describe("reusing a saved result replaces the draft's options", () => {
+  const T = "image_sensenova_u16_t2i";
+  const editedDraft = () => ({
+    ...createDefaultDraft(),
+    selectedWorkflow: T,
+    templateValues: { [T]: { "Turbo Mode?": true, "Int (Steps)": 9 } },
+  });
+  const reuse = (replay: Record<string, unknown>) => ({
+    ...editedDraft(),
+    ...replayTemplatePatch({ from_result: true, prompt: "Saved default prompt", ...replay }),
+  });
+
+  it("a result saved with no options (or an older file) runs on defaults", () => {
+    assert.deepEqual(reuse({}).templateValues, {});
+    assert.equal(reuse({}).selectedWorkflow, "");
+    assert.deepEqual(reuse({ comfy_template_options: {} }).templateValues, {});
+    assert.deepEqual(reuse({ comfy_template_options: { [T]: {} } }).templateValues, {});
+  });
+
+  it("an explicit workflow and partial options replace, never merge", () => {
+    const next = reuse({
+      comfy_template: T,
+      comfy_template_options: { [T]: { "Int (Setps)": 30 } },
+    });
+    assert.equal(next.selectedWorkflow, T);
+    assert.deepEqual(next.templateValues, { [T]: { "Int (Setps)": 30 } });
+  });
+
+  it("explicit false and zero are kept", () => {
+    const next = reuse({ comfy_template_options: { [T]: { "Turbo Mode?": false, seed: 0 } } });
+    assert.deepEqual(next.templateValues, { [T]: { "Turbo Mode?": false, seed: 0 } });
+  });
+
+  it("a second reuse into an edited draft replaces again", () => {
+    const first = reuse({ comfy_template_options: { [T]: { "Int (Setps)": 30 } } });
+    const second = {
+      ...first,
+      ...replayTemplatePatch({ from_result: true, comfy_template_options: {} }),
+    };
+    assert.deepEqual(second.templateValues, {});
+  });
+
+  it("audio.cpp model and adapter settings are replaced the same way", () => {
+    const draft = {
+      ...createDefaultDraft(),
+      templateValues: { "audiocpp:model": { lora_scale: 0.7 }, "audiocpp:request": { speed: 1.4 } },
+    };
+    const next = {
+      ...draft,
+      ...replayTemplatePatch({
+        from_result: true,
+        comfy_template_options: { "audiocpp:request": { speed: 1 } },
+      }),
+    };
+    assert.deepEqual(next.templateValues, { "audiocpp:request": { speed: 1 } });
+  });
+
+  it("a plain model pick only sets what it names", () => {
+    assert.deepEqual(replayTemplatePatch({ base_model_name: "x", comfy_template: T }), {
+      selectedWorkflow: T,
+    });
+    assert.deepEqual(replayTemplatePatch({ base_model_name: "x" }), {});
   });
 });

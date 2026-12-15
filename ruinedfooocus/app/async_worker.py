@@ -1192,8 +1192,10 @@ def _process(gen_data):
             if gen_data.get("comfy_template"):
                 prompt["image_engine"] = "comfy-template"
                 prompt["comfy_template"] = gen_data["comfy_template"]
-                if gen_data.get("comfy_template_options"):
-                    prompt["comfy_template_options"] = dict(gen_data["comfy_template_options"])
+                # Saved even when empty: a reuse then knows the run used defaults.
+                prompt["comfy_template_options"] = dict(
+                    gen_data.get("comfy_template_options") or {}
+                )
                 if gen_data.get("comfy_workflow"):
                     prompt["comfy_workflow"] = gen_data["comfy_workflow"]
                 from ruinedfooocus.features.generation import comfy_templates
@@ -1212,8 +1214,10 @@ def _process(gen_data):
                 # the clip they would show in the Library and Reuse as if they had.
                 for key in AUDIOCPP_UNUSED_SETTINGS:
                     prompt.pop(key, None)
-                if gen_data.get("comfy_template_options"):
-                    prompt["comfy_template_options"] = dict(gen_data["comfy_template_options"])
+                # Saved even when empty: a reuse then knows the run used defaults.
+                prompt["comfy_template_options"] = dict(
+                    gen_data.get("comfy_template_options") or {}
+                )
             if "upscale" in pipeline.pipeline_type:
                 prompt.update(
                     width=_pixel_size(x)[0],

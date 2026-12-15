@@ -238,7 +238,8 @@ export const GalleryPage: React.FC = () => {
         method: "POST",
         body: JSON.stringify({ path: item.path }),
       });
-      replayInCreate(res.setup);
+      // A complete job: its options replace the draft's, even when it saved none.
+      replayInCreate({ ...res.setup, from_result: true });
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "No replayable setup found.");
     }

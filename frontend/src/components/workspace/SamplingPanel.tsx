@@ -49,8 +49,10 @@ export const SamplingPanel: React.FC<{
   config: ModelConfigPayload | null;
   performancePreset: string;
   onPerformanceChange: (preset: string) => void;
+  /** The selected workflow ("" for Automatic): the returned options must be its. */
+  workflow: string;
   onConfigUpdated: (config: ModelConfigPayload) => void;
-}> = ({ checkpoint, config, performancePreset, onPerformanceChange, onConfigUpdated }) => {
+}> = ({ checkpoint, config, performancePreset, workflow, onPerformanceChange, onConfigUpdated }) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
 
@@ -64,7 +66,14 @@ export const SamplingPanel: React.FC<{
     try {
       const updated = await apiFetch<ModelConfigPayload>("/api/v1/generation/model-overrides", {
         method: "PUT",
-        body: JSON.stringify({ checkpoint, action, field, value, performance: performancePreset }),
+        body: JSON.stringify({
+          checkpoint,
+          action,
+          field,
+          value,
+          performance: performancePreset,
+          workflow,
+        }),
       });
       onConfigUpdated(updated);
       if (updated.selected_performance) {

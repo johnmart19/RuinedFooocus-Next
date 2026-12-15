@@ -280,6 +280,7 @@ export const MediaInspector: React.FC<{
           checkpoint={draft.checkpoint}
           config={activeConfig}
           performancePreset={draft.performancePreset}
+          workflow={draft.selectedWorkflow}
           onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
           onConfigUpdated={onConfigUpdated}
         />

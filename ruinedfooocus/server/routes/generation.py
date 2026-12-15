@@ -524,7 +524,10 @@ def update_model_overrides(payload: ModelOverrideRequest):
             shared.settings.default_settings[field] = updated[field]
     shared.settings.save_settings()
     return _model_config_payload(
-        payload.checkpoint, performance=new_selection, locale=request_locale()
+        payload.checkpoint,
+        workflow=payload.workflow,
+        performance=new_selection,
+        locale=request_locale(),
     )
 
 

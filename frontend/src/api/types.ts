@@ -149,6 +149,8 @@ export interface ModelConfigPayload {
     [key: string]: unknown;
   };
   templates: {
+    /** The workflow these options were built for ("" for Automatic). */
+    picked?: string;
     modes: string[];
     mode_labels: string[];
     summary: string;

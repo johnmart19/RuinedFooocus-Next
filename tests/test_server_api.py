@@ -390,6 +390,30 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         )
         self.assertEqual(reset.status_code, 200)
 
+        # A sampling edit returns the selected workflow's options, not Automatic's.
+        with patch(
+            "ruinedfooocus.features.generation.template_options.build_model_template_payload",
+            side_effect=lambda name, picked="", locale="en": {"picked": picked, "options": []},
+        ) as built:
+            kept = self.client.put(
+                "/api/v1/generation/model-overrides",
+                json={
+                    "checkpoint": "",
+                    "action": "edit",
+                    "field": "sampler_name",
+                    "value": alt_sampler,
+                    "workflow": "image_anima_lllite_depth_control_to_image",
+                },
+                headers=self.headers,
+            )
+        self.assertEqual(kept.status_code, 200)
+        self.assertEqual(
+            built.call_args.kwargs["picked"], "image_anima_lllite_depth_control_to_image"
+        )
+        self.assertEqual(
+            kept.json()["templates"]["picked"], "image_anima_lllite_depth_control_to_image"
+        )
+
         # Offline / Online toggle
         import ruinedfooocus.app.state as shared
 

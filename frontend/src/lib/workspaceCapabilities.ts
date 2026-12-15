@@ -445,6 +445,24 @@ export function templateValuesFromReplay(
   return Object.keys(out).length ? out : null;
 }
 
+/** The workflow and option values a replay sets. A saved result (``from_result``)
+ * is a complete job: its options replace the draft's, and a result saved with
+ * none (or an older file without the field) ran on defaults, so the draft's
+ * edits are cleared, and its workflow is Automatic unless one was saved. A plain
+ * model pick (Models → Use in Create) only sets what it names. */
+export function replayTemplatePatch(
+  replay: Record<string, unknown>,
+): Pick<Partial<WorkspaceDraft>, "selectedWorkflow" | "templateValues"> {
+  const patch: Pick<Partial<WorkspaceDraft>, "selectedWorkflow" | "templateValues"> = {};
+  const complete = replay.from_result === true;
+  if (typeof replay.comfy_template === "string") patch.selectedWorkflow = replay.comfy_template;
+  else if (complete) patch.selectedWorkflow = "";
+  const saved = templateValuesFromReplay(replay.comfy_template_options);
+  if (saved) patch.templateValues = saved;
+  else if (complete) patch.templateValues = {};
+  return patch;
+}
+
 export function getTemplateOptionValue(
   templateValues: Record<string, Record<string, unknown>>,
   opt: TemplateOptionItem,
@@ -708,6 +726,19 @@ export function deriveCapabilities(
       isGuidanceVisible(f, activeConfig?.guidance_fields || [], {}),
     ),
   };
+}
+
+/** Whether a model config still belongs to the draft: same checkpoint, and
+ * options built for the workflow the draft has selected. A response for an
+ * earlier pick (a sampling edit that returned after the workflow or model
+ * changed) must not replace the current options. */
+export function configFitsDraft(
+  config: Pick<ModelConfigPayload, "checkpoint" | "templates">,
+  draft: Pick<WorkspaceDraft, "checkpoint" | "selectedWorkflow">,
+): boolean {
+  if (config.checkpoint !== draft.checkpoint) return false;
+  const picked = config.templates?.picked;
+  return picked === undefined || picked === (draft.selectedWorkflow || "");
 }
 
 export function reconcileDraftOnModelChange(

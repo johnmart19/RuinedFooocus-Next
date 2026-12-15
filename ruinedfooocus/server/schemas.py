@@ -100,6 +100,9 @@ class ModelOverrideRequest(BaseModel):
     field: Optional[str] = None
     value: Any = None
     performance: Optional[str] = None
+    # The workflow the page has selected, so the returned options are that
+    # workflow's and not Automatic's.
+    workflow: str = ""
 
 
 class GenerationDefaultsUpdate(BaseModel):
