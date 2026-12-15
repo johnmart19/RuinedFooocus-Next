@@ -146,9 +146,7 @@ can be used, it starts on CPU and tells you which feature fell back and why.
 - **CPU**: used when no supported GPU is found, slowly. Choose it any time with
   **Use CPU for everything** in **Settings → Hardware & Runtime**.
 
-Switch or repair runtimes in **Settings → Hardware & Runtime**. The launch flags
-`--legacy`, `--rocm10`, `--cpu` and `--cuda-nightly` do the same from a command line
-for those who prefer it; each reinstalls its runtime when given.
+Switch or repair runtimes in **Settings → Hardware & Runtime**.
 
 Exact versions, platform limits and troubleshooting are in the
 [runtime guide](docs/runtime-and-troubleshooting.md).

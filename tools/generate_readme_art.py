@@ -388,9 +388,8 @@ def runtimes():
     s += heading(30, 40, "Hardware and runtimes", "The launcher picks the build for your GPU")
     cols = [
         (38, "HARDWARE"),
-        (330, "IMAGE (COMFYUI · PYTORCH)"),
-        (556, "CHAT (LLAMA.CPP)"),
-        (720, "CHOSEN"),
+        (380, "IMAGE (COMFYUI · PYTORCH)"),
+        (640, "CHAT (LLAMA.CPP)"),
     ]
     for x, c in cols:
         s += t(x, 72, c, 10.5, DIM, 700, extra=' letter-spacing="0.6"')
@@ -400,7 +399,6 @@ def runtimes():
             "Turing (RTX 20) and newer",
             "CUDA 13.4 · 13.2 · 13.0 · 12.8",
             "CUDA · Vulkan",
-            "automatic",
             GREEN,
         ),
         (
@@ -408,7 +406,6 @@ def runtimes():
             "Maxwell and Pascal (GTX 750–10)",
             "CUDA 12.6 · 12.4",
             "CUDA · Vulkan",
-            "automatic",
             GOLD,
         ),
         (
@@ -416,7 +413,6 @@ def runtimes():
             "Radeon RX 5000–9000, RDNA 3.5 APUs",
             "ROCm 10.2 · Torch 2.15",
             "ROCm · Vulkan",
-            "automatic",
             RED,
         ),
         (
@@ -424,20 +420,17 @@ def runtimes():
             "Arc A/B-series, Core Ultra iGPUs",
             "XPU 2.15",
             "SYCL · Vulkan",
-            "automatic",
             SKY,
         ),
-        ("CPU", "No supported GPU (slow)", "CPU", "CPU", "automatic", "#94a3b8"),
+        ("CPU", "No supported GPU (slow)", "CPU", "CPU", "#94a3b8"),
     ]
-    for i, (vendor, gen, img, chat, launch, color) in enumerate(rows):
+    for i, (vendor, gen, img, chat, color) in enumerate(rows):
         y = 84 + i * 40
         s += box(30, y, 820, 34, color, rx=7)
         s += t(42, y + 22, vendor, 12, INK, 700)
         s += t(100, y + 22, gen, 10.5, BODY)
-        s += t(330, y + 22, img, 11, INK)
-        s += t(556, y + 22, chat, 11, INK)
-        p, _ = pill(720, y + 6, launch, color, 10.5, 22)
-        s += p
+        s += t(380, y + 22, img, 11, INK)
+        s += t(640, y + 22, chat, 11, INK)
     s += t(
         30,
         306,
