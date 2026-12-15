@@ -6,6 +6,7 @@ import {
   getBackendInfo,
   isTauri,
   setApiConnection,
+  clearApiConnection,
   setApiLocale,
   setUnauthorizedHandler,
 } from "@/api/client";
@@ -449,7 +450,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         set({ backend: info });
         if (info.status === "ready") {
           setApiConnection(info.url, info.token);
+          set({ loginRequired: false });
           get().refreshBootstrap();
+        } else {
+          clearApiConnection();
         }
       });
       await listen<string>("backend-log", (evt) => {

@@ -17,10 +17,21 @@ let onUnauthorized: (() => void) | null = null;
 
 // In the desktop app the backend's address is known only once it has started;
 // until then a request would reach the window's own files (an HTML page).
+// It changes when the backend restarts, so requests wait again until it is ready.
 let markConnected: () => void = () => {};
-const connected = new Promise<void>((resolve) => {
+let connected = new Promise<void>((resolve) => {
   markConnected = resolve;
 });
+
+/** The desktop backend stopped or is restarting: hold requests until it is ready. */
+export function clearApiConnection() {
+  if (!baseUrl) return;
+  baseUrl = "";
+  sessionToken = "";
+  connected = new Promise<void>((resolve) => {
+    markConnected = resolve;
+  });
+}
 
 export function setApiConnection(url: string, token: string) {
   baseUrl = url.replace(/\/+$/, "");
@@ -117,6 +128,9 @@ export async function pickFile(
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  // Wait first: the token comes with the address, and a request sent without it
+  // is refused as unauthenticated.
+  if (!path.startsWith("http") && !baseUrl && isTauri()) await connected;
   const headers = new Headers(init.headers || {});
   if (sessionToken) {
     headers.set("X-RF-Token", sessionToken);
@@ -127,7 +141,6 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  if (!path.startsWith("http") && !baseUrl && isTauri()) await connected;
   const url = path.startsWith("http") ? path : `${getApiBaseUrl()}${path}`;
   const resp = await fetch(url, {
     ...init,
