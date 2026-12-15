@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "Dieses Modell verwenden",
   "desktop.send_to_generate": "An Generieren senden",
   "desktop.apply_prompt_to_images": "Prompt in Bilder übernehmen",
-  "desktop.allow_prompt_updates_images": "Prompt-Änderungen in Bilder erlauben"
+  "desktop.allow_prompt_updates_images": "Prompt-Änderungen in Bilder erlauben",
+  "desktop.decoding_saving_image": "Bild wird dekodiert und gespeichert …"
 }

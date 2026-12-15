@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "Utiliser ce modèle",
   "desktop.send_to_generate": "Envoyer vers Générer",
   "desktop.apply_prompt_to_images": "Appliquer le prompt dans Images",
-  "desktop.allow_prompt_updates_images": "Autoriser la mise à jour du prompt dans Images"
+  "desktop.allow_prompt_updates_images": "Autoriser la mise à jour du prompt dans Images",
+  "desktop.decoding_saving_image": "Décodage et enregistrement de l'image…"
 }

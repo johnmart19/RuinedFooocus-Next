@@ -144,3 +144,15 @@ export function latestJob(
 export function headlineJob(jobs: JobMap): GenerationJob | null {
   return latestJob(jobs, isActive) || latestJob(jobs);
 }
+
+const PACE = /(\bit\/s|\bs\/it|\btok\/s|^ETA\s)/;
+
+/** A progress line split into what is happening and how fast ("2.41 it/s",
+ * "ETA 0:05", "18.20 tok/s"), so the speed can sit beside the percentage
+ * instead of being cut off at the end of a long line. */
+export function splitPace(text: string): { label: string; pace: string } {
+  const parts = text.split(" · ");
+  const pace = parts.filter((part) => PACE.test(part));
+  const label = parts.filter((part) => !PACE.test(part)).join(" · ");
+  return { label, pace: pace.join(" · ") };
+}

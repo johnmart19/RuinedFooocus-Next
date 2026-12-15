@@ -137,3 +137,21 @@ describe("which page a job belongs to", () => {
     assert.equal(jobs[3].origin, "editor");
   });
 });
+
+describe("progress line", () => {
+  it("separates the speed and time left from what is happening", async () => {
+    const { splitPace } = await import("../jobs.ts");
+    assert.deepEqual(splitPace("Re-Inverting Career Ladder - 11/30 · 2.41 it/s · ETA 0:08"), {
+      label: "Re-Inverting Career Ladder - 11/30",
+      pace: "2.41 it/s · ETA 0:08",
+    });
+    assert.deepEqual(splitPace("Writing the prompt · 120 tokens · 18.20 tok/s"), {
+      label: "Writing the prompt · 120 tokens",
+      pace: "18.20 tok/s",
+    });
+    assert.deepEqual(splitPace("Decoding and saving the image..."), {
+      label: "Decoding and saving the image...",
+      pace: "",
+    });
+  });
+});

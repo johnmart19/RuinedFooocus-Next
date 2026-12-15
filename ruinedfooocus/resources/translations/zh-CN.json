@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "使用此模型",
   "desktop.send_to_generate": "发送到“生成”",
   "desktop.apply_prompt_to_images": "将提示词应用到“图像”",
-  "desktop.allow_prompt_updates_images": "允许在“图像”中更新提示词"
+  "desktop.allow_prompt_updates_images": "允许在“图像”中更新提示词",
+  "desktop.decoding_saving_image": "正在解码并保存图像…"
 }

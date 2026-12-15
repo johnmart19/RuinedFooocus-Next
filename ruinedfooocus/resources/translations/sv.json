@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "Använd den här modellen",
   "desktop.send_to_generate": "Skicka till Generera",
   "desktop.apply_prompt_to_images": "Använd prompten i Bilder",
-  "desktop.allow_prompt_updates_images": "Tillåt promptändringar i Bilder"
+  "desktop.allow_prompt_updates_images": "Tillåt promptändringar i Bilder",
+  "desktop.decoding_saving_image": "Avkodar och sparar bilden..."
 }

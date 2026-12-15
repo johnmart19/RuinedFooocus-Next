@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "이 모델 사용",
   "desktop.send_to_generate": "생성으로 보내기",
   "desktop.apply_prompt_to_images": "프롬프트를 이미지에 적용",
-  "desktop.allow_prompt_updates_images": "이미지에서 프롬프트 업데이트 허용"
+  "desktop.allow_prompt_updates_images": "이미지에서 프롬프트 업데이트 허용",
+  "desktop.decoding_saving_image": "이미지를 디코딩하고 저장하는 중…"
 }

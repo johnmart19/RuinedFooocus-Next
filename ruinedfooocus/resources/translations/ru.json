@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "Использовать эту модель",
   "desktop.send_to_generate": "Отправить в «Сгенерировать»",
   "desktop.apply_prompt_to_images": "Применить промпт в «Изображениях»",
-  "desktop.allow_prompt_updates_images": "Разрешить обновлять промпт в «Изображениях»"
+  "desktop.allow_prompt_updates_images": "Разрешить обновлять промпт в «Изображениях»",
+  "desktop.decoding_saving_image": "Декодирование и сохранение изображения…"
 }

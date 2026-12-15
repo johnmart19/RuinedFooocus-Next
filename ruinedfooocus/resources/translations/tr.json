@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "Bu modeli kullan",
   "desktop.send_to_generate": "Oluştur'a gönder",
   "desktop.apply_prompt_to_images": "İstemi Görseller'e uygula",
-  "desktop.allow_prompt_updates_images": "Görseller'de istem güncellemelerine izin ver"
+  "desktop.allow_prompt_updates_images": "Görseller'de istem güncellemelerine izin ver",
+  "desktop.decoding_saving_image": "Görsel çözülüyor ve kaydediliyor..."
 }

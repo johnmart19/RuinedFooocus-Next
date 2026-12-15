@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "Dit model gebruiken",
   "desktop.send_to_generate": "Naar Genereren sturen",
   "desktop.apply_prompt_to_images": "Prompt toepassen in Afbeeldingen",
-  "desktop.allow_prompt_updates_images": "Promptwijzigingen in Afbeeldingen toestaan"
+  "desktop.allow_prompt_updates_images": "Promptwijzigingen in Afbeeldingen toestaan",
+  "desktop.decoding_saving_image": "Afbeelding decoderen en opslaan..."
 }

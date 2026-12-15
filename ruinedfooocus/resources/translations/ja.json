@@ -3025,5 +3025,6 @@
   "desktop.use_this_model": "このモデルを使う",
   "desktop.send_to_generate": "「生成」に送る",
   "desktop.apply_prompt_to_images": "プロンプトを「画像」に適用",
-  "desktop.allow_prompt_updates_images": "「画像」のプロンプト更新を許可"
+  "desktop.allow_prompt_updates_images": "「画像」のプロンプト更新を許可",
+  "desktop.decoding_saving_image": "画像をデコードして保存中…"
 }

@@ -91,11 +91,11 @@ def _image_progress(gen_data, index, step, steps, total_steps, image_number):
     With Hires fix each image has two passes with their own step counts; the
     first fills the first half of the image's share and the Hires pass the rest.
     """
-    if gen_data.get("_progress_hires"):
-        within = 0.5 + 0.5 * min(step / max(total_steps, 1), 1)
     # The workflow reports its own step count, which need not match RF's Steps.
     total = total_steps or steps
-    if gen_data.get("hires_enabled"):
+    if gen_data.get("_progress_hires"):
+        within = 0.5 + 0.5 * min(step / max(total, 1), 1)
+    elif gen_data.get("hires_enabled"):
         within = 0.5 * min(step / max(total, 1), 1)
     else:
         within = min(step / max(total, 1), 1)
@@ -791,16 +791,24 @@ def _process(gen_data):
         if "silent" in gen_data:
             return
 
-        # If we only generate 1 image, skip the last preview
-        if (
+        # With one image the last step needs no preview: the finished image follows.
+        # Its progress is still reported, or the bar would freeze on the step
+        # before while the image decodes and saves.
+        last_single = (
             (not gen_data["generate_forever"])
             and shared.state["preview_total"] == 1
             and step >= (total_steps or steps)
-        ):
-            return
+        )
+        if last_single:
+            y = None
 
         # Get status based on time (for very slow generations)
         status = lines[int(time.time() // 10) % len(lines)]
+        from ruinedfooocus.app.progress_rate import Rate, describe
+        from ruinedfooocus.core.translation_manager import localize
+
+        speed, left = gen_data.setdefault("_step_rate", Rate()).update(step, total_steps or steps)
+        pace = describe(speed, left)
 
         grid_xsize = math.ceil(math.sqrt(shared.state["preview_total"]))
         grid_ysize = math.ceil(shared.state["preview_total"] / grid_xsize)
@@ -864,7 +872,11 @@ def _process(gen_data):
                             )
                             / max(gen_data["index"][1], 1)
                         ),
-                        f"{status} - {step}/{total_steps}",
+                        (
+                            localize("Decoding and saving the image...", None)
+                            if last_single
+                            else f"{status} - {step}/{total_steps}" + (f" · {pace}" if pace else "")
+                        ),
                         preview,
                     ),
                 ]
@@ -942,12 +954,19 @@ def _process(gen_data):
                 )
                 gen_data["negative_prompt"] = n_txt
 
-                def writing(tokens):
+                from ruinedfooocus.app.progress_rate import Rate, describe
+
+                token_rate = Rate()
+
+                def writing(tokens, token_rate=token_rate):
                     from ruinedfooocus.core.translation_manager import localize
 
                     check_interrupt(gen_data)
                     if "silent" not in gen_data:
                         text = localize("Writing the prompt · {count} tokens", None, count=tokens)
+                        speed, _ = token_rate.update(tokens)
+                        if speed:
+                            text += " · " + describe(speed, None, "tok")
                         add_result(gen_data["task_id"], "preview", (-1, text, None))
 
                 callback.status = writing

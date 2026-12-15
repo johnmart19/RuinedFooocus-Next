@@ -21,6 +21,7 @@ import { Lightbox } from "@/components/ui/Lightbox";
 import { MediaDropZone, type DropMediaValue } from "@/components/ui/MediaDropZone";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
+import { splitPace } from "@/lib/jobs";
 import type { DerivedCapabilities, WorkspaceDraft } from "@/lib/workspaceCapabilities";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 
@@ -60,7 +61,11 @@ export const WorkspaceStage: React.FC<{
 
   const activeItem = results[selectedResultIdx] || results[0] || null;
   const stageImageUrl = isRunning
-    ? activeJob?.preview_url || null
+    ? // The step preview is a backend path like a result: through mediaUrl it gets
+      // the backend's address and token (a bare path fell back to the logo).
+      activeJob?.preview_url
+      ? mediaUrl(activeJob.preview_url)
+      : null
     : activeItem && (!activeItem.kind || activeItem.kind === "image")
       ? mediaUrl(activeItem.url || activeItem.path)
       : caps.isImage
@@ -276,10 +281,19 @@ export const WorkspaceStage: React.FC<{
             <div className="absolute bottom-3 left-3 right-3 rf-elevated/95 backdrop-blur rounded-xl px-4 py-2.5 shadow-lg border border-[var(--rf-border-strong)]">
               <div className="flex items-center justify-between text-xs mb-1.5">
                 <span className="font-medium truncate">
-                  {activeJob.status_text || t("Generating...")}
+                  {splitPace(activeJob.status_text || "").label || t("Generating...")}
                 </span>
-                <span className="text-[var(--rf-accent)] font-mono">
-                  {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
+                <span className="shrink-0 flex items-center gap-3 font-mono">
+                  {splitPace(activeJob.status_text || "").pace && (
+                    <span className="text-[var(--rf-text-muted)]">
+                      {splitPace(activeJob.status_text || "").pace}
+                    </span>
+                  )}
+                  <span className="text-[var(--rf-accent)]">
+                    {activeJob.progress != null
+                      ? `${Math.round(activeJob.progress * 100)}%`
+                      : "..."}
+                  </span>
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
