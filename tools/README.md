@@ -14,7 +14,6 @@ Run every tool with the app's own interpreter (`venv/Scripts/python.exe` on Wind
 | `ui_fixture_server.py [--port 7890] [--locale de]`     | Serve the built frontend against fixture API responses; nothing runs (see below)         |
 | `audiocpp_coverage.py [--json f] [--markdown f]`       | The same for audio.cpp's declared models and tasks                                       |
 | `split_model_registry.py`                              | Verify the model registry resources against their source digest                          |
-| `generate_style_previews.py`                           | Render the style preview thumbnails                                                      |
 | `generate_readme_art.py`                               | Regenerate the readme illustrations in `.github/assets`                                  |
 | `build_source_archive.py`, `build_windows_portable.py` | Release archives (source ZIP, Windows portable ZIP)                                      |
 | `api_examples.py`, `api_search.py`, `api_*.sh`         | Examples for the app's REST and OpenAI-compatible API                                    |
