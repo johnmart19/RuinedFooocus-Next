@@ -3002,5 +3002,12 @@
   "desktop.view": "Вид",
   "desktop.x_plus_width": "X + ширина = {v}; ширина изображения — {w}.",
   "desktop.y_plus_height": "Y + высота = {v}; высота изображения — {h}.",
-  "desktop.no_workflow_fits": "нет подходящего процесса"
+  "desktop.no_workflow_fits": "нет подходящего процесса",
+  "desktop.video_length_summary": "{frames} кадров при {fps} кадр/с: около {seconds} с видео.",
+  "desktop.audio_length_hint": "{seconds} с аудио; длительность меняется в разделе «Аудио».",
+  "desktop.clone_or_edit_recording": "Клонировать голос или изменить запись",
+  "desktop.edit_or_remix_recording": "Изменить или сделать ремикс записи",
+  "desktop.page_crashed": "Эта страница перестала работать.",
+  "desktop.page_crashed_details": "Остальные страницы работают. Подробности: {message}",
+  "desktop.reload_this_page": "Перезагрузить страницу"
 }

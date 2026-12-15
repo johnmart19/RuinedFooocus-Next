@@ -22,6 +22,7 @@ import { MediaDropZone, type DropMediaValue } from "@/components/ui/MediaDropZon
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import type { DerivedCapabilities, WorkspaceDraft } from "@/lib/workspaceCapabilities";
+import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 
 export const WorkspaceStage: React.FC<{
   caps: DerivedCapabilities;
@@ -76,6 +77,7 @@ export const WorkspaceStage: React.FC<{
         ? "/init_image.png"
         : stageImageUrl;
 
+  const setWorkspaceTask = useWorkspaceStore((s) => s.setWorkspaceTask);
   const renderEmptyState = () => {
     if (!caps.supportsPrompt && caps.requiresMediaImage) {
       return (
@@ -116,8 +118,10 @@ export const WorkspaceStage: React.FC<{
       );
     }
     if (caps.workspace === "audio") {
+      // What this run makes, and the way to work from an existing recording
+      // (clone a voice, edit or separate audio), instead of a blank page.
       return (
-        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2 max-w-md px-4">
+        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-3 max-w-md px-4">
           {caps.isAudioCpp ? (
             <Mic className="w-10 h-10 mx-auto opacity-30" />
           ) : (
@@ -128,6 +132,22 @@ export const WorkspaceStage: React.FC<{
               ? t("Enter text and click Generate to synthesize audio with Audio.cpp.")
               : t("Describe the sound or music and click Generate.")}
           </div>
+          {!caps.isAudioCpp && draft.audioDuration > 0 && (
+            <div className="text-xs text-[var(--rf-text-muted)]">
+              {t("{seconds} s of audio; change the length under Audio.", {
+                seconds: draft.audioDuration,
+              })}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setWorkspaceTask(caps.workspace, "process")}
+            className="rf-btn-secondary min-h-8 px-3 text-xs inline-flex items-center gap-1.5"
+          >
+            {caps.isAudioCpp
+              ? t("Clone a voice or edit a recording")
+              : t("Edit or remix a recording")}
+          </button>
         </div>
       );
     }
@@ -141,13 +161,26 @@ export const WorkspaceStage: React.FC<{
     }
     if (caps.workspace === "video") {
       return (
-        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2 max-w-md px-4">
+        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-3 w-full max-w-sm px-4">
           <Film className="w-10 h-10 mx-auto opacity-30" />
           <div>
             {caps.requiresMediaImage || caps.requiresMediaVideo || caps.requiresMediaAudio
               ? t("Add the required inputs, describe the clip, then click Generate.")
               : t("Describe the clip or add a start image, then click Generate.")}
           </div>
+          {/* The start image is the main input of an image-to-video model: here,
+              not only in the settings panel. */}
+          {caps.supportsMediaImage && (
+            <MediaDropZone
+              kind="image"
+              label={t("Start image")}
+              accept="image/*"
+              field="startImage"
+              required={caps.requiresMediaImage}
+              value={draft.startImage as DropMediaValue | null}
+              onChange={(next) => onUpdateDraft({ startImage: next })}
+            />
+          )}
         </div>
       );
     }

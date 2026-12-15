@@ -3002,5 +3002,12 @@
   "desktop.view": "Weergave",
   "desktop.x_plus_width": "X + breedte is {v}; de bron is {w} breed.",
   "desktop.y_plus_height": "Y + hoogte is {v}; de bron is {h} hoog.",
-  "desktop.no_workflow_fits": "geen workflow past"
+  "desktop.no_workflow_fits": "geen workflow past",
+  "desktop.video_length_summary": "{frames} frames bij {fps} fps: ongeveer {seconds} s video.",
+  "desktop.audio_length_hint": "{seconds} s audio; wijzig de lengte onder Audio.",
+  "desktop.clone_or_edit_recording": "Een stem klonen of een opname bewerken",
+  "desktop.edit_or_remix_recording": "Een opname bewerken of remixen",
+  "desktop.page_crashed": "Deze pagina werkt niet meer.",
+  "desktop.page_crashed_details": "Andere pagina's werken nog. Details: {message}",
+  "desktop.reload_this_page": "Deze pagina opnieuw laden"
 }

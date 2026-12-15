@@ -103,7 +103,11 @@ export function VideoPanel({
 
       {media.kind === "video" && seconds > 0 && (
         <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-          {t("About {seconds} s of video.", { seconds: seconds.toFixed(1) })}
+          {t("{frames} frames at {fps} fps: about {seconds} s of video.", {
+            frames: length || media.length?.default || 0,
+            fps: frameRate || media.frame_rate?.default || 0,
+            seconds: seconds.toFixed(1),
+          })}
         </p>
       )}
 

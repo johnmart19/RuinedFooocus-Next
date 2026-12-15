@@ -3002,5 +3002,12 @@
   "desktop.view": "檢視",
   "desktop.x_plus_width": "X + 寬度為 {v}；來源圖像寬 {w}。",
   "desktop.y_plus_height": "Y + 高度為 {v}；來源圖像高 {h}。",
-  "desktop.no_workflow_fits": "沒有合適的工作流程"
+  "desktop.no_workflow_fits": "沒有合適的工作流程",
+  "desktop.video_length_summary": "{frames} 幀，{fps} fps：約 {seconds} 秒影片。",
+  "desktop.audio_length_hint": "{seconds} 秒音訊；可在「音訊」中修改長度。",
+  "desktop.clone_or_edit_recording": "複製聲音或編輯錄音",
+  "desktop.edit_or_remix_recording": "編輯或混音錄音",
+  "desktop.page_crashed": "此頁面已停止運作。",
+  "desktop.page_crashed_details": "其他頁面不受影響。詳細資訊：{message}",
+  "desktop.reload_this_page": "重新載入此頁面"
 }

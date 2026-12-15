@@ -2996,5 +2996,12 @@
   "View": "desktop.view",
   "X + width is {v}; the source is {w} wide.": "desktop.x_plus_width",
   "Y + height is {v}; the source is {h} high.": "desktop.y_plus_height",
-  "no workflow fits": "desktop.no_workflow_fits"
+  "no workflow fits": "desktop.no_workflow_fits",
+  "{frames} frames at {fps} fps: about {seconds} s of video.": "desktop.video_length_summary",
+  "{seconds} s of audio; change the length under Audio.": "desktop.audio_length_hint",
+  "Clone a voice or edit a recording": "desktop.clone_or_edit_recording",
+  "Edit or remix a recording": "desktop.edit_or_remix_recording",
+  "This page stopped working.": "desktop.page_crashed",
+  "Other pages are unaffected. Details: {message}": "desktop.page_crashed_details",
+  "Reload this page": "desktop.reload_this_page"
 }

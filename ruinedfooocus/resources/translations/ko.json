@@ -3002,5 +3002,12 @@
   "desktop.view": "보기",
   "desktop.x_plus_width": "X + 너비는 {v}이며, 원본 너비는 {w}입니다.",
   "desktop.y_plus_height": "Y + 높이는 {v}이며, 원본 높이는 {h}입니다.",
-  "desktop.no_workflow_fits": "맞는 워크플로가 없습니다"
+  "desktop.no_workflow_fits": "맞는 워크플로가 없습니다",
+  "desktop.video_length_summary": "{frames}프레임, {fps}fps: 약 {seconds}초 분량의 영상.",
+  "desktop.audio_length_hint": "{seconds}초 분량의 오디오입니다. 길이는 오디오에서 바꿀 수 있습니다.",
+  "desktop.clone_or_edit_recording": "목소리 복제 또는 녹음 편집",
+  "desktop.edit_or_remix_recording": "녹음 편집 또는 리믹스",
+  "desktop.page_crashed": "이 페이지가 작동을 멈췄습니다.",
+  "desktop.page_crashed_details": "다른 페이지는 영향을 받지 않습니다. 세부 정보: {message}",
+  "desktop.reload_this_page": "이 페이지 다시 불러오기"
 }

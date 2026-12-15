@@ -3002,5 +3002,12 @@
   "desktop.view": "Вигляд",
   "desktop.x_plus_width": "X + ширина = {v}; ширина зображення — {w}.",
   "desktop.y_plus_height": "Y + висота = {v}; висота зображення — {h}.",
-  "desktop.no_workflow_fits": "немає відповідного процесу"
+  "desktop.no_workflow_fits": "немає відповідного процесу",
+  "desktop.video_length_summary": "{frames} кадрів при {fps} кадр/с: близько {seconds} с відео.",
+  "desktop.audio_length_hint": "{seconds} с аудіо; тривалість змінюється в розділі «Аудіо».",
+  "desktop.clone_or_edit_recording": "Клонувати голос або змінити запис",
+  "desktop.edit_or_remix_recording": "Змінити або зробити ремікс запису",
+  "desktop.page_crashed": "Ця сторінка перестала працювати.",
+  "desktop.page_crashed_details": "Інші сторінки працюють. Подробиці: {message}",
+  "desktop.reload_this_page": "Перезавантажити сторінку"
 }

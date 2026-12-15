@@ -3002,5 +3002,12 @@
   "desktop.view": "视图",
   "desktop.x_plus_width": "X + 宽度为 {v}；源图像宽 {w}。",
   "desktop.y_plus_height": "Y + 高度为 {v}；源图像高 {h}。",
-  "desktop.no_workflow_fits": "没有合适的工作流"
+  "desktop.no_workflow_fits": "没有合适的工作流",
+  "desktop.video_length_summary": "{frames} 帧，{fps} fps：约 {seconds} 秒视频。",
+  "desktop.audio_length_hint": "{seconds} 秒音频；可在“音频”中修改时长。",
+  "desktop.clone_or_edit_recording": "克隆声音或编辑录音",
+  "desktop.edit_or_remix_recording": "编辑或混音录音",
+  "desktop.page_crashed": "此页面已停止工作。",
+  "desktop.page_crashed_details": "其他页面不受影响。详情：{message}",
+  "desktop.reload_this_page": "重新加载此页面"
 }

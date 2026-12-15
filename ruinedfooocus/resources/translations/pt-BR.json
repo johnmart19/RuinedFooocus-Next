@@ -3002,5 +3002,12 @@
   "desktop.view": "Visualização",
   "desktop.x_plus_width": "X + largura é {v}; a origem tem {w} de largura.",
   "desktop.y_plus_height": "Y + altura é {v}; a origem tem {h} de altura.",
-  "desktop.no_workflow_fits": "nenhum fluxo serve"
+  "desktop.no_workflow_fits": "nenhum fluxo serve",
+  "desktop.video_length_summary": "{frames} quadros a {fps} fps: cerca de {seconds} s de vídeo.",
+  "desktop.audio_length_hint": "{seconds} s de áudio; altere a duração em Áudio.",
+  "desktop.clone_or_edit_recording": "Clonar uma voz ou editar uma gravação",
+  "desktop.edit_or_remix_recording": "Editar ou remixar uma gravação",
+  "desktop.page_crashed": "Esta página parou de funcionar.",
+  "desktop.page_crashed_details": "As outras páginas não foram afetadas. Detalhes: {message}",
+  "desktop.reload_this_page": "Recarregar esta página"
 }

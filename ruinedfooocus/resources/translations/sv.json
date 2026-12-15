@@ -3002,5 +3002,12 @@
   "desktop.view": "Visa",
   "desktop.x_plus_width": "X + bredd är {v}; källan är {w} bred.",
   "desktop.y_plus_height": "Y + höjd är {v}; källan är {h} hög.",
-  "desktop.no_workflow_fits": "inget arbetsflöde passar"
+  "desktop.no_workflow_fits": "inget arbetsflöde passar",
+  "desktop.video_length_summary": "{frames} bildrutor i {fps} fps: cirka {seconds} s video.",
+  "desktop.audio_length_hint": "{seconds} s ljud; ändra längden under Ljud.",
+  "desktop.clone_or_edit_recording": "Klona en röst eller redigera en inspelning",
+  "desktop.edit_or_remix_recording": "Redigera eller remixa en inspelning",
+  "desktop.page_crashed": "Den här sidan slutade fungera.",
+  "desktop.page_crashed_details": "Andra sidor påverkas inte. Detaljer: {message}",
+  "desktop.reload_this_page": "Läs in sidan igen"
 }

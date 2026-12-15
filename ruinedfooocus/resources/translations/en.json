@@ -3002,5 +3002,12 @@
   "desktop.view": "View",
   "desktop.x_plus_width": "X + width is {v}; the source is {w} wide.",
   "desktop.y_plus_height": "Y + height is {v}; the source is {h} high.",
-  "desktop.no_workflow_fits": "no workflow fits"
+  "desktop.no_workflow_fits": "no workflow fits",
+  "desktop.video_length_summary": "{frames} frames at {fps} fps: about {seconds} s of video.",
+  "desktop.audio_length_hint": "{seconds} s of audio; change the length under Audio.",
+  "desktop.clone_or_edit_recording": "Clone a voice or edit a recording",
+  "desktop.edit_or_remix_recording": "Edit or remix a recording",
+  "desktop.page_crashed": "This page stopped working.",
+  "desktop.page_crashed_details": "Other pages are unaffected. Details: {message}",
+  "desktop.reload_this_page": "Reload this page"
 }

@@ -3002,5 +3002,12 @@
   "desktop.view": "Görünüm",
   "desktop.x_plus_width": "X + genişlik {v}; kaynak {w} genişliğinde.",
   "desktop.y_plus_height": "Y + yükseklik {v}; kaynak {h} yüksekliğinde.",
-  "desktop.no_workflow_fits": "uygun iş akışı yok"
+  "desktop.no_workflow_fits": "uygun iş akışı yok",
+  "desktop.video_length_summary": "{fps} fps'de {frames} kare: yaklaşık {seconds} sn video.",
+  "desktop.audio_length_hint": "{seconds} sn ses; süreyi Ses altından değiştirin.",
+  "desktop.clone_or_edit_recording": "Ses klonla veya kaydı düzenle",
+  "desktop.edit_or_remix_recording": "Kaydı düzenle veya remiksle",
+  "desktop.page_crashed": "Bu sayfa çalışmayı durdurdu.",
+  "desktop.page_crashed_details": "Diğer sayfalar etkilenmedi. Ayrıntılar: {message}",
+  "desktop.reload_this_page": "Bu sayfayı yeniden yükle"
 }

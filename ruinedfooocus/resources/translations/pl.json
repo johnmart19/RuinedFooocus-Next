@@ -3002,5 +3002,12 @@
   "desktop.view": "Widok",
   "desktop.x_plus_width": "X + szerokość to {v}; źródło ma {w} szerokości.",
   "desktop.y_plus_height": "Y + wysokość to {v}; źródło ma {h} wysokości.",
-  "desktop.no_workflow_fits": "żaden przepływ nie pasuje"
+  "desktop.no_workflow_fits": "żaden przepływ nie pasuje",
+  "desktop.video_length_summary": "{frames} klatek przy {fps} fps: około {seconds} s wideo.",
+  "desktop.audio_length_hint": "{seconds} s dźwięku; długość zmienisz w sekcji Audio.",
+  "desktop.clone_or_edit_recording": "Sklonuj głos lub edytuj nagranie",
+  "desktop.edit_or_remix_recording": "Edytuj lub zremiksuj nagranie",
+  "desktop.page_crashed": "Ta strona przestała działać.",
+  "desktop.page_crashed_details": "Pozostałe strony działają. Szczegóły: {message}",
+  "desktop.reload_this_page": "Wczytaj stronę ponownie"
 }

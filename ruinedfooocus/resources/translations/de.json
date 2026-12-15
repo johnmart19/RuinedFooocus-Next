@@ -3002,5 +3002,12 @@
   "desktop.view": "Ansicht",
   "desktop.x_plus_width": "X + Breite ist {v}; das Quellbild ist {w} breit.",
   "desktop.y_plus_height": "Y + Höhe ist {v}; das Quellbild ist {h} hoch.",
-  "desktop.no_workflow_fits": "kein Workflow passt"
+  "desktop.no_workflow_fits": "kein Workflow passt",
+  "desktop.video_length_summary": "{frames} Bilder bei {fps} fps: etwa {seconds} s Video.",
+  "desktop.audio_length_hint": "{seconds} s Audio; die Länge lässt sich unter Audio ändern.",
+  "desktop.clone_or_edit_recording": "Stimme klonen oder Aufnahme bearbeiten",
+  "desktop.edit_or_remix_recording": "Aufnahme bearbeiten oder remixen",
+  "desktop.page_crashed": "Diese Seite funktioniert nicht mehr.",
+  "desktop.page_crashed_details": "Andere Seiten sind nicht betroffen. Details: {message}",
+  "desktop.reload_this_page": "Seite neu laden"
 }

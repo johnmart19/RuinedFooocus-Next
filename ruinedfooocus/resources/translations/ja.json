@@ -3002,5 +3002,12 @@
   "desktop.view": "表示",
   "desktop.x_plus_width": "X + 幅は {v} です。元画像の幅は {w} です。",
   "desktop.y_plus_height": "Y + 高さは {v} です。元画像の高さは {h} です。",
-  "desktop.no_workflow_fits": "合うワークフローがありません"
+  "desktop.no_workflow_fits": "合うワークフローがありません",
+  "desktop.video_length_summary": "{frames} フレーム、{fps} fps: 約 {seconds} 秒の動画。",
+  "desktop.audio_length_hint": "{seconds} 秒の音声です。長さは「オーディオ」で変更できます。",
+  "desktop.clone_or_edit_recording": "声をクローン、または録音を編集",
+  "desktop.edit_or_remix_recording": "録音を編集・リミックス",
+  "desktop.page_crashed": "このページが動作を停止しました。",
+  "desktop.page_crashed_details": "他のページには影響ありません。詳細: {message}",
+  "desktop.reload_this_page": "このページを再読み込み"
 }
