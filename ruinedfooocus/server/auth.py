@@ -2,6 +2,7 @@
 
 import hashlib
 import secrets
+import time
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -26,10 +27,45 @@ def configure_auth(
     app, *, auth: Optional[str] = None, session_token: Optional[str] = None, guest: bool = False
 ):
     """Attach auth state to FastAPI app.state."""
-    app.state.auth = _parse_auth(auth)
+    app.state.legacy_auth = _parse_auth(auth)
     app.state.session_token = session_token or None
     app.state.guest = bool(guest)
     app.state.rf_sessions = {}
+    app.state.rf_session_info = {}
+    refresh_login(app)
+
+
+_ACCOUNTS = ("__accounts__", "")
+
+
+def refresh_login(app):
+    """Recompute whether sign-in is required (launch --auth, or accounts in API & Security).
+
+    app.state.auth is non-None exactly when a browser has to sign in."""
+    from ruinedfooocus.core import access_store
+
+    legacy = getattr(app.state, "legacy_auth", None)
+    app.state.auth = legacy or (_ACCOUNTS if access_store.login_ready() else None)
+
+
+def session_role(request: Request) -> Optional[str]:
+    """'guest' for a signed-in guest account, otherwise None."""
+    from ruinedfooocus.integrations.web_access import login_token
+
+    token = login_token(request)
+    info = getattr(request.app.state, "rf_session_info", {}).get(token) if token else None
+    return info.get("role") if info else None
+
+
+def revoke_user(app, username: str) -> int:
+    """Sign out every browser signed in as username; returns how many."""
+    sessions = getattr(app.state, "rf_sessions", {})
+    info = getattr(app.state, "rf_session_info", {})
+    gone = [t for t, user in sessions.items() if user == username]
+    for token in gone:
+        sessions.pop(token, None)
+        info.pop(token, None)
+    return len(gone)
 
 
 def is_authenticated(request: Request) -> bool:
@@ -50,7 +86,7 @@ def require_auth(request: Request):
 
 def require_owner_mode(request: Request):
     require_auth(request)
-    if getattr(request.app.state, "guest", False):
+    if getattr(request.app.state, "guest", False) or session_role(request) == "guest":
         raise HTTPException(status_code=403, detail="This endpoint is unavailable in guest mode.")
 
 
@@ -80,7 +116,8 @@ def create_auth_router() -> APIRouter:
             "authenticated": authed,
             "auth_required": bool(auth_cfg is not None or session_token),
             "login_required": bool(auth_cfg is not None and not authed),
-            "guest": bool(getattr(app.state, "guest", False)),
+            "guest": bool(getattr(app.state, "guest", False)) or session_role(request) == "guest",
+            "desktop_lock": _desktop_lock(),
         }
 
     @router.post("/login")
@@ -91,13 +128,33 @@ def create_auth_router() -> APIRouter:
                 "authenticated": True,
                 "guest": bool(getattr(request.app.state, "guest", False)),
             }
-        expected_user, expected_pass = auth_cfg
-        user_ok = secrets.compare_digest(payload.username, expected_user)
-        pass_ok = secrets.compare_digest(payload.password, expected_pass)
-        if not (user_ok and pass_ok):
-            raise HTTPException(status_code=401, detail="Invalid username or password.")
+        from ruinedfooocus.core import access_store
+
+        ip = request.client.host if request.client else None
+        legacy = getattr(request.app.state, "legacy_auth", None)
+        if (
+            legacy is not None
+            and secrets.compare_digest(payload.username, legacy[0])
+            and secrets.compare_digest(payload.password, legacy[1])
+        ):
+            expected_user, role = legacy[0], "owner"
+        else:
+            found = access_store.verify(payload.username, payload.password)
+            if found is None:
+                raise HTTPException(status_code=401, detail="Invalid username or password.")
+            expected_user, role = found
+            access_store.record_login(expected_user, ip)
         token = secrets.token_urlsafe(32)
         request.app.state.rf_sessions[token] = expected_user
+        now = time.time()
+        request.app.state.rf_session_info[token] = {
+            "user": expected_user,
+            "role": role,
+            "ip": ip,
+            "agent": request.headers.get("user-agent", "")[:160],
+            "created": now,
+            "last_seen": now,
+        }
         response.set_cookie(
             key="rf_session",
             value=token,
@@ -108,8 +165,18 @@ def create_auth_router() -> APIRouter:
         return {
             "authenticated": True,
             "username": expected_user,
-            "guest": bool(getattr(request.app.state, "guest", False)),
+            "guest": bool(getattr(request.app.state, "guest", False)) or role == "guest",
         }
+
+    @router.post("/unlock")
+    def auth_unlock(payload: LoginRequest):
+        """Check an owner account's password to unlock the desktop window."""
+        from ruinedfooocus.core import access_store
+
+        found = access_store.verify(payload.username, payload.password)
+        if found is None or found[1] != "owner":
+            raise HTTPException(status_code=401, detail="Invalid username or password.")
+        return {"unlocked": True}
 
     @router.post("/logout")
     def auth_logout(request: Request, response: Response):
@@ -118,10 +185,18 @@ def create_auth_router() -> APIRouter:
         token = login_token(request)
         if token:
             request.app.state.rf_sessions.pop(token, None)
+            request.app.state.rf_session_info.pop(token, None)
         response.delete_cookie("rf_session", path="/")
         return {"authenticated": False}
 
     return router
+
+
+def _desktop_lock() -> bool:
+    from ruinedfooocus.core import access_store
+
+    data = access_store.read()
+    return bool(data["desktop_lock"]) and bool(access_store.owners(data))
 
 
 def owner_from_websocket(websocket) -> Optional[tuple]:

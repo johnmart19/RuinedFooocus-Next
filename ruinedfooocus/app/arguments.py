@@ -28,7 +28,9 @@ parser.add_argument(
     const="0.0.0.0",
     help="Set the listen interface.",
 )
-parser.add_argument("--mcp", action="store_true", help="Start MCP server.")
+parser.add_argument(
+    "--mcp", action="store_true", help="Serve MCP tools at /mcp (needs --api; uses its keys)."
+)
 parser.add_argument(
     "--api",
     action="store_true",

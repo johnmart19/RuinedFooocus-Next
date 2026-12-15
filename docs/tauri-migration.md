@@ -428,7 +428,7 @@ Ordered by value. Each item names where to start.
    tasks and files come from ComfyUI's templates. The index records a digest per
    metadata shard: after editing a shard, update its digest (`tests/test_model_metadata.py`
    checks them).
-2. **Gated templates:** **Settings → Connections & API → Hugging Face token** saves
+2. **Gated templates:** **Settings → Connections & Keys → Hugging Face token** saves
    a token in the profile's `secrets.json` (sent only to `huggingface.co`) and surfaces a
    direct prompt when a gated download returns 401/403; sibling templates with matching
    ComfyUI model labels supply the class. Live gated downloads (FLUX.2 Klein 9B) remain
@@ -476,7 +476,7 @@ Ordered by value. Each item names where to start.
    mocked bridge in the frontend tests and browser checks of the same pages.
 8. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
-   saved under **Settings → Connections & API → Hugging Face token** with licence
+   saved under **Settings → Connections & Keys → Hugging Face token** with licence
    accepted).
 9. **Structured values without an editor:** none that change the result. A
    canvas's last upstream value, a camera preview's view and a 3D viewport are

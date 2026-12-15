@@ -5,6 +5,7 @@
 - Workflow settings that need a picture have their own large editors: crop regions (checked against the real source image, with **Fit regions to the source**), box layouts, tone curves and palettes, with zoom for precise placement.
 - Automatic says when no workflow fits the inputs and why, and takes you to the missing input. Reference images without an input image are refused instead of being dropped.
 - The Editor runs ComfyUI tool workflows that save several images (the colour adjustment showcase), keeping the result of the settings you changed.
+- **Settings → API & Security:** turn on the API, MCP and network access; add owner and guest accounts; create API keys; see active connections and signed-in browsers; sign them out or block an address. The desktop app can ask for an owner password when it opens.
 - A page that fails shows its own error with **Reload this page**; the rest of the window keeps working.
 - Each image family was checked on an RX 7900 XTX for this release: Anima, NovaAnime, Ideogram 4.6, Krea 2, SDXL, Qwen Image and Qwen Image 2.1.
 - Release builds now come from GitHub Actions (`.github/workflows/desktop-release.yml`).

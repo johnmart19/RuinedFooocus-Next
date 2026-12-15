@@ -73,6 +73,9 @@ class WebSocketManager:
         self._clients.append(client)
         return client
 
+    def client_count(self) -> int:
+        return len(self._clients)
+
     def disconnect(self, client: _Client):
         if client in self._clients:
             self._clients.remove(client)

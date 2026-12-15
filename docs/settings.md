@@ -19,7 +19,7 @@ Clear an active PNG preset before saving those defaults.
 | Appearance & Language | Theme and colour palette, UI language, text scale                                                                                                                                                               |
 | Profiles & Storage    | Settings profiles and next-launch profile, model and output folders                                                                                                                                             |
 | Hardware & Runtime    | Detected GPUs, Supported on this PC, Use CPU for everything, ComfyUI compute and VRAM (preload, precision, attention, reserve), Local Chat runtime (llama.cpp, MoE CPU share), native component update channels |
-| Connections & API     | Backend connection, startup port, offline mode, API access, Civitai API key, Hugging Face token                                                                                                                 |
+| Connections & Keys    | Backend connection, startup port, offline mode, API access, Civitai API key, Hugging Face token                                                                                                                 |
 | Maintenance           | Cache sizes and cleanup, PyTorch reinstall, unload all models                                                                                                                                                   |
 
 Installed checkpoints, components and LoRAs/embeddings are under **Models → Installed**;
@@ -210,7 +210,7 @@ See [assistants and reasoning](chat-assistants.md) for exact support limits.
 
 ## Local API workspace
 
-**Settings → Connections & API** shows whether the owner API is mounted for the
+**Settings → Connections & Keys** shows whether the owner API is mounted for the
 current launch, its local base URL, and whether requests require a bearer key.
 It lists the public Chat and image model IDs and shows the model selected by
 each default alias alongside any initialized runtime model. An initialized
@@ -258,23 +258,44 @@ until you turn it off. Offline startup takes priority.
 installation. `--offline` also disables network startup work. Existing repair
 requests stay pending when installation is disabled.
 
-Binding beyond localhost still requires UI authentication and API credentials
-when the API is enabled. Set credentials using `RF_UI_AUTH` / `RF_API_KEY` or their
-CLI options; ordinary profiles have no password/key fields. Restricted guest mode
-and public-tunnel restrictions remain unchanged. Saving a connection preference
-does not open a port until restart.
+## API & Security
+
+**Settings → API & Security** decides who can reach RF:
+
+- **Server & network:** turn on the OpenAI-compatible API (`/v1`), the MCP server
+  (`/mcp`, needs the API) and **Allow other devices on your network**, and set the
+  port. These apply after a restart; the page offers **Restart backend** in the
+  desktop app and lists the addresses to use, with copy buttons.
+- **Sign-in:** **Ask for sign-in in the browser** makes every browser sign in with
+  an account. **Also lock this desktop app at start** asks the desktop window for
+  an owner password each time it opens. Both need an owner account. Network access
+  is refused at start until sign-in is on, unless `--auth`/`RF_UI_AUTH` is given.
+- **Accounts:** owners can use everything; guests can only generate (no Gallery,
+  Models, Chat or Settings). Change passwords, switch roles, block or delete
+  accounts; blocking or changing an account signs its browsers out. The last owner
+  can't be removed while sign-in is on. Passwords are stored as PBKDF2 hashes.
+- **API keys:** each key is shown once and kept only as a hash. Once any key
+  exists, the API and MCP require `Authorization: Bearer <key>`. Each key lists
+  when, from where and how often it was used.
+- **Active connections:** everything that used RF in the last 15 minutes (desktop
+  app, signed-in browsers, API and MCP clients) with request counts, signed-in
+  browsers with **Sign out**, and **Block address** for network clients.
+- **Blocked addresses:** blocked IPs get no answer; this computer can't be blocked.
+
+Accounts, keys and blocked addresses are kept in the profile's `access.json`,
+beside `settings.json`, and are never exported with a profile.
 
 ## Civitai API key and Hugging Face token
 
 Some Civitai files are given only to signed-in accounts. Paste a Civitai API key
-under **Connections & API → Civitai API key** to download them. The key is saved in
+under **Connections & Keys → Civitai API key** to download them. The key is saved in
 the current profile's `secrets.json`, is never shown again in the UI or returned by
 the API, and is sent only to `civitai.com`. Files marked _needs login_ are checked
 again after you save a key. Early Access files still need to be unlocked on Civitai.
 
 Gated Hugging Face models (such as FLUX.2 Klein 9B) require a Hugging Face token
 after you accept the model licence on `huggingface.co`. Paste the token under
-**Connections & API → Hugging Face token**; it is stored in the profile's
+**Connections & Keys → Hugging Face token**; it is stored in the profile's
 `secrets.json`, never returned by the API, and sent only to `huggingface.co`.
 
 ## Repairing a failed install

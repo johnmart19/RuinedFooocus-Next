@@ -20,9 +20,14 @@ def validate_web_access(args):
     except ValueError:
         local = host.lower() == "localhost"
     if (not local or args.guest) and not args.auth:
-        raise SystemExit(
-            "LAN/guest access requires a UI login. Set RF_UI_AUTH=username/password before launching."
-        )
+        from ruinedfooocus.core import access_store
+
+        if not access_store.login_ready():
+            raise SystemExit(
+                "Network access needs a sign-in: add an owner account and turn on"
+                " 'Ask for sign-in' in Settings -> API & Security, or set"
+                " RF_UI_AUTH=username/password."
+            )
     if getattr(args, "share", False):
         raise SystemExit(
             "Public tunnels are disabled. Use authenticated --listen access on your trusted LAN or VPN."

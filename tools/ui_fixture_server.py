@@ -614,6 +614,9 @@ class Handler(SimpleHTTPRequestHandler):
     def do_DELETE(self):
         self._write("DELETE")
 
+    def do_PATCH(self):
+        self._write("PATCH")
+
     def _write(self, method):
         url = urlparse(self.path)
         if url.path == "/api/v1/media/upload":
@@ -732,6 +735,12 @@ class Handler(SimpleHTTPRequestHandler):
                     },
                 }
             )
+        if path.startswith("/api/v1/access"):
+            now = time.time()
+            if path == "/api/v1/access/api-keys" and method == "POST":
+                return self._json({"id": "k2", "key": "rf-fixture-key-shown-once", "state": ACCESS})
+            ACCESS["connections"][0]["last_seen"] = now
+            return self._json(ACCESS)
         if path == "/api/v1/changelog":
             log = ROOT / "update_log.md"
             text = log.read_text(encoding="utf-8")[: 32 * 1024] if log.is_file() else ""
@@ -777,6 +786,111 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/v1/changelog":
             return self._json({"text": "Fixture changelog."})
         return self._json({})
+
+
+_T = time.time()
+# Settings -> API & Security as the real backend reports it.
+ACCESS = {
+    "require_login": True,
+    "desktop_lock": False,
+    "login_ready": True,
+    "blocked_ips": ["192.168.1.77"],
+    "accounts": [
+        {
+            "username": "john",
+            "role": "owner",
+            "blocked": False,
+            "created": _T - 9e5,
+            "last_login": _T - 600,
+            "last_ip": "192.168.1.20",
+        },
+        {
+            "username": "living-room-tv",
+            "role": "guest",
+            "blocked": False,
+            "created": _T - 4e5,
+            "last_login": _T - 7200,
+            "last_ip": "192.168.1.31",
+        },
+        {
+            "username": "old-laptop",
+            "role": "owner",
+            "blocked": True,
+            "created": _T - 3e6,
+            "last_login": None,
+            "last_ip": None,
+        },
+    ],
+    "api_keys": [
+        {
+            "id": "k1",
+            "name": "Open WebUI",
+            "hint": "rf-AbC1…x9Z2",
+            "created": _T - 8e5,
+            "last_used": _T - 90,
+            "last_ip": "127.0.0.1",
+            "uses": 412,
+        },
+    ],
+    "connections": [
+        {
+            "ip": "127.0.0.1",
+            "who": "Desktop app",
+            "kind": "desktop",
+            "first_seen": _T - 800,
+            "last_seen": _T,
+            "requests": 310,
+            "agent": "Tauri",
+        },
+        {
+            "ip": "192.168.1.20",
+            "who": "john",
+            "kind": "account",
+            "first_seen": _T - 700,
+            "last_seen": _T - 30,
+            "requests": 54,
+            "agent": "Firefox",
+        },
+        {
+            "ip": "127.0.0.1",
+            "who": "API client",
+            "kind": "api",
+            "first_seen": _T - 400,
+            "last_seen": _T - 90,
+            "requests": 12,
+            "agent": "python-httpx",
+        },
+        {
+            "ip": "192.168.1.52",
+            "who": "MCP client",
+            "kind": "mcp",
+            "first_seen": _T - 300,
+            "last_seen": _T - 200,
+            "requests": 5,
+            "agent": "claude-desktop",
+        },
+    ],
+    "sessions": [
+        {
+            "id": "a1b2c3d4e5f6",
+            "user": "john",
+            "role": "owner",
+            "ip": "192.168.1.20",
+            "agent": "Firefox",
+            "created": _T - 600,
+            "last_seen": _T - 30,
+        },
+    ],
+    "live_sockets": 2,
+    "lan_addresses": ["192.168.1.10"],
+    "running": {
+        "api": True,
+        "mcp": False,
+        "listen": "0.0.0.0",
+        "port": 7890,
+        "legacy_login": False,
+    },
+}
 
 
 def main():

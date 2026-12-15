@@ -74,7 +74,7 @@ RF registers with ComfyUI at startup (`comfy_template_catalogue._folder`,
 `model_paths.register_image_model_paths`).
 
 Civitai and Hugging Face models are classified by ComfyUI the same way and
-run on the templates of their class; a Civitai API key (Settings → Connections & API) lets RF download files Civitai serves only to signed-in users.
+run on the templates of their class; a Civitai API key (Settings → Connections & Keys) lets RF download files Civitai serves only to signed-in users.
 
 ## Running a job
 

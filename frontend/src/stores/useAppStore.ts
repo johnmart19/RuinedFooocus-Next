@@ -43,6 +43,8 @@ interface AppState {
   bootstrap: BootstrapPayload | null;
   bootstrapping: boolean;
   loginRequired: boolean;
+  /** API & Security locks the desktop window until an owner password is entered. */
+  appLocked: boolean;
   consoleOpen: boolean;
   toasts: ToastItem[];
   /** Every recent job by id; pages pick their own (`latestJob`). */
@@ -134,6 +136,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   bootstrap: null,
   bootstrapping: true,
   loginRequired: false,
+  appLocked: false,
   consoleOpen: false,
   toasts: [],
   jobs: {},
@@ -272,9 +275,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   refreshBootstrap: async () => {
     set({ bootstrapping: true });
     try {
-      const me = await apiFetch<{ authenticated: boolean; login_required: boolean }>(
-        "/api/v1/auth/me",
-      );
+      const me = await apiFetch<{
+        authenticated: boolean;
+        login_required: boolean;
+        desktop_lock?: boolean;
+      }>("/api/v1/auth/me");
+      if (isTauri() && me.desktop_lock && !sessionStorage.getItem("rf-unlocked")) {
+        set({ appLocked: true });
+      }
       if (me.login_required) {
         set({ loginRequired: true, bootstrapping: false });
         return;

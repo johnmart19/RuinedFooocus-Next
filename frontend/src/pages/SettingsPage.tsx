@@ -19,6 +19,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { CivitaiKeyPanel } from "@/components/settings/CivitaiKeyPanel";
 import { HuggingFaceTokenPanel } from "@/components/settings/HuggingFaceTokenPanel";
+import { SecurityPanel } from "@/components/settings/SecurityPanel";
 
 interface SupportMatrixRow {
   id: string;
@@ -91,7 +92,7 @@ interface CacheCategoryItem {
 
 const SETTINGS_SEARCH_INDEX: Array<{
   label: string;
-  section: "appearance" | "profiles" | "hardware" | "connections" | "maintenance";
+  section: "appearance" | "profiles" | "hardware" | "connections" | "security" | "maintenance";
   keywords: string;
 }> = [
   {
@@ -147,6 +148,11 @@ const SETTINGS_SEARCH_INDEX: Array<{
     keywords: "url token port api offline startup console",
   },
   {
+    label: "API & Security",
+    section: "security",
+    keywords: "api mcp lan network password login account guest block key security connections",
+  },
+  {
     label: "Cache Storage & PyTorch Reinstall",
     section: "maintenance",
     keywords: "cache clean storage reinstall torch unload models",
@@ -167,7 +173,7 @@ export const SettingsPage: React.FC = () => {
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [section, setSection] = useState<
-    "appearance" | "profiles" | "hardware" | "connections" | "maintenance"
+    "appearance" | "profiles" | "hardware" | "connections" | "security" | "maintenance"
   >("appearance");
   const [settingsData, setSettingsData] = useState<SettingsPayload | null>(null);
   const [pathsData, setPathsData] = useState<{
@@ -419,7 +425,8 @@ export const SettingsPage: React.FC = () => {
             ["appearance", "Appearance & Language"],
             ["profiles", "Profiles & Storage"],
             ["hardware", "Hardware & Runtime"],
-            ["connections", "Connections & API"],
+            ["connections", "Connections & Keys"],
+            ["security", "API & Security"],
             ["maintenance", "Maintenance"],
           ] as const
         ).map(([id, label]) => (
@@ -1483,7 +1490,6 @@ export const SettingsPage: React.FC = () => {
                 <div className="flex flex-wrap gap-4 pt-1">
                   {(
                     [
-                      ["startup_api", "Enable OpenAI / Image API by default"],
                       ["startup_offline", "Start in offline mode"],
                       ["startup_source_updates", "Check model catalogue updates on launch"],
                       ["startup_skip_dependency_install", "Skip startup dependency checks"],
@@ -1502,6 +1508,10 @@ export const SettingsPage: React.FC = () => {
               </div>
             )}
           </div>
+        )}
+
+        {section === "security" && settingsData && (
+          <SecurityPanel values={vals} updateSettingValues={updateSettingValues} />
         )}
 
         {section === "maintenance" && (

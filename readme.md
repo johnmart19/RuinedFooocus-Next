@@ -167,11 +167,13 @@ Folders and download sources are described in [model folders](docs/model-folders
 
 ## Launch options
 
-Pass these to the launcher, for example `RuinedFooocus.bat --listen --auth me/secret`.
+Most people never need these: **Settings → API & Security** turns on the API, MCP
+and network access, and manages accounts. Pass options to the launcher, for
+example `RuinedFooocus.bat --port 7861`.
 
 | Option                                 | What it does                                                      |
 | -------------------------------------- | ----------------------------------------------------------------- |
-| `--listen` with `--auth user/password` | Open the UI to your network; a login is required.                 |
+| `--listen` with `--auth user/password` | Open the UI to your network for this run, with a one-off login.   |
 | `--port N`                             | Use another port.                                                 |
 | `--nobrowser`                          | Don't open a browser tab.                                         |
 | `--settings NAME`                      | Start with a saved settings profile.                              |
@@ -186,11 +188,13 @@ Pass these to the launcher, for example `RuinedFooocus.bat --listen --auth me/se
 
 ## Local API and MCP
 
-`--api` adds an OpenAI-compatible API for Chat and images, plus an OpenAPI image
-tool. `--mcp` starts an MCP server that agents can connect to over Streamable
-HTTP. **Settings → Connections & API** shows the base URL, the model IDs and
-copyable examples. Set `--api-key` (or `RF_API_KEY`) whenever the API listens
-beyond localhost.
+**Settings → API & Security** switches on an OpenAI-compatible API for Chat and
+images (`/v1`) and an MCP server (`/mcp`) that assistants such as Claude Desktop
+can use as a tool. Create an API key there for each program; once a key exists,
+both accept only requests that send one. The same page opens RF to your network,
+adds owner and guest accounts, and shows who is connected, with buttons to sign
+them out or block their address. `--api`, `--mcp` and `--api-key` still work
+for a single run.
 
 ## Your data
 

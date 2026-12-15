@@ -64,6 +64,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const consoleOpen = useAppStore((s) => s.consoleOpen);
   const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
   const loginRequired = useAppStore((s) => s.loginRequired);
+  const appLocked = useAppStore((s) => s.appLocked);
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
   const toggleOffline = useAppStore((s) => s.toggleOffline);
   const toasts = useAppStore((s) => s.toasts);
@@ -106,6 +107,16 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     e.preventDefault();
     setLoginBusy(true);
     try {
+      if (appLocked && !loginRequired) {
+        await apiFetch("/api/v1/auth/unlock", {
+          method: "POST",
+          body: JSON.stringify({ username, password }),
+        });
+        sessionStorage.setItem("rf-unlocked", "1");
+        useAppStore.setState({ appLocked: false });
+        setPassword("");
+        return;
+      }
       await apiFetch("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({ username, password }),
@@ -500,7 +511,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         )}
 
         {/* Login Modal */}
-        {loginRequired && (
+        {(loginRequired || appLocked) && (
           <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <form
               onSubmit={handleLogin}
@@ -508,7 +519,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             >
               <div className="flex items-center gap-2.5">
                 <Lock className="w-5 h-5 text-[var(--rf-accent)]" />
-                <h2 className="text-base font-semibold">{t("Sign in to RuinedFooocus")}</h2>
+                <h2 className="text-base font-semibold">
+                  {loginRequired ? t("Sign in to RuinedFooocus") : t("Unlock RuinedFooocus")}
+                </h2>
               </div>
               <div className="space-y-2">
                 <input

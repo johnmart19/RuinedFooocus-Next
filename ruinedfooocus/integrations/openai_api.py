@@ -1306,10 +1306,20 @@ async def _read_json_edit(request):
 def create_apps(backend, key=None):
     bearer = HTTPBearer(auto_error=False)
 
-    def authorize(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
-        if key and (
-            credentials is None or not secrets.compare_digest(credentials.credentials, key)
-        ):
+    def authorize(
+        request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)
+    ):
+        from ruinedfooocus.core import access_store
+
+        given = credentials.credentials if credentials is not None else ""
+        if key and given and secrets.compare_digest(given, key):
+            return
+        key_id = access_store.match_api_key(given)
+        if key_id is not None:
+            access_store.record_key_use(key_id, request.client.host if request.client else None)
+            return
+        # Keys made in Settings -> API & Security protect the API once any exists.
+        if key or access_store.read()["api_keys"]:
             raise HTTPException(401, "Invalid API key.", headers={"WWW-Authenticate": "Bearer"})
 
     api = FastAPI(title="RuinedFooocus API", version="1", dependencies=[Depends(authorize)])
@@ -2103,8 +2113,15 @@ def create_apps(backend, key=None):
 def validate_options(args):
     key = args.api_key or os.environ.get("RF_API_KEY")
     listen = args.listen or os.environ.get("RF_SERVER_HOST", "127.0.0.1")
-    if args.api and (args.share or listen not in ("localhost", "127.0.0.1", "::1")) and not key:
-        raise ValueError("--api with --listen or --share requires --api-key or RF_API_KEY.")
+    local = listen in ("localhost", "127.0.0.1", "::1")
+    if args.api and (args.share or not local) and not key:
+        from ruinedfooocus.core import access_store
+
+        if not access_store.read()["api_keys"]:
+            raise ValueError(
+                "The API on your network needs a key: make one in Settings -> API & Security,"
+                " or set --api-key or RF_API_KEY."
+            )
     return key
 
 
@@ -2115,3 +2132,4 @@ def install(app, key=None):
     app.mount("/v1", api)
     app.mount("/tools", tools)
     app.state.rf_openai_api_requires_key = bool(key)
+    app.state.rf_openai_api_key = key or None

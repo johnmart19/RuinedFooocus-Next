@@ -91,7 +91,8 @@ On Ubuntu install `python3-venv` and `git` first. Interpreter selection follows
 the same order as Windows. An explicit `PYTHON` is used directly, including when
 a local `venv` exists; activate or select the intended environment before launch.
 Without a selection, the shell creates a local `venv` with `python3` when needed.
-Pass `--listen` (with `--auth user/password`) to open a LAN port.
+To open RF to your network, use **Settings → API & Security** (or `--listen` with
+`--auth user/password` for one run).
 
 The installers (Windows `.msi` and `-setup.exe`, Linux `.deb`, `.rpm` and AppImage)
 carry RF itself. On first start the app copies it to its per-user data folder

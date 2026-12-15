@@ -102,6 +102,16 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
 
     app.add_middleware(PrivateResponses, guest=guest)
 
+    from ruinedfooocus.server import access
+
+    app.add_middleware(access.AccessGuard)
+    app.state.rf_launch = {
+        "api": bool(getattr(cfg, "api", False)),
+        "mcp": bool(getattr(cfg, "mcp", False)),
+        "listen": getattr(cfg, "listen", None) or os.environ.get("RF_SERVER_HOST"),
+        "port": getattr(cfg, "port", None),
+    }
+
     app.include_router(create_auth_router())
     app.include_router(system.router)
     app.include_router(media.router)
@@ -113,6 +123,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     app.include_router(prompting.router)
     app.include_router(chat.router)
     app.include_router(settings.router)
+    app.include_router(access.router)
 
     @app.websocket("/api/v1/ws")
     async def websocket_endpoint(websocket: WebSocket):
@@ -158,6 +169,8 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         if getattr(cfg, "api", False):
             api_key = validate_options(cfg)
             install_openai(app, key=api_key)
+            if getattr(cfg, "mcp", False):
+                access.install_mcp(app)
         add_fastapi(app)
 
     dist_dir = _resolve_frontend_dist(cfg)

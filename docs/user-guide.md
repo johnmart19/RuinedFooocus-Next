@@ -709,10 +709,12 @@ the window is in the background.
   separately in auxiliary fallback reasons.
 - Model weights load on demand. **Settings → Hardware & Runtime → ComfyUI Compute & VRAM → Preload image model** optionally
   loads the selected image model during startup.
-- `--listen` opens the UI on your network and requires `--auth user/password` (or `RF_UI_AUTH`). `--guest`
-  starts a restricted, generation-only page for other people. `--nobrowser` skips opening a browser.
-- `--api` enables an OpenAI-compatible API; set `--api-key` (or `RF_API_KEY`), which is required when listening
-  beyond localhost. Native REST endpoints live under `/api/v1/*` alongside `/api/openapi.json` and `/api/docs`. A prompt filter matches saved positive prompts,
+- **Settings → API & Security** opens RF to your network, turns on the API and MCP, and manages
+  accounts (owner or guest), API keys, live connections and blocked addresses. For a single run,
+  `--listen` with `--auth user/password` (or `RF_UI_AUTH`) does the same for the network, `--guest`
+  starts a restricted, generation-only page, and `--nobrowser` skips opening a browser.
+- The OpenAI-compatible API (`--api` or the setting) needs a key when listening beyond localhost:
+  create one in API & Security, or pass `--api-key` (or `RF_API_KEY`). Native REST endpoints live under `/api/v1/*` alongside `/api/openapi.json` and `/api/docs`. A prompt filter matches saved positive prompts,
   including plain-text PNG metadata. Use an empty filter to browse outputs without prompt metadata.
   Invalid `/v1` and `/tools` requests return one
   `field — problem` message without echoing the request.

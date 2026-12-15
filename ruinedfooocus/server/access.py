@@ -1,0 +1,518 @@
+"""Settings -> API & Security: who may connect, accounts, API keys, live connections, MCP."""
+
+import hashlib
+import json
+import os
+import socket
+import threading
+import time
+from ipaddress import ip_address
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
+
+from ruinedfooocus.core import access_store
+from ruinedfooocus.server.auth import refresh_login, require_owner_mode, revoke_user
+
+GUEST_BLOCKED = ("/api/v1/gallery", "/api/v1/models", "/api/v1/chat", "/api/v1/settings")
+_SEEN_FOR = 15 * 60
+_MAX_CONNECTIONS = 200
+
+
+def _loopback(ip: Optional[str]) -> bool:
+    try:
+        return ip_address((ip or "").strip("[]")).is_loopback
+    except ValueError:
+        return (ip or "").lower() == "localhost"
+
+
+class _Blocked:
+    """access.json's blocked addresses, re-read only when the file changes."""
+
+    def __init__(self):
+        self._stamp = None
+        self._ips: frozenset = frozenset()
+
+    def get(self) -> frozenset:
+        try:
+            stamp = os.stat(access_store._path()).st_mtime_ns
+        except OSError:
+            stamp = None
+        if stamp != self._stamp:
+            self._stamp = stamp
+            self._ips = frozenset(access_store.read()["blocked_ips"])
+        return self._ips
+
+
+class ConnectionLog:
+    """Clients seen in the last 15 minutes: address, who, what, how often."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._seen: dict[tuple, dict] = {}
+
+    def record(self, ip: str, who: str, kind: str, agent: str, path: str) -> None:
+        now = time.time()
+        with self._lock:
+            entry = self._seen.get((ip, who, kind))
+            if entry is None:
+                if len(self._seen) >= _MAX_CONNECTIONS:
+                    oldest = min(self._seen, key=lambda k: self._seen[k]["last_seen"])
+                    self._seen.pop(oldest)
+                entry = self._seen[(ip, who, kind)] = {
+                    "ip": ip,
+                    "who": who,
+                    "kind": kind,
+                    "first_seen": now,
+                    "requests": 0,
+                }
+            entry.update(last_seen=now, agent=agent[:160], last_path=path[:120])
+            entry["requests"] += 1
+
+    def recent(self) -> list[dict]:
+        cutoff = time.time() - _SEEN_FOR
+        with self._lock:
+            for key in [k for k, e in self._seen.items() if e["last_seen"] < cutoff]:
+                self._seen.pop(key)
+            rows = [dict(e) for e in self._seen.values()]
+        return sorted(rows, key=lambda e: e["last_seen"], reverse=True)
+
+
+connections = ConnectionLog()
+_blocked = _Blocked()
+
+
+def _who(request: Request) -> tuple[str, str]:
+    """(who, kind) for a request: the desktop window, a signed-in account, an API client."""
+    app = request.app
+    path = request.url.path
+    token = request.headers.get("x-rf-token") or request.query_params.get("token")
+    expected = getattr(app.state, "session_token", None)
+    if expected and token and token == expected:
+        return "Desktop app", "desktop"
+    if path.startswith("/mcp"):
+        return "MCP client", "mcp"
+    if path.startswith(("/v1/", "/tools/")):
+        return "API client", "api"
+    cookie = request.cookies.get("rf_session")
+    user = getattr(app.state, "rf_sessions", {}).get(cookie) if cookie else None
+    if user:
+        info = app.state.rf_session_info.get(cookie)
+        if info is not None:
+            info["last_seen"] = time.time()
+        return str(user), "account"
+    return "Browser", "browser"
+
+
+class AccessGuard:
+    """Refuses blocked addresses, keeps guest accounts out of owner pages, logs connections."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] not in ("http", "websocket"):
+            return await self.app(scope, receive, send)
+        from starlette.requests import HTTPConnection
+        from starlette.responses import JSONResponse
+
+        conn = HTTPConnection(scope)
+        ip = conn.client.host if conn.client else ""
+        if ip and not _loopback(ip) and ip in _blocked.get():
+            if scope["type"] == "websocket":
+                return await send({"type": "websocket.close", "code": 4403})
+            return await JSONResponse({"detail": "This address is blocked."}, status_code=403)(
+                scope, receive, send
+            )
+        if scope["type"] == "http":
+            request = Request(scope)
+            who, kind = _who(request)
+            connections.record(ip, who, kind, request.headers.get("user-agent", ""), scope["path"])
+            from ruinedfooocus.server.auth import session_role
+
+            if session_role(request) == "guest" and scope["path"].startswith(GUEST_BLOCKED):
+                return await JSONResponse(
+                    {"detail": "Guest accounts can't open this."}, status_code=403
+                )(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
+def _lan_addresses() -> list[str]:
+    found = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            found.add(info[4][0])
+    except OSError:
+        pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("10.255.255.255", 1))
+            found.add(probe.getsockname()[0])
+    except OSError:
+        pass
+    return sorted(ip for ip in found if not _loopback(ip))
+
+
+router = APIRouter(
+    prefix="/api/v1/access", tags=["access"], dependencies=[Depends(require_owner_mode)]
+)
+
+
+class OptionsBody(BaseModel):
+    require_login: Optional[bool] = None
+    desktop_lock: Optional[bool] = None
+
+
+class AccountBody(BaseModel):
+    username: str
+    password: str
+    role: str = "owner"
+
+
+class AccountPatch(BaseModel):
+    password: Optional[str] = None
+    role: Optional[str] = None
+    blocked: Optional[bool] = None
+
+
+class KeyBody(BaseModel):
+    name: str = ""
+
+
+class IpBody(BaseModel):
+    ip: str
+
+
+def _running(request: Request) -> dict:
+    cfg = getattr(request.app.state, "rf_launch", {})
+    return {
+        "api": bool(cfg.get("api")),
+        "mcp": bool(cfg.get("mcp")),
+        "listen": cfg.get("listen") or "127.0.0.1",
+        "port": cfg.get("port"),
+        "legacy_login": getattr(request.app.state, "legacy_auth", None) is not None,
+    }
+
+
+@router.get("")
+def access_state(request: Request):
+    from ruinedfooocus.server.ws import ws_manager
+
+    data = access_store.read()
+    app = request.app
+    sessions = [
+        {
+            "id": hashlib.sha256(token.encode()).hexdigest()[:12],
+            "user": info["user"],
+            "role": info["role"],
+            "ip": info["ip"],
+            "agent": info["agent"],
+            "created": info["created"],
+            "last_seen": info["last_seen"],
+        }
+        for token, info in getattr(app.state, "rf_session_info", {}).items()
+    ]
+    return {
+        **access_store.public_view(data),
+        "login_ready": access_store.login_ready(data),
+        "running": _running(request),
+        "lan_addresses": _lan_addresses(),
+        "live_sockets": ws_manager.client_count(),
+        "connections": connections.recent(),
+        "sessions": sessions,
+    }
+
+
+def _owners_left(data, *, without=None) -> int:
+    return sum(1 for name in access_store.owners(data) if name != without)
+
+
+@router.put("/options")
+def set_options(body: OptionsBody, request: Request):
+    def change(data):
+        if body.require_login is not None:
+            if body.require_login and not access_store.owners(data):
+                raise HTTPException(400, "Add an owner account before asking for sign-in.")
+            data["require_login"] = body.require_login
+        if body.desktop_lock is not None:
+            if body.desktop_lock and not access_store.owners(data):
+                raise HTTPException(400, "Add an owner account before locking the app.")
+            data["desktop_lock"] = body.desktop_lock
+
+    access_store.update(change)
+    refresh_login(request.app)
+    return access_state(request)
+
+
+@router.post("/accounts")
+def add_account(body: AccountBody, request: Request):
+    try:
+        access_store.add_account(body.username, body.password, body.role)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    refresh_login(request.app)
+    return access_state(request)
+
+
+@router.patch("/accounts/{username}")
+def change_account(username: str, body: AccountPatch, request: Request):
+    data = access_store.read()
+    account = data["accounts"].get(username)
+    if account is None:
+        raise HTTPException(404, "No such account.")
+    losing_owner = account.get("role") == "owner" and (
+        body.blocked or (body.role is not None and body.role != "owner")
+    )
+    if losing_owner and (data["require_login"] or data["desktop_lock"]):
+        if _owners_left(data, without=username) == 0:
+            raise HTTPException(400, "Keep at least one owner account while sign-in is on.")
+    try:
+        if body.password:
+            access_store.set_password(username, body.password)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    if body.role is not None and body.role not in access_store.ROLES:
+        raise HTTPException(400, "Unknown role.")
+
+    def change(stored):
+        entry = stored["accounts"][username]
+        if body.role is not None:
+            entry["role"] = body.role
+        if body.blocked is not None:
+            entry["blocked"] = body.blocked
+
+    access_store.update(change)
+    if body.blocked or body.password or body.role is not None:
+        revoke_user(request.app, username)
+    refresh_login(request.app)
+    return access_state(request)
+
+
+@router.delete("/accounts/{username}")
+def delete_account(username: str, request: Request):
+    data = access_store.read()
+    if username not in data["accounts"]:
+        raise HTTPException(404, "No such account.")
+    if (data["require_login"] or data["desktop_lock"]) and _owners_left(
+        data, without=username
+    ) == 0:
+        raise HTTPException(400, "Keep at least one owner account while sign-in is on.")
+    access_store.update(lambda stored: stored["accounts"].pop(username, None))
+    revoke_user(request.app, username)
+    refresh_login(request.app)
+    return access_state(request)
+
+
+@router.post("/api-keys")
+def add_key(body: KeyBody, request: Request):
+    key_id, key = access_store.new_api_key(body.name)
+    return {"id": key_id, "key": key, "state": access_state(request)}
+
+
+@router.delete("/api-keys/{key_id}")
+def delete_key(key_id: str, request: Request):
+    access_store.update(lambda data: data["api_keys"].pop(key_id, None))
+    return access_state(request)
+
+
+@router.post("/blocked-ips")
+def block_ip(body: IpBody, request: Request):
+    ip = body.ip.strip()
+    try:
+        ip_address(ip.strip("[]"))
+    except ValueError as exc:
+        raise HTTPException(400, "Enter an IP address.") from exc
+    if _loopback(ip):
+        raise HTTPException(400, "This computer's own address can't be blocked.")
+
+    def change(data):
+        if ip not in data["blocked_ips"]:
+            data["blocked_ips"].append(ip)
+
+    access_store.update(change)
+    sessions = request.app.state.rf_session_info
+    for token in [t for t, info in sessions.items() if info.get("ip") == ip]:
+        sessions.pop(token, None)
+        request.app.state.rf_sessions.pop(token, None)
+    return access_state(request)
+
+
+@router.delete("/blocked-ips/{ip}")
+def unblock_ip(ip: str, request: Request):
+    access_store.update(
+        lambda data: data.__setitem__("blocked_ips", [x for x in data["blocked_ips"] if x != ip])
+    )
+    return access_state(request)
+
+
+@router.delete("/sessions/{session_id}")
+def sign_out_session(session_id: str, request: Request):
+    app = request.app
+    for token in list(app.state.rf_session_info):
+        if hashlib.sha256(token.encode()).hexdigest()[:12] == session_id:
+            app.state.rf_session_info.pop(token, None)
+            app.state.rf_sessions.pop(token, None)
+            return access_state(request)
+    raise HTTPException(404, "That session already ended.")
+
+
+# --- MCP --------------------------------------------------------------------------------
+# A small Model Context Protocol server (Streamable HTTP, JSON responses) whose tools call
+# the OpenAI-compatible API, so it needs the API on and uses the same keys.
+
+MCP_PROTOCOL = "2025-06-18"
+MCP_TOOLS = [
+    {
+        "name": "list_models",
+        "description": "List the image, video, audio and chat models installed in RuinedFooocus.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "generation_settings",
+        "description": "Describe the styles, sizes and settings RuinedFooocus accepts.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "generate_image",
+        "description": "Generate an image from a prompt and return it.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string", "description": "What to draw."},
+                "model": {"type": "string", "description": "Model id from list_models."},
+                "size": {"type": "string", "description": "WIDTHxHEIGHT, e.g. 1024x1024."},
+                "negative_prompt": {"type": "string"},
+            },
+            "required": ["prompt"],
+        },
+    },
+]
+
+
+async def _call_api(request: Request, method: str, path: str, body=None):
+    import httpx
+
+    headers = {}
+    if request.headers.get("authorization"):
+        headers["authorization"] = request.headers["authorization"]
+    transport = httpx.ASGITransport(app=request.app, client=(request.client.host, 0))
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://rf.internal", timeout=None
+    ) as client:
+        reply = await client.request(method, path, json=body, headers=headers)
+    if reply.status_code >= 400:
+        try:
+            detail = reply.json().get("detail") or reply.text
+        except ValueError:
+            detail = reply.text
+        raise RuntimeError(f"{reply.status_code}: {detail}")
+    return reply.json()
+
+
+async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
+    if name == "list_models":
+        data = await _call_api(request, "GET", "/v1/models")
+        return [{"type": "text", "text": json.dumps(data, indent=1)}]
+    if name == "generation_settings":
+        data = await _call_api(request, "GET", "/v1/capabilities")
+        return [{"type": "text", "text": json.dumps(data, indent=1)}]
+    if name == "generate_image":
+        body = {"prompt": str(args.get("prompt") or ""), "response_format": "b64_json", "n": 1}
+        for key in ("model", "size", "negative_prompt"):
+            if args.get(key):
+                body[key] = args[key]
+        data = await _call_api(request, "POST", "/v1/images/generations", body)
+        images = [d for d in data.get("data", []) if d.get("b64_json")]
+        if not images:
+            return [{"type": "text", "text": "The generation returned no image."}]
+        return [{"type": "image", "data": d["b64_json"], "mimeType": "image/png"} for d in images]
+    raise KeyError(name)
+
+
+def _api_key_ok(request: Request) -> bool:
+    """The same rule as the API: open until a key exists, then a key is required."""
+    import secrets
+
+    given = request.headers.get("authorization", "")
+    given = given[7:].strip() if given.lower().startswith("bearer ") else ""
+    legacy = getattr(request.app.state, "rf_openai_api_key", None)
+    if legacy and given and secrets.compare_digest(given, legacy):
+        return True
+    if access_store.match_api_key(given) is not None:
+        return True
+    return not legacy and not access_store.read()["api_keys"]
+
+
+def install_mcp(app) -> None:
+    """Serve MCP at /mcp. Call only when the API is installed."""
+
+    def _reply(msg_id, result=None, error=None):
+        out = {"jsonrpc": "2.0", "id": msg_id}
+        if error is not None:
+            out["error"] = error
+        else:
+            out["result"] = result
+        return out
+
+    async def handle(message: dict, request: Request):
+        method = message.get("method")
+        msg_id = message.get("id")
+        if msg_id is None:  # a notification needs no reply
+            return None
+        params = message.get("params") or {}
+        if method == "initialize":
+            import version
+
+            return _reply(
+                msg_id,
+                {
+                    "protocolVersion": params.get("protocolVersion") or MCP_PROTOCOL,
+                    "capabilities": {"tools": {"listChanged": False}},
+                    "serverInfo": {"name": "RuinedFooocus", "version": str(version.version)},
+                },
+            )
+        if method == "ping":
+            return _reply(msg_id, {})
+        if method == "tools/list":
+            return _reply(msg_id, {"tools": MCP_TOOLS})
+        if method == "tools/call":
+            try:
+                content = await _run_tool(
+                    request, str(params.get("name")), params.get("arguments") or {}
+                )
+                return _reply(msg_id, {"content": content, "isError": False})
+            except KeyError:
+                return _reply(msg_id, error={"code": -32602, "message": "Unknown tool."})
+            except Exception as exc:  # report tool failures to the client, not as HTTP errors
+                return _reply(
+                    msg_id, {"content": [{"type": "text", "text": str(exc)}], "isError": True}
+                )
+        return _reply(msg_id, error={"code": -32601, "message": f"Unknown method {method}."})
+
+    from fastapi.responses import JSONResponse, Response
+
+    @app.post("/mcp", include_in_schema=False)
+    async def mcp_endpoint(request: Request):
+        if not _api_key_ok(request):
+            return JSONResponse(
+                {"detail": "Invalid API key."},
+                status_code=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        try:
+            payload = await request.json()
+        except ValueError:
+            return JSONResponse(
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}},
+                status_code=400,
+            )
+        if isinstance(payload, list):
+            replies = [r for m in payload if (r := await handle(m, request)) is not None]
+            return JSONResponse(replies) if replies else Response(status_code=202)
+        reply = await handle(payload, request)
+        return JSONResponse(reply) if reply is not None else Response(status_code=202)
+
+    @app.get("/mcp", include_in_schema=False)
+    def mcp_stream():
+        return Response(status_code=405, headers={"Allow": "POST"})
