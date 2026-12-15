@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "全画面",
   "desktop.viewer_exit_full_screen": "全画面を終了",
   "desktop.viewer_back_to_grid": "一覧に戻る",
-  "desktop.viewer_open_large": "大きく表示（ダブルクリック）"
+  "desktop.viewer_open_large": "大きく表示（ダブルクリック）",
+  "desktop.viewer_gpu_memory_full": "GPU メモリが不足しているため、このモデルのテクスチャを表示できず灰色になっています。ComfyUI が生成時のメモリをまだ保持している可能性があります。",
+  "desktop.viewer_free_gpu_retry": "GPU メモリを解放して再試行"
 }

@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "Volledig scherm",
   "desktop.viewer_exit_full_screen": "Volledig scherm sluiten",
   "desktop.viewer_back_to_grid": "Terug naar het raster",
-  "desktop.viewer_open_large": "Groot openen (dubbelklik)"
+  "desktop.viewer_open_large": "Groot openen (dubbelklik)",
+  "desktop.viewer_gpu_memory_full": "Onvoldoende GPU-geheugen om de texturen van dit model te tonen, daarom is het grijs. ComfyUI houdt mogelijk nog geheugen vast van een generatie.",
+  "desktop.viewer_free_gpu_retry": "GPU-geheugen vrijmaken en opnieuw proberen"
 }

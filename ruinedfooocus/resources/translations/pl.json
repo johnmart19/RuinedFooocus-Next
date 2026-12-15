@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "Pełny ekran",
   "desktop.viewer_exit_full_screen": "Zamknij pełny ekran",
   "desktop.viewer_back_to_grid": "Wróć do siatki",
-  "desktop.viewer_open_large": "Otwórz duży podgląd (dwuklik)"
+  "desktop.viewer_open_large": "Otwórz duży podgląd (dwuklik)",
+  "desktop.viewer_gpu_memory_full": "Za mało pamięci GPU, by pokazać tekstury tego modelu, więc jest szary. ComfyUI może nadal trzymać pamięć po generowaniu.",
+  "desktop.viewer_free_gpu_retry": "Zwolnij pamięć GPU i spróbuj ponownie"
 }

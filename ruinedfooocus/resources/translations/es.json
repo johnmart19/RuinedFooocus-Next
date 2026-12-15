@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "Pantalla completa",
   "desktop.viewer_exit_full_screen": "Salir de pantalla completa",
   "desktop.viewer_back_to_grid": "Volver a la cuadrícula",
-  "desktop.viewer_open_large": "Abrir en grande (doble clic)"
+  "desktop.viewer_open_large": "Abrir en grande (doble clic)",
+  "desktop.viewer_gpu_memory_full": "No hay suficiente memoria de GPU para mostrar las texturas de este modelo, por eso se ve gris. Puede que ComfyUI aún retenga memoria de una generación.",
+  "desktop.viewer_free_gpu_retry": "Liberar memoria de GPU y reintentar"
 }

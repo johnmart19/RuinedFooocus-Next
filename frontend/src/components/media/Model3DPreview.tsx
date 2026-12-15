@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Download, RotateCcw } from "lucide-react";
 
-import { mediaUrl } from "@/api/client";
+import { apiFetch, mediaUrl } from "@/api/client";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import type { MeshFormat, Viewer } from "./model3dScene";
@@ -36,7 +36,12 @@ export function Model3DPreview({
   const viewable = VIEWABLE.has(ext);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewerRef = useRef<Viewer | null>(null);
-  const [loaded, setLoaded] = useState<{ url: string; count: Count | null } | null>(null);
+  const [loaded, setLoaded] = useState<{
+    url: string;
+    count: Count | null;
+    memoryFull?: boolean;
+  } | null>(null);
+  const [freeing, setFreeing] = useState(false);
   // Bumped by Try again to mount the viewer once more.
   const [attempt, setAttempt] = useState(0);
 
@@ -52,7 +57,11 @@ export function Model3DPreview({
           return;
         }
         viewerRef.current = viewer;
-        setLoaded({ url: resolved, count: viewer ? viewer.count : null });
+        setLoaded({
+          url: resolved,
+          count: viewer ? viewer.count : null,
+          memoryFull: viewer?.memoryFull,
+        });
       })
       .catch(() => {
         if (!cancelled) setLoaded({ url: resolved, count: null });
@@ -128,6 +137,34 @@ export function Model3DPreview({
         {!current && (
           <div className="absolute inset-0 flex items-center justify-center text-xs text-[var(--rf-text-muted)]">
             {t("Loading 3D preview...")}
+          </div>
+        )}
+        {current?.memoryFull && (
+          <div className="absolute inset-x-2 top-2 rounded-lg bg-black/80 px-3 py-2 text-xs text-white flex flex-wrap items-center gap-2">
+            <span className="flex-1">
+              {t(
+                "Not enough GPU memory to show this model's textures, so it shows grey. ComfyUI may still hold memory from a generation.",
+              )}
+            </span>
+            <button
+              type="button"
+              disabled={freeing}
+              onClick={async () => {
+                setFreeing(true);
+                try {
+                  await apiFetch("/api/v1/maintenance/unload-models", { method: "POST" });
+                } catch {
+                  // Retry anyway: memory may have been freed meanwhile.
+                } finally {
+                  setFreeing(false);
+                  setLoaded(null);
+                  setAttempt((n) => n + 1);
+                }
+              }}
+              className="rf-btn-primary px-2.5 py-1 text-[0.6875rem] cursor-pointer disabled:opacity-50"
+            >
+              {t("Free GPU memory and retry")}
+            </button>
           </div>
         )}
       </div>

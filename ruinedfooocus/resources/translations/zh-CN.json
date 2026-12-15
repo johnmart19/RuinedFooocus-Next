@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "全屏",
   "desktop.viewer_exit_full_screen": "退出全屏",
   "desktop.viewer_back_to_grid": "返回网格",
-  "desktop.viewer_open_large": "放大查看（双击）"
+  "desktop.viewer_open_large": "放大查看（双击）",
+  "desktop.viewer_gpu_memory_full": "GPU 内存不足，无法显示此模型的纹理，因此显示为灰色。ComfyUI 可能仍占用着生成时的内存。",
+  "desktop.viewer_free_gpu_retry": "释放 GPU 内存并重试"
 }

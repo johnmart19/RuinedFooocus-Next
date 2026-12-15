@@ -27,7 +27,11 @@ async function render(path: string, url: string, filename: string): Promise<stri
   try {
     const { mountViewer } = await import("@/components/media/model3dScene");
     const viewer = await mountViewer(canvas, mediaUrl(url), ext, () => false);
-    if (!viewer) return null;
+    // A model drawn without its textures (GPU memory full) is no picture to keep.
+    if (!viewer || viewer.memoryFull) {
+      viewer?.dispose();
+      return null;
+    }
     // Let splat sorting and textures settle for a few frames.
     await new Promise((resolve) => window.setTimeout(resolve, 400));
     const image = viewer.snapshot();

@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "전체 화면",
   "desktop.viewer_exit_full_screen": "전체 화면 종료",
   "desktop.viewer_back_to_grid": "목록으로 돌아가기",
-  "desktop.viewer_open_large": "크게 열기(더블클릭)"
+  "desktop.viewer_open_large": "크게 열기(더블클릭)",
+  "desktop.viewer_gpu_memory_full": "GPU 메모리가 부족해 이 모델의 텍스처를 표시하지 못해 회색으로 보입니다. ComfyUI가 생성 때 쓴 메모리를 아직 붙잡고 있을 수 있습니다.",
+  "desktop.viewer_free_gpu_retry": "GPU 메모리 비우고 다시 시도"
 }

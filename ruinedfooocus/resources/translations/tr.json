@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "Tam ekran",
   "desktop.viewer_exit_full_screen": "Tam ekrandan çık",
   "desktop.viewer_back_to_grid": "Izgaraya dön",
-  "desktop.viewer_open_large": "Büyük aç (çift tıkla)"
+  "desktop.viewer_open_large": "Büyük aç (çift tıkla)",
+  "desktop.viewer_gpu_memory_full": "Bu modelin dokularını göstermek için yeterli GPU belleği yok, bu yüzden gri görünüyor. ComfyUI bir üretimden kalan belleği hâlâ tutuyor olabilir.",
+  "desktop.viewer_free_gpu_retry": "GPU belleğini boşalt ve tekrar dene"
 }

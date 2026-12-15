@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "На весь екран",
   "desktop.viewer_exit_full_screen": "Вийти з повноекранного режиму",
   "desktop.viewer_back_to_grid": "Назад до сітки",
-  "desktop.viewer_open_large": "Відкрити великим (подвійний клік)"
+  "desktop.viewer_open_large": "Відкрити великим (подвійний клік)",
+  "desktop.viewer_gpu_memory_full": "Бракує пам'яті GPU для текстур цієї моделі, тому вона сіра. ComfyUI, можливо, ще тримає пам'ять після генерації.",
+  "desktop.viewer_free_gpu_retry": "Звільнити пам'ять GPU і повторити"
 }

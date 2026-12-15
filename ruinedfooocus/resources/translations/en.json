@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "Full screen",
   "desktop.viewer_exit_full_screen": "Exit full screen",
   "desktop.viewer_back_to_grid": "Back to the grid",
-  "desktop.viewer_open_large": "Open large (double-click)"
+  "desktop.viewer_open_large": "Open large (double-click)",
+  "desktop.viewer_gpu_memory_full": "Not enough GPU memory to show this model's textures, so it shows grey. ComfyUI may still hold memory from a generation.",
+  "desktop.viewer_free_gpu_retry": "Free GPU memory and retry"
 }

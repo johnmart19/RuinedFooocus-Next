@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "Tela cheia",
   "desktop.viewer_exit_full_screen": "Sair da tela cheia",
   "desktop.viewer_back_to_grid": "Voltar à grade",
-  "desktop.viewer_open_large": "Abrir grande (clique duplo)"
+  "desktop.viewer_open_large": "Abrir grande (clique duplo)",
+  "desktop.viewer_gpu_memory_full": "Memória de GPU insuficiente para mostrar as texturas deste modelo, por isso ele aparece cinza. O ComfyUI ainda pode estar ocupando memória de uma geração.",
+  "desktop.viewer_free_gpu_retry": "Liberar memória da GPU e tentar de novo"
 }

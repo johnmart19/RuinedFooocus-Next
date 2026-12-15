@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "全螢幕",
   "desktop.viewer_exit_full_screen": "結束全螢幕",
   "desktop.viewer_back_to_grid": "返回網格",
-  "desktop.viewer_open_large": "放大檢視（按兩下）"
+  "desktop.viewer_open_large": "放大檢視（按兩下）",
+  "desktop.viewer_gpu_memory_full": "GPU 記憶體不足，無法顯示此模型的材質，因此顯示為灰色。ComfyUI 可能仍佔用著生成時的記憶體。",
+  "desktop.viewer_free_gpu_retry": "釋放 GPU 記憶體並重試"
 }

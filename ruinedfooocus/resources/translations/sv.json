@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "Helskärm",
   "desktop.viewer_exit_full_screen": "Avsluta helskärm",
   "desktop.viewer_back_to_grid": "Tillbaka till rutnätet",
-  "desktop.viewer_open_large": "Öppna stort (dubbelklick)"
+  "desktop.viewer_open_large": "Öppna stort (dubbelklick)",
+  "desktop.viewer_gpu_memory_full": "För lite GPU-minne för att visa modellens texturer, så den visas grå. ComfyUI kan fortfarande hålla minne från en generering.",
+  "desktop.viewer_free_gpu_retry": "Frigör GPU-minne och försök igen"
 }

@@ -3152,5 +3152,7 @@
   "desktop.viewer_full_screen": "Vollbild",
   "desktop.viewer_exit_full_screen": "Vollbild beenden",
   "desktop.viewer_back_to_grid": "Zurück zum Raster",
-  "desktop.viewer_open_large": "Groß öffnen (Doppelklick)"
+  "desktop.viewer_open_large": "Groß öffnen (Doppelklick)",
+  "desktop.viewer_gpu_memory_full": "Nicht genug GPU-Speicher für die Texturen dieses Modells, daher erscheint es grau. ComfyUI belegt eventuell noch Speicher von einer Generierung.",
+  "desktop.viewer_free_gpu_retry": "GPU-Speicher freigeben und erneut versuchen"
 }

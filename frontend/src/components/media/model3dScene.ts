@@ -71,6 +71,9 @@ export interface Viewer {
   exportAs?: (format: MeshFormat) => Promise<Uint8Array>;
   /** A still picture of the model from the starting view, as a WebP data URL. */
   snapshot(): string;
+  /** The GPU ran out of memory uploading the model or its textures (it then draws
+   * plain grey): ComfyUI may still hold the VRAM from a generation. */
+  memoryFull: boolean;
 }
 
 function isGaussianPly(bytes: ArrayBuffer): boolean {
@@ -269,6 +272,12 @@ export async function mountViewer(
   };
   reset();
 
+  // One frame now uploads the mesh and textures; a full GPU shows as OUT_OF_MEMORY.
+  const gl = renderer.getContext();
+  gl.getError();
+  renderer.render(scene, camera);
+  const memoryFull = gl.isContextLost() || gl.getError() === gl.OUT_OF_MEMORY;
+
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);
@@ -279,5 +288,5 @@ export async function mountViewer(
     renderer.render(scene, camera);
     return canvas.toDataURL("image/webp", 0.85);
   };
-  return { count, reset, dispose, exportAs, snapshot };
+  return { count, reset, dispose, exportAs, snapshot, memoryFull };
 }
