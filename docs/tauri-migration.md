@@ -348,6 +348,18 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   counted, SAM3D 56/56 options plus 16 branch checks. Not run this pass: the
   full coverage run (the PC was in use), GPU inference, the native window.
 
+- **Desktop UX pass at c18d944c (2026-12-15, while the PC was in use):** browser
+  checks only, against `tools/ui_fixture_server.py` (no backend, models, jobs or
+  GPU; 0 job or run requests reached anything). Verified with fixtures: the large
+  crop, layout and curve editors (Done applied, Cancel and Escape dropped, focus
+  returned); after Add box and Reset all a box stays selected with its fields;
+  Width can be cleared while typing, Enter commits, Escape restores; no button in
+  the editor under 24 × 24 px at 125 % app text; Tab stays inside the editor;
+  arrow keys move a crop; Automatic pending, failed (Generate blocked, no job) and
+  Retry; a curve edited in the Editor reached the blocked run request alone;
+  1440 × 900, 1024 × 680, 820 × 900 at 125 % text in German, light theme. Not
+  checked: native window, real DPI, file drops, real generation.
+
 ## Open work
 
 Ordered by value. Each item names where to start.
@@ -414,7 +426,14 @@ Ordered by value. Each item names where to start.
    inpainting and InfiniteTalk take the Editor's mask. Crop regions are drawn on
    the area a template's crops span, since the real source size is known only when
    it runs.
-10. **Branches decided by non-literal logic** (a math expression or text match picks
+10. **Live checks for the desktop UX pass (only when approved):** focused CPU
+    integration checks and the full `tools/comfy_coverage.py` report; then one small
+    real job at a time with installed models for the changed paths (a layout and
+    palette edit, a curve edit in the Editor, crops on a real Pixal3D source with
+    its real size, Automatic with and without a reference), comparing what is
+    shown, sent and produced. Native Windows DPI, file drops, dialogs and window
+    behaviour stay on a separate checklist.
+11. **Branches decided by non-literal logic** (a math expression or text match picks
     the branch) cannot be gated from the graph, so their settings always show.
 
 ## Rules for working here

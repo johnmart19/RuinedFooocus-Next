@@ -81,10 +81,14 @@ flow so their links remain usable without covering another control.
   Text to image"); only that workflow's options show and are sent, and options you
   set for another of the model's workflows come back when your inputs change back.
   A workflow that reads input images says which are missing and takes you to them.
-- Some workflow options have their own editors: crop regions and box layouts you
-  draw on a canvas (with each box's text, description and colours), tone curves you
-  shape by dragging points, and colour palettes. Each has a reset to the workflow's
-  own value. **Edit & Inpaint** also lists ComfyUI's basic image workflows that need
+- Some workflow options have their own editors. The settings panel shows a small
+  picture with **Edit crops**, **Edit layout** or **Edit curves**, which opens a large
+  editor: crops share one canvas (on the source image when it is known), layout
+  boxes can be drawn, moved, resized and described, and each tone curve gets a large
+  graph with typed points. **Done** keeps the changes, **Cancel** or Esc drops them.
+  Colour palettes are edited in place, with exact hex values.
+- While Automatic works out which workflow to run, its settings wait; if it cannot,
+  the message under **Workflow** offers **Retry**, and Generate waits until it can. **Edit & Inpaint** also lists ComfyUI's basic image workflows that need
   no model, such as colour adjustment.
 - Generate always uses what the page shows: it waits for a sampling change you just
   made and for the selected workflow's settings to load. If they fail to load, the

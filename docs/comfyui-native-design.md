@@ -412,7 +412,13 @@ way image models run through image templates.
     the workflow saves. Custom Combo choices come from the workflow file (Ideogram 4's Mode:
     Quality, Default, Turbo). Colours get a picker. A choice list that mixes text
     and numbers (bit depth: auto, 8, 10) keeps the picked value's type.
-- **Structured values** have editors (`components/templates/StructuredFields.tsx`):
+- **Structured values** open a large editor over the workspace
+  (`components/templates/VisualEditor.tsx`): the settings panel shows a small
+  picture and what the setting holds with Edit crops, Edit layout or Edit curves
+  (`OptionList` gathers a template's crops and curves). The editor works on a
+  copy: Done keeps it, Cancel or Escape drops it, Reset selected or Reset all
+  return to the workflow's values. Labels and handles keep a fixed screen size.
+  Editors (`components/templates/StructuredFields.tsx`):
   crop regions (BOX: drag or type pixels; a template's crops share one drawing
   area), box layouts (BOXES: draw, move, resize, add and remove boxes on the
   node's canvas, with each box's kind, text, description and colours), tone
