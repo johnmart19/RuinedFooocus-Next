@@ -671,3 +671,14 @@ class DynamicChoiceApplyTests(unittest.TestCase):
         self.assertEqual(
             built["1"]["inputs"], {"output": "sky_mask", "output.colored": True, "image": ["9", 0]}
         )
+
+
+class EnumChoiceTests(unittest.TestCase):
+    def test_enum_choice_keys_are_their_saved_values(self):
+        import enum
+
+        class ResizeType(str, enum.Enum):
+            SCALE_BY = "scale by multiplier"
+
+        self.assertEqual(ct.wt.choice_key(ResizeType.SCALE_BY), "scale by multiplier")
+        self.assertEqual(ct.wt.choice_key("on"), "on")

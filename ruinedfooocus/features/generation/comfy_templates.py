@@ -2524,7 +2524,22 @@ def options(template_id):
             )
         )
     result += _advanced_options(flow, mapped)
-    return _number_repeats(_gate(flow, result))
+    return _number_repeats(_known_conditions(_gate(flow, result)))
+
+
+def _known_conditions(result):
+    """Drop conditions on controls the user does not see (a size RF sets itself):
+    the page could never meet them, so the option shows."""
+    names = {option["name"] for option in result}
+    for option in result:
+        for key in ("requires", "requires_all"):
+            if key in option:
+                kept = [gate for gate in option[key] if gate["key"] in names]
+                if kept:
+                    option[key] = kept
+                else:
+                    del option[key]
+    return result
 
 
 def _choice_condition(flow, node, widget, promoted_names):

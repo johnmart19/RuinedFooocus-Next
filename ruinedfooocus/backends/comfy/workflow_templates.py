@@ -96,7 +96,7 @@ def widget_schema(node_class, widget):
             return "COMBO", {"choices": list(options.get("options") or [])}
         if kind == DYNAMIC_COMBO:
             # A choice that brings its own inputs ("photo" adds a camera field).
-            keys = [str(choice.get("key")) for choice in options.get("options") or []]
+            keys = [choice_key(choice.get("key")) for choice in options.get("options") or []]
             return "COMBO", {"choices": keys, **_kept(options)}
         return str(kind), _kept(options)
     if "." in widget:
@@ -111,13 +111,23 @@ def widget_schema(node_class, widget):
                         found = ("COMBO", {"choices": list(kind)})
                     elif kind == "COMBO":
                         found = ("COMBO", {"choices": list(options.get("options") or [])})
+                    elif kind == DYNAMIC_COMBO:
+                        # A choice inside a choice: offered by its keys.
+                        keys = [choice_key(c.get("key")) for c in options.get("options") or []]
+                        found = ("COMBO", {"choices": keys, **_kept(options)})
                     else:
                         found = (str(kind), _kept(options))
-                    return found[0], {**found[1], "parent_choice": str(choice.get("key"))}
+                    return found[0], {**found[1], "parent_choice": choice_key(choice.get("key"))}
     return "", {}
 
 
 DYNAMIC_COMBO = "COMFY_DYNAMICCOMBO_V3"
+
+
+def choice_key(key):
+    """A dynamic choice's key as a workflow saves it: a str Enum member (ResizeType)
+    is its value ("scale by multiplier"), not its name."""
+    return str(getattr(key, "value", key))
 
 
 def _kept(options):
@@ -145,7 +155,7 @@ def dynamic_inputs(node_class, widget, key):
     return {
         f"{widget}.{sub}"
         for choice in dynamic_choices(node_class, widget)
-        if str(choice.get("key")) == str(key)
+        if choice_key(choice.get("key")) == str(key)
         for group in ("required", "optional")
         for sub in ((choice.get("inputs") or {}).get(group) or {})
     }
@@ -155,7 +165,7 @@ def dynamic_defaults(node_class, widget, key):
     """{"<widget>.<input>": default} for the inputs dynamic choice ``key`` brings."""
     found = {}
     for choice in dynamic_choices(node_class, widget):
-        if str(choice.get("key")) != str(key):
+        if choice_key(choice.get("key")) != str(key):
             continue
         for group in ("required", "optional"):
             for sub, value in ((choice.get("inputs") or {}).get(group) or {}).items():
@@ -235,7 +245,7 @@ def widget_names(node_class, values):
                     names.append(full_name)
                     position += 1
                     for option in options.get("options", []):
-                        if option.get("key") == choice:
+                        if choice_key(option.get("key")) == str(choice):
                             walk(option.get("inputs") or {}, f"{full_name}.")
                             break
 

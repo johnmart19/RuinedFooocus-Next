@@ -66,10 +66,13 @@ INTERNAL_KEYS = frozenset({"node", "widget", "node_input"})
 
 
 def _requires(option, group):
-    """The switch an option depends on, with the template it is set in."""
-    if not option.get("requires"):
-        return {}
-    return {"requires": [{"template": group, **gate} for gate in option["requires"]]}
+    """The switch and choice states an option depends on (``requires``: one of;
+    ``requires_all``: all of), each with the template it is set in."""
+    return {
+        key: [{"template": group, **gate} for gate in option[key]]
+        for key in ("requires", "requires_all")
+        if option.get(key)
+    }
 
 
 NO_ADAPTER = "None"
