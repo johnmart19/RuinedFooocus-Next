@@ -27,9 +27,7 @@ export function EvolvePanel({
   const [strength, setStrength] = useState(10);
   const [count, setCount] = useState(3);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ candidates: string[]; batch_prompt: string } | null>(
-    null
-  );
+  const [result, setResult] = useState<{ candidates: string[]; batch_prompt: string } | null>(null);
 
   const preview = async () => {
     setBusy(true);
@@ -38,7 +36,7 @@ export function EvolvePanel({
         await apiFetch("/api/v1/prompting/variations", {
           method: "POST",
           body: JSON.stringify({ prompt, mode: method, count, strength, checkpoint }),
-        })
+        }),
       );
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));

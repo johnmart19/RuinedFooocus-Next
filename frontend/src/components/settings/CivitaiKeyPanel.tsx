@@ -44,7 +44,9 @@ export function CivitaiKeyPanel() {
         {t("Civitai API key")}
       </h2>
       <p className="text-[var(--rf-text-muted)]">
-        {t("Civitai serves many models only to signed-in users. Create a key in your Civitai account settings and paste it here. It is stored on this PC and sent only to civitai.com.")}
+        {t(
+          "Civitai serves many models only to signed-in users. Create a key in your Civitai account settings and paste it here. It is stored on this PC and sent only to civitai.com.",
+        )}
       </p>
       <div className="text-[var(--rf-text-muted)]">
         {saved === null ? "" : saved ? t("A key is saved.") : t("No key saved.")}
@@ -66,7 +68,10 @@ export function CivitaiKeyPanel() {
           {t("Save")}
         </button>
         {saved && (
-          <button onClick={() => void save("")} className="rf-btn-secondary px-3 py-2 cursor-pointer">
+          <button
+            onClick={() => void save("")}
+            className="rf-btn-secondary px-3 py-2 cursor-pointer"
+          >
             {t("Remove")}
           </button>
         )}

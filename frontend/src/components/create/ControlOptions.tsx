@@ -79,9 +79,7 @@ export function ControlOptions({
   onChange: (value: ControlOptionsState) => void;
 }) {
   const { t } = useI18n();
-  const [lotus, setLotus] = useState<{ lotus_models: string[]; lotus_vaes: string[] } | null>(
-    null,
-  );
+  const [lotus, setLotus] = useState<{ lotus_models: string[]; lotus_vaes: string[] } | null>(null);
   const wantsLotus = type === "depth" && value.depth_model === "lotus";
   useEffect(() => {
     if (!wantsLotus || lotus) return;

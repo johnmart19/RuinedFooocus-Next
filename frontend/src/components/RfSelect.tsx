@@ -51,11 +51,8 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   const [pos, setPos] = useState<MenuPosition | null>(null);
 
   const normalized = useMemo<SelectOption[]>(
-    () =>
-      options.map((item) =>
-        typeof item === "string" ? { value: item, label: item } : item
-      ),
-    [options]
+    () => options.map((item) => (typeof item === "string" ? { value: item, label: item } : item)),
+    [options],
   );
 
   const showSearch = searchable ?? normalized.length >= 12;
@@ -64,14 +61,13 @@ export const RfSelect: React.FC<RfSelectProps> = ({
     const q = query.trim().toLowerCase();
     if (!q) return normalized;
     return normalized.filter(
-      (opt) =>
-        opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q)
+      (opt) => opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q),
     );
   }, [normalized, query]);
 
   const selectedOption = useMemo(
     () => normalized.find((opt) => opt.value === value) || null,
-    [normalized, value]
+    [normalized, value],
   );
 
   const updatePosition = () => {
@@ -103,10 +99,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
 
     const onDocMouseDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (
-        triggerRef.current?.contains(target) ||
-        menuRef.current?.contains(target)
-      ) {
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) {
         return;
       }
       setQuery("");
@@ -199,9 +192,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   };
 
   const sizeClass =
-    size === "sm"
-      ? "px-2.5 py-1.5 text-xs min-h-[32px]"
-      : "px-3 py-2 text-sm min-h-[38px]";
+    size === "sm" ? "px-2.5 py-1.5 text-xs min-h-[32px]" : "px-3 py-2 text-sm min-h-[38px]";
 
   const menu =
     open && pos
@@ -238,14 +229,9 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                 </div>
               </div>
             )}
-            <div
-              style={{ maxHeight: pos.maxHeight }}
-              className="overflow-y-auto p-1 space-y-0.5"
-            >
+            <div style={{ maxHeight: pos.maxHeight }} className="overflow-y-auto p-1 space-y-0.5">
               {filtered.length === 0 ? (
-                <div className="px-2.5 py-2 text-xs text-[var(--rf-text-dim)]">
-                  No matches
-                </div>
+                <div className="px-2.5 py-2 text-xs text-[var(--rf-text-dim)]">No matches</div>
               ) : (
                 filtered.map((opt, idx) => {
                   const isSelected = opt.value === value;
@@ -290,7 +276,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
               )}
             </div>
           </div>,
-          document.body
+          document.body,
         )
       : null;
 
