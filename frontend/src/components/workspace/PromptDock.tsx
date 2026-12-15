@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
-import { AlertCircle, ArrowRight, Loader2, Play, RotateCcw, Square } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, Pause, Play, RotateCcw, Square } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 import { revealField } from "@/lib/revealField";
 import { isStopShortcut } from "@/lib/shortcuts";
@@ -49,6 +49,9 @@ export const PromptDock: React.FC<{
   configLoading?: boolean;
   onGenerate: () => void;
   onStop: () => void;
+  /** The running job is paused; with onPauseToggle the dock offers Pause/Resume. */
+  isPaused?: boolean;
+  onPauseToggle?: () => void;
 }> = ({
   caps,
   audioTask,
@@ -63,6 +66,8 @@ export const PromptDock: React.FC<{
   configLoading = false,
   onGenerate,
   onStop,
+  isPaused = false,
+  onPauseToggle,
 }) => {
   const { t } = useI18n();
   const issue = validationIssues[0] || null;
@@ -180,15 +185,33 @@ export const PromptDock: React.FC<{
           </button>
         )}
         {isRunning ? (
-          <button
-            type="button"
-            onClick={onStop}
-            title={t("Stop (Esc)")}
-            className="w-full py-2.5 rounded-lg bg-[var(--rf-danger)] text-[#141414] font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer"
-          >
-            <Square className="w-4 h-4 fill-current" />
-            <span>{t("Stop")}</span>
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={onStop}
+              title={t("Stop (Esc)")}
+              className="w-full py-2.5 rounded-lg bg-[var(--rf-danger)] text-[#141414] font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer"
+            >
+              <Square className="w-4 h-4 fill-current" />
+              <span>{t("Stop")}</span>
+            </button>
+            {onPauseToggle && (
+              <button
+                type="button"
+                onClick={onPauseToggle}
+                aria-pressed={isPaused}
+                title={
+                  isPaused
+                    ? t("Continue from where it paused")
+                    : t("Hold at the next step; models stay loaded")
+                }
+                className="rf-btn-secondary w-full py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                <span>{isPaused ? t("Resume") : t("Pause")}</span>
+              </button>
+            )}
+          </>
         ) : (
           <button
             type="button"

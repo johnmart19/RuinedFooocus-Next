@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "Enviar a Generar",
   "desktop.apply_prompt_to_images": "Aplicar el prompt en Imágenes",
   "desktop.allow_prompt_updates_images": "Permitir cambios del prompt en Imágenes",
-  "desktop.decoding_saving_image": "Decodificando y guardando la imagen..."
+  "desktop.decoding_saving_image": "Decodificando y guardando la imagen...",
+  "desktop.job_paused": "En pausa",
+  "desktop.resume_tooltip": "Continuar desde donde se pausó",
+  "desktop.pause_tooltip": "Detener en el siguiente paso; los modelos siguen cargados",
+  "desktop.could_not_pause": "No se pudo pausar el trabajo."
 }

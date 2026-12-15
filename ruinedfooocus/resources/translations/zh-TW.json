@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "傳送到「生成」",
   "desktop.apply_prompt_to_images": "將提示詞套用到「圖像」",
   "desktop.allow_prompt_updates_images": "允許在「圖像」中更新提示詞",
-  "desktop.decoding_saving_image": "正在解碼並儲存圖像…"
+  "desktop.decoding_saving_image": "正在解碼並儲存圖像…",
+  "desktop.job_paused": "已暫停",
+  "desktop.resume_tooltip": "從暫停處繼續",
+  "desktop.pause_tooltip": "在下一步暫停；模型保持載入",
+  "desktop.could_not_pause": "無法暫停工作。"
 }

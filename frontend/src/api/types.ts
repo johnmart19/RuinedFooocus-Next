@@ -299,7 +299,7 @@ export interface GeneratedImageItem {
 
 export interface GenerationJob {
   job_id: number;
-  status: "queued" | "running" | "completed" | "failed" | "cancelled";
+  status: "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
   prompt: string;
   checkpoint: string;
   /** The page that started it; "api" for API clients. */

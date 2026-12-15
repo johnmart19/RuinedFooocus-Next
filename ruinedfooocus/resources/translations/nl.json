@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "Naar Genereren sturen",
   "desktop.apply_prompt_to_images": "Prompt toepassen in Afbeeldingen",
   "desktop.allow_prompt_updates_images": "Promptwijzigingen in Afbeeldingen toestaan",
-  "desktop.decoding_saving_image": "Afbeelding decoderen en opslaan..."
+  "desktop.decoding_saving_image": "Afbeelding decoderen en opslaan...",
+  "desktop.job_paused": "Gepauzeerd",
+  "desktop.resume_tooltip": "Verdergaan waar het gepauzeerd werd",
+  "desktop.pause_tooltip": "Stoppen bij de volgende stap; modellen blijven geladen",
+  "desktop.could_not_pause": "De taak kon niet worden gepauzeerd."
 }

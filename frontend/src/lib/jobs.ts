@@ -7,12 +7,12 @@ export type JobMap = Record<number, GenerationJob>;
 const KEEP = 30;
 
 export function isActive(job: GenerationJob | null | undefined): job is GenerationJob {
-  return !!job && (job.status === "queued" || job.status === "running");
+  return !!job && (job.status === "queued" || job.status === "running" || job.status === "paused");
 }
 
 /** How far along a status is: a job only ever moves forward. */
 function stage(job: GenerationJob): number {
-  return job.status === "queued" ? 0 : job.status === "running" ? 1 : 2;
+  return job.status === "queued" ? 0 : job.status === "running" || job.status === "paused" ? 1 : 2;
 }
 
 /** Whether ``other`` describes the same run as ``known``. A server restart reuses
@@ -97,6 +97,8 @@ export function applyJobEvent(
       text: typeof payload.text === "string" ? payload.text : (current.text ?? null),
       finished_at: timestamp,
     };
+  } else if (type === "job.paused" || type === "job.resumed") {
+    next = { ...current, status: type === "job.paused" ? "paused" : "running" };
   } else if (type === "job.failed" || type === "job.cancelled") {
     next = {
       ...current,

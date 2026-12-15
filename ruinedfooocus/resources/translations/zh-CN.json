@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "发送到“生成”",
   "desktop.apply_prompt_to_images": "将提示词应用到“图像”",
   "desktop.allow_prompt_updates_images": "允许在“图像”中更新提示词",
-  "desktop.decoding_saving_image": "正在解码并保存图像…"
+  "desktop.decoding_saving_image": "正在解码并保存图像…",
+  "desktop.job_paused": "已暂停",
+  "desktop.resume_tooltip": "从暂停处继续",
+  "desktop.pause_tooltip": "在下一步暂停；模型保持加载",
+  "desktop.could_not_pause": "无法暂停任务。"
 }

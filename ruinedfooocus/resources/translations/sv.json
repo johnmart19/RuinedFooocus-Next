@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "Skicka till Generera",
   "desktop.apply_prompt_to_images": "Använd prompten i Bilder",
   "desktop.allow_prompt_updates_images": "Tillåt promptändringar i Bilder",
-  "desktop.decoding_saving_image": "Avkodar och sparar bilden..."
+  "desktop.decoding_saving_image": "Avkodar och sparar bilden...",
+  "desktop.job_paused": "Pausad",
+  "desktop.resume_tooltip": "Fortsätt där den pausades",
+  "desktop.pause_tooltip": "Stanna vid nästa steg; modellerna förblir inlästa",
+  "desktop.could_not_pause": "Det gick inte att pausa jobbet."
 }

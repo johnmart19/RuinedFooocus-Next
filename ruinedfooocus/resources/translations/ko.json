@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "생성으로 보내기",
   "desktop.apply_prompt_to_images": "프롬프트를 이미지에 적용",
   "desktop.allow_prompt_updates_images": "이미지에서 프롬프트 업데이트 허용",
-  "desktop.decoding_saving_image": "이미지를 디코딩하고 저장하는 중…"
+  "desktop.decoding_saving_image": "이미지를 디코딩하고 저장하는 중…",
+  "desktop.job_paused": "일시 정지됨",
+  "desktop.resume_tooltip": "멈춘 지점부터 계속",
+  "desktop.pause_tooltip": "다음 단계에서 멈춥니다. 모델은 로드된 상태로 유지됩니다",
+  "desktop.could_not_pause": "작업을 일시 정지할 수 없습니다."
 }

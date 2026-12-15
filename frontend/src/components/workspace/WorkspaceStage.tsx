@@ -281,7 +281,9 @@ export const WorkspaceStage: React.FC<{
             <div className="absolute bottom-3 left-3 right-3 rf-elevated/95 backdrop-blur rounded-xl px-4 py-2.5 shadow-lg border border-[var(--rf-border-strong)]">
               <div className="flex items-center justify-between text-xs mb-1.5">
                 <span className="font-medium truncate">
-                  {splitPace(activeJob.status_text || "").label || t("Generating...")}
+                  {activeJob.status === "paused"
+                    ? t("Paused")
+                    : splitPace(activeJob.status_text || "").label || t("Generating...")}
                 </span>
                 <span className="shrink-0 flex items-center gap-3 font-mono">
                   {splitPace(activeJob.status_text || "").pace && (

@@ -155,3 +155,18 @@ describe("progress line", () => {
     });
   });
 });
+
+describe("paused jobs", () => {
+  it("stay active while paused and run again on resume", async () => {
+    const { applyJobEvent, isActive } = await import("../jobs.ts");
+    let jobs = applyJobEvent({}, "job.progress", { job_id: 9, progress: 0.3 }, 1);
+    jobs = applyJobEvent(jobs, "job.paused", { job_id: 9 }, 2);
+    assert.equal(jobs[9].status, "paused");
+    assert.equal(isActive(jobs[9]), true);
+    assert.equal(jobs[9].progress, 0.3);
+    jobs = applyJobEvent(jobs, "job.resumed", { job_id: 9 }, 3);
+    assert.equal(jobs[9].status, "running");
+    jobs = applyJobEvent(jobs, "job.cancelled", { job_id: 9 }, 4);
+    assert.equal(isActive(jobs[9]), false);
+  });
+});

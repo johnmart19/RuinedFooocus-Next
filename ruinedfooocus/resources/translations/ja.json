@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "「生成」に送る",
   "desktop.apply_prompt_to_images": "プロンプトを「画像」に適用",
   "desktop.allow_prompt_updates_images": "「画像」のプロンプト更新を許可",
-  "desktop.decoding_saving_image": "画像をデコードして保存中…"
+  "desktop.decoding_saving_image": "画像をデコードして保存中…",
+  "desktop.job_paused": "一時停止中",
+  "desktop.resume_tooltip": "一時停止したところから再開",
+  "desktop.pause_tooltip": "次のステップで止めます（モデルは読み込んだまま）",
+  "desktop.could_not_pause": "ジョブを一時停止できませんでした。"
 }

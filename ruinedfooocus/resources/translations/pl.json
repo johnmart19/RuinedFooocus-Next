@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "Wyślij do Generuj",
   "desktop.apply_prompt_to_images": "Zastosuj prompt w Obrazach",
   "desktop.allow_prompt_updates_images": "Zezwalaj na zmiany promptu w Obrazach",
-  "desktop.decoding_saving_image": "Dekodowanie i zapisywanie obrazu..."
+  "desktop.decoding_saving_image": "Dekodowanie i zapisywanie obrazu...",
+  "desktop.job_paused": "Wstrzymano",
+  "desktop.resume_tooltip": "Kontynuuj od miejsca wstrzymania",
+  "desktop.pause_tooltip": "Zatrzymaj na następnym kroku; modele pozostają wczytane",
+  "desktop.could_not_pause": "Nie udało się wstrzymać zadania."
 }

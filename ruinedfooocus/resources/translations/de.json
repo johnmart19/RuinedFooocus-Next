@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "An Generieren senden",
   "desktop.apply_prompt_to_images": "Prompt in Bilder übernehmen",
   "desktop.allow_prompt_updates_images": "Prompt-Änderungen in Bilder erlauben",
-  "desktop.decoding_saving_image": "Bild wird dekodiert und gespeichert …"
+  "desktop.decoding_saving_image": "Bild wird dekodiert und gespeichert …",
+  "desktop.job_paused": "Pausiert",
+  "desktop.resume_tooltip": "Dort weitermachen, wo pausiert wurde",
+  "desktop.pause_tooltip": "Beim nächsten Schritt anhalten; Modelle bleiben geladen",
+  "desktop.could_not_pause": "Der Auftrag konnte nicht pausiert werden."
 }

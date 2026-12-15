@@ -27,7 +27,7 @@ import {
 import { EditorPage } from "@/pages/EditorPage";
 import { useAppStore } from "@/stores/useAppStore";
 import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import { cancelJob } from "@/lib/stopJob";
+import { cancelJob, setJobPaused } from "@/lib/stopJob";
 import { queueWrite } from "@/lib/pendingWrites";
 import { configReady, settledDraft } from "@/lib/settledDraft";
 import { replayPatch } from "@/lib/replayPatch";
@@ -413,6 +413,17 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     }
   }, [activeJobId, pushToast, t]);
 
+  const handlePauseToggle = useCallback(async () => {
+    const job = activeJobId == null ? null : useAppStore.getState().jobs[activeJobId];
+    if (!job || (job.status !== "running" && job.status !== "paused")) return;
+    try {
+      await setJobPaused(job.job_id, job.status === "running");
+    } catch (err) {
+      if (!isActive(useAppStore.getState().jobs[job.job_id])) return;
+      pushToast("error", err instanceof Error ? err.message : t("Could not pause the job."));
+    }
+  }, [activeJobId, pushToast, t]);
+
   const handleSelectCheckpoint = (checkpoint: string) => {
     updateDraft(workspace, {
       checkpoint,
@@ -498,6 +509,12 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               )}
               onGenerate={() => void handleGenerate()}
               onStop={() => void handleStop()}
+              isPaused={activeJob?.status === "paused"}
+              onPauseToggle={
+                activeJob?.status === "running" || activeJob?.status === "paused"
+                  ? () => void handlePauseToggle()
+                  : undefined
+              }
             />
           </div>
 

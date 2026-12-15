@@ -1042,6 +1042,31 @@ def cancel_generation_job(job_id: int, request: Request):
     return {"cancelled": True, "job_id": job_id}
 
 
+def _set_paused(job_id, request, paused):
+    from ruinedfooocus.app import async_worker as worker
+
+    owner = current_request_owner(request)
+    if not worker.pause_processing(job_id, owner=owner, paused=paused):
+        raise HTTPException(404, "Job is not active or belongs to another session.")
+    with _JOBS_LOCK:
+        if job_id in _JOBS and _JOBS[job_id]["status"] in ("queued", "running", "paused"):
+            _JOBS[job_id]["status"] = "paused" if paused else "running"
+    event = "job.paused" if paused else "job.resumed"
+    ws_manager.broadcast_sync(event, {"job_id": job_id}, owner=owner)
+    return {"paused": paused, "job_id": job_id}
+
+
+@router.post("/jobs/{job_id}/pause", dependencies=[Depends(require_auth)])
+def pause_generation_job(job_id: int, request: Request):
+    """Hold a job at its next sampling step; its models stay loaded."""
+    return _set_paused(job_id, request, True)
+
+
+@router.post("/jobs/{job_id}/resume", dependencies=[Depends(require_auth)])
+def resume_generation_job(job_id: int, request: Request):
+    return _set_paused(job_id, request, False)
+
+
 @router.post("/stop", dependencies=[Depends(require_auth)])
 def stop_active_generation(request: Request):
     from ruinedfooocus.app import async_worker as worker
@@ -1052,7 +1077,7 @@ def stop_active_generation(request: Request):
         active_ids = [
             jid
             for jid, rec in _JOBS.items()
-            if rec["status"] in ("queued", "running")
+            if rec["status"] in ("queued", "running", "paused")
             and (rec.get("owner") == owner or owner[:2] == ("ui", "local"))
         ]
     for jid in active_ids:

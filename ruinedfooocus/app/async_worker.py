@@ -113,6 +113,11 @@ def _pixel_size(image):
     return int(image.shape[1]), int(image.shape[0])
 
 
+def pause_processing(task_id, *, owner=None, paused=True):
+    """Pause (or resume) a running job at its next sampling step."""
+    return registry.pause(task_id, owner=owner, paused=paused)
+
+
 def interrupt_processing(task_id=None, *, owner=None):
     """Cancel only this authenticated UI session's selected/latest job."""
     if not registry.cancel(task_id, owner=owner):
@@ -133,6 +138,10 @@ def cancel_owner(owner_prefix):
 def check_interrupt(gen_data):
     job = gen_data.get("_api_job")
     item = gen_data.get("_job") or current_job()
+    # A paused job waits here, at its next step, with its models still loaded;
+    # resuming or cancelling ends the wait.
+    if item is not None:
+        item.wait_while_paused()
     if (item is not None and item.cancelled.is_set()) or (
         job is not None and job.cancelled.is_set()
     ):

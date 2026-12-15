@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "Send to Generate",
   "desktop.apply_prompt_to_images": "Apply prompt to Images",
   "desktop.allow_prompt_updates_images": "Allow prompt updates in Images",
-  "desktop.decoding_saving_image": "Decoding and saving the image..."
+  "desktop.decoding_saving_image": "Decoding and saving the image...",
+  "desktop.job_paused": "Paused",
+  "desktop.resume_tooltip": "Continue from where it paused",
+  "desktop.pause_tooltip": "Hold at the next step; models stay loaded",
+  "desktop.could_not_pause": "Could not pause the job."
 }

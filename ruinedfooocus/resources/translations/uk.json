@@ -3026,5 +3026,9 @@
   "desktop.send_to_generate": "Надіслати в «Згенерувати»",
   "desktop.apply_prompt_to_images": "Застосувати промпт у «Зображеннях»",
   "desktop.allow_prompt_updates_images": "Дозволити оновлювати промпт у «Зображеннях»",
-  "desktop.decoding_saving_image": "Декодування та збереження зображення…"
+  "desktop.decoding_saving_image": "Декодування та збереження зображення…",
+  "desktop.job_paused": "Призупинено",
+  "desktop.resume_tooltip": "Продовжити з місця паузи",
+  "desktop.pause_tooltip": "Зупинитися на наступному кроці; моделі лишаються завантаженими",
+  "desktop.could_not_pause": "Не вдалося призупинити завдання."
 }

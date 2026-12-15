@@ -197,6 +197,8 @@ class JobIdentity:
 class WorkItem:
     identity: JobIdentity
     cancelled: threading.Event
+    # Set while the user has paused the job: it waits at its next step, models loaded.
+    paused: threading.Event = field(default_factory=threading.Event)
     state: dict = field(default_factory=dict)
     events: deque = field(default_factory=deque)
     terminal: bool = False
@@ -217,6 +219,11 @@ class WorkItem:
     def check(self):
         if self.cancelled.is_set():
             raise CancelledError("This job was cancelled")
+
+    def wait_while_paused(self, poll=0.25):
+        """Block while the user has the job paused; cancelling ends the wait."""
+        while self.paused.is_set() and not self.cancelled.is_set():
+            self.cancelled.wait(poll)
 
 
 class JobRegistry:
@@ -339,6 +346,22 @@ class JobRegistry:
                     item.task_id, "results", {"error": "The operation was stopped. You can retry."}
                 )
                 self.finish(item)
+            self.condition.notify_all()
+            return True
+
+    def pause(self, task_id, *, owner=None, paused=True):
+        """Pause or resume a job; False when it is unknown, another session's or done."""
+        with self.condition:
+            try:
+                item = self.get(task_id, owner=owner)
+            except (ValueError, PermissionError):
+                return False
+            if item.finished or item.cancelled.is_set():
+                return False
+            if paused:
+                item.paused.set()
+            else:
+                item.paused.clear()
             self.condition.notify_all()
             return True
 

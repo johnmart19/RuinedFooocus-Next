@@ -558,6 +558,10 @@ JSON example, configured folders, compatibility checks and exact replay.
   an open list or a dialog only closes or leaves it). A job in another workspace or from an API
   client keeps running, shows only in its own workspace and in the sidebar, and doesn't block
   Generate: a new job waits behind it. Image number `0` generates forever.
+- **Pause**, under **Stop** while a job runs, holds it at its next sampling step with its
+  models still loaded, so nothing else can use that memory meanwhile; **Resume** continues
+  where it stopped, and **Stop** still cancels a paused job. The API offers the same through
+  `POST /api/v1/generation/jobs/{id}/pause` and `/resume`.
   A seed of `-1` is random.
 - **Gallery** searches earlier generations and keeps every output accessible. Search, refresh, and slideshow
   controls sit above the thumbnail grid. The grid uses cached WebP
