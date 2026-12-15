@@ -3020,5 +3020,6 @@
   "desktop.voice_to_clone_hint": "Una grabación breve y limpia de la voz (de unos 5 a 30 segundos). Escribe lo que dice en «Reference text» si el flujo lo pide.",
   "desktop.recording_to_analyse": "Grabación que se va a analizar",
   "desktop.clear_search": "Borrar búsqueda",
-  "desktop.gallery_subtitle_results": "Explora tus resultados y reutiliza su configuración."
+  "desktop.gallery_subtitle_results": "Explora tus resultados y reutiliza su configuración.",
+  "desktop.references_need_source": "Las imágenes de referencia acompañan a una imagen de entrada: añade una en Imagen a imagen o quítalas."
 }

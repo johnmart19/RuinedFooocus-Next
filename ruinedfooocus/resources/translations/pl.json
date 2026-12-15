@@ -3020,5 +3020,6 @@
   "desktop.voice_to_clone_hint": "Krótkie, czyste nagranie głosu (około 5–30 sekund). Wpisz jego treść w polu „Reference text”, jeśli przepływ tego wymaga.",
   "desktop.recording_to_analyse": "Nagranie do analizy",
   "desktop.clear_search": "Wyczyść wyszukiwanie",
-  "desktop.gallery_subtitle_results": "Przeglądaj wyniki i używaj ponownie ich ustawień."
+  "desktop.gallery_subtitle_results": "Przeglądaj wyniki i używaj ponownie ich ustawień.",
+  "desktop.references_need_source": "Obrazy referencyjne wymagają obrazu wejściowego: dodaj go w sekcji Obraz na obraz lub usuń referencje."
 }

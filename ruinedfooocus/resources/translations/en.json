@@ -3020,5 +3020,6 @@
   "desktop.voice_to_clone_hint": "A short, clean recording of the voice (about 5 to 30 seconds). Type what it says under Reference text, if the workflow asks for it.",
   "desktop.recording_to_analyse": "Recording to analyse",
   "desktop.clear_search": "Clear search",
-  "desktop.gallery_subtitle_results": "Browse your results and reuse their settings."
+  "desktop.gallery_subtitle_results": "Browse your results and reuse their settings.",
+  "desktop.references_need_source": "Reference images go with an input image: add one under Image to image, or remove them."
 }

@@ -3020,5 +3020,6 @@
   "desktop.voice_to_clone_hint": "一段簡短、清晰的聲音錄音（約 5 到 30 秒）。如果工作流程需要，請在「Reference text」中填寫錄音內容。",
   "desktop.recording_to_analyse": "要分析的錄音",
   "desktop.clear_search": "清除搜尋",
-  "desktop.gallery_subtitle_results": "瀏覽你的結果並重複使用其設定。"
+  "desktop.gallery_subtitle_results": "瀏覽你的結果並重複使用其設定。",
+  "desktop.references_need_source": "參考圖需要搭配輸入圖像使用：請在「圖生圖」中新增一張，或移除參考圖。"
 }

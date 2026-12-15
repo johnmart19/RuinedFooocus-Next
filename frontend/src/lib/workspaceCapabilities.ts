@@ -892,6 +892,9 @@ export function routeDecision(
 }
 
 /** The issue a route decision raises against Generate, if any. */
+export const REFERENCES_NEED_SOURCE =
+  "Reference images go with an input image: add one under Image to image, or remove them.";
+
 export function routeIssue(decision: {
   state: RouteState;
   reason?: string;
@@ -1168,6 +1171,16 @@ export function validateGeneration(
   }
   const missingInputs = workflowInputsIssue(draft, config);
   if (missingInputs) issues.push(missingInputs);
+  // Reference images are additional references beside an input image (the backend
+  // refuses them alone); on Automatic they would otherwise be dropped unseen.
+  if (
+    caps.workspace === "images" &&
+    !draft.selectedWorkflow &&
+    draft.referenceImages.length > 0 &&
+    !draft.img2imgPath
+  ) {
+    issues.push({ field: "workflowInputs", message: REFERENCES_NEED_SOURCE });
+  }
   if (caps.requiresMediaImage && !draft.startImage) {
     issues.push({ field: "startImage", message: "Add an input image for this model." });
   }

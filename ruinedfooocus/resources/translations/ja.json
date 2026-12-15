@@ -3020,5 +3020,6 @@
   "desktop.voice_to_clone_hint": "声の短くクリアな録音（約 5〜30 秒）。ワークフローが求める場合は、話している内容を「Reference text」に入力してください。",
   "desktop.recording_to_analyse": "解析する録音",
   "desktop.clear_search": "検索をクリア",
-  "desktop.gallery_subtitle_results": "結果を閲覧し、その設定を再利用します。"
+  "desktop.gallery_subtitle_results": "結果を閲覧し、その設定を再利用します。",
+  "desktop.references_need_source": "参照画像は入力画像と一緒に使います。「画像から画像」で入力画像を追加するか、参照画像を外してください。"
 }

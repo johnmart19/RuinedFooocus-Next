@@ -3020,5 +3020,6 @@
   "desktop.voice_to_clone_hint": "Eine kurze, saubere Aufnahme der Stimme (etwa 5 bis 30 Sekunden). Trage unter „Reference text“ ein, was gesagt wird, falls der Workflow danach fragt.",
   "desktop.recording_to_analyse": "Zu analysierende Aufnahme",
   "desktop.clear_search": "Suche löschen",
-  "desktop.gallery_subtitle_results": "Ergebnisse durchsuchen und ihre Einstellungen wiederverwenden."
+  "desktop.gallery_subtitle_results": "Ergebnisse durchsuchen und ihre Einstellungen wiederverwenden.",
+  "desktop.references_need_source": "Referenzbilder gehören zu einem Eingabebild: unter „Bild zu Bild“ eines hinzufügen oder sie entfernen."
 }

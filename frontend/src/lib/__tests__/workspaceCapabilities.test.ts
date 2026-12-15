@@ -436,6 +436,28 @@ describe("deriveCapabilities and stale guard", () => {
     assert.equal(g.lcm_noise, 0.4);
   });
 
+  it("reference images on Automatic need an input image", () => {
+    const cfg = makeBaseConfig({
+      checkpoint: "krea2.safetensors",
+      family: "Krea2",
+      is_sdxl: false,
+    });
+    const draft = createDefaultDraft();
+    draft.checkpoint = "krea2.safetensors";
+    draft.prompt = "a fox";
+    const caps = deriveCapabilities(cfg, "images", "comfyui", draft.checkpoint);
+    draft.referenceImages = [
+      { path: "D:/in/style.png", url: "/u/1" },
+    ] as WorkspaceDraft["referenceImages"];
+    const issue = validateGeneration(draft, caps, cfg).find((i) => i.field === "workflowInputs");
+    assert.ok(issue, "references alone are refused, not dropped");
+    draft.img2imgPath = "D:/in/source.png";
+    assert.equal(
+      validateGeneration(draft, caps, cfg).some((i) => i.field === "workflowInputs"),
+      false,
+    );
+  });
+
   it("requires layerSource image when supportsLayered is active", () => {
     const cfg = makeBaseConfig({
       checkpoint: "qwen-image-layered-Q5_K_M.gguf",
