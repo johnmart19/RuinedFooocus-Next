@@ -48,9 +48,16 @@ jobs:
         run: |
           npm run lint
           npm test
+      # The installers carry RF itself (code and its own Python); the app copies it
+      # to a per-user folder on first start.
+      - name: Installer payload
+        shell: bash
+        run: |
+          python tools/build_windows_portable.py --output payload.zip --no-desktop-exe
+          python tools/prepare_desktop_payload.py payload.zip --stamp "$VERSION-${GITHUB_SHA::8}"
       - name: Build RuinedFooocus.exe and installers
         working-directory: frontend
-        run: npx tauri build
+        run: npx tauri build --config src-tauri/tauri.payload.json
       - name: Release downloads
         shell: bash
         run: |
@@ -101,9 +108,19 @@ jobs:
       - name: Frontend dependencies
         working-directory: frontend
         run: npm ci
+      # The packages carry RF's source; the app copies it to a per-user folder on
+      # first start and creates its venv there (python3 and python3-venv are
+      # declared package dependencies).
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Package payload
+        run: |
+          python tools/build_source_archive.py --output payload.zip
+          python tools/prepare_desktop_payload.py payload.zip --stamp "$VERSION-${GITHUB_SHA::8}"
       - name: Build the desktop app and packages
         working-directory: frontend
-        run: npx tauri build
+        run: npx tauri build --config src-tauri/tauri.payload.json
       - name: Release downloads
         run: |
           mkdir -p release

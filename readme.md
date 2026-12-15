@@ -76,12 +76,14 @@ Downloads are on the
 
 - **Windows, nothing else to install:** `RuinedFooocus-<version>-windows-portable.zip`.
   Extract it and start `RuinedFooocus.exe` (the desktop window) or `RuinedFooocus.bat`.
+  It carries its own Python; the first start installs the image runtime for your
+  NVIDIA, AMD or Intel GPU (or CPU) into that folder, which downloads several GB.
 - **Windows installer** (`.msi` or `-setup.exe`) and **Linux packages** (`.deb`,
-  `.rpm`, AppImage) install the desktop window only. It runs the backend from a
-  RuinedFooocus folder (the portable zip, or a clone set up with the launcher below)
-  and asks for that folder the first time. It carries its own Python; the first
-  start installs the image runtime for your NVIDIA, AMD or Intel GPU (or CPU) into
-  that folder, which downloads several GB. A current GPU driver is still required.
+  `.rpm`, AppImage) carry the whole app: the first start copies it to your user
+  folder and installs the GPU runtime there, which downloads several GB. Windows
+  brings its own Python; on Linux the package installs `python3` and `python3-venv`.
+
+A current GPU driver is required either way.
 
 **From source** (Windows, Linux and WSL), you need [Git](https://git-scm.com/) and
 Python **3.11–3.14** (3.13 is a good

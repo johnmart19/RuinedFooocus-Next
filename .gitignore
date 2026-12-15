@@ -76,3 +76,5 @@ node_modules/
 !/models/
 !/models/**/
 !/models/README.md
+# Desktop installer payload (tools/prepare_desktop_payload.py)
+frontend/src-tauri/payload/

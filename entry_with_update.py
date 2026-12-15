@@ -1,6 +1,11 @@
 import os
 import sys
 
+# pip warns for every installed tool that the Python's Scripts folder is not on
+# PATH; RF runs them through Python, so the warning is noise. pip stores this
+# variable as the "warn" flag itself, hence 0.
+os.environ.setdefault("PIP_NO_WARN_SCRIPT_LOCATION", "0")
+
 print("Starting RuinedFooocus Python; checking startup policy...", flush=True)
 
 from pathlib import Path

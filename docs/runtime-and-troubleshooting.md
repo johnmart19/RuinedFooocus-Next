@@ -93,10 +93,15 @@ a local `venv` exists; activate or select the intended environment before launch
 Without a selection, the shell creates a local `venv` with `python3` when needed.
 Pass `--listen` (with `--auth user/password`) to open a LAN port.
 
-The desktop window for Linux comes as a `.deb`, `.rpm` or AppImage from the
-release page; it runs the backend from this folder (it asks for the folder that
-holds `launch.py` the first time) and stops the backend's whole process group on
-exit. Without a `venv` it starts the backend with `python3`.
+The installers (Windows `.msi` and `-setup.exe`, Linux `.deb`, `.rpm` and AppImage)
+carry RF itself. On first start the app copies it to its per-user data folder
+(`%LOCALAPPDATA%\com.ruinedfooocus.app\RuinedFooocus` on Windows,
+`~/.local/share/com.ruinedfooocus.app/RuinedFooocus` on Linux), creates the `venv`
+on Linux, and starts the backend through `entry_with_update.py`, which installs the
+packages. A newer install replaces the code there and keeps the venv, models,
+outputs and settings. The app's own checkout or a folder chosen with **Choose
+RuinedFooocus folder** takes precedence; on Linux the whole backend process group
+stops on exit.
 
 On WSL with an AMD GPU, ROCm 10.2 is AMD's technical preview, so the first start
 stops until you choose it: start with `./RuinedFooocus.sh --rocm10`. The ROCm

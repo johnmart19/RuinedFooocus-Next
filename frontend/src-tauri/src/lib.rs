@@ -130,7 +130,21 @@ impl BackendProcessManager {
             }
         }
 
-        let Some(root) = find_repo_root(&app) else {
+        let found = find_repo_root(&app).or_else(|| {
+            // An installed app (MSI, setup.exe, .deb, AppImage) carries RF itself.
+            self.push_log(&app, "Preparing the bundled RuinedFooocus files...".into());
+            match installed_root(&app) {
+                Ok(root) => root,
+                Err(error) => {
+                    self.push_log(
+                        &app,
+                        format!("Could not prepare the bundled files: {error}"),
+                    );
+                    None
+                }
+            }
+        });
+        let Some(root) = found else {
             let msg = "Could not find the RuinedFooocus folder. Choose the folder that contains launch.py.".to_string();
             {
                 let mut state = self.inner.lock().unwrap();
@@ -142,6 +156,16 @@ impl BackendProcessManager {
             return;
         };
 
+        if let Err(error) = ensure_venv(&root) {
+            {
+                let mut state = self.inner.lock().unwrap();
+                state.info.status = "error".into();
+                state.info.error = Some(error.clone());
+            }
+            self.push_log(&app, error);
+            self.emit_status(&app);
+            return;
+        }
         let python = find_python(&root);
         let port = pick_free_port().unwrap_or(7860);
         let token = Uuid::new_v4().to_string();
@@ -166,15 +190,17 @@ impl BackendProcessManager {
         );
         self.emit_status(&app);
 
+        // The launchers' entry point: it installs the base packages a fresh folder
+        // lacks (an installed app's bundled Python has none) and repairs damaged ones
+        // before the same bootstrap launch.py runs.
+        let entry = if root.join("entry_with_update.py").is_file() {
+            "entry_with_update.py"
+        } else {
+            "launch.py"
+        };
         let mut cmd = Command::new(&python);
         cmd.current_dir(&root)
-            .args([
-                "-u",
-                "launch.py",
-                "--backend-only",
-                "--port",
-                &port.to_string(),
-            ])
+            .args(["-u", entry, "--backend-only", "--port", &port.to_string()])
             // Extra launch.py options, e.g. "--settings dev --skip-dependency-install".
             .args(
                 std::env::var("RF_BACKEND_ARGS")
@@ -335,6 +361,67 @@ fn find_repo_root(app: &AppHandle) -> Option<PathBuf> {
         }
     }
     None
+}
+
+/// The RF files an installer carries (`$RESOURCE/payload`), copied to a writable
+/// per-user folder: the backend writes its venv, models, outputs and settings next
+/// to launch.py. A new install refreshes the code and keeps all of those.
+fn installed_root(app: &AppHandle) -> Result<Option<PathBuf>, String> {
+    use tauri::path::BaseDirectory;
+    let Ok(payload) = app.path().resolve("payload", BaseDirectory::Resource) else {
+        return Ok(None);
+    };
+    if !payload.join("launch.py").is_file() {
+        return Ok(None);
+    }
+    let target = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("RuinedFooocus");
+    let stamp = |dir: &Path| std::fs::read_to_string(dir.join("PAYLOAD_VERSION")).ok();
+    if stamp(&payload) != stamp(&target) || !target.join("launch.py").is_file() {
+        // Old code goes; user data (venv, python packages, models, outputs,
+        // settings) is never in the payload, so copying over keeps it.
+        let _ = std::fs::remove_dir_all(target.join("ruinedfooocus"));
+        copy_tree(&payload, &target).map_err(|e| e.to_string())?;
+    }
+    Ok(Some(target))
+}
+
+fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let dest = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_tree(&entry.path(), &dest)?;
+        } else {
+            std::fs::copy(entry.path(), &dest)?;
+        }
+    }
+    Ok(())
+}
+
+/// Linux and macOS keep RF's packages in `venv`: create it when a folder has none
+/// (the launcher scripts do the same). Windows uses the bundled `python` folder.
+fn ensure_venv(root: &Path) -> Result<(), String> {
+    if cfg!(windows)
+        || std::env::var("PYTHON").is_ok()
+        || root.join("venv").join("bin").join("python").is_file()
+    {
+        return Ok(());
+    }
+    let status = Command::new("python3")
+        .args(["-m", "venv", "venv"])
+        .current_dir(root)
+        .status()
+        .map_err(|e| format!("Python 3 was not found ({e}). Install python3 and python3-venv."))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("Could not create the Python environment. Install python3-venv (for example `sudo apt install python3-venv`) and restart.".into())
+    }
 }
 
 fn find_python(root: &Path) -> PathBuf {
