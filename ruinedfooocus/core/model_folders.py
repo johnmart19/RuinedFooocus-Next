@@ -115,6 +115,11 @@ def ensure_model_root(root, *, required=False):
             return root  # Made when a download needs it.
     for name in MODEL_DIRECTORIES:
         if root == models / name:
+            if (name not in NOT_BY_MEDIA or name == "inbox") and not required:
+                # The old flat folder of a type kept by media (models/loras), or the old
+                # inbox (models/autodetect replaces it): searched
+                # when it exists, never made again.
+                return root
             # Startup and recovery accept links the user placed. A captured
             # request (required) was resolved at capture, so its root equals the
             # lexical folder only if that was no link then: one now was swapped in.
@@ -136,7 +141,7 @@ def ensure_model_root(root, *, required=False):
         if root == (owned.resolve() if linked else models_resolved / name):
             # The same folder by its resolved name: through the user's link, or a
             # long name for a short one. An existing folder is used as it is.
-            if root.is_dir():
+            if root.is_dir() or ((name not in NOT_BY_MEDIA or name == "inbox") and not required):
                 return root
             return ensure_app_directory("models", name, existing_links=not required)
     if required and not stat.S_ISDIR(root.stat().st_mode):
