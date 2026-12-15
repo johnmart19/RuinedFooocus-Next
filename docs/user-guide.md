@@ -38,7 +38,8 @@ saves the model, size, sampling, styles and similar choices, not the prompt or
 negative prompt, and clears prompt text an earlier version stored there. The
 browser keeps the interface language, text size, theme and the page you were
 on. Your Create drafts (prompts and settings per workspace, the audio engine,
-Generate or Process, the Editor's sources) last for the open window: they
+Generate or Process, the Editor's sources) and the Gallery's search, filters,
+page and selection last for the open window: they
 survive a reload and end when the window closes. Recent results come back from
 the backend after a reload. Files you create deliberately stay where you put
 them: assistants, wildcard lists and saved PNG settings.
@@ -177,10 +178,14 @@ handles the common editing steps; the same source, mask and generation controls 
 - A workflow with a prompt enhancer receives your text as its user prompt; the enhancer's
   own instructions stay as ComfyUI ships them.
 - Inpainting workflows switch the canvas to mask painting: paint the area to change. Only the
-  painted area changes, and the result keeps the source image's size.
-- Workflows that take several images show a slot for each extra image; choose them before Run.
+  painted area changes, and the result keeps the source image's size. The prompt, negative
+  prompt and mask tools appear only for workflows that use them (an upscaler has none).
+- Workflows that take several images show a slot for each extra image; choose or drop them
+  before Run, and remove one with its ✕.
 - Each workflow's own options (turbo mode, strengths, steps...) appear under it, with
-  rarely used ones under **Advanced**.
+  rarely used ones under **Advanced**, grouped by the part of the workflow they belong to.
+  Settings that only apply with a switch in one state (Turbo mode off, prompt enhancer on)
+  appear only in that state.
 
 ### Videos, audio and 3D models in the Editor
 
@@ -276,6 +281,14 @@ can orbit and zoom.
   Home and End move between tabs such as the inspector's.
 - **Transcripts** and other timed results in the Editor: click a time range to
   play the source recording from there.
+- **Leaving a page keeps your work.** Pages you have opened stay as you left them
+  while the window is open: the Editor's image, mask, prompt and options, the
+  Gallery's search, filters, page, scroll and selection. An Editor run finishes
+  while you are elsewhere; a dot on **Images** shows it is working and a message
+  says when the result is ready. Media playing on a page you leave stops.
+- **Gallery** settings always belong to the selected file, however fast you move
+  between files. A finished job refreshes the page you are looking at instead of
+  jumping to the first. A file deleted elsewhere says so and offers to refresh.
 
 ### Desktop feature coverage
 

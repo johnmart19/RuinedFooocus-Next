@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "Dosya başka bir bilgisayarda.",
   "desktop.loaded_result_settings": "Bu sonucun oluşturulduğu ayarlar yüklendi.",
   "desktop.all_settings": "Tüm ayarlar",
-  "desktop.play_from_here": "Buradan oynat"
+  "desktop.play_from_here": "Buradan oynat",
+  "editor.workflow_extra_drop": "Dosya seçin veya bırakın",
+  "shell.editor_working": "Düzenleyici çalışıyor",
+  "editor.edit_ready_in_images": "Düzenleme Görseller'de hazır.",
+  "gallery.no_match": "Bu aramayla eşleşen bir şey yok.",
+  "gallery.reading_settings": "Ayarlar okunuyor...",
+  "gallery.file_gone": "Bu dosya artık kitaplıkta değil.",
+  "gallery.close_and_refresh": "Kapat ve yenile",
+  "gallery.midi_open_copy": "Kaydedilen kopyayı bir MIDI oynatıcıda veya müzik uygulamasında açın.",
+  "gallery.empty_images": "Henüz görsel yok.",
+  "gallery.empty_videos": "Henüz video yok.",
+  "gallery.empty_sounds": "Henüz ses yok.",
+  "gallery.empty_3d": "Henüz 3D model yok.",
+  "gallery.empty_library": "Kitaplıkta henüz bir şey yok."
 }

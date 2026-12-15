@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "Файл розташований на іншому комп'ютері.",
   "desktop.loaded_result_settings": "Завантажено налаштування, з якими створено цей результат.",
   "desktop.all_settings": "Усі налаштування",
-  "desktop.play_from_here": "Відтворити звідси"
+  "desktop.play_from_here": "Відтворити звідси",
+  "editor.workflow_extra_drop": "Виберіть або перетягніть файл",
+  "shell.editor_working": "Редактор працює",
+  "editor.edit_ready_in_images": "Правка готова в розділі «Зображення».",
+  "gallery.no_match": "За цим запитом нічого не знайдено.",
+  "gallery.reading_settings": "Читання налаштувань...",
+  "gallery.file_gone": "Цього файлу більше немає в бібліотеці.",
+  "gallery.close_and_refresh": "Закрити й оновити",
+  "gallery.midi_open_copy": "Відкрийте збережену копію в MIDI-плеєрі або музичній програмі.",
+  "gallery.empty_images": "Зображень поки немає.",
+  "gallery.empty_videos": "Відео поки немає.",
+  "gallery.empty_sounds": "Звуків поки немає.",
+  "gallery.empty_3d": "3D-моделей поки немає.",
+  "gallery.empty_library": "У бібліотеці поки нічого немає."
 }

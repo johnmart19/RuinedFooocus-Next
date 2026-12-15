@@ -257,6 +257,26 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   with an API job running, Stop on Images cancelled only the Images job. The
   Editor's workflow list fell from about 2.5 s to 0.17 s.
 
+- **ComfyUI options and continuity (2026-12-15, `e6771386`–current):**
+  `tools/comfy_coverage.py` on CPU against ComfyUI d17e3b67 and template JSON
+  0.1.157: 273 templates (255 mapped, 68 classes, plus Editor media workflows),
+  0 conversion errors (SAM3 video segmentation now saves its masks). Of each
+  graph's literal widgets: 2,850 RF controls, 966 model files, 2,846 routing,
+  134 output details, 65 on branches no switch reaches (not listed), 10
+  unlisted (all Custom Combos fed by a promoted input or 3D viewport state);
+  2,477 listed options (431 behind a switch), each set to a non-default value:
+  0 that crash, write elsewhere or change nothing; 2,724 page payloads (the
+  frontend's own builder) reach the right graph input, clear and survive reuse.
+  Before: 16 options crashed the graph build (lyrics, edit negative prompts),
+  same-label settings were merged or matched together (MiniMax frame indices),
+  picking 8 or 10 bit depth silently sent "auto", and Ideogram 4's Mode and
+  dynamic choices were missing. In the WebUI: Gallery with A's settings delayed
+  440 ms and B selected 70 ms later shows B's name with B's prompt; Gallery
+  selection and scroll and the Editor's prompt and options survive Gallery and
+  Audio trips; the Editor shows the prompt and mask tools for Anima inpainting
+  and neither for the SeedVR2 upscaler; Latest generated opens an image when the
+  newest result is a WAV. Graph builds are not live runs; nothing was generated.
+
 ## Open work
 
 Ordered by value. Each item names where to start.

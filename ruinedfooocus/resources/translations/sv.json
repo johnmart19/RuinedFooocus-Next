@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "Filen finns på en annan dator.",
   "desktop.loaded_result_settings": "Inställningarna som resultatet skapades med har lästs in.",
   "desktop.all_settings": "Alla inställningar",
-  "desktop.play_from_here": "Spela härifrån"
+  "desktop.play_from_here": "Spela härifrån",
+  "editor.workflow_extra_drop": "Välj eller släpp en fil",
+  "shell.editor_working": "Redigeraren arbetar",
+  "editor.edit_ready_in_images": "Redigeringen är klar i Bilder.",
+  "gallery.no_match": "Inget matchar sökningen.",
+  "gallery.reading_settings": "Läser inställningar...",
+  "gallery.file_gone": "Filen finns inte längre i biblioteket.",
+  "gallery.close_and_refresh": "Stäng och uppdatera",
+  "gallery.midi_open_copy": "Öppna en sparad kopia i en MIDI-spelare eller musikapp.",
+  "gallery.empty_images": "Inga bilder än.",
+  "gallery.empty_videos": "Inga videor än.",
+  "gallery.empty_sounds": "Inga ljud än.",
+  "gallery.empty_3d": "Inga 3D-modeller än.",
+  "gallery.empty_library": "Inget i biblioteket än."
 }

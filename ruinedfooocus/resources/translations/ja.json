@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "このファイルは別のコンピューターにあります。",
   "desktop.loaded_result_settings": "この結果を作った設定を読み込みました。",
   "desktop.all_settings": "すべての設定",
-  "desktop.play_from_here": "ここから再生"
+  "desktop.play_from_here": "ここから再生",
+  "editor.workflow_extra_drop": "ファイルを選択またはドロップ",
+  "shell.editor_working": "エディターが処理中です",
+  "editor.edit_ready_in_images": "編集結果は画像にあります。",
+  "gallery.no_match": "この検索に一致するものはありません。",
+  "gallery.reading_settings": "設定を読み込み中...",
+  "gallery.file_gone": "このファイルはもうライブラリにありません。",
+  "gallery.close_and_refresh": "閉じて更新",
+  "gallery.midi_open_copy": "保存したコピーをMIDIプレーヤーや音楽アプリで開きます。",
+  "gallery.empty_images": "まだ画像はありません。",
+  "gallery.empty_videos": "まだ動画はありません。",
+  "gallery.empty_sounds": "まだサウンドはありません。",
+  "gallery.empty_3d": "まだ3Dモデルはありません。",
+  "gallery.empty_library": "ライブラリにはまだ何もありません。"
 }

@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "该文件在另一台电脑上。",
   "desktop.loaded_result_settings": "已载入生成此结果时的设置。",
   "desktop.all_settings": "全部设置",
-  "desktop.play_from_here": "从这里播放"
+  "desktop.play_from_here": "从这里播放",
+  "editor.workflow_extra_drop": "选择或拖放文件",
+  "shell.editor_working": "编辑器正在处理",
+  "editor.edit_ready_in_images": "编辑结果已在“图像”中就绪。",
+  "gallery.no_match": "没有符合此搜索的内容。",
+  "gallery.reading_settings": "正在读取设置...",
+  "gallery.file_gone": "此文件已不在库中。",
+  "gallery.close_and_refresh": "关闭并刷新",
+  "gallery.midi_open_copy": "在 MIDI 播放器或音乐应用中打开已保存的副本。",
+  "gallery.empty_images": "还没有图像。",
+  "gallery.empty_videos": "还没有视频。",
+  "gallery.empty_sounds": "还没有声音。",
+  "gallery.empty_3d": "还没有 3D 模型。",
+  "gallery.empty_library": "库中还没有内容。"
 }

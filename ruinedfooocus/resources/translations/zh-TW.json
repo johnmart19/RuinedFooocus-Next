@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "該檔案在另一台電腦上。",
   "desktop.loaded_result_settings": "已載入生成此結果時的設定。",
   "desktop.all_settings": "全部設定",
-  "desktop.play_from_here": "從這裡播放"
+  "desktop.play_from_here": "從這裡播放",
+  "editor.workflow_extra_drop": "選擇或拖放檔案",
+  "shell.editor_working": "編輯器正在處理",
+  "editor.edit_ready_in_images": "編輯結果已在「圖像」中就緒。",
+  "gallery.no_match": "沒有符合此搜尋的內容。",
+  "gallery.reading_settings": "正在讀取設定...",
+  "gallery.file_gone": "此檔案已不在資料庫中。",
+  "gallery.close_and_refresh": "關閉並重新整理",
+  "gallery.midi_open_copy": "在 MIDI 播放器或音樂應用程式中開啟已儲存的副本。",
+  "gallery.empty_images": "還沒有圖像。",
+  "gallery.empty_videos": "還沒有影片。",
+  "gallery.empty_sounds": "還沒有聲音。",
+  "gallery.empty_3d": "還沒有 3D 模型。",
+  "gallery.empty_library": "資料庫中還沒有內容。"
 }

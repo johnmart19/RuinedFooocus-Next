@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "Файл находится на другом компьютере.",
   "desktop.loaded_result_settings": "Загружены настройки, с которыми создан этот результат.",
   "desktop.all_settings": "Все настройки",
-  "desktop.play_from_here": "Воспроизвести отсюда"
+  "desktop.play_from_here": "Воспроизвести отсюда",
+  "editor.workflow_extra_drop": "Выберите или перетащите файл",
+  "shell.editor_working": "Редактор работает",
+  "editor.edit_ready_in_images": "Правка готова в разделе «Изображения».",
+  "gallery.no_match": "По этому запросу ничего не найдено.",
+  "gallery.reading_settings": "Чтение настроек...",
+  "gallery.file_gone": "Этого файла больше нет в библиотеке.",
+  "gallery.close_and_refresh": "Закрыть и обновить",
+  "gallery.midi_open_copy": "Откройте сохранённую копию в MIDI-плеере или музыкальной программе.",
+  "gallery.empty_images": "Изображений пока нет.",
+  "gallery.empty_videos": "Видео пока нет.",
+  "gallery.empty_sounds": "Звуков пока нет.",
+  "gallery.empty_3d": "3D-моделей пока нет.",
+  "gallery.empty_library": "В библиотеке пока ничего нет."
 }

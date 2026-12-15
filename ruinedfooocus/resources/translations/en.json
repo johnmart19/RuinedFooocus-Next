@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "The file is on another computer.",
   "desktop.loaded_result_settings": "Loaded the settings this result was made with.",
   "desktop.all_settings": "All settings",
-  "desktop.play_from_here": "Play from here"
+  "desktop.play_from_here": "Play from here",
+  "editor.workflow_extra_drop": "Choose or drop a file",
+  "shell.editor_working": "The Editor is working",
+  "editor.edit_ready_in_images": "The edit is ready in Images.",
+  "gallery.no_match": "Nothing matches this search.",
+  "gallery.reading_settings": "Reading settings...",
+  "gallery.file_gone": "This file is no longer in the library.",
+  "gallery.close_and_refresh": "Close and refresh",
+  "gallery.midi_open_copy": "Open a saved copy in a MIDI player or music app.",
+  "gallery.empty_images": "No images yet.",
+  "gallery.empty_videos": "No videos yet.",
+  "gallery.empty_sounds": "No sounds yet.",
+  "gallery.empty_3d": "No 3D models yet.",
+  "gallery.empty_library": "Nothing in the library yet."
 }

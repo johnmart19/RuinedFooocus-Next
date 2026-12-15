@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "Het bestand staat op een andere computer.",
   "desktop.loaded_result_settings": "De instellingen waarmee dit resultaat is gemaakt, zijn geladen.",
   "desktop.all_settings": "Alle instellingen",
-  "desktop.play_from_here": "Vanaf hier afspelen"
+  "desktop.play_from_here": "Vanaf hier afspelen",
+  "editor.workflow_extra_drop": "Kies of sleep een bestand",
+  "shell.editor_working": "De editor is bezig",
+  "editor.edit_ready_in_images": "De bewerking staat klaar in Afbeeldingen.",
+  "gallery.no_match": "Niets komt overeen met deze zoekopdracht.",
+  "gallery.reading_settings": "Instellingen lezen...",
+  "gallery.file_gone": "Dit bestand staat niet meer in de bibliotheek.",
+  "gallery.close_and_refresh": "Sluiten en vernieuwen",
+  "gallery.midi_open_copy": "Open een opgeslagen kopie in een MIDI-speler of muziek-app.",
+  "gallery.empty_images": "Nog geen afbeeldingen.",
+  "gallery.empty_videos": "Nog geen video's.",
+  "gallery.empty_sounds": "Nog geen geluiden.",
+  "gallery.empty_3d": "Nog geen 3D-modellen.",
+  "gallery.empty_library": "Nog niets in de bibliotheek."
 }

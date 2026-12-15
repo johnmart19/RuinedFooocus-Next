@@ -361,13 +361,47 @@ way image models run through image templates.
   sets (the prompt, e.g. ACE Step's `tags`; length; each frame rate). Free text a
   text encoder takes besides the prompt (ACE Step's lyrics) is a main option; the
   other model-node settings are Advanced. One control renders them in Create and
-  the Editor (`components/templates/TemplateOptionField.tsx`).
+  the Editor (`components/templates/TemplateOptionField.tsx`), grouped under their
+  node's name when a node has several (`lib/optionSections.ts`).
+  - **Where a value is written** is separate from where it is shown: a promoted
+    template input is written through its control, any other node's setting
+    (`node_input`, named `<node>.<widget>`) straight to that node, whichever panel
+    shows it. A label matches an API value only when no option has that exact name
+    and no other option shares the label.
+  - **Which settings are listed.** Settings on nodes that only run behind a switch
+    carry `requires` (`[{template, key, value}]`) and show only while the switch has
+    that value; the page sends only the settings it shows. Nodes no switch reaches
+    (bypassed or unused branches), routing nodes (math expressions, regex and JSON
+    extraction, list and batch picks, solid masks) and save-node formats (RF saves
+    every result itself) are not listed. Two inputs of one template with the same
+    label are numbered ("Model Sampling SD3: shift 1/2") and never merged; across a
+    model's mode templates one label is still one control.
+  - **Kinds.** ComfyUI's dynamic choices (`COMFY_DYNAMICCOMBO_V3`: Ideogram 4's
+    photo or art style, a prompt enhancer's sampling mode) are choices whose own
+    inputs show only for that choice and are filled with their defaults when it is
+    picked. Custom Combo choices come from the workflow file (Ideogram 4's Mode:
+    Quality, Default, Turbo). Colours get a picker. A choice list that mixes text
+    and numbers (bit depth: auto, 8, 10) keeps the picked value's type.
+- **Results that are only a mask preview** (SAM3 video segmentation) are saved: the
+  masks as a black-and-white video at the source's frame rate, or as images.
+- **Checking it:** `tools/comfy_coverage.py` (CPU, no weights) converts every
+  installed template RF maps or the Editor lists, classifies each literal widget
+  independently of the option list (RF control, model file, routing, output detail,
+  option, behind a switch, inactive branch, unlisted), sets each listed option and
+  checks that exactly its input changes, then builds the same values with the
+  page's own payload code (`tools/comfy_payloads.ts`) and checks the graph input,
+  cleared values and reuse. A graph that builds is not a live run.
 - **Previews:** audio plays in a wavesurfer.js waveform player with seek, zoom and
   download (`AudioPreview.tsx`). The 3D viewer (`Model3DPreview.tsx`,
   `model3dScene.ts`) loads glTF/GLB, OBJ, STL and PLY with three.js loaders and
   Gaussian splats (`.spz`, `.splat`, `.ksplat`, `.sog` and a `.ply` with Gaussian
   properties) with Spark; a `.ply` without faces is a point cloud. three.js and
   Spark load only when a 3D result is shown.
+- **Image Editor workflows** (`GET /api/v1/editor/workflows`) give each workflow's
+  `prompt`, `negative` and `mask`: the Editor shows the prompt boxes and mask tools
+  only for workflows that read them (an upscaler that puts the source's
+  transparency back is not masked). Extra images take a drop and can be removed.
+  The Editor opens images only; Latest generated is the newest image.
 - **Editor:** opening a video, audio clip or 3D model (Gallery, Create, Upload)
   shows the media editor (`MediaEditor.tsx`). `GET /api/v1/editor/media-workflows
 ?kind=video|audio|3d` lists every template that loads one file of that kind
@@ -437,7 +471,7 @@ image upscaling is not affected.
   needs a control video still takes a prompt.
 - A promoted integer box that feeds every sampler's seed (SenseNova adds each pass's
   index to it) is RF's seed. Promoted values behind a switch are labelled with the
-  switch state they apply to, such as "Steps (Turbo Mode: on)".
+  switch state they apply to, such as "Steps (Turbo mode on)".
 - Staged input files are copied into ComfyUI's input directory for the run (3D models
   into its `3d` folder, which `Load3D` lists) and removed afterwards; their paths are
   stored in `<file>.json` sidecars for Reuse setup. A workflow run as shipped

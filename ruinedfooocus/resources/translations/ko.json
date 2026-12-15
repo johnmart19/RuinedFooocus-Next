@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "이 파일은 다른 컴퓨터에 있습니다.",
   "desktop.loaded_result_settings": "이 결과를 만든 설정을 불러왔습니다.",
   "desktop.all_settings": "모든 설정",
-  "desktop.play_from_here": "여기서부터 재생"
+  "desktop.play_from_here": "여기서부터 재생",
+  "editor.workflow_extra_drop": "파일 선택 또는 끌어다 놓기",
+  "shell.editor_working": "편집기가 작업 중입니다",
+  "editor.edit_ready_in_images": "편집 결과가 이미지에 준비되었습니다.",
+  "gallery.no_match": "이 검색과 일치하는 항목이 없습니다.",
+  "gallery.reading_settings": "설정을 읽는 중...",
+  "gallery.file_gone": "이 파일은 더 이상 라이브러리에 없습니다.",
+  "gallery.close_and_refresh": "닫고 새로 고침",
+  "gallery.midi_open_copy": "저장한 사본을 MIDI 플레이어나 음악 앱에서 여세요.",
+  "gallery.empty_images": "아직 이미지가 없습니다.",
+  "gallery.empty_videos": "아직 동영상이 없습니다.",
+  "gallery.empty_sounds": "아직 사운드가 없습니다.",
+  "gallery.empty_3d": "아직 3D 모델이 없습니다.",
+  "gallery.empty_library": "아직 라이브러리에 아무것도 없습니다."
 }

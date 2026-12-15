@@ -2931,5 +2931,18 @@
   "desktop.file_elsewhere": "Plik znajduje się na innym komputerze.",
   "desktop.loaded_result_settings": "Wczytano ustawienia, z którymi powstał ten wynik.",
   "desktop.all_settings": "Wszystkie ustawienia",
-  "desktop.play_from_here": "Odtwórz od tego miejsca"
+  "desktop.play_from_here": "Odtwórz od tego miejsca",
+  "editor.workflow_extra_drop": "Wybierz lub upuść plik",
+  "shell.editor_working": "Edytor pracuje",
+  "editor.edit_ready_in_images": "Edycja jest gotowa w Obrazach.",
+  "gallery.no_match": "Nic nie pasuje do tego wyszukiwania.",
+  "gallery.reading_settings": "Odczytywanie ustawień...",
+  "gallery.file_gone": "Tego pliku nie ma już w bibliotece.",
+  "gallery.close_and_refresh": "Zamknij i odśwież",
+  "gallery.midi_open_copy": "Otwórz zapisaną kopię w odtwarzaczu MIDI lub aplikacji muzycznej.",
+  "gallery.empty_images": "Brak jeszcze obrazów.",
+  "gallery.empty_videos": "Brak jeszcze filmów.",
+  "gallery.empty_sounds": "Brak jeszcze dźwięków.",
+  "gallery.empty_3d": "Brak jeszcze modeli 3D.",
+  "gallery.empty_library": "W bibliotece jeszcze nic nie ma."
 }

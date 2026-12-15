@@ -2925,5 +2925,18 @@
   "Loaded the settings this result was made with.": "desktop.loaded_result_settings",
   "All settings": "desktop.all_settings",
   "Frames": "desktop.frames",
-  "Play from here": "desktop.play_from_here"
+  "Play from here": "desktop.play_from_here",
+  "Choose or drop a file": "editor.workflow_extra_drop",
+  "The Editor is working": "shell.editor_working",
+  "The edit is ready in Images.": "editor.edit_ready_in_images",
+  "Nothing matches this search.": "gallery.no_match",
+  "Reading settings...": "gallery.reading_settings",
+  "This file is no longer in the library.": "gallery.file_gone",
+  "Close and refresh": "gallery.close_and_refresh",
+  "Open a saved copy in a MIDI player or music app.": "gallery.midi_open_copy",
+  "No images yet.": "gallery.empty_images",
+  "No videos yet.": "gallery.empty_videos",
+  "No sounds yet.": "gallery.empty_sounds",
+  "No 3D models yet.": "gallery.empty_3d",
+  "Nothing in the library yet.": "gallery.empty_library"
 }
