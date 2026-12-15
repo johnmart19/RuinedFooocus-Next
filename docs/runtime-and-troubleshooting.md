@@ -104,7 +104,8 @@ RuinedFooocus folder** takes precedence; on Linux the whole backend process grou
 stops on exit.
 
 On WSL with an AMD GPU, ROCm 10.2 is AMD's technical preview, so the first start
-stops until you choose it: start with `./RuinedFooocus.sh --rocm10`. The ROCm
+stops until you choose it: start once with `./RuinedFooocus.sh --rocm10`. Later starts
+remember the choice; the flag reinstalls ROCm each time it is given. The ROCm
 wheels carry the WSL bridge (`librocdxg`); RF loads it and adds the unversioned
 name AMD's profiler looks for, so nothing has to be installed under `/opt/rocm`.
 Checked on Ubuntu 26.04 / Python 3.14 in WSL2 with an RX 7900 XTX (gfx1100):

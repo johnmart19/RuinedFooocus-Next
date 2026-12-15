@@ -15,9 +15,17 @@ let sessionToken = "";
 let activeLocale = "en";
 let onUnauthorized: (() => void) | null = null;
 
+// In the desktop app the backend's address is known only once it has started;
+// until then a request would reach the window's own files (an HTML page).
+let markConnected: () => void = () => {};
+const connected = new Promise<void>((resolve) => {
+  markConnected = resolve;
+});
+
 export function setApiConnection(url: string, token: string) {
   baseUrl = url.replace(/\/+$/, "");
   sessionToken = token;
+  if (baseUrl) markConnected();
 }
 
 export function setApiLocale(locale: string) {
@@ -119,6 +127,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+  if (!path.startsWith("http") && !baseUrl && isTauri()) await connected;
   const url = path.startsWith("http") ? path : `${getApiBaseUrl()}${path}`;
   const resp = await fetch(url, {
     ...init,
@@ -141,6 +150,9 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   }
   if (resp.status === 204) {
     return undefined as T;
+  }
+  if ((resp.headers.get("content-type") || "").includes("text/html")) {
+    throw new Error("The backend is not reachable yet.");
   }
   return (await resp.json()) as T;
 }

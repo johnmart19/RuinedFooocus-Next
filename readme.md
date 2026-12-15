@@ -108,8 +108,9 @@ release, or build the installers yourself with `build_desktop.bat` (Windows) or
 [development](docs/development.md#building-the-desktop-app-locally)). The first install downloads several GB. To use another
 interpreter, set `PYTHON` or activate a virtual environment first; on apt-based
 Linux the launcher can install missing Python, venv and OpenMP packages for you. On
-WSL with an AMD GPU, start with `./RuinedFooocus.sh --rocm10`: ROCm on WSL is AMD's
-technical preview, so it is chosen explicitly.
+WSL with an AMD GPU, start the first time with `./RuinedFooocus.sh --rocm10`: ROCm on
+WSL is AMD's technical preview, so it is chosen explicitly. Later starts remember it;
+pass `--rocm10` again only to reinstall it.
 
 Your first image:
 
