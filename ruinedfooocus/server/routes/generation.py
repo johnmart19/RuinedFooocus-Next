@@ -202,9 +202,7 @@ def _model_config_payload(
     )
     family = shared.models.get_model_base(metadata) if metadata else "Unknown"
     perf_choices = shared.performance_settings.choices_for_model(family, checkpoint)
-    selected_perf = performance or shared.settings.default_settings.get(
-        "performance", shared.performance_settings.MODEL_PERFORMANCE
-    )
+    selected_perf = performance or saved_performance(shared, checkpoint)
     if selected_perf not in perf_choices and perf_choices:
         selected_perf = perf_choices[0]
 
@@ -519,6 +517,8 @@ def update_model_overrides(payload: ModelOverrideRequest):
         )
 
     shared.settings.default_settings["performance"] = new_selection
+    # Own settings belong to the model they were made for (see saved_performance).
+    shared.settings.default_settings["performance_model"] = payload.checkpoint or ""
     for field in SAMPLING_FIELDS:
         if field in updated and updated[field] is not None:
             shared.settings.default_settings[field] = updated[field]
@@ -529,6 +529,19 @@ def update_model_overrides(payload: ModelOverrideRequest):
         performance=new_selection,
         locale=request_locale(),
     )
+
+
+def saved_performance(shared, checkpoint):
+    """The profile's saved performance for this model. Own settings (steps, guidance,
+    sampler) were set for one model; another model gets its own defaults instead:
+    30 steps saved while using SDXL turned a turbo model's picture into noise."""
+    defaults = shared.settings.default_settings
+    selected = defaults.get("performance", shared.performance_settings.MODEL_PERFORMANCE)
+    if selected == shared.performance_settings.CUSTOM_PERFORMANCE and (
+        defaults.get("performance_model") or ""
+    ) != (checkpoint or ""):
+        return shared.performance_settings.MODEL_PERFORMANCE
+    return selected
 
 
 @router.get("/depth-models", dependencies=[Depends(require_auth)])
@@ -678,7 +691,9 @@ def job_settings(payload: GenerationJobRequest):
     from ruinedfooocus.features.generation import comfy_templates
 
     defaults = dict(shared.settings.default_settings)
-    checkpoint = payload.checkpoint or defaults.get("base_model") or ""
+    from ruinedfooocus.server.routes.system import _default_checkpoint
+
+    checkpoint = payload.checkpoint or _default_checkpoint(shared, defaults) or ""
     from ruinedfooocus.features.generation import audiocpp_pipeline
 
     audio_model = audiocpp_pipeline.model_id(checkpoint)
@@ -713,7 +728,11 @@ def job_settings(payload: GenerationJobRequest):
         "width": width,
         "height": height,
         "performance_selection": payload.performance
-        or defaults.get("performance", "Model Defaults"),
+        or (
+            shared.performance_settings.MODEL_PERFORMANCE
+            if payload.steps is None and payload.cfg is None
+            else saved_performance(shared, checkpoint)
+        ),
         "custom_steps": payload.steps or defaults.get("custom_steps", 20),
         "cfg": payload.cfg if payload.cfg is not None else defaults.get("cfg", 7.0),
         "sampler_name": payload.sampler_name or defaults.get("sampler_name", "euler"),

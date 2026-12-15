@@ -15,6 +15,17 @@ from ruinedfooocus.core.profile_store import (
 )
 
 
+# Defaults of earlier RF versions (SDXL base, SD 1.5): not a choice the user made.
+RETIRED_DEFAULT_MODELS = frozenset(
+    {
+        "sd_xl_base_1.0_0.9vae.safetensors",
+        "sd_xl_base_1.0.safetensors",
+        "v1-5-pruned-emaonly-fp16.safetensors",
+        "v1-5-pruned-emaonly.safetensors",
+    }
+)
+
+
 class SettingsManager:
     def __init__(self, profile=None, *, defaults=None, on_change=None):
         self.name = profile_name(profile)
@@ -47,6 +58,16 @@ class SettingsManager:
             if key in values and not isinstance(values[key], list):
                 values[key] = [values[key]]
                 changed = True
+        # Models older RF versions picked by default give way to today's default
+        # (Anima) once; a model chosen afterwards is kept.
+        if (
+            values.get("base_model") in RETIRED_DEFAULT_MODELS
+            and not values.get("base_model_migrated")
+            and "base_model" in self._defaults
+        ):
+            values["base_model"] = self._defaults["base_model"]
+            values["base_model_migrated"] = True
+            changed = True
         if changed or not path.exists():
             save_json(path, values)
         self.default_settings = values

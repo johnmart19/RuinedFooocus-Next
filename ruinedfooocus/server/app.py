@@ -255,6 +255,9 @@ def run_server(args=None):
         port=port,
         log_level="warning",
         access_log=False,
+        # API clients poll a long job every few seconds; uvicorn's 5 s default closed
+        # the connection between polls, and the next request failed on it.
+        timeout_keep_alive=75,
     )
     server = _ReadyServer(config)
     server.run()

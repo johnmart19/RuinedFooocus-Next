@@ -842,14 +842,18 @@ def unload_models():
 
 
 def _default_checkpoint(shared, defaults, checkpoints=None):
-    """The image model Create starts with: the saved default, else the first installed."""
+    """The image model Create starts with: the saved default, else RF's default
+    (Anima) when installed, else the first installed."""
+    from ruinedfooocus.features.generation.defaults import STARTUP_DEFAULTS
     from ruinedfooocus.features.models.selection import primary_checkpoint_selection
 
     if checkpoints is None:
         checkpoints = list(shared.models.get_names("checkpoints"))
-    selected = primary_checkpoint_selection(
-        defaults.get("base_model"),
-        lambda name: shared.models.get_models_by_path("checkpoints", name, fetch=False) or {},
-        names=checkpoints,
+    lookup = lambda name: (  # noqa: E731
+        shared.models.get_models_by_path("checkpoints", name, fetch=False) or {}
     )
-    return selected or (checkpoints[0] if checkpoints else None)
+    for wanted in (defaults.get("base_model"), STARTUP_DEFAULTS.get("base_model")):
+        selected = primary_checkpoint_selection(wanted, lookup, names=checkpoints)
+        if selected:
+            return selected
+    return checkpoints[0] if checkpoints else None

@@ -1,7 +1,7 @@
 """Pydantic v2 request and response schemas for the RuinedFooocus REST API."""
 
 from typing import Literal, Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class LoraSelection(BaseModel):
@@ -9,7 +9,47 @@ class LoraSelection(BaseModel):
     strength: float = 1.0
 
 
+# Names people (and older RF versions) use for job fields, and the field they mean.
+JOB_FIELD_ALIASES = {
+    "base_model_name": "checkpoint",
+    "model": "checkpoint",
+    "negative": "negative_prompt",
+    "aspect_ratios_selection": "aspect_ratio",
+    "performance_selection": "performance",
+    "custom_steps": "steps",
+    "sampler": "sampler_name",
+    "style_selection": "styles",
+    "seed_random": "random_seed",
+}
+
+
 class GenerationJobRequest(BaseModel):
+    """A generation job. Unknown fields are refused, naming the field meant, instead
+    of being ignored: a misspelt model field used to run the default model."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _known_fields(cls, values):
+        if not isinstance(values, dict):
+            return values
+        unknown = [key for key in values if key not in cls.model_fields]
+        if not unknown:
+            return values
+        import difflib
+        import logging
+
+        hints = []
+        for key in unknown:
+            meant = JOB_FIELD_ALIASES.get(key) or next(
+                iter(difflib.get_close_matches(key, list(cls.model_fields), n=1)), None
+            )
+            hints.append(f"'{key}' (use '{meant}')" if meant else f"'{key}'")
+        message = "Unknown field " + ", ".join(hints) + "."
+        logging.getLogger("rf.api").warning("Generation job refused: %s", message)
+        raise ValueError(message)
+
     prompt: str = ""
     negative_prompt: str = ""
     checkpoint: Optional[str] = None
