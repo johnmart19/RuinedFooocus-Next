@@ -66,6 +66,7 @@ export interface AccessState {
   connections: Connection[];
   sessions: Session[];
   live_sockets: number;
+  live: Array<{ who: string; kind: Connection["kind"]; ip: string; agent: string; since: number }>;
   lan_addresses: string[];
   running: {
     api: boolean;
@@ -598,9 +599,35 @@ export function SecurityPanel(props: {
           </button>
         </div>
         <p className="text-[var(--rf-text-muted)]">
-          {t("Everything that used RuinedFooocus in the last 15 minutes.")}{" "}
-          {t("{n} live connections now.", { n: state.live_sockets })}
+          {t("Everything that used RuinedFooocus in the last 15 minutes.")}
         </p>
+        <div className="text-[var(--rf-text-muted)]">{t("Connected now")}</div>
+        {(state.live ?? []).length === 0 ? (
+          <div className="text-[var(--rf-text-dim)]">{t("Nothing is connected right now.")}</div>
+        ) : (
+          <div className="rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)]">
+            {(state.live ?? []).map((c, i) => (
+              <div
+                key={`${c.ip}|${c.who}|${i}`}
+                className="px-3 py-2 flex flex-wrap items-center gap-2"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden />
+                <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-[0.625rem]">
+                  {t(KIND_LABEL[c.kind])}
+                </span>
+                <span className="font-medium">{c.kind === "account" ? c.who : t(c.who)}</span>
+                <span className="font-mono text-[0.6875rem]">{c.ip || "-"}</span>
+                <span
+                  className="flex-1 truncate text-[0.6875rem] text-[var(--rf-text-dim)]"
+                  title={c.agent}
+                >
+                  {t("Connected")} {ago(c.since)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="text-[var(--rf-text-muted)] pt-1">{t("Recent requests")}</div>
         <div className="rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)]">
           {state.connections.map((c) => (
             <div

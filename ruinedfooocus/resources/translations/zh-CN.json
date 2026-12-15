@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "网页应用",
   "desktop.access_last_seen": "上次活动",
   "desktop.access_n_h_ago": "{n} 小时前",
-  "desktop.access_n_live_connections_now": "当前实时连接：{n}。",
   "desktop.access_n_min_ago": "{n} 分钟前",
-  "desktop.access_n_requests": "{n} 个请求"
+  "desktop.access_n_requests": "{n} 个请求",
+  "desktop.access_connected_now": "当前已连接",
+  "desktop.access_nothing_connected": "当前没有任何连接。",
+  "desktop.access_connected": "已连接",
+  "desktop.access_recent_requests": "最近的请求"
 }

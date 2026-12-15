@@ -97,6 +97,16 @@ class AccessSecurityTests(unittest.TestCase):
         again = browser.post("/api/v1/auth/login", json={"username": "bob", "password": "pass12"})
         self.assertEqual(again.status_code, 401)
 
+    def test_reserved_name_and_live_connections(self):
+        reply = self.owner.post(
+            "/api/v1/access/accounts", json={"username": "Local", "password": "pass12"}
+        )
+        self.assertEqual(reply.status_code, 400)
+        with self.owner.websocket_connect("/api/v1/ws", headers={"X-RF-Token": TOKEN}):
+            live = self.owner.get("/api/v1/access").json()["live"]
+            self.assertEqual([(r["who"], r["kind"]) for r in live], [("Desktop app", "desktop")])
+        self.assertEqual(self.owner.get("/api/v1/access").json()["live"], [])
+
     def test_blocked_addresses_and_loopback(self):
         self.assertEqual(
             self.owner.post("/api/v1/access/blocked-ips", json={"ip": "127.0.0.1"}).status_code,
@@ -139,8 +149,17 @@ class AccessSecurityTests(unittest.TestCase):
         self.assertIn("generate_image", [t["name"] for t in tools["result"]["tools"]])
         self.assertEqual(client.get("/v1/models").status_code, 401)
         self.assertEqual(client.get("/v1/models", headers=auth).status_code, 200)
+        call = {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "list_models", "arguments": {}},
+        }
+        reply = client.post("/mcp", json=call, headers=auth).json()["result"]
+        self.assertFalse(reply["isError"])
         listed = owner.get("/api/v1/access").json()["api_keys"][0]
-        self.assertEqual(listed["uses"], 1)
+        # initialize, tools/list, /v1/models, tools/call: the tool's inner API call isn't counted.
+        self.assertEqual(listed["uses"], 4)
         self.assertNotIn("hash", listed)
 
 

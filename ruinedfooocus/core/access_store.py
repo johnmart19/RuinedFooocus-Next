@@ -80,6 +80,8 @@ def clean_username(name: str) -> str:
     name = (name or "").strip()
     if not name or len(name) > 64 or any(c in name for c in "/\\:\n\r\t"):
         raise ValueError("Use a username of 1-64 characters without slashes or colons.")
+    if name.lower() == "local":
+        raise ValueError("'local' is reserved; choose another username.")
     return name
 
 

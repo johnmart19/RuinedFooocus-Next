@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from ruinedfooocus.core import access_store
-from ruinedfooocus.server.auth import refresh_login, require_owner_mode, revoke_user
+from ruinedfooocus.server.auth import end_sessions, refresh_login, require_owner_mode, revoke_user
 
 GUEST_BLOCKED = ("/api/v1/gallery", "/api/v1/models", "/api/v1/chat", "/api/v1/settings")
 _SEEN_FOR = 15 * 60
@@ -219,9 +219,29 @@ def access_state(request: Request):
         "running": _running(request),
         "lan_addresses": _lan_addresses(),
         "live_sockets": ws_manager.client_count(),
+        "live": _live(app),
         "connections": connections.recent(),
         "sessions": sessions,
     }
+
+
+def _live(app) -> list[dict]:
+    """Open connections now, named like the connection list (desktop app, account, browser)."""
+    from ruinedfooocus.server.ws import ws_manager
+
+    desktop = getattr(app.state, "session_token", None)
+    desktop_hash = hashlib.sha256(desktop.encode()).hexdigest() if desktop else None
+    rows = []
+    for row in ws_manager.live():
+        owner = row.pop("owner")
+        if owner[0] == "ui-login" and owner[2] == desktop_hash:
+            row.update(who="Desktop app", kind="desktop")
+        elif owner[0] == "ui-login":
+            row.update(who=str(owner[1]), kind="account")
+        else:
+            row.update(who="Browser", kind="browser")
+        rows.append(row)
+    return sorted(rows, key=lambda r: r["since"])
 
 
 def _owners_left(data, *, without=None) -> int:
@@ -332,9 +352,10 @@ def block_ip(body: IpBody, request: Request):
 
     access_store.update(change)
     sessions = request.app.state.rf_session_info
-    for token in [t for t, info in sessions.items() if info.get("ip") == ip]:
-        sessions.pop(token, None)
-        request.app.state.rf_sessions.pop(token, None)
+    end_sessions(request.app, [t for t, info in sessions.items() if info.get("ip") == ip])
+    from ruinedfooocus.server.ws import ws_manager
+
+    ws_manager.close_where(lambda _owner, client_ip: client_ip == ip)
     return access_state(request)
 
 
@@ -351,8 +372,7 @@ def sign_out_session(session_id: str, request: Request):
     app = request.app
     for token in list(app.state.rf_session_info):
         if hashlib.sha256(token.encode()).hexdigest()[:12] == session_id:
-            app.state.rf_session_info.pop(token, None)
-            app.state.rf_sessions.pop(token, None)
+            end_sessions(app, [token])
             return access_state(request)
     raise HTTPException(404, "That session already ended.")
 
@@ -393,7 +413,7 @@ MCP_TOOLS = [
 async def _call_api(request: Request, method: str, path: str, body=None):
     import httpx
 
-    headers = {}
+    headers = {"x-rf-mcp-inner": "1"}
     if request.headers.get("authorization"):
         headers["authorization"] = request.headers["authorization"]
     transport = httpx.ASGITransport(app=request.app, client=(request.client.host, 0))
@@ -439,7 +459,9 @@ def _api_key_ok(request: Request) -> bool:
     legacy = getattr(request.app.state, "rf_openai_api_key", None)
     if legacy and given and secrets.compare_digest(given, legacy):
         return True
-    if access_store.match_api_key(given) is not None:
+    key_id = access_store.match_api_key(given)
+    if key_id is not None:
+        access_store.record_key_use(key_id, request.client.host if request.client else None)
         return True
     return not legacy and not access_store.read()["api_keys"]
 

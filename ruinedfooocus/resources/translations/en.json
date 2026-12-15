@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "Web app",
   "desktop.access_last_seen": "last seen",
   "desktop.access_n_h_ago": "{n} h ago",
-  "desktop.access_n_live_connections_now": "{n} live connections now.",
   "desktop.access_n_min_ago": "{n} min ago",
-  "desktop.access_n_requests": "{n} requests"
+  "desktop.access_n_requests": "{n} requests",
+  "desktop.access_connected_now": "Connected now",
+  "desktop.access_nothing_connected": "Nothing is connected right now.",
+  "desktop.access_connected": "Connected",
+  "desktop.access_recent_requests": "Recent requests"
 }

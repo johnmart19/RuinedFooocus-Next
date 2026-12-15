@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "Web uygulaması",
   "desktop.access_last_seen": "son görülme",
   "desktop.access_n_h_ago": "{n} sa önce",
-  "desktop.access_n_live_connections_now": "Şu anda {n} canlı bağlantı.",
   "desktop.access_n_min_ago": "{n} dk önce",
-  "desktop.access_n_requests": "{n} istek"
+  "desktop.access_n_requests": "{n} istek",
+  "desktop.access_connected_now": "Şu anda bağlı",
+  "desktop.access_nothing_connected": "Şu anda bağlı bir şey yok.",
+  "desktop.access_connected": "Bağlandı",
+  "desktop.access_recent_requests": "Son istekler"
 }

@@ -1316,7 +1316,9 @@ def create_apps(backend, key=None):
             return
         key_id = access_store.match_api_key(given)
         if key_id is not None:
-            access_store.record_key_use(key_id, request.client.host if request.client else None)
+            # An MCP tool's call through the API was already counted as its MCP request.
+            if not request.headers.get("x-rf-mcp-inner"):
+                access_store.record_key_use(key_id, request.client.host if request.client else None)
             return
         # Keys made in Settings -> API & Security protect the API once any exists.
         if key or access_store.read()["api_keys"]:

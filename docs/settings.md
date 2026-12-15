@@ -277,10 +277,20 @@ requests stay pending when installation is disabled.
 - **API keys:** each key is shown once and kept only as a hash. Once any key
   exists, the API and MCP require `Authorization: Bearer <key>`. Each key lists
   when, from where and how often it was used.
-- **Active connections:** everything that used RF in the last 15 minutes (desktop
-  app, signed-in browsers, API and MCP clients) with request counts, signed-in
-  browsers with **Sign out**, and **Block address** for network clients.
-- **Blocked addresses:** blocked IPs get no answer; this computer can't be blocked.
+- **Active connections:** **Connected now** lists every open live connection
+  (desktop app, signed-in browsers) and drops it as soon as it disconnects.
+  **Recent requests** lists everything that used RF in the last 15 minutes,
+  including API and MCP clients, with request counts. Signed-in browsers have
+  **Sign out**, and network clients **Block address**.
+- **Blocked addresses:** every request and live connection from a blocked IP is
+  refused (403) and its sign-ins end at once; this computer can't be blocked.
+
+Network access saved here only starts when it is safe: sign-in must be on with an
+owner account, and with the API on, an API key must exist. Otherwise RF starts
+for this PC only and says why in the console. `--listen` on the command line is
+refused with the same message instead. Windows may ask to allow RF through its
+firewall the first time another device connects. Each API or MCP request counts
+once in a key's use count.
 
 Accounts, keys and blocked addresses are kept in the profile's `access.json`,
 beside `settings.json`, and are never exported with a profile.

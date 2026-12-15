@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "Web アプリ",
   "desktop.access_last_seen": "最終確認",
   "desktop.access_n_h_ago": "{n} 時間前",
-  "desktop.access_n_live_connections_now": "現在のライブ接続: {n}。",
   "desktop.access_n_min_ago": "{n} 分前",
-  "desktop.access_n_requests": "{n} 件のリクエスト"
+  "desktop.access_n_requests": "{n} 件のリクエスト",
+  "desktop.access_connected_now": "現在接続中",
+  "desktop.access_nothing_connected": "現在接続しているものはありません。",
+  "desktop.access_connected": "接続",
+  "desktop.access_recent_requests": "最近のリクエスト"
 }

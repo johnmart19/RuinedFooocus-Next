@@ -26,6 +26,7 @@ class _Client:
     owner: tuple
     pending: deque = field(default_factory=deque)
     ready: asyncio.Event = field(default_factory=asyncio.Event)
+    connected_at: float = field(default_factory=time.time)
 
     def push(self, message):
         """Queue a message. Progress replaces the same job's older progress; when the
@@ -55,6 +56,13 @@ class _Client:
         return self.pending.popleft()
 
 
+async def _close(websocket: WebSocket):
+    try:
+        await websocket.close(code=4401)
+    except Exception:  # already gone
+        pass
+
+
 class WebSocketManager:
     """Manages active WebSocket clients and delivers typed JSON events safely across threads."""
 
@@ -75,6 +83,34 @@ class WebSocketManager:
 
     def client_count(self) -> int:
         return len(self._clients)
+
+    def live(self) -> list[dict]:
+        """Who is connected right now: one row per open WebSocket."""
+        rows = []
+        for client in list(self._clients):
+            ws = client.websocket
+            rows.append(
+                {
+                    "owner": client.owner,
+                    "ip": ws.client.host if ws.client else "",
+                    "agent": ws.headers.get("user-agent", "")[:160],
+                    "since": client.connected_at,
+                }
+            )
+        return rows
+
+    def close_where(self, match) -> int:
+        """Close the live connections for which match(owner, ip) is true (a sign-out or block)."""
+        gone = [
+            c
+            for c in list(self._clients)
+            if match(c.owner, c.websocket.client.host if c.websocket.client else "")
+        ]
+        for client in gone:
+            self.disconnect(client)
+            if self._loop is not None and self._loop.is_running():
+                asyncio.run_coroutine_threadsafe(_close(client.websocket), self._loop)
+        return len(gone)
 
     def disconnect(self, client: _Client):
         if client in self._clients:

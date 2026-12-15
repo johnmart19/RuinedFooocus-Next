@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "웹 앱",
   "desktop.access_last_seen": "마지막 활동",
   "desktop.access_n_h_ago": "{n}시간 전",
-  "desktop.access_n_live_connections_now": "현재 실시간 연결 {n}개.",
   "desktop.access_n_min_ago": "{n}분 전",
-  "desktop.access_n_requests": "요청 {n}개"
+  "desktop.access_n_requests": "요청 {n}개",
+  "desktop.access_connected_now": "현재 연결됨",
+  "desktop.access_nothing_connected": "지금 연결된 항목이 없습니다.",
+  "desktop.access_connected": "연결됨",
+  "desktop.access_recent_requests": "최근 요청"
 }

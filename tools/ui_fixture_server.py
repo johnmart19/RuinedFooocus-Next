@@ -882,6 +882,22 @@ ACCESS = {
         },
     ],
     "live_sockets": 2,
+    "live": [
+        {
+            "who": "Desktop app",
+            "kind": "desktop",
+            "ip": "127.0.0.1",
+            "agent": "Tauri",
+            "since": _T - 800,
+        },
+        {
+            "who": "john",
+            "kind": "account",
+            "ip": "192.168.1.20",
+            "agent": "Firefox",
+            "since": _T - 600,
+        },
+    ],
     "lan_addresses": ["192.168.1.10"],
     "running": {
         "api": True,

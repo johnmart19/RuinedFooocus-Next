@@ -60,12 +60,24 @@ def session_role(request: Request) -> Optional[str]:
 def revoke_user(app, username: str) -> int:
     """Sign out every browser signed in as username; returns how many."""
     sessions = getattr(app.state, "rf_sessions", {})
-    info = getattr(app.state, "rf_session_info", {})
     gone = [t for t, user in sessions.items() if user == username]
-    for token in gone:
+    end_sessions(app, gone)
+    return len(gone)
+
+
+def end_sessions(app, tokens) -> None:
+    """Forget these sign-ins and close their live connections."""
+    from ruinedfooocus.server.ws import ws_manager
+
+    sessions = getattr(app.state, "rf_sessions", {})
+    info = getattr(app.state, "rf_session_info", {})
+    hashes = set()
+    for token in tokens:
         sessions.pop(token, None)
         info.pop(token, None)
-    return len(gone)
+        hashes.add(hashlib.sha256(token.encode()).hexdigest())
+    if hashes:
+        ws_manager.close_where(lambda owner, _ip: owner[0] == "ui-login" and owner[2] in hashes)
 
 
 def is_authenticated(request: Request) -> bool:
@@ -183,9 +195,8 @@ def create_auth_router() -> APIRouter:
         from ruinedfooocus.integrations.web_access import login_token
 
         token = login_token(request)
-        if token:
-            request.app.state.rf_sessions.pop(token, None)
-            request.app.state.rf_session_info.pop(token, None)
+        if token and token in request.app.state.rf_sessions:
+            end_sessions(request.app, [token])
         response.delete_cookie("rf_session", path="/")
         return {"authenticated": False}
 

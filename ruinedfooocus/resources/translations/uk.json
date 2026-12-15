@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "Веб-застосунок",
   "desktop.access_last_seen": "остання активність",
   "desktop.access_n_h_ago": "{n} год тому",
-  "desktop.access_n_live_connections_now": "Активних з'єднань зараз: {n}.",
   "desktop.access_n_min_ago": "{n} хв тому",
-  "desktop.access_n_requests": "Запитів: {n}"
+  "desktop.access_n_requests": "Запитів: {n}",
+  "desktop.access_connected_now": "Підключено зараз",
+  "desktop.access_nothing_connected": "Зараз нічого не підключено.",
+  "desktop.access_connected": "Підключено",
+  "desktop.access_recent_requests": "Останні запити"
 }

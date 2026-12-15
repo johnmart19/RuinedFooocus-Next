@@ -19,15 +19,18 @@ def validate_web_access(args):
         local = ip_address(host.strip("[]")).is_loopback
     except ValueError:
         local = host.lower() == "localhost"
-    if (not local or args.guest) and not args.auth:
+    if not local and not args.guest:
+        problem = _network_problem(args)
+        if problem and getattr(args, "_listen_from_profile", False):
+            print(f"Network access is off for this run: {problem}", flush=True)
+            args.listen = None
+        elif problem:
+            raise SystemExit(problem)
+    if args.guest and not args.auth:
         from ruinedfooocus.core import access_store
 
         if not access_store.login_ready():
-            raise SystemExit(
-                "Network access needs a sign-in: add an owner account and turn on"
-                " 'Ask for sign-in' in Settings -> API & Security, or set"
-                " RF_UI_AUTH=username/password."
-            )
+            raise SystemExit(_SIGN_IN_NEEDED)
     if getattr(args, "share", False):
         raise SystemExit(
             "Public tunnels are disabled. Use authenticated --listen access on your trusted LAN or VPN."
@@ -36,6 +39,27 @@ def validate_web_access(args):
         raise SystemExit(
             "Guest mode does not expose the owner API or MCP. Start without --api and --mcp."
         )
+
+
+_SIGN_IN_NEEDED = (
+    "Network access needs sign-in: add an owner account and turn on 'Ask for sign-in in"
+    " the browser' in Settings -> API & Security, or set RF_UI_AUTH=username/password."
+)
+
+
+def _network_problem(args):
+    """Why RF must not listen beyond this PC yet, or None."""
+    from ruinedfooocus.core import access_store
+
+    data = access_store.read()
+    if not args.auth and not access_store.login_ready(data):
+        return _SIGN_IN_NEEDED
+    if args.api and not (args.api_key or os.environ.get("RF_API_KEY")) and not data["api_keys"]:
+        return (
+            "The API on your network needs a key: create one in Settings -> API & Security,"
+            " or set --api-key or RF_API_KEY."
+        )
+    return None
 
 
 def _session_registry(app):

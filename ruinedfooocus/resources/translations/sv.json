@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "Webbapp",
   "desktop.access_last_seen": "senast sedd",
   "desktop.access_n_h_ago": "för {n} h sedan",
-  "desktop.access_n_live_connections_now": "{n} liveanslutningar just nu.",
   "desktop.access_n_min_ago": "för {n} min sedan",
-  "desktop.access_n_requests": "{n} förfrågningar"
+  "desktop.access_n_requests": "{n} förfrågningar",
+  "desktop.access_connected_now": "Ansluten nu",
+  "desktop.access_nothing_connected": "Inget är anslutet just nu.",
+  "desktop.access_connected": "Ansluten",
+  "desktop.access_recent_requests": "Senaste förfrågningar"
 }

@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "Веб-приложение",
   "desktop.access_last_seen": "последняя активность",
   "desktop.access_n_h_ago": "{n} ч назад",
-  "desktop.access_n_live_connections_now": "Активных соединений сейчас: {n}.",
   "desktop.access_n_min_ago": "{n} мин назад",
-  "desktop.access_n_requests": "Запросов: {n}"
+  "desktop.access_n_requests": "Запросов: {n}",
+  "desktop.access_connected_now": "Подключено сейчас",
+  "desktop.access_nothing_connected": "Сейчас ничего не подключено.",
+  "desktop.access_connected": "Подключено",
+  "desktop.access_recent_requests": "Недавние запросы"
 }

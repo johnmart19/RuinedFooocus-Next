@@ -154,4 +154,7 @@ args.skip_dependency_install = args.skip_dependency_install or profile.get(
 for option in ("api", "mcp", "listen"):
     if "--" + option not in options and profile.get("startup_" + option) is not None:
         setattr(args, option, profile["startup_" + option])
+# Network access saved in Settings falls back to this PC when it isn't safe yet;
+# --listen on the command line is refused instead.
+args._listen_from_profile = "--listen" not in options and bool(args.listen)
 args._runtime_profile = args.settings

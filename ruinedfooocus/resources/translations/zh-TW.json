@@ -3118,7 +3118,10 @@
   "desktop.access_web_app": "網頁應用程式",
   "desktop.access_last_seen": "上次活動",
   "desktop.access_n_h_ago": "{n} 小時前",
-  "desktop.access_n_live_connections_now": "目前即時連線：{n}。",
   "desktop.access_n_min_ago": "{n} 分鐘前",
-  "desktop.access_n_requests": "{n} 個請求"
+  "desktop.access_n_requests": "{n} 個請求",
+  "desktop.access_connected_now": "目前已連線",
+  "desktop.access_nothing_connected": "目前沒有任何連線。",
+  "desktop.access_connected": "已連線",
+  "desktop.access_recent_requests": "最近的請求"
 }
