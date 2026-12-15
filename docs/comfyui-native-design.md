@@ -368,9 +368,14 @@ way image models run through image templates.
     (`node_input`, named `<node>.<widget>`) straight to that node, whichever panel
     shows it. A label matches an API value only when no option has that exact name
     and no other option shares the label.
-  - **Which settings are listed.** Settings on nodes that only run behind a switch
-    carry `requires` (`[{template, key, value}]`) and show only while the switch has
-    that value; the page sends only the settings it shows. Nodes no switch reaches
+  - **Which settings are listed.** Each option names the switch and choice states
+    it needs, read from the graph: `requires` (one of, `[{template, key, value}]`)
+    for a node a switch turns on, `requires_all` (all of) for a node a switch turns
+    off, one a pair of switches reaches, and a dynamic choice's own inputs. The page
+    reads an untouched control as its default (`effectiveReader`), and uses that
+    one reading for what it shows, validates, counts in a section badge and sends;
+    it sends only values set among the settings shown. Conditions on controls the
+    user does not see are dropped. Nodes no switch reaches
     (bypassed or unused branches), routing nodes (math expressions, regex and JSON
     extraction, list and batch picks, solid masks) and save-node formats (RF saves
     every result itself) are not listed. Two inputs of one template with the same
@@ -378,19 +383,25 @@ way image models run through image templates.
     model's mode templates one label is still one control.
   - **Kinds.** ComfyUI's dynamic choices (`COMFY_DYNAMICCOMBO_V3`: Ideogram 4's
     photo or art style, a prompt enhancer's sampling mode) are choices whose own
-    inputs show only for that choice and are filled with their defaults when it is
-    picked. Custom Combo choices come from the workflow file (Ideogram 4's Mode:
+    inputs show only for that choice. One sequence applies a run's values in both
+    composers (node settings, then promoted controls, then each choice's inputs): the
+    picked choice keeps the inputs set for it, gets defaults for the rest and loses
+    the other choices' inputs. A choice keyed by a str Enum is matched by the value
+    the workflow saves. Custom Combo choices come from the workflow file (Ideogram 4's Mode:
     Quality, Default, Turbo). Colours get a picker. A choice list that mixes text
     and numbers (bit depth: auto, 8, 10) keeps the picked value's type.
 - **Results that are only a mask preview** (SAM3 video segmentation) are saved: the
   masks as a black-and-white video at the source's frame rate, or as images.
-- **Checking it:** `tools/comfy_coverage.py` (CPU, no weights) converts every
-  installed template RF maps or the Editor lists, classifies each literal widget
-  independently of the option list (RF control, model file, routing, output detail,
-  option, behind a switch, inactive branch, unlisted), sets each listed option and
-  checks that exactly its input changes, then builds the same values with the
-  page's own payload code (`tools/comfy_payloads.ts`) and checks the graph input,
-  cleared values and reuse. A graph that builds is not a live run.
+- **Checking it:** `tools/comfy_coverage.py` (CPU, no weights; see `tools/README.md`)
+  converts every installed template RF maps or the Editor lists, classifies each
+  literal widget independently of the option list and fails on a switch or choice
+  input left unlisted, sets each listed option (parents left at their defaults
+  unless it needs another state; switches also set to their defaults) and checks
+  that exactly its input changes, then builds the same values with the page's own
+  code (`tools/comfy_payloads.ts`: Create for a plain image or media config with
+  badge, reset, untouched and reuse checks, and the Editor's workflow panel) and
+  composes them. Installed checkpoints' Automatic templates go through the
+  model-backed composer. A graph that builds is not a live run.
 - **Previews:** audio plays in a wavesurfer.js waveform player with seek, zoom and
   download (`AudioPreview.tsx`). The 3D viewer (`Model3DPreview.tsx`,
   `model3dScene.ts`) loads glTF/GLB, OBJ, STL and PLY with three.js loaders and

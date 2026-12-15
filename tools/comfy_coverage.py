@@ -54,6 +54,7 @@ import comfy.cli_args as comfy_args  # noqa: E402
 comfy_args.args.cpu = True
 
 from ruinedfooocus.backends.comfy import template_classes  # noqa: E402
+from ruinedfooocus.backends.comfy import workflow_runner  # noqa: E402
 from ruinedfooocus.backends.comfy import workflow_templates as wt  # noqa: E402
 from ruinedfooocus.features.generation import comfy_templates as ct  # noqa: E402
 from ruinedfooocus.features.generation import template_options as ui  # noqa: E402
@@ -455,10 +456,17 @@ def main():
     for template in templates:
         try:
             ct.workflow(template)
-            build(template, {})
+            graph, outputs = ct.compose_as_is(
+                template, {"positive_prompt": "p", "seed": 1}, check=False
+            )
         except Exception as error:  # noqa: BLE001 - reported, and fails the run
             report["conversion errors"].append((template, f"{type(error).__name__}: {error}"))
             continue
+        # ComfyUI's own validation: missing model files are expected here, links
+        # between mismatched types are not.
+        for problem in workflow_runner.validation_errors(graph, outputs) or []:
+            if "type mismatch" in problem.lower():
+                report["conversion errors"].append((template, problem[:200]))
         check_template(template, report, cases, expect)
 
     node_exe = None if args.no_node else shutil.which("node") or shutil.which("node.exe")
