@@ -116,6 +116,8 @@ export interface TemplateOptionItem {
    * strength needs an adapter). */
   /** Shown only while one of these is set (to ``value`` when given, else to anything). */
   requires?: Array<{ template: string; key: string; value?: unknown }>;
+  /** Shown only while all of these hold (a switch's other side, a choice's input). */
+  requires_all?: Array<{ template: string; key: string; value?: unknown }>;
 }
 
 export interface ModelConfigPayload {

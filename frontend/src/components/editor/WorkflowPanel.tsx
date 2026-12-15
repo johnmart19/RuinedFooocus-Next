@@ -6,7 +6,7 @@ import {
   type TemplateOptionLike,
 } from "@/components/templates/TemplateOptionField";
 import { useI18n } from "@/i18n/useI18n";
-import { isOptionActive } from "@/lib/workspaceCapabilities";
+import { effectiveReader, isOptionActive } from "@/lib/workspaceCapabilities";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { X } from "lucide-react";
 
@@ -14,6 +14,8 @@ export interface WorkflowOption extends TemplateOptionLike {
   advanced?: boolean;
   /** Shown only while one of these switches has this value. */
   requires?: Array<{ template: string; key: string; value?: unknown }>;
+  requires_all?: Array<{ template: string; key: string; value?: unknown }>;
+  targets?: Array<{ template: string; key: string }>;
 }
 
 interface WorkflowRow {
@@ -86,9 +88,17 @@ export function WorkflowPanel({
   const extraSlots = row ? Math.max(0, row.images - 1) : 0;
   // Settings behind a switch (turbo off, prompt enhancer on) show only in that state,
   // and only the settings shown are sent.
-  const shown = row
-    ? row.options.filter((option) => isOptionActive(option, (_template, key) => values[key]))
-    : [];
+  // An untouched switch or choice counts as its default.
+  const read = row
+    ? effectiveReader(
+        row.options.map((option) => ({
+          ...option,
+          targets: [{ template: row.template, key: option.name }],
+        })),
+        (_template, key) => values[key],
+      )
+    : () => undefined;
+  const shown = row ? row.options.filter((option) => isOptionActive(option, read)) : [];
   const report = useEffectEvent(() => {
     const given = extras.slice(0, extraSlots).filter(Boolean);
     const sent = Object.fromEntries(

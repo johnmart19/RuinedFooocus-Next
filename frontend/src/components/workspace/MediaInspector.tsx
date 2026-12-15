@@ -15,7 +15,7 @@ import {
   getTemplateOptionValue,
   inputLabels,
   describeWays,
-  draftReader,
+  activeReader,
   isOptionActive,
   needsLabels,
   optionId,
@@ -61,7 +61,10 @@ export const MediaInspector: React.FC<{
   const counts = countSectionOverrides(draft, activeConfig);
   const resolutions = activeConfig?.resolutions || [];
   // Controls that apply now (an adapter's strength shows once an adapter is chosen).
-  const read = draftReader(draft.templateValues);
+  const read = activeReader(
+    [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
+    draft.templateValues,
+  );
   const primaryShown = caps.primaryTemplateOptions.filter((opt) => isOptionActive(opt, read));
   const advancedShown = caps.advancedTemplateOptions.filter((opt) => isOptionActive(opt, read));
 

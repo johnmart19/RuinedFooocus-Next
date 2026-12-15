@@ -27,8 +27,10 @@ import { ImagePromptToolsPanel } from "@/components/workspace/ImagePromptToolsPa
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { useI18n } from "@/i18n/useI18n";
 import {
+  activeReader,
   countSectionOverrides,
   filterCheckpointsForWorkspace,
+  isOptionActive,
   getTemplateOptionValue,
   optionId,
   setTemplateOptionValue,
@@ -93,6 +95,18 @@ export const ImageInspector: React.FC<{
   onResetSection,
 }) => {
   const { t } = useI18n();
+  // Workflow settings that apply now: a turbo-only setting shows with Turbo on, the
+  // other side's with it off, a choice's own input with that choice.
+  const templateRead = activeReader(
+    [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
+    draft.templateValues,
+  );
+  const primaryOptions = caps.primaryTemplateOptions.filter((opt) =>
+    isOptionActive(opt, templateRead),
+  );
+  const advancedOptions = caps.advancedTemplateOptions.filter((opt) =>
+    isOptionActive(opt, templateRead),
+  );
   const pushToast = useAppStore((s) => s.pushToast);
   const setTab = useAppStore((s) => s.setTab);
 
@@ -377,16 +391,15 @@ export const ImageInspector: React.FC<{
               )}
             </div>
 
-            {(caps.primaryTemplateOptions.length > 0 ||
-              caps.advancedTemplateOptions.length > 0) && (
+            {(primaryOptions.length > 0 || advancedOptions.length > 0) && (
               <CollapsibleSection
                 title={t("Workflow options")}
                 fields={["templateOptions"]}
                 badgeCount={counts.template}
-                defaultOpen={caps.primaryTemplateOptions.length > 0}
+                defaultOpen={primaryOptions.length > 0}
                 onReset={() => onResetSection("template")}
               >
-                {caps.primaryTemplateOptions.map((opt) => (
+                {primaryOptions.map((opt) => (
                   <TemplateOptionField
                     key={optionId(opt)}
                     option={opt}
@@ -398,10 +411,10 @@ export const ImageInspector: React.FC<{
                     }
                   />
                 ))}
-                {caps.advancedTemplateOptions.length > 0 && (
+                {advancedOptions.length > 0 && (
                   <CollapsibleSection title={t("Advanced options")}>
                     <OptionGroups
-                      options={caps.advancedTemplateOptions}
+                      options={advancedOptions}
                       render={(opt) => (
                         <TemplateOptionField
                           key={optionId(opt)}

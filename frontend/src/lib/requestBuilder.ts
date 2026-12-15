@@ -4,7 +4,7 @@ import { guidancePayload } from "../components/create/guidanceValues.ts";
 import { buildScheduledLoraPayload } from "../components/create/scheduledLoraState.ts";
 import {
   getTemplateOptionValue,
-  draftReader,
+  activeReader,
   isFilled,
   isOptionActive,
   OPTION_VALUES_MESSAGE,
@@ -46,7 +46,7 @@ function buildFilteredTemplateOptions(
   // options keep the engine's defaults, and values left from another model
   // (stale overrides) are dropped because only current options are read.
   const result: Record<string, Record<string, unknown>> = {};
-  const read = draftReader(templateValues);
+  const read = activeReader(options, templateValues);
   for (const opt of options) {
     if (!isOptionActive(opt, read)) continue; // e.g. a strength with no adapter
     const isSet = opt.targets.some(
@@ -326,7 +326,8 @@ export function validateMediaWorkflow(
   return null;
 }
 
-/** Reads an Editor row's value by target (values are keyed by control identity). */
+/** Reads an Editor row's effective value by target (values are keyed by control
+ * identity; an unset control reads as its default). */
 export function editorReader(
   row: MediaWorkflowSummary,
   values: Record<string, unknown>,
@@ -336,7 +337,10 @@ export function editorReader(
     const opt = row.options.find(
       (o) => o.targets?.[0]?.template === template && o.targets?.[0]?.key === key,
     );
-    return opt ? values[optionId(opt, group)] : undefined;
+    if (!opt) return undefined;
+    // An untouched control is its default (a switch left on stays on).
+    const value = values[optionId(opt, group)];
+    return value !== undefined ? value : opt.default;
   };
 }
 

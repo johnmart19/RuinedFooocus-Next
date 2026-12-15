@@ -31,6 +31,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
+import { editOutcome } from "@/lib/editOutcome";
 import { WorkflowPanel, type WorkflowChoice } from "@/components/editor/WorkflowPanel";
 import {
   CurvesEditor,
@@ -654,6 +655,18 @@ export const EditorPage: React.FC = () => {
       };
     }
 
+    // The closing message; a run that ended while another page was open says so.
+    const announce = (result: "success" | "failure" | "cancelled", error = "") => {
+      const outcome = editOutcome(result, useAppStore.getState().activeTab !== "images");
+      if (outcome === "ready") pushToast("info", t("The edit is ready in Images."));
+      else if (outcome === "done") pushToast("success", t("Edit step completed."));
+      else if (outcome === "failedAway")
+        pushToast(
+          "error",
+          t("The edit in Images failed: {error}", { error: error || t("Edit failed.") }),
+        );
+      else if (outcome === "failed") pushToast("error", error || t("Edit failed."));
+    };
     setBusy(true);
     useAppStore.getState().setEditorBusy(true);
     try {
@@ -683,15 +696,13 @@ export const EditorPage: React.FC = () => {
       setMaskData(null);
       setSegmentPoints([]);
       setSegmentBoxes([]);
-      pushToast("success", t("Edit step completed."));
+      announce("success");
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Edit failed.");
+      const aborted = err instanceof DOMException && err.name === "AbortError";
+      announce(aborted ? "cancelled" : "failure", err instanceof Error ? err.message : "");
     } finally {
       setBusy(false);
-      const app = useAppStore.getState();
-      app.setEditorBusy(false);
-      // Finished while another page was open: say where the result is.
-      if (app.activeTab !== "images") app.pushToast("info", t("The edit is ready in Images."));
+      useAppStore.getState().setEditorBusy(false);
     }
   };
 

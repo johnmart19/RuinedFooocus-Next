@@ -10,6 +10,7 @@ import {
 import {
   classifyCheckpoint,
   countSectionOverrides,
+  effectiveReader,
   isOptionActive,
   createDefaultDraft,
   deriveCapabilities,
@@ -776,5 +777,98 @@ describe("settings behind a ComfyUI switch", () => {
     assert.equal(isOptionActive(enhancer, read({ switch: true })), true);
     const offSide = { requires: [{ template: "t", key: "switch", value: false }] };
     assert.equal(isOptionActive(offSide, read({ switch: false })), true);
+  });
+});
+
+describe("only settings the run can use are counted and sent", () => {
+  const T = "image_sensenova_u16_t2i";
+  const opt = (
+    name: string,
+    kind: string,
+    value: unknown,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    name,
+    label: name,
+    kind,
+    default: value,
+    info: null,
+    advanced: false,
+    min: null,
+    max: null,
+    step: null,
+    choices: [],
+    multiline: false,
+    targets: [{ template: T, key: name }],
+    modes: [],
+    ...extra,
+  });
+  const sensenova = () => {
+    const config = makeBaseConfig();
+    config.templates.options = [
+      opt("Turbo Mode?", "BOOLEAN", false),
+      opt("Int (Steps)", "INT", 8, {
+        requires: [{ template: T, key: "Turbo Mode?", value: true }],
+      }),
+      opt("Int (Setps)", "INT", 50, {
+        requires_all: [{ template: T, key: "Turbo Mode?", value: false }],
+      }),
+      opt("18:11.sampling_mode", "COMBO", "on", { advanced: true, choices: ["on", "off"] }),
+      opt("18:11.sampling_mode.temperature", "FLOAT", 1, {
+        advanced: true,
+        requires_all: [{ template: T, key: "18:11.sampling_mode", value: "on" }],
+      }),
+    ] as typeof config.templates.options;
+    return config;
+  };
+  const payload = (values: Record<string, unknown>) => {
+    const config = sensenova();
+    const caps = deriveCapabilities(config, "images", "comfyui", config.checkpoint);
+    const draft = {
+      ...createDefaultDraft(),
+      checkpoint: config.checkpoint,
+      prompt: "p",
+      templateValues: { [T]: values },
+    };
+    return {
+      sent: buildGenerationPayload(draft, caps, config).comfy_template_options,
+      counted: countSectionOverrides(draft, config).template,
+    };
+  };
+
+  it("Turbo off: the turbo-only steps are neither counted nor sent", () => {
+    assert.deepEqual(payload({ "Int (Steps)": 9 }), { sent: {}, counted: 0 });
+    assert.deepEqual(payload({ "Int (Setps)": 55 }), {
+      sent: { [T]: { "Int (Setps)": 55 } },
+      counted: 1,
+    });
+  });
+
+  it("Turbo on: the normal steps are dropped, the turbo ones sent", () => {
+    assert.deepEqual(payload({ "Turbo Mode?": true, "Int (Setps)": 55 }), {
+      sent: { [T]: { "Turbo Mode?": true } },
+      counted: 1,
+    });
+    assert.deepEqual(payload({ "Turbo Mode?": true, "Int (Steps)": 9 }).sent, {
+      [T]: { "Turbo Mode?": true, "Int (Steps)": 9 },
+    });
+  });
+
+  it("a choice left at its default keeps its own inputs", () => {
+    assert.deepEqual(payload({ "18:11.sampling_mode.temperature": 0.7 }).sent, {
+      [T]: { "18:11.sampling_mode.temperature": 0.7 },
+    });
+    assert.deepEqual(
+      payload({ "18:11.sampling_mode": "off", "18:11.sampling_mode.temperature": 0.7 }).sent,
+      { [T]: { "18:11.sampling_mode": "off" } },
+    );
+  });
+
+  it("an explicit false or zero is a value, not unset", () => {
+    const read = effectiveReader(
+      [{ default: true, targets: [{ template: T, key: "a" }] }],
+      (_t, key) => ({ a: false })[key],
+    );
+    assert.equal(read(T, "a"), false);
   });
 });

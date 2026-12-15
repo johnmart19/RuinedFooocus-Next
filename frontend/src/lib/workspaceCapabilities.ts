@@ -305,30 +305,69 @@ export function optionId(opt: TemplateOptionItem, group = ""): string {
   return targets.map((target) => `${target.template}:${target.key}`).join("|");
 }
 
+export interface OptionGate {
+  template: string;
+  key: string;
+  /** The state the control needs; without it, any set value but None/false. */
+  value?: unknown;
+}
+
+const holds = (gate: OptionGate, read: (template: string, key: string) => unknown) => {
+  const value = read(gate.template, gate.key);
+  // A ComfyUI setting behind a switch or a choice: active while it has that value.
+  if (gate.value !== undefined) return value !== undefined && String(value) === String(gate.value);
+  return (
+    value !== undefined && value !== null && value !== "" && value !== "None" && value !== false
+  );
+};
+
 /**
- * True when a control applies: it names no other control it needs, or one of
- * those is set to something other than None/false (an adapter's strength needs an
- * adapter). ``read`` returns a control's value by its target.
+ * True when a control applies now: one of ``requires`` holds (an adapter's
+ * strength needs an adapter; a turbo-only setting needs Turbo on) and all of
+ * ``requires_all`` hold (a setting a switch turns off; a choice's own input).
+ * ``read`` gives a control's value by its target; use {@link effectiveReader} so
+ * an untouched control counts as its default.
  */
 export function isOptionActive(
-  opt: { requires?: Array<{ template: string; key: string; value?: unknown }> },
+  opt: { requires?: OptionGate[]; requires_all?: OptionGate[] },
   read: (template: string, key: string) => unknown,
 ): boolean {
-  if (!opt.requires?.length) return true;
-  return opt.requires.some((target) => {
-    const value = read(target.template, target.key);
-    // A ComfyUI setting behind a switch: active while the switch has that value.
-    if (target.value !== undefined) return value === target.value;
-    return (
-      value !== undefined && value !== null && value !== "" && value !== "None" && value !== false
-    );
-  });
+  if (opt.requires?.length && !opt.requires.some((gate) => holds(gate, read))) return false;
+  return (opt.requires_all || []).every((gate) => holds(gate, read));
 }
 
 /** Reads a draft's value for a target. */
 export const draftReader =
   (templateValues: Record<string, Record<string, unknown>>) => (template: string, key: string) =>
     templateValues[template]?.[key];
+
+/**
+ * A control's value as the run will see it: the value set for that target, else the
+ * default of the control that has the target (a switch left alone is its default).
+ * Explicit false, zero and empty values are kept.
+ */
+export function effectiveReader(
+  options: Array<{ default?: unknown; targets?: Array<{ template: string; key: string }> }>,
+  read: (template: string, key: string) => unknown,
+): (template: string, key: string) => unknown {
+  const defaults = new Map<string, unknown>();
+  for (const opt of options) {
+    for (const target of opt.targets || []) {
+      const id = `${target.template}\u0000${target.key}`;
+      if (!defaults.has(id)) defaults.set(id, opt.default);
+    }
+  }
+  return (template, key) => {
+    const value = read(template, key);
+    return value !== undefined ? value : defaults.get(`${template}\u0000${key}`);
+  };
+}
+
+/** The draft's effective reader for ``options``. */
+export const activeReader = (
+  options: TemplateOptionItem[],
+  templateValues: Record<string, Record<string, unknown>>,
+) => effectiveReader(options, draftReader(templateValues));
 
 /** True when the value counts as filled in for a required control (false and 0 do). */
 export function isFilled(value: unknown): boolean {
@@ -903,8 +942,9 @@ export function validateGeneration(
   if (caps.isAudioCpp && caps.supportsPrompt && !draft.prompt.trim()) {
     issues.push({ field: "prompt", message: "Enter text or a prompt to synthesize." });
   }
-  const read = draftReader(draft.templateValues);
-  const options = (config.templates?.options || []).filter((opt) => isOptionActive(opt, read));
+  const all = config.templates?.options || [];
+  const read = activeReader(all, draft.templateValues);
+  const options = all.filter((opt) => isOptionActive(opt, read));
   const missing = options.some(
     (opt) =>
       opt.required &&
@@ -982,10 +1022,16 @@ export function countSectionOverrides(
   config: ModelConfigPayload | null,
 ): Record<string, number> {
   const samplingOverrides = (config?.sampling?.rows || []).filter((r) => r.canReset).length;
-  const templateCount = Object.values(draft.templateValues).reduce(
-    (sum, group) => sum + Object.keys(group).length,
-    0,
-  );
+  // Only the current model's controls that apply now and were set count.
+  const templateOptions = config?.templates?.options || [];
+  const read = activeReader(templateOptions, draft.templateValues);
+  const templateCount = templateOptions.filter(
+    (opt) =>
+      isOptionActive(opt, read) &&
+      opt.targets.some(
+        (target) => draft.templateValues[target.template]?.[target.key] !== undefined,
+      ),
+  ).length;
   const conditioningCount =
     (draft.cnSelection !== "None" ? 1 : 0) +
     (draft.img2imgPath ? 1 : 0) +
