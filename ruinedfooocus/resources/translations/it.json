@@ -3015,5 +3015,8 @@
   "desktop.input_ready_3d": "Immagine di input pronta. Fai clic su Genera per creare un modello 3D.",
   "desktop.input_ready_workflow": "Immagine di input pronta. Fai clic su Genera per eseguire questo workflow.",
   "desktop.source_video_ready": "Video di origine pronto. Fai clic su Genera per elaborarlo.",
-  "desktop.workflow_needs_input_above": "Questo workflow richiede un'immagine di input: aggiungila sopra."
+  "desktop.workflow_needs_input_above": "Questo workflow richiede un'immagine di input: aggiungila sopra.",
+  "desktop.voice_to_clone": "Voce da clonare",
+  "desktop.voice_to_clone_hint": "Una registrazione breve e pulita della voce (circa 5–30 secondi). Scrivi ciò che dice in «Reference text», se il workflow lo chiede.",
+  "desktop.recording_to_analyse": "Registrazione da analizzare"
 }

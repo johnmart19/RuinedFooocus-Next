@@ -3015,5 +3015,8 @@
   "desktop.input_ready_3d": "입력 이미지가 준비되었습니다. 생성을 눌러 3D 모델을 만드세요.",
   "desktop.input_ready_workflow": "입력 이미지가 준비되었습니다. 생성을 눌러 이 워크플로를 실행하세요.",
   "desktop.source_video_ready": "원본 영상이 준비되었습니다. 생성을 눌러 처리하세요.",
-  "desktop.workflow_needs_input_above": "이 워크플로에는 입력 이미지가 필요합니다. 위에서 추가하세요."
+  "desktop.workflow_needs_input_above": "이 워크플로에는 입력 이미지가 필요합니다. 위에서 추가하세요.",
+  "desktop.voice_to_clone": "복제할 목소리",
+  "desktop.voice_to_clone_hint": "목소리의 짧고 깨끗한 녹음(약 5~30초). 워크플로가 요구하면 녹음 내용을 Reference text에 입력하세요.",
+  "desktop.recording_to_analyse": "분석할 녹음"
 }

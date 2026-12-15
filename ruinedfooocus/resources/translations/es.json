@@ -3015,5 +3015,8 @@
   "desktop.input_ready_3d": "Imagen de entrada lista. Pulsa Generar para crear un modelo 3D.",
   "desktop.input_ready_workflow": "Imagen de entrada lista. Pulsa Generar para ejecutar este flujo.",
   "desktop.source_video_ready": "Vídeo de origen listo. Pulsa Generar para procesarlo.",
-  "desktop.workflow_needs_input_above": "Este flujo necesita una imagen de entrada: añade una arriba."
+  "desktop.workflow_needs_input_above": "Este flujo necesita una imagen de entrada: añade una arriba.",
+  "desktop.voice_to_clone": "Voz que se va a clonar",
+  "desktop.voice_to_clone_hint": "Una grabación breve y limpia de la voz (de unos 5 a 30 segundos). Escribe lo que dice en «Reference text» si el flujo lo pide.",
+  "desktop.recording_to_analyse": "Grabación que se va a analizar"
 }

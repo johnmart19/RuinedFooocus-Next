@@ -3015,5 +3015,8 @@
   "desktop.input_ready_3d": "Obraz wejściowy gotowy. Kliknij Generuj, aby utworzyć model 3D.",
   "desktop.input_ready_workflow": "Obraz wejściowy gotowy. Kliknij Generuj, aby uruchomić ten przepływ.",
   "desktop.source_video_ready": "Wideo źródłowe gotowe. Kliknij Generuj, aby je przetworzyć.",
-  "desktop.workflow_needs_input_above": "Ten przepływ potrzebuje obrazu wejściowego: dodaj go powyżej."
+  "desktop.workflow_needs_input_above": "Ten przepływ potrzebuje obrazu wejściowego: dodaj go powyżej.",
+  "desktop.voice_to_clone": "Głos do sklonowania",
+  "desktop.voice_to_clone_hint": "Krótkie, czyste nagranie głosu (około 5–30 sekund). Wpisz jego treść w polu „Reference text”, jeśli przepływ tego wymaga.",
+  "desktop.recording_to_analyse": "Nagranie do analizy"
 }

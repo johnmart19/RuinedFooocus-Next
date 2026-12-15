@@ -3015,5 +3015,8 @@
   "desktop.input_ready_3d": "輸入圖像已就緒。點擊「生成」建立 3D 模型。",
   "desktop.input_ready_workflow": "輸入圖像已就緒。點擊「生成」執行此工作流程。",
   "desktop.source_video_ready": "來源影片已就緒。點擊「生成」進行處理。",
-  "desktop.workflow_needs_input_above": "此工作流程需要一張輸入圖像：請在上方新增。"
+  "desktop.workflow_needs_input_above": "此工作流程需要一張輸入圖像：請在上方新增。",
+  "desktop.voice_to_clone": "要複製的聲音",
+  "desktop.voice_to_clone_hint": "一段簡短、清晰的聲音錄音（約 5 到 30 秒）。如果工作流程需要，請在「Reference text」中填寫錄音內容。",
+  "desktop.recording_to_analyse": "要分析的錄音"
 }

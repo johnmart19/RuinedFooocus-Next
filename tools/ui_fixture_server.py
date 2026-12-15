@@ -647,6 +647,15 @@ class Handler(SimpleHTTPRequestHandler):
                     },
                 }
             )
+        if path == "/api/v1/editor/media-workflows":
+            # The audio list is a reply captured from the real backend (tests use it too).
+            if query.get("kind") == "audio":
+                captured = (
+                    ROOT
+                    / "frontend/src/lib/__tests__/fixtures/editor-audio-workflows-untargeted.json"
+                )
+                return self._json(json.loads(captured.read_text(encoding="utf-8")))
+            return self._json({"workflows": []})
         if path == "/api/v1/gallery/folders":
             return self._json({"folders": [{"label": "Outputs", "path": "D:/fixture/outputs"}]})
         if path == "/api/v1/gallery":

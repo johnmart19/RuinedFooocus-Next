@@ -3015,5 +3015,8 @@
   "desktop.input_ready_3d": "Indatabilden är klar. Klicka på Generera för att skapa en 3D-modell.",
   "desktop.input_ready_workflow": "Indatabilden är klar. Klicka på Generera för att köra arbetsflödet.",
   "desktop.source_video_ready": "Källvideon är klar. Klicka på Generera för att bearbeta den.",
-  "desktop.workflow_needs_input_above": "Arbetsflödet behöver en indatabild: lägg till en ovan."
+  "desktop.workflow_needs_input_above": "Arbetsflödet behöver en indatabild: lägg till en ovan.",
+  "desktop.voice_to_clone": "Röst att klona",
+  "desktop.voice_to_clone_hint": "En kort, ren inspelning av rösten (cirka 5 till 30 sekunder). Skriv vad som sägs under ”Reference text” om arbetsflödet ber om det.",
+  "desktop.recording_to_analyse": "Inspelning att analysera"
 }

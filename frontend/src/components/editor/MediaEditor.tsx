@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { sourceRoleFor } from "@/lib/mediaSourceRole";
 import { TimedResult, type TimedDetails } from "@/components/media/TimedResult";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating, StreamingStatus } from "@/components/media/StreamPlayback";
@@ -191,8 +192,10 @@ export function MediaEditor({
       const res = await apiFetch<{ workflows: MediaWorkflowSummary[] }>(
         `/api/v1/editor/media-workflows?kind=${loadKind}`,
       );
-      WORKFLOW_CACHE.set(loadKind, res.workflows);
-      setAllWorkflows(res.workflows);
+      // A reply without a list is an empty list, not an endless "Loading".
+      const list = res.workflows ?? [];
+      WORKFLOW_CACHE.set(loadKind, list);
+      setAllWorkflows(list);
     } catch {
       setAllWorkflows(WORKFLOW_CACHE.get(loadKind) ?? []);
     }
@@ -237,6 +240,9 @@ export function MediaEditor({
   }, [running, jobId]);
 
   const row = workflows?.find((item) => item.template === activeTemplate) || null;
+  // What the source is for in this task: the voice to clone, the recording to
+  // transcribe, or simply the media to edit.
+  const sourceRole = sourceRoleFor(row?.tasks ?? []);
   const optionGroup = activeTemplate.startsWith("audiocpp:") ? "audiocpp" : activeTemplate;
   const idOf = (option: MediaWorkflowSummary["options"][number]) => optionId(option, optionGroup);
   const optionValue = (option: MediaWorkflowSummary["options"][number]) => {
@@ -408,10 +414,10 @@ export function MediaEditor({
           {source ? (
             <MediaView item={source} seekChannel={SOURCE_CHANNEL} />
           ) : (
-            <div className="py-4 max-w-md mx-auto">
+            <div className="py-4 max-w-md mx-auto space-y-1.5">
               <MediaDropZone
                 kind={effectiveKind}
-                label={t("Select or drop source media")}
+                label={t(sourceRole.label)}
                 accept={ACCEPT_BY_KIND[effectiveKind]}
                 value={null}
                 onChooseFromGallery={() => void openGallery()}
@@ -425,6 +431,9 @@ export function MediaEditor({
                   });
                 }}
               />
+              {sourceRole.hint && (
+                <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{t(sourceRole.hint)}</p>
+              )}
             </div>
           )}
         </section>
