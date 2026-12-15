@@ -399,7 +399,11 @@ way image models run through image templates.
   - **Automatic** asks `POST /generation/route` which workflow a job would run
     (the job's own preparation and rules, without running it) and shows, checks,
     counts and sends only that workflow's settings. Generate waits for sampling
-    writes (one ordered queue) and for the current pick's config.
+    writes (one ordered queue) and for the current pick's config. One decision
+    (`routeDecision` in `lib/workspaceCapabilities.ts`) separates nothing to
+    decide, pending, failed, unresolved (a reply without a template, with its
+    reason) and chosen; unresolved and failed show and send no workflow settings
+    and block Generate.
   - **Kinds.** ComfyUI's dynamic choices (`COMFY_DYNAMICCOMBO_V3`: Ideogram 4's
     photo or art style, a prompt enhancer's sampling mode) are choices whose own
     inputs show only for that choice. Choices nest (SAM3D Body's format, then mesh
@@ -418,6 +422,11 @@ way image models run through image templates.
   (`OptionList` gathers a template's crops and curves). The editor works on a
   copy: Done keeps it, Cancel or Escape drops it, Reset selected or Reset all
   return to the workflow's values. Labels and handles keep a fixed screen size.
+  The body is sized from the space between header and footer: two columns when
+  wide, two scrolling rows when narrow, Canvas / Properties tabs when short.
+  Crops are drawn on the source image when it loads; the template's defaults are
+  for its reference sheet, so regions past the source's edges are flagged, can be
+  fitted (`fitBoxes`, each axis scaled on its own) and keep Done disabled.
   Editors (`components/templates/StructuredFields.tsx`):
   crop regions (BOX: drag or type pixels; a template's crops share one drawing
   area), box layouts (BOXES: draw, move, resize, add and remove boxes on the

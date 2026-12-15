@@ -86,9 +86,18 @@ flow so their links remain usable without covering another control.
   editor: crops share one canvas (on the source image when it is known), layout
   boxes can be drawn, moved, resized and described, and each tone curve gets a large
   graph with typed points. **Done** keeps the changes, **Cancel** or Esc drops them.
-  Colour palettes are edited in place, with exact hex values.
+  Colour palettes are edited in place, with exact hex values. On a short window the
+  editor shows the canvas and the properties one at a time.
+- Crops are checked against the actual source image. When a template's crops were
+  set for a larger sheet, the editor says so and offers **Fit regions to the
+  source**, which scales every region onto your image (stretched, and said so, when
+  the shapes differ). Regions outside the image are marked **Outside**, and
+  **Done** stays disabled until every crop fits.
 - While Automatic works out which workflow to run, its settings wait; if it cannot,
-  the message under **Workflow** offers **Retry**, and Generate waits until it can. **Edit & Inpaint** also lists ComfyUI's basic image workflows that need
+  the message under **Workflow** offers **Retry**, and Generate waits until it can.
+  When no workflow fits your inputs, Automatic says why (for example, that the
+  workflow starts from an image) and offers **Add a source image** when that is the
+  reason; Generate is blocked until the inputs change or you pick a workflow. **Edit & Inpaint** also lists ComfyUI's basic image workflows that need
   no model, such as colour adjustment.
 - Generate always uses what the page shows: it waits for a sampling change you just
   made and for the selected workflow's settings to load. If they fail to load, the
@@ -269,7 +278,8 @@ results are in the Gallery under Audio, with a download.
 
 The switch above Create's model list picks **Image**, **Video**, **Audio** or **3D**
 (kinds with an installed model). Each shows only what its ComfyUI workflow uses:
-video models take a prompt, size, length, frame rate and an optional start image;
+video models take a prompt, size, length, frame rate and an optional start image
+(offered in the middle of the empty stage as well as under the settings);
 audio models a description, duration, lyrics (ACE Step) and an optional input clip;
 3D models an input image and no prompt. Audio plays in a waveform player with seek
 and zoom; 3D models (glTF, OBJ, STL, PLY and Gaussian splats) open in a viewer you

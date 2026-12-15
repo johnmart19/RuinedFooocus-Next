@@ -360,6 +360,27 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   1440 × 900, 1024 × 680, 820 × 900 at 125 % text in German, light theme. Not
   checked: native window, real DPI, file drops, real generation.
 
+- **UX pass at d2f3bf9f (2026-12-15, while the PC was in use):** browser checks
+  only, against `tools/ui_fixture_server.py` (in-memory uploads and sized
+  placeholder sources; no backend, models, jobs or GPU; 0 job or run requests
+  reached anything). Crops on a real source: a 128 × 128 source shows the sheet
+  mismatch with a stretch note, marks every region Outside and disables Done with
+  the reason; Fit gives `[0,0,34,128] [33,0,30,128] [64,0,30,128] [96,0,32,128]`,
+  and Done then Ctrl+Enter put exactly those in the blocked job body; a 3168 × 1344
+  source keeps valid custom crops and fits the defaults without a stretch note; a
+  failed source says so and leaves the crops alone. The visual editor's body ends
+  above its footer at 820 × 680, 820 × 900, 1024 × 680 and 1440 × 900 at 100 % and
+  125 % text, for crops and for a layout with 8 added boxes (0 controls under the
+  footer; Canvas / Properties switch on the short window). Automatic answering
+  without a workflow: reason beside Automatic and on Generate, no workflow
+  settings, Ctrl+Enter sends no job and reveals the source field; adding a source
+  routes to Edit with only Edit's settings; German at 820 × 680 / 125 % has no
+  overflow. A page that throws now shows a per-page error with Reload this page
+  instead of blanking the window (found when the Gallery met a reply without
+  folders). Video and audio empty stages and the light theme checked at 1024 × 680
+  and 1440 × 900. Not checked: native window, real DPI, file drops, real
+  generation; the deferred live checks in Open work stay deferred.
+
 ## Open work
 
 Ordered by value. Each item names where to start.
