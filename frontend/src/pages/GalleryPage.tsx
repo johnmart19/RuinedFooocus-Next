@@ -30,6 +30,14 @@ import { modelName } from "@/lib/modelName";
 import { latestOnly } from "@/lib/latest";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 
+// What an empty Library says for each media filter.
+const EMPTY_BY_KIND: Record<string, string> = {
+  image: "No images yet.",
+  video: "No videos yet.",
+  audio: "No sounds yet.",
+  "3d": "No 3D models yet.",
+};
+
 export const GalleryPage: React.FC = () => {
   const { t } = useI18n();
   const openInEditor = useAppStore((s) => s.openInEditor);
@@ -354,7 +362,13 @@ export const GalleryPage: React.FC = () => {
         >
           {items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
-              <div>{loading ? t("Scanning library...") : t("No images found")}</div>
+              <div>
+                {loading
+                  ? t("Scanning library...")
+                  : query.trim()
+                    ? t("Nothing matches this search.")
+                    : t(EMPTY_BY_KIND[kind] || "Nothing in the library yet.")}
+              </div>
               {!loading && (
                 <button
                   onClick={handleRefresh}

@@ -7,6 +7,19 @@ const present = (value: unknown) => value !== undefined && value !== null && val
 
 /** The settings a result was made with, as a short list a person can read;
  * everything saved stays under "All settings". */
+const GROUP_TITLES: Record<string, string> = {
+  audiocpp: "This run",
+  audiocpp_session: "Model settings",
+  audiocpp_adapters: "Adapter",
+};
+
+/** "18:11.sampling_mode.temperature" → "Sampling mode temperature"; "speed" → "Speed". */
+function readableOption(name: string): string {
+  const widget = /^[\d:]+\./.test(name) ? name.slice(name.indexOf(".") + 1) : name;
+  const words = widget.replace(/[._]/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function SettingsList({ meta }: { meta: Meta }) {
   const { t } = useI18n();
   // The Library's summary (Settings, Model, Options) or a result's saved file.
@@ -30,20 +43,24 @@ export function SettingsList({ meta }: { meta: Meta }) {
   if (typeof duration === "number") rows.push([t("Length"), `${duration.toFixed(1)} s`]);
   add(t("Frames"), get("Frames", "video_length", "frames"));
   add(t("Frame rate"), get("Frame_rate", "video_frame_rate", "frame_rate"), " fps");
+  // Saved options by group: audio.cpp keeps this run's values apart from the model
+  // settings (which can share a name); a ComfyUI workflow's are under its template.
   const options = (meta.Options || meta.comfy_template_options) as Record<string, Meta> | undefined;
-  for (const group of Object.values(options || {})) {
-    for (const [name, value] of Object.entries(group || {})) {
-      if (present(value) && typeof value !== "object")
-        rows.push([name.replace(/_/g, " "), String(value)]);
-    }
+  const sections: Array<{ title: string; rows: Array<[string, string]> }> = [];
+  for (const [group, values] of Object.entries(options || {})) {
+    const shown = Object.entries(values || {})
+      .filter(([, value]) => present(value) && typeof value !== "object")
+      .map(([name, value]): [string, string] => [readableOption(name), String(value)]);
+    if (shown.length) sections.push({ title: GROUP_TITLES[group] || "", rows: shown });
   }
+  for (const section of sections.filter((item) => !item.title)) rows.push(...section.rows);
 
   return (
     <div className="space-y-2">
       {rows.length > 0 && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.6875rem]">
-          {rows.map(([label, value]) => (
-            <div key={label} className="contents">
+          {rows.map(([label, value], index) => (
+            <div key={`${label}-${index}`} className="contents">
               <dt className="text-[var(--rf-text-muted)] whitespace-nowrap">{label}</dt>
               <dd className="min-w-0 [overflow-wrap:anywhere]" title={value}>
                 {value}
@@ -52,6 +69,25 @@ export function SettingsList({ meta }: { meta: Meta }) {
           ))}
         </dl>
       )}
+      {sections
+        .filter((section) => section.title)
+        .map((section) => (
+          <div key={section.title} className="space-y-1">
+            <div className="text-[0.625rem] font-semibold text-[var(--rf-text-muted)] border-b border-[var(--rf-border)] pb-0.5">
+              {t(section.title)}
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.6875rem]">
+              {section.rows.map(([label, value], index) => (
+                <div key={`${label}-${index}`} className="contents">
+                  <dt className="text-[var(--rf-text-muted)] whitespace-nowrap">{label}</dt>
+                  <dd className="min-w-0 [overflow-wrap:anywhere]" title={value}>
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
       <details className="text-[0.625rem]">
         <summary className="cursor-pointer text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]">
           {t("All settings")}
