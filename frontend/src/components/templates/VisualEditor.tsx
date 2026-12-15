@@ -93,6 +93,27 @@ export function VisualEditorDialog({
     const opener = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab" && panelRef.current) {
+        // Tab stays inside the dialog.
+        const focusable = [
+          ...panelRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+          ),
+        ];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        } else if (!panelRef.current.contains(document.activeElement)) {
+          event.preventDefault();
+          first?.focus();
+        }
+        return;
+      }
       if (event.key !== "Escape" || event.defaultPrevented) return;
       // The topmost surface answers Escape first, and only it.
       event.preventDefault();

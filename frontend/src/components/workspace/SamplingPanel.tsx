@@ -65,6 +65,10 @@ export const SamplingPanel: React.FC<{
   const pushToast = useAppStore((s) => s.pushToast);
 
   const rows = config?.sampling?.rows || [];
+  // Where the values come from, said once when every row shares it ("Workflow");
+  // per row only when they differ (an override next to defaults).
+  const sources = new Set(rows.map((row) => row.sourceLabel));
+  const sharedSource = rows.length > 1 && sources.size === 1 ? rows[0].sourceLabel : null;
   if (!config || (rows.length === 0 && (config.performance_choices?.length ?? 0) === 0)) {
     return null;
   }
@@ -99,7 +103,14 @@ export const SamplingPanel: React.FC<{
   return (
     <div className="rf-panel rounded-xl p-3 space-y-2.5" data-section="sampling-panel">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Sampling")}</span>
+        <span className="text-xs font-semibold text-[var(--rf-text-muted)]">
+          {t("Sampling")}
+          {sharedSource && (
+            <span className="ml-1.5 font-normal text-[0.625rem] text-[var(--rf-text-dim)]">
+              · {sharedSource}
+            </span>
+          )}
+        </span>
         <div className="flex items-center gap-2">
           {(config.performance_choices?.length ?? 0) > 0 && (
             <RfSelect
@@ -148,9 +159,11 @@ export const SamplingPanel: React.FC<{
             <div key={row.key} className="grid grid-cols-12 items-center gap-2 text-xs">
               <div className="col-span-5 truncate" title={row.info || row.sourceTitle}>
                 <div className="truncate">{row.label}</div>
-                <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate">
-                  {row.sourceLabel}
-                </div>
+                {!sharedSource && (
+                  <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate">
+                    {row.sourceLabel}
+                  </div>
+                )}
               </div>
               <div className="col-span-7 flex items-center gap-1">
                 {isSelect ? (

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -175,7 +176,24 @@ export function BoxCanvas({
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [drawn, setDrawn] = useState<Box | null>(null);
-  const unit = Math.max(extent.width, extent.height) / 60;
+  // Image pixels per screen pixel, so labels and handles keep a readable,
+  // grabbable size whatever the canvas is scaled to.
+  const [perPixel, setPerPixel] = useState(1);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const measure = () => {
+      const { width, height } = svg.getBoundingClientRect();
+      if (width > 0 && height > 0) {
+        setPerPixel(Math.max(extent.width / width, extent.height / height));
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [extent.width, extent.height]);
+  const unit = (interactive ? 12 : 8) * perPixel;
   const order = boxes
     .map((box, index) => ({ box, index }))
     .sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height);
@@ -271,7 +289,7 @@ export function BoxCanvas({
         const color = REGION_COLORS[index % REGION_COLORS.length];
         const active = index === selected;
         const name = names?.[index] ?? String(index + 1);
-        const tag = Math.min(unit * 1.4, box.height / 3, box.width / 2);
+        const tag = interactive ? unit * 1.1 : Math.min(unit, box.height / 2, box.width / 2);
         return (
           <g key={index}>
             <rect
@@ -423,6 +441,20 @@ export function CurveGraph({
   const hint = t("Click to add a point, drag to move it, double-click to remove it.");
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState<number | null>(null);
+  // Graph units per screen pixel: points keep a grabbable 12 px size.
+  const [perPixel, setPerPixel] = useState(1);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const measure = () => {
+      const { width } = svg.getBoundingClientRect();
+      if (width > 0) setPerPixel((CURVE_SIZE + 8) / width);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
   const at = (event: { clientX: number; clientY: number }) => {
     const p = svgPoint(svgRef.current!, event);
     return { x: p.x / CURVE_SIZE, y: 1 - p.y / CURVE_SIZE };
@@ -478,7 +510,7 @@ export function CurveGraph({
             key={index}
             cx={point[0] * CURVE_SIZE}
             cy={(1 - point[1]) * CURVE_SIZE}
-            r={3.2}
+            r={6 * perPixel}
             fill={dragging === index ? ACCENT : "#fff"}
             stroke={ACCENT}
             className="cursor-grab focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"

@@ -199,6 +199,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               <button
                 key={item.id}
                 title={t(item.label)}
+                aria-label={t(item.label)}
+                aria-current={active ? "page" : undefined}
                 onClick={() => setTab(item.id)}
                 className={`flex items-center justify-center xl:justify-start gap-2.5 px-2.5 xl:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
@@ -234,6 +236,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   <button
                     key={item.id}
                     title={t(item.label)}
+                    aria-label={t(item.label)}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => setTab(item.id)}
                     className={`flex items-center justify-center xl:justify-start gap-2.5 px-2.5 xl:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       active

@@ -288,7 +288,14 @@ MEDIA = {
 
 
 def model_config(checkpoint, workflow, locale="en"):
-    family = {"image": "Anima"}.get("image")
+    family = {
+        ANIMA: "Anima",
+        KREA: "Krea2",
+        MING: "MingImage",
+        WAN: "Wan22",
+        PIXAL: "Pixal3D",
+        ACE: "ACEStep",
+    }.get(checkpoint, "")
     config = {
         "checkpoint": checkpoint,
         "family": family,
