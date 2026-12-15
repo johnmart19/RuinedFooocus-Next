@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "Redigera eller remixa en inspelning",
   "desktop.page_crashed": "Den här sidan slutade fungera.",
   "desktop.page_crashed_details": "Andra sidor påverkas inte. Detaljer: {message}",
-  "desktop.reload_this_page": "Läs in sidan igen"
+  "desktop.reload_this_page": "Läs in sidan igen",
+  "desktop.fit_whole_canvas": "Anpassa hela ytan"
 }

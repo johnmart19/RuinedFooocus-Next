@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "Editar ou remixar uma gravação",
   "desktop.page_crashed": "Esta página parou de funcionar.",
   "desktop.page_crashed_details": "As outras páginas não foram afetadas. Detalhes: {message}",
-  "desktop.reload_this_page": "Recarregar esta página"
+  "desktop.reload_this_page": "Recarregar esta página",
+  "desktop.fit_whole_canvas": "Ajustar a tela inteira"
 }

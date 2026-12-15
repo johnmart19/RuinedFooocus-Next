@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "Aufnahme bearbeiten oder remixen",
   "desktop.page_crashed": "Diese Seite funktioniert nicht mehr.",
   "desktop.page_crashed_details": "Andere Seiten sind nicht betroffen. Details: {message}",
-  "desktop.reload_this_page": "Seite neu laden"
+  "desktop.reload_this_page": "Seite neu laden",
+  "desktop.fit_whole_canvas": "Ganze Fläche einpassen"
 }

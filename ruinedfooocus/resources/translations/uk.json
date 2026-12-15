@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "Змінити або зробити ремікс запису",
   "desktop.page_crashed": "Ця сторінка перестала працювати.",
   "desktop.page_crashed_details": "Інші сторінки працюють. Подробиці: {message}",
-  "desktop.reload_this_page": "Перезавантажити сторінку"
+  "desktop.reload_this_page": "Перезавантажити сторінку",
+  "desktop.fit_whole_canvas": "Показати все полотно"
 }

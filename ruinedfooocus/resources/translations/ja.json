@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "録音を編集・リミックス",
   "desktop.page_crashed": "このページが動作を停止しました。",
   "desktop.page_crashed_details": "他のページには影響ありません。詳細: {message}",
-  "desktop.reload_this_page": "このページを再読み込み"
+  "desktop.reload_this_page": "このページを再読み込み",
+  "desktop.fit_whole_canvas": "キャンバス全体を表示"
 }

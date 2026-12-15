@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "Edytuj lub zremiksuj nagranie",
   "desktop.page_crashed": "Ta strona przestała działać.",
   "desktop.page_crashed_details": "Pozostałe strony działają. Szczegóły: {message}",
-  "desktop.reload_this_page": "Wczytaj stronę ponownie"
+  "desktop.reload_this_page": "Wczytaj stronę ponownie",
+  "desktop.fit_whole_canvas": "Dopasuj całe płótno"
 }

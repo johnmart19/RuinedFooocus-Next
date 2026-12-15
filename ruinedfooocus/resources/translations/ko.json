@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "녹음 편집 또는 리믹스",
   "desktop.page_crashed": "이 페이지가 작동을 멈췄습니다.",
   "desktop.page_crashed_details": "다른 페이지는 영향을 받지 않습니다. 세부 정보: {message}",
-  "desktop.reload_this_page": "이 페이지 다시 불러오기"
+  "desktop.reload_this_page": "이 페이지 다시 불러오기",
+  "desktop.fit_whole_canvas": "캔버스 전체 맞추기"
 }

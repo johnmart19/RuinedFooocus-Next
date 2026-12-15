@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "Een opname bewerken of remixen",
   "desktop.page_crashed": "Deze pagina werkt niet meer.",
   "desktop.page_crashed_details": "Andere pagina's werken nog. Details: {message}",
-  "desktop.reload_this_page": "Deze pagina opnieuw laden"
+  "desktop.reload_this_page": "Deze pagina opnieuw laden",
+  "desktop.fit_whole_canvas": "Hele canvas passend maken"
 }

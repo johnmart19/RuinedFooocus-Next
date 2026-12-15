@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "編輯或混音錄音",
   "desktop.page_crashed": "此頁面已停止運作。",
   "desktop.page_crashed_details": "其他頁面不受影響。詳細資訊：{message}",
-  "desktop.reload_this_page": "重新載入此頁面"
+  "desktop.reload_this_page": "重新載入此頁面",
+  "desktop.fit_whole_canvas": "符合整個畫布"
 }

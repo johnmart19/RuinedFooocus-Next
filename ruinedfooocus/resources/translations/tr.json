@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "Kaydı düzenle veya remiksle",
   "desktop.page_crashed": "Bu sayfa çalışmayı durdurdu.",
   "desktop.page_crashed_details": "Diğer sayfalar etkilenmedi. Ayrıntılar: {message}",
-  "desktop.reload_this_page": "Bu sayfayı yeniden yükle"
+  "desktop.reload_this_page": "Bu sayfayı yeniden yükle",
+  "desktop.fit_whole_canvas": "Tuvalin tamamını sığdır"
 }

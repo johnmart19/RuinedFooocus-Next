@@ -3003,5 +3003,6 @@
   "Edit or remix a recording": "desktop.edit_or_remix_recording",
   "This page stopped working.": "desktop.page_crashed",
   "Other pages are unaffected. Details: {message}": "desktop.page_crashed_details",
-  "Reload this page": "desktop.reload_this_page"
+  "Reload this page": "desktop.reload_this_page",
+  "Fit the whole canvas": "desktop.fit_whole_canvas"
 }

@@ -3009,5 +3009,6 @@
   "desktop.edit_or_remix_recording": "Изменить или сделать ремикс записи",
   "desktop.page_crashed": "Эта страница перестала работать.",
   "desktop.page_crashed_details": "Остальные страницы работают. Подробности: {message}",
-  "desktop.reload_this_page": "Перезагрузить страницу"
+  "desktop.reload_this_page": "Перезагрузить страницу",
+  "desktop.fit_whole_canvas": "Показать весь холст"
 }

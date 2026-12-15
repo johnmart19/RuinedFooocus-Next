@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Maximize2, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Maximize2, Plus, RotateCcw, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 import {
   addCurvePoint,
@@ -231,12 +231,17 @@ export function VisualEditorDialog({
             <RotateCcw className="w-3.5 h-3.5" />
             {t("Reset all")}
           </button>
+          {/* The reason Done is off gets a line of its own above the buttons, so a
+              long translation never squeezes into a column between them. */}
           <span
-            className="flex-1 min-w-0 text-[0.6875rem] text-[var(--rf-danger)]"
+            className={
+              blocked ? "order-first basis-full text-[0.6875rem] text-[var(--rf-danger)]" : "hidden"
+            }
             id="rf-editor-blocked"
           >
             {blocked}
           </span>
+          <span className="flex-1" aria-hidden="true" />
           <button type="button" onClick={onClose} className="rf-btn-secondary px-4 py-1.5 text-xs">
             {t("Cancel")}
           </button>
@@ -274,7 +279,17 @@ interface BodyProps {
  * scrolling on its own, when it is narrow; and one at a time with a
  * Canvas / Properties switch when it is short. Nothing runs under the footer.
  */
-function Split({ canvas, side }: { canvas: React.ReactNode; side: React.ReactNode }) {
+/** Canvas and properties side by side, stacked, or one at a time; a banner (a
+ * problem that needs a decision) stays above both whatever the layout. */
+function Split({
+  canvas,
+  side,
+  banner,
+}: {
+  canvas: React.ReactNode;
+  side: React.ReactNode;
+  banner?: React.ReactNode;
+}) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 1200, height: 800 });
@@ -296,40 +311,148 @@ function Split({ canvas, side }: { canvas: React.ReactNode; side: React.ReactNod
   const canvasPane = <div className="min-h-0 min-w-0 p-4 flex flex-col h-full">{canvas}</div>;
   const sidePane = <aside className="min-h-0 overflow-y-auto p-4 space-y-3 h-full">{side}</aside>;
   return (
-    <div ref={ref} className="h-full min-h-0 overflow-hidden">
-      {wide ? (
-        <div className="h-full grid grid-cols-[minmax(0,1fr)_20rem]">
-          {canvasPane}
-          <div className="min-h-0 border-l border-[var(--rf-border)]">{sidePane}</div>
-        </div>
-      ) : short ? (
-        <div className="h-full flex flex-col">
-          <div role="tablist" aria-label={t("View")} className="flex gap-1 px-4 pt-3">
-            {(["canvas", "properties"] as const).map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                aria-selected={pane === name}
-                onClick={() => setPane(name)}
-                className={`min-h-8 px-3 rounded-md border text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] ${
-                  pane === name
-                    ? "border-[var(--rf-accent)] bg-[var(--rf-bg-selected)]"
-                    : "border-[var(--rf-border)]"
-                }`}
-              >
-                {name === "canvas" ? t("Canvas") : t("Properties")}
-              </button>
-            ))}
+    <div className="h-full min-h-0 flex flex-col">
+      {banner && <div className="px-4 pt-3 shrink-0">{banner}</div>}
+      <div ref={ref} className="flex-1 min-h-0 overflow-hidden">
+        {wide ? (
+          <div className="h-full grid grid-cols-[minmax(0,1fr)_20rem]">
+            {canvasPane}
+            <div className="min-h-0 border-l border-[var(--rf-border)]">{sidePane}</div>
           </div>
-          <div className="flex-1 min-h-0">{pane === "canvas" ? canvasPane : sidePane}</div>
-        </div>
-      ) : (
-        <div className="h-full grid grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
-          {canvasPane}
-          <div className="min-h-0 border-t border-[var(--rf-border)]">{sidePane}</div>
-        </div>
-      )}
+        ) : short ? (
+          <div className="h-full flex flex-col">
+            <div role="tablist" aria-label={t("View")} className="flex gap-1 px-4 pt-3">
+              {(["canvas", "properties"] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="tab"
+                  aria-selected={pane === name}
+                  onClick={() => setPane(name)}
+                  className={`min-h-8 px-3 rounded-md border text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] ${
+                    pane === name
+                      ? "border-[var(--rf-accent)] bg-[var(--rf-bg-selected)]"
+                      : "border-[var(--rf-border)]"
+                  }`}
+                >
+                  {name === "canvas" ? t("Canvas") : t("Properties")}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 min-h-0">{pane === "canvas" ? canvasPane : sidePane}</div>
+          </div>
+        ) : (
+          <div className="h-full grid grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+            {canvasPane}
+            <div className="min-h-0 border-t border-[var(--rf-border)]">{sidePane}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const ZOOM_STEPS = [1, 1.5, 2, 3, 4, 6];
+
+/** A canvas that can be enlarged for precise placement: Fit, zoom out, zoom in,
+ * and Ctrl + wheel. The canvas maps the pointer through its own transform, so a
+ * larger drawing inside a scroll area needs nothing else. */
+function ZoomFrame({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
+  const [zoom, setZoom] = useState(1);
+  const scroller = useRef<HTMLDivElement>(null);
+  // The point that stays put while zooming: the view's centre, or the cursor.
+  const anchor = useRef<{ fx: number; fy: number; ox: number; oy: number } | null>(null);
+  const remember = (ox?: number, oy?: number) => {
+    const node = scroller.current;
+    if (!node) return;
+    const x = ox ?? node.clientWidth / 2;
+    const y = oy ?? node.clientHeight / 2;
+    anchor.current = {
+      fx: (node.scrollLeft + x) / node.scrollWidth,
+      fy: (node.scrollTop + y) / node.scrollHeight,
+      ox: x,
+      oy: y,
+    };
+  };
+  const zoomTo = (next: number, ox?: number, oy?: number) => {
+    remember(ox, oy);
+    setZoom(next);
+  };
+  const step = (direction: 1 | -1, ox?: number, oy?: number) => {
+    const index = ZOOM_STEPS.indexOf(zoom);
+    zoomTo(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, Math.max(0, index + direction))], ox, oy);
+  };
+  const stepRef = useRef(step);
+  useLayoutEffect(() => {
+    stepRef.current = step;
+  });
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    const at = anchor.current;
+    if (!node || !at) return;
+    node.scrollLeft = at.fx * node.scrollWidth - at.ox;
+    node.scrollTop = at.fy * node.scrollHeight - at.oy;
+    anchor.current = null;
+  }, [zoom]);
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    // A passive listener cannot stop the page zooming, so this one is registered by hand.
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const box = node.getBoundingClientRect();
+      stepRef.current(event.deltaY < 0 ? 1 : -1, event.clientX - box.left, event.clientY - box.top);
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, []);
+  const button =
+    "min-w-7 min-h-7 inline-flex items-center justify-center rounded-md border border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] disabled:opacity-35 disabled:cursor-not-allowed";
+  return (
+    <div className="flex-1 min-h-0 flex flex-col gap-1.5">
+      <div
+        role="group"
+        aria-label={t("Zoom")}
+        className="flex items-center justify-end gap-1 text-[0.6875rem] text-[var(--rf-text-muted)]"
+      >
+        <span className="tabular-nums mr-1" aria-live="polite">
+          {Math.round(zoom * 100)}%
+        </span>
+        <button
+          type="button"
+          className={button}
+          onClick={() => step(-1)}
+          disabled={zoom <= ZOOM_STEPS[0]}
+          aria-label={t("Zoom out")}
+          title={t("Zoom out")}
+        >
+          <ZoomOut className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          className={button}
+          onClick={() => step(1)}
+          disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+          aria-label={t("Zoom in")}
+          title={t("Zoom in")}
+        >
+          <ZoomIn className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          className={`${button} px-2`}
+          onClick={() => zoomTo(1)}
+          disabled={zoom === 1}
+          title={t("Fit the whole canvas")}
+        >
+          {t("Fit")}
+        </button>
+      </div>
+      <div ref={scroller} className="flex-1 min-h-0 overflow-auto rounded-md">
+        <div style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>{children}</div>
+      </div>
     </div>
   );
 }
@@ -408,51 +531,56 @@ function CropsBody({
           );
   return (
     <Split
+      banner={
+        firstBad >= 0 &&
+        real && (
+          <div
+            role="alert"
+            className="rounded-md border border-[var(--rf-warning)]/60 px-3 py-2 text-xs space-y-1.5"
+          >
+            <p>
+              {t("These crops are set for a {rw} × {rh} sheet; your source is {w} × {h}.", {
+                rw: reference.width,
+                rh: reference.height,
+                w: real.width,
+                h: real.height,
+              })}{" "}
+              {!sameAspect(reference, real) &&
+                t("Its shape differs ({a} vs {b}), so fitted regions are stretched to match.", {
+                  a: ratio(reference),
+                  b: ratio(real),
+                })}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={fit} className="rf-btn-primary px-3 py-1 text-xs">
+                {t("Fit regions to the source")}
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="rf-btn-secondary px-3 py-1 text-xs"
+              >
+                {t("Cancel")}
+              </button>
+            </div>
+          </div>
+        )
+      }
       canvas={
         <>
-          {firstBad >= 0 && real && (
-            <div
-              role="alert"
-              className="mb-2 rounded-md border border-[var(--rf-warning)]/60 px-3 py-2 text-xs space-y-1.5"
-            >
-              <p>
-                {t("These crops are set for a {rw} × {rh} sheet; your source is {w} × {h}.", {
-                  rw: reference.width,
-                  rh: reference.height,
-                  w: real.width,
-                  h: real.height,
-                })}{" "}
-                {!sameAspect(reference, real) &&
-                  t("Its shape differs ({a} vs {b}), so fitted regions are stretched to match.", {
-                    a: ratio(reference),
-                    b: ratio(real),
-                  })}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={fit} className="rf-btn-primary px-3 py-1 text-xs">
-                  {t("Fit regions to the source")}
-                </button>
-                <button
-                  type="button"
-                  onClick={onCancel}
-                  className="rf-btn-secondary px-3 py-1 text-xs"
-                >
-                  {t("Cancel")}
-                </button>
-              </div>
-            </div>
-          )}
-          <BoxCanvas
-            extent={extent}
-            boxes={boxes}
-            names={names}
-            selected={selected}
-            onSelect={setSelected}
-            onChange={(index, next) => set(group.options[index].name, next)}
-            backdrop={real ? source : null}
-            label={group.label}
-            className="flex-1 min-h-0 w-full"
-          />
+          <ZoomFrame>
+            <BoxCanvas
+              extent={extent}
+              boxes={boxes}
+              names={names}
+              selected={selected}
+              onSelect={setSelected}
+              onChange={(index, next) => set(group.options[index].name, next)}
+              backdrop={real ? source : null}
+              label={group.label}
+              className="w-full h-full block"
+            />
+          </ZoomFrame>
           <Note>{note}</Note>
         </>
       }
@@ -579,19 +707,21 @@ function LayoutBody({
     <Split
       canvas={
         <>
-          <BoxCanvas
-            extent={extent}
-            boxes={boxes}
-            names={names}
-            selected={current}
-            onSelect={setSelected}
-            onChange={(index, next) =>
-              update(boxes.map((b, i) => (i === index ? { ...b, ...next } : b)))
-            }
-            onDraw={add}
-            label={option.label}
-            className="flex-1 min-h-0 w-full"
-          />
+          <ZoomFrame>
+            <BoxCanvas
+              extent={extent}
+              boxes={boxes}
+              names={names}
+              selected={current}
+              onSelect={setSelected}
+              onChange={(index, next) =>
+                update(boxes.map((b, i) => (i === index ? { ...b, ...next } : b)))
+              }
+              onDraw={add}
+              label={option.label}
+              className="w-full h-full block"
+            />
+          </ZoomFrame>
           <Note>
             {t(
               "Boxes are pixels of the {w} × {h} layout canvas ({r}). Drag on empty space to draw a box; Alt+click picks a box under another.",
