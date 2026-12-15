@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "まだ動画はありません。",
   "gallery.empty_sounds": "まだサウンドはありません。",
   "gallery.empty_3d": "まだ3Dモデルはありません。",
-  "gallery.empty_library": "ライブラリにはまだ何もありません。"
+  "gallery.empty_library": "ライブラリにはまだ何もありません。",
+  "editor.edit_failed_in_images": "画像での編集に失敗しました: {error}",
+  "editor.edit_failed": "編集に失敗しました。"
 }

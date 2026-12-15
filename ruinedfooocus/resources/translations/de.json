@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Noch keine Videos.",
   "gallery.empty_sounds": "Noch keine Klänge.",
   "gallery.empty_3d": "Noch keine 3D-Modelle.",
-  "gallery.empty_library": "Noch nichts in der Bibliothek."
+  "gallery.empty_library": "Noch nichts in der Bibliothek.",
+  "editor.edit_failed_in_images": "Die Bearbeitung unter Bilder ist fehlgeschlagen: {error}",
+  "editor.edit_failed": "Bearbeitung fehlgeschlagen."
 }

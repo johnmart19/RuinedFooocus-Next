@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Henüz video yok.",
   "gallery.empty_sounds": "Henüz ses yok.",
   "gallery.empty_3d": "Henüz 3D model yok.",
-  "gallery.empty_library": "Kitaplıkta henüz bir şey yok."
+  "gallery.empty_library": "Kitaplıkta henüz bir şey yok.",
+  "editor.edit_failed_in_images": "Görseller'deki düzenleme başarısız oldu: {error}",
+  "editor.edit_failed": "Düzenleme başarısız oldu."
 }

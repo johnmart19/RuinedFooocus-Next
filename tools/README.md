@@ -10,8 +10,8 @@ Run every tool with the app's own interpreter (`venv/Scripts/python.exe` on Wind
 | `check_translations.py`                                | Check UI text extraction and the shipped translation catalogues                          |
 | `check_wheels.py`                                      | Check every pinned package publishes a wheel for each supported Python                   |
 | `update_template_classes.py`                           | Rebuild `resources/comfy_template_classes.json` from the installed ComfyUI template data |
-| `comfy_coverage.py [--json f] [--only id ...]`          | Check every ComfyUI template option end to end on CPU (see below)                        |
-| `audiocpp_coverage.py [--json f] [--markdown f]`        | The same for audio.cpp's declared models and tasks                                       |
+| `comfy_coverage.py [--json f] [--only id ...]`         | Check every ComfyUI template option end to end on CPU (see below)                        |
+| `audiocpp_coverage.py [--json f] [--markdown f]`       | The same for audio.cpp's declared models and tasks                                       |
 | `split_model_registry.py`                              | Verify the model registry resources against their source digest                          |
 | `generate_style_previews.py`                           | Render the style preview thumbnails                                                      |
 | `generate_readme_art.py`                               | Regenerate the readme illustrations in `.github/assets`                                  |

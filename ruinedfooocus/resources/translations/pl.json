@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Brak jeszcze filmów.",
   "gallery.empty_sounds": "Brak jeszcze dźwięków.",
   "gallery.empty_3d": "Brak jeszcze modeli 3D.",
-  "gallery.empty_library": "W bibliotece jeszcze nic nie ma."
+  "gallery.empty_library": "W bibliotece jeszcze nic nie ma.",
+  "editor.edit_failed_in_images": "Edycja w Obrazach nie powiodła się: {error}",
+  "editor.edit_failed": "Edycja nie powiodła się."
 }

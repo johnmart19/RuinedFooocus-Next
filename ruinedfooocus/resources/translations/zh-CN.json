@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "还没有视频。",
   "gallery.empty_sounds": "还没有声音。",
   "gallery.empty_3d": "还没有 3D 模型。",
-  "gallery.empty_library": "库中还没有内容。"
+  "gallery.empty_library": "库中还没有内容。",
+  "editor.edit_failed_in_images": "“图像”中的编辑失败：{error}",
+  "editor.edit_failed": "编辑失败。"
 }

@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Nog geen video's.",
   "gallery.empty_sounds": "Nog geen geluiden.",
   "gallery.empty_3d": "Nog geen 3D-modellen.",
-  "gallery.empty_library": "Nog niets in de bibliotheek."
+  "gallery.empty_library": "Nog niets in de bibliotheek.",
+  "editor.edit_failed_in_images": "De bewerking in Afbeeldingen is mislukt: {error}",
+  "editor.edit_failed": "Bewerking mislukt."
 }

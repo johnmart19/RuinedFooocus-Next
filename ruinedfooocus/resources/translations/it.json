@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Ancora nessun video.",
   "gallery.empty_sounds": "Ancora nessun suono.",
   "gallery.empty_3d": "Ancora nessun modello 3D.",
-  "gallery.empty_library": "Ancora niente nella libreria."
+  "gallery.empty_library": "Ancora niente nella libreria.",
+  "editor.edit_failed_in_images": "La modifica in Immagini non è riuscita: {error}",
+  "editor.edit_failed": "Modifica non riuscita."
 }

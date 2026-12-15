@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Aucune vidéo pour l'instant.",
   "gallery.empty_sounds": "Aucun son pour l'instant.",
   "gallery.empty_3d": "Aucun modèle 3D pour l'instant.",
-  "gallery.empty_library": "Rien dans la bibliothèque pour l'instant."
+  "gallery.empty_library": "Rien dans la bibliothèque pour l'instant.",
+  "editor.edit_failed_in_images": "La modification dans Images a échoué : {error}",
+  "editor.edit_failed": "La modification a échoué."
 }

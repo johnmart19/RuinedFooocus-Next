@@ -2938,5 +2938,7 @@
   "No videos yet.": "gallery.empty_videos",
   "No sounds yet.": "gallery.empty_sounds",
   "No 3D models yet.": "gallery.empty_3d",
-  "Nothing in the library yet.": "gallery.empty_library"
+  "Nothing in the library yet.": "gallery.empty_library",
+  "The edit in Images failed: {error}": "editor.edit_failed_in_images",
+  "Edit failed.": "editor.edit_failed"
 }

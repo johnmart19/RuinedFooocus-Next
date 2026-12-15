@@ -260,22 +260,32 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 - **ComfyUI options and continuity (2026-12-15, `e6771386`–current):**
   `tools/comfy_coverage.py` on CPU against ComfyUI d17e3b67 and template JSON
   0.1.157: 273 templates (255 mapped, 68 classes, plus Editor media workflows),
-  0 conversion errors (SAM3 video segmentation now saves its masks). Of each
-  graph's literal widgets: 2,850 RF controls, 966 model files, 2,846 routing,
-  134 output details, 65 on branches no switch reaches (not listed), 10
-  unlisted (all Custom Combos fed by a promoted input or 3D viewport state);
-  2,477 listed options (431 behind a switch), each set to a non-default value:
-  0 that crash, write elsewhere or change nothing; 2,724 page payloads (the
-  frontend's own builder) reach the right graph input, clear and survive reuse.
-  Before: 16 options crashed the graph build (lyrics, edit negative prompts),
-  same-label settings were merged or matched together (MiniMax frame indices),
-  picking 8 or 10 bit depth silently sent "auto", and Ideogram 4's Mode and
-  dynamic choices were missing. In the WebUI: Gallery with A's settings delayed
-  440 ms and B selected 70 ms later shows B's name with B's prompt; Gallery
-  selection and scroll and the Editor's prompt and options survive Gallery and
-  Audio trips; the Editor shows the prompt and mask tools for Anima inpainting
-  and neither for the SeedVR2 upscaler; Latest generated opens an image when the
-  newest result is a WAV. Graph builds are not live runs; nothing was generated.
+  0 conversion errors or link type mismatches. Of each graph's literal widgets:
+  2,828 RF controls, 966 model files, 2,844 routing, 134 output details, 81 on
+  branches no switch reaches (not listed), 1 unlisted (3D viewer state), 0
+  switches or choice inputs left unlisted. 2,460 listed options (565 behind a
+  switch or choice), each set with only the parent states it needs: 0 that
+  crash, write elsewhere or change nothing; every switch also set to its default
+  without effect. 6,868 page cases (Create for plain image and media configs,
+  badge, reset, untouched, reuse; the image Editor's panel) reach the right graph
+  input; 179 options of Automatic's 23 templates for the installed checkpoints
+  pass through the model-backed composer. Graph checks, not live runs.
+  Fixed this pass: SenseNova's turbo pair (only the active Steps and CFG show,
+  count and send; "Setps" reads Steps), choice inputs under an untouched parent
+  (a temperature under Sampling Mode left at "on" is sent), DA3Render's Output
+  (sky mask drops the depth fields and adds "colored"), str-Enum choice keys
+  (SeedVR2's scale multiplier was silently dropped), mask previews (Anima's
+  inpaint graph broke after the SAM3 change), and the Editor's "ready" message
+  after a failure.
+  Live on the RX 7900 XTX through the GPU test app: SenseNova Turbo on with 9
+  steps sampled 9 steps (1.3 s/step, 2368 × 1760, clean image); Depth Anything 3
+  through the Editor API gave a sky mask with Output = sky_mask and a full depth
+  map by default; Anima inpainting with a painted mask changed only the masked
+  area (mean pixel change 45.7 inside, 0.0 outside, size kept, 14 s). In the
+  WebUI (1440 × 900 and 1024 × 680 at 125 % text): the SenseNova cases above
+  with intercepted job requests, the Gallery 440 ms / 70 ms selection race,
+  Gallery and Editor state across pages, an intercepted Editor failure after
+  leaving the page ("The edit in Images failed: …"), no horizontal overflow.
 
 ## Open work
 

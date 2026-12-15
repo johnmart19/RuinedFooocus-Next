@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Inga videor än.",
   "gallery.empty_sounds": "Inga ljud än.",
   "gallery.empty_3d": "Inga 3D-modeller än.",
-  "gallery.empty_library": "Inget i biblioteket än."
+  "gallery.empty_library": "Inget i biblioteket än.",
+  "editor.edit_failed_in_images": "Redigeringen i Bilder misslyckades: {error}",
+  "editor.edit_failed": "Redigeringen misslyckades."
 }

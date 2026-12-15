@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Видео пока нет.",
   "gallery.empty_sounds": "Звуков пока нет.",
   "gallery.empty_3d": "3D-моделей пока нет.",
-  "gallery.empty_library": "В библиотеке пока ничего нет."
+  "gallery.empty_library": "В библиотеке пока ничего нет.",
+  "editor.edit_failed_in_images": "Правка в разделе «Изображения» не удалась: {error}",
+  "editor.edit_failed": "Правка не удалась."
 }

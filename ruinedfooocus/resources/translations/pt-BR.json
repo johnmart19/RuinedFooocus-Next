@@ -2944,5 +2944,7 @@
   "gallery.empty_videos": "Ainda não há vídeos.",
   "gallery.empty_sounds": "Ainda não há sons.",
   "gallery.empty_3d": "Ainda não há modelos 3D.",
-  "gallery.empty_library": "Ainda não há nada na biblioteca."
+  "gallery.empty_library": "Ainda não há nada na biblioteca.",
+  "editor.edit_failed_in_images": "A edição em Imagens falhou: {error}",
+  "editor.edit_failed": "A edição falhou."
 }
