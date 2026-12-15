@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Modellen automatisch in mediamappen sorteren",
   "desktop.models_auto_sort_hint": "Bestanden in de oude platte mappen of in hier gekozen mappen gaan naar submappen voor Afbeeldingen, Video, Audio en 3D in dezelfde map. Zet dit uit als andere programma's deze mappen gebruiken.",
   "desktop.gallery_media": "Media",
-  "desktop.gallery_music_audio": "Muziek & audio"
+  "desktop.gallery_music_audio": "Muziek & audio",
+  "desktop.viewer_try_again": "Opnieuw proberen",
+  "desktop.viewer_full_screen": "Volledig scherm",
+  "desktop.viewer_exit_full_screen": "Volledig scherm sluiten",
+  "desktop.viewer_back_to_grid": "Terug naar het raster",
+  "desktop.viewer_open_large": "Groot openen (dubbelklik)"
 }

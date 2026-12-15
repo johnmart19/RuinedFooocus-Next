@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Ordenar los modelos en carpetas de medio automáticamente",
   "desktop.models_auto_sort_hint": "Los archivos de las carpetas planas antiguas o de las carpetas que elijas aquí pasan a subcarpetas de Imágenes, Vídeo, Audio y 3D dentro de la misma carpeta. Desactívalo si otros programas usan esas carpetas.",
   "desktop.gallery_media": "Medios",
-  "desktop.gallery_music_audio": "Música y audio"
+  "desktop.gallery_music_audio": "Música y audio",
+  "desktop.viewer_try_again": "Reintentar",
+  "desktop.viewer_full_screen": "Pantalla completa",
+  "desktop.viewer_exit_full_screen": "Salir de pantalla completa",
+  "desktop.viewer_back_to_grid": "Volver a la cuadrícula",
+  "desktop.viewer_open_large": "Abrir en grande (doble clic)"
 }

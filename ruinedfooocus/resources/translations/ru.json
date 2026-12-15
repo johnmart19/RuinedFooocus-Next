@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Автоматически раскладывать модели по папкам медиа",
   "desktop.models_auto_sort_hint": "Файлы из старых общих папок или из выбранных здесь папок переносятся в подпапки Изображения, Видео, Аудио и 3D внутри той же папки. Выключите, если эти папки используют другие программы.",
   "desktop.gallery_media": "Медиа",
-  "desktop.gallery_music_audio": "Музыка и аудио"
+  "desktop.gallery_music_audio": "Музыка и аудио",
+  "desktop.viewer_try_again": "Повторить",
+  "desktop.viewer_full_screen": "Во весь экран",
+  "desktop.viewer_exit_full_screen": "Выйти из полноэкранного режима",
+  "desktop.viewer_back_to_grid": "Назад к сетке",
+  "desktop.viewer_open_large": "Открыть крупно (двойной щелчок)"
 }

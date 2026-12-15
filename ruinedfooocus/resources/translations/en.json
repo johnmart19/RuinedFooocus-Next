@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Sort models into media folders automatically",
   "desktop.models_auto_sort_hint": "Files in the old flat folders or in folders you chose here move into Images, Video, Audio and 3D folders, inside the same folder. Turn this off if other programs use these folders.",
   "desktop.gallery_media": "Media",
-  "desktop.gallery_music_audio": "Music & audio"
+  "desktop.gallery_music_audio": "Music & audio",
+  "desktop.viewer_try_again": "Try again",
+  "desktop.viewer_full_screen": "Full screen",
+  "desktop.viewer_exit_full_screen": "Exit full screen",
+  "desktop.viewer_back_to_grid": "Back to the grid",
+  "desktop.viewer_open_large": "Open large (double-click)"
 }

@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Modelle automatisch in Medienordner sortieren",
   "desktop.models_auto_sort_hint": "Dateien in den alten flachen Ordnern oder in hier gewählten Ordnern wandern in Unterordner für Bilder, Video, Audio und 3D im selben Ordner. Schalte das aus, wenn andere Programme diese Ordner nutzen.",
   "desktop.gallery_media": "Medien",
-  "desktop.gallery_music_audio": "Musik & Audio"
+  "desktop.gallery_music_audio": "Musik & Audio",
+  "desktop.viewer_try_again": "Erneut versuchen",
+  "desktop.viewer_full_screen": "Vollbild",
+  "desktop.viewer_exit_full_screen": "Vollbild beenden",
+  "desktop.viewer_back_to_grid": "Zurück zum Raster",
+  "desktop.viewer_open_large": "Groß öffnen (Doppelklick)"
 }

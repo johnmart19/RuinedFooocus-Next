@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "モデルを自動でメディアフォルダーに整理",
   "desktop.models_auto_sort_hint": "古いフォルダーやここで選んだフォルダー内のファイルを、同じフォルダー内の画像・動画・オーディオ・3D フォルダーへ移動します。他のプログラムがこれらのフォルダーを使う場合はオフにしてください。",
   "desktop.gallery_media": "メディア",
-  "desktop.gallery_music_audio": "音楽とオーディオ"
+  "desktop.gallery_music_audio": "音楽とオーディオ",
+  "desktop.viewer_try_again": "再試行",
+  "desktop.viewer_full_screen": "全画面",
+  "desktop.viewer_exit_full_screen": "全画面を終了",
+  "desktop.viewer_back_to_grid": "一覧に戻る",
+  "desktop.viewer_open_large": "大きく表示（ダブルクリック）"
 }

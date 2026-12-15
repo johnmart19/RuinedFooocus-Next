@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Modelleri otomatik olarak medya klasörlerine ayır",
   "desktop.models_auto_sort_hint": "Eski düz klasörlerdeki veya burada seçtiğiniz klasörlerdeki dosyalar aynı klasörün içindeki Görseller, Video, Ses ve 3D klasörlerine taşınır. Bu klasörleri başka programlar kullanıyorsa kapatın.",
   "desktop.gallery_media": "Medya",
-  "desktop.gallery_music_audio": "Müzik ve ses"
+  "desktop.gallery_music_audio": "Müzik ve ses",
+  "desktop.viewer_try_again": "Tekrar dene",
+  "desktop.viewer_full_screen": "Tam ekran",
+  "desktop.viewer_exit_full_screen": "Tam ekrandan çık",
+  "desktop.viewer_back_to_grid": "Izgaraya dön",
+  "desktop.viewer_open_large": "Büyük aç (çift tıkla)"
 }

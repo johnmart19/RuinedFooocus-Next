@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "모델을 미디어 폴더로 자동 정리",
   "desktop.models_auto_sort_hint": "이전 단일 폴더나 여기서 고른 폴더의 파일을 같은 폴더 안의 이미지, 비디오, 오디오, 3D 폴더로 옮깁니다. 다른 프로그램이 이 폴더를 쓰면 끄세요.",
   "desktop.gallery_media": "미디어",
-  "desktop.gallery_music_audio": "음악 및 오디오"
+  "desktop.gallery_music_audio": "음악 및 오디오",
+  "desktop.viewer_try_again": "다시 시도",
+  "desktop.viewer_full_screen": "전체 화면",
+  "desktop.viewer_exit_full_screen": "전체 화면 종료",
+  "desktop.viewer_back_to_grid": "목록으로 돌아가기",
+  "desktop.viewer_open_large": "크게 열기(더블클릭)"
 }

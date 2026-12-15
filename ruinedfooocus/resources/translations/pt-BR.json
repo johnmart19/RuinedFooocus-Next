@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Organizar modelos em pastas de mídia automaticamente",
   "desktop.models_auto_sort_hint": "Arquivos das pastas antigas ou das pastas escolhidas aqui vão para subpastas de Imagens, Vídeo, Áudio e 3D dentro da mesma pasta. Desative se outros programas usam essas pastas.",
   "desktop.gallery_media": "Mídia",
-  "desktop.gallery_music_audio": "Música e áudio"
+  "desktop.gallery_music_audio": "Música e áudio",
+  "desktop.viewer_try_again": "Tentar de novo",
+  "desktop.viewer_full_screen": "Tela cheia",
+  "desktop.viewer_exit_full_screen": "Sair da tela cheia",
+  "desktop.viewer_back_to_grid": "Voltar à grade",
+  "desktop.viewer_open_large": "Abrir grande (clique duplo)"
 }

@@ -18,8 +18,12 @@ import {
   Music,
   FileMusic,
   Box,
+  Maximize,
+  Maximize2,
+  Minimize,
+  Minimize2,
 } from "lucide-react";
-import { apiFetch, mediaUrl } from "@/api/client";
+import { apiFetch, isTauri, mediaUrl } from "@/api/client";
 import { useResultActions } from "@/hooks/useResultActions";
 import type { GalleryItem } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
@@ -65,6 +69,8 @@ export const GalleryPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const [selected, setSelected] = useState<GalleryItem | null>(saved.selected);
+  // The large viewer: the selected result fills the page, the others a strip below.
+  const [focused, setFocused] = useState(false);
   // The metadata answer and the file it belongs to: a slow answer for an earlier
   // selection never shows under a newer one.
   const [loadedMeta, setLoadedMeta] = useState<{
@@ -227,14 +233,15 @@ export const GalleryPage: React.FC = () => {
           setSelected(items[idx + 1]);
         } else if (e.key === "ArrowLeft" && idx > 0) {
           setSelected(items[idx - 1]);
-        } else if (e.key === "Escape") {
-          setSelected(null);
+        } else if (e.key === "Escape" && !document.fullscreenElement) {
+          if (focused) setFocused(false);
+          else setSelected(null);
         }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [slideshowOpen, selected, items]);
+  }, [slideshowOpen, selected, items, focused]);
 
   const handleRefresh = async () => {
     setLoading(true);
@@ -394,9 +401,16 @@ export const GalleryPage: React.FC = () => {
           onScroll={(e) => {
             scrollTop.current = e.currentTarget.scrollTop;
           }}
-          className="flex-1 overflow-y-auto p-4"
+          className={`flex-1 p-4 ${focused && selected ? "min-h-0 overflow-hidden" : "overflow-y-auto"}`}
         >
-          {items.length === 0 ? (
+          {focused && selected ? (
+            <GalleryStage
+              item={selected}
+              items={items}
+              onSelect={setSelected}
+              onClose={() => setFocused(false)}
+            />
+          ) : items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
               <div>
                 {loading
@@ -431,6 +445,10 @@ export const GalleryPage: React.FC = () => {
                 <button
                   key={item.path}
                   onClick={() => setSelected(item)}
+                  onDoubleClick={() => {
+                    setSelected(item);
+                    setFocused(true);
+                  }}
                   title={item.prompt || item.filename}
                   aria-label={item.prompt ? `${item.filename}: ${item.prompt}` : item.filename}
                   aria-pressed={selected?.path === item.path}
@@ -522,13 +540,22 @@ export const GalleryPage: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold truncate">{selected.filename}</h2>
               <button
+                type="button"
+                onClick={() => setFocused((v) => !v)}
+                className="ml-auto p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+                aria-label={focused ? t("Back to the grid") : t("Open large (double-click)")}
+                title={focused ? t("Back to the grid") : t("Open large (double-click)")}
+              >
+                {focused ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </button>
+              <button
                 onClick={() => setSelected(null)}
                 className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            {selected.kind === "video" ? (
+            {focused ? null : selected.kind === "video" ? (
               <video
                 key={selected.path}
                 src={mediaUrl(selected.image_url)}
@@ -847,4 +874,187 @@ function Model3DBadge({ ext }: { ext: string }) {
       {ext}
     </span>
   );
+}
+
+/** The large viewer: the selected result fills the page, with full screen, and the
+ * other results in a strip below to switch between them. */
+function GalleryStage({
+  item,
+  items,
+  onSelect,
+  onClose,
+}: {
+  item: GalleryItem;
+  items: GalleryItem[];
+  onSelect: (item: GalleryItem) => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const index = items.findIndex((i) => i.path === item.path);
+
+  useEffect(() => {
+    const onChange = () => {
+      const active = document.fullscreenElement === stageRef.current;
+      setFullscreen(active);
+      if (!active) void setWindowFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  // Keep the selected thumbnail in view in the strip.
+  useEffect(() => {
+    stripRef.current
+      ?.querySelector(`[data-path="${CSS.escape(item.path)}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [item.path]);
+
+  const toggleFullscreen = async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    // The desktop window fills the screen too, not only the page inside it.
+    await setWindowFullscreen(true);
+    await stageRef.current?.requestFullscreen().catch(() => setWindowFullscreen(false));
+  };
+
+  return (
+    <div className="h-full flex flex-col gap-3">
+      <div className="flex items-center gap-2 text-xs">
+        <span className="font-semibold truncate">{item.filename}</span>
+        <span className="text-[var(--rf-text-dim)] shrink-0">
+          {index + 1} / {items.length}
+        </span>
+        <div className="ml-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={index <= 0}
+            onClick={() => onSelect(items[index - 1])}
+            className="rf-btn-secondary p-1.5 disabled:opacity-40 cursor-pointer"
+            aria-label={t("Previous")}
+            title={t("Previous")}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            disabled={index < 0 || index >= items.length - 1}
+            onClick={() => onSelect(items[index + 1])}
+            className="rf-btn-secondary p-1.5 disabled:opacity-40 cursor-pointer"
+            aria-label={t("Next")}
+            title={t("Next")}
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
+          >
+            <Maximize className="w-3.5 h-3.5" />
+            {t("Full screen")}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+            {t("Back to the grid")}
+          </button>
+        </div>
+      </div>
+      <div
+        ref={stageRef}
+        className={`relative flex-1 min-h-0 rounded-xl overflow-hidden flex items-center justify-center ${
+          fullscreen ? "bg-black p-0" : "bg-[var(--rf-bg-input)]"
+        }`}
+      >
+        {item.kind === "video" ? (
+          <video
+            key={item.path}
+            src={mediaUrl(item.image_url)}
+            controls
+            autoPlay
+            loop
+            playsInline
+            className="w-full h-full object-contain"
+          />
+        ) : item.kind === "audio" ? (
+          <div className="w-full max-w-4xl p-6">
+            <AudioPreview key={item.path} url={item.image_url} filename={item.filename} bare />
+          </div>
+        ) : item.kind === "midi" ? (
+          <div className="w-full max-w-xl p-6">
+            <MidiPlayer url={item.image_url} filename={item.filename} />
+          </div>
+        ) : item.kind === "3d" ? (
+          <div className="w-full h-full">
+            <Model3DPreview key={item.path} url={item.image_url} filename={item.filename} fill />
+          </div>
+        ) : (
+          <img
+            src={mediaUrl(item.image_url)}
+            alt={item.filename}
+            className="w-full h-full object-contain"
+          />
+        )}
+        {fullscreen && (
+          <button
+            type="button"
+            onClick={() => void document.exitFullscreen()}
+            className="absolute top-3 right-3 rf-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <Minimize className="w-3.5 h-3.5" />
+            {t("Exit full screen")}
+          </button>
+        )}
+      </div>
+      <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-1 shrink-0">
+        {items.map((other) => (
+          <button
+            key={other.path}
+            data-path={other.path}
+            type="button"
+            onClick={() => onSelect(other)}
+            title={other.filename}
+            aria-pressed={other.path === item.path}
+            className={`shrink-0 w-20 h-20 rounded-lg overflow-hidden bg-[var(--rf-bg-input)] flex items-center justify-center cursor-pointer ${
+              other.path === item.path
+                ? "ring-2 ring-[var(--rf-accent)]"
+                : "opacity-80 hover:opacity-100"
+            }`}
+          >
+            {other.kind === "3d" ? (
+              <Model3DCard item={other} />
+            ) : other.kind === "audio" || other.kind === "midi" ? (
+              <FileMusic className="w-6 h-6 text-[var(--rf-accent)]" />
+            ) : (
+              <img
+                src={mediaUrl(other.thumbnail_url || other.image_url)}
+                alt={other.filename}
+                loading="lazy"
+                className="w-full h-full object-cover"
+              />
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** In the desktop app, the window itself goes full screen with the page. */
+async function setWindowFullscreen(on: boolean) {
+  if (!isTauri()) return;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().setFullscreen(on);
+  } catch {
+    // Without the permission the page still fills the window.
+  }
 }

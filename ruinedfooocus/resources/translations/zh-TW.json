@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "自動依媒體資料夾整理模型",
   "desktop.models_auto_sort_hint": "舊的平鋪資料夾或你在此選擇的資料夾中的檔案，會移到同一資料夾內的影像、影片、音訊和 3D 子資料夾。如果其他程式也使用這些資料夾，請關閉此項。",
   "desktop.gallery_media": "媒體",
-  "desktop.gallery_music_audio": "音樂與音訊"
+  "desktop.gallery_music_audio": "音樂與音訊",
+  "desktop.viewer_try_again": "重試",
+  "desktop.viewer_full_screen": "全螢幕",
+  "desktop.viewer_exit_full_screen": "結束全螢幕",
+  "desktop.viewer_back_to_grid": "返回網格",
+  "desktop.viewer_open_large": "放大檢視（按兩下）"
 }

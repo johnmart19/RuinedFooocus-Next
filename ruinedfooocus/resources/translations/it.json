@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Ordina automaticamente i modelli nelle cartelle di media",
   "desktop.models_auto_sort_hint": "I file delle vecchie cartelle piatte o delle cartelle scelte qui passano in sottocartelle Immagini, Video, Audio e 3D nella stessa cartella. Disattivalo se altri programmi usano queste cartelle.",
   "desktop.gallery_media": "Media",
-  "desktop.gallery_music_audio": "Musica e audio"
+  "desktop.gallery_music_audio": "Musica e audio",
+  "desktop.viewer_try_again": "Riprova",
+  "desktop.viewer_full_screen": "Schermo intero",
+  "desktop.viewer_exit_full_screen": "Esci da schermo intero",
+  "desktop.viewer_back_to_grid": "Torna alla griglia",
+  "desktop.viewer_open_large": "Apri in grande (doppio clic)"
 }

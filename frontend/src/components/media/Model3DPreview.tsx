@@ -20,10 +20,13 @@ export function Model3DPreview({
   url,
   filename,
   className = "",
+  fill = false,
 }: {
   url: string;
   filename?: string;
   className?: string;
+  /** Fill the parent's height (the Gallery's large viewer) instead of a fixed 22rem. */
+  fill?: boolean;
 }) {
   const { t } = useI18n();
   const actions = useResultActions();
@@ -34,6 +37,8 @@ export function Model3DPreview({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const [loaded, setLoaded] = useState<{ url: string; count: Count | null } | null>(null);
+  // Bumped by Try again to mount the viewer once more.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -57,7 +62,7 @@ export function Model3DPreview({
       viewerRef.current?.dispose();
       viewerRef.current = null;
     };
-  }, [resolved, ext, viewable]);
+  }, [resolved, ext, viewable, attempt]);
 
   const current = loaded?.url === resolved ? loaded : null;
   const failed = current !== null && current.count === null;
@@ -81,27 +86,44 @@ export function Model3DPreview({
             {ext.toUpperCase() || "3D"}
           </div>
         </div>
-        <a
-          href={resolved}
-          download={filename}
-          className="rf-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>{t("Download")}</span>
-        </a>
+        <div className="flex gap-2">
+          {viewable && (
+            <button
+              type="button"
+              onClick={() => {
+                setLoaded(null);
+                setAttempt((n) => n + 1);
+              }}
+              className="rf-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{t("Try again")}</span>
+            </button>
+          )}
+          <a
+            href={resolved}
+            download={filename}
+            className="rf-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{t("Download")}</span>
+          </a>
+        </div>
       </div>
     );
   }
 
   return (
     <div
-      className={`rf-panel rounded-xl p-2 space-y-2 w-full ${className}`}
+      className={`rf-panel rounded-xl p-2 space-y-2 w-full ${fill ? "h-full flex flex-col" : ""} ${className}`}
       data-media-preview="3d"
     >
-      <div className="relative bg-[var(--rf-bg-input)] rounded-lg overflow-hidden">
+      <div
+        className={`relative bg-[var(--rf-bg-input)] rounded-lg overflow-hidden ${fill ? "flex-1 min-h-0" : ""}`}
+      >
         <canvas
           ref={canvasRef}
-          className="block w-full h-[22rem] cursor-grab active:cursor-grabbing touch-none"
+          className={`block w-full ${fill ? "h-full" : "h-[22rem]"} cursor-grab active:cursor-grabbing touch-none`}
         />
         {!current && (
           <div className="absolute inset-0 flex items-center justify-center text-xs text-[var(--rf-text-muted)]">

@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Automatycznie sortuj modele do folderów mediów",
   "desktop.models_auto_sort_hint": "Pliki ze starych płaskich folderów lub z wybranych tu folderów trafiają do podfolderów Obrazy, Wideo, Audio i 3D w tym samym folderze. Wyłącz to, jeśli inne programy używają tych folderów.",
   "desktop.gallery_media": "Media",
-  "desktop.gallery_music_audio": "Muzyka i audio"
+  "desktop.gallery_music_audio": "Muzyka i audio",
+  "desktop.viewer_try_again": "Spróbuj ponownie",
+  "desktop.viewer_full_screen": "Pełny ekran",
+  "desktop.viewer_exit_full_screen": "Zamknij pełny ekran",
+  "desktop.viewer_back_to_grid": "Wróć do siatki",
+  "desktop.viewer_open_large": "Otwórz duży podgląd (dwuklik)"
 }

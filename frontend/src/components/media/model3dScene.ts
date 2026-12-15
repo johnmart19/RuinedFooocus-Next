@@ -21,7 +21,9 @@ import {
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
@@ -99,10 +101,23 @@ function meshFromGeometry(geometry: ReturnType<PLYLoader["parse"]>, pointCloud: 
   );
 }
 
+let draco: DRACOLoader | null = null;
+
+/** A glTF loader that also opens compressed files (meshopt, Draco), as Tripo, Meshy
+ * and glTF-Transform write them. Draco's decoder is in public/draco. */
+function gltfLoader(): GLTFLoader {
+  if (!draco) {
+    draco = new DRACOLoader();
+    draco.setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
+    draco.setDecoderConfig({ type: "wasm" });
+  }
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(draco);
+}
+
 async function loadMesh(bytes: ArrayBuffer, ext: string, url: string): Promise<Object3D> {
   if (ext === "glb" || ext === "gltf") {
     const base = url.slice(0, url.lastIndexOf("/") + 1);
-    return (await new GLTFLoader().parseAsync(bytes, base)).scene;
+    return (await gltfLoader().parseAsync(bytes, base)).scene;
   }
   if (ext === "obj") return new OBJLoader().parse(new TextDecoder().decode(bytes));
   if (ext === "ply") {
@@ -194,6 +209,9 @@ export async function mountViewer(
     controls.dispose();
     for (const cleanup of cleanups) cleanup();
     renderer.dispose();
+    // Give the WebGL context back now: browsers keep about 16, and the Gallery opens
+    // a new viewer (and renders card pictures) for every model looked at.
+    renderer.forceContextLoss();
   };
 
   let box: Box3;

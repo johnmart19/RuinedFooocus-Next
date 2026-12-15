@@ -3147,5 +3147,10 @@
   "desktop.models_auto_sort": "Sortera modeller i mediemappar automatiskt",
   "desktop.models_auto_sort_hint": "Filer i de gamla platta mapparna eller i mappar du valt här flyttas till undermappar för Bilder, Video, Ljud och 3D i samma mapp. Stäng av om andra program använder mapparna.",
   "desktop.gallery_media": "Media",
-  "desktop.gallery_music_audio": "Musik och ljud"
+  "desktop.gallery_music_audio": "Musik och ljud",
+  "desktop.viewer_try_again": "Försök igen",
+  "desktop.viewer_full_screen": "Helskärm",
+  "desktop.viewer_exit_full_screen": "Avsluta helskärm",
+  "desktop.viewer_back_to_grid": "Tillbaka till rutnätet",
+  "desktop.viewer_open_large": "Öppna stort (dubbelklick)"
 }
