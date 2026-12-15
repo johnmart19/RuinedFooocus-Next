@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "在下一步暂停；模型保持加载",
   "desktop.could_not_pause": "无法暂停任务。",
   "desktop.job_queued": "排队中",
-  "desktop.took_time": "用时 {time}"
+  "desktop.took_time": "用时 {time}",
+  "desktop.decoding_saving_video": "正在解码并保存视频…",
+  "desktop.decoding_saving_audio": "正在解码并保存音频…",
+  "desktop.building_saving_3d": "正在构建并保存 3D 模型…",
+  "desktop.could_not_convert": "无法转换为 {format}：{reason}",
+  "desktop.save_as_other_format": "另存为其他格式",
+  "desktop.converting": "正在转换…",
+  "desktop.save_as_menu": "另存为…",
+  "desktop.midi_unreadable": "无法读取此 MIDI 文件。",
+  "desktop.midi_notes_time": "{notes} 个音符 · {time}",
+  "desktop.rendering": "正在渲染…",
+  "desktop.save_as_wav": "保存为 WAV",
+  "desktop.midi_synth_note": "一个简单的内置合成器；MIDI 文件保留所有乐器，可在音乐应用中使用。",
+  "desktop.export_other_format": "导出为其他格式",
+  "desktop.exporting": "正在导出…",
+  "desktop.export_as_menu": "导出为…"
 }

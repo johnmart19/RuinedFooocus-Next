@@ -287,6 +287,19 @@ audio models a description, duration, lyrics (ACE Step) and an optional input cl
 and zoom; 3D models (glTF, OBJ, STL, PLY and Gaussian splats) open in a viewer you
 can orbit and zoom.
 
+While a video generates, the stage shows the first frame as it forms, with the step,
+speed and time left beside the percentage; audio and 3D jobs show progress and speed
+(their models have no picture to preview). The last step says what it is doing, for
+example **Decoding and saving the video...**.
+
+- **Save as...** beside **Save a copy** (on the stage and in the Gallery) converts a
+  copy of a video to MP4, MKV, MOV or WebM, and audio, or a video's soundtrack, to WAV,
+  MP3, FLAC, Ogg, Opus or M4A; the result itself is not changed.
+- **Export as...** in the 3D viewer writes a mesh as GLB, OBJ, STL or PLY. Gaussian
+  splats have no mesh and keep their own format.
+- **MIDI** results play in the window with a simple built-in synth, and **Save as WAV**
+  renders them to audio. The MIDI file keeps every instrument for a music app.
+
 ### Files, results and the keyboard
 
 - **Drop files** onto the field that uses them (a start image, input video or

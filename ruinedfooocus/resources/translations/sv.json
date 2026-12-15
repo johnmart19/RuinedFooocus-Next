@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "Stanna vid nästa steg; modellerna förblir inlästa",
   "desktop.could_not_pause": "Det gick inte att pausa jobbet.",
   "desktop.job_queued": "I kö",
-  "desktop.took_time": "Tog {time}"
+  "desktop.took_time": "Tog {time}",
+  "desktop.decoding_saving_video": "Avkodar och sparar videon...",
+  "desktop.decoding_saving_audio": "Avkodar och sparar ljudet...",
+  "desktop.building_saving_3d": "Bygger och sparar 3D-modellen...",
+  "desktop.could_not_convert": "Det gick inte att konvertera till {format}: {reason}",
+  "desktop.save_as_other_format": "Spara i ett annat format",
+  "desktop.converting": "Konverterar...",
+  "desktop.save_as_menu": "Spara som...",
+  "desktop.midi_unreadable": "MIDI-filen kunde inte läsas.",
+  "desktop.midi_notes_time": "{notes} toner · {time}",
+  "desktop.rendering": "Renderar...",
+  "desktop.save_as_wav": "Spara som WAV",
+  "desktop.midi_synth_note": "En enkel inbyggd synt; MIDI-filen behåller alla instrument för en musikapp.",
+  "desktop.export_other_format": "Exportera i ett annat format",
+  "desktop.exporting": "Exporterar...",
+  "desktop.export_as_menu": "Exportera som..."
 }

@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "Detener en el siguiente paso; los modelos siguen cargados",
   "desktop.could_not_pause": "No se pudo pausar el trabajo.",
   "desktop.job_queued": "En cola",
-  "desktop.took_time": "Tardó {time}"
+  "desktop.took_time": "Tardó {time}",
+  "desktop.decoding_saving_video": "Decodificando y guardando el vídeo...",
+  "desktop.decoding_saving_audio": "Decodificando y guardando el audio...",
+  "desktop.building_saving_3d": "Construyendo y guardando el modelo 3D...",
+  "desktop.could_not_convert": "No se pudo convertir a {format}: {reason}",
+  "desktop.save_as_other_format": "Guardar en otro formato",
+  "desktop.converting": "Convirtiendo...",
+  "desktop.save_as_menu": "Guardar como...",
+  "desktop.midi_unreadable": "No se pudo leer este archivo MIDI.",
+  "desktop.midi_notes_time": "{notes} notas · {time}",
+  "desktop.rendering": "Renderizando...",
+  "desktop.save_as_wav": "Guardar como WAV",
+  "desktop.midi_synth_note": "Un sintetizador integrado sencillo; el archivo MIDI conserva todos los instrumentos para una app de música.",
+  "desktop.export_other_format": "Exportar a otro formato",
+  "desktop.exporting": "Exportando...",
+  "desktop.export_as_menu": "Exportar como..."
 }

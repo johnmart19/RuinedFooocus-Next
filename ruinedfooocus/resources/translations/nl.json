@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "Stoppen bij de volgende stap; modellen blijven geladen",
   "desktop.could_not_pause": "De taak kon niet worden gepauzeerd.",
   "desktop.job_queued": "In de wachtrij",
-  "desktop.took_time": "Duurde {time}"
+  "desktop.took_time": "Duurde {time}",
+  "desktop.decoding_saving_video": "Video decoderen en opslaan...",
+  "desktop.decoding_saving_audio": "Audio decoderen en opslaan...",
+  "desktop.building_saving_3d": "3D-model opbouwen en opslaan...",
+  "desktop.could_not_convert": "Kon niet naar {format} converteren: {reason}",
+  "desktop.save_as_other_format": "Opslaan in een ander formaat",
+  "desktop.converting": "Converteren...",
+  "desktop.save_as_menu": "Opslaan als...",
+  "desktop.midi_unreadable": "Dit MIDI-bestand kon niet worden gelezen.",
+  "desktop.midi_notes_time": "{notes} noten · {time}",
+  "desktop.rendering": "Renderen...",
+  "desktop.save_as_wav": "Opslaan als WAV",
+  "desktop.midi_synth_note": "Een eenvoudige ingebouwde synth; het MIDI-bestand bewaart alle instrumenten voor een muziekapp.",
+  "desktop.export_other_format": "Exporteren naar een ander formaat",
+  "desktop.exporting": "Exporteren...",
+  "desktop.export_as_menu": "Exporteren als..."
 }

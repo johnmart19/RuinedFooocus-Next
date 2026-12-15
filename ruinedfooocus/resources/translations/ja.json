@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "次のステップで止めます（モデルは読み込んだまま）",
   "desktop.could_not_pause": "ジョブを一時停止できませんでした。",
   "desktop.job_queued": "待機中",
-  "desktop.took_time": "所要時間 {time}"
+  "desktop.took_time": "所要時間 {time}",
+  "desktop.decoding_saving_video": "動画をデコードして保存中…",
+  "desktop.decoding_saving_audio": "音声をデコードして保存中…",
+  "desktop.building_saving_3d": "3D モデルを作成して保存中…",
+  "desktop.could_not_convert": "{format} に変換できませんでした: {reason}",
+  "desktop.save_as_other_format": "別の形式で保存",
+  "desktop.converting": "変換中…",
+  "desktop.save_as_menu": "形式を選んで保存…",
+  "desktop.midi_unreadable": "この MIDI ファイルを読み込めませんでした。",
+  "desktop.midi_notes_time": "{notes} 音 · {time}",
+  "desktop.rendering": "レンダリング中…",
+  "desktop.save_as_wav": "WAV で保存",
+  "desktop.midi_synth_note": "シンプルな内蔵シンセです。MIDI ファイルには音楽アプリ用にすべての楽器が残ります。",
+  "desktop.export_other_format": "別の形式で書き出す",
+  "desktop.exporting": "書き出し中…",
+  "desktop.export_as_menu": "形式を選んで書き出す…"
 }

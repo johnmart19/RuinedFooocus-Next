@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Box, Download, RotateCcw } from "lucide-react";
 
 import { mediaUrl } from "@/api/client";
+import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
-import type { Viewer } from "./model3dScene";
+import type { MeshFormat, Viewer } from "./model3dScene";
+
+// Kept here, not imported, so the page does not load three.js until a model shows.
+const EXPORT_FORMATS: MeshFormat[] = ["glb", "obj", "stl", "ply"];
 
 type Count = Viewer["count"];
 
@@ -22,6 +26,8 @@ export function Model3DPreview({
   className?: string;
 }) {
   const { t } = useI18n();
+  const actions = useResultActions();
+  const [exporting, setExporting] = useState(false);
   const resolved = mediaUrl(url);
   const ext = ((filename || url).toLowerCase().split("?")[0].split(".").pop() || "").trim();
   const viewable = VIEWABLE.has(ext);
@@ -110,6 +116,35 @@ export function Model3DPreview({
             : filename || t("3D model")}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
+          {current?.count && current.count.unit !== "splats" && (
+            <select
+              value=""
+              disabled={exporting}
+              aria-label={t("Export as another format")}
+              title={t("Export as another format")}
+              onChange={async (e) => {
+                const format = e.target.value as MeshFormat;
+                const viewer = viewerRef.current;
+                if (!format || !viewer?.exportAs) return;
+                setExporting(true);
+                try {
+                  const bytes = await viewer.exportAs(format);
+                  const base = (filename || "model").replace(/\.[^.]+$/, "");
+                  await actions.saveBytes(bytes, `${base}.${format}`);
+                } finally {
+                  setExporting(false);
+                }
+              }}
+              className="rf-input h-6 px-1 text-[0.6875rem] cursor-pointer"
+            >
+              <option value="">{exporting ? t("Exporting...") : t("Export as...")}</option>
+              {EXPORT_FORMATS.filter((format) => format !== ext).map((format) => (
+                <option key={format} value={format}>
+                  {format.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             onClick={() => viewerRef.current?.reset()}

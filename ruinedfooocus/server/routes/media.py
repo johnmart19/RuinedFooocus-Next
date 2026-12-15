@@ -75,6 +75,7 @@ def _allowed_roots():
         "library-thumbnails",
         "popular",
         "catalogue-previews",
+        "conversions",
     ):
         candidate = (cache / extra).resolve()
         if candidate.is_relative_to(cache) and candidate not in roots:
@@ -150,6 +151,54 @@ def get_media_file(
         if thumb_path.is_file():
             return FileResponse(str(thumb_path))
     return FileResponse(str(resolved))
+
+
+def _forget_old_conversions(folder: Path, age_seconds: int = 24 * 3600):
+    """Converted copies are saved elsewhere at once; a day later they go."""
+    import shutil
+    import time
+
+    if not folder.is_dir():
+        return
+    cutoff = time.time() - age_seconds
+    for entry in folder.iterdir():
+        try:
+            if entry.is_dir() and entry.stat().st_mtime < cutoff:
+                shutil.rmtree(entry, ignore_errors=True)
+        except OSError:
+            pass
+
+
+@router.get("/convert-formats", dependencies=[Depends(require_auth)])
+def media_convert_formats(path: str = Query(...)):
+    """The formats a video or audio file can be saved as."""
+    from ruinedfooocus.core import media_convert
+
+    return {"formats": media_convert.formats_for(_resolve_allowed_file(path))}
+
+
+@router.post("/convert", dependencies=[Depends(require_auth)])
+def convert_media_file(body: dict):
+    """Write a converted copy to the cache; the page then saves it where the user picks."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core import media_convert
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.integrations.media_paths import media_file_url
+
+    source = _resolve_allowed_file(str(body.get("path") or ""))
+    fmt = str(body.get("format") or "").lower()
+    if fmt not in media_convert.TARGETS:
+        raise HTTPException(400, f"Unknown format: {fmt}")
+    conversions = configured_cache_root(shared.path_manager) / "conversions"
+    _forget_old_conversions(conversions)
+    folder = conversions / uuid.uuid4().hex
+    try:
+        target = media_convert.convert(source, fmt, folder)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except Exception as error:
+        raise HTTPException(500, f"Could not convert {source.name}: {error}") from error
+    return {"path": str(target), "url": media_file_url(target), "filename": target.name}
 
 
 @router.post("/upload", dependencies=[Depends(require_auth)])

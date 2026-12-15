@@ -1,4 +1,6 @@
 import React, { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { MidiPlayer } from "@/components/media/MidiPlayer";
+import { ConvertSave } from "@/components/media/ConvertSave";
 import {
   Search,
   RefreshCw,
@@ -532,7 +534,7 @@ export const GalleryPage: React.FC = () => {
                 bare
               />
             ) : selected.kind === "midi" ? (
-              <MidiCard item={selected} />
+              <MidiPlayer url={selected.image_url} filename={selected.filename} />
             ) : selected.kind === "3d" ? (
               <Model3DPreview
                 key={selected.path}
@@ -598,6 +600,17 @@ export const GalleryPage: React.FC = () => {
                   <FolderOpen className="w-3.5 h-3.5" />
                   <span>{t("Show in folder")}</span>
                 </button>
+              )}
+              {(selected.kind === "video" || selected.kind === "audio") && (
+                <ConvertSave
+                  file={{
+                    path: selected.path,
+                    url: selected.image_url,
+                    filename: selected.filename,
+                  }}
+                  actions={actions}
+                  className="col-span-2 w-full"
+                />
               )}
               <button
                 onClick={() => handleDelete(selected)}
@@ -732,7 +745,10 @@ export const GalleryPage: React.FC = () => {
             </div>
           ) : items[slideshowIdx].kind === "midi" ? (
             <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md cursor-default">
-              <MidiCard item={items[slideshowIdx]} />
+              <MidiPlayer
+                url={items[slideshowIdx].image_url}
+                filename={items[slideshowIdx].filename}
+              />
             </div>
           ) : items[slideshowIdx].kind === "3d" ? (
             <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl cursor-default">
@@ -758,27 +774,6 @@ export const GalleryPage: React.FC = () => {
     </div>
   );
 };
-
-/** A MIDI result: its length (the window cannot play MIDI; Save a copy below exports it). */
-function MidiCard({ item }: { item: GalleryItem }) {
-  const { t } = useI18n();
-  return (
-    <div className="rf-panel rounded-lg p-4 flex items-center gap-3 text-xs">
-      <FileMusic className="w-8 h-8 shrink-0 text-[var(--rf-accent)]" />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-medium" title={item.filename}>
-          {item.filename}
-        </div>
-        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
-          {item.duration ? `MIDI · ${item.duration.toFixed(1)} s` : "MIDI"}
-        </div>
-        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
-          {t("Open a saved copy in a MIDI player or music app.")}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /** A sound's or model's prompt on its card: what it is, since they all share an icon. */
 function PromptQuote({ text }: { text: string }) {

@@ -29,11 +29,44 @@ import { STLLoader } from "three/addons/loaders/STLLoader.js";
 /** Splat formats Spark reads; a PLY is a splat when it carries Gaussian properties. */
 const SPLAT_FORMATS = new Set(["spz", "splat", "ksplat", "sog"]);
 
+export type MeshFormat = "glb" | "obj" | "stl" | "ply";
+export const MESH_FORMATS: MeshFormat[] = ["glb", "obj", "stl", "ply"];
+
+/** A loaded mesh written as another format with three.js's exporters. */
+async function exportMesh(root: Object3D, format: MeshFormat): Promise<Uint8Array> {
+  const text = (value: string) => new TextEncoder().encode(value);
+  if (format === "glb") {
+    const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js");
+    const result = await new GLTFExporter().parseAsync(root, { binary: true });
+    return new Uint8Array(result as ArrayBuffer);
+  }
+  if (format === "obj") {
+    const { OBJExporter } = await import("three/addons/exporters/OBJExporter.js");
+    return text(new OBJExporter().parse(root));
+  }
+  if (format === "stl") {
+    const { STLExporter } = await import("three/addons/exporters/STLExporter.js");
+    const view = new STLExporter().parse(root, { binary: true }) as DataView;
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  }
+  const { PLYExporter } = await import("three/addons/exporters/PLYExporter.js");
+  return new Promise((resolve) =>
+    new PLYExporter().parse(
+      root,
+      (result) =>
+        resolve(typeof result === "string" ? text(result) : new Uint8Array(result as ArrayBuffer)),
+      { binary: true },
+    ),
+  );
+}
+
 export interface Viewer {
   /** What the model is made of, e.g. 12 triangles or 262,144 splats. */
   count: { value: number; unit: "triangles" | "points" | "splats" };
   reset(): void;
   dispose(): void;
+  /** Meshes only: the model in another format (splats have no mesh to export). */
+  exportAs?: (format: MeshFormat) => Promise<Uint8Array>;
 }
 
 function isGaussianPly(bytes: ArrayBuffer): boolean {
@@ -163,6 +196,7 @@ export async function mountViewer(
 
   let box: Box3;
   let count: Viewer["count"];
+  let mesh: Object3D | null = null;
   try {
     if (splat) {
       const { SparkRenderer, SplatMesh } = await import("@sparkjsdev/spark");
@@ -182,6 +216,7 @@ export async function mountViewer(
       });
     } else {
       const root = await loadMesh(bytes, ext, url);
+      mesh = root;
       scene.add(root);
       box = new Box3().setFromObject(root);
       count = describe(root);
@@ -218,5 +253,6 @@ export async function mountViewer(
     controls.update();
     renderer.render(scene, camera);
   });
-  return { count, reset, dispose };
+  const exportAs = mesh ? (format: MeshFormat) => exportMesh(mesh as Object3D, format) : undefined;
+  return { count, reset, dispose, exportAs };
 }

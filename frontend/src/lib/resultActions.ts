@@ -60,6 +60,29 @@ export async function saveResult(file: ResultFile, bridge: ActionBridge): Promis
   return "saved";
 }
 
+/** Save bytes the page made (a WAV rendered from MIDI, an exported 3D model). */
+export async function saveBytes(
+  bytes: Uint8Array,
+  name: string,
+  bridge: ActionBridge,
+): Promise<SaveOutcome> {
+  if (!bridge.tauri) {
+    const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
+    try {
+      bridge.browserDownload(url, name);
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    }
+    return "downloaded";
+  }
+  const target = await bridge.saveDialog(name);
+  if (!target) return "cancelled";
+  await bridge.invoke("save_result_bytes", bytes, {
+    headers: { "x-rf-path": encodeURIComponent(target) },
+  });
+  return "saved";
+}
+
 export async function revealResult(file: ResultFile, bridge: ActionBridge): Promise<void> {
   if (!canReveal(bridge)) throw new Error("The file is on another computer.");
   await bridge.invoke("reveal_in_folder", { path: file.path });

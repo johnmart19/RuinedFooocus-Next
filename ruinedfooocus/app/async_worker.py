@@ -882,7 +882,16 @@ def _process(gen_data):
                             / max(gen_data["index"][1], 1)
                         ),
                         (
-                            localize("Decoding and saving the image...", None)
+                            localize(
+                                {
+                                    "video": "Decoding and saving the video...",
+                                    "audio": "Decoding and saving the audio...",
+                                    "3d": "Building and saving the 3D model...",
+                                }.get(
+                                    gen_data.get("comfy_media"), "Decoding and saving the image..."
+                                ),
+                                None,
+                            )
                             if last_single
                             else f"{status} - {step}/{total_steps}" + (f" · {pace}" if pace else "")
                         ),

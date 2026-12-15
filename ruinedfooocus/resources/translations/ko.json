@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "다음 단계에서 멈춥니다. 모델은 로드된 상태로 유지됩니다",
   "desktop.could_not_pause": "작업을 일시 정지할 수 없습니다.",
   "desktop.job_queued": "대기 중",
-  "desktop.took_time": "소요 시간 {time}"
+  "desktop.took_time": "소요 시간 {time}",
+  "desktop.decoding_saving_video": "영상을 디코딩하고 저장하는 중…",
+  "desktop.decoding_saving_audio": "오디오를 디코딩하고 저장하는 중…",
+  "desktop.building_saving_3d": "3D 모델을 만들고 저장하는 중…",
+  "desktop.could_not_convert": "{format}(으)로 변환할 수 없습니다: {reason}",
+  "desktop.save_as_other_format": "다른 형식으로 저장",
+  "desktop.converting": "변환 중…",
+  "desktop.save_as_menu": "다른 이름으로 저장…",
+  "desktop.midi_unreadable": "이 MIDI 파일을 읽을 수 없습니다.",
+  "desktop.midi_notes_time": "음표 {notes}개 · {time}",
+  "desktop.rendering": "렌더링 중…",
+  "desktop.save_as_wav": "WAV로 저장",
+  "desktop.midi_synth_note": "간단한 내장 신시사이저입니다. MIDI 파일에는 음악 앱용 모든 악기가 그대로 있습니다.",
+  "desktop.export_other_format": "다른 형식으로 내보내기",
+  "desktop.exporting": "내보내는 중…",
+  "desktop.export_as_menu": "다음으로 내보내기…"
 }

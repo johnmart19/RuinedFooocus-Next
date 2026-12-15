@@ -6,6 +6,7 @@ import {
   copyText,
   fileName,
   revealResult,
+  saveBytes,
   saveResult,
   type ActionBridge,
   type ResultFile,
@@ -36,7 +37,7 @@ export function useResultActions() {
       },
       browserDownload: (url, name) => {
         const link = document.createElement("a");
-        link.href = mediaUrl(url);
+        link.href = url.startsWith("blob:") ? url : mediaUrl(url);
         link.download = name;
         document.body.appendChild(link);
         link.click();
@@ -59,6 +60,21 @@ export function useResultActions() {
           "error",
           t("Could not save {name}: {reason}", {
             name: fileName(file),
+            reason: err instanceof Error ? err.message : String(err),
+          }),
+        );
+      }
+    },
+    /** Save bytes made in the page under a suggested name. */
+    saveBytes: async (bytes: Uint8Array, name: string) => {
+      try {
+        const outcome = await saveBytes(bytes, name, bridge);
+        if (outcome === "saved") pushToast("success", t("Saved {name}", { name }));
+      } catch (err) {
+        pushToast(
+          "error",
+          t("Could not save {name}: {reason}", {
+            name,
             reason: err instanceof Error ? err.message : String(err),
           }),
         );

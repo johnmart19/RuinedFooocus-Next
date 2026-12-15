@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "Hold at the next step; models stay loaded",
   "desktop.could_not_pause": "Could not pause the job.",
   "desktop.job_queued": "Queued",
-  "desktop.took_time": "Took {time}"
+  "desktop.took_time": "Took {time}",
+  "desktop.decoding_saving_video": "Decoding and saving the video...",
+  "desktop.decoding_saving_audio": "Decoding and saving the audio...",
+  "desktop.building_saving_3d": "Building and saving the 3D model...",
+  "desktop.could_not_convert": "Could not convert to {format}: {reason}",
+  "desktop.save_as_other_format": "Save as another format",
+  "desktop.converting": "Converting...",
+  "desktop.save_as_menu": "Save as...",
+  "desktop.midi_unreadable": "This MIDI file could not be read.",
+  "desktop.midi_notes_time": "{notes} notes · {time}",
+  "desktop.rendering": "Rendering...",
+  "desktop.save_as_wav": "Save as WAV",
+  "desktop.midi_synth_note": "A simple built-in synth; the MIDI file keeps every instrument for a music app.",
+  "desktop.export_other_format": "Export as another format",
+  "desktop.exporting": "Exporting...",
+  "desktop.export_as_menu": "Export as..."
 }

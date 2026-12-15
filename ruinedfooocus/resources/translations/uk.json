@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "Зупинитися на наступному кроці; моделі лишаються завантаженими",
   "desktop.could_not_pause": "Не вдалося призупинити завдання.",
   "desktop.job_queued": "У черзі",
-  "desktop.took_time": "Тривало {time}"
+  "desktop.took_time": "Тривало {time}",
+  "desktop.decoding_saving_video": "Декодування та збереження відео…",
+  "desktop.decoding_saving_audio": "Декодування та збереження аудіо…",
+  "desktop.building_saving_3d": "Створення та збереження 3D-моделі…",
+  "desktop.could_not_convert": "Не вдалося перетворити на {format}: {reason}",
+  "desktop.save_as_other_format": "Зберегти в іншому форматі",
+  "desktop.converting": "Перетворення…",
+  "desktop.save_as_menu": "Зберегти як…",
+  "desktop.midi_unreadable": "Не вдалося прочитати цей MIDI-файл.",
+  "desktop.midi_notes_time": "{notes} нот · {time}",
+  "desktop.rendering": "Рендеринг…",
+  "desktop.save_as_wav": "Зберегти як WAV",
+  "desktop.midi_synth_note": "Простий вбудований синтезатор; MIDI-файл зберігає всі інструменти для музичної програми.",
+  "desktop.export_other_format": "Експортувати в іншому форматі",
+  "desktop.exporting": "Експорт…",
+  "desktop.export_as_menu": "Експортувати як…"
 }

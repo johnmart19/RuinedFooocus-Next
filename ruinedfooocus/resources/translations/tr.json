@@ -3032,5 +3032,20 @@
   "desktop.pause_tooltip": "Sonraki adımda bekle; modeller yüklü kalır",
   "desktop.could_not_pause": "İş duraklatılamadı.",
   "desktop.job_queued": "Sırada",
-  "desktop.took_time": "Süre: {time}"
+  "desktop.took_time": "Süre: {time}",
+  "desktop.decoding_saving_video": "Video çözülüyor ve kaydediliyor...",
+  "desktop.decoding_saving_audio": "Ses çözülüyor ve kaydediliyor...",
+  "desktop.building_saving_3d": "3B model oluşturuluyor ve kaydediliyor...",
+  "desktop.could_not_convert": "{format} biçimine dönüştürülemedi: {reason}",
+  "desktop.save_as_other_format": "Başka bir biçimde kaydet",
+  "desktop.converting": "Dönüştürülüyor...",
+  "desktop.save_as_menu": "Farklı kaydet...",
+  "desktop.midi_unreadable": "Bu MIDI dosyası okunamadı.",
+  "desktop.midi_notes_time": "{notes} nota · {time}",
+  "desktop.rendering": "İşleniyor...",
+  "desktop.save_as_wav": "WAV olarak kaydet",
+  "desktop.midi_synth_note": "Basit bir yerleşik sentezleyici; MIDI dosyası bir müzik uygulaması için tüm enstrümanları korur.",
+  "desktop.export_other_format": "Başka bir biçimde dışa aktar",
+  "desktop.exporting": "Dışa aktarılıyor...",
+  "desktop.export_as_menu": "Farklı dışa aktar..."
 }

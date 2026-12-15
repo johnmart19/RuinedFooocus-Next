@@ -16,6 +16,8 @@ import {
 import { mediaUrl } from "@/api/client";
 import type { GeneratedImageItem, GenerationJob } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
+import { ConvertSave } from "@/components/media/ConvertSave";
+import { MidiPlayer } from "@/components/media/MidiPlayer";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { Lightbox } from "@/components/ui/Lightbox";
 import { MediaDropZone, type DropMediaValue } from "@/components/ui/MediaDropZone";
@@ -243,6 +245,14 @@ export const WorkspaceStage: React.FC<{
                 url={activeItem.url || activeItem.path}
                 filename={activeItem.filename}
                 bare
+              />
+            </div>
+          ) : !isRunning && activeItem?.kind === "midi" ? (
+            <div className="w-full max-w-xl">
+              <MidiPlayer
+                key={activeItem.path}
+                url={activeItem.url || activeItem.path}
+                filename={activeItem.filename}
               />
             </div>
           ) : !isRunning && activeItem?.kind === "3d" ? (
@@ -477,6 +487,9 @@ function ResultBar({
         >
           <Download className="w-4 h-4" />
         </button>
+        {(item.kind === "video" || item.kind === "audio") && (
+          <ConvertSave file={file} actions={actions} />
+        )}
         {actions.canReveal && (
           <button
             type="button"
