@@ -321,6 +321,33 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   defaults sent "Saved default prompt", seed 7 and no template options. No GPU
   runs and no native window this pass.
 
+- **UI polish review at a39854d2 (2026-12-15):** Generate waits for sampling
+  edits (one ordered write queue, latest edit kept) and for the config of the
+  current model, workflow and preset, and never sends an older config; a failed
+  config load shows inline with Retry. Reuse of a saved result replaces the whole
+  job (LoRAs, sources, controls, hires, media inputs) and keeps preferences.
+  Automatic asks the server which workflow it would run (`POST
+/generation/route`, same preparation and rules as a job) and shows, checks,
+  counts and sends only that workflow's settings; "Automatic · Text to image".
+  An explicit workflow that reads input images says which are missing. Dependent
+  settings sit under their switch. SAM3D's shared nested inputs use the picked
+  mesh style's limits and defaults (SCAIL 0.08 kept, OpenPose clamped to 0.05).
+  Crop regions, tone curves, box layouts and palettes have visual editors; the
+  Editor lists model-free basic image workflows (colour adjustment) without their
+  shader code.
+  WebUI with delayed and intercepted responses (CPU test app): a sampler edit
+  whose reply took 882 ms, Generate 100 ms after it, sent the new sampler at
+  1,057 ms; two quick edits with the first reply slower kept the second in the
+  field, the saved settings and the job; reusing Anima LLLite Depth with a source
+  and sky_mask, config delayed 1.8 s and Generate at 650 ms, sent the workflow,
+  source and `{"output": "sky_mask"}` once the config landed; a failed config
+  sent nothing and Retry recovered; SenseNova text-only routed to its text
+  workflow and hid the edit prompt; a dragged Red curve point, a retitled and an
+  added layout box, and a removed palette colour each reached the Editor request.
+  Coverage (CPU, targeted templates, not the full run): self-checks run and are
+  counted, SAM3D 56/56 options plus 16 branch checks. Not run this pass: the
+  full coverage run (the PC was in use), GPU inference, the native window.
+
 ## Open work
 
 Ordered by value. Each item names where to start.
@@ -381,13 +408,12 @@ Ordered by value. Each item names where to start.
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & API → Hugging Face token** with licence
    accepted).
-9. **Structured workflow values have no editor in RF:** 24 inputs keep the template's
-   saved value but cannot be changed: crop regions (Pixal3D multi-view), colour curves
-   (Basic colour adjustment), bounding-box layouts and a colour palette (FLUX.3 Klein
-   edit, Ming design edit, MOSS bounding boxes), a camera angle (Qwen multi-angle).
-   The painter masks in Anima inpainting and InfiniteTalk take the Editor's mask.
-   `tools/comfy_coverage.py` lists them under `unlisted`. Start in
-   `comfy_templates._advanced_options` and `components/templates/`.
+9. **Structured values without an editor:** none that change the result. A
+   canvas's last upstream value, a camera preview's view and a 3D viewport are
+   editor state (`comfy_templates.INTERNAL_WIDGETS`); the painter masks in Anima
+   inpainting and InfiniteTalk take the Editor's mask. Crop regions are drawn on
+   the area a template's crops span, since the real source size is known only when
+   it runs.
 10. **Branches decided by non-literal logic** (a math expression or text match picks
     the branch) cannot be gated from the graph, so their settings always show.
 

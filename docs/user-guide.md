@@ -77,7 +77,18 @@ flow so their links remain usable without covering another control.
   ComfyUI template (for example magic prompt, turbo mode, prompt enhancement). They
   apply when Create runs the template. Its **Workflow** list picks any official
   ComfyUI template for the model (for example relight or depth control); images come
-  from Image tools. Automatic picks one from the request.
+  from Image tools. Automatic picks one from the request and names it ("Automatic ·
+  Text to image"); only that workflow's options show and are sent, and options you
+  set for another of the model's workflows come back when your inputs change back.
+  A workflow that reads input images says which are missing and takes you to them.
+- Some workflow options have their own editors: crop regions and box layouts you
+  draw on a canvas (with each box's text, description and colours), tone curves you
+  shape by dragging points, and colour palettes. Each has a reset to the workflow's
+  own value. **Edit & Inpaint** also lists ComfyUI's basic image workflows that need
+  no model, such as colour adjustment.
+- Generate always uses what the page shows: it waits for a sampling change you just
+  made and for the selected workflow's settings to load. If they fail to load, the
+  message beside Generate offers **Retry**.
 - Create and the Editor show only the controls the selected model uses. Models that
   sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
   CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`

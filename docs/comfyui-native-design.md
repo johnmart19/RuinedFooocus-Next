@@ -391,10 +391,15 @@ way image models run through image templates.
     sampling edit returns that workflow's options (`templates.picked` says which),
     and the page drops a response for an earlier model or workflow and fetches
     again.
-  - **Reuse** of a saved result replaces the draft's workflow and options; a result
-    saved with none ran on defaults, so the draft's edits are cleared. Results save
-    their options even when empty. Picking a model from Models only sets what it
-    names.
+  - **Reuse** of a saved result replaces the whole job (workflow, options,
+    LoRAs, sources, controls, hires, media inputs) and keeps preferences (image
+    count, output format, auto negative, preset); a result saved with no options
+    ran on defaults. Results save their options even when empty. Picking a model
+    from Models or sending a prompt from Chat only sets what it names.
+  - **Automatic** asks `POST /generation/route` which workflow a job would run
+    (the job's own preparation and rules, without running it) and shows, checks,
+    counts and sends only that workflow's settings. Generate waits for sampling
+    writes (one ordered queue) and for the current pick's config.
   - **Kinds.** ComfyUI's dynamic choices (`COMFY_DYNAMICCOMBO_V3`: Ideogram 4's
     photo or art style, a prompt enhancer's sampling mode) are choices whose own
     inputs show only for that choice. Choices nest (SAM3D Body's format, then mesh
@@ -407,6 +412,15 @@ way image models run through image templates.
     the workflow saves. Custom Combo choices come from the workflow file (Ideogram 4's Mode:
     Quality, Default, Turbo). Colours get a picker. A choice list that mixes text
     and numbers (bit depth: auto, 8, 10) keeps the picked value's type.
+- **Structured values** have editors (`components/templates/StructuredFields.tsx`):
+  crop regions (BOX: drag or type pixels; a template's crops share one drawing
+  area), box layouts (BOXES: draw, move, resize, add and remove boxes on the
+  node's canvas, with each box's kind, text, description and colours), tone
+  curves (CURVE: drag, add and remove points, drawn as the node's monotone cubic,
+  interpolation kept) and palettes (COLORS: up to 16 swatches, ordered). The
+  server checks each value's shape and writes lists wrapped. An input several
+  choices bring (SAM3D's stick radius) carries each choice's limits and default
+  (`variants`); the page and the server use the picked choice's.
 - **Converting a template:** a widget is a plain value type, a choice list, a
   multi-type input with a widget (a frame rate that takes FLOAT or INT), or a
   structured value with a default and its own editor (a crop region, bounding
