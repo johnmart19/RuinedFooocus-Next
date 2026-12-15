@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "已暂停",
   "desktop.resume_tooltip": "从暂停处继续",
   "desktop.pause_tooltip": "在下一步暂停；模型保持加载",
-  "desktop.could_not_pause": "无法暂停任务。"
+  "desktop.could_not_pause": "无法暂停任务。",
+  "desktop.job_queued": "排队中",
+  "desktop.took_time": "用时 {time}"
 }

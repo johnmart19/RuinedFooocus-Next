@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "Wstrzymano",
   "desktop.resume_tooltip": "Kontynuuj od miejsca wstrzymania",
   "desktop.pause_tooltip": "Zatrzymaj na następnym kroku; modele pozostają wczytane",
-  "desktop.could_not_pause": "Nie udało się wstrzymać zadania."
+  "desktop.could_not_pause": "Nie udało się wstrzymać zadania.",
+  "desktop.job_queued": "W kolejce",
+  "desktop.took_time": "Trwało {time}"
 }

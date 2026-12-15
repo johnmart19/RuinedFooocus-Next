@@ -158,3 +158,18 @@ export function splitPace(text: string): { label: string; pace: string } {
   const label = parts.filter((part) => !PACE.test(part)).join(" · ");
   return { label, pace: pace.join(" · ") };
 }
+
+/** How long a finished job took, from queueing to its result: "34 s", "2:05",
+ * "1:02:05"; null without both times. */
+export function jobDuration(
+  job: Pick<GenerationJob, "created_at" | "finished_at"> | null,
+): string | null {
+  if (!job || job.finished_at == null || job.created_at == null) return null;
+  if (job.finished_at < job.created_at) return null;
+  const seconds = Math.round(job.finished_at - job.created_at);
+  if (seconds < 60) return `${seconds} s`;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}

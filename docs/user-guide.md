@@ -562,6 +562,9 @@ JSON example, configured folders, compatibility checks and exact replay.
   models still loaded, so nothing else can use that memory meanwhile; **Resume** continues
   where it stopped, and **Stop** still cancels a paused job. The API offers the same through
   `POST /api/v1/generation/jobs/{id}/pause` and `/resume`.
+- While a job runs, the desktop app's taskbar button fills with its progress (amber
+  while paused) and the window title reads, for example, **42% · RuinedFooocus**; a
+  browser tab shows the same title. A finished result says how long it took.
   A seed of `-1` is random.
 - **Gallery** searches earlier generations and keeps every output accessible. Search, refresh, and slideshow
   controls sit above the thumbnail grid. The grid uses cached WebP

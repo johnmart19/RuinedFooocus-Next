@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "一時停止中",
   "desktop.resume_tooltip": "一時停止したところから再開",
   "desktop.pause_tooltip": "次のステップで止めます（モデルは読み込んだまま）",
-  "desktop.could_not_pause": "ジョブを一時停止できませんでした。"
+  "desktop.could_not_pause": "ジョブを一時停止できませんでした。",
+  "desktop.job_queued": "待機中",
+  "desktop.took_time": "所要時間 {time}"
 }

@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "Gepauzeerd",
   "desktop.resume_tooltip": "Verdergaan waar het gepauzeerd werd",
   "desktop.pause_tooltip": "Stoppen bij de volgende stap; modellen blijven geladen",
-  "desktop.could_not_pause": "De taak kon niet worden gepauzeerd."
+  "desktop.could_not_pause": "De taak kon niet worden gepauzeerd.",
+  "desktop.job_queued": "In de wachtrij",
+  "desktop.took_time": "Duurde {time}"
 }

@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "En pause",
   "desktop.resume_tooltip": "Reprendre là où la pause a eu lieu",
   "desktop.pause_tooltip": "S'arrêter à la prochaine étape ; les modèles restent chargés",
-  "desktop.could_not_pause": "Impossible de mettre la tâche en pause."
+  "desktop.could_not_pause": "Impossible de mettre la tâche en pause.",
+  "desktop.job_queued": "En file d'attente",
+  "desktop.took_time": "Durée : {time}"
 }

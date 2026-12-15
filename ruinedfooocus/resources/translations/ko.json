@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "일시 정지됨",
   "desktop.resume_tooltip": "멈춘 지점부터 계속",
   "desktop.pause_tooltip": "다음 단계에서 멈춥니다. 모델은 로드된 상태로 유지됩니다",
-  "desktop.could_not_pause": "작업을 일시 정지할 수 없습니다."
+  "desktop.could_not_pause": "작업을 일시 정지할 수 없습니다.",
+  "desktop.job_queued": "대기 중",
+  "desktop.took_time": "소요 시간 {time}"
 }

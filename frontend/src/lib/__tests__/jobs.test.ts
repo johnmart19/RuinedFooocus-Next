@@ -170,3 +170,13 @@ describe("paused jobs", () => {
     assert.equal(isActive(jobs[9]), false);
   });
 });
+
+describe("job duration", () => {
+  it("reads seconds, minutes and hours", async () => {
+    const { jobDuration } = await import("../jobs.ts");
+    assert.equal(jobDuration({ created_at: 100, finished_at: 134.4 }), "34 s");
+    assert.equal(jobDuration({ created_at: 0, finished_at: 125 }), "2:05");
+    assert.equal(jobDuration({ created_at: 0, finished_at: 3725 }), "1:02:05");
+    assert.equal(jobDuration({ created_at: 10, finished_at: null }), null);
+  });
+});

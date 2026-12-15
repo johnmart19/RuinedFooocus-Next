@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "Duraklatıldı",
   "desktop.resume_tooltip": "Duraklatıldığı yerden devam et",
   "desktop.pause_tooltip": "Sonraki adımda bekle; modeller yüklü kalır",
-  "desktop.could_not_pause": "İş duraklatılamadı."
+  "desktop.could_not_pause": "İş duraklatılamadı.",
+  "desktop.job_queued": "Sırada",
+  "desktop.took_time": "Süre: {time}"
 }

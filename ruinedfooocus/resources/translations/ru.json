@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "Приостановлено",
   "desktop.resume_tooltip": "Продолжить с места паузы",
   "desktop.pause_tooltip": "Остановиться на следующем шаге; модели остаются загруженными",
-  "desktop.could_not_pause": "Не удалось приостановить задачу."
+  "desktop.could_not_pause": "Не удалось приостановить задачу.",
+  "desktop.job_queued": "В очереди",
+  "desktop.took_time": "Заняло {time}"
 }

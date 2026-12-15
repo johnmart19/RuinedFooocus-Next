@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "Pausado",
   "desktop.resume_tooltip": "Continuar de onde parou",
   "desktop.pause_tooltip": "Parar no próximo passo; os modelos continuam carregados",
-  "desktop.could_not_pause": "Não foi possível pausar o trabalho."
+  "desktop.could_not_pause": "Não foi possível pausar o trabalho.",
+  "desktop.job_queued": "Na fila",
+  "desktop.took_time": "Levou {time}"
 }

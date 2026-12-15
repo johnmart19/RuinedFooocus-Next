@@ -3030,5 +3030,7 @@
   "desktop.job_paused": "Pausad",
   "desktop.resume_tooltip": "Fortsätt där den pausades",
   "desktop.pause_tooltip": "Stanna vid nästa steg; modellerna förblir inlästa",
-  "desktop.could_not_pause": "Det gick inte att pausa jobbet."
+  "desktop.could_not_pause": "Det gick inte att pausa jobbet.",
+  "desktop.job_queued": "I kö",
+  "desktop.took_time": "Tog {time}"
 }

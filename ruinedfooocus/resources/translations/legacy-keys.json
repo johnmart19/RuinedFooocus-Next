@@ -3024,5 +3024,7 @@
   "Paused": "desktop.job_paused",
   "Continue from where it paused": "desktop.resume_tooltip",
   "Hold at the next step; models stay loaded": "desktop.pause_tooltip",
-  "Could not pause the job.": "desktop.could_not_pause"
+  "Could not pause the job.": "desktop.could_not_pause",
+  "Queued": "desktop.job_queued",
+  "Took {time}": "desktop.took_time"
 }

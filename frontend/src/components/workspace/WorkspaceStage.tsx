@@ -21,7 +21,7 @@ import { Lightbox } from "@/components/ui/Lightbox";
 import { MediaDropZone, type DropMediaValue } from "@/components/ui/MediaDropZone";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
-import { splitPace } from "@/lib/jobs";
+import { jobDuration, splitPace } from "@/lib/jobs";
 import type { DerivedCapabilities, WorkspaceDraft } from "@/lib/workspaceCapabilities";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 
@@ -213,6 +213,7 @@ export const WorkspaceStage: React.FC<{
           <ResultBar
             item={activeItem}
             usedPrompt={activeJob?.prompt?.trim() || ""}
+            took={activeJob?.status === "completed" ? jobDuration(activeJob) : null}
             draftPrompt={draft.prompt.trim()}
             editLabel={caps.isImage ? t("Edit") : t("Process")}
             onEdit={() => onOpenProcess(activeItem.path)}
@@ -402,9 +403,11 @@ function ResultBar({
   onExpand,
   onUsePrompt,
   actions,
+  took,
 }: {
   item: GeneratedImageItem;
   usedPrompt: string;
+  took?: string | null;
   draftPrompt: string;
   editLabel: string;
   onEdit: () => void;
@@ -431,6 +434,12 @@ function ResultBar({
       <div className="min-w-0 flex-1 leading-tight">
         <div className="text-xs font-medium truncate" title={name}>
           {name}
+          {took && (
+            <span className="font-normal text-[var(--rf-text-muted)]">
+              {" · "}
+              {t("Took {time}", { time: took })}
+            </span>
+          )}
         </div>
         {usedPrompt && (
           <div className="text-[0.6875rem] text-[var(--rf-text-muted)] truncate" title={usedPrompt}>

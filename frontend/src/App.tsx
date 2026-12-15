@@ -1,5 +1,6 @@
 import React, { Activity, Suspense, lazy, useEffect, useState } from "react";
 import { PageErrorBoundary } from "@/components/ui/PageErrorBoundary";
+import { useWindowProgress } from "@/hooks/useWindowProgress";
 import { Loader2 } from "lucide-react";
 import { Shell } from "@/components/Shell";
 import { useAppStore } from "@/stores/useAppStore";
@@ -54,6 +55,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     initApp();
   }, [initApp]);
+  useWindowProgress();
 
   return (
     <Shell>
