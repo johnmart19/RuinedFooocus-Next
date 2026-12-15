@@ -3589,6 +3589,15 @@ def compose(template_id, model_path, data, loras=(), components=None):
     return prompt, outputs
 
 
+def editor_result(prompt, outputs, changed) -> list:
+    """The one result an Editor run keeps when a workflow saves several (a showcase
+    of colour adjustments saves one image per adjustment): the output built from a
+    node whose settings were changed, else the first. Only that branch runs."""
+    nodes = {name.rsplit(".", 1)[0] for name in changed or {}}
+    picked = [key for key in outputs if nodes & (_upstream(prompt, key) | {key})]
+    return [(picked or outputs)[0]]
+
+
 PREVIEW_NODES = ("PreviewImage", "MaskPreview")
 
 
@@ -4792,6 +4801,8 @@ def compose_as_is(template_id, data, *, check=True):
                     node["inputs"][widget] = data[staged]
     _use_painted_mask(prompt, data)
     outputs = result_outputs(flow.prompt, flow.outputs)
+    if data.get(EDIT_KEY) and len(outputs) > 1:
+        outputs = editor_result(flow.prompt, outputs, advanced)
     prompt = wt.prune(prompt, outputs)
     problems = workflow_runner.validation_errors(prompt, outputs) if check else None
     if problems:

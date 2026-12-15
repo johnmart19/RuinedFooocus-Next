@@ -720,3 +720,18 @@ class OwnModelTests(unittest.TestCase):
 
     def test_the_same_variant_in_another_format_stands_in(self):
         self.assertIsNone(self.own("edit", "Qwen-Image-Edit-2511-Q4_K_M.gguf"))
+
+
+class EditorResultTests(unittest.TestCase):
+    def test_editor_keeps_the_output_built_from_changed_settings(self):
+        from ruinedfooocus.features.generation.comfy_templates import editor_result
+
+        prompt = {
+            "1": {"class_type": "LoadImage", "inputs": {}},
+            "10:4": {"class_type": "Curve", "inputs": {"image": ["1", 0]}},
+            "20:1": {"class_type": "Levels", "inputs": {"image": ["1", 0]}},
+            "30": {"class_type": "SaveImage", "inputs": {"images": ["10:4", 0]}},
+            "40": {"class_type": "SaveImage", "inputs": {"images": ["20:1", 0]}},
+        }
+        self.assertEqual(editor_result(prompt, ["40", "30"], {"10:4.curve": {}}), ["30"])
+        self.assertEqual(editor_result(prompt, ["40", "30"], {}), ["40"])
