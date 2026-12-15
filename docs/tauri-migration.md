@@ -391,7 +391,17 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   image's mean from 191.9 to 162.3 and a brightening curve to 221.5. Reference
   images on Automatic without an input image ran text to image and were dropped;
   Generate now refuses them. Release builds run in
-  `.github/workflows/desktop-release.yml`.
+  `.github/workflows/desktop-release.yml` (Windows: exe, MSI, NSIS, portable and
+  source zips; Linux: .deb, .rpm, AppImage), checked by a manual run before the
+  release.
+- **Linux (WSL2, Ubuntu 26.04, Python 3.14, RX 7900 XTX), 2026-12-15:** a fresh
+  clone first failed in `RuinedFooocus.sh` (and `RuinedFooocus.bat`):
+  `entry_with_update.py` imported helpers a cleanup had deleted; they are restored.
+  With `--rocm10` the install finished (one retry after a dropped download), the
+  backend reported ready and PyTorch saw the GPU (a 1024² matmul ran). The missing
+  unversioned `librocdxg.so` made AMD's profiler log that no GPU agents could be
+  enumerated; RF now adds it. Not run on Linux: image generation, the desktop
+  window.
   Second round, same rules: in German at 820 × 680 / 125 % the layout editor with
   10 boxes, the curve editor and the crop editor with its validation messages
   scroll entirely above the footer (scroll area ends at the footer's top); the

@@ -93,6 +93,19 @@ a local `venv` exists; activate or select the intended environment before launch
 Without a selection, the shell creates a local `venv` with `python3` when needed.
 Pass `--listen` (with `--auth user/password`) to open a LAN port.
 
+The desktop window for Linux comes as a `.deb`, `.rpm` or AppImage from the
+release page; it runs the backend from this folder (it asks for the folder that
+holds `launch.py` the first time) and stops the backend's whole process group on
+exit. Without a `venv` it starts the backend with `python3`.
+
+On WSL with an AMD GPU, ROCm 10.2 is AMD's technical preview, so the first start
+stops until you choose it: start with `./RuinedFooocus.sh --rocm10`. The ROCm
+wheels carry the WSL bridge (`librocdxg`); RF loads it and adds the unversioned
+name AMD's profiler looks for, so nothing has to be installed under `/opt/rocm`.
+Checked on Ubuntu 26.04 / Python 3.14 in WSL2 with an RX 7900 XTX (gfx1100):
+the install finished, the backend started and PyTorch used the GPU. AMD reports
+that Ryzen APUs can fail under WSL2 on 10.2; run those natively.
+
 ### GPU backends
 
 The launcher prefers a compatible GPU. Automatic selection falls back to CPU

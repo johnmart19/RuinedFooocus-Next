@@ -39,6 +39,14 @@ def _preload_wsl_rocm_dxg():
             continue
         candidate = Path(root) / "_rocm_sdk_core" / "lib" / "librocdxg.so.1"
         if candidate.is_file():
+            # rocprofiler-sdk opens the unversioned name itself; without it every
+            # start logged that no GPU agents could be enumerated.
+            unversioned = candidate.with_name("librocdxg.so")
+            if not unversioned.exists():
+                try:
+                    unversioned.symlink_to(candidate.name)
+                except OSError:
+                    pass
             try:
                 ctypes.CDLL(str(candidate), mode=ctypes.RTLD_GLOBAL)
             except OSError:
