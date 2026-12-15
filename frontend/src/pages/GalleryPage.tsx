@@ -138,6 +138,21 @@ export const GalleryPage: React.FC = () => {
     loadOnOpen();
   }, []);
 
+  // Searching runs a moment after typing stops, as on the Models page; Enter
+  // still searches at once.
+  const searchFirstPage = useEffectEvent(() => {
+    loadGallery(1);
+  });
+  const searched = useRef(query);
+  useEffect(() => {
+    if (searched.current === query) return;
+    const timer = window.setTimeout(() => {
+      searched.current = query;
+      searchFirstPage();
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
   // New finished jobs refresh the first page.
   useEffect(() => {
     if (recentJobsCount > 0) {
@@ -370,13 +385,24 @@ export const GalleryPage: React.FC = () => {
                     ? t("Nothing matches this search.")
                     : t(EMPTY_BY_KIND[kind] || "Nothing in the library yet.")}
               </div>
-              {!loading && (
+              {!loading && query.trim() ? (
+                // An empty search is undone by clearing it, not by rescanning disk.
                 <button
-                  onClick={handleRefresh}
+                  type="button"
+                  onClick={() => setQuery("")}
                   className="rf-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
                 >
-                  {t("Rescan outputs folder")}
+                  {t("Clear search")}
                 </button>
+              ) : (
+                !loading && (
+                  <button
+                    onClick={handleRefresh}
+                    className="rf-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                  >
+                    {t("Rescan outputs folder")}
+                  </button>
+                )
               )}
             </div>
           ) : (

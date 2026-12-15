@@ -3018,5 +3018,6 @@
   "desktop.workflow_needs_input_above": "Dieser Workflow braucht ein Eingabebild: oben hinzufügen.",
   "desktop.voice_to_clone": "Zu klonende Stimme",
   "desktop.voice_to_clone_hint": "Eine kurze, saubere Aufnahme der Stimme (etwa 5 bis 30 Sekunden). Trage unter „Reference text“ ein, was gesagt wird, falls der Workflow danach fragt.",
-  "desktop.recording_to_analyse": "Zu analysierende Aufnahme"
+  "desktop.recording_to_analyse": "Zu analysierende Aufnahme",
+  "desktop.clear_search": "Suche löschen"
 }

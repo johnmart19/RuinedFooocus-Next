@@ -3018,5 +3018,6 @@
   "desktop.workflow_needs_input_above": "Este fluxo precisa de uma imagem de entrada: adicione uma acima.",
   "desktop.voice_to_clone": "Voz a clonar",
   "desktop.voice_to_clone_hint": "Uma gravação curta e limpa da voz (cerca de 5 a 30 segundos). Digite o que ela diz em “Reference text”, se o fluxo pedir.",
-  "desktop.recording_to_analyse": "Gravação a analisar"
+  "desktop.recording_to_analyse": "Gravação a analisar",
+  "desktop.clear_search": "Limpar busca"
 }

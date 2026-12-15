@@ -3018,5 +3018,6 @@
   "desktop.workflow_needs_input_above": "このワークフローには入力画像が必要です。上で追加してください。",
   "desktop.voice_to_clone": "クローンする声",
   "desktop.voice_to_clone_hint": "声の短くクリアな録音（約 5〜30 秒）。ワークフローが求める場合は、話している内容を「Reference text」に入力してください。",
-  "desktop.recording_to_analyse": "解析する録音"
+  "desktop.recording_to_analyse": "解析する録音",
+  "desktop.clear_search": "検索をクリア"
 }

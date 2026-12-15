@@ -68,6 +68,13 @@ const INSTALLED_KINDS = [
   { value: "chat", label: "Chat (GGUF)" },
 ];
 
+/** The kind badge on an installed model without a family. */
+const KIND_LABELS: Record<string, string> = {
+  checkpoints: "Image model",
+  loras: "LoRA",
+  embeddings: "Embedding",
+};
+
 export const ModelsPage: React.FC = () => {
   const { t } = useI18n();
   const downloads = useAppStore((s) => s.downloads);
@@ -108,7 +115,7 @@ export const ModelsPage: React.FC = () => {
       const res = await apiFetch<{ items: InstalledModelItem[] }>(
         `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(query)}`,
       );
-      setInstalled(res.items);
+      setInstalled(res.items ?? []);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Failed to load installed models.");
     } finally {
@@ -122,7 +129,7 @@ export const ModelsPage: React.FC = () => {
       const res = await apiFetch<{ items: CatalogueModelItem[] }>(
         `/api/v1/models/catalogue?category=${encodeURIComponent(cat)}&q=${encodeURIComponent(query)}`,
       );
-      setCatalogue(res.items);
+      setCatalogue(res.items ?? []);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Failed to load model catalogue.");
     } finally {
@@ -591,8 +598,17 @@ export const ModelsPage: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-4">
           {subTab === "installed" ? (
             installed.length === 0 ? (
-              <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
-                {t("No installed models match the current filter.")}
+              <div className="py-12 text-center text-xs text-[var(--rf-text-dim)] space-y-2">
+                <div>{t("No installed models match the current filter.")}</div>
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    className="rf-btn-secondary min-h-8 px-3 text-xs"
+                  >
+                    {t("Clear search")}
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
@@ -600,6 +616,10 @@ export const ModelsPage: React.FC = () => {
                   <button
                     key={`${item.kind}-${item.name}-${item.path}`}
                     onClick={() => selectModel(item)}
+                    title={item.display_name}
+                    aria-pressed={
+                      selectedModel?.name === item.name && selectedModel?.kind === item.kind
+                    }
                     className={`rf-panel rounded-xl overflow-hidden text-left transition-all cursor-pointer ${
                       selectedModel?.name === item.name && selectedModel?.kind === item.kind
                         ? "ring-2 ring-[var(--rf-accent)]"
@@ -607,6 +627,11 @@ export const ModelsPage: React.FC = () => {
                     }`}
                   >
                     <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                      {/* Without a preview the card shows what kind of file it is. */}
+                      <Layers
+                        aria-hidden="true"
+                        className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
+                      />
                       {item.preview_url && (
                         <img
                           src={mediaUrl(item.preview_url)}
@@ -614,11 +639,11 @@ export const ModelsPage: React.FC = () => {
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
                           }}
-                          className="w-full h-full object-cover"
+                          className="relative w-full h-full object-cover"
                         />
                       )}
                       <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
-                        {item.family || item.kind}
+                        {item.family || t(KIND_LABELS[item.kind] || item.kind)}
                       </span>
                     </div>
                     <div className="p-2.5 space-y-0.5">

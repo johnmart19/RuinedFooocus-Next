@@ -3012,5 +3012,6 @@
   "This workflow needs an input image: add one above.": "desktop.workflow_needs_input_above",
   "Voice to clone": "desktop.voice_to_clone",
   "A short, clean recording of the voice (about 5 to 30 seconds). Type what it says under Reference text, if the workflow asks for it.": "desktop.voice_to_clone_hint",
-  "Recording to analyse": "desktop.recording_to_analyse"
+  "Recording to analyse": "desktop.recording_to_analyse",
+  "Clear search": "desktop.clear_search"
 }

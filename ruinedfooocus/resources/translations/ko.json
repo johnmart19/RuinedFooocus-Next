@@ -3018,5 +3018,6 @@
   "desktop.workflow_needs_input_above": "이 워크플로에는 입력 이미지가 필요합니다. 위에서 추가하세요.",
   "desktop.voice_to_clone": "복제할 목소리",
   "desktop.voice_to_clone_hint": "목소리의 짧고 깨끗한 녹음(약 5~30초). 워크플로가 요구하면 녹음 내용을 Reference text에 입력하세요.",
-  "desktop.recording_to_analyse": "분석할 녹음"
+  "desktop.recording_to_analyse": "분석할 녹음",
+  "desktop.clear_search": "검색 지우기"
 }

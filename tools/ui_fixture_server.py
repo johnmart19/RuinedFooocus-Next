@@ -118,6 +118,41 @@ ANIMA_DEPTH = "image_anima_lllite_depth_control_to_image"
 MING_EDIT = "image_ming_image_01_design_image_edit"
 PIXAL_T = "3d_pixal3d_multi_views"
 
+# Installed models as GET /api/v1/models/installed lists them; one with a very
+# long name to check wrapping and truncation.
+INSTALLED = [
+    {
+        "kind": "checkpoints",
+        "name": "anima-base-v1.0.safetensors",
+        "display_name": "Anima Base 1.0",
+        "family": "Anima",
+        "path": "D:/fixture/models/checkpoints/anima-base-v1.0.safetensors",
+        "size_bytes": 6_938_000_000,
+        "preview_url": "/fixture-media/anima_768x1024.svg",
+        "trigger_words": [],
+    },
+    {
+        "kind": "checkpoints",
+        "name": "illustrious_xl_noob_v_pred_1.1_epsilon_merge_final_fp16_pruned_with_extra_long_name.safetensors",
+        "display_name": "Illustrious XL NoobAI V-Pred 1.1 Epsilon Merge Final FP16 Pruned (with an extra long name)",
+        "family": "SDXL",
+        "path": "D:/fixture/models/checkpoints/illustrious_xl_noob_v_pred_1.1_epsilon_merge_final_fp16_pruned_with_extra_long_name.safetensors",
+        "size_bytes": 6_617_000_000,
+        "preview_url": None,
+        "trigger_words": [],
+    },
+    {
+        "kind": "loras",
+        "name": "watercolor_style_v2.safetensors",
+        "display_name": "Watercolor style v2",
+        "family": None,
+        "path": "D:/fixture/models/loras/watercolor_style_v2.safetensors",
+        "size_bytes": 228_000_000,
+        "preview_url": None,
+        "trigger_words": ["watercolor", "soft wash"],
+    },
+]
+
 MING_BOXES = [
     {
         "x": 0,
@@ -659,8 +694,10 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/v1/gallery/folders":
             return self._json({"folders": [{"label": "Outputs", "path": "D:/fixture/outputs"}]})
         if path == "/api/v1/gallery":
+            q = query.get("q", "").casefold()
+            rows = [g for g in GALLERY if q in (g["prompt"] + g["filename"]).casefold()]
             return self._json(
-                {"items": GALLERY, "total": len(GALLERY), "page": 1, "pages": 1, "folders": []}
+                {"items": rows, "total": len(rows), "page": 1, "pages": 1, "folders": []}
             )
         if path.startswith("/api/v1/chat/models"):
             return self._json({"models": [], "loaded": None})
@@ -670,6 +707,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"tasks": [], "groups": []})
         if path.startswith("/api/v1/models/downloads"):
             return self._json({"downloads": []})
+        if path == "/api/v1/models/installed":
+            q = query.get("q", "").casefold()
+            rows = [r for r in INSTALLED if q in r["display_name"].casefold()]
+            return self._json({"items": rows})
+        if path.startswith("/api/v1/models/catalogue"):
+            return self._json({"items": []})
         if path.startswith("/api/v1/models/popular"):
             return self._json({"items": []})
         if path == "/api/v1/changelog":

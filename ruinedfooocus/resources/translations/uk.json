@@ -3018,5 +3018,6 @@
   "desktop.workflow_needs_input_above": "Цьому процесу потрібне вхідне зображення: додайте його вище.",
   "desktop.voice_to_clone": "Голос для клонування",
   "desktop.voice_to_clone_hint": "Короткий чистий запис голосу (приблизно 5–30 секунд). Якщо процес просить, впишіть сказане в поле «Reference text».",
-  "desktop.recording_to_analyse": "Запис для аналізу"
+  "desktop.recording_to_analyse": "Запис для аналізу",
+  "desktop.clear_search": "Скинути пошук"
 }

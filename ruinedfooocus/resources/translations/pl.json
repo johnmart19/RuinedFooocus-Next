@@ -3018,5 +3018,6 @@
   "desktop.workflow_needs_input_above": "Ten przepływ potrzebuje obrazu wejściowego: dodaj go powyżej.",
   "desktop.voice_to_clone": "Głos do sklonowania",
   "desktop.voice_to_clone_hint": "Krótkie, czyste nagranie głosu (około 5–30 sekund). Wpisz jego treść w polu „Reference text”, jeśli przepływ tego wymaga.",
-  "desktop.recording_to_analyse": "Nagranie do analizy"
+  "desktop.recording_to_analyse": "Nagranie do analizy",
+  "desktop.clear_search": "Wyczyść wyszukiwanie"
 }
