@@ -73,8 +73,17 @@ def _spec(value):
     return kind, options if isinstance(options, dict) else {}
 
 
-def _is_widget(kind):
-    return isinstance(kind, list) or kind in SCALAR_TYPES
+def _is_widget(kind, options=None):
+    """Whether an input is a widget (saved in ``widgets_values``): a plain value
+    type, a choice list, a multi-type input with a widget (a frame rate that takes
+    FLOAT or INT), or a structured value with a default and its own editor
+    (a crop region, bounding boxes, a colour palette)."""
+    if isinstance(kind, list) or kind in SCALAR_TYPES:
+        return True
+    options = options or {}
+    return bool(options.get("widgetType")) or (
+        isinstance(kind, str) and kind.isupper() and "default" in options
+    )
 
 
 def widget_schema(node_class, widget):
@@ -90,6 +99,8 @@ def widget_schema(node_class, widget):
         if value is None:
             continue
         kind, options = _spec(value)
+        if options.get("widgetType"):
+            kind = options["widgetType"]  # "FLOAT,INT" shown as its widget's type.
         if isinstance(kind, list):
             return "COMBO", {"choices": list(kind)}
         if kind == "COMBO":
@@ -303,7 +314,7 @@ def widget_names(node_class, values):
             for name, value in (schema_dict.get(group) or {}).items():
                 kind, options = _spec(value)
                 full_name = f"{prefix}{name}"
-                if _is_widget(kind):
+                if _is_widget(kind, options):
                     add(full_name, kind, options)
                 elif kind == "COMFY_DYNAMICCOMBO_V3":
                     choice = values[position] if position < len(values) else None
@@ -371,7 +382,11 @@ class Converter:
             inner = self._enter(scope, node)
             outputs = self.subgraphs[node["type"]].get("outputs", [])
             link_ids = outputs[slot].get("linkIds") if slot < len(outputs) else None
-            return self._source(inner, link_ids[0]) if link_ids else None
+            if link_ids and link_ids[0] in inner.links:
+                return self._source(inner, link_ids[0])
+            if slot < len(outputs):
+                return self._orphan_output(inner, outputs[slot].get("type"))
+            return None
         if node["type"] == "PrimitiveNode":
             # The frontend's widget primitive mirrors its value into every widget it
             # feeds, so each consumer keeps its own (equal) widget value.
@@ -381,6 +396,25 @@ class Converter:
             return self._source(scope, first) if first is not None else None
         self._emit(scope, node)
         return [scope.node_id(node), slot]
+
+    def _orphan_output(self, scope, wanted):
+        """A subgraph output whose link the template lost (LTX-2 LoRA's video
+        output names a link that does not exist): the one inner output of that
+        type left unconnected, if there is exactly one; otherwise None."""
+        if not wanted:
+            return None
+        found = [
+            (node, index)
+            for node in scope.nodes.values()
+            if node.get("mode") not in BYPASSED and node["type"] not in self.subgraphs
+            for index, output in enumerate(node.get("outputs") or [])
+            if output.get("type") == wanted and not output.get("links")
+        ]
+        if len(found) != 1:
+            return None
+        node, index = found[0]
+        self._emit(scope, node)
+        return [scope.node_id(node), index]
 
     def _bypass(self, scope, node, slot):
         """A bypassed node passes its first input of the same type through."""

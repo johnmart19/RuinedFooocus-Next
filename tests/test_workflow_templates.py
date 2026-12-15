@@ -202,3 +202,79 @@ class WorkflowTemplateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _StructuredWidgetNode:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "image": ("IMAGE", {}),
+                "crop_region": ("BOUNDING_BOX", {"default": {"x": 0}, "socketless": True}),
+                "frame_rate": ("FLOAT,INT", {"default": 25.0, "widgetType": "FLOAT"}),
+                "color_palette": ("COLORS", {"default": []}),
+                "batch_size": ("INT", {"default": 1}),
+            }
+        }
+
+
+class _VideoNode:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"fps": ("FLOAT", {})}}
+
+
+class _SaveVideoNode:
+    OUTPUT_NODE = True
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"video": ("VIDEO", {}), "filename_prefix": ("STRING", {})}}
+
+
+class ConverterGapTests(unittest.TestCase):
+    def test_structured_and_multi_type_widgets_keep_their_saved_values(self):
+        # A crop region, a colour palette and a FLOAT,INT frame rate are widgets:
+        # skipping them shifted every later value (batch size got the frame rate).
+        values = [{"x": 10, "width": 64}, 24, ["#112233"], 1]
+        self.assertEqual(
+            widget_names(_StructuredWidgetNode, values),
+            ["crop_region", "frame_rate", "color_palette", "batch_size"],
+        )
+
+    def test_a_subgraph_output_whose_link_was_lost_uses_its_one_unconnected_output(self):
+        # LTX-2 LoRA: the subgraph's VIDEO output names link 265, which does not
+        # exist; its CreateVideo output is the only unconnected VIDEO output.
+        doc = {
+            "nodes": [
+                {"id": 92, "type": "sg-video", "inputs": []},
+                {
+                    "id": 75,
+                    "type": "SaveVideo",
+                    "inputs": [{"name": "video", "type": "VIDEO", "link": 252}],
+                    "widgets_values": ["video/LTX-2"],
+                },
+            ],
+            "links": [[252, 92, 0, 75, 0, "VIDEO"]],
+            "definitions": {
+                "subgraphs": [
+                    {
+                        "id": "sg-video",
+                        "inputs": [],
+                        "outputs": [{"name": "VIDEO", "type": "VIDEO", "linkIds": [265]}],
+                        "nodes": [
+                            {
+                                "id": 97,
+                                "type": "CreateVideo",
+                                "inputs": [],
+                                "outputs": [{"name": "VIDEO", "type": "VIDEO", "links": []}],
+                                "widgets_values": [24],
+                            }
+                        ],
+                        "links": [],
+                    }
+                ]
+            },
+        }
+        flow = Converter(doc, {"CreateVideo": _VideoNode, "SaveVideo": _SaveVideoNode}).convert()
+        self.assertEqual(flow.prompt["75"]["inputs"]["video"], ["92:97", 0])
