@@ -3021,5 +3021,9 @@
   "desktop.recording_to_analyse": "Gravação a analisar",
   "desktop.clear_search": "Limpar busca",
   "desktop.gallery_subtitle_results": "Navegue pelos seus resultados e reutilize as configurações.",
-  "desktop.references_need_source": "Imagens de referência acompanham uma imagem de entrada: adicione uma em Imagem para imagem ou remova-as."
+  "desktop.references_need_source": "Imagens de referência acompanham uma imagem de entrada: adicione uma em Imagem para imagem ou remova-as.",
+  "desktop.use_this_model": "Usar este modelo",
+  "desktop.send_to_generate": "Enviar para Gerar",
+  "desktop.apply_prompt_to_images": "Aplicar o prompt em Imagens",
+  "desktop.allow_prompt_updates_images": "Permitir atualizar o prompt em Imagens"
 }

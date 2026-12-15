@@ -3021,5 +3021,9 @@
   "desktop.recording_to_analyse": "Enregistrement à analyser",
   "desktop.clear_search": "Effacer la recherche",
   "desktop.gallery_subtitle_results": "Parcourez vos résultats et réutilisez leurs réglages.",
-  "desktop.references_need_source": "Les images de référence accompagnent une image d'entrée : ajoutez-en une sous Image vers image, ou retirez-les."
+  "desktop.references_need_source": "Les images de référence accompagnent une image d'entrée : ajoutez-en une sous Image vers image, ou retirez-les.",
+  "desktop.use_this_model": "Utiliser ce modèle",
+  "desktop.send_to_generate": "Envoyer vers Générer",
+  "desktop.apply_prompt_to_images": "Appliquer le prompt dans Images",
+  "desktop.allow_prompt_updates_images": "Autoriser la mise à jour du prompt dans Images"
 }

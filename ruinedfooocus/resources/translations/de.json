@@ -3021,5 +3021,9 @@
   "desktop.recording_to_analyse": "Zu analysierende Aufnahme",
   "desktop.clear_search": "Suche löschen",
   "desktop.gallery_subtitle_results": "Ergebnisse durchsuchen und ihre Einstellungen wiederverwenden.",
-  "desktop.references_need_source": "Referenzbilder gehören zu einem Eingabebild: unter „Bild zu Bild“ eines hinzufügen oder sie entfernen."
+  "desktop.references_need_source": "Referenzbilder gehören zu einem Eingabebild: unter „Bild zu Bild“ eines hinzufügen oder sie entfernen.",
+  "desktop.use_this_model": "Dieses Modell verwenden",
+  "desktop.send_to_generate": "An Generieren senden",
+  "desktop.apply_prompt_to_images": "Prompt in Bilder übernehmen",
+  "desktop.allow_prompt_updates_images": "Prompt-Änderungen in Bilder erlauben"
 }

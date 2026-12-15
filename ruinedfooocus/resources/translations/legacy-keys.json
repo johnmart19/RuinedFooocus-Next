@@ -3015,5 +3015,9 @@
   "Recording to analyse": "desktop.recording_to_analyse",
   "Clear search": "desktop.clear_search",
   "Browse your results and reuse their settings.": "desktop.gallery_subtitle_results",
-  "Reference images go with an input image: add one under Image to image, or remove them.": "desktop.references_need_source"
+  "Reference images go with an input image: add one under Image to image, or remove them.": "desktop.references_need_source",
+  "Use this model": "desktop.use_this_model",
+  "Send to Generate": "desktop.send_to_generate",
+  "Apply prompt to Images": "desktop.apply_prompt_to_images",
+  "Allow prompt updates in Images": "desktop.allow_prompt_updates_images"
 }

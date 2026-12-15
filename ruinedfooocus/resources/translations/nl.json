@@ -3021,5 +3021,9 @@
   "desktop.recording_to_analyse": "Te analyseren opname",
   "desktop.clear_search": "Zoekopdracht wissen",
   "desktop.gallery_subtitle_results": "Blader door je resultaten en hergebruik hun instellingen.",
-  "desktop.references_need_source": "Referentieafbeeldingen horen bij een invoerafbeelding: voeg er een toe onder Afbeelding naar afbeelding, of verwijder ze."
+  "desktop.references_need_source": "Referentieafbeeldingen horen bij een invoerafbeelding: voeg er een toe onder Afbeelding naar afbeelding, of verwijder ze.",
+  "desktop.use_this_model": "Dit model gebruiken",
+  "desktop.send_to_generate": "Naar Genereren sturen",
+  "desktop.apply_prompt_to_images": "Prompt toepassen in Afbeeldingen",
+  "desktop.allow_prompt_updates_images": "Promptwijzigingen in Afbeeldingen toestaan"
 }

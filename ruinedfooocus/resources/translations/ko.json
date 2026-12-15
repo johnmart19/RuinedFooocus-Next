@@ -3021,5 +3021,9 @@
   "desktop.recording_to_analyse": "분석할 녹음",
   "desktop.clear_search": "검색 지우기",
   "desktop.gallery_subtitle_results": "결과를 둘러보고 설정을 다시 사용하세요.",
-  "desktop.references_need_source": "참조 이미지는 입력 이미지와 함께 사용합니다. 이미지 투 이미지에서 입력 이미지를 추가하거나 참조 이미지를 제거하세요."
+  "desktop.references_need_source": "참조 이미지는 입력 이미지와 함께 사용합니다. 이미지 투 이미지에서 입력 이미지를 추가하거나 참조 이미지를 제거하세요.",
+  "desktop.use_this_model": "이 모델 사용",
+  "desktop.send_to_generate": "생성으로 보내기",
+  "desktop.apply_prompt_to_images": "프롬프트를 이미지에 적용",
+  "desktop.allow_prompt_updates_images": "이미지에서 프롬프트 업데이트 허용"
 }

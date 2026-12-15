@@ -856,7 +856,7 @@ export const ChatPage: React.FC = () => {
                 checked={updateCreatePrompt}
                 onChange={(e) => setUpdateCreatePrompt(e.target.checked)}
               />
-              <span>{t("Allow Create prompt updates")}</span>
+              <span>{t("Allow prompt updates in Images")}</span>
             </label>
             <span className="text-[0.6875rem] text-[var(--rf-text-muted)] ml-auto">
               {modelHasVision
@@ -925,7 +925,7 @@ export const ChatPage: React.FC = () => {
                       className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <Wand2 className="w-3 h-3" />
-                      <span>{t("Apply prompt to Create")}</span>
+                      <span>{t("Apply prompt to Images")}</span>
                     </button>
                   </div>
                 )}

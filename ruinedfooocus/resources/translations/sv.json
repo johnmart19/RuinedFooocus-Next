@@ -3021,5 +3021,9 @@
   "desktop.recording_to_analyse": "Inspelning att analysera",
   "desktop.clear_search": "Rensa sökning",
   "desktop.gallery_subtitle_results": "Bläddra bland dina resultat och återanvänd deras inställningar.",
-  "desktop.references_need_source": "Referensbilder hör till en indatabild: lägg till en under Bild till bild, eller ta bort dem."
+  "desktop.references_need_source": "Referensbilder hör till en indatabild: lägg till en under Bild till bild, eller ta bort dem.",
+  "desktop.use_this_model": "Använd den här modellen",
+  "desktop.send_to_generate": "Skicka till Generera",
+  "desktop.apply_prompt_to_images": "Använd prompten i Bilder",
+  "desktop.allow_prompt_updates_images": "Tillåt promptändringar i Bilder"
 }

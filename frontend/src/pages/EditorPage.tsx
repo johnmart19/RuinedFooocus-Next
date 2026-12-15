@@ -960,7 +960,7 @@ export const EditorPage: React.FC = () => {
               className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{t("Send to Create")}</span>
+              <span>{t("Send to Generate")}</span>
             </button>
             {snapshot && (
               <a

@@ -272,7 +272,7 @@ export function TaskBrowser({ query }: { query: string }) {
                 className="rf-btn-primary flex-1 py-2 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
-                {t("Use in Create")}
+                {t("Use this model")}
               </button>
             )}
             {item.page && (

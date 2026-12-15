@@ -3021,5 +3021,9 @@
   "desktop.recording_to_analyse": "Registrazione da analizzare",
   "desktop.clear_search": "Cancella ricerca",
   "desktop.gallery_subtitle_results": "Sfoglia i tuoi risultati e riusa le loro impostazioni.",
-  "desktop.references_need_source": "Le immagini di riferimento vanno con un'immagine di input: aggiungine una in Immagine a immagine, oppure rimuovile."
+  "desktop.references_need_source": "Le immagini di riferimento vanno con un'immagine di input: aggiungine una in Immagine a immagine, oppure rimuovile.",
+  "desktop.use_this_model": "Usa questo modello",
+  "desktop.send_to_generate": "Invia a Genera",
+  "desktop.apply_prompt_to_images": "Applica il prompt in Immagini",
+  "desktop.allow_prompt_updates_images": "Consenti aggiornamenti del prompt in Immagini"
 }

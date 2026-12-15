@@ -3021,5 +3021,9 @@
   "desktop.recording_to_analyse": "Analiz edilecek kayıt",
   "desktop.clear_search": "Aramayı temizle",
   "desktop.gallery_subtitle_results": "Sonuçlarınıza göz atın ve ayarlarını yeniden kullanın.",
-  "desktop.references_need_source": "Referans görseller bir giriş görseliyle kullanılır: Görselden görsele altına bir tane ekleyin veya onları kaldırın."
+  "desktop.references_need_source": "Referans görseller bir giriş görseliyle kullanılır: Görselden görsele altına bir tane ekleyin veya onları kaldırın.",
+  "desktop.use_this_model": "Bu modeli kullan",
+  "desktop.send_to_generate": "Oluştur'a gönder",
+  "desktop.apply_prompt_to_images": "İstemi Görseller'e uygula",
+  "desktop.allow_prompt_updates_images": "Görseller'de istem güncellemelerine izin ver"
 }
