@@ -184,6 +184,17 @@ Do not reuse a user's active session or overwrite their profile. Check Create, E
 Gallery, Models, Chat and Settings at desktop and mobile sizes, custom `RfSelect` popups,
 keyboard navigation and draft preservation. Never click Generate for a navigation-only check.
 
+## Building the desktop app locally
+
+`build_desktop.bat` (Windows) or `./build_desktop.sh` (Linux) builds what a release
+ships into `dist/`: on Windows the MSI and setup.exe (carrying RF and its own Python)
+and the portable zip with `RuinedFooocus.exe`; on Linux the `.deb`, `.rpm` and
+AppImage; plus a `SHA256SUMS` file. Both run `tools/build_desktop.py` (options:
+`--out`, `--no-portable`), the same steps as the release workflow. They need Node.js
+22+, Rust (stable) and Git, and on Linux Tauri's libraries (`libwebkit2gtk-4.1-dev
+libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev build-essential
+file`). The app files come from the current commit, so commit before building.
+
 ## Releases
 
 A release is a `DD.MM.YYYY` tag on the branch being released, with its notes in

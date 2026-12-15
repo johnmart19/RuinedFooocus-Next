@@ -103,8 +103,9 @@ Then start it:
 
 The launcher creates a `venv`, installs the PyTorch build for your GPU and opens
 the interface in your browser. For the desktop window, install it from the
-release, or build it once (`cd frontend`, `npm install`, `npx tauri build`); it
-runs the backend from this folder by itself. The first install downloads several GB. To use another
+release, or build the installers yourself with `build_desktop.bat` (Windows) or
+`./build_desktop.sh` (Linux) into `dist/` (needs Node.js, Rust and Git; see
+[development](docs/development.md#building-the-desktop-app-locally)). The first install downloads several GB. To use another
 interpreter, set `PYTHON` or activate a virtual environment first; on apt-based
 Linux the launcher can install missing Python, venv and OpenMP packages for you. On
 WSL with an AMD GPU, start with `./RuinedFooocus.sh --rocm10`: ROCm on WSL is AMD's
