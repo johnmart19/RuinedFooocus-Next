@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Recherche du workflow qu'Automatique exécute…",
   "desktop.count_boxes": "{count} cadres",
   "desktop.count_crop_regions": "{count} zones de recadrage",
-  "desktop.count_curves": "{count} courbes"
+  "desktop.count_curves": "{count} courbes",
+  "desktop.add_source_image": "Ajouter une image source",
+  "desktop.all_boxes": "Tous les cadres",
+  "desktop.route_unresolved": "Automatique ne peut pas exécuter ces entrées : {reason}",
+  "desktop.canvas": "Canevas",
+  "desktop.change_inputs_or_workflow": "Modifiez les entrées ou choisissez un workflow.",
+  "desktop.crop_outside": "Le recadrage {n} dépasse la source {w} × {h}. Ajustez les zones ou corrigez ses valeurs.",
+  "desktop.fit_regions": "Ajuster les zones à la source",
+  "desktop.shape_differs": "Sa forme diffère ({a} contre {b}) : les zones ajustées sont étirées.",
+  "desktop.loading_source": "Chargement de l'image source…",
+  "desktop.outside": "Hors cadre",
+  "desktop.properties": "Propriétés",
+  "desktop.source_failed": "L'image source n'a pas pu être chargée : les recadrages ne peuvent pas être vérifiés.",
+  "desktop.crops_set_for_sheet": "Ces recadrages sont prévus pour une planche {rw} × {rh} ; votre source fait {w} × {h}.",
+  "desktop.view": "Affichage",
+  "desktop.x_plus_width": "X + largeur vaut {v} ; la source fait {w} de large.",
+  "desktop.y_plus_height": "Y + hauteur vaut {v} ; la source fait {h} de haut.",
+  "desktop.no_workflow_fits": "aucun workflow ne convient"
 }

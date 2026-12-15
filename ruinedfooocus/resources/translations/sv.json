@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Tar reda på vilket arbetsflöde Automatiskt kör…",
   "desktop.count_boxes": "{count} rutor",
   "desktop.count_crop_regions": "{count} utsnitt",
-  "desktop.count_curves": "{count} kurvor"
+  "desktop.count_curves": "{count} kurvor",
+  "desktop.add_source_image": "Lägg till källbild",
+  "desktop.all_boxes": "Alla rutor",
+  "desktop.route_unresolved": "Automatiskt kan inte köra de här indata: {reason}",
+  "desktop.canvas": "Yta",
+  "desktop.change_inputs_or_workflow": "Ändra indata eller välj ett arbetsflöde.",
+  "desktop.crop_outside": "Utsnitt {n} går utanför källan {w} × {h}. Anpassa områdena eller rätta värdena.",
+  "desktop.fit_regions": "Anpassa områdena till källan",
+  "desktop.shape_differs": "Formen skiljer sig ({a} mot {b}), så anpassade områden sträcks ut.",
+  "desktop.loading_source": "Läser in källbilden…",
+  "desktop.outside": "Utanför",
+  "desktop.properties": "Egenskaper",
+  "desktop.source_failed": "Källbilden kunde inte läsas in, så utsnitten kan inte kontrolleras.",
+  "desktop.crops_set_for_sheet": "Utsnitten är satta för ett ark på {rw} × {rh}; din källa är {w} × {h}.",
+  "desktop.view": "Visa",
+  "desktop.x_plus_width": "X + bredd är {v}; källan är {w} bred.",
+  "desktop.y_plus_height": "Y + höjd är {v}; källan är {h} hög.",
+  "desktop.no_workflow_fits": "inget arbetsflöde passar"
 }

@@ -47,6 +47,8 @@ export interface GligenBox {
 export interface ValidationIssue {
   field: string;
   message: string;
+  /** Values for the message's {placeholders}. */
+  vars?: Record<string, string | number>;
 }
 
 export interface WorkspaceDraft {
@@ -846,7 +848,7 @@ export function applicableConfig(
 export function unresolvedConfig(
   config: ModelConfigPayload | null,
   lastConfirmed: RoutePreview | null,
-  state: "pending" | "failed",
+  state: "pending" | "failed" | "unresolved",
   error?: string,
 ): ModelConfigPayload | null {
   if (!config) return config;
@@ -865,6 +867,49 @@ export function unresolvedConfig(
 /** The issue that blocks Generate while Automatic's workflow is unknown. */
 export const ROUTE_FAILED_MESSAGE =
   "Couldn't work out which workflow Automatic runs. Retry, or pick a workflow.";
+/** Automatic answered, but no workflow of the model can run these inputs. */
+export const ROUTE_UNRESOLVED_MESSAGE = "Automatic can't run these inputs: {reason}";
+
+export type RouteState = "none" | "ok" | "pending" | "failed" | "unresolved";
+
+/**
+ * Where Automatic stands for the current inputs, one decision for what the page
+ * shows, checks, counts and sends: nothing to decide (a picked workflow or a
+ * model with one), still asking, the lookup failed, answered without a workflow
+ * (with the server's reason), or a workflow chosen.
+ */
+export function routeDecision(
+  routeKey: string,
+  route: { key: string; preview?: RoutePreview; error?: string } | null,
+): { state: RouteState; reason?: string } {
+  if (!routeKey) return { state: "none" };
+  if (!route || route.key !== routeKey) return { state: "pending" };
+  if (!route.preview) return { state: "failed", reason: route.error };
+  if (!route.preview.template) {
+    return { state: "unresolved", reason: route.preview.reason || undefined };
+  }
+  return { state: "ok" };
+}
+
+/** The issue a route decision raises against Generate, if any. */
+export function routeIssue(decision: {
+  state: RouteState;
+  reason?: string;
+}): ValidationIssue | null {
+  if (decision.state === "failed") return { field: "workflow", message: ROUTE_FAILED_MESSAGE };
+  if (decision.state === "unresolved") {
+    // A missing source takes the user to it; anything else to the workflow picker.
+    const field = /\b(image|source|reference|picture)\b/i.test(decision.reason || "")
+      ? "workflowInputs"
+      : "workflow";
+    return {
+      field,
+      message: ROUTE_UNRESOLVED_MESSAGE,
+      vars: { reason: decision.reason || "no workflow fits" },
+    };
+  }
+  return null;
+}
 
 /** What an explicitly picked workflow is missing: it reads input images the
  * draft does not have (the input image and reference images count). */

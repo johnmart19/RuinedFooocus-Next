@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Bepalen welke workflow Automatisch uitvoert…",
   "desktop.count_boxes": "{count} kaders",
   "desktop.count_crop_regions": "{count} uitsneden",
-  "desktop.count_curves": "{count} curven"
+  "desktop.count_curves": "{count} curven",
+  "desktop.add_source_image": "Bronafbeelding toevoegen",
+  "desktop.all_boxes": "Alle kaders",
+  "desktop.route_unresolved": "Automatisch kan deze invoer niet uitvoeren: {reason}",
+  "desktop.canvas": "Canvas",
+  "desktop.change_inputs_or_workflow": "Wijzig de invoer of kies een workflow.",
+  "desktop.crop_outside": "Uitsnede {n} reikt voorbij de bron van {w} × {h}. Pas de gebieden aan of corrigeer de waarden.",
+  "desktop.fit_regions": "Gebieden aanpassen aan de bron",
+  "desktop.shape_differs": "De verhouding verschilt ({a} tegen {b}), dus aangepaste gebieden worden uitgerekt.",
+  "desktop.loading_source": "Bronafbeelding laden…",
+  "desktop.outside": "Buiten",
+  "desktop.properties": "Eigenschappen",
+  "desktop.source_failed": "De bronafbeelding kon niet worden geladen, dus uitsneden kunnen niet worden gecontroleerd.",
+  "desktop.crops_set_for_sheet": "Deze uitsneden zijn ingesteld voor een vel van {rw} × {rh}; je bron is {w} × {h}.",
+  "desktop.view": "Weergave",
+  "desktop.x_plus_width": "X + breedte is {v}; de bron is {w} breed.",
+  "desktop.y_plus_height": "Y + hoogte is {v}; de bron is {h} hoog.",
+  "desktop.no_workflow_fits": "geen workflow past"
 }

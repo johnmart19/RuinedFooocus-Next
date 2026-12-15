@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Ermittle, welchen Workflow Automatisch ausführt…",
   "desktop.count_boxes": "{count} Rahmen",
   "desktop.count_crop_regions": "{count} Ausschnitte",
-  "desktop.count_curves": "{count} Kurven"
+  "desktop.count_curves": "{count} Kurven",
+  "desktop.add_source_image": "Quellbild hinzufügen",
+  "desktop.all_boxes": "Alle Rahmen",
+  "desktop.route_unresolved": "Automatisch kann diese Eingaben nicht ausführen: {reason}",
+  "desktop.canvas": "Fläche",
+  "desktop.change_inputs_or_workflow": "Eingaben ändern oder einen Workflow wählen.",
+  "desktop.crop_outside": "Ausschnitt {n} reicht über das {w} × {h} große Quellbild hinaus. Bereiche anpassen oder die Zahlen korrigieren.",
+  "desktop.fit_regions": "Bereiche an das Quellbild anpassen",
+  "desktop.shape_differs": "Das Seitenverhältnis weicht ab ({a} statt {b}), angepasste Bereiche werden daher gestreckt.",
+  "desktop.loading_source": "Quellbild wird geladen…",
+  "desktop.outside": "Außerhalb",
+  "desktop.properties": "Eigenschaften",
+  "desktop.source_failed": "Das Quellbild ließ sich nicht laden, daher können die Ausschnitte nicht daran geprüft werden.",
+  "desktop.crops_set_for_sheet": "Diese Ausschnitte sind für ein {rw} × {rh} großes Blatt gesetzt; dein Quellbild ist {w} × {h}.",
+  "desktop.view": "Ansicht",
+  "desktop.x_plus_width": "X + Breite ist {v}; das Quellbild ist {w} breit.",
+  "desktop.y_plus_height": "Y + Höhe ist {v}; das Quellbild ist {h} hoch.",
+  "desktop.no_workflow_fits": "kein Workflow passt"
 }

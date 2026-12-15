@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Descobrindo qual fluxo o Automático executa…",
   "desktop.count_boxes": "{count} caixas",
   "desktop.count_crop_regions": "{count} regiões de recorte",
-  "desktop.count_curves": "{count} curvas"
+  "desktop.count_curves": "{count} curvas",
+  "desktop.add_source_image": "Adicionar imagem de origem",
+  "desktop.all_boxes": "Todas as caixas",
+  "desktop.route_unresolved": "O Automático não pode executar estas entradas: {reason}",
+  "desktop.canvas": "Tela",
+  "desktop.change_inputs_or_workflow": "Mude as entradas ou escolha um fluxo.",
+  "desktop.crop_outside": "O recorte {n} passa da origem de {w} × {h}. Ajuste as regiões ou corrija os valores.",
+  "desktop.fit_regions": "Ajustar as regiões à origem",
+  "desktop.shape_differs": "A proporção é diferente ({a} contra {b}), então as regiões ajustadas são esticadas.",
+  "desktop.loading_source": "Carregando a imagem de origem…",
+  "desktop.outside": "Fora",
+  "desktop.properties": "Propriedades",
+  "desktop.source_failed": "Não foi possível carregar a imagem de origem, então os recortes não podem ser verificados.",
+  "desktop.crops_set_for_sheet": "Estes recortes foram feitos para uma folha de {rw} × {rh}; sua origem tem {w} × {h}.",
+  "desktop.view": "Visualização",
+  "desktop.x_plus_width": "X + largura é {v}; a origem tem {w} de largura.",
+  "desktop.y_plus_height": "Y + altura é {v}; a origem tem {h} de altura.",
+  "desktop.no_workflow_fits": "nenhum fluxo serve"
 }

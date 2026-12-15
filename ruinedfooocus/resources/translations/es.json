@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Averiguando qué flujo ejecuta Automático…",
   "desktop.count_boxes": "{count} cuadros",
   "desktop.count_crop_regions": "{count} regiones de recorte",
-  "desktop.count_curves": "{count} curvas"
+  "desktop.count_curves": "{count} curvas",
+  "desktop.add_source_image": "Añadir una imagen de origen",
+  "desktop.all_boxes": "Todos los cuadros",
+  "desktop.route_unresolved": "Automático no puede ejecutar estas entradas: {reason}",
+  "desktop.canvas": "Lienzo",
+  "desktop.change_inputs_or_workflow": "Cambia las entradas o elige un flujo.",
+  "desktop.crop_outside": "El recorte {n} sobrepasa la imagen de origen de {w} × {h}. Ajusta las regiones o corrige sus valores.",
+  "desktop.fit_regions": "Ajustar las regiones al origen",
+  "desktop.shape_differs": "Su forma es distinta ({a} frente a {b}), así que las regiones ajustadas se estiran.",
+  "desktop.loading_source": "Cargando la imagen de origen…",
+  "desktop.outside": "Fuera",
+  "desktop.properties": "Propiedades",
+  "desktop.source_failed": "No se pudo cargar la imagen de origen, así que los recortes no pueden comprobarse con ella.",
+  "desktop.crops_set_for_sheet": "Estos recortes están pensados para una hoja de {rw} × {rh}; tu imagen es de {w} × {h}.",
+  "desktop.view": "Vista",
+  "desktop.x_plus_width": "X + ancho es {v}; el origen mide {w} de ancho.",
+  "desktop.y_plus_height": "Y + alto es {v}; el origen mide {h} de alto.",
+  "desktop.no_workflow_fits": "ningún flujo encaja"
 }

@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Определяю, какой процесс запустит «Автоматически»…",
   "desktop.count_boxes": "Рамок: {count}",
   "desktop.count_crop_regions": "Областей: {count}",
-  "desktop.count_curves": "Кривых: {count}"
+  "desktop.count_curves": "Кривых: {count}",
+  "desktop.add_source_image": "Добавить исходное изображение",
+  "desktop.all_boxes": "Все рамки",
+  "desktop.route_unresolved": "«Автоматически» не может выполнить эти входные данные: {reason}",
+  "desktop.canvas": "Холст",
+  "desktop.change_inputs_or_workflow": "Измените входные данные или выберите процесс.",
+  "desktop.crop_outside": "Область {n} выходит за исходное изображение {w} × {h}. Подгоните области или исправьте значения.",
+  "desktop.fit_regions": "Подогнать области под изображение",
+  "desktop.shape_differs": "Пропорции отличаются ({a} и {b}), поэтому подогнанные области растянутся.",
+  "desktop.loading_source": "Загрузка исходного изображения…",
+  "desktop.outside": "За пределами",
+  "desktop.properties": "Свойства",
+  "desktop.source_failed": "Не удалось загрузить исходное изображение, поэтому области нельзя проверить.",
+  "desktop.crops_set_for_sheet": "Эти области заданы для листа {rw} × {rh}; ваше изображение — {w} × {h}.",
+  "desktop.view": "Вид",
+  "desktop.x_plus_width": "X + ширина = {v}; ширина изображения — {w}.",
+  "desktop.y_plus_height": "Y + высота = {v}; высота изображения — {h}.",
+  "desktop.no_workflow_fits": "нет подходящего процесса"
 }

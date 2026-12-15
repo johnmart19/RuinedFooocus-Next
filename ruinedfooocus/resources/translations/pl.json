@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Ustalanie, który przepływ uruchomi Automatyczny…",
   "desktop.count_boxes": "Ramki: {count}",
   "desktop.count_crop_regions": "Obszary kadrowania: {count}",
-  "desktop.count_curves": "Krzywe: {count}"
+  "desktop.count_curves": "Krzywe: {count}",
+  "desktop.add_source_image": "Dodaj obraz źródłowy",
+  "desktop.all_boxes": "Wszystkie ramki",
+  "desktop.route_unresolved": "Automatyczny nie może uruchomić tych danych: {reason}",
+  "desktop.canvas": "Płótno",
+  "desktop.change_inputs_or_workflow": "Zmień dane wejściowe lub wybierz przepływ.",
+  "desktop.crop_outside": "Kadr {n} wychodzi poza źródło {w} × {h}. Dopasuj obszary lub popraw wartości.",
+  "desktop.fit_regions": "Dopasuj obszary do źródła",
+  "desktop.shape_differs": "Proporcje się różnią ({a} wobec {b}), więc dopasowane obszary zostaną rozciągnięte.",
+  "desktop.loading_source": "Wczytywanie obrazu źródłowego…",
+  "desktop.outside": "Poza",
+  "desktop.properties": "Właściwości",
+  "desktop.source_failed": "Nie udało się wczytać obrazu źródłowego, więc kadrów nie można sprawdzić.",
+  "desktop.crops_set_for_sheet": "Te kadry ustawiono dla arkusza {rw} × {rh}; twoje źródło ma {w} × {h}.",
+  "desktop.view": "Widok",
+  "desktop.x_plus_width": "X + szerokość to {v}; źródło ma {w} szerokości.",
+  "desktop.y_plus_height": "Y + wysokość to {v}; źródło ma {h} wysokości.",
+  "desktop.no_workflow_fits": "żaden przepływ nie pasuje"
 }

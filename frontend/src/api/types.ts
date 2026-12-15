@@ -187,7 +187,7 @@ export interface ModelConfigPayload {
     active_mode?: string;
     /** Automatic's workflow is still being worked out, or could not be (set by
      * the page): settings shown are the last confirmed ones, not interactive. */
-    route_state?: "pending" | "failed";
+    route_state?: "pending" | "failed" | "unresolved";
     route_error?: string;
     options: TemplateOptionItem[];
   };

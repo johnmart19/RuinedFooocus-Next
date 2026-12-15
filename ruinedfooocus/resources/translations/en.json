@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Working out which workflow Automatic runs…",
   "desktop.count_boxes": "{count} boxes",
   "desktop.count_crop_regions": "{count} crop regions",
-  "desktop.count_curves": "{count} curves"
+  "desktop.count_curves": "{count} curves",
+  "desktop.add_source_image": "Add a source image",
+  "desktop.all_boxes": "All boxes",
+  "desktop.route_unresolved": "Automatic can't run these inputs: {reason}",
+  "desktop.canvas": "Canvas",
+  "desktop.change_inputs_or_workflow": "Change the inputs, or pick a workflow.",
+  "desktop.crop_outside": "Crop {n} reaches past the {w} × {h} source. Fit regions, or fix its numbers.",
+  "desktop.fit_regions": "Fit regions to the source",
+  "desktop.shape_differs": "Its shape differs ({a} vs {b}), so fitted regions are stretched to match.",
+  "desktop.loading_source": "Loading the source image…",
+  "desktop.outside": "Outside",
+  "desktop.properties": "Properties",
+  "desktop.source_failed": "The source image could not be loaded, so crops can't be checked against it.",
+  "desktop.crops_set_for_sheet": "These crops are set for a {rw} × {rh} sheet; your source is {w} × {h}.",
+  "desktop.view": "View",
+  "desktop.x_plus_width": "X + width is {v}; the source is {w} wide.",
+  "desktop.y_plus_height": "Y + height is {v}; the source is {h} high.",
+  "desktop.no_workflow_fits": "no workflow fits"
 }

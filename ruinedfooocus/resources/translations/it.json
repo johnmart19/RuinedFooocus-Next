@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Sto capendo quale workflow esegue Automatico…",
   "desktop.count_boxes": "{count} riquadri",
   "desktop.count_crop_regions": "{count} aree di ritaglio",
-  "desktop.count_curves": "{count} curve"
+  "desktop.count_curves": "{count} curve",
+  "desktop.add_source_image": "Aggiungi un'immagine di origine",
+  "desktop.all_boxes": "Tutti i riquadri",
+  "desktop.route_unresolved": "Automatico non può eseguire questi input: {reason}",
+  "desktop.canvas": "Tela",
+  "desktop.change_inputs_or_workflow": "Cambia gli input o scegli un workflow.",
+  "desktop.crop_outside": "Il ritaglio {n} supera l'origine {w} × {h}. Adatta le aree o correggi i valori.",
+  "desktop.fit_regions": "Adatta le aree all'origine",
+  "desktop.shape_differs": "La forma è diversa ({a} contro {b}), quindi le aree adattate vengono stirate.",
+  "desktop.loading_source": "Caricamento dell'immagine di origine…",
+  "desktop.outside": "Fuori",
+  "desktop.properties": "Proprietà",
+  "desktop.source_failed": "Impossibile caricare l'immagine di origine: i ritagli non possono essere verificati.",
+  "desktop.crops_set_for_sheet": "Questi ritagli sono impostati per un foglio {rw} × {rh}; la tua origine è {w} × {h}.",
+  "desktop.view": "Vista",
+  "desktop.x_plus_width": "X + larghezza è {v}; l'origine è larga {w}.",
+  "desktop.y_plus_height": "Y + altezza è {v}; l'origine è alta {h}.",
+  "desktop.no_workflow_fits": "nessun workflow adatto"
 }

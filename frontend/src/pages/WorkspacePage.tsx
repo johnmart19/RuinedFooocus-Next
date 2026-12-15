@@ -15,6 +15,9 @@ import {
   configFitsDraft,
   deriveCapabilities,
   ROUTE_FAILED_MESSAGE,
+  ROUTE_UNRESOLVED_MESSAGE,
+  routeDecision,
+  routeIssue,
   unresolvedConfig,
   type RoutePreview,
   filterCheckpointsForWorkspace,
@@ -263,7 +266,8 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
           // A reply for inputs that changed meanwhile is ignored.
           if (stale) return;
           setRoute({ key: routeKey, checkpoint, preview });
-          setConfirmed({ checkpoint, preview });
+          // Only a reply that names a workflow is a confirmed one.
+          if (preview.template) setConfirmed({ checkpoint, preview });
         })
         .catch((err) => {
           if (stale) return;
@@ -281,19 +285,20 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     // The key holds everything the route depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey, routeRetry]);
-  const routeState: "none" | "ok" | "pending" | "failed" = !routeKey
-    ? "none"
-    : route?.key !== routeKey
-      ? "pending"
-      : route.preview
-        ? "ok"
-        : "failed";
+  const decision = routeDecision(routeKey, route);
+  const routeState = decision.state;
   const activeConfig = useMemo(() => {
     if (routeState === "none") return storedConfig;
     if (routeState === "ok") return applicableConfig(storedConfig, route!.preview!);
-    const last = confirmed?.checkpoint === draft.checkpoint ? confirmed.preview : null;
-    return unresolvedConfig(storedConfig, last, routeState, route?.error);
-  }, [storedConfig, route, routeState, confirmed, draft.checkpoint]);
+    // Still asking keeps the last confirmed workflow's settings in view (not
+    // editable); a failed or unanswerable lookup shows none, so nothing of
+    // another mode can be set or sent.
+    const last =
+      routeState === "pending" && confirmed?.checkpoint === draft.checkpoint
+        ? confirmed.preview
+        : null;
+    return unresolvedConfig(storedConfig, last, routeState, decision.reason);
+  }, [storedConfig, route, routeState, confirmed, draft.checkpoint, decision.reason]);
   const caps = useMemo(
     () => deriveCapabilities(activeConfig, workspace, audioEngine, draft.checkpoint),
     [activeConfig, workspace, audioEngine, draft.checkpoint],
@@ -302,10 +307,11 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     () => [
       // Automatic's workflow could not be worked out: nothing runs until Retry
       // succeeds or a workflow is picked.
-      ...(routeState === "failed" ? [{ field: "workflow", message: ROUTE_FAILED_MESSAGE }] : []),
+      ...(routeIssue(decision) ? [routeIssue(decision)!] : []),
       ...validateGeneration(draft, caps, activeConfig),
     ],
-    [draft, caps, activeConfig, routeState],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [draft, caps, activeConfig, routeState, decision.reason],
   );
 
   // The latest job Create started here, for this workspace and audio engine. The
@@ -363,6 +369,14 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
         } catch {
           // Never run with another workflow's settings.
           pushToast("error", t(ROUTE_FAILED_MESSAGE));
+          return;
+        }
+        if (!preview.template) {
+          // Answered without a workflow: say why instead of running anything.
+          pushToast(
+            "error",
+            t(ROUTE_UNRESOLVED_MESSAGE, { reason: preview.reason || t("no workflow fits") }),
+          );
           return;
         }
         runConfig = applicableConfig(runConfig, preview);

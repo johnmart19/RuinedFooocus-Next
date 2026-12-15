@@ -9,6 +9,8 @@ import {
   createDefaultDraft,
   deriveCapabilities,
   reconcileDraftOnModelChange,
+  routeDecision,
+  routeIssue,
   unresolvedConfig,
   workflowInputsIssue,
 } from "../workspaceCapabilities.ts";
@@ -161,5 +163,51 @@ describe("while Automatic's workflow is unknown", () => {
     const view = unresolvedConfig(krea(), null, "failed")!;
     const caps = deriveCapabilities(view, "images", "comfyui", draft.checkpoint);
     assert.deepEqual(buildGenerationPayload(draft, caps, view).comfy_template_options, {});
+  });
+});
+
+describe("one decision for where Automatic stands", () => {
+  const key = "k";
+  it("separates nothing to decide, pending, failed, unresolved and chosen", () => {
+    assert.deepEqual(routeDecision("", null), { state: "none" });
+    assert.deepEqual(routeDecision(key, null), { state: "pending" });
+    assert.deepEqual(routeDecision(key, { key: "older" }), { state: "pending" });
+    assert.deepEqual(routeDecision(key, { key, error: "500" }), { state: "failed", reason: "500" });
+    assert.deepEqual(
+      routeDecision(key, { key, preview: { template: null, mode: null, reason: "add an image" } }),
+      { state: "unresolved", reason: "add an image" },
+    );
+    // A workflow without a mode label is still a chosen workflow.
+    assert.deepEqual(
+      routeDecision(key, { key, preview: { template: T2I, mode: null, reason: null } }),
+      { state: "ok" },
+    );
+  });
+  it("an unresolved answer blocks Generate and points to the missing source", () => {
+    const issue = routeIssue({
+      state: "unresolved",
+      reason: "this workflow starts from an image: add one",
+    });
+    assert.equal(issue?.field, "workflowInputs");
+    assert.equal(issue?.vars?.reason, "this workflow starts from an image: add one");
+    assert.equal(
+      routeIssue({ state: "unresolved", reason: "no edit template" })?.field,
+      "workflow",
+    );
+    assert.equal(routeIssue({ state: "ok" }), null);
+    assert.equal(routeIssue({ state: "pending" }), null);
+  });
+  it("an unresolved answer offers none of the model's settings", () => {
+    const draft = {
+      ...createDefaultDraft(),
+      checkpoint: "krea2.safetensors",
+      prompt: "p",
+      templateValues: { [STYLE]: { value: true }, [T2I]: { value_1: false } },
+    };
+    const view = unresolvedConfig(krea(), null, "unresolved", "add an image")!;
+    const caps = deriveCapabilities(view, "images", "comfyui", draft.checkpoint);
+    assert.deepEqual(view.templates.options, []);
+    assert.deepEqual(buildGenerationPayload(draft, caps, view).comfy_template_options, {});
+    assert.equal(countSectionOverrides(draft, view).template, 0);
   });
 });

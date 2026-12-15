@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Визначаю, який процес запустить «Автоматично»…",
   "desktop.count_boxes": "Рамок: {count}",
   "desktop.count_crop_regions": "Областей: {count}",
-  "desktop.count_curves": "Кривих: {count}"
+  "desktop.count_curves": "Кривих: {count}",
+  "desktop.add_source_image": "Додати вихідне зображення",
+  "desktop.all_boxes": "Усі рамки",
+  "desktop.route_unresolved": "«Автоматично» не може виконати ці вхідні дані: {reason}",
+  "desktop.canvas": "Полотно",
+  "desktop.change_inputs_or_workflow": "Змініть вхідні дані або виберіть процес.",
+  "desktop.crop_outside": "Область {n} виходить за вихідне зображення {w} × {h}. Підженіть області або виправте значення.",
+  "desktop.fit_regions": "Підігнати області під зображення",
+  "desktop.shape_differs": "Пропорції відрізняються ({a} і {b}), тож підігнані області розтягнуться.",
+  "desktop.loading_source": "Завантаження вихідного зображення…",
+  "desktop.outside": "За межами",
+  "desktop.properties": "Властивості",
+  "desktop.source_failed": "Не вдалося завантажити вихідне зображення, тож області не можна перевірити.",
+  "desktop.crops_set_for_sheet": "Ці області задано для аркуша {rw} × {rh}; ваше зображення — {w} × {h}.",
+  "desktop.view": "Вигляд",
+  "desktop.x_plus_width": "X + ширина = {v}; ширина зображення — {w}.",
+  "desktop.y_plus_height": "Y + висота = {v}; висота зображення — {h}.",
+  "desktop.no_workflow_fits": "немає відповідного процесу"
 }

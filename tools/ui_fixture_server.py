@@ -27,7 +27,14 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "frontend" / "dist"
 TRANSLATIONS = ROOT / "ruinedfooocus" / "resources" / "translations"
 
-STATE = {"route_delay": 0, "route_fail": False, "config_fail": "", "config_delay": 0}
+STATE = {
+    "route_delay": 0,
+    "route_fail": False,
+    "route_unresolved": "",
+    "config_fail": "",
+    "config_delay": 0,
+}
+UPLOADS = {}  # upload id -> (content type, bytes), in memory only
 LOG = []
 LOCK = threading.Lock()
 
@@ -427,8 +434,13 @@ def editor_workflows():
 
 
 def placeholder(name):
-    """A labelled fixture placeholder, never shown as a result."""
-    width, height = (6336, 2688) if "sheet" in name else (1024, 1024)
+    """A labelled fixture placeholder, never shown as a result. A name ending
+    in _<w>x<h> sets its size ("sheet_3168x1344")."""
+    sized = re.search(r"_(\d+)x(\d+)$", name)
+    if sized:
+        width, height = int(sized.group(1)), int(sized.group(2))
+    else:
+        width, height = (6336, 2688) if "sheet" in name else (1024, 1024)
     hue = sum(map(ord, name)) % 360
     label = "Fixture placeholder" if "welcome" not in name else "RuinedFooocus fixture"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"
@@ -480,6 +492,19 @@ class Handler(SimpleHTTPRequestHandler):
         path = url.path
         if path.startswith("/__fixture/"):
             return self._control(path, query)
+        if path.startswith("/fixture-upload/"):
+            found = UPLOADS.get(path.rsplit("/", 1)[-1])
+            if not found:
+                return self._json({"detail": "no such upload"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", found[0])
+            self.send_header("Content-Length", str(len(found[1])))
+            self.end_headers()
+            return self.wfile.write(found[1])
+        uploaded = re.search(r"(?:/fixture/uploads/|/fixture-upload/)(u\d+)", query.get("path", ""))
+        if path == "/api/v1/media/file" and uploaded:
+            self.path = f"/fixture-upload/{uploaded.group(1)}"
+            return self.do_GET()
         if path.startswith("/fixture-media/") or path == "/api/v1/media/file":
             name = Path(query.get("path", path)).stem
             body = placeholder(name)
@@ -506,6 +531,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _write(self, method):
         url = urlparse(self.path)
+        if url.path == "/api/v1/media/upload":
+            return self._upload()
         body = self._body()
         self._record(method, url.path, body)
         if BLOCKED.search(url.path):
@@ -514,6 +541,32 @@ class Handler(SimpleHTTPRequestHandler):
             )
         query = {k: v[-1] for k, v in parse_qs(url.query).items()}
         return self._api(method, url.path, query, body)
+
+    def _upload(self):
+        """A file kept in memory and served back from /fixture-upload/<id>."""
+        from email.parser import BytesParser
+        from email.policy import default
+
+        size = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(size)
+        message = BytesParser(policy=default).parsebytes(
+            f"Content-Type: {self.headers.get('Content-Type')}\r\n\r\n".encode() + raw
+        )
+        part = next((p for p in message.iter_parts() if p.get_filename()), None)
+        if part is None:
+            return self._json({"detail": "no file"}, 400)
+        data = part.get_payload(decode=True) or b""
+        upload_id = f"u{len(UPLOADS) + 1}"
+        UPLOADS[upload_id] = (part.get_content_type(), data)
+        self._record("POST", "/api/v1/media/upload", {"filename": part.get_filename()})
+        return self._json(
+            {
+                "upload_id": upload_id,
+                "filename": part.get_filename(),
+                "path": f"D:/fixture/uploads/{upload_id}_{part.get_filename()}",
+                "url": f"/fixture-upload/{upload_id}",
+            }
+        )
 
     def _control(self, path, query):
         if path == "/__fixture/set":
@@ -526,7 +579,9 @@ class Handler(SimpleHTTPRequestHandler):
                     STATE[key] = value
             return self._json(STATE)
         if path == "/__fixture/reset":
-            STATE.update(route_delay=0, route_fail=False, config_fail="", config_delay=0)
+            STATE.update(
+                route_delay=0, route_fail=False, route_unresolved="", config_fail="", config_delay=0
+            )
             with LOCK:
                 LOG.clear()
             return self._json(STATE)
@@ -564,6 +619,11 @@ class Handler(SimpleHTTPRequestHandler):
             with_image = bool(
                 (body or {}).get("reference_images") or (body or {}).get("img2img_image")
             )
+            if STATE["route_unresolved"] and not with_image:
+                # HTTP 200 without a template until a source is added.
+                return self._json(
+                    {"template": None, "mode": None, "reason": STATE["route_unresolved"]}
+                )
             if checkpoint == KREA:
                 template, mode = (KREA_STYLE, "Edit") if with_image else (KREA_T2I, "Text to image")
                 return self._json({"template": template, "mode": mode, "reason": None})

@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "正在确定“自动”将运行哪个工作流…",
   "desktop.count_boxes": "{count} 个方框",
   "desktop.count_crop_regions": "{count} 个裁剪区域",
-  "desktop.count_curves": "{count} 条曲线"
+  "desktop.count_curves": "{count} 条曲线",
+  "desktop.add_source_image": "添加源图像",
+  "desktop.all_boxes": "所有方框",
+  "desktop.route_unresolved": "“自动”无法运行这些输入：{reason}",
+  "desktop.canvas": "画布",
+  "desktop.change_inputs_or_workflow": "请更改输入，或选择一个工作流。",
+  "desktop.crop_outside": "裁剪 {n} 超出了 {w} × {h} 的源图像。请适配区域或修正数值。",
+  "desktop.fit_regions": "将区域适配到源图像",
+  "desktop.shape_differs": "宽高比不同（{a} 与 {b}），适配后的区域会被拉伸。",
+  "desktop.loading_source": "正在加载源图像…",
+  "desktop.outside": "超出",
+  "desktop.properties": "属性",
+  "desktop.source_failed": "无法加载源图像，因此无法对照它检查裁剪区域。",
+  "desktop.crops_set_for_sheet": "这些裁剪是为 {rw} × {rh} 的图板设置的；你的源图像为 {w} × {h}。",
+  "desktop.view": "视图",
+  "desktop.x_plus_width": "X + 宽度为 {v}；源图像宽 {w}。",
+  "desktop.y_plus_height": "Y + 高度为 {v}；源图像高 {h}。",
+  "desktop.no_workflow_fits": "没有合适的工作流"
 }

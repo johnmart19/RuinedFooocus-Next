@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "正在確定「自動」會執行哪個工作流程…",
   "desktop.count_boxes": "{count} 個方框",
   "desktop.count_crop_regions": "{count} 個裁切區域",
-  "desktop.count_curves": "{count} 條曲線"
+  "desktop.count_curves": "{count} 條曲線",
+  "desktop.add_source_image": "新增來源圖像",
+  "desktop.all_boxes": "所有方框",
+  "desktop.route_unresolved": "「自動」無法執行這些輸入：{reason}",
+  "desktop.canvas": "畫布",
+  "desktop.change_inputs_or_workflow": "請變更輸入，或選擇一個工作流程。",
+  "desktop.crop_outside": "裁切 {n} 超出 {w} × {h} 的來源圖像。請調整區域或修正數值。",
+  "desktop.fit_regions": "將區域調整至來源圖像",
+  "desktop.shape_differs": "長寬比不同（{a} 與 {b}），調整後的區域會被拉伸。",
+  "desktop.loading_source": "正在載入來源圖像…",
+  "desktop.outside": "超出",
+  "desktop.properties": "屬性",
+  "desktop.source_failed": "無法載入來源圖像，因此無法對照檢查裁切區域。",
+  "desktop.crops_set_for_sheet": "這些裁切是為 {rw} × {rh} 的圖板設定的；你的來源圖像為 {w} × {h}。",
+  "desktop.view": "檢視",
+  "desktop.x_plus_width": "X + 寬度為 {v}；來源圖像寬 {w}。",
+  "desktop.y_plus_height": "Y + 高度為 {v}；來源圖像高 {h}。",
+  "desktop.no_workflow_fits": "沒有合適的工作流程"
 }

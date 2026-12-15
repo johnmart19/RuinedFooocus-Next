@@ -2985,5 +2985,22 @@
   "desktop.route_pending": "Otomatik'in hangi iş akışını çalıştıracağı belirleniyor…",
   "desktop.count_boxes": "{count} kutu",
   "desktop.count_crop_regions": "{count} kırpma alanı",
-  "desktop.count_curves": "{count} eğri"
+  "desktop.count_curves": "{count} eğri",
+  "desktop.add_source_image": "Kaynak görsel ekle",
+  "desktop.all_boxes": "Tüm kutular",
+  "desktop.route_unresolved": "Otomatik bu girdileri çalıştıramıyor: {reason}",
+  "desktop.canvas": "Tuval",
+  "desktop.change_inputs_or_workflow": "Girdileri değiştirin veya bir iş akışı seçin.",
+  "desktop.crop_outside": "Kırpma {n}, {w} × {h} kaynağın dışına taşıyor. Alanları sığdırın veya değerleri düzeltin.",
+  "desktop.fit_regions": "Alanları kaynağa sığdır",
+  "desktop.shape_differs": "Oran farklı ({a} ile {b}), bu yüzden sığdırılan alanlar esnetilir.",
+  "desktop.loading_source": "Kaynak görsel yükleniyor…",
+  "desktop.outside": "Dışarıda",
+  "desktop.properties": "Özellikler",
+  "desktop.source_failed": "Kaynak görsel yüklenemedi; kırpmalar ona göre denetlenemiyor.",
+  "desktop.crops_set_for_sheet": "Bu kırpmalar {rw} × {rh} sayfa için ayarlı; kaynağınız {w} × {h}.",
+  "desktop.view": "Görünüm",
+  "desktop.x_plus_width": "X + genişlik {v}; kaynak {w} genişliğinde.",
+  "desktop.y_plus_height": "Y + yükseklik {v}; kaynak {h} yüksekliğinde.",
+  "desktop.no_workflow_fits": "uygun iş akışı yok"
 }

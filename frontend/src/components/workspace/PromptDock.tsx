@@ -172,7 +172,7 @@ export const PromptDock: React.FC<{
             className="text-left text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] flex items-start gap-1 leading-tight cursor-pointer group"
           >
             <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0 mt-px" />
-            <span className="flex-1">{t(issue.message)}</span>
+            <span className="flex-1">{t(issue.message, issue.vars)}</span>
             <ArrowRight className="w-3 h-3 shrink-0 mt-px opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
           </button>
         )}
@@ -195,7 +195,7 @@ export const PromptDock: React.FC<{
               configProblem
                 ? t("This model's settings did not load.")
                 : issue
-                  ? t(issue.message)
+                  ? t(issue.message, issue.vars)
                   : t("Generate (Ctrl+Enter)")
             }
             className={`w-full py-2.5 rf-btn-primary text-sm flex items-center justify-center gap-2 ${
