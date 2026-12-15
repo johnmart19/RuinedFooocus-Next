@@ -1,0 +1,74 @@
+name: Desktop release build
+
+# Builds the Windows desktop app (RuinedFooocus.exe, Tauri) and the release
+# downloads: its installers, the portable zip with the app and its own Python,
+# the source zip and SHA256SUMS.txt. A pushed release tag (DD.MM.YYYY) attaches
+# them to that tag's GitHub release; a manual run keeps them as an artifact.
+
+on:
+  push:
+    tags: ["[0-9][0-9].[0-9][0-9].[0-9][0-9][0-9][0-9]"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Frontend checks
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm test
+      - name: Build RuinedFooocus.exe and installers
+        working-directory: frontend
+        run: npx tauri build
+      - name: Release downloads
+        shell: bash
+        run: |
+          mkdir -p release
+          python tools/build_windows_portable.py \
+            --output "release/RuinedFooocus-$VERSION-windows-portable.zip" \
+            --desktop-exe frontend/src-tauri/target/release/ruinedfooocus.exe
+          python tools/build_source_archive.py --output "release/RuinedFooocus-$VERSION-source.zip"
+          cp frontend/src-tauri/target/release/bundle/msi/*.msi release/
+          cp frontend/src-tauri/target/release/bundle/nsis/*-setup.exe release/
+          cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ruinedfooocus-${{ env.VERSION }}-windows
+          path: release/
+          if-no-files-found: error
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" release/* --clobber --repo "$GITHUB_REPOSITORY"

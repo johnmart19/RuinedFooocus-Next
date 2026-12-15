@@ -184,6 +184,18 @@ Do not reuse a user's active session or overwrite their profile. Check Create, E
 Gallery, Models, Chat and Settings at desktop and mobile sizes, custom `RfSelect` popups,
 keyboard navigation and draft preservation. Never click Generate for a navigation-only check.
 
+## Releases
+
+A release is a `DD.MM.YYYY` tag on the branch being released, with its notes in
+`update_log.md` and the version in `version.py` (the desktop app's own semver is
+in `frontend/package.json`, `src-tauri/Cargo.toml` and `tauri.conf.json`). Create
+the release with its notes (`gh release create <tag> --target <branch>`); the tag
+starts `.github/workflows/desktop-release.yml`, which builds `RuinedFooocus.exe`,
+the MSI and NSIS installers, the portable zip with the app, the source zip and
+`SHA256SUMS.txt` on Windows and attaches them to the release. Run the workflow by
+hand (`gh workflow run desktop-release.yml --ref <branch>`) to build without
+releasing; the files are then a workflow artifact.
+
 ## Source distribution
 
 ```sh
