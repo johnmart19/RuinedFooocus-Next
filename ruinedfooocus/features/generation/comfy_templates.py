@@ -3492,6 +3492,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
             current = prompt[key]["inputs"][widget]
             prompt[key]["inputs"][widget] = type(current)(audio_secs)
     _use_painted_mask(prompt, data)
+    _frame_mesh_without_viewport(prompt)
     # RF's chosen external text encoder / VAE replace the template defaults.
     for category, (embedded, path) in components.items():
         loader, widget, component_folder, _ = COMPONENT_LOADERS[category]
@@ -4800,6 +4801,8 @@ def compose_as_is(template_id, data, *, check=True):
                 if node["class_type"] == loader:
                     node["inputs"][widget] = data[staged]
     _use_painted_mask(prompt, data)
+    _frame_mesh_without_viewport(prompt)
+    _unwrap_mesh_without_uvs(prompt, data)
     outputs = result_outputs(flow.prompt, flow.outputs)
     if data.get(EDIT_KEY) and len(outputs) > 1:
         outputs = editor_result(flow.prompt, outputs, advanced)
@@ -4808,6 +4811,125 @@ def compose_as_is(template_id, data, *, check=True):
     if problems:
         raise ValueError("; ".join(problems[:3]))
     return prompt, outputs
+
+
+def _frame_mesh_without_viewport(prompt):
+    """A Load 3D node's camera comes from ComfyUI's 3D viewport, which a headless run
+    does not have: it is empty. Where the camera feeds an input that also takes a
+    mesh (UltraTex's Create Camera Orbit: "a mesh starts from a front camera that
+    frames it"), the loaded model's mesh goes there instead."""
+    if not any(node["class_type"] in MODEL_3D_LOADERS for node in prompt.values()):
+        return
+    import nodes
+
+    for node in list(prompt.values()):
+        node_class = nodes.NODE_CLASS_MAPPINGS.get(node["class_type"])
+        if node_class is None:
+            continue
+        try:
+            spec = node_class.INPUT_TYPES()
+        except Exception:
+            continue
+        accepted = {**(spec.get("required") or {}), **(spec.get("optional") or {})}
+        for name, value in node["inputs"].items():
+            if not isinstance(value, list) or len(value) != 2:
+                continue
+            source = prompt.get(str(value[0]))
+            if source is None or source["class_type"] not in MODEL_3D_LOADERS:
+                continue
+            loader = nodes.NODE_CLASS_MAPPINGS.get(source["class_type"])
+            names = list(getattr(loader, "RETURN_NAMES", None) or ())
+            if value[1] >= len(names) or names[value[1]] != "camera_info":
+                continue
+            if (
+                isinstance(source["inputs"].get("viewport_state"), dict)
+                or "camera_info" in source["inputs"]
+            ):
+                continue  # A camera was given: keep it.
+            kinds = str((accepted.get(name) or ("",))[0]).split(",")
+            if "MESH" not in kinds:
+                continue
+            node["inputs"][name] = [_mesh_of(prompt, str(value[0])), 0]
+
+
+# Nodes that paint into a mesh's UV layout, so the mesh needs one.
+NEEDS_UVS = ("BakeTextureFromViews", "ApplyTextureToMesh")
+
+
+def _mesh_has_uvs(path) -> bool:
+    """Whether a 3D file carries texture coordinates: a glTF primitive with
+    TEXCOORD_0, an OBJ with "vt" lines. STL and point clouds never do."""
+    import struct
+
+    path = Path(path)
+    suffix = path.suffix.lower()
+    try:
+        if suffix == ".glb":
+            with path.open("rb") as f:
+                f.seek(12)
+                length = struct.unpack("<I", f.read(8)[:4])[0]
+                document = json.loads(f.read(length))
+        elif suffix == ".gltf":
+            document = json.loads(path.read_text(encoding="utf-8"))
+        elif suffix == ".obj":
+            with path.open("r", encoding="utf-8", errors="ignore") as f:
+                return any(line.startswith("vt ") for line in f)
+        else:
+            return False
+    except (OSError, ValueError, struct.error):
+        return True  # Unreadable here: leave the graph as the template has it.
+    return any(
+        "TEXCOORD_0" in primitive.get("attributes", {})
+        for mesh in document.get("meshes", [])
+        for primitive in mesh.get("primitives", [])
+    )
+
+
+def _unwrap_mesh_without_uvs(prompt, data):
+    """A texturing workflow (UltraTex) paints into the input mesh's UVs. A mesh made
+    without them (Hunyuan3D's untextured output) gets ComfyUI's Unwrap Mesh first,
+    the same node the Pixal3D template uses."""
+    staged = data.get(MEDIA_MODEL_KEY)
+    if not staged or not any(n["class_type"] in NEEDS_UVS for n in prompt.values()):
+        return
+    import folder_paths
+
+    if _mesh_has_uvs(Path(folder_paths.get_input_directory()) / staged):
+        return
+    for key, node in list(prompt.items()):
+        if node["class_type"] != "Get3DComponents":
+            continue
+        source = prompt.get(str((node["inputs"].get("model_3d") or [None])[0]))
+        if source is None or source["class_type"] not in MODEL_3D_LOADERS:
+            continue
+        unwrap = f"rf-unwrap-{key}"
+        for other in prompt.values():
+            for name, value in other["inputs"].items():
+                if value == [key, 0]:
+                    other["inputs"][name] = [unwrap, 0]
+        prompt[unwrap] = {
+            "class_type": "UnwrapMesh",
+            "inputs": {
+                "mesh": [key, 0],
+                "segmenter": "pec",
+                "resolution": 2048,
+                "padding": 1,
+                "weld_distance": 0.0002,
+            },
+        }
+
+
+def _mesh_of(prompt, loader_key):
+    """The node that turns a Load 3D node's model into a mesh, added when missing."""
+    for key, node in prompt.items():
+        if node["class_type"] == "Get3DComponents" and node["inputs"].get("model_3d") == [
+            loader_key,
+            0,
+        ]:
+            return key
+    key = f"rf-mesh-{loader_key}"
+    prompt[key] = {"class_type": "Get3DComponents", "inputs": {"model_3d": [loader_key, 0]}}
+    return key
 
 
 class pipeline_as_is(pipeline):
