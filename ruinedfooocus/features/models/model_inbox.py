@@ -233,6 +233,7 @@ class InboxSorter:
         self.manager = manager
         self.offline = offline
         self.seen = {}
+        self.bases = {}
         self.hash_cache = Path(manager.model_paths["cache_path"]) / "hashes"
         self.catalogue_by_size = {}
         try:
@@ -276,6 +277,8 @@ class InboxSorter:
 
         digest = digest or cached_file_sha256(path, self.hash_cache).lower()
         data = civitai_metadata(f"model-versions/by-hash/{digest}") or {}
+        # Civitai's base model ("Wan Video 2.2", "Anima") decides the media folder.
+        self.bases[str(path)] = data.get("baseModel")
         model, artifacts = data.get("model"), data.get("files")
         if isinstance(model, dict) and isinstance(artifacts, list):
             for artifact in artifacts:
@@ -283,6 +286,21 @@ class InboxSorter:
                 if isinstance(hashes, dict) and str(hashes.get("SHA256", "")).lower() == digest:
                     return PUBLISHER_CATEGORIES.get(model.get("type"))
         return None
+
+    def _base(self, path, category):
+        """Civitai's base model for a LoRA or embedding (small enough to hash at once):
+        user-made files have their own names and hashes, Civitai still knows the base."""
+        key = str(path)
+        if key not in self.bases and not self.offline and category in ("loras", "embeddings"):
+            from ruinedfooocus.features.models.model_sources import civitai_metadata
+
+            try:
+                digest = cached_file_sha256(path, self.hash_cache).lower()
+                data = civitai_metadata(f"model-versions/by-hash/{digest}") or {}
+                self.bases[key] = data.get("baseModel")
+            except Exception:
+                self.bases[key] = None
+        return self.bases.get(key)
 
     def scan(self, folders):
         moved, current = 0, {}
@@ -331,7 +349,9 @@ class InboxSorter:
                         if _signature(path) != stamp or file_signature(path) != before:
                             continue
                         target_root = Path(
-                            self.manager.get_model_download_folder(category)
+                            self.manager.get_model_download_folder(
+                                category, media=_inbox_media(path, self._base(path, category))
+                            )
                         ).resolve()
                         relative = (
                             path.name if category in FLAT_CATEGORIES else path.relative_to(root)
@@ -371,3 +391,14 @@ class InboxSorter:
                         print(f"Model Inbox kept {path.name}: {error}")
         self.seen = current
         return moved
+
+
+def _inbox_media(path, base=None):
+    """images, video, audio or 3d for a file dropped into Autodetect: by ComfyUI's
+    template files, Civitai's base model, the file's own weights, then its name."""
+    from ruinedfooocus.features.models.model_media import file_media, template_file_media
+
+    try:
+        return file_media(path, template_files=template_file_media(), read_weights=True, base=base)
+    except Exception:  # Sorting still works with the default media.
+        return "images"

@@ -14,7 +14,10 @@ from urllib.parse import unquote, urlsplit
 from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.core.model_folders import (
     FOLDER_SETTINGS,
+    MEDIA_FOLDERS,
     canonical_model_root,
+    media_of,
+    media_roots,
     model_folders,
     ensure_model_root,
 )
@@ -96,7 +99,7 @@ class PathManager:
         "path_llm": "../models/llm",
         "path_audio_cpp": "../models/audio_cpp/",
         "path_vision": "../models/vision",
-        "path_inbox": "../models/inbox",
+        "path_inbox": "../models/autodetect",
         "path_presets": "presets",
     }
 
@@ -201,6 +204,10 @@ class PathManager:
             for root in self.get_model_folders(category):
                 ensure_model_root(canonical_model_root(category, root, self.get_abspath))
         ensure_model_root(data_path("models", "rag_embeddings"))
+        ensure_model_root(data_path("models", "autodetect"))
+        for media, names in MEDIA_FOLDERS.items():
+            for name in names:
+                ensure_model_root(data_path("models", media, name))
 
     def load_paths(self):
         from ruinedfooocus.core.profile_store import read_object, recover_profile
@@ -246,7 +253,7 @@ class PathManager:
             "modelfile_path": model_roots,
             "diffusers_path": model_path(self.paths["path_diffusers"]),
             "diffusers_cache_path": model_path(self.paths["path_diffusers_cache"]),
-            "lorafile_path": model_path(self.paths["path_loras"]),
+            "lorafile_path": self.get_model_folders("loras"),
             "embedding_path": self.get_model_folders("embeddings"),
             "controlnet_path": model_path(self.get_model_download_folder("controlnet")),
             "geometry_estimation_path": model_path(self.paths["path_geometry_estimation"]),
@@ -256,7 +263,7 @@ class PathManager:
             "temp_outputs_path": self.get_abspath_folder(self.paths["path_outputs"], required=True),
             "temp_preview_path": self.get_abspath(self.paths["path_preview"]),
             "faceswap_path": model_path(self.paths["path_faceswap"]),
-            "upscaler_path": model_path(self.paths["path_upscalers"]),
+            "upscaler_path": self.get_model_folders("upscale_models"),
             "latent_upscaler_path": model_path(self.paths["path_latent_upscalers"]),
             # Older callers use this scalar as a cache/download fallback. File
             # lookup and native registration still search every configured root.
@@ -266,22 +273,51 @@ class PathManager:
             "photomaker_path": model_path(self.paths["path_photomaker"]),
             "cache_path": self.get_abspath_folder(self.paths["path_cache"], required=True),
             "llm_path": model_path(self.paths["path_llm"]),
-            "audio_cpp_path": model_path(self.paths.get("path_audio_cpp", "../models/audio_cpp/")),
-            "inbox_path": model_path(self.paths["path_inbox"]),
+            "audio_cpp_path": self._audio_cpp_root(),
+            "inbox_path": self._autodetect_roots(),
             "preset_path": self.get_abspath_folder(
                 data_path(self.paths["path_presets"]), required=True
             ),
         }
 
+    def _autodetect_roots(self):
+        """models/autodetect: drop any model file there and RF moves it to its folder.
+        The older models/inbox is watched too, for profiles that still name it."""
+        configured = self.paths["path_inbox"]
+        configured = configured if isinstance(configured, list) else [configured]
+        roots = [self.get_abspath(value) for value in configured if value]
+        owned = (self.get_abspath("../models/autodetect/"), self.get_abspath("../models/inbox/"))
+        if any(root in owned for root in roots):
+            roots = list(owned) + roots
+        return list(dict.fromkeys(roots))
+
+    def _audio_cpp_root(self):
+        """audio.cpp keeps one folder: models/audio/audio_cpp, or the old models/audio_cpp
+        while its packages are still there (until Sort into media folders moves them)."""
+        configured = self.paths.get("path_audio_cpp", "../models/audio_cpp/")
+        legacy = self.get_abspath("../models/audio_cpp/")
+        if self.get_abspath(configured) != legacy:
+            return self.get_abspath(configured)
+        current = self.get_abspath("../models/audio/audio_cpp/")
+        used = lambda folder: folder.is_dir() and any(folder.iterdir())  # noqa: E731
+        return legacy if used(legacy) and not used(current) else current
+
     def get_model_folders(self, folder):
         return model_folders(self.paths, folder, self.get_abspath)
 
-    def get_model_download_folder(self, folder):
+    def get_model_download_folder(self, folder, media=None):
+        """Where a new file of this type goes: models/<media>/<folder> for the app's own
+        folders (images when the media is unknown), or the first custom folder."""
         roots = self.get_model_folders(folder)
         if not roots:
             raise ValueError(
                 f"path_{FOLDER_SETTINGS.get(folder, folder)}: provide at least one folder."
             )
+        if media:
+            wanted = [r for r in media_roots(folder, self.get_abspath) if media_of(r) == media]
+            # Only when the app's folders come first: a custom folder ahead of them wins.
+            if wanted and wanted[0] in roots and media_of(roots[0]):
+                return wanted[0]
         return canonical_model_root(folder, roots[0], self.get_abspath)
 
     def get_abspath_folder(self, path, required=False):
@@ -313,6 +349,14 @@ class PathManager:
         return legacy_model_path(path)
 
     def get_model_filenames(self, folder_path, cache=None, isLora=False, *, extensions=None):
+        if isinstance(folder_path, (list, tuple)):
+            # Several roots (a type's media folders and its old flat folder): each name once.
+            merged = []
+            for folder in folder_path:
+                for name in self.get_model_filenames(folder, cache, isLora, extensions=extensions):
+                    if name not in merged:
+                        merged.append(name)
+            return merged
         folder_path = ensure_model_root(folder_path)
         if not folder_path.is_dir():
             return []

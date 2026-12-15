@@ -28,6 +28,15 @@ CATEGORIES = {
     "Audio templates": "Music & SFX",
     "3D templates": "3D Model",
 }
+# Each category's media folder and Models tab.
+CATEGORY_MEDIA = {
+    "Image templates": "images",
+    "Image tool templates": "images",
+    "Video templates": "video",
+    "Video tool templates": "video",
+    "Audio templates": "audio",
+    "3D templates": "3d",
+}
 # Categories whose workflows may be built only from ComfyUI's own nodes (no download).
 TOOL_CATEGORIES = frozenset(("Image tool templates", "Video tool templates"))
 SORTS = ("Most used", "Newest", "Name")
@@ -89,6 +98,46 @@ def templates_root() -> Path | None:
     return root if (root / "index.json").is_file() else None
 
 
+# ComfyUI's template groups -> RF's media folders.
+GROUP_MEDIA = {
+    "Image": "images",
+    "Image Tools": "images",
+    "Brand & Design": "images",
+    "Characters & Avatars": "images",
+    "Product & Ads": "images",
+    "Vector": "images",
+    "Video": "video",
+    "Video Tools": "video",
+    "Music & SFX": "audio",
+    "Speech & Voice": "audio",
+    "3D Model": "3d",
+}
+
+
+@functools.lru_cache(maxsize=4)
+def _media_map(root: str, stamp: float) -> dict:
+    index = json.loads((Path(root) / "index.json").read_text(encoding="utf-8"))
+    found = {}
+    for group in index:
+        media = GROUP_MEDIA.get(group.get("title"))
+        for template in group.get("templates") or []:
+            if media and isinstance(template.get("name"), str):
+                found.setdefault(template["name"], media)
+    return found
+
+
+def template_media(name: str) -> str:
+    """images, video, audio or 3d: the media folder a template's files go to."""
+    root = templates_root()
+    if root is None:
+        return "images"
+    try:
+        stamp = (root / "index.json").stat().st_mtime
+        return _media_map(str(root), stamp).get(name, "images")
+    except (OSError, ValueError):
+        return "images"
+
+
 def thumbnail(name: str) -> Path | None:
     """The installed official thumbnail of one template."""
     from ruinedfooocus.features.models.catalogue_previews import _template_thumbnail
@@ -143,6 +192,7 @@ def required_files(name: str, root: Path | None = None) -> list[dict] | None:
             return None
         item.update(repository=match.group(1), revision=match.group(2), path=match.group(3))
         item["folder"] = folder
+        item["media"] = template_media(name)
     return files
 
 
@@ -258,7 +308,7 @@ def start_download(item: dict, manager, *, progress=None, service=None, metadata
     if existing is not None:
         return existing, None
     pinned = resolve(item, metadata=metadata)
-    folder = Path(manager.get_model_download_folder(item["folder"]))
+    folder = Path(manager.get_model_download_folder(item["folder"], media=item.get("media")))
     destination = folder / item["name"]
     folder.mkdir(parents=True, exist_ok=True)
     service = preparation_service if service is None else service

@@ -10,6 +10,7 @@ import {
   Loader2,
   ExternalLink,
   Link2,
+  FolderTree,
 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
@@ -41,6 +42,13 @@ interface QuantizePlanPayload {
   reason?: string;
 }
 
+interface MediaSortPlan {
+  moves: Array<{ source: string; target: string; media: string; folder: boolean; bytes: number }>;
+  kept: Array<{ path: string; reason: string }>;
+  total_bytes: number;
+  by_media: Record<string, number>;
+}
+
 interface PopularPayload {
   source: string;
   category: string;
@@ -56,17 +64,77 @@ interface PopularPayload {
 type DownloadTabSource =
   "Tasks" | "ComfyUI" | "AudioCpp" | "Civitai" | "Hugging Face" | "Catalogue";
 
-const INSTALLED_KINDS = [
-  { value: "all", label: "All types" },
-  { value: "checkpoints", label: "Checkpoints" },
-  { value: "loras", label: "LoRAs" },
-  { value: "embeddings", label: "Embeddings" },
-  { value: "upscalers", label: "Upscalers" },
-  { value: "controlnets", label: "ControlNets" },
-  { value: "vae", label: "VAE" },
-  { value: "text_encoders", label: "Text Encoders" },
-  { value: "chat", label: "Chat (GGUF)" },
+/** Models are kept by what they make (models/<media>/<type>); the page follows. */
+type ModelMedia = "images" | "video" | "3d" | "audio" | "chat";
+
+const MEDIA_TABS: Array<{ value: ModelMedia; label: string }> = [
+  { value: "images", label: "Images" },
+  { value: "video", label: "Video" },
+  { value: "3d", label: "3D" },
+  { value: "audio", label: "Audio" },
+  { value: "chat", label: "Chat" },
 ];
+
+/** The types each media's models come in. */
+const INSTALLED_KINDS: Record<ModelMedia, Array<{ value: string; label: string }>> = {
+  images: [
+    { value: "all", label: "All types" },
+    { value: "checkpoints", label: "Checkpoints" },
+    { value: "loras", label: "LoRAs" },
+    { value: "embeddings", label: "Embeddings" },
+    { value: "text_encoders", label: "Text Encoders" },
+    { value: "vae", label: "VAE" },
+    { value: "controlnets", label: "ControlNets" },
+    { value: "model_patches", label: "Model patches" },
+    { value: "clip_vision", label: "CLIP vision" },
+    { value: "upscalers", label: "Upscalers" },
+  ],
+  video: [
+    { value: "all", label: "All types" },
+    { value: "checkpoints", label: "Video models" },
+    { value: "loras", label: "LoRAs" },
+    { value: "text_encoders", label: "Text Encoders" },
+    { value: "vae", label: "VAE" },
+    { value: "clip_vision", label: "CLIP vision" },
+    { value: "upscalers", label: "Upscalers" },
+    { value: "frame_interpolation", label: "Frame interpolation" },
+  ],
+  "3d": [
+    { value: "all", label: "All types" },
+    { value: "checkpoints", label: "3D models" },
+    { value: "loras", label: "LoRAs" },
+    { value: "vae", label: "VAE" },
+    { value: "clip_vision", label: "CLIP vision" },
+  ],
+  audio: [
+    { value: "all", label: "All types" },
+    { value: "checkpoints", label: "Audio models" },
+    { value: "loras", label: "LoRAs" },
+    { value: "text_encoders", label: "Text Encoders" },
+    { value: "vae", label: "VAE" },
+    { value: "audio_encoders", label: "Audio encoders" },
+  ],
+  chat: [{ value: "chat", label: "Chat (GGUF)" }],
+};
+
+/** Where each media's models can be downloaded from. */
+const MEDIA_SOURCES: Record<ModelMedia, DownloadTabSource[]> = {
+  images: ["Tasks", "ComfyUI", "Civitai", "Catalogue"],
+  video: ["Tasks", "ComfyUI"],
+  "3d": ["Tasks", "ComfyUI"],
+  audio: ["Tasks", "ComfyUI", "AudioCpp"],
+  chat: ["Hugging Face", "Catalogue"],
+};
+
+/** ComfyUI's template categories by media (the server's CATEGORY_MEDIA). */
+const COMFY_CATEGORY_MEDIA: Record<string, ModelMedia> = {
+  "Image templates": "images",
+  "Image tool templates": "images",
+  "Video templates": "video",
+  "Video tool templates": "video",
+  "Audio templates": "audio",
+  "3D templates": "3d",
+};
 
 /** The kind badge on an installed model without a family. */
 const KIND_LABELS: Record<string, string> = {
@@ -83,6 +151,9 @@ export const ModelsPage: React.FC = () => {
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [subTab, setSubTab] = useState<"installed" | "download">("installed");
+  const [media, setMedia] = useState<ModelMedia>("images");
+  const [sortPlan, setSortPlan] = useState<MediaSortPlan | null>(null);
+  const [sorting, setSorting] = useState(false);
   const [downloadSource, setDownloadSource] = useState<DownloadTabSource>("Tasks");
   const [catalogueCategory, setCatalogueCategory] = useState("all");
   const [kind, setKind] = useState("all");
@@ -113,7 +184,7 @@ export const ModelsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await apiFetch<{ items: InstalledModelItem[] }>(
-        `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(query)}`,
+        `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&media=${media}&q=${encodeURIComponent(query)}`,
       );
       setInstalled(res.items ?? []);
     } catch (err) {
@@ -156,7 +227,12 @@ export const ModelsPage: React.FC = () => {
         period,
         include_mature: String(mature),
       });
-      if (cat) params.set("category", cat);
+      // ComfyUI's templates open on this media's first category.
+      const comfyCat =
+        src === "ComfyUI" && !cat
+          ? Object.keys(COMFY_CATEGORY_MEDIA).find((c) => COMFY_CATEGORY_MEDIA[c] === media)
+          : undefined;
+      if (cat || comfyCat) params.set("category", (cat || comfyCat) as string);
       if (sort) params.set("sort", sort);
       const res = await apiFetch<PopularPayload>(`/api/v1/models/popular?${params.toString()}`);
       setPopular(res);
@@ -191,7 +267,51 @@ export const ModelsPage: React.FC = () => {
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the loaders raise their loading flag before fetching
     loadView(subTab, downloadSource, catalogueCategory);
-  }, [subTab, kind, downloadSource, catalogueCategory]);
+  }, [subTab, kind, media, downloadSource, catalogueCategory]);
+
+  // A new media tab starts on all of its types and its first download source.
+  const chooseMedia = (next: ModelMedia) => {
+    setMedia(next);
+    setKind(next === "chat" ? "chat" : "all");
+    setDownloadSource(MEDIA_SOURCES[next][0]);
+    setPopularCategory("");
+    setPopularSort("");
+    if (next === "chat") setCatalogueCategory("chat");
+    else if (catalogueCategory === "chat") setCatalogueCategory("all");
+  };
+
+  const openSortPlan = async () => {
+    try {
+      setSortPlan(await apiFetch<MediaSortPlan>("/api/v1/models/media-sort"));
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
+  };
+
+  const runSort = async () => {
+    setSorting(true);
+    try {
+      const res = await apiFetch<{
+        moved: number;
+        failed: Array<{ source: string; error: string }>;
+      }>("/api/v1/models/media-sort", { method: "POST" });
+      setSortPlan(null);
+      pushToast(
+        res.failed.length ? "info" : "success",
+        res.failed.length
+          ? t("Moved {moved} files; {failed} are in use and stayed where they are.", {
+              moved: res.moved,
+              failed: res.failed.length,
+            })
+          : t("Moved {moved} files into media folders.", { moved: res.moved }),
+      );
+      await loadInstalled();
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
+      setSorting(false);
+    }
+  };
 
   // Searching runs a moment after typing stops.
   const searchView = useEffectEvent(() => {
@@ -322,6 +442,7 @@ export const ModelsPage: React.FC = () => {
           url: cleanUrl,
           filename: derivedName,
           path_key: customPathKey,
+          media: media === "chat" ? null : media,
         }),
       });
       pushToast("info", `Started download: ${derivedName}`);
@@ -351,13 +472,15 @@ export const ModelsPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="rf-elevated border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex flex-wrap items-center gap-4">
           <div>
             <h1 className="text-base font-semibold">{t("Models")}</h1>
             <p className="text-xs text-[var(--rf-text-muted)]">
-              {t("Pick an installed model or download ComfyUI templates and checkpoints.")}
+              {t(
+                "Models are kept by what they make. Drop any model file into models/autodetect and it moves to its folder.",
+              )}
             </p>
           </div>
           <div className="flex gap-1 bg-[var(--rf-bg-input)] p-1 rounded-lg border border-[var(--rf-border)]">
@@ -401,7 +524,7 @@ export const ModelsPage: React.FC = () => {
               size="sm"
               value={kind}
               onChange={(val) => setKind(val)}
-              options={INSTALLED_KINDS.map((k) => ({ value: k.value, label: t(k.label) }))}
+              options={INSTALLED_KINDS[media].map((k) => ({ value: k.value, label: t(k.label) }))}
               className="min-w-[8.75rem]"
             />
           )}
@@ -415,20 +538,120 @@ export const ModelsPage: React.FC = () => {
         </div>
       </div>
 
+      <div
+        role="tablist"
+        aria-label={t("Model media")}
+        className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 pt-2 flex flex-wrap items-end gap-1 shrink-0"
+      >
+        {MEDIA_TABS.map((tab) => (
+          <button
+            key={tab.value}
+            role="tab"
+            aria-selected={media === tab.value}
+            onClick={() => chooseMedia(tab.value)}
+            className={`px-4 py-1.5 text-xs font-medium rounded-t-md border-b-2 cursor-pointer ${
+              media === tab.value
+                ? "border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                : "border-transparent text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
+            }`}
+          >
+            {t(tab.label)}
+          </button>
+        ))}
+        {subTab === "installed" && media !== "chat" && (
+          <button
+            type="button"
+            onClick={openSortPlan}
+            className="ml-auto mb-1 rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1.5 cursor-pointer"
+            title={t(
+              "Move models from the old flat folders into the Images, Video, 3D and Audio folders",
+            )}
+          >
+            <FolderTree className="w-3.5 h-3.5" />
+            {t("Sort into media folders")}
+          </button>
+        )}
+      </div>
+
+      {sortPlan && (
+        <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="rf-panel rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col p-5 gap-3 text-xs">
+            <h2 className="text-sm font-semibold">{t("Sort into media folders")}</h2>
+            {sortPlan.moves.length === 0 ? (
+              <p className="text-[var(--rf-text-muted)]">
+                {t("Everything is already in its media folder.")}
+              </p>
+            ) : (
+              <>
+                <p className="text-[var(--rf-text-muted)]">
+                  {t(
+                    "These files move from the old flat folders into models/<media>/<type>. Names stay the same and everything keeps working; on the same drive nothing is copied.",
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(sortPlan.by_media)
+                    .filter(([, n]) => n > 0)
+                    .map(([m, n]) => (
+                      <span key={m} className="rounded px-2 py-0.5 bg-[var(--rf-bg-hover)]">
+                        {t(MEDIA_TABS.find((tab) => tab.value === m)?.label || m)}: {n}
+                      </span>
+                    ))}
+                  <span className="rounded px-2 py-0.5 bg-[var(--rf-bg-hover)]">
+                    {formatBytes(sortPlan.total_bytes)}
+                  </span>
+                </div>
+                <div className="flex-1 min-h-0 overflow-y-auto rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)] font-mono text-[0.6875rem]">
+                  {sortPlan.moves.map((m) => (
+                    <div key={m.source} className="px-3 py-1.5 flex gap-2">
+                      <span className="w-14 shrink-0 font-sans text-[var(--rf-text-dim)]">
+                        {t(MEDIA_TABS.find((tab) => tab.value === m.media)?.label || m.media)}
+                      </span>
+                      <span className="truncate" title={`${m.source} → ${m.target}`}>
+                        {m.target.split(/[\\/]models[\\/]/).pop()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {sortPlan.kept.length > 0 && (
+                  <p className="text-[var(--rf-text-dim)]">
+                    {t(
+                      "{n} files stay where they are, because a file of that name is already there.",
+                      {
+                        n: sortPlan.kept.length,
+                      },
+                    )}
+                  </p>
+                )}
+              </>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSortPlan(null)}
+                className="rf-btn-secondary px-3 py-1.5"
+              >
+                {t("Cancel")}
+              </button>
+              {sortPlan.moves.length > 0 && (
+                <button
+                  type="button"
+                  disabled={sorting}
+                  onClick={runSort}
+                  className="rf-btn-primary px-3 py-1.5 disabled:opacity-50"
+                >
+                  {sorting ? t("Moving...") : t("Move {n} files", { n: sortPlan.moves.length })}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Download Sub-Toolbar */}
       {subTab === "download" && (
         <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex flex-wrap items-center gap-1">
-            {(
-              [
-                "Tasks",
-                "ComfyUI",
-                "AudioCpp",
-                "Civitai",
-                "Hugging Face",
-                "Catalogue",
-              ] as DownloadTabSource[]
-            ).map((src) => (
+            {MEDIA_SOURCES[media].map((src) => (
               <button
                 key={src}
                 onClick={() => {
@@ -457,21 +680,22 @@ export const ModelsPage: React.FC = () => {
 
           {downloadSource === "Catalogue" && (
             <div className="flex flex-wrap items-center gap-1">
-              {(["all", "checkpoint", "lora", "upscaler", "chat", "component"] as const).map(
-                (cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setCatalogueCategory(cat)}
-                    className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
-                      catalogueCategory === cat
-                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
-                        : "rf-btn-secondary"
-                    }`}
-                  >
-                    {t(cat === "all" ? "All" : cat)}
-                  </button>
-                ),
-              )}
+              {(media === "chat"
+                ? (["chat"] as const)
+                : (["all", "checkpoint", "lora", "upscaler", "component"] as const)
+              ).map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setCatalogueCategory(cat)}
+                  className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
+                    catalogueCategory === cat
+                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                      : "rf-btn-secondary"
+                  }`}
+                >
+                  {t(cat === "all" ? "All" : cat)}
+                </button>
+              ))}
             </div>
           )}
           <button
@@ -491,7 +715,9 @@ export const ModelsPage: React.FC = () => {
                   setPopularCategory(val);
                   loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
                 }}
-                options={popular.categories[downloadSource] || []}
+                options={(popular.categories[downloadSource] || []).filter(
+                  (c) => downloadSource !== "ComfyUI" || COMFY_CATEGORY_MEDIA[c] === media,
+                )}
                 className="min-w-[7.5rem]"
               />
               <RfSelect
@@ -657,7 +883,7 @@ export const ModelsPage: React.FC = () => {
               </div>
             )
           ) : downloadSource === "Tasks" ? (
-            <TaskBrowser query={query} />
+            <TaskBrowser key={media} query={query} media={media} />
           ) : downloadSource === "AudioCpp" ? (
             <AudioCppBrowser query={query} />
           ) : downloadSource === "Catalogue" ? (

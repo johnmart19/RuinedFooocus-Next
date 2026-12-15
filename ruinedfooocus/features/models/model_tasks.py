@@ -24,10 +24,12 @@ DIFFUSION_FOLDERS = ("diffusion_models", "checkpoints", "unet")
 _SIZES_LOCK = threading.Lock()
 
 
-def _templates():
-    """Open-source image and image-tool templates, as the catalogue lists them."""
+def _templates(media=None):
+    """Open-source templates, as the catalogue lists them; only one media's when given."""
     rows = []
     for category in catalogue.CATEGORIES:
+        if media and catalogue.CATEGORY_MEDIA.get(category) != media:
+            continue
         rows += catalogue.entries(category=category)
     return rows
 
@@ -36,9 +38,9 @@ def task_tags(entry):
     return [tag for tag in entry.get("tags") or [] if tag not in DESCRIPTIVE_TAGS]
 
 
-def tasks():
+def tasks(media=None):
     """[(task, template count)] most common first."""
-    counts = Counter(tag for entry in _templates() for tag in task_tags(entry))
+    counts = Counter(tag for entry in _templates(media) for tag in task_tags(entry))
     return counts.most_common()
 
 
@@ -123,12 +125,12 @@ def vram_estimate(files, canvas=None):
     return max(diffusion + vae, encoders) + working_bytes(canvas)
 
 
-def items(task, manager, cache_dir, *, options=None, canvas=None, kind=None):
+def items(task, manager, cache_dir, *, options=None, canvas=None, kind=None, media=None):
     """The templates for one task, with files, sizes, VRAM and options. ``canvas``
     gives a template's (width, height, frames) and ``kind`` what it makes."""
     sizes = known_sizes(cache_dir)
     rows = []
-    for entry in _templates():
+    for entry in _templates(media):
         if task and task not in task_tags(entry):
             continue
         files = _file_rows(entry, manager, sizes)

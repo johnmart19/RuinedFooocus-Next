@@ -13,7 +13,17 @@ from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
 class ModelFolderTests(unittest.TestCase):
     def test_an_unconfigured_folder_is_models_name(self):
         roots = model_folders({}, "frame_interpolation", lambda value: value)
-        self.assertEqual(roots, ["../models/frame_interpolation/"])
+        # Its media folders first, then the old flat models/<name>.
+        self.assertEqual(
+            roots,
+            [
+                "../models/images/frame_interpolation/",
+                "../models/video/frame_interpolation/",
+                "../models/audio/frame_interpolation/",
+                "../models/3d/frame_interpolation/",
+                "../models/frame_interpolation/",
+            ],
+        )
         configured = model_folders({"path_llm": "D:/llm"}, "llm", lambda value: value)
         self.assertEqual(configured, ["D:/llm"])
 

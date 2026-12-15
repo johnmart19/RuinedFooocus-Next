@@ -1,6 +1,6 @@
 """Pydantic v2 request and response schemas for the RuinedFooocus REST API."""
 
-from typing import Any, Optional
+from typing import Literal, Any, Optional
 from pydantic import BaseModel, Field
 
 
@@ -207,6 +207,8 @@ class DownloadStartRequest(BaseModel):
     path_key: str = "path_checkpoints"
     filename: Optional[str] = None
     sha256: Optional[str] = None
+    # images, video, audio or 3d: the media folder to save into (models/<media>/<type>).
+    media: Optional[Literal["images", "video", "audio", "3d"]] = None
 
 
 class PopularDownloadRequest(BaseModel):

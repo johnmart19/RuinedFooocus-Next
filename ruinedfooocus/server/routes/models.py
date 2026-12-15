@@ -28,10 +28,11 @@ _ARTWORK_LOCK = threading.Lock()
 _ARTWORK_ACTIVE: set[tuple[str, str, str, str]] = set()
 
 
-def _local_category_files(manager, category: str) -> list[str]:
+def _local_category_files(manager, category: str) -> list[tuple[str, Path]]:
+    """(name, full path) of each file in a component category, the first of each name."""
     from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
 
-    exts = {*NATIVE_STATE_DICT_SUFFIXES, ".gguf"}
+    exts = {*NATIVE_STATE_DICT_SUFFIXES, ".gguf", ".pth", ".pt", ".bin", ".onnx"}
     seen, items = set(), []
     try:
         folders = manager.get_model_folders(category)
@@ -42,7 +43,7 @@ def _local_category_files(manager, category: str) -> list[str]:
             for name in manager.get_model_filenames(folder, extensions=exts):
                 if name not in seen:
                     seen.add(name)
-                    items.append(name)
+                    items.append((name, Path(folder) / name))
         except Exception:
             continue
     return items
@@ -91,6 +92,7 @@ def list_installed_models(
         description="all | checkpoints | loras | embeddings | upscalers | controlnets | vae | text_encoders | chat",
     ),
     q: str = Query("", description="Search filter"),
+    media: str = Query("all", description="all | images | video | audio | 3d | chat"),
 ):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.paths import asset_path
@@ -121,6 +123,10 @@ def list_installed_models(
         "vae": "vae",
         "text_encoders": "text-encoder",
         "chat": "chat-model",
+        "clip_vision": "text-encoder",
+        "model_patches": "controlnet",
+        "audio_encoders": "text-encoder",
+        "frame_interpolation": "upscaler",
     }
 
     from ruinedfooocus.core.cache_contract import configured_cache_root
@@ -168,27 +174,35 @@ def list_installed_models(
             )
 
     path_collections = [
-        ("upscalers", shared.path_manager.upscaler_filenames),
-        ("controlnets", _local_category_files(shared.path_manager, "controlnet")),
-        ("vae", _local_category_files(shared.path_manager, "vae")),
-        ("text_encoders", _local_category_files(shared.path_manager, "clip")),
+        ("upscalers", "upscale_models"),
+        ("controlnets", "controlnet"),
+        ("vae", "vae"),
+        ("text_encoders", "clip"),
+        ("clip_vision", "clip_vision"),
+        ("model_patches", "model_patches"),
+        ("audio_encoders", "audio_encoders"),
+        ("frame_interpolation", "frame_interpolation"),
     ]
-    for col_kind, names_list in path_collections:
+    for col_kind, category in path_collections:
         if kind not in ("all", col_kind):
             continue
         default_img = asset_path(f"model-previews/{default_slugs[col_kind]}.jpeg")
         default_url = media_file_url(default_img) if default_img.is_file() else None
-        for name in names_list:
+        for name, file_path in _local_category_files(shared.path_manager, category):
             if query and query not in name.casefold():
                 continue
+            try:
+                size_bytes = file_path.stat().st_size
+            except OSError:
+                size_bytes = None
             items.append(
                 {
                     "kind": col_kind,
                     "name": name,
-                    "display_name": name,
+                    "display_name": Path(name).name,
                     "family": None,
-                    "path": name,
-                    "size_bytes": None,
+                    "path": str(file_path),
+                    "size_bytes": size_bytes,
                     "preview_url": default_url,
                     "trigger_words": [],
                 }
@@ -218,6 +232,20 @@ def list_installed_models(
                 }
             )
 
+    from ruinedfooocus.features.models.model_media import file_media, template_file_media
+
+    try:
+        by_template = template_file_media()
+    except Exception:
+        by_template = {}
+    for item in items:
+        item["media"] = (
+            "chat"
+            if item["kind"] == "chat"
+            else file_media(item["path"], family=item.get("family"), template_files=by_template)
+        )
+    if media and media != "all":
+        items = [item for item in items if item["media"] == media]
     if guest:
         items = [{**item, "path": item["name"]} for item in items if item["kind"] in GUEST_KINDS]
     return {"items": items, "total": len(items)}
@@ -546,7 +574,7 @@ def _gpu_vram_bytes():
 
 
 @router.get("/tasks", dependencies=[Depends(require_owner_mode)])
-def get_model_tasks(task: str = Query(""), q: str = Query("")):
+def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Query("")):
     """ComfyUI's image templates by task: files, sizes, VRAM estimate, options."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
@@ -562,6 +590,7 @@ def get_model_tasks(task: str = Query(""), q: str = Query("")):
         options=comfy_templates.options,
         canvas=comfy_templates.template_canvas,
         kind=comfy_templates.safe_template_kind,
+        media=media or None,
     )
     query = q.strip().casefold()
     if query:
@@ -598,7 +627,10 @@ def get_model_tasks(task: str = Query(""), q: str = Query("")):
 
         threading.Thread(target=fill, name="rf-template-sizes", daemon=True).start()
     return {
-        "tasks": [{"name": name, "count": count} for name, count in model_tasks.tasks()],
+        "tasks": [
+            {"name": name, "count": count} for name, count in model_tasks.tasks(media or None)
+        ],
+        "category_media": comfy_template_catalogue.CATEGORY_MEDIA,
         "task": task,
         "items": rows,
         "gpu_vram_bytes": _gpu_vram_bytes(),
@@ -936,13 +968,15 @@ def start_download(payload: DownloadStartRequest):
     dest_root = shared.path_manager.model_paths.get(path_key)
     if isinstance(dest_root, list) and dest_root:
         dest_root = dest_root[0]
-    if dest_root is None:
+    if dest_root is None or payload.media:
+        # A model type goes to the media folder of the Models tab it was asked from.
         folder_name = path_key.removeprefix("path_")
         try:
-            folders = shared.path_manager.get_model_folders(folder_name)
-            dest_root = folders[0] if folders else None
+            dest_root = shared.path_manager.get_model_download_folder(
+                folder_name, media=payload.media or None
+            )
         except Exception:
-            dest_root = None
+            pass
     if dest_root is None:
         raise HTTPException(400, f"Unknown model path key: {path_key}")
     dest = Path(dest_root).expanduser().resolve() / filename
@@ -971,6 +1005,41 @@ def cancel_download(download_id: str):
     if handle is not None:
         handle.cancel()
     return {"cancelled": True, "id": download_id}
+
+
+def _family_of(path):
+    import ruinedfooocus.app.state as shared
+
+    for kind in ("checkpoints", "loras"):
+        meta = shared.models.get_models_by_path(kind, Path(path), fetch=False)
+        if meta:
+            return shared.models.get_model_base(meta)
+    return None
+
+
+@router.get("/media-sort", dependencies=[Depends(require_owner_mode)])
+def media_sort_plan():
+    """What Sort into media folders would move from the old flat model folders."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import media_sort
+
+    return media_sort.plan(shared.path_manager, family_of=_family_of)
+
+
+@router.post("/media-sort", dependencies=[Depends(require_owner_mode)])
+def media_sort_run():
+    """Move the old flat folders' files into models/<media>/<folder>, then rescan."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import media_sort
+
+    from ruinedfooocus.app import async_worker
+
+    if async_worker._active_job is not None:
+        raise HTTPException(409, "Wait for the current job to finish before sorting models.")
+    result = media_sort.run(shared.path_manager, family_of=_family_of)
+    shared.path_manager.model_paths = shared.path_manager.get_model_paths()
+    refresh_models()
+    return result
 
 
 @router.post("/refresh", dependencies=[Depends(require_owner_mode)])

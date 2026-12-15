@@ -60,22 +60,25 @@ function gib(bytes: number | null | undefined) {
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
 }
 
-/** ComfyUI's image templates by task, with files, sizes, VRAM, options, download and use. */
-export function TaskBrowser({ query }: { query: string }) {
+/** ComfyUI's templates of one media by task, with files, sizes, VRAM, options, download and use. */
+export function TaskBrowser({ query, media }: { query: string; media?: string }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const replayInCreate = useAppStore((s) => s.replayInCreate);
   const artworkTick = useAppStore((s) => s.artworkTick);
   const downloads = useAppStore((s) => s.downloads);
-  const [task, setTask] = useState("Text to Image");
+  // Each media opens on its own first task (most templates first), once the list arrives.
+  const [task, setTask] = useState(media && media !== "images" ? "" : "Text to Image");
   const [data, setData] = useState<TasksPayload | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const completed = Object.values(downloads).filter((d) => d.status === "completed").length;
 
   const load = useEffectEvent(async () => {
     try {
-      const params = new URLSearchParams({ task, q: query });
-      setData(await apiFetch<TasksPayload>(`/api/v1/models/tasks?${params.toString()}`));
+      const params = new URLSearchParams({ task, q: query, media: media || "" });
+      const next = await apiFetch<TasksPayload>(`/api/v1/models/tasks?${params.toString()}`);
+      setData(next);
+      if (!task && next.tasks.length) setTask(next.tasks[0].name);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     }

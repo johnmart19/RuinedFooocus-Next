@@ -570,16 +570,26 @@ def different_file(entry, path):
 
 
 def installed_path(entry, manager):
-    """Where an entry's file is, or would be, in the model folders."""
-    folder = {
-        "Image models": "modelfile_path",
-        "LoRAs": "lorafile_path",
-        "Chat models": "llm_path",
-    }[entry["category"]]
-    root = manager.model_paths[folder]
-    root = root[0] if isinstance(root, (list, tuple)) else root
+    """Where an entry's file is, or would be, in the model folders: an installed copy
+    in any of them, else the folder of its media (by its base model or family)."""
+    from ruinedfooocus.features.models.model_media import family_media
+
     name = safe_filename(entry.get("file", ""))
-    return Path(root) / name if name else None
+    if not name:
+        return None
+    if entry["category"] == "Chat models":
+        root = manager.model_paths["llm_path"]
+        root = root[0] if isinstance(root, (list, tuple)) else root
+        return Path(root) / name
+    folders = (
+        ("checkpoints", "diffusion_models") if entry["category"] == "Image models" else ("loras",)
+    )
+    for folder in folders:
+        for root in manager.get_model_folders(folder):
+            if (Path(root) / name).is_file():
+                return Path(root) / name
+    media = family_media(entry.get("base"), entry.get("family"), entry.get("name"))
+    return Path(manager.get_model_download_folder(folders[0], media=media)) / name
 
 
 def resolve_file(entry, *, manifest=None):

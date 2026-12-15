@@ -34,8 +34,72 @@ MODEL_DIRECTORIES = (
     "audio_cpp",
     "vision",
     "inbox",
+    "autodetect",
     "rag_embeddings",
 )
+
+
+# Models are kept by what they make: models/<media>/<folder>. Each media folder of a
+# type is searched for that type, so a text encoder a video model brought along also
+# serves an image model, without a second copy. The old flat models/<folder> stays
+# searched too, for files that were there before.
+MEDIA = ("images", "video", "audio", "3d")
+# Folders that belong to no single media: Chat's models and RF's own bookkeeping.
+NOT_BY_MEDIA = frozenset(
+    ("llm", "rag_embeddings", "vision", "inbox", "autodetect", "diffusers", "diffusers_cache")
+)
+# Folders only one media uses.
+ONLY_MEDIA = {"audio_cpp": ("audio",), "audio_encoders": ("audio", "video")}
+# The folders each media starts with; others appear when a download needs them.
+MEDIA_FOLDERS = {
+    "images": (
+        "checkpoints",
+        "diffusion_models",
+        "loras",
+        "embeddings",
+        "text_encoders",
+        "vae",
+        "controlnet",
+        "model_patches",
+        "clip_vision",
+        "upscale_models",
+    ),
+    "video": (
+        "diffusion_models",
+        "loras",
+        "text_encoders",
+        "vae",
+        "clip_vision",
+        "upscale_models",
+        "frame_interpolation",
+    ),
+    "audio": ("checkpoints", "diffusion_models", "loras", "text_encoders", "vae", "audio_cpp"),
+    "3d": ("checkpoints", "diffusion_models", "loras", "vae", "clip_vision"),
+}
+# Setting key -> folder name on disk.
+SETTING_DIRECTORY = {
+    "clip": "text_encoders",
+    "upscalers": "upscale_models",
+    "latent_upscalers": "latent_upscale_models",
+}
+
+
+def media_of(path) -> str | None:
+    """The media folder a model file is in (models/<media>/...), or None."""
+    parts = Path(path).parts
+    for index, part in enumerate(parts[:-1]):
+        if part in MEDIA and index > 0 and parts[index - 1] == "models":
+            return part
+    return None
+
+
+def media_roots(folder, resolve) -> list:
+    """models/<media>/<folder> for each media that keeps this folder."""
+    folder = FOLDER_SETTINGS.get(folder, folder)
+    if folder in NOT_BY_MEDIA:
+        return []
+    directory = SETTING_DIRECTORY.get(folder, folder)
+    return [resolve(f"../models/{m}/{directory}/") for m in ONLY_MEDIA.get(directory, MEDIA)]
 
 
 def ensure_model_root(root, *, required=False):
@@ -44,6 +108,11 @@ def ensure_model_root(root, *, required=False):
     configured = Path(os.environ.get("RF_DATA_DIR") or APP_ROOT).expanduser()
     base = Path(os.path.abspath(configured if configured.is_absolute() else APP_ROOT / configured))
     models = base / "models"
+    for media, names in MEDIA_FOLDERS.items():
+        if root.parent == models / media:
+            if root.name in names or required:
+                return ensure_app_directory("models", media, root.name, existing_links=True)
+            return root  # Made when a download needs it.
     for name in MODEL_DIRECTORIES:
         if root == models / name:
             # Startup and recovery accept links the user placed. A captured
@@ -113,4 +182,11 @@ def model_folders(paths, folder, resolve):
     aliases = [resolve(f"../models/{name}/") for name in LOCAL_ALIASES.get(folder, ())]
     if any(root in aliases for root in roots):
         roots.extend(alias for alias in aliases if alias not in roots)
+    # The app's own folder expands to its media folders, ahead of the flat one;
+    # a custom folder keeps its place and its priority.
+    local = resolve(f"../models/{SETTING_DIRECTORY.get(folder, folder)}/")
+    media = [root for root in media_roots(folder, resolve) if root not in roots]
+    if local in roots and media:
+        at = roots.index(local)
+        roots[at:at] = media
     return roots

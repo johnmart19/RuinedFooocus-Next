@@ -1,5 +1,55 @@
 # Model folders
 
+## Layout: by media, then by type
+
+Models are kept by what they make:
+
+```text
+models/
+  images/  checkpoints  diffusion_models  loras  embeddings  text_encoders  vae
+           controlnet  model_patches  clip_vision  upscale_models ...
+  video/   diffusion_models  loras  text_encoders  vae  clip_vision  upscale_models
+           frame_interpolation ...
+  audio/   checkpoints  diffusion_models  loras  text_encoders  vae  audio_cpp ...
+  3d/      checkpoints  diffusion_models  loras  vae  clip_vision ...
+  llm/         Chat models (llama.cpp)
+  autodetect/  drop any model file here
+```
+
+- **Every media folder of a type is searched for that type.** ComfyUI sees
+  `images/loras`, `video/loras`, `audio/loras`, `3d/loras` and the old flat
+  `loras` as one list. A text encoder a video model brought along also serves an
+  image model, without a second copy.
+- **Downloads go to their media folder.** A ComfyUI template's files go to the
+  media of its template group (Video templates to `video/...`). A Civitai or
+  Hugging Face model goes by its base model or family (Wan to `video`, ACE-Step to
+  `audio`, Hunyuan3D to `3d`, the rest to `images`). **Download from URL** uses the
+  Models tab it was opened from.
+- **audio.cpp** keeps its packages in `audio/audio_cpp`. While they are still in
+  the old `models/audio_cpp`, it keeps using that folder.
+- **Custom folders** set under Settings → Paths keep their priority; downloads go
+  to the first one when it comes before the app's own folders.
+- **Old flat folders** (`models/loras` and so on) stay searched. **Models → Sort
+  into media folders** shows which files would move where, then moves them on the
+  same drive without copying. A file in use stays where it is and keeps working;
+  an existing file of the same name is never overwritten.
+
+## Autodetect
+
+Drop any model file, under any name, into `models/autodetect` (the older
+`models/inbox` is watched too). RF works out its type and media and moves it to
+`models/<media>/<type>`, usually within ten seconds:
+
+- **Type:** a catalogue checksum, or the file's own weights: a LoRA, embedding,
+  ControlNet, VAE, text encoder, background remover or image/video model.
+- **Media:** the ComfyUI templates that load a file of that name; for LoRAs and
+  embeddings, the base model Civitai gives for the file's checksum (online); the
+  file's own weights, which ComfyUI's model detection reads (a renamed or
+  user-made Anima checkpoint is still Anima, so it goes to `images`), the
+  training metadata of a LoRA, the architecture of a GGUF file; then its name.
+
+A file whose type can't be told stays in `autodetect` and the console says why.
+
 Startup and **Settings → Maintenance → Recheck folders** recreate missing default
 image and Chat model directories. **Refresh files** and actual model scans also
 recover owned categories after deletion while the app is open; refreshing clears
@@ -38,7 +88,7 @@ attention** in Create; see its compatibility and replay guide.
 The image loader uses the pinned ComfyUI backend. The default layout follows
 its canonical `text_encoders`, `diffusion_models` and `embeddings` names while
 continuing to find files in the old locations. Files already in model folders
-stay where they are. Use the canonical folders below or drop files into Inbox.
+stay where they are. Use the folders below or drop files into `models/autodetect`.
 Startup and **Recheck folders** create missing canonical model directories. Source
 distributions include the folder README, with no bundled placement markers or weights.
 
@@ -61,7 +111,7 @@ distributions include the folder README, with no bundled placement markers or we
 | `upscale_models`       | Image upscalers used by existing image upscaling controls.                                                                                                               |
 | `vae_approx`           | Native approximate preview decoders and explicit full encoder/decoder pairs; see the paired codec guide.                                                                 |
 | `llm`                  | Local Chat and optional prompt-rewrite GGUF weights, handled by the separate llama.cpp runtime.                                                                          |
-| `inbox`                | Automatic sorting for finished, identifiable model files. See [Inbox sorting](#inbox-sorting).                                                                           |
+| `autodetect`           | Drop any model file here; it moves to its media and type folder. See [Autodetect](#autodetect).                                                                          |
 
 Models Refresh offers its validated index and keeps its eight shards together.
 
@@ -209,8 +259,8 @@ control-model execution remains a separate acceptance gate.
 
 ## Inbox sorting
 
-Drop finished files into `models/inbox`, or use the Inbox folder configured
-under Settings. Sorting starts with the app and normally notices a new file
+Autodetect (above) is this sorter. Drop finished files into `models/autodetect`,
+or use the folder configured under Settings. Sorting starts with the app and normally notices a new file
 within two scans, about ten seconds before any file or network processing.
 The sorter uses exact catalogue checksums and recognized model headers.
 With online model metadata enabled, it can also ask Civitai about an
