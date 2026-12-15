@@ -384,9 +384,45 @@ fn installed_root(app: &AppHandle) -> Result<Option<PathBuf>, String> {
         // Old code goes; user data (venv, python packages, models, outputs,
         // settings) is never in the payload, so copying over keeps it.
         let _ = std::fs::remove_dir_all(target.join("ruinedfooocus"));
+        clear_bundled_packages(&payload, &target);
         copy_tree(&payload, &target).map_err(|e| e.to_string())?;
     }
     Ok(Some(target))
+}
+
+/// Packages the payload ships in the bundled Python (pip) may have been upgraded
+/// since the last install. Copying an older version over a newer one leaves the
+/// newer version's extra files behind and breaks the package, so remove each
+/// bundled package and every installed version of it first.
+fn clear_bundled_packages(payload: &Path, target: &Path) {
+    let rel = Path::new("python").join("Lib").join("site-packages");
+    let (Ok(bundled), Ok(installed)) = (
+        std::fs::read_dir(payload.join(&rel)),
+        std::fs::read_dir(target.join(&rel)),
+    ) else {
+        return;
+    };
+    let installed: Vec<_> = installed.flatten().map(|e| e.path()).collect();
+    for entry in bundled.flatten() {
+        let name = entry.file_name().to_string_lossy().to_lowercase();
+        if entry.path().is_dir() && !name.ends_with(".dist-info") {
+            let _ = std::fs::remove_dir_all(target.join(&rel).join(entry.file_name()));
+            continue;
+        }
+        let Some(project) = name
+            .strip_suffix(".dist-info")
+            .and_then(|n| n.split('-').next())
+        else {
+            continue;
+        };
+        let prefix = format!("{project}-");
+        for path in &installed {
+            let other = path.file_name().map(|n| n.to_string_lossy().to_lowercase());
+            if other.is_some_and(|n| n.starts_with(&prefix) && n.ends_with(".dist-info")) {
+                let _ = std::fs::remove_dir_all(path);
+            }
+        }
+    }
 }
 
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
