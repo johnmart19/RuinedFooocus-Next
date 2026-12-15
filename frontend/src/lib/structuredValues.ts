@@ -195,3 +195,39 @@ export function curveSamples(curve: Curve, steps = 64): Array<[number, number]> 
   }
   return out;
 }
+
+/** Whether two areas have the same shape (within ``tolerance``, relative). */
+export function sameAspect(a: Extent, b: Extent, tolerance = 0.02): boolean {
+  const ra = a.width / a.height;
+  const rb = b.width / b.height;
+  return Math.abs(ra - rb) / rb <= tolerance;
+}
+
+/** Boxes drawn on ``from`` scaled onto ``to`` (each axis by its own ratio), so
+ * they keep their places relative to each other; whole pixels, inside ``to``. */
+export function fitBoxes<T extends Box>(boxes: T[], from: Extent, to: Extent): T[] {
+  const sx = to.width / from.width;
+  const sy = to.height / from.height;
+  return boxes.map((box) =>
+    clampBox(
+      {
+        ...box,
+        x: Math.round(box.x * sx),
+        y: Math.round(box.y * sy),
+        width: Math.max(1, Math.round(box.width * sx)),
+        height: Math.max(1, Math.round(box.height * sy)),
+      },
+      to,
+    ),
+  );
+}
+
+/** What is wrong with a box on a source of ``extent`` (it must lie inside), or
+ * null. Each part says which edge passes which limit. */
+export function boxProblems(box: Box, extent: Extent): string[] {
+  const problems: string[] = [];
+  if (box.x < 0 || box.y < 0) problems.push("starts before the edge");
+  if (box.x + box.width > extent.width) problems.push("x");
+  if (box.y + box.height > extent.height) problems.push("y");
+  return problems;
+}

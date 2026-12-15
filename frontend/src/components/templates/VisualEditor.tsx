@@ -3,7 +3,10 @@ import { Maximize2, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 import {
   addCurvePoint,
+  boxProblems,
   extentFor,
+  fitBoxes,
+  sameAspect,
   isBox,
   isCurve,
   removeCurvePoint,
@@ -27,17 +30,38 @@ import type { TemplateOptionLike } from "@/components/templates/TemplateOptionFi
 
 type Values = Record<string, unknown>;
 
-/** The source image beneath crops: its URL, and its size once loaded. */
-function useImageSize(url: string | null | undefined): Extent | null {
-  const [size, setSize] = useState<{ url: string; extent: Extent } | null>(null);
+type SourceState =
+  | { status: "none" }
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "ok"; extent: Extent };
+
+/** The source image beneath crops: none, loading, failed, or loaded with its
+ * real size. A late load or a replaced source updates it; an old one is ignored. */
+function useSourceImage(url: string | null | undefined): SourceState {
+  const [state, setState] = useState<{ url: string; source: SourceState } | null>(null);
   useEffect(() => {
     if (!url) return;
+    let alive = true;
     const image = new Image();
     image.onload = () =>
-      setSize({ url, extent: { width: image.naturalWidth, height: image.naturalHeight } });
+      alive &&
+      setState({
+        url,
+        source: {
+          status: "ok",
+          extent: { width: image.naturalWidth, height: image.naturalHeight },
+        },
+      });
+    image.onerror = () => alive && setState({ url, source: { status: "failed" } });
     image.src = url;
+    return () => {
+      alive = false;
+    };
   }, [url]);
-  return url && size?.url === url ? size.extent : null;
+  if (!url) return { status: "none" };
+  if (state?.url !== url) return { status: "loading" };
+  return state.source;
 }
 
 const FALLBACK_CURVE: Curve = {
@@ -83,6 +107,8 @@ export function VisualEditorDialog({
     Object.fromEntries(group.options.map((o) => [o.name, values[o.name]])),
   );
   const [selected, setSelected] = useState(0);
+  // Why Done cannot apply yet (a crop outside the source), shown beside it.
+  const [blocked, setBlocked] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const closeRef = useRef(onClose);
@@ -140,7 +166,7 @@ export function VisualEditorDialog({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="rf-elevated border border-[var(--rf-border)] rounded-xl w-full max-w-[1400px] flex flex-col min-h-0 outline-none"
+        className="rf-elevated border border-[var(--rf-border)] rounded-xl w-full max-w-[1400px] h-full max-h-full flex flex-col min-h-0 overflow-hidden outline-none"
       >
         <header className="flex items-center gap-3 px-4 py-2.5 border-b border-[var(--rf-border)]">
           <h2 className="text-sm font-semibold flex-1 min-w-0 truncate">
@@ -151,7 +177,7 @@ export function VisualEditorDialog({
             <X className="w-4 h-4" />
           </IconButton>
         </header>
-        <div className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 overflow-hidden">
           {group.kind === "crops" && (
             <CropsBody
               group={group}
@@ -160,6 +186,8 @@ export function VisualEditorDialog({
               selected={selected}
               setSelected={setSelected}
               source={source}
+              onBlocked={setBlocked}
+              onCancel={onClose}
             />
           )}
           {group.kind === "layout" && (
@@ -203,17 +231,26 @@ export function VisualEditorDialog({
             <RotateCcw className="w-3.5 h-3.5" />
             {t("Reset all")}
           </button>
-          <span className="flex-1" />
+          <span
+            className="flex-1 min-w-0 text-[0.6875rem] text-[var(--rf-danger)]"
+            id="rf-editor-blocked"
+          >
+            {blocked}
+          </span>
           <button type="button" onClick={onClose} className="rf-btn-secondary px-4 py-1.5 text-xs">
             {t("Cancel")}
           </button>
           <button
             type="button"
+            disabled={Boolean(blocked)}
+            aria-describedby={blocked ? "rf-editor-blocked" : undefined}
+            title={blocked ?? undefined}
             onClick={() => {
+              if (blocked) return;
               onDone(draft);
               onClose();
             }}
-            className="rf-btn-primary px-5 py-1.5 text-xs"
+            className="rf-btn-primary px-5 py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t("Done")}
           </button>
@@ -231,13 +268,68 @@ interface BodyProps {
 }
 
 /** Canvas on the left (as large as the window allows), controls on the right. */
+/**
+ * The editor's body, sized from the space left between header and footer:
+ * canvas and controls side by side when the dialog is wide; stacked, each half
+ * scrolling on its own, when it is narrow; and one at a time with a
+ * Canvas / Properties switch when it is short. Nothing runs under the footer.
+ */
 function Split({ canvas, side }: { canvas: React.ReactNode; side: React.ReactNode }) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 1200, height: 800 });
+  const [pane, setPane] = useState<"canvas" | "properties">("canvas");
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => {
+      const { width, height } = node.getBoundingClientRect();
+      setSize({ width, height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const wide = size.width >= 760;
+  const short = !wide && size.height < 520;
+  const canvasPane = <div className="min-h-0 min-w-0 p-4 flex flex-col h-full">{canvas}</div>;
+  const sidePane = <aside className="min-h-0 overflow-y-auto p-4 space-y-3 h-full">{side}</aside>;
   return (
-    <div className="h-full min-h-0 flex flex-col lg:flex-row">
-      <div className="flex-1 min-h-[16rem] min-w-0 p-4 flex flex-col">{canvas}</div>
-      <aside className="lg:w-80 shrink-0 border-t lg:border-t-0 lg:border-l border-[var(--rf-border)] p-4 space-y-3 overflow-y-auto max-h-[45vh] lg:max-h-none">
-        {side}
-      </aside>
+    <div ref={ref} className="h-full min-h-0 overflow-hidden">
+      {wide ? (
+        <div className="h-full grid grid-cols-[minmax(0,1fr)_20rem]">
+          {canvasPane}
+          <div className="min-h-0 border-l border-[var(--rf-border)]">{sidePane}</div>
+        </div>
+      ) : short ? (
+        <div className="h-full flex flex-col">
+          <div role="tablist" aria-label={t("View")} className="flex gap-1 px-4 pt-3">
+            {(["canvas", "properties"] as const).map((name) => (
+              <button
+                key={name}
+                type="button"
+                role="tab"
+                aria-selected={pane === name}
+                onClick={() => setPane(name)}
+                className={`min-h-8 px-3 rounded-md border text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] ${
+                  pane === name
+                    ? "border-[var(--rf-accent)] bg-[var(--rf-bg-selected)]"
+                    : "border-[var(--rf-border)]"
+                }`}
+              >
+                {name === "canvas" ? t("Canvas") : t("Properties")}
+              </button>
+            ))}
+          </div>
+          <div className="flex-1 min-h-0">{pane === "canvas" ? canvasPane : sidePane}</div>
+        </div>
+      ) : (
+        <div className="h-full grid grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+          {canvasPane}
+          <div className="min-h-0 border-t border-[var(--rf-border)]">{sidePane}</div>
+        </div>
+      )}
     </div>
   );
 }
@@ -263,24 +355,93 @@ function CropsBody({
   selected,
   setSelected,
   source,
-}: BodyProps & { group: StructuredGroup<TemplateOptionLike>; source?: string | null }) {
+  onBlocked,
+  onCancel,
+}: BodyProps & {
+  group: StructuredGroup<TemplateOptionLike>;
+  source?: string | null;
+  onBlocked: (reason: string | null) => void;
+  onCancel: () => void;
+}) {
   const { t } = useI18n();
   const boxes = group.options.map((o) => {
     const v = valueOf(o, draft);
     return isBox(v) ? v : { x: 0, y: 0, width: 64, height: 64 };
   });
-  const sourceSize = useImageSize(source);
+  const loaded = useSourceImage(source);
+  const real = loaded.status === "ok" ? loaded.extent : null;
+  // The template's reference sheet: the area its own crops were set on.
+  const defaults = group.options.map((o) => o.default).filter(isBox);
   const shared = group.options[0]?.extent ?? null;
-  // The source's own pixels when it is known; otherwise the area the
-  // template's crops span (its example sheet), grown to fit every crop.
-  const extent =
-    sourceSize ?? extentFor(null, [...boxes, ...(shared ? [{ x: 0, y: 0, ...shared }] : [])]);
+  const reference = shared ?? extentFor(null, defaults);
+  // Drawn, hit-tested, typed and checked in the real source's pixels when it is
+  // known; otherwise on the reference sheet.
+  const extent = real ?? extentFor(null, [...boxes, { x: 0, y: 0, ...reference }]);
+  const problems = boxes.map((box) => (real ? boxProblems(box, real) : []));
+  const firstBad = problems.findIndex((p) => p.length > 0);
+  const blocked =
+    firstBad >= 0
+      ? t("Crop {n} reaches past the {w} × {h} source. Fit regions, or fix its numbers.", {
+          n: firstBad + 1,
+          w: real!.width,
+          h: real!.height,
+        })
+      : null;
+  useEffect(() => {
+    onBlocked(blocked);
+  }, [blocked, onBlocked]);
+  const fit = () => {
+    const fitted = fitBoxes(boxes, reference, real!);
+    group.options.forEach((o, i) => set(o.name, fitted[i]));
+  };
   const names = group.options.map((_, i) => String(i + 1));
   const box = boxes[selected];
+  const note = real
+    ? t("Pixels of the source image ({w} × {h}).", { w: real.width, h: real.height })
+    : loaded.status === "loading"
+      ? t("Loading the source image…")
+      : loaded.status === "failed"
+        ? t("The source image could not be loaded, so crops can't be checked against it.")
+        : t(
+            "Pixels of the source image, added when the workflow runs. Shown: the {w} × {h} area ({r}) these crops cover.",
+            { w: extent.width, h: extent.height, r: ratio(extent) },
+          );
   return (
     <Split
       canvas={
         <>
+          {firstBad >= 0 && real && (
+            <div
+              role="alert"
+              className="mb-2 rounded-md border border-[var(--rf-warning)]/60 px-3 py-2 text-xs space-y-1.5"
+            >
+              <p>
+                {t("These crops are set for a {rw} × {rh} sheet; your source is {w} × {h}.", {
+                  rw: reference.width,
+                  rh: reference.height,
+                  w: real.width,
+                  h: real.height,
+                })}{" "}
+                {!sameAspect(reference, real) &&
+                  t("Its shape differs ({a} vs {b}), so fitted regions are stretched to match.", {
+                    a: ratio(reference),
+                    b: ratio(real),
+                  })}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={fit} className="rf-btn-primary px-3 py-1 text-xs">
+                  {t("Fit regions to the source")}
+                </button>
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="rf-btn-secondary px-3 py-1 text-xs"
+                >
+                  {t("Cancel")}
+                </button>
+              </div>
+            </div>
+          )}
           <BoxCanvas
             extent={extent}
             boxes={boxes}
@@ -288,18 +449,11 @@ function CropsBody({
             selected={selected}
             onSelect={setSelected}
             onChange={(index, next) => set(group.options[index].name, next)}
-            backdrop={sourceSize ? source : null}
+            backdrop={real ? source : null}
             label={group.label}
             className="flex-1 min-h-0 w-full"
           />
-          <Note>
-            {sourceSize
-              ? t("Pixels of the source image ({w} × {h}).", { w: extent.width, h: extent.height })
-              : t(
-                  "Pixels of the source image, added when the workflow runs. Shown: the {w} × {h} area ({r}) these crops cover.",
-                  { w: extent.width, h: extent.height, r: ratio(extent) },
-                )}
-          </Note>
+          <Note>{note}</Note>
         </>
       }
       side={
@@ -309,16 +463,33 @@ function CropsBody({
               name: names[i],
               label: o.label,
               changed: draft[o.name] !== undefined,
+              problem: problems[i].length > 0,
             }))}
             selected={selected}
             onSelect={setSelected}
           />
           {box && (
-            <BoxNumbers
-              box={box}
-              extent={sourceSize}
-              onChange={(next) => set(group.options[selected].name, next)}
-            />
+            <div className="space-y-1">
+              <BoxNumbers
+                box={box}
+                extent={real}
+                onChange={(next) => set(group.options[selected].name, next)}
+              />
+              {problems[selected]?.length > 0 && real && (
+                <p role="alert" className="text-[0.6875rem] text-[var(--rf-danger)]">
+                  {problems[selected].includes("x") &&
+                    t("X + width is {v}; the source is {w} wide.", {
+                      v: box.x + box.width,
+                      w: real.width,
+                    })}{" "}
+                  {problems[selected].includes("y") &&
+                    t("Y + height is {v}; the source is {h} high.", {
+                      v: box.y + box.height,
+                      h: real.height,
+                    })}
+                </p>
+              )}
+            </div>
           )}
           <Note>{t("Arrow keys move the selected crop on the canvas; Alt+arrows resize it.")}</Note>
         </>
@@ -332,7 +503,7 @@ function RegionList({
   selected,
   onSelect,
 }: {
-  items: Array<{ name: string; label: string; changed?: boolean }>;
+  items: Array<{ name: string; label: string; changed?: boolean; problem?: boolean }>;
   selected: number;
   onSelect: (index: number) => void;
 }) {
@@ -359,8 +530,12 @@ function RegionList({
               {item.name}
             </span>
             <span className="flex-1 min-w-0 truncate">{item.label}</span>
-            {item.changed && (
-              <span className="text-[0.625rem] text-[var(--rf-accent)]">{t("Changed")}</span>
+            {item.problem ? (
+              <span className="text-[0.625rem] text-[var(--rf-danger)]">{t("Outside")}</span>
+            ) : (
+              item.changed && (
+                <span className="text-[0.625rem] text-[var(--rf-accent)]">{t("Changed")}</span>
+              )
             )}
           </button>
         </li>
@@ -449,19 +624,8 @@ function LayoutBody({
               {t("{count} boxes", { count: boxes.length })}
             </span>
           </div>
-          <RegionList
-            items={boxes.map((b, i) => ({
-              name: names[i],
-              label:
-                b.metadata?.text ||
-                b.metadata?.desc ||
-                (b.metadata?.type === "text" ? t("Text") : t("Object")),
-            }))}
-            selected={current}
-            onSelect={setSelected}
-          />
           {box ? (
-            <div className="space-y-2.5 border-t border-[var(--rf-border)] pt-3">
+            <div className="space-y-2.5">
               <BoxNumbers
                 box={box}
                 extent={extent}
@@ -525,6 +689,22 @@ function LayoutBody({
               {t("No boxes. Add one, or draw on the canvas.")}
             </p>
           )}
+          {boxes.length > 1 && (
+            <div className="text-[0.6875rem] text-[var(--rf-text-muted)] pt-2 border-t border-[var(--rf-border)]">
+              {t("All boxes")}
+            </div>
+          )}
+          <RegionList
+            items={boxes.map((b, i) => ({
+              name: names[i],
+              label:
+                b.metadata?.text ||
+                b.metadata?.desc ||
+                (b.metadata?.type === "text" ? t("Text") : t("Object")),
+            }))}
+            selected={current}
+            onSelect={setSelected}
+          />
         </>
       }
     />

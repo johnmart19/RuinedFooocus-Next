@@ -6,6 +6,9 @@ import {
   clampBox,
   curveSamples,
   extentFor,
+  fitBoxes,
+  boxProblems,
+  sameAspect,
   moveBox,
   moveColor,
   moveCurvePoint,
@@ -101,5 +104,38 @@ describe("curve drawing follows the node's interpolation", () => {
       interpolation: "linear",
     };
     assert.deepEqual(curveSamples(curve), curve.points);
+  });
+});
+
+describe("crops on the real source", () => {
+  const sheet = { width: 6336, height: 2688 };
+  const crops = [
+    { x: 0, y: 0, width: 1669, height: 2688 },
+    { x: 1652, y: 0, width: 1492, height: 2688 },
+    { x: 3182, y: 0, width: 1476, height: 2688 },
+    { x: 4728, y: 0, width: 1608, height: 2688 },
+  ];
+  it("the reference sheet itself needs no change", () => {
+    assert.deepEqual(fitBoxes(crops, sheet, sheet), crops);
+    assert.ok(crops.every((c) => boxProblems(c, sheet).length === 0));
+  });
+  it("a half-size sheet keeps every region in its place", () => {
+    const half = { width: 3168, height: 1344 };
+    assert.ok(sameAspect(sheet, half));
+    assert.deepEqual(fitBoxes(crops, sheet, half), [
+      { x: 0, y: 0, width: 835, height: 1344 },
+      { x: 826, y: 0, width: 746, height: 1344 },
+      { x: 1591, y: 0, width: 738, height: 1344 },
+      { x: 2364, y: 0, width: 804, height: 1344 },
+    ]);
+  });
+  it("a square source is flagged, and fitting keeps four distinct regions inside it", () => {
+    const square = { width: 128, height: 128 };
+    assert.equal(sameAspect(sheet, square), false);
+    assert.deepEqual(boxProblems(crops[3], square), ["x", "y"]);
+    const fitted = fitBoxes(crops, sheet, square);
+    assert.equal(new Set(fitted.map((b) => b.x)).size, 4);
+    assert.ok(fitted.every((b) => boxProblems(b, square).length === 0));
+    assert.deepEqual(fitted[3], { x: 96, y: 0, width: 32, height: 128 });
   });
 });
