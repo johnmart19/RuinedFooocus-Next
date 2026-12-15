@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { apiFetch } from "@/api/client";
+import { queueWrite } from "@/lib/pendingWrites";
 import type { ModelConfigPayload, SamplingRow } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
@@ -52,7 +53,14 @@ export const SamplingPanel: React.FC<{
   /** The selected workflow ("" for Automatic): the returned options must be its. */
   workflow: string;
   onConfigUpdated: (config: ModelConfigPayload) => void;
-}> = ({ checkpoint, config, performancePreset, workflow, onPerformanceChange, onConfigUpdated }) => {
+}> = ({
+  checkpoint,
+  config,
+  performancePreset,
+  workflow,
+  onPerformanceChange,
+  onConfigUpdated,
+}) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
 
@@ -64,17 +72,21 @@ export const SamplingPanel: React.FC<{
   const handleSamplingChange = async (action: string, field?: string, value?: unknown) => {
     if (!checkpoint) return;
     try {
-      const updated = await apiFetch<ModelConfigPayload>("/api/v1/generation/model-overrides", {
-        method: "PUT",
-        body: JSON.stringify({
-          checkpoint,
-          action,
-          field,
-          value,
-          performance: performancePreset,
-          workflow,
+      // Edits are written in order (the last one is the one kept), and a run
+      // waits for them before it reads the settings it sends.
+      const updated = await queueWrite(() =>
+        apiFetch<ModelConfigPayload>("/api/v1/generation/model-overrides", {
+          method: "PUT",
+          body: JSON.stringify({
+            checkpoint,
+            action,
+            field,
+            value,
+            performance: performancePreset,
+            workflow,
+          }),
         }),
-      });
+      );
       onConfigUpdated(updated);
       if (updated.selected_performance) {
         onPerformanceChange(updated.selected_performance);
@@ -103,6 +115,7 @@ export const SamplingPanel: React.FC<{
               type="button"
               onClick={() => void handleSamplingChange("reset_all")}
               title={t("Reset all sampling overrides")}
+              aria-label={t("Reset all sampling overrides")}
               className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
@@ -167,6 +180,7 @@ export const SamplingPanel: React.FC<{
                     type="button"
                     onClick={() => void handleSamplingChange("reset_field", row.key)}
                     title={t("Reset field")}
+                    aria-label={`${t("Reset field")}: ${row.label}`}
                     className="p-1 text-[var(--rf-text-dim)] hover:text-[var(--rf-accent)] cursor-pointer shrink-0"
                   >
                     <RotateCcw className="w-3 h-3" />

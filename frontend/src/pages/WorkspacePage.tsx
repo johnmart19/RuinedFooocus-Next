@@ -24,6 +24,8 @@ import { EditorPage } from "@/pages/EditorPage";
 import { useAppStore } from "@/stores/useAppStore";
 import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { cancelJob } from "@/lib/stopJob";
+import { queueWrite } from "@/lib/pendingWrites";
+import { configReady, settledDraft } from "@/lib/settledDraft";
 import { isActive, latestJob } from "@/lib/jobs";
 import { jobPlace, placeKey } from "@/lib/jobPlace";
 
@@ -61,6 +63,20 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   // Bumped to fetch the model config again (a sampling edit's response that
   // arrived after the model or workflow changed is dropped, then refreshed).
   const [configRefresh, setConfigRefresh] = useState(0);
+  // The model config load in flight (a run waits for it) and the last one that
+  // failed, shown with Retry: a run never falls back to an older config.
+  const configLoadRef = useRef<Promise<void> | null>(null);
+  const [configFailure, setConfigFailure] = useState<{ key: string; message: string } | null>(
+    null,
+  );
+  const configKey = [
+    draft.checkpoint,
+    draft.selectedWorkflow,
+    draft.performancePreset,
+    configRefresh,
+  ].join("|");
+  // Only the current pick's failure is shown; a new pick or Retry starts over.
+  const configError = configFailure?.key === configKey ? configFailure.message : null;
   const replaySamplingRef = useRef<{
     checkpoint: string;
     values: Record<string, unknown>;
@@ -214,39 +230,52 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     if (!draft.checkpoint || task !== "generate") return;
     const seq = ++configSeqRef.current;
     let cancelled = false;
-    apiFetch<ModelConfigPayload>(
+    const stale = () => cancelled || seq !== configSeqRef.current;
+    const load = apiFetch<ModelConfigPayload>(
       `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(draft.checkpoint)}&workflow=${encodeURIComponent(draft.selectedWorkflow)}&performance=${encodeURIComponent(draft.performancePreset)}`,
     )
       .then(async (cfg) => {
-        if (cancelled || seq !== configSeqRef.current) return;
+        if (stale()) return;
         let resolved = cfg;
         const pendingSampling = replaySamplingRef.current;
         if (pendingSampling && pendingSampling.checkpoint === cfg.checkpoint) {
           replaySamplingRef.current = null;
+          // A reuse's sampling values, written in order with any edits; a newer
+          // pick (another model, workflow or preset) stops the rest.
           for (const row of cfg.sampling?.rows || []) {
             const nextVal = pendingSampling.values[row.key];
             if (nextVal === undefined || String(nextVal) === String(row.value)) continue;
+            if (stale()) return;
             try {
-              resolved = await apiFetch<ModelConfigPayload>("/api/v1/generation/model-overrides", {
-                method: "PUT",
-                body: JSON.stringify({
-                  checkpoint: cfg.checkpoint,
-                  action: "edit",
-                  field: row.key,
-                  value: nextVal,
-                  performance: cfg.selected_performance || draft.performancePreset,
-                  workflow: draft.selectedWorkflow,
+              resolved = await queueWrite(() =>
+                apiFetch<ModelConfigPayload>("/api/v1/generation/model-overrides", {
+                  method: "PUT",
+                  body: JSON.stringify({
+                    checkpoint: cfg.checkpoint,
+                    action: "edit",
+                    field: row.key,
+                    value: nextVal,
+                    performance: cfg.selected_performance || draft.performancePreset,
+                    workflow: draft.selectedWorkflow,
+                  }),
                 }),
-              });
+              );
             } catch {
               break;
             }
           }
         }
-        if (cancelled || seq !== configSeqRef.current) return;
+        if (stale()) return;
         applyModelConfig(workspace, resolved);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (stale()) return;
+        setConfigFailure({
+          key: configKey,
+          message: err instanceof Error ? err.message : String(err),
+        });
+      });
+    configLoadRef.current = load;
     return () => {
       cancelled = true;
     };
@@ -258,6 +287,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     workspace,
     applyModelConfig,
     configRefresh,
+    configKey,
   ]);
 
   // A sampling edit's response: applied only while it still belongs to the
@@ -309,10 +339,30 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
 
   const handleGenerate = useCallback(async () => {
     if (submitting || isRunning || validationIssues.length > 0) return;
+    // A field still being edited (a CFG typed, then Ctrl+Enter) commits first.
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused.closest("[data-section]")) focused.blur();
     setSubmitting(true);
     setSelectedResultIdx(0);
     try {
-      const payload = buildGenerationPayload(draft, caps, activeConfig);
+      // Run with exactly what the page shows once every settings write and the
+      // model config for the current pick have landed; never an older config.
+      const current = await settledDraft(workspace, configLoadRef, () => {
+        const state = useWorkspaceStore.getState();
+        const runDraft = state.drafts[bucketForWorkspace(workspace, state.audioEngine)];
+        return {
+          draft: runDraft,
+          config: runDraft.checkpoint ? state.modelConfigs[runDraft.checkpoint] || null : null,
+          audioEngine: state.audioEngine,
+        };
+      });
+      if (!current) {
+        pushToast("error", t("This model's settings did not load. Retry, then Generate."));
+        return;
+      }
+      const { draft: runDraft, config: runConfig, caps: runCaps } = current;
+      if (validateGeneration(runDraft, runCaps, runConfig).length > 0) return;
+      const payload = buildGenerationPayload(runDraft, runCaps, runConfig);
       const job = await apiFetch<GenerationJob>("/api/v1/generation/jobs", {
         method: "POST",
         body: JSON.stringify({ ...payload, origin: "create" }),
@@ -323,17 +373,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     } finally {
       setSubmitting(false);
     }
-  }, [
-    submitting,
-    isRunning,
-    validationIssues.length,
-    draft,
-    caps,
-    activeConfig,
-    trackJob,
-    pushToast,
-    t,
-  ]);
+  }, [submitting, isRunning, validationIssues.length, workspace, trackJob, pushToast, t]);
 
   const activeJobId = activeJob?.job_id;
   const handleStop = useCallback(async () => {
@@ -420,6 +460,16 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               validationIssues={validationIssues}
               isRunning={isRunning}
               submitting={submitting}
+              configProblem={
+                configError
+                  ? { message: configError, onRetry: () => setConfigRefresh((n) => n + 1) }
+                  : null
+              }
+              configLoading={Boolean(
+                draft.checkpoint &&
+                task === "generate" &&
+                (!activeConfig || !configReady(activeConfig, draft)),
+              )}
               onGenerate={() => void handleGenerate()}
               onStop={() => void handleStop()}
             />

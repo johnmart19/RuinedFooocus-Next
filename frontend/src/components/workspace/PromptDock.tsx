@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
-import { AlertCircle, ArrowRight, Play, Square } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, Play, RotateCcw, Square } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 import { revealField } from "@/lib/revealField";
 import { isStopShortcut } from "@/lib/shortcuts";
@@ -43,6 +43,10 @@ export const PromptDock: React.FC<{
   validationIssues: ValidationIssue[];
   isRunning: boolean;
   submitting: boolean;
+  /** The model's settings failed to load: shown with Retry, and Generate waits. */
+  configProblem?: { message: string; onRetry: () => void } | null;
+  /** The settings for the current pick are still loading (Generate waits for them). */
+  configLoading?: boolean;
   onGenerate: () => void;
   onStop: () => void;
 }> = ({
@@ -55,12 +59,14 @@ export const PromptDock: React.FC<{
   validationIssues,
   isRunning,
   submitting,
+  configProblem = null,
+  configLoading = false,
   onGenerate,
   onStop,
 }) => {
   const { t } = useI18n();
   const issue = validationIssues[0] || null;
-  const blocked = Boolean(issue);
+  const blocked = Boolean(issue) || Boolean(configProblem);
   const canGenerate = !submitting && !blocked && !isRunning;
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -75,7 +81,7 @@ export const PromptDock: React.FC<{
   }, [prompt, caps.supportsPrompt]);
 
   const run = () => {
-    if (isRunning || submitting) return;
+    if (isRunning || submitting || configProblem) return;
     // A blocked Generate takes the user to what is missing.
     if (issue) revealField(issue.field);
     else onGenerate();
@@ -132,7 +138,34 @@ export const PromptDock: React.FC<{
       )}
 
       <div className="flex flex-col justify-center gap-1.5 sm:w-32 xl:w-40 2xl:w-44 shrink-0">
-        {issue && !isRunning && (
+        {configProblem && !isRunning && (
+          <div role="alert" className="text-[0.6875rem] leading-tight text-[var(--rf-text-muted)]">
+            <div className="flex items-start gap-1">
+              <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-danger)] shrink-0 mt-px" />
+              <span className="flex-1" title={configProblem.message}>
+                {t("This model's settings did not load.")}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={configProblem.onRetry}
+              className="mt-1 text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              {t("Retry")}
+            </button>
+          </div>
+        )}
+        {!configProblem && configLoading && !isRunning && !issue && (
+          <span
+            role="status"
+            className="text-[0.6875rem] leading-tight text-[var(--rf-text-dim)] flex items-center gap-1"
+          >
+            <Loader2 className="w-3 h-3 animate-spin" />
+            {t("Loading this model's settings…")}
+          </span>
+        )}
+        {issue && !configProblem && !isRunning && (
           <button
             type="button"
             onClick={() => revealField(issue.field)}
@@ -158,7 +191,13 @@ export const PromptDock: React.FC<{
             type="button"
             onClick={run}
             aria-disabled={!canGenerate}
-            title={issue ? t(issue.message) : t("Generate (Ctrl+Enter)")}
+            title={
+              configProblem
+                ? t("This model's settings did not load.")
+                : issue
+                  ? t(issue.message)
+                  : t("Generate (Ctrl+Enter)")
+            }
             className={`w-full py-2.5 rf-btn-primary text-sm flex items-center justify-center gap-2 ${
               canGenerate ? "" : "opacity-50"
             }`}
