@@ -35,6 +35,7 @@ not a live run: nothing is executed here.
 import argparse
 import collections
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -54,15 +55,23 @@ import comfy.cli_args as comfy_args  # noqa: E402
 comfy_args.args.cpu = True
 
 from ruinedfooocus.backends.comfy import template_classes  # noqa: E402
-from ruinedfooocus.backends.comfy import workflow_runner  # noqa: E402
 from ruinedfooocus.backends.comfy import workflow_templates as wt  # noqa: E402
 from ruinedfooocus.features.generation import comfy_templates as ct  # noqa: E402
 from ruinedfooocus.features.generation import template_options as ui  # noqa: E402
 
 KIND_WORKSPACE = {"image": "images", "video": "video", "audio": "audio", "3d": "3d"}
+SWITCH_CLASS = re.compile(r"switch|boolean", re.IGNORECASE)
 OUTPUT_WIDGETS = {"filename_prefix", "format", "codec", "save_metadata"}
 CHECKPOINT_FOLDERS = ("checkpoints", "diffusion_models")
-FAILURES = ("conversion errors", "option failures", "omitted", "payload failures", "model failures")
+FAILURES = (
+    "conversion errors",
+    "required inputs",
+    "option failures",
+    "omitted",
+    "audit blind spots",
+    "payload failures",
+    "model failures",
+)
 
 
 def changed_value(option):
@@ -159,10 +168,22 @@ def classify(flow, listed):
                 continue
             item = (key, widget, node["class_type"])
             listed_here = (key, widget) in targets
-            if live and not listed_here and not ct.PLUMBING.search(node["class_type"]):
-                if key in toggles and isinstance(value, bool) and (key, widget) not in roles:
+            routing = bool(ct.PLUMBING.search(node["class_type"]))
+            # A switch is a setting even on a routing node (a switch node is one):
+            # checked before routing nodes are set aside.
+            if live and not listed_here:
+                if (
+                    key in toggles
+                    and isinstance(value, bool)
+                    and (key, widget) not in roles
+                    and (SWITCH_CLASS.search(node["class_type"]) or not routing)
+                ):
                     found["omitted switch"].append(item)
-                elif "." in widget and "parent_choice" in wt.widget_schema(node_class, widget)[1]:
+                elif (
+                    not routing
+                    and "." in widget
+                    and "parent_choice" in wt.widget_schema(node_class, widget)[1]
+                ):
                     found["omitted choice input"].append(item)
             if not live:
                 found["inactive branch"].append(item)
@@ -181,6 +202,81 @@ def classify(flow, listed):
             else:
                 found["unlisted"].append(item)
     return found
+
+
+def graph_problems(graph, outputs):
+    """ComfyUI's validation of ``graph``, one output at a time (a graph where one
+    output validates hides the others' errors), as {category: [message]}.
+    A missing local file or example input is a skipped check, not a failure."""
+    import asyncio
+    import uuid
+
+    import execution
+
+    found = collections.defaultdict(list)
+    seen = set()
+    for output in outputs:
+        _, _, _, node_errors = asyncio.run(
+            execution.validate_prompt(str(uuid.uuid4()), graph, [output])
+        )
+        for node_id, detail in (node_errors or {}).items():
+            for item in detail.get("errors", []):
+                message = f"{detail.get('class_type', '?')} ({node_id}): {item.get('message')} "
+                message += str(item.get("details", ""))
+                if message in seen:
+                    continue
+                seen.add(message)
+                text = message.lower()
+                if "type mismatch" in text:
+                    found["type mismatch"].append(message[:200])
+                elif "required input is missing" in text:
+                    found["required input missing"].append(message[:200])
+                elif "value not in list" in text or re.search(
+                    r"invalid (image|video|audio|3d model) file", text
+                ):
+                    found["missing file"].append(message[:200])
+                else:
+                    found["other"].append(message[:200])
+    return found
+
+
+def omission_blind_spots(flow, listed):
+    """Listed switches the audit would not notice if the option list lost them:
+    each switch in the graph is removed in turn and must come back as omitted."""
+    toggles = switch_nodes(flow)
+    missed = []
+    for option in listed:
+        node, widget = option_target(option)
+        value = flow.prompt.get(node, {}).get("inputs", {}).get(widget)
+        if option["kind"] != "BOOLEAN" or node not in toggles or not isinstance(value, bool):
+            continue
+        rest = [other for other in listed if other is not option]
+        found = classify(flow, rest)
+        flagged = found.get("omitted switch", []) + found.get("omitted choice input", [])
+        if (node, widget) not in {(key, name) for key, name, _ in flagged}:
+            missed.append(option["label"])
+    return missed
+
+
+def required_input_self_check(graph, outputs):
+    """Remove one required widget input from a graph that validates and check the
+    validation reports it; None when it does, else what went wrong."""
+    classes = ct._node_mappings()[0]
+    for key, node in graph.items():
+        node_class = classes.get(node["class_type"])
+        try:
+            required = (node_class.INPUT_TYPES().get("required") or {}) if node_class else {}
+        except Exception:  # noqa: BLE001
+            continue
+        for widget, value in node["inputs"].items():
+            if widget in required and not isinstance(value, list):
+                broken = json.loads(json.dumps(graph))
+                del broken[key]["inputs"][widget]
+                problems = graph_problems(broken, outputs)["required input missing"]
+                if any(f"({key})" in p and widget in p for p in problems):
+                    return None
+                return f"removing {node['class_type']} ({key}).{widget} was not reported"
+    return "no required widget input to remove"
 
 
 def create_config(template, kind):
@@ -444,6 +540,9 @@ def main():
         "skipped": [],
         "option failures": [],
         "omitted": [],
+        "audit blind spots": [],
+        "required inputs": [],
+        "skipped checks": collections.Counter(),
         "unlisted": [],
         "payload cases": 0,
         "payload failures": [],
@@ -453,6 +552,7 @@ def main():
         "model skipped": [],
     }
     cases, expect = [], {}
+    self_checked = False
     for template in templates:
         try:
             ct.workflow(template)
@@ -462,12 +562,24 @@ def main():
         except Exception as error:  # noqa: BLE001 - reported, and fails the run
             report["conversion errors"].append((template, f"{type(error).__name__}: {error}"))
             continue
-        # ComfyUI's own validation: missing model files are expected here, links
-        # between mismatched types are not.
-        for problem in workflow_runner.validation_errors(graph, outputs) or []:
-            if "type mismatch" in problem.lower():
-                report["conversion errors"].append((template, problem[:200]))
+        # ComfyUI's own validation, output by output: links between mismatched
+        # types and missing required inputs fail; missing local files (weights,
+        # example media) are counted as skipped checks.
+        problems = graph_problems(graph, outputs)
+        report["conversion errors"] += [(template, p) for p in problems["type mismatch"]]
+        report["required inputs"] += [(template, p) for p in problems["required input missing"]]
+        report["conversion errors"] += [(template, p) for p in problems["other"]]
+        if problems["missing file"]:
+            report["skipped checks"]["missing local file"] += 1
+        if not self_checked and not problems:
+            # The audit itself must catch a required input taken away.
+            problem = required_input_self_check(graph, outputs)
+            if problem:
+                report["audit blind spots"].append((template, problem))
+            self_checked = True
         check_template(template, report, cases, expect)
+        blind = omission_blind_spots(ct.workflow(template), ct.options(template))
+        report["audit blind spots"] += [(template, f"omitted switch {label}") for label in blind]
 
     node_exe = None if args.no_node else shutil.which("node") or shutil.which("node.exe")
     if node_exe is None:
@@ -482,6 +594,7 @@ def main():
     else:
         check_models(report)
     report["categories"] = dict(report["categories"])
+    report["skipped checks"] = dict(report["skipped checks"])
     summary = {k: (len(v) if isinstance(v, list) else v) for k, v in report.items()}
     print(json.dumps(summary, indent=1))
     for key in FAILURES:

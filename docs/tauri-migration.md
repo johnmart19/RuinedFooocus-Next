@@ -295,6 +295,32 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   number field has a name. The light theme is readable on Images. Sentence-long
   workflow labels became short names with the sentence as info.
 
+- **ComfyUI review at d136df35 (2026-12-15):** `tools/comfy_coverage.py` on CPU
+  now validates each default graph with ComfyUI one output at a time and fails on
+  link type mismatches and missing required inputs: 273 templates, 0 conversion,
+  type or required-input errors; 271 graphs have checks skipped only for missing
+  local weights or example media. 2,500 listed options (601 behind a switch or
+  choice) with 0 failures, 0 switches or choice inputs left unlisted, 6,981 page
+  cases and 177 model-backed options with 0 failures. The run checks itself: each
+  listed switch removed from the option list must come back as omitted (the old
+  rule missed six, e.g. Krea 2's Prompt enhance), and a required input removed
+  from a valid graph must be reported. Graph checks, not live runs.
+  Fixed: a sampling edit replaced the selected workflow's options with
+  Automatic's (Anima depth's Output type disappeared); Gallery reuse of a result
+  made on defaults kept the draft's Turbo and 9 steps; SAM3D Body lost seven
+  nested `format.mesh_style.*` inputs; Automatic merged Krea 2's prompt enhance
+  (on for text to image, off for style reference) and SenseNova's max length
+  (4096 vs 8192) under one default; structured widgets (crop regions, curves,
+  bounding boxes, colour palettes, a FLOAT,INT frame rate) lost or shifted their
+  saved values; list values reached ComfyUI as links; MiniMax's LoRA rows were
+  empty; LTX-2 LoRA's lost video output link; 17 switch-node settings (prompt
+  enhance, background removal, speed and distill LoRAs) were never offered.
+  WebUI with intercepted requests (CPU test app): after a sampler edit on Anima
+  LLLite Depth Control with Output = sky_mask, the job carried the workflow and
+  `{"output": "sky_mask"}`; reusing a Turbo/9-step setup then one made on
+  defaults sent "Saved default prompt", seed 7 and no template options. No GPU
+  runs and no native window this pass.
+
 ## Open work
 
 Ordered by value. Each item names where to start.
@@ -355,6 +381,15 @@ Ordered by value. Each item names where to start.
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & API → Hugging Face token** with licence
    accepted).
+9. **Structured workflow values have no editor in RF:** 24 inputs keep the template's
+   saved value but cannot be changed: crop regions (Pixal3D multi-view), colour curves
+   (Basic colour adjustment), bounding-box layouts and a colour palette (FLUX.3 Klein
+   edit, Ming design edit, MOSS bounding boxes), a camera angle (Qwen multi-angle).
+   The painter masks in Anima inpainting and InfiniteTalk take the Editor's mask.
+   `tools/comfy_coverage.py` lists them under `unlisted`. Start in
+   `comfy_templates._advanced_options` and `components/templates/`.
+10. **Branches decided by non-literal logic** (a math expression or text match picks
+    the branch) cannot be gated from the graph, so their settings always show.
 
 ## Rules for working here
 

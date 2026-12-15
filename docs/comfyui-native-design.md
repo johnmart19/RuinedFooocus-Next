@@ -378,24 +378,53 @@ way image models run through image templates.
     user does not see are dropped. Nodes no switch reaches
     (bypassed or unused branches), routing nodes (math expressions, regex and JSON
     extraction, list and batch picks, solid masks) and save-node formats (RF saves
-    every result itself) are not listed. Two inputs of one template with the same
-    label are numbered ("Model Sampling SD3: shift 1/2") and never merged; across a
-    model's mode templates one label is still one control.
+    every result itself) are not listed. A switch node's switch is listed though
+    (prompt enhance on or off, a speed LoRA on or off), named by the author's node
+    title, or by what each side uses when untitled. Two inputs of one template with the same
+    label are numbered ("Model Sampling SD3: shift 1/2") and never merged. Across a
+    model's mode templates (Automatic), settings are one control only when label,
+    kind, default, choices, limits and the settings they depend on all match;
+    otherwise each keeps its own control named by mode ("Prompt enhance (Text to
+    image)" on, "Prompt enhance (Edit)" off for Krea 2), and so does anything that
+    depends on a switch kept apart.
+  - **The selected workflow** goes with every request for the model's config: a
+    sampling edit returns that workflow's options (`templates.picked` says which),
+    and the page drops a response for an earlier model or workflow and fetches
+    again.
+  - **Reuse** of a saved result replaces the draft's workflow and options; a result
+    saved with none ran on defaults, so the draft's edits are cleared. Results save
+    their options even when empty. Picking a model from Models only sets what it
+    names.
   - **Kinds.** ComfyUI's dynamic choices (`COMFY_DYNAMICCOMBO_V3`: Ideogram 4's
     photo or art style, a prompt enhancer's sampling mode) are choices whose own
-    inputs show only for that choice. One sequence applies a run's values in both
+    inputs show only for that choice. Choices nest (SAM3D Body's format, then mesh
+    style): a nested input shows while every choice above it holds and one of the
+    choices that bring it is picked (openpose and scail both bring a stick radius).
+    One sequence applies a run's values in both
     composers (node settings, then promoted controls, then each choice's inputs): the
-    picked choice keeps the inputs set for it, gets defaults for the rest and loses
-    the other choices' inputs. A choice keyed by a str Enum is matched by the value
+    picked path, nested choices included, keeps the inputs set for it, gets
+    defaults for the rest and loses inactive branches. A choice keyed by a str Enum is matched by the value
     the workflow saves. Custom Combo choices come from the workflow file (Ideogram 4's Mode:
     Quality, Default, Turbo). Colours get a picker. A choice list that mixes text
     and numbers (bit depth: auto, 8, 10) keeps the picked value's type.
+- **Converting a template:** a widget is a plain value type, a choice list, a
+  multi-type input with a widget (a frame rate that takes FLOAT or INT), or a
+  structured value with a default and its own editor (a crop region, bounding
+  boxes, a colour palette); each keeps its saved value, and a list value is sent
+  wrapped (`{"__value__": [...]}`) as ComfyUI's frontend sends it, since a bare
+  list is a link. A row group (Load LoRA's rows) is read as a row count, then each
+  row's fields, saved as `<group>.<row>.<field>`. A subgraph output whose link
+  the template lost (LTX-2 LoRA's video output) uses the one unconnected inner
+  output of its type, if there is exactly one.
 - **Results that are only a mask preview** (SAM3 video segmentation) are saved: the
   masks as a black-and-white video at the source's frame rate, or as images.
 - **Checking it:** `tools/comfy_coverage.py` (CPU, no weights; see `tools/README.md`)
-  converts every installed template RF maps or the Editor lists, classifies each
-  literal widget independently of the option list and fails on a switch or choice
-  input left unlisted, sets each listed option (parents left at their defaults
+  converts every installed template RF maps or the Editor lists, validates each
+  default graph with ComfyUI one output at a time (link types and required inputs;
+  missing local files are counted as skipped), classifies each literal widget
+  independently of the option list and fails on a switch or choice input left
+  unlisted (checking that it would notice each listed switch going missing), sets
+  each listed option (parents left at their defaults
   unless it needs another state; switches also set to their defaults) and checks
   that exactly its input changes, then builds the same values with the page's own
   code (`tools/comfy_payloads.ts`: Create for a plain image or media config with

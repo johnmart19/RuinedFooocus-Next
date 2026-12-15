@@ -20,9 +20,16 @@ Run every tool with the app's own interpreter (`venv/Scripts/python.exe` on Wind
 
 `comfy_coverage.py` needs Node for the page's payload code (`comfy_payloads.ts`;
 `--no-node` skips it and the report says so) and reads installed checkpoints under
-`models/` (`--no-models` skips them). It exits 1 on any conversion error, option or
-payload failure, or switch or choice input left unlisted. Its checks are graph
-builds, not live runs.
+`models/` (`--no-models` skips them). Each template's default graph goes through
+ComfyUI's own validation one output at a time (an output that validates does not
+hide another's errors). It exits 1 on any conversion error, link type mismatch,
+missing required input, option or payload failure, switch or choice input left
+unlisted, or audit blind spot. A missing local file (model weights, a template's
+example image or video) is counted under `skipped checks`, not as a failure.
+
+The run checks itself: every listed switch is removed from the option list in turn
+and must come back as omitted, and one required input is removed from a graph that
+validates and must be reported. Its checks are graph builds, not live runs.
 
 `tools/format/` holds the pinned formatter dependencies; `tools/native/amd_fsr/` holds
 the AMD FSR node sources used by Hires fix.
