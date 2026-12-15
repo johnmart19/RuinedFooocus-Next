@@ -677,3 +677,47 @@ class MaskResultTests(unittest.TestCase):
         wt._save_masks(prompt, "3")
         self.assertEqual(prompt["3"]["class_type"], "SaveImage")
         self.assertEqual(prompt["3"]["inputs"]["images"], ["3:rf_masks", 0])
+
+    def test_a_mask_preview_beside_a_saved_image_is_left_alone(self):
+        document = {
+            "nodes": [
+                {
+                    "id": 1,
+                    "type": "LoadImage",
+                    "widgets_values": ["x.png", "image"],
+                    "inputs": [],
+                    "outputs": [],
+                },
+                {
+                    "id": 2,
+                    "type": "MaskPreview",
+                    "widgets_values": [],
+                    "inputs": [{"name": "masks", "link": 1}],
+                    "outputs": [],
+                },
+                {
+                    "id": 3,
+                    "type": "SaveImage",
+                    "widgets_values": ["ComfyUI"],
+                    "inputs": [{"name": "images", "link": 2}],
+                    "outputs": [],
+                },
+            ],
+            "links": [[1, 1, 1, 2, 0, "MASK"], [2, 1, 0, 3, 0, "IMAGE"]],
+        }
+
+        def node(inputs, output=False):
+            return type(
+                "Node",
+                (),
+                {"INPUT_TYPES": staticmethod(lambda: {"required": inputs}), "OUTPUT_NODE": output},
+            )
+
+        classes = {
+            "LoadImage": node({"image": (["x.png"], {}), "upload": ("IMAGEUPLOAD", {})}),
+            "MaskPreview": node({"masks": ("MASK", {})}, output=True),
+            "SaveImage": node({"images": ("IMAGE", {}), "filename_prefix": ("STRING", {})}, True),
+        }
+        flow = wt.convert(document, classes)
+        self.assertEqual(flow.outputs, ["3"])
+        self.assertEqual(flow.prompt["2"]["class_type"], "MaskPreview")

@@ -496,10 +496,16 @@ class Converter:
         outputs = []
         self._walk_outputs(self.root, outputs)
         self.prompt = {key: value for key, value in self.prompt.items() if value}
-        for key in outputs:
-            if self.prompt[key]["class_type"] in MASK_PREVIEWS:
+        previews = [key for key in outputs if self.prompt[key]["class_type"] in MASK_PREVIEWS]
+        results = [key for key in outputs if key not in previews]
+        if results:
+            # Mask previews beside real results are only previews (Anima's inpaint
+            # also passes its mask on through one): left as they are.
+            outputs = results
+        else:
+            for key in previews:
                 _save_masks(self.prompt, key)
-        if not any(self.prompt[key]["class_type"] not in MASK_PREVIEWS for key in outputs):
+        if not outputs:
             raise TemplateError("the template has no image, video, audio or 3D output")
         return Workflow(self.prompt, self._controls(), outputs, dict(self.choices))
 
