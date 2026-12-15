@@ -1,3 +1,4 @@
+import json
 import sys
 from contextlib import contextmanager
 
@@ -589,3 +590,84 @@ class MaskInputTests(unittest.TestCase):
             patch.object(ct, "image_loaders", return_value=("1",)),
         ):
             self.assertEqual(ct.mask_inputs("t"), {"loader": True})
+
+
+class SwitchSideTests(unittest.TestCase):
+    """Each side of a switch names the state it needs, as SenseNova's turbo pair."""
+
+    PROMPT = {
+        "1": {"class_type": "PrimitiveBoolean", "inputs": {"value": False}},
+        "2": {"class_type": "PrimitiveInt", "inputs": {"value": 8}},
+        "3": {"class_type": "PrimitiveInt", "inputs": {"value": 50}},
+        "4": {
+            "class_type": "ComfySwitchNode",
+            "inputs": {"switch": ["1", 0], "on_true": ["2", 0], "on_false": ["3", 0]},
+        },
+        "5": {"class_type": "KSampler", "inputs": {"steps": ["4", 0], "seed": 1}},
+    }
+
+    def setUp(self):
+        controls = [
+            Control("Turbo Mode?", "1", "value", False, label="Turbo Mode?", kind="BOOLEAN"),
+            Control("Int (Steps)", "2", "value", 8, label="Int (Steps)", kind="INT"),
+            Control("Int (Setps)", "3", "value", 50, label="Int (Setps)", kind="INT"),
+        ]
+        flow = Workflow(self.PROMPT, controls, ["5"])
+        self.enterContext(patch.object(ct, "workflow", return_value=flow))
+
+    def test_both_sides_name_their_switch_state_and_the_typo_is_fixed(self):
+        by_name = {option["name"]: option for option in ct.options("t")}
+        self.assertEqual(
+            by_name["Int (Steps)"]["requires"], [{"key": "Turbo Mode?", "value": True}]
+        )
+        self.assertEqual(
+            by_name["Int (Setps)"]["requires_all"], [{"key": "Turbo Mode?", "value": False}]
+        )
+        self.assertNotIn("requires", by_name["Int (Setps)"])
+        self.assertTrue(by_name["Int (Setps)"]["label"].startswith("Steps"))
+
+
+class DynamicChoiceApplyTests(unittest.TestCase):
+    class Render:
+        @staticmethod
+        def INPUT_TYPES():
+            return {
+                "required": {
+                    "output": (
+                        "COMFY_DYNAMICCOMBO_V3",
+                        {
+                            "options": [
+                                {
+                                    "key": "depth",
+                                    "inputs": {
+                                        "required": {
+                                            "normalization": ("COMBO", {"default": "v2_style"})
+                                        }
+                                    },
+                                },
+                                {
+                                    "key": "sky_mask",
+                                    "inputs": {
+                                        "required": {"colored": ("BOOLEAN", {"default": False})}
+                                    },
+                                },
+                            ]
+                        },
+                    )
+                }
+            }
+
+    def test_a_picked_choice_drops_the_old_inputs_and_keeps_edits_of_its_own(self):
+        prompt = {
+            "1": {
+                "class_type": "DA3Render",
+                "inputs": {"output": "depth", "output.normalization": "raw", "image": ["9", 0]},
+            }
+        }
+        flow = Workflow(prompt, [Control("output", "1", "output", "depth", kind="COMBO")], ["1"])
+        with patch.object(ct, "_node_mappings", return_value=({"DA3Render": self.Render}, {})):
+            built = json.loads(json.dumps(prompt))
+            ct._apply_values(built, flow, {}, {"output": "sky_mask"}, {"1.output.colored": True})
+        self.assertEqual(
+            built["1"]["inputs"], {"output": "sky_mask", "output.colored": True, "image": ["9", 0]}
+        )

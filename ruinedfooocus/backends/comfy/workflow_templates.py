@@ -139,6 +139,18 @@ def dynamic_choices(node_class, widget):
     return []
 
 
+def dynamic_inputs(node_class, widget, key):
+    """Every "<widget>.<input>" name dynamic choice ``key`` brings, with or without
+    a default (a linked input has none)."""
+    return {
+        f"{widget}.{sub}"
+        for choice in dynamic_choices(node_class, widget)
+        if str(choice.get("key")) == str(key)
+        for group in ("required", "optional")
+        for sub in ((choice.get("inputs") or {}).get(group) or {})
+    }
+
+
 def dynamic_defaults(node_class, widget, key):
     """{"<widget>.<input>": default} for the inputs dynamic choice ``key`` brings."""
     found = {}

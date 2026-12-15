@@ -2455,11 +2455,17 @@ MODEL_FILE_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", 
 TYPED_TITLE = re.compile(r"^(?:Int|Float|Boolean|Bool|Text|String)\s*\((.+)\)$", re.IGNORECASE)
 
 
+# Misspellings in shipped templates' labels; only the label shown changes.
+LABEL_TYPOS = {"Setps": "Steps"}
+
+
 def _control_label(control):
     label = str(control.label or control.name).replace("_", " ").strip()
     match = TYPED_TITLE.match(label)
     if match:
         label = match.group(1).strip()
+    for wrong, right in LABEL_TYPOS.items():
+        label = re.sub(rf"\b{wrong}\b", right, label)
     return label[:1].upper() + label[1:].lower() if label else label
 
 
@@ -2493,6 +2499,7 @@ def options(template_id):
             if isinstance(source, list):
                 branch.setdefault(str(source[0]), f"{name} {state}")
     result = []
+    promoted_names = {(control.node, control.widget): control.name for control in flow.controls}
     for control in flow.controls:
         if control.name in mapped or control.kind not in OPTION_KINDS:
             continue
@@ -2513,10 +2520,25 @@ def options(template_id):
                 info=control.options.get("tooltip", ""),
                 node=control.node,
                 widget=control.widget,
+                **_choice_condition(flow, control.node, control.widget, promoted_names),
             )
         )
     result += _advanced_options(flow, mapped)
     return _number_repeats(_gate(flow, result))
+
+
+def _choice_condition(flow, node, widget, promoted_names):
+    """{"requires": [...]} for an input one dynamic choice brings ("output.colored"
+    only with Output: sky mask), naming the choice's control; {} otherwise."""
+    if "." not in widget:
+        return {}
+    node_class = _node_mappings()[0].get(flow.prompt[node]["class_type"])
+    _, schema = wt.widget_schema(node_class, widget)
+    if "parent_choice" not in schema:
+        return {}
+    parent = widget.split(".", 1)[0]
+    key = promoted_names.get((node, parent), f"{node}.{parent}")
+    return {"requires": [{"key": key, "value": schema["parent_choice"]}]}
 
 
 def _option_node(option):
@@ -2553,29 +2575,67 @@ def _switch_inputs(prompt, outputs):
 
 
 def _gate(flow, result):
-    """Options on nodes that only run behind a switch name the switch (``requires``);
-    options on nodes no switch reaches (bypassed or unused branches) are dropped."""
+    """Name the switch states each option needs, read from the graph.
+
+    ``requires`` lists states of which one must hold (a node only some switch turns
+    on); ``requires_all`` lists states that must all hold (a node a switch turns off
+    when flipped, a pair of switches, a dynamic choice's own input). Options on nodes
+    no switch or pair of switches reaches are dropped.
+    """
     try:
         outputs = result_outputs(flow.prompt, flow.outputs)
-        active = _reachable(flow, outputs, {}) | _switch_inputs(flow.prompt, outputs)
+        toggles_seen = _switch_inputs(flow.prompt, outputs)
+        active = _reachable(flow, outputs, {}) | toggles_seen
     except Exception:  # A graph prune cannot read: keep every option as it was.
         return result
-    gates = {}
+    toggles = []
     for option in result:
-        if option["kind"] != "BOOLEAN":
-            continue
-        node = _option_node(option)
-        widget = option["name"].split(".", 1)[1] if option.get("node_input") else option["widget"]
-        flipped = not bool(option["default"])
-        for key in _reachable(flow, outputs, {(node, widget): flipped}) - active:
-            gates.setdefault(key, []).append({"key": option["name"], "value": flipped})
+        if option["kind"] == "BOOLEAN":
+            node = _option_node(option)
+            widget = (
+                option["name"].split(".", 1)[1] if option.get("node_input") else option["widget"]
+            )
+            toggles.append((option["name"], (node, widget), bool(option["default"])))
+    turned_on, kept_only_if = {}, {}
+    flipped_sets = {}
+    for name, target, default in toggles:
+        flipped = _reachable(flow, outputs, {target: not default}) | toggles_seen
+        flipped_sets[name] = flipped
+        for key in flipped - active:
+            turned_on.setdefault(key, []).append({"key": name, "value": not default})
+        for key in active - flipped:
+            kept_only_if.setdefault(key, []).append({"key": name, "value": default})
+    # A node only a pair of switches reaches (both flipped).
+    pair_on = {}
+    if 1 < len(toggles) <= 6:
+        for i, (name_a, target_a, default_a) in enumerate(toggles):
+            for name_b, target_b, default_b in toggles[i + 1 :]:
+                both = _reachable(flow, outputs, {target_a: not default_a, target_b: not default_b})
+                for key in both - active - flipped_sets[name_a] - flipped_sets[name_b]:
+                    pair_on.setdefault(
+                        key,
+                        [
+                            {"key": name_a, "value": not default_a},
+                            {"key": name_b, "value": not default_b},
+                        ],
+                    )
     kept = []
     for option in result:
         node = _option_node(option)
+        # A dynamic choice's own input keeps its condition on the choice.
+        nested = list(option.pop("requires", None) or [])
+        own = option["name"]
         if node in active:
-            kept.append(option)
-        elif node in gates:
-            kept.append({**option, "requires": gates[node]})
+            needs_all = nested + [g for g in kept_only_if.get(node, []) if g["key"] != own]
+            kept.append({**option, **({"requires_all": needs_all} if needs_all else {})})
+        elif node in turned_on:
+            any_of = [g for g in turned_on[node] if g["key"] != own]
+            entry = {**option, **({"requires": any_of} if any_of else {})}
+            if nested:
+                entry["requires_all"] = nested
+            kept.append(entry)
+        elif node in pair_on:
+            kept.append({**option, "requires_all": nested + pair_on[node]})
     return kept
 
 
@@ -2720,15 +2780,39 @@ def _advanced_options(flow, mapped):
 SCHEMA_ONLY = frozenset({"tooltip", "display_name", "parent_choice"})
 
 
+def _apply_values(prompt, flow, found, values, advanced):
+    """Write the run's values: other nodes' settings (``advanced``, "node.widget"),
+    then promoted controls and RF's roles (``values``, by control name), then the
+    inputs each dynamic choice brings, so a choice picked through a promoted control
+    gets its own inputs too."""
+    for name, value in advanced.items():
+        node, widget = name.split(".", 1)  # node ids have no dots; widgets can
+        prompt[node]["inputs"][widget] = value
+    by_name = {control.name: control for control in (*flow.controls, *found.values())}
+    for control_name, value in values.items():
+        control = by_name[control_name]
+        prompt[control.node]["inputs"][control.widget] = value
+    _fill_dynamic_inputs(prompt)
+
+
 def _fill_dynamic_inputs(prompt):
-    """Give a dynamic choice the inputs it brings (with their defaults) when the
-    chosen one differs from the saved graph's ("Sampling mode: on" adds temperature)."""
+    """Make each dynamic choice carry exactly the inputs it brings: the picked
+    choice's inputs keep a value the user set and get their defaults otherwise, and
+    inputs of the other choices are removed ("Output: sky mask" drops the depth
+    settings and adds "colored")."""
     classes = _node_mappings()[0]
     for node in prompt.values():
         node_class = classes.get(node["class_type"])
         for widget, value in list(node["inputs"].items()):
             if isinstance(value, list) or "." in widget:
                 continue
+            choices = wt.dynamic_choices(node_class, widget)
+            if not choices:
+                continue
+            keep = wt.dynamic_inputs(node_class, widget, value)
+            for name in [k for k in node["inputs"] if k.startswith(f"{widget}.")]:
+                if name not in keep and not isinstance(node["inputs"][name], list):
+                    del node["inputs"][name]
             for name, default in wt.dynamic_defaults(node_class, widget, value).items():
                 node["inputs"].setdefault(name, default)
 
@@ -3046,14 +3130,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if gguf:
         # The same diffusion model, through ComfyUI-GGUF's loader.
         prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
-    for name, value in advanced.items():
-        node, widget = name.split(".", 1)  # node ids have no dots; widgets can
-        prompt[node]["inputs"][widget] = value
-    _fill_dynamic_inputs(prompt)
-    by_name = {control.name: control for control in (*flow.controls, *found.values())}
-    for control_name, value in values.items():
-        control = by_name[control_name]
-        prompt[control.node]["inputs"][control.widget] = value
+    _apply_values(prompt, flow, found, values, advanced)
     for key, image in zip(image_loaders(template_id), edit_images or (), strict=False):
         prompt[key]["inputs"]["image"] = image
     if media_image_name:
@@ -4361,14 +4438,7 @@ def compose_as_is(template_id, data, *, check=True):
     advanced = _chosen_options(template_id, chosen, values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
-    for name, value in advanced.items():
-        node, widget = name.split(".", 1)  # node ids have no dots; widgets can
-        prompt[node]["inputs"][widget] = value
-    _fill_dynamic_inputs(prompt)
-    by_name = {control.name: control for control in (*flow.controls, *found.values())}
-    for control_name, value in values.items():
-        control = by_name[control_name]
-        prompt[control.node]["inputs"][control.widget] = value
+    _apply_values(prompt, flow, found, values, advanced)
     if safe_template_kind(template_id) == "video":
         _use_video_decode(prompt)
     images = data.get(EDIT_KEY) or ([data[MEDIA_IMAGE_KEY]] if data.get(MEDIA_IMAGE_KEY) else ())
