@@ -11,8 +11,10 @@ import { useI18n } from "@/i18n/useI18n";
 import { buildGenerationPayload } from "@/lib/requestBuilder";
 import {
   classifyCheckpoint,
+  applicableConfig,
   configFitsDraft,
   deriveCapabilities,
+  type RoutePreview,
   filterCheckpointsForWorkspace,
   validateGeneration,
   type WorkspaceId,
@@ -24,6 +26,7 @@ import { cancelJob } from "@/lib/stopJob";
 import { queueWrite } from "@/lib/pendingWrites";
 import { configReady, settledDraft } from "@/lib/settledDraft";
 import { replayPatch } from "@/lib/replayPatch";
+import { fetchRoute, routeRequestKey } from "@/lib/routePreview";
 import { isActive, latestJob } from "@/lib/jobs";
 import { jobPlace, placeKey } from "@/lib/jobPlace";
 
@@ -229,7 +232,29 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     [workspace, applyModelConfig],
   );
 
-  const activeConfig = draft.checkpoint ? modelConfigs[draft.checkpoint] || null : null;
+  const storedConfig = draft.checkpoint ? modelConfigs[draft.checkpoint] || null : null;
+  // Which workflow Automatic will run for the current inputs, asked of the
+  // server (the same rules a job uses) when the model has several.
+  const [route, setRoute] = useState<{ key: string; preview: RoutePreview } | null>(null);
+  const routeKey = useMemo(
+    () => routeRequestKey(draft, storedConfig, workspace, audioEngine),
+    [draft, storedConfig, workspace, audioEngine],
+  );
+  useEffect(() => {
+    if (!routeKey || !storedConfig) return;
+    const timer = window.setTimeout(() => {
+      fetchRoute(draft, storedConfig, workspace, audioEngine)
+        .then((preview) => setRoute({ key: routeKey, preview }))
+        .catch(() => {});
+    }, 250);
+    return () => window.clearTimeout(timer);
+    // The key holds everything the route depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
+  const activeConfig = useMemo(
+    () => applicableConfig(storedConfig, route?.key === routeKey ? route.preview : null),
+    [storedConfig, route, routeKey],
+  );
   const caps = useMemo(
     () => deriveCapabilities(activeConfig, workspace, audioEngine, draft.checkpoint),
     [activeConfig, workspace, audioEngine, draft.checkpoint],
@@ -284,7 +309,23 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
         pushToast("error", t("This model's settings did not load. Retry, then Generate."));
         return;
       }
-      const { draft: runDraft, config: runConfig, caps: runCaps } = current;
+      const { draft: runDraft } = current;
+      // Automatic runs one workflow: only its settings are checked and sent.
+      let runConfig = current.config;
+      if (routeRequestKey(runDraft, runConfig, workspace, current.caps.audioEngine)) {
+        runConfig = applicableConfig(
+          runConfig,
+          await fetchRoute(runDraft, runConfig!, workspace, current.caps.audioEngine).catch(
+            () => null,
+          ),
+        );
+      }
+      const runCaps = deriveCapabilities(
+        runConfig,
+        workspace,
+        current.caps.audioEngine,
+        runDraft.checkpoint,
+      );
       if (validateGeneration(runDraft, runCaps, runConfig).length > 0) return;
       const payload = buildGenerationPayload(runDraft, runCaps, runConfig);
       const job = await apiFetch<GenerationJob>("/api/v1/generation/jobs", {
@@ -392,7 +433,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               configLoading={Boolean(
                 draft.checkpoint &&
                 task === "generate" &&
-                (!activeConfig || !configReady(activeConfig, draft)),
+                (!storedConfig || !configReady(storedConfig, draft)),
               )}
               onGenerate={() => void handleGenerate()}
               onStop={() => void handleStop()}

@@ -41,7 +41,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { onSegmentedKeyDown } from "@/lib/segmented";
 import { REVEAL_FIELD } from "@/lib/revealField";
 
-const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes"];
+const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes", "workflowInputs"];
 
 type InspectorTab = "main" | "models" | "conditioning" | "prompt" | "details";
 type EmbeddingTargetChoice = "auto" | "positive" | "negative";
@@ -380,10 +380,14 @@ export const ImageInspector: React.FC<{
                   <RfSelect
                     size="sm"
                     value={draft.selectedWorkflow}
-                    onChange={(val) => onUpdateDraft({ selectedWorkflow: val, templateValues: {} })}
+                    onChange={(val) => onUpdateDraft({ selectedWorkflow: val })}
                     options={activeConfig.templates.workflows.map((w) => ({
                       value: w.value,
-                      label: w.label,
+                      // Automatic names the workflow it will run for these inputs.
+                      label:
+                        !w.value && activeConfig.templates.active_mode
+                          ? `${w.label} · ${activeConfig.templates.active_mode}`
+                          : w.label,
                     }))}
                     className="w-full"
                   />
@@ -1529,6 +1533,7 @@ export const ImageInspector: React.FC<{
             {/* Img2Img & ControlNet */}
             <CollapsibleSection
               title={t("Image to image & ControlNet")}
+              fields={["workflowInputs"]}
               badgeCount={draft.img2imgPath || draft.cnSelection !== "None" ? 1 : 0}
               defaultOpen
               onReset={() => onResetSection("conditioning")}

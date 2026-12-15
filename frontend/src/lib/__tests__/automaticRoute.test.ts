@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { ModelConfigPayload, TemplateOptionItem } from "../../api/types.ts";
+import { nestUnderParents } from "../optionSections.ts";
+import { buildGenerationPayload } from "../requestBuilder.ts";
+import {
+  applicableConfig,
+  countSectionOverrides,
+  createDefaultDraft,
+  deriveCapabilities,
+  reconcileDraftOnModelChange,
+  workflowInputsIssue,
+} from "../workspaceCapabilities.ts";
+
+const T2I = "image_krea2_turbo_t2i_int8";
+const STYLE = "image_krea2_turbo_int8_image_style_reference";
+const opt = (
+  template: string,
+  name: string,
+  label: string,
+  kind: TemplateOptionItem["kind"],
+  value: unknown,
+  extra: Partial<TemplateOptionItem> = {},
+): TemplateOptionItem => ({
+  name,
+  label,
+  kind,
+  default: value,
+  info: null,
+  advanced: false,
+  min: null,
+  max: null,
+  step: null,
+  choices: [],
+  multiline: false,
+  targets: [{ template, key: name }],
+  modes: [],
+  ...extra,
+});
+const krea = () =>
+  ({
+    checkpoint: "krea2.safetensors",
+    family: "Krea2",
+    uses_cfg: true,
+    family_flags: {},
+    performance_choices: [],
+    selected_performance: "",
+    sampling: { rows: [] },
+    resolutions: [],
+    samplers: [],
+    schedulers: [],
+    templates: {
+      picked: "",
+      modes: ["Text to Image", "Image Edit"],
+      mode_labels: ["Text to image", "Edit"],
+      summary: "",
+      workflows: [
+        { value: "", label: "Automatic" },
+        { value: T2I, label: "Text to image", images: 0 },
+        { value: STYLE, label: "Style reference, 1 input images", images: 1 },
+      ],
+      options: [
+        opt(T2I, "value_1", "Prompt enhance (Text to image)", "BOOLEAN", true),
+        opt(T2I, "7.max_tokens", "LLM max token (Prompt enhance on) (Text to image)", "INT", 512, {
+          requires_all: [{ template: T2I, key: "value_1", value: true }],
+        }),
+        opt(STYLE, "value", "Prompt enhance (Edit)", "BOOLEAN", false),
+        opt(STYLE, "8.max_tokens", "LLM max token (Prompt enhance on) (Edit)", "INT", 512, {
+          requires: [{ template: STYLE, key: "value", value: true }],
+        }),
+      ],
+    },
+  }) as unknown as ModelConfigPayload;
+
+describe("Automatic shows, counts and sends only the workflow it will run", () => {
+  const textOnly = { template: T2I, mode: "Text to image", reason: null };
+
+  it("a text-only job keeps only the text workflow's settings, named without the mode", () => {
+    const view = applicableConfig(krea(), textOnly)!;
+    assert.deepEqual(
+      view.templates.options.map((o) => o.label),
+      ["Prompt enhance", "LLM max token (Prompt enhance on)"],
+    );
+    assert.equal(view.templates.active_mode, "Text to image");
+  });
+
+  it("an edit-only override set earlier is neither counted nor sent on a text job", () => {
+    const draft = {
+      ...createDefaultDraft(),
+      checkpoint: "krea2.safetensors",
+      prompt: "p",
+      templateValues: { [STYLE]: { value: true, "8.max_tokens": 580 } },
+    };
+    const view = applicableConfig(krea(), textOnly)!;
+    const caps = deriveCapabilities(view, "images", "comfyui", draft.checkpoint);
+    assert.deepEqual(buildGenerationPayload(draft, caps, view).comfy_template_options, {});
+    assert.equal(countSectionOverrides(draft, view).template, 0);
+    // With a reference, the style workflow runs and the same values are sent.
+    const styled = applicableConfig(krea(), { template: STYLE, mode: "Edit", reason: null })!;
+    const styledCaps = deriveCapabilities(styled, "images", "comfyui", draft.checkpoint);
+    assert.deepEqual(buildGenerationPayload(draft, styledCaps, styled).comfy_template_options, {
+      [STYLE]: { value: true, "8.max_tokens": 580 },
+    });
+  });
+
+  it("the inactive workflow's values survive a config update in the session", () => {
+    const draft = {
+      ...createDefaultDraft(),
+      checkpoint: "krea2.safetensors",
+      templateValues: { [STYLE]: { value: true }, gone_group: { x: 1 } },
+    };
+    const next = reconcileDraftOnModelChange(draft, krea()).draft;
+    assert.deepEqual(next.templateValues[STYLE], { value: true });
+    assert.equal(next.templateValues.gone_group, undefined);
+  });
+
+  it("an explicit workflow says which input it is missing", () => {
+    const draft = { ...createDefaultDraft(), selectedWorkflow: STYLE };
+    assert.equal(workflowInputsIssue(draft, krea())?.field, "workflowInputs");
+    assert.equal(workflowInputsIssue({ ...draft, img2imgPath: "a.png" }, krea()), null);
+    assert.equal(workflowInputsIssue({ ...draft, selectedWorkflow: T2I }, krea()), null);
+  });
+
+  it("dependent settings follow their switch, without repeating it", () => {
+    const view = applicableConfig(krea(), textOnly)!;
+    const nested = nestUnderParents(view.templates.options);
+    assert.deepEqual(
+      nested.map((o) => [o.label, o.depth]),
+      [
+        ["Prompt enhance", 0],
+        ["LLM max token", 1],
+      ],
+    );
+  });
+});

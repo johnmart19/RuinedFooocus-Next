@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "아직 3D 모델이 없습니다.",
   "gallery.empty_library": "아직 라이브러리에 아무것도 없습니다.",
   "editor.edit_failed_in_images": "이미지의 편집에 실패했습니다: {error}",
-  "editor.edit_failed": "편집에 실패했습니다."
+  "editor.edit_failed": "편집에 실패했습니다.",
+  "desktop.config_not_loaded": "이 모델의 설정을 불러오지 못했습니다.",
+  "desktop.config_loading": "이 모델의 설정을 불러오는 중…",
+  "desktop.config_not_loaded_retry": "이 모델의 설정을 불러오지 못했습니다. 다시 시도한 후 생성하세요.",
+  "desktop.workflow_needs_image": "이 워크플로에는 입력 이미지가 필요합니다: 이미지 투 이미지에서 추가하세요.",
+  "desktop.workflow_needs_images": "이 워크플로에는 입력 이미지가 더 필요합니다: 입력 이미지와 참조 이미지를 추가하세요."
 }

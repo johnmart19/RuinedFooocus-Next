@@ -352,6 +352,32 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             headers=self.headers,
         )
 
+    def test_route_preview_names_the_workflow_a_job_would_run(self):
+        from ruinedfooocus.features.generation import comfy_templates
+
+        body = {"prompt": "p", "checkpoint": "krea2.safetensors"}
+        with (
+            patch.object(
+                comfy_templates,
+                "_candidate",
+                return_value=("image_krea2_turbo_t2i_int8", "x", None),
+            ) as candidate,
+            patch.object(
+                comfy_templates,
+                "mode_templates",
+                return_value=[("Text to Image", "image_krea2_turbo_t2i_int8")],
+            ),
+        ):
+            found = self.client.post("/api/v1/generation/route", json=body, headers=self.headers)
+        self.assertEqual(found.status_code, 200)
+        self.assertEqual(found.json()["template"], "image_krea2_turbo_t2i_int8")
+        self.assertTrue(found.json()["mode"])
+        # The job's own settings are what is routed.
+        self.assertEqual(candidate.call_args.args[0]["prompt"], "p")
+        with patch.object(comfy_templates, "_candidate", return_value="no template"):
+            none = self.client.post("/api/v1/generation/route", json=body, headers=self.headers)
+        self.assertEqual(none.json(), {"template": None, "mode": None, "reason": "no template"})
+
     def test_sampling_overrides_offline_toggle_and_chat_catalogue(self):
         # Sampling table returns valid choices and PUT /model-overrides updates & resets
         cfg = self.client.get("/api/v1/generation/model-config", headers=self.headers)

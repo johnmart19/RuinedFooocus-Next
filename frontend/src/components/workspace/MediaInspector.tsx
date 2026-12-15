@@ -170,10 +170,13 @@ export const MediaInspector: React.FC<{
           <RfSelect
             size="sm"
             value={draft.selectedWorkflow}
-            onChange={(val) => onUpdateDraft({ selectedWorkflow: val, templateValues: {} })}
+            onChange={(val) => onUpdateDraft({ selectedWorkflow: val })}
             options={activeConfig.templates.workflows.map((w) => ({
               value: w.value,
-              label: w.label,
+              label:
+                !w.value && activeConfig.templates.active_mode
+                  ? `${w.label} · ${activeConfig.templates.active_mode}`
+                  : w.label,
             }))}
             className="w-full"
           />

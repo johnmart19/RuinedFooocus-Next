@@ -2940,5 +2940,10 @@
   "No 3D models yet.": "gallery.empty_3d",
   "Nothing in the library yet.": "gallery.empty_library",
   "The edit in Images failed: {error}": "editor.edit_failed_in_images",
-  "Edit failed.": "editor.edit_failed"
+  "Edit failed.": "editor.edit_failed",
+  "This model's settings did not load.": "desktop.config_not_loaded",
+  "Loading this model's settings…": "desktop.config_loading",
+  "This model's settings did not load. Retry, then Generate.": "desktop.config_not_loaded_retry",
+  "This workflow needs an input image: add one under Image to image.": "desktop.workflow_needs_image",
+  "This workflow needs more input images: add an input image and reference images.": "desktop.workflow_needs_images"
 }

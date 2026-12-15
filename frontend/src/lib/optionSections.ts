@@ -32,3 +32,46 @@ export function nodeSections<T extends Labelled>(
   }
   return sections;
 }
+
+interface Gated {
+  name: string;
+  label?: string;
+  requires?: Array<{ key: string; value?: unknown }>;
+  requires_all?: Array<{ key: string; value?: unknown }>;
+}
+
+/** "Llm max token (Prompt enhance on)": the switch it depends on, in its name. */
+const STATE_SUFFIX = /\s*\([^()]+ (on|off)\)$/i;
+
+/**
+ * Settings that only apply while another setting has a value ("Max tokens" while
+ * "Prompt enhance" is on) follow that setting, one level in (``depth``: 1), and
+ * lose the "(Prompt enhance on)" their name repeats. Order is otherwise kept.
+ */
+export function nestUnderParents<T extends Gated>(options: T[]): Array<T & { depth: number }> {
+  const names = new Set(options.map((option) => option.name));
+  const parentOf = (option: T) => {
+    const gates = [...(option.requires_all || []), ...(option.requires || [])];
+    return gates.map((gate) => gate.key).find((key) => key !== option.name && names.has(key));
+  };
+  const children = new Map<string, T[]>();
+  const roots: T[] = [];
+  for (const option of options) {
+    const parent = parentOf(option);
+    if (parent) children.set(parent, [...(children.get(parent) || []), option]);
+    else roots.push(option);
+  }
+  const out: Array<T & { depth: number }> = [];
+  const placed = new Set<string>();
+  const place = (option: T, depth: number) => {
+    if (placed.has(option.name)) return;
+    placed.add(option.name);
+    const label = depth > 0 && option.label ? option.label.replace(STATE_SUFFIX, "") : option.label;
+    out.push({ ...option, label, depth: Math.min(depth, 1) });
+    for (const child of children.get(option.name) || []) place(child, depth + 1);
+  };
+  for (const option of roots) place(option, 0);
+  // A cycle of conditions has no root: list what is left as it came.
+  for (const option of options) place(option, 0);
+  return out;
+}

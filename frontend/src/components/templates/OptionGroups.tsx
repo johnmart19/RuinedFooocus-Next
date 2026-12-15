@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/useI18n";
-import { nodeSections } from "@/lib/optionSections";
+import { nestUnderParents, nodeSections } from "@/lib/optionSections";
 
 interface Grouped {
+  name: string;
   label?: string;
+  requires?: Array<{ key: string; value?: unknown }>;
+  requires_all?: Array<{ key: string; value?: unknown }>;
   targets?: Array<{ template: string; key: string }>;
 }
 
@@ -32,19 +35,28 @@ export function OptionGroups<T extends Grouped>({
   const { t } = useI18n();
   const groupOf = (option: T) => option.targets?.[0]?.template ?? "";
   const groups = Object.keys(GROUPS).filter((group) => options.some((o) => groupOf(o) === group));
+  // A setting that depends on another follows it, set in by a line.
+  const show = (option: T & { depth?: number }) =>
+    option.depth ? (
+      <div key={option.name} className="pl-3 border-l-2 border-[var(--rf-border)] space-y-2.5">
+        {render(option)}
+      </div>
+    ) : (
+      render(option)
+    );
   if (groups.length < 2) {
     return (
       <>
-        {nodeSections(options).map((section, index) =>
+        {nodeSections(nestUnderParents(options)).map((section, index) =>
           section.title ? (
             <div key={`${section.title}-${index}`} className="space-y-2.5 pt-1">
               <div className="border-b border-[var(--rf-border)] pb-1 text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
                 {section.title}
               </div>
-              {section.items.map(render)}
+              {section.items.map(show)}
             </div>
           ) : (
-            section.items.map(render)
+            section.items.map(show)
           ),
         )}
       </>

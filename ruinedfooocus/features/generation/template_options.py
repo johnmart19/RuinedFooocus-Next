@@ -391,8 +391,16 @@ def _store_all(current, targets, new):
 def build_model_template_payload(name, picked="", locale="en"):
     """Structured template-options payload for API and frontend clients."""
     modes = model_modes(name)
+    # Each workflow with the number of input images it reads (0: none).
+    images = {
+        template: count
+        for template, _, count in (
+            _safe(comfy_templates.model_workflows, name, default=[]) if name else []
+        )
+    }
     workflows = [
-        {"value": value, "label": label} for label, value in workflow_choices(name, locale)
+        {"value": value, "label": label, "images": images.get(value, 0)}
+        for label, value in workflow_choices(name, locale)
     ]
     if picked:
         options = _safe(comfy_templates.options, picked, default=[])

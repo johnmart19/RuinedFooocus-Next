@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "还没有 3D 模型。",
   "gallery.empty_library": "库中还没有内容。",
   "editor.edit_failed_in_images": "“图像”中的编辑失败：{error}",
-  "editor.edit_failed": "编辑失败。"
+  "editor.edit_failed": "编辑失败。",
+  "desktop.config_not_loaded": "未能加载此模型的设置。",
+  "desktop.config_loading": "正在加载此模型的设置…",
+  "desktop.config_not_loaded_retry": "未能加载此模型的设置。请重试后再生成。",
+  "desktop.workflow_needs_image": "此工作流需要一张输入图像：请在“图生图”中添加。",
+  "desktop.workflow_needs_images": "此工作流需要更多输入图像：请添加输入图像和参考图像。"
 }

@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "Brak jeszcze modeli 3D.",
   "gallery.empty_library": "W bibliotece jeszcze nic nie ma.",
   "editor.edit_failed_in_images": "Edycja w Obrazach nie powiodła się: {error}",
-  "editor.edit_failed": "Edycja nie powiodła się."
+  "editor.edit_failed": "Edycja nie powiodła się.",
+  "desktop.config_not_loaded": "Nie wczytano ustawień tego modelu.",
+  "desktop.config_loading": "Wczytywanie ustawień tego modelu…",
+  "desktop.config_not_loaded_retry": "Nie wczytano ustawień tego modelu. Spróbuj ponownie, a potem Generuj.",
+  "desktop.workflow_needs_image": "Ten przepływ wymaga obrazu wejściowego: dodaj go w sekcji Obraz do obrazu.",
+  "desktop.workflow_needs_images": "Ten przepływ wymaga więcej obrazów: dodaj obraz wejściowy i obrazy referencyjne."
 }

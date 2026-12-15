@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "Nog geen 3D-modellen.",
   "gallery.empty_library": "Nog niets in de bibliotheek.",
   "editor.edit_failed_in_images": "De bewerking in Afbeeldingen is mislukt: {error}",
-  "editor.edit_failed": "Bewerking mislukt."
+  "editor.edit_failed": "Bewerking mislukt.",
+  "desktop.config_not_loaded": "De instellingen van dit model zijn niet geladen.",
+  "desktop.config_loading": "Instellingen van dit model laden…",
+  "desktop.config_not_loaded_retry": "De instellingen van dit model zijn niet geladen. Probeer opnieuw en genereer daarna.",
+  "desktop.workflow_needs_image": "Deze workflow heeft een invoerafbeelding nodig: voeg er een toe onder Afbeelding naar afbeelding.",
+  "desktop.workflow_needs_images": "Deze workflow heeft meer invoerafbeeldingen nodig: voeg een invoerafbeelding en referentieafbeeldingen toe."
 }

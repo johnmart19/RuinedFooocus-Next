@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "還沒有 3D 模型。",
   "gallery.empty_library": "資料庫中還沒有內容。",
   "editor.edit_failed_in_images": "「圖像」中的編輯失敗：{error}",
-  "editor.edit_failed": "編輯失敗。"
+  "editor.edit_failed": "編輯失敗。",
+  "desktop.config_not_loaded": "未能載入此模型的設定。",
+  "desktop.config_loading": "正在載入此模型的設定…",
+  "desktop.config_not_loaded_retry": "未能載入此模型的設定。請重試後再生成。",
+  "desktop.workflow_needs_image": "此工作流程需要一張輸入圖像：請在「圖生圖」中新增。",
+  "desktop.workflow_needs_images": "此工作流程需要更多輸入圖像：請新增輸入圖像與參考圖像。"
 }

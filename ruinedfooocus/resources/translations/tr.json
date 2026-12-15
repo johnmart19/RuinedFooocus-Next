@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "Henüz 3D model yok.",
   "gallery.empty_library": "Kitaplıkta henüz bir şey yok.",
   "editor.edit_failed_in_images": "Görseller'deki düzenleme başarısız oldu: {error}",
-  "editor.edit_failed": "Düzenleme başarısız oldu."
+  "editor.edit_failed": "Düzenleme başarısız oldu.",
+  "desktop.config_not_loaded": "Bu modelin ayarları yüklenemedi.",
+  "desktop.config_loading": "Bu modelin ayarları yükleniyor…",
+  "desktop.config_not_loaded_retry": "Bu modelin ayarları yüklenemedi. Yeniden deneyin, sonra Oluşturun.",
+  "desktop.workflow_needs_image": "Bu iş akışı bir giriş görseli gerektirir: Görselden görsele bölümünden ekleyin.",
+  "desktop.workflow_needs_images": "Bu iş akışı daha fazla görsel gerektirir: bir giriş görseli ve referans görseller ekleyin."
 }

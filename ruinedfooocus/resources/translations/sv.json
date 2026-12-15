@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "Inga 3D-modeller än.",
   "gallery.empty_library": "Inget i biblioteket än.",
   "editor.edit_failed_in_images": "Redigeringen i Bilder misslyckades: {error}",
-  "editor.edit_failed": "Redigeringen misslyckades."
+  "editor.edit_failed": "Redigeringen misslyckades.",
+  "desktop.config_not_loaded": "Den här modellens inställningar lästes inte in.",
+  "desktop.config_loading": "Läser in den här modellens inställningar…",
+  "desktop.config_not_loaded_retry": "Modellens inställningar lästes inte in. Försök igen och generera sedan.",
+  "desktop.workflow_needs_image": "Det här arbetsflödet behöver en indatabild: lägg till en under Bild till bild.",
+  "desktop.workflow_needs_images": "Det här arbetsflödet behöver fler indatabilder: lägg till en indatabild och referensbilder."
 }

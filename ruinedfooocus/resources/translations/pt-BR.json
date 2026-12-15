@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "Ainda não há modelos 3D.",
   "gallery.empty_library": "Ainda não há nada na biblioteca.",
   "editor.edit_failed_in_images": "A edição em Imagens falhou: {error}",
-  "editor.edit_failed": "A edição falhou."
+  "editor.edit_failed": "A edição falhou.",
+  "desktop.config_not_loaded": "As configurações deste modelo não foram carregadas.",
+  "desktop.config_loading": "Carregando as configurações deste modelo…",
+  "desktop.config_not_loaded_retry": "As configurações deste modelo não foram carregadas. Tente de novo e depois Gere.",
+  "desktop.workflow_needs_image": "Este fluxo precisa de uma imagem de entrada: adicione em Imagem para imagem.",
+  "desktop.workflow_needs_images": "Este fluxo precisa de mais imagens: adicione uma imagem de entrada e imagens de referência."
 }

@@ -2946,5 +2946,10 @@
   "gallery.empty_3d": "Noch keine 3D-Modelle.",
   "gallery.empty_library": "Noch nichts in der Bibliothek.",
   "editor.edit_failed_in_images": "Die Bearbeitung unter Bilder ist fehlgeschlagen: {error}",
-  "editor.edit_failed": "Bearbeitung fehlgeschlagen."
+  "editor.edit_failed": "Bearbeitung fehlgeschlagen.",
+  "desktop.config_not_loaded": "Die Einstellungen dieses Modells wurden nicht geladen.",
+  "desktop.config_loading": "Einstellungen dieses Modells werden geladen…",
+  "desktop.config_not_loaded_retry": "Die Einstellungen dieses Modells wurden nicht geladen. Erneut versuchen, dann Generieren.",
+  "desktop.workflow_needs_image": "Dieser Workflow braucht ein Eingabebild: unter „Bild zu Bild“ hinzufügen.",
+  "desktop.workflow_needs_images": "Dieser Workflow braucht mehr Eingabebilder: ein Eingabebild und Referenzbilder hinzufügen."
 }

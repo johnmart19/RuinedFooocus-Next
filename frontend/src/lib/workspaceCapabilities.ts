@@ -728,6 +728,73 @@ export function deriveCapabilities(
   };
 }
 
+/** Which workflow a Create job would run (POST /generation/route). */
+export interface RoutePreview {
+  template: string | null;
+  mode: string | null;
+  reason: string | null;
+}
+
+/**
+ * The config as the page shows it for the workflow Automatic will run: only
+ * that workflow's settings (shown, validated, counted and sent), each written
+ * only to it, without the mode in its name. Settings of the other workflows
+ * stay in the draft for when the inputs change back. Unchanged when no
+ * workflow is known or the model has one.
+ */
+export function applicableConfig(
+  config: ModelConfigPayload | null,
+  route: RoutePreview | null,
+): ModelConfigPayload | null {
+  if (!config || !route?.template) return config;
+  const template = route.template;
+  const options = config.templates?.options || [];
+  const templates = new Set(options.flatMap((opt) => opt.targets.map((t) => t.template)));
+  if (templates.size < 2 || !templates.has(template)) {
+    return route.mode
+      ? { ...config, templates: { ...config.templates, active_mode: route.mode } }
+      : config;
+  }
+  const modes = config.templates.mode_labels || [];
+  const kept = options
+    .filter((opt) => opt.targets.some((t) => t.template === template))
+    .map((opt) => {
+      let label = opt.label;
+      for (const mode of modes) {
+        if (label.endsWith(` (${mode})`)) label = label.slice(0, -(mode.length + 3));
+      }
+      return { ...opt, label, targets: opt.targets.filter((t) => t.template === template) };
+    });
+  return {
+    ...config,
+    templates: {
+      ...config.templates,
+      options: kept,
+      ...(route.mode ? { active_mode: route.mode } : {}),
+    },
+  };
+}
+
+/** What an explicitly picked workflow is missing: it reads input images the
+ * draft does not have (the input image and reference images count). */
+export function workflowInputsIssue(
+  draft: Pick<WorkspaceDraft, "selectedWorkflow" | "img2imgPath" | "referenceImages">,
+  config: ModelConfigPayload | null,
+): ValidationIssue | null {
+  if (!draft.selectedWorkflow || !config) return null;
+  const picked = config.templates?.workflows?.find((w) => w.value === draft.selectedWorkflow);
+  const needed = picked?.images || 0;
+  const given = (draft.img2imgPath ? 1 : 0) + draft.referenceImages.length;
+  if (needed <= given) return null;
+  return {
+    field: "workflowInputs",
+    message:
+      needed === 1
+        ? "This workflow needs an input image: add one under Image to image."
+        : "This workflow needs more input images: add an input image and reference images.",
+  };
+}
+
 /** Whether a model config still belongs to the draft: same checkpoint, and
  * options built for the workflow the draft has selected. A response for an
  * earlier pick (a sampling edit that returned after the workflow or model
@@ -766,9 +833,18 @@ export function reconcileDraftOnModelChange(
     next.performancePreset = "Model Defaults";
   }
 
-  // 3. Reconcile template option values against current options schema
+  // 3. Reconcile template option values against current options schema. Values
+  // of the model's other workflows (another workflow picked meanwhile) are kept
+  // for switching back during the session; they are never sent.
   const validOptions = nextConfig.templates?.options || [];
+  const listed = new Set(validOptions.flatMap((opt) => opt.targets.map((t) => t.template)));
   const filteredTemplateValues: Record<string, Record<string, unknown>> = {};
+  if (nextConfig.checkpoint === prev.checkpoint) {
+    const workflows = new Set((nextConfig.templates?.workflows || []).map((w) => w.value));
+    for (const [group, values] of Object.entries(prev.templateValues)) {
+      if (!listed.has(group) && workflows.has(group)) filteredTemplateValues[group] = values;
+    }
+  }
   let templateReset = false;
   for (const opt of validOptions) {
     // Only values the user set are carried over; a default stays unset so the
@@ -806,9 +882,10 @@ export function reconcileDraftOnModelChange(
       };
     }
   }
+  const listedBefore = Object.keys(prev.templateValues).filter((group) => listed.has(group));
   if (
-    Object.keys(prev.templateValues).length > 0 &&
-    Object.keys(filteredTemplateValues).length === 0 &&
+    listedBefore.length > 0 &&
+    listedBefore.every((group) => !filteredTemplateValues[group]) &&
     validOptions.length > 0
   ) {
     templateReset = true;
@@ -945,6 +1022,8 @@ export function validateGeneration(
     issues.push({ field: "config", message: "Loading model capabilities..." });
     return issues;
   }
+  const missingInputs = workflowInputsIssue(draft, config);
+  if (missingInputs) issues.push(missingInputs);
   if (caps.requiresMediaImage && !draft.startImage) {
     issues.push({ field: "startImage", message: "Add an input image for this model." });
   }

@@ -154,7 +154,10 @@ export interface ModelConfigPayload {
     modes: string[];
     mode_labels: string[];
     summary: string;
-    workflows: ChoiceOption[];
+    /** Each workflow with the number of input images it reads. */
+    workflows: Array<ChoiceOption & { images?: number }>;
+    /** The mode Automatic will run for the current inputs (set by the page). */
+    active_mode?: string;
     options: TemplateOptionItem[];
   };
   resolutions: string[];

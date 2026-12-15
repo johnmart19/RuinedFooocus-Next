@@ -2524,7 +2524,19 @@ def options(template_id):
             )
         )
     result += _advanced_options(flow, mapped)
-    return _number_repeats(_short_labels(_known_conditions(_gate(flow, result))))
+    return _number_repeats(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
+
+
+ACRONYMS = {"llm": "LLM", "cfg": "CFG", "lora": "LoRA", "loras": "LoRAs", "vae": "VAE"}
+ACRONYM_WORD = re.compile(r"\b(" + "|".join(ACRONYMS) + r")\b", re.IGNORECASE)
+
+
+def _acronyms(result):
+    """Labels spell LLM, CFG, LoRA and VAE one way ("Llm max token" reads "LLM max
+    token"), whatever case the template author used."""
+    for option in result:
+        option["label"] = ACRONYM_WORD.sub(lambda m: ACRONYMS[m.group(1).lower()], option["label"])
+    return result
 
 
 LONG_LABEL = 48

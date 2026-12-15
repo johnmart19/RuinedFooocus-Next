@@ -881,6 +881,35 @@ def job_settings(payload: GenerationJobRequest):
     return gen_data
 
 
+@router.post("/route", dependencies=[Depends(require_auth)])
+def preview_generation_route(payload: GenerationJobRequest):
+    """Which ComfyUI workflow a Create job would run, by the same rules a job uses
+    (the selected workflow, else Automatic's pick from the model, its inputs and
+    controls), without running it: {"template", "mode", "reason"}."""
+    from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.core.translation_manager import request_locale
+    from ruinedfooocus.features.generation.template_options import mode_label
+
+    try:
+        gen_data = job_settings(payload)
+        route = comfy_templates._candidate(gen_data)
+    except (ValueError, KeyError, OSError) as error:
+        return {"template": None, "mode": None, "reason": str(error)}
+    if isinstance(route, str):
+        return {"template": None, "mode": None, "reason": route}
+    template = route[0]
+    modes = dict(
+        (found, mode)
+        for mode, found in comfy_templates.mode_templates(gen_data.get("base_model_name") or "")
+    )
+    mode = modes.get(template)
+    return {
+        "template": template,
+        "mode": mode_label(mode, request_locale()) if mode else None,
+        "reason": None,
+    }
+
+
 @router.post("/jobs", dependencies=[Depends(require_auth)])
 def submit_generation_job(payload: GenerationJobRequest, request: Request):
     import ruinedfooocus.app.state as shared

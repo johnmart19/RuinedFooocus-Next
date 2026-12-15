@@ -75,7 +75,7 @@ class TemplateOptionTests(unittest.TestCase):
         options = ct.options("t")
         self.assertEqual([option["name"] for option in options], ["value", "max_length", "mode"])
         self.assertEqual(options[0]["label"], "Turbo mode")
-        self.assertEqual(options[1]["label"], "Llm max token")
+        self.assertEqual(options[1]["label"], "LLM max token")
         self.assertEqual((options[1]["min"], options[1]["max"]), (1, 4096))
         self.assertEqual(options[1]["info"], "Token budget")
         self.assertEqual(options[2]["choices"], ["fast", "full"])
