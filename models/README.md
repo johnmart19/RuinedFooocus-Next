@@ -3,12 +3,13 @@
 Models are kept by what they make, then by type:
 
 - `images/` — image models and their LoRAs, embeddings, text encoders, VAEs,
-  ControlNets, model patches, upscalers and other image tools
+  ControlNets, model patches, upscalers, Diffusers bundles and other image tools
 - `video/` — video models and their LoRAs, encoders, VAEs, upscalers and frame
   interpolation
 - `audio/` — audio models for ComfyUI, and audio.cpp's packages in `audio_cpp`
 - `3d/` — 3D models and their tools
-- `llm/` — Chat models (llama.cpp); `rag_embeddings/` — Chat's document search
+- `chat/` — Chat's models: `llm` (llama.cpp), `vision` (image projectors) and
+  `rag_embeddings` (document search)
 - `autodetect/` — drop any model file here, under any name: RF works out its type
   and media and moves it to the right folder
 

@@ -12,7 +12,7 @@ models/
            frame_interpolation ...
   audio/   checkpoints  diffusion_models  loras  text_encoders  vae  audio_cpp ...
   3d/      checkpoints  diffusion_models  loras  vae  clip_vision ...
-  llm/         Chat models (llama.cpp)
+  chat/        llm (llama.cpp)  vision (projectors)  rag_embeddings (document search)
   autodetect/  drop any model file here
 ```
 
@@ -25,6 +25,10 @@ models/
   Hugging Face model goes by its base model or family (Wan to `video`, ACE-Step to
   `audio`, Hunyuan3D to `3d`, the rest to `images`). **Download from URL** uses the
   Models tab it was opened from.
+- **Chat** keeps its models in `chat/llm`, `chat/vision` and
+  `chat/rag_embeddings`; Diffusers bundles go to `images/diffusers` and their
+  cache to `cache/diffusers`. Until **Sort into media folders** moves them, the
+  old `models/llm` and similar keep working.
 - **audio.cpp** keeps its packages in `audio/audio_cpp`. While they are still in
   the old `models/audio_cpp`, it keeps using that folder.
 - **Custom folders** set under Settings → Paths keep their priority; downloads go

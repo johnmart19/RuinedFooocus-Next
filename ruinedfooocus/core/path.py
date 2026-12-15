@@ -68,12 +68,34 @@ def _registered_pinned_url(info, artifact, file_key):
     return pinned
 
 
+# Folders whose default moved: Chat's into models/chat, Diffusers bundles under
+# images, their cache out of models. {setting: (old default, new default)}
+MOVED_DEFAULTS = {
+    "path_llm": ("../models/llm", "../models/chat/llm"),
+    "path_vision": ("../models/vision", "../models/chat/vision"),
+    "path_diffusers": ("../models/diffusers", "../models/images/diffusers"),
+    "path_diffusers_cache": ("../models/diffusers_cache", "../cache/diffusers"),
+}
+
+
+def _has_files(folder) -> bool:
+    folder = Path(folder)
+    return folder.is_dir() and any(p.is_file() for p in folder.rglob("*"))
+
+
+def rag_root() -> Path:
+    """Chat's document-search encoders: models/chat/rag_embeddings, or the old
+    models/rag_embeddings while its files are still there."""
+    new, old = data_path("models", "chat", "rag_embeddings"), data_path("models", "rag_embeddings")
+    return old if _has_files(old) and not _has_files(new) else new
+
+
 class PathManager:
     DEFAULT_PATHS = {
         "path_checkpoints": ["../models/checkpoints/"],
         "path_diffusion_models": ["../models/diffusion_models/"],
-        "path_diffusers": "../models/diffusers/",
-        "path_diffusers_cache": "../models/diffusers_cache/",
+        "path_diffusers": "../models/images/diffusers/",
+        "path_diffusers_cache": "../cache/diffusers/",
         "path_loras": ["../models/loras/"],
         "path_embeddings": ["../models/embeddings/"],
         "path_controlnet": "../models/controlnet/",
@@ -96,9 +118,9 @@ class PathManager:
         "path_style_models": "../models/style_models/",
         "path_photomaker": "../models/photomaker/",
         "path_cache": "../cache/",
-        "path_llm": "../models/llm",
+        "path_llm": "../models/chat/llm",
         "path_audio_cpp": "../models/audio_cpp/",
-        "path_vision": "../models/vision",
+        "path_vision": "../models/chat/vision",
         "path_inbox": "../models/autodetect",
         "path_presets": "presets",
     }
@@ -203,8 +225,9 @@ class PathManager:
             category = setting.removeprefix("path_")
             for root in self.get_model_folders(category):
                 ensure_model_root(canonical_model_root(category, root, self.get_abspath))
-        ensure_model_root(data_path("models", "rag_embeddings"))
         ensure_model_root(data_path("models", "autodetect"))
+        for name in ("llm", "vision"):
+            ensure_app_directory("models", "chat", name, existing_links=True)
         for media, names in MEDIA_FOLDERS.items():
             for name in names:
                 ensure_model_root(data_path("models", media, name))
@@ -219,6 +242,8 @@ class PathManager:
         for key in self.DEFAULT_PATHS:
             if key not in paths:
                 paths[key] = self.DEFAULT_PATHS[key]
+        for key, (old, new) in MOVED_DEFAULTS.items():
+            paths[key] = self._moved_default(paths.get(key), old, new)
         # Fix paths
         for key in ["path_checkpoints", "path_diffusion_models", "path_loras", "path_embeddings"]:
             if key in paths and not isinstance(paths[key], list):  # Some folders should be lists
@@ -226,6 +251,19 @@ class PathManager:
 
         save_json(self.settings_path, paths)
         return paths
+
+    def _moved_default(self, value, old, new):
+        """A profile still naming an old default folder (../models/llm) gets the new one
+        (../models/chat/llm), unless the old one still holds the files and the new one
+        is empty: then it stays until Sort into media folders moves them."""
+        values = value if isinstance(value, list) else [value]
+        same = lambda a, b: str(a).replace("\\", "/").rstrip("/") == b.rstrip("/")  # noqa: E731
+        if not any(same(v, old) for v in values if v):
+            return value
+        if _has_files(self.get_abspath(old)) and not _has_files(self.get_abspath(new)):
+            return value
+        moved = [new if same(v, old) else v for v in values]
+        return moved if isinstance(value, list) else moved[0]
 
     def save_paths(self):
         paths = self.paths

@@ -1037,7 +1037,10 @@ def media_sort_run():
     if async_worker._active_job is not None:
         raise HTTPException(409, "Wait for the current job to finish before sorting models.")
     result = media_sort.run(shared.path_manager, family_of=_family_of)
+    # Folders that moved whole (Chat's llm and vision) are named anew in the profile.
+    shared.path_manager.paths = shared.path_manager.load_paths()
     shared.path_manager.model_paths = shared.path_manager.get_model_paths()
+    shared.models.set_folders(shared.path_manager)
     refresh_models()
     return result
 

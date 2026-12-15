@@ -133,13 +133,15 @@ def _capture_embedding_model(*, cpu, offline, cache_root=None, cpu_reason="", mo
     """No acquisition/runtime import; reuse an already complete pinned snapshot."""
     spec = model_spec(model_id)
     files = MODEL_FILES if model_id == MODEL_ID else spec.files
-    model_root = data_path("models", "rag_embeddings") if cache_root is None else Path(cache_root)
+    from ruinedfooocus.core.path import rag_root
+
+    model_root = rag_root() if cache_root is None else Path(cache_root)
     directory = (
         Path(cache_root)
         if cache_root is not None
-        else data_path("models", "rag_embeddings", spec.revision)
+        else model_root / spec.revision
         if model_id == MODEL_ID
-        else data_path("models", "rag_embeddings", model_id.rsplit("/", 1)[-1], spec.revision)
+        else model_root / model_id.rsplit("/", 1)[-1] / spec.revision
     )
     if not all((directory / name).is_file() for name, _, _ in files):
         try:

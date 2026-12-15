@@ -83,14 +83,17 @@ class MediaFolderTests(unittest.TestCase):
         with patch.object(model_media, "template_file_media", return_value={}):
             planned = media_sort.plan(self.manager)
             self.assertEqual(planned["by_media"]["video"], 2)
-            self.assertFalse(any("llm" in m["source"] for m in planned["moves"]))
+            self.assertIn(
+                str(self.models / "chat" / "llm"), [m["target"] for m in planned["moves"]]
+            )
             result = media_sort.run(self.manager)
-        self.assertEqual(result["moved"], 4)
+        self.assertEqual(result["moved"], 5)
         self.assertTrue((self.models / "video/loras/wan_motion.safetensors").is_file())
         self.assertTrue((self.models / "video/loras/wan_motion.preview.png").is_file())
         self.assertTrue((self.models / "images/loras/anime_style.safetensors").is_file())
         self.assertTrue((self.models / "audio/audio_cpp/kokoro/model.gguf").is_file())
-        self.assertTrue((llm / "chat.gguf").is_file())
+        self.assertTrue((self.models / "chat" / "llm" / "chat.gguf").is_file())
+        self.assertFalse((self.models / "loras").exists())  # Emptied old folders go.
         with patch.object(model_media, "template_file_media", return_value={}):
             self.assertEqual(media_sort.plan(self.manager)["moves"], [])
 
