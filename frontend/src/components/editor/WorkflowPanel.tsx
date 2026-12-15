@@ -8,6 +8,7 @@ import {
 import { useI18n } from "@/i18n/useI18n";
 import { panelSelection } from "@/lib/workflowPanel";
 import { OptionGroups } from "@/components/templates/OptionGroups";
+import { OptionList } from "@/components/templates/OptionList";
 import { X } from "lucide-react";
 
 export interface WorkflowOption extends TemplateOptionLike {
@@ -52,9 +53,12 @@ export interface WorkflowChoice {
 export function WorkflowPanel({
   checkpoint,
   onChange,
+  source,
 }: {
   checkpoint: string;
   onChange: (choice: WorkflowChoice | null) => void;
+  /** The image being edited, drawn beneath crop regions. */
+  source?: string | null;
 }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<WorkflowRow[]>([]);
@@ -227,7 +231,20 @@ export function WorkflowPanel({
           ))}
         </div>
       )}
-      {shown.filter((option) => !option.advanced).map(control)}
+      <OptionList
+        options={shown.filter((option) => !option.advanced)}
+        idOf={(option) => option.name}
+        value={(option) => (option.name in values ? values[option.name] : undefined)}
+        onChange={(option, next) =>
+          setValues((current) => {
+            const out = { ...current };
+            if (next === undefined) delete out[option.name];
+            else out[option.name] = next;
+            return out;
+          })
+        }
+        source={source}
+      />
       {shown.some((option) => option.advanced) && (
         <details className="text-[0.6875rem]">
           <summary className="cursor-pointer text-[var(--rf-text-muted)]">{t("Advanced")}</summary>

@@ -27,6 +27,8 @@ export interface Extent {
 }
 
 export const MAX_COLORS = 16;
+/** Distinct, readable colours for numbered regions (crops, boxes). */
+export const REGION_COLORS = ["#f08a24", "#4ea1ff", "#7bd389", "#e46cd0", "#f2d14b", "#9b8cff"];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export function isBox(value: unknown): value is Box {

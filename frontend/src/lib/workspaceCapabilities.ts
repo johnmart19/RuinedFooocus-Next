@@ -518,6 +518,16 @@ export function getTemplateOptionValue(
   return opt.default;
 }
 
+/** The value the draft sets for an option, or undefined (the workflow's own). */
+export function draftValueOf(
+  templateValues: Record<string, Record<string, unknown>>,
+  opt: { targets: Array<{ template: string; key: string }> },
+): unknown {
+  return opt.targets
+    .map((target) => templateValues[target.template]?.[target.key])
+    .find((value) => value !== undefined);
+}
+
 export function setTemplateOptionValue(
   templateValues: Record<string, Record<string, unknown>>,
   opt: TemplateOptionItem,
@@ -827,6 +837,34 @@ export function applicableConfig(
     },
   };
 }
+
+/**
+ * The config while Automatic's workflow is not known for the current inputs:
+ * the last confirmed workflow's settings when there is one (shown but not
+ * interactive), else none, so nothing of another workflow can be set or sent.
+ */
+export function unresolvedConfig(
+  config: ModelConfigPayload | null,
+  lastConfirmed: RoutePreview | null,
+  state: "pending" | "failed",
+  error?: string,
+): ModelConfigPayload | null {
+  if (!config) return config;
+  const shown = lastConfirmed ? applicableConfig(config, lastConfirmed)! : config;
+  return {
+    ...shown,
+    templates: {
+      ...shown.templates,
+      options: lastConfirmed ? shown.templates.options : [],
+      route_state: state,
+      ...(error ? { route_error: error } : {}),
+    },
+  };
+}
+
+/** The issue that blocks Generate while Automatic's workflow is unknown. */
+export const ROUTE_FAILED_MESSAGE =
+  "Couldn't work out which workflow Automatic runs. Retry, or pick a workflow.";
 
 /** What an explicitly picked workflow is missing: it reads input images the
  * draft does not have (the input image and reference images count). */

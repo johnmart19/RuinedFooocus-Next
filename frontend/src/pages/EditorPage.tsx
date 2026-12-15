@@ -1192,7 +1192,11 @@ export const EditorPage: React.FC = () => {
               />
             </div>
             {action === "template" && (
-              <WorkflowPanel checkpoint={checkpoint} onChange={setWorkflowChoice} />
+              <WorkflowPanel
+                checkpoint={checkpoint}
+                onChange={setWorkflowChoice}
+                source={snapshot ? mediaUrl(snapshot.current_url) : null}
+              />
             )}
             {action === "edit" && isKrea2 && (
               <div className="space-y-1.5">

@@ -20,6 +20,9 @@ import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
 import { ScheduledLoraPanel } from "@/components/create/ScheduledLoraPanel";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
+import { OptionList } from "@/components/templates/OptionList";
+import { RouteStatus } from "@/components/workspace/RouteStatus";
+import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
@@ -34,6 +37,7 @@ import {
   getTemplateOptionValue,
   optionId,
   setTemplateOptionValue,
+  draftValueOf,
   type DerivedCapabilities,
   type WorkspaceDraft,
 } from "@/lib/workspaceCapabilities";
@@ -82,6 +86,8 @@ export const ImageInspector: React.FC<{
   ) => void;
   onSelectCheckpoint: (ckpt: string) => void;
   onConfigUpdated: (cfg: ModelConfigPayload) => void;
+  /** Asks again which workflow Automatic runs, after it failed. */
+  onRetryRoute?: () => void;
   onResetSection: (section: string) => void;
 }> = ({
   bootstrap,
@@ -92,6 +98,7 @@ export const ImageInspector: React.FC<{
   onUpdateDraft,
   onSelectCheckpoint,
   onConfigUpdated,
+  onRetryRoute,
   onResetSection,
 }) => {
   const { t } = useI18n();
@@ -387,6 +394,11 @@ export const ImageInspector: React.FC<{
                     }))}
                     className="w-full"
                   />
+                  <RouteStatus
+                    state={activeConfig.templates.route_state}
+                    error={activeConfig.templates.route_error}
+                    onRetry={onRetryRoute}
+                  />
                 </div>
               )}
             </div>
@@ -399,41 +411,51 @@ export const ImageInspector: React.FC<{
                 defaultOpen={primaryOptions.length > 0}
                 onReset={() => onResetSection("template")}
               >
-                {primaryOptions.map((opt) => (
-                  <TemplateOptionField
-                    key={optionId(opt)}
-                    option={opt}
-                    value={getTemplateOptionValue(draft.templateValues, opt)}
-                    onChange={(val) =>
+                {/* While Automatic's workflow is being worked out (or could not
+                    be), the last confirmed settings show but cannot be changed. */}
+                <div
+                  inert={Boolean(activeConfig?.templates.route_state)}
+                  className={`space-y-3 ${activeConfig?.templates.route_state ? "opacity-50" : ""}`}
+                >
+                  <OptionList
+                    options={primaryOptions}
+                    idOf={(opt) => optionId(opt)}
+                    value={(opt) => draftValueOf(draft.templateValues, opt)}
+                    onChange={(opt, val) =>
                       onUpdateDraft({
-                        templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
+                        templateValues: setTemplateOptionValue(
+                          useWorkspaceStore.getState().drafts.images.templateValues,
+                          opt,
+                          val,
+                        ),
                       })
                     }
+                    source={draft.img2imgUrl || draft.referenceImages[0]?.url || null}
                   />
-                ))}
-                {advancedOptions.length > 0 && (
-                  <CollapsibleSection title={t("Advanced options")}>
-                    <OptionGroups
-                      options={advancedOptions}
-                      render={(opt) => (
-                        <TemplateOptionField
-                          key={optionId(opt)}
-                          option={opt}
-                          value={getTemplateOptionValue(draft.templateValues, opt)}
-                          onChange={(val) =>
-                            onUpdateDraft({
-                              templateValues: setTemplateOptionValue(
-                                draft.templateValues,
-                                opt,
-                                val,
-                              ),
-                            })
-                          }
-                        />
-                      )}
-                    />
-                  </CollapsibleSection>
-                )}
+                  {advancedOptions.length > 0 && (
+                    <CollapsibleSection title={t("Advanced options")}>
+                      <OptionGroups
+                        options={advancedOptions}
+                        render={(opt) => (
+                          <TemplateOptionField
+                            key={optionId(opt)}
+                            option={opt}
+                            value={getTemplateOptionValue(draft.templateValues, opt)}
+                            onChange={(val) =>
+                              onUpdateDraft({
+                                templateValues: setTemplateOptionValue(
+                                  draft.templateValues,
+                                  opt,
+                                  val,
+                                ),
+                              })
+                            }
+                          />
+                        )}
+                      />
+                    </CollapsibleSection>
+                  )}
+                </div>
               </CollapsibleSection>
             )}
 

@@ -6,6 +6,9 @@ import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { VideoPanel } from "@/components/create/VideoPanel";
 import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
+import { OptionList } from "@/components/templates/OptionList";
+import { RouteStatus } from "@/components/workspace/RouteStatus";
+import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { useI18n } from "@/i18n/useI18n";
@@ -20,6 +23,7 @@ import {
   needsLabels,
   optionId,
   setTemplateOptionValue,
+  draftValueOf,
   type DerivedCapabilities,
   type WorkspaceDraft,
 } from "@/lib/workspaceCapabilities";
@@ -36,6 +40,8 @@ export const MediaInspector: React.FC<{
   onUpdateDraft: (patch: Partial<WorkspaceDraft>) => void;
   onSelectCheckpoint: (ckpt: string) => void;
   onConfigUpdated: (cfg: ModelConfigPayload) => void;
+  /** Asks again which workflow Automatic runs, after it failed. */
+  onRetryRoute?: () => void;
   onResetSection: (section: string) => void;
 }> = ({
   bootstrap,
@@ -46,6 +52,7 @@ export const MediaInspector: React.FC<{
   onUpdateDraft,
   onSelectCheckpoint,
   onConfigUpdated,
+  onRetryRoute,
   onResetSection,
 }) => {
   const { t } = useI18n();
@@ -180,6 +187,11 @@ export const MediaInspector: React.FC<{
             }))}
             className="w-full"
           />
+          <RouteStatus
+            state={activeConfig.templates.route_state}
+            error={activeConfig.templates.route_error}
+            onRetry={onRetryRoute}
+          />
         </div>
       )}
 
@@ -226,18 +238,21 @@ export const MediaInspector: React.FC<{
           <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {caps.isAudioCpp ? t("Voice & Synthesis Options") : t("Workflow options")}
           </div>
-          {primaryShown.map((opt) => (
-            <TemplateOptionField
-              key={optionId(opt)}
-              option={opt}
-              value={getTemplateOptionValue(draft.templateValues, opt)}
-              onChange={(val) =>
-                onUpdateDraft({
-                  templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
-                })
-              }
-            />
-          ))}
+          <OptionList
+            options={primaryShown}
+            idOf={(opt) => optionId(opt)}
+            value={(opt) => draftValueOf(draft.templateValues, opt)}
+            onChange={(opt, val) => {
+              // Several values may change at once (Done in the editor): each
+              // reads the newest draft.
+              const state = useWorkspaceStore.getState();
+              const current = state.drafts[bucketForWorkspace(caps.workspace, state.audioEngine)];
+              onUpdateDraft({
+                templateValues: setTemplateOptionValue(current.templateValues, opt, val),
+              });
+            }}
+            source={draft.startImage?.url || null}
+          />
         </div>
       )}
 

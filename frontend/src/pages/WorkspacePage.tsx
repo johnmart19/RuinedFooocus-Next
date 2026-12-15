@@ -14,6 +14,8 @@ import {
   applicableConfig,
   configFitsDraft,
   deriveCapabilities,
+  ROUTE_FAILED_MESSAGE,
+  unresolvedConfig,
   type RoutePreview,
   filterCheckpointsForWorkspace,
   validateGeneration,
@@ -235,33 +237,75 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   const storedConfig = draft.checkpoint ? modelConfigs[draft.checkpoint] || null : null;
   // Which workflow Automatic will run for the current inputs, asked of the
   // server (the same rules a job uses) when the model has several.
-  const [route, setRoute] = useState<{ key: string; preview: RoutePreview } | null>(null);
+  const [route, setRoute] = useState<{
+    key: string;
+    checkpoint: string;
+    preview?: RoutePreview;
+    error?: string;
+  } | null>(null);
+  // The last workflow Automatic confirmed for this model (shown, not editable,
+  // while the next one is worked out), and Retry's counter.
+  const [confirmed, setConfirmed] = useState<{ checkpoint: string; preview: RoutePreview } | null>(
+    null,
+  );
+  const [routeRetry, setRouteRetry] = useState(0);
   const routeKey = useMemo(
     () => routeRequestKey(draft, storedConfig, workspace, audioEngine),
     [draft, storedConfig, workspace, audioEngine],
   );
   useEffect(() => {
     if (!routeKey || !storedConfig) return;
+    let stale = false;
+    const checkpoint = draft.checkpoint;
     const timer = window.setTimeout(() => {
       fetchRoute(draft, storedConfig, workspace, audioEngine)
-        .then((preview) => setRoute({ key: routeKey, preview }))
-        .catch(() => {});
+        .then((preview) => {
+          // A reply for inputs that changed meanwhile is ignored.
+          if (stale) return;
+          setRoute({ key: routeKey, checkpoint, preview });
+          setConfirmed({ checkpoint, preview });
+        })
+        .catch((err) => {
+          if (stale) return;
+          setRoute({
+            key: routeKey,
+            checkpoint,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
     }, 250);
-    return () => window.clearTimeout(timer);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
     // The key holds everything the route depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeKey]);
-  const activeConfig = useMemo(
-    () => applicableConfig(storedConfig, route?.key === routeKey ? route.preview : null),
-    [storedConfig, route, routeKey],
-  );
+  }, [routeKey, routeRetry]);
+  const routeState: "none" | "ok" | "pending" | "failed" = !routeKey
+    ? "none"
+    : route?.key !== routeKey
+      ? "pending"
+      : route.preview
+        ? "ok"
+        : "failed";
+  const activeConfig = useMemo(() => {
+    if (routeState === "none") return storedConfig;
+    if (routeState === "ok") return applicableConfig(storedConfig, route!.preview!);
+    const last = confirmed?.checkpoint === draft.checkpoint ? confirmed.preview : null;
+    return unresolvedConfig(storedConfig, last, routeState, route?.error);
+  }, [storedConfig, route, routeState, confirmed, draft.checkpoint]);
   const caps = useMemo(
     () => deriveCapabilities(activeConfig, workspace, audioEngine, draft.checkpoint),
     [activeConfig, workspace, audioEngine, draft.checkpoint],
   );
   const validationIssues = useMemo(
-    () => validateGeneration(draft, caps, activeConfig),
-    [draft, caps, activeConfig],
+    () => [
+      // Automatic's workflow could not be worked out: nothing runs until Retry
+      // succeeds or a workflow is picked.
+      ...(routeState === "failed" ? [{ field: "workflow", message: ROUTE_FAILED_MESSAGE }] : []),
+      ...validateGeneration(draft, caps, activeConfig),
+    ],
+    [draft, caps, activeConfig, routeState],
   );
 
   // The latest job Create started here, for this workspace and audio engine. The
@@ -313,12 +357,15 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       // Automatic runs one workflow: only its settings are checked and sent.
       let runConfig = current.config;
       if (routeRequestKey(runDraft, runConfig, workspace, current.caps.audioEngine)) {
-        runConfig = applicableConfig(
-          runConfig,
-          await fetchRoute(runDraft, runConfig!, workspace, current.caps.audioEngine).catch(
-            () => null,
-          ),
-        );
+        let preview: RoutePreview;
+        try {
+          preview = await fetchRoute(runDraft, runConfig!, workspace, current.caps.audioEngine);
+        } catch {
+          // Never run with another workflow's settings.
+          pushToast("error", t(ROUTE_FAILED_MESSAGE));
+          return;
+        }
+        runConfig = applicableConfig(runConfig, preview);
       }
       const runCaps = deriveCapabilities(
         runConfig,
@@ -453,6 +500,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                 onSelectCheckpoint={handleSelectCheckpoint}
                 onConfigUpdated={handleConfigUpdated}
                 onResetSection={(section) => resetSection("images", section)}
+                onRetryRoute={() => setRouteRetry((n) => n + 1)}
               />
             ) : (
               <MediaInspector
@@ -465,6 +513,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                 onSelectCheckpoint={handleSelectCheckpoint}
                 onConfigUpdated={handleConfigUpdated}
                 onResetSection={(section) => resetSection(workspace, section)}
+                onRetryRoute={() => setRouteRetry((n) => n + 1)}
               />
             )}
           </aside>

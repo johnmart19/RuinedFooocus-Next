@@ -3,12 +3,8 @@ import { Info } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { DataFileField } from "@/components/templates/DataFileField";
-import {
-  BoxesField,
-  BoxField,
-  ColorsField,
-  CurveField,
-} from "@/components/templates/StructuredFields";
+import { ColorsField } from "@/components/templates/StructuredFields";
+import { StructuredSummary } from "@/components/templates/VisualEditor";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
@@ -81,10 +77,13 @@ export function TemplateOptionField({
   option,
   value,
   onChange,
+  source,
 }: {
   option: TemplateOptionLike;
   value: unknown;
   onChange: (value: unknown) => void;
+  /** The source image structured editors draw crops on, when known. */
+  source?: string | null;
 }) {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
@@ -192,24 +191,30 @@ export function TemplateOptionField({
     option.kind === "CURVE" ||
     option.kind === "COLORS"
   ) {
-    const common = {
-      value,
-      fallback: option.default,
-      label: option.label,
-      onChange,
-    };
+    if (option.kind === "COLORS") {
+      return (
+        <div className="space-y-1 text-xs">
+          {label}
+          <ColorsField
+            value={value}
+            fallback={option.default}
+            label={option.label}
+            onChange={onChange}
+          />
+          {info}
+        </div>
+      );
+    }
+    // A crop, a layout or a curve on its own: a summary that opens the editor.
+    const kind = option.kind === "BOX" ? "crops" : option.kind === "BOXES" ? "layout" : "curves";
     return (
       <div className="space-y-1 text-xs">
-        {label}
-        {option.kind === "BOX" ? (
-          <BoxField {...common} canvas={option.canvas} extent={option.extent} />
-        ) : option.kind === "BOXES" ? (
-          <BoxesField {...common} canvas={option.canvas} />
-        ) : option.kind === "CURVE" ? (
-          <CurveField {...common} />
-        ) : (
-          <ColorsField {...common} />
-        )}
+        <StructuredSummary
+          group={{ kind, label: option.label, options: [option] }}
+          values={{ [option.name]: value === option.default ? undefined : value }}
+          source={source}
+          onChange={(next) => onChange(next[option.name])}
+        />
         {info}
       </div>
     );

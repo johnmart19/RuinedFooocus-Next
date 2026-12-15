@@ -23,6 +23,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
+import { OptionList } from "@/components/templates/OptionList";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { useI18n } from "@/i18n/useI18n";
@@ -637,14 +638,12 @@ export function MediaEditor({
 
         {row && primaryOpts.length > 0 && (
           <div className="space-y-2.5">
-            {primaryOpts.map((option) => (
-              <TemplateOptionField
-                key={idOf(option)}
-                option={option}
-                value={optionValue(option)}
-                onChange={(next) => setOption(option, next)}
-              />
-            ))}
+            <OptionList
+              options={primaryOpts}
+              idOf={idOf}
+              value={(option) => values[idOf(option)]}
+              onChange={setOption}
+            />
           </div>
         )}
 

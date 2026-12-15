@@ -185,6 +185,10 @@ export interface ModelConfigPayload {
     workflows: Array<ChoiceOption & { images?: number }>;
     /** The mode Automatic will run for the current inputs (set by the page). */
     active_mode?: string;
+    /** Automatic's workflow is still being worked out, or could not be (set by
+     * the page): settings shown are the last confirmed ones, not interactive. */
+    route_state?: "pending" | "failed";
+    route_error?: string;
     options: TemplateOptionItem[];
   };
   resolutions: string[];

@@ -9,6 +9,7 @@ import {
   createDefaultDraft,
   deriveCapabilities,
   reconcileDraftOnModelChange,
+  unresolvedConfig,
   workflowInputsIssue,
 } from "../workspaceCapabilities.ts";
 
@@ -131,5 +132,34 @@ describe("Automatic shows, counts and sends only the workflow it will run", () =
         ["LLM max token", 1],
       ],
     );
+  });
+});
+
+describe("while Automatic's workflow is unknown", () => {
+  it("nothing is offered before any workflow was confirmed", () => {
+    const view = unresolvedConfig(krea(), null, "pending")!;
+    assert.deepEqual(view.templates.options, []);
+    assert.equal(view.templates.route_state, "pending");
+  });
+  it("the last confirmed workflow's settings show, marked unresolved", () => {
+    const last = { template: T2I, mode: "Text to image", reason: null };
+    const view = unresolvedConfig(krea(), last, "failed", "lookup failed")!;
+    assert.deepEqual(
+      view.templates.options.map((o) => o.targets[0].template),
+      [T2I, T2I],
+    );
+    assert.equal(view.templates.route_state, "failed");
+    assert.equal(view.templates.route_error, "lookup failed");
+  });
+  it("a failed lookup never sends another workflow's settings", () => {
+    const draft = {
+      ...createDefaultDraft(),
+      checkpoint: "krea2.safetensors",
+      prompt: "p",
+      templateValues: { [STYLE]: { value: true, "8.max_tokens": 580 } },
+    };
+    const view = unresolvedConfig(krea(), null, "failed")!;
+    const caps = deriveCapabilities(view, "images", "comfyui", draft.checkpoint);
+    assert.deepEqual(buildGenerationPayload(draft, caps, view).comfy_template_options, {});
   });
 });
