@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ChoiceOption, ModelConfigPayload } from "../../api/types.ts";
+import type { ChoiceOption, ModelConfigPayload, TemplateOptionItem } from "../../api/types.ts";
 import {
   buildGenerationPayload,
   buildMediaWorkflowPayload,
@@ -20,6 +20,7 @@ import {
   inputLabels,
   reconcileDraftOnModelChange,
   validateGeneration,
+  type WorkspaceDraft,
 } from "../workspaceCapabilities.ts";
 
 function makeBaseConfig(overrides: Partial<ModelConfigPayload> = {}): ModelConfigPayload {
@@ -999,5 +1000,155 @@ describe("reusing a saved result replaces the draft's options", () => {
       selectedWorkflow: T,
     });
     assert.deepEqual(replayTemplatePatch({ base_model_name: "x" }), {});
+  });
+});
+
+describe("a full sequence of edits sends the right job", () => {
+  const T2I = "image_sensenova_u16_t2i";
+  const EDIT = "image_sensenova_u16_image_edit";
+  const opt = (template: string, name: string, kind: string, value: unknown, extra = {}) => ({
+    name,
+    label: name,
+    kind,
+    default: value,
+    info: null,
+    advanced: false,
+    min: null,
+    max: null,
+    step: null,
+    choices: [],
+    multiline: false,
+    targets: [{ template, key: name }],
+    modes: [],
+    ...extra,
+  });
+  const configFor = (picked: string) => {
+    const config = makeBaseConfig();
+    config.templates.picked = picked;
+    config.templates.workflows = [
+      { value: T2I, label: "Text to image" },
+      { value: EDIT, label: "Edit" },
+    ] as ChoiceOption[];
+    const template = picked || T2I;
+    config.templates.options = [
+      opt(template, "Turbo Mode?", "BOOLEAN", false),
+      opt(template, "Int (Steps)", "INT", 8, {
+        requires: [{ template, key: "Turbo Mode?", value: true }],
+      }),
+    ] as typeof config.templates.options;
+    return config;
+  };
+  const send = (draft: ReturnType<typeof createDefaultDraft>, config: ModelConfigPayload) =>
+    buildGenerationPayload(
+      draft,
+      deriveCapabilities(config, "images", "comfyui", config.checkpoint),
+      config,
+    );
+
+  it("pre-filled draft, Gallery reuse, sampling update, then a workflow change", () => {
+    let config = configFor(T2I);
+    // A draft restored from the session with Turbo and 9 steps on the text workflow.
+    let draft: WorkspaceDraft = {
+      ...createDefaultDraft(),
+      checkpoint: config.checkpoint,
+      prompt: "edited",
+      selectedWorkflow: T2I,
+      templateValues: { [T2I]: { "Turbo Mode?": true, "Int (Steps)": 9 } },
+    };
+    draft = reconcileDraftOnModelChange(draft, config).draft;
+    assert.deepEqual(send(draft, config).comfy_template_options, {
+      [T2I]: { "Turbo Mode?": true, "Int (Steps)": 9 },
+    });
+
+    // Reuse a result made on defaults with the same checkpoint.
+    draft = {
+      ...draft,
+      prompt: "Saved default prompt",
+      ...replayTemplatePatch({ from_result: true, comfy_template: T2I }),
+    };
+    draft = reconcileDraftOnModelChange(draft, config).draft;
+    assert.deepEqual(send(draft, config).comfy_template_options, {});
+    assert.equal(send(draft, config).prompt, "Saved default prompt");
+
+    // Turn Turbo on again, then edit CFG: the response is for the same workflow.
+    draft = { ...draft, templateValues: { [T2I]: { "Turbo Mode?": true } } };
+    const afterCfg = configFor(T2I);
+    afterCfg.sampling.rows = afterCfg.sampling.rows.map((row) =>
+      row.key === "cfg" ? { ...row, value: 4.5 } : row,
+    );
+    assert.equal(configFitsDraft(afterCfg, draft), true);
+    draft = reconcileDraftOnModelChange(draft, afterCfg).draft;
+    config = afterCfg;
+    const job = send(draft, config);
+    assert.equal(job.cfg, 4.5);
+    assert.equal(job.comfy_template, T2I);
+    assert.deepEqual(job.comfy_template_options, { [T2I]: { "Turbo Mode?": true } });
+
+    // Pick the edit workflow: the old workflow's values are not sent to it.
+    draft = { ...draft, selectedWorkflow: EDIT };
+    assert.equal(configFitsDraft(config, draft), false);
+    config = configFor(EDIT);
+    draft = reconcileDraftOnModelChange(draft, config).draft;
+    const edited = send(draft, config);
+    assert.equal(edited.comfy_template, EDIT);
+    assert.deepEqual(edited.comfy_template_options, {});
+  });
+});
+
+describe("nested choices in a workflow's options", () => {
+  const T = "utility_sam3d_body";
+  const opt = (
+    name: string,
+    kind: TemplateOptionItem["kind"],
+    value: unknown,
+    extra: Partial<TemplateOptionItem> = {},
+  ): TemplateOptionItem => ({
+    name,
+    label: name,
+    kind,
+    default: value,
+    info: null,
+    advanced: true,
+    min: null,
+    max: null,
+    step: null,
+    choices: [],
+    multiline: false,
+    targets: [{ template: T, key: name }],
+    modes: [],
+    ...extra,
+  });
+  const options = [
+    opt("127.format", "COMBO", "glb", { choices: ["glb", "bvh"] }),
+    opt("127.format.mesh_style", "COMBO", "scail", {
+      choices: ["body_mesh", "openpose", "scail"],
+      requires_all: [{ template: T, key: "127.format", value: "glb" }],
+    }),
+    opt("127.format.mesh_style.stick_radius_m", "FLOAT", 0.022, {
+      requires_all: [{ template: T, key: "127.format", value: "glb" }],
+      requires: [
+        { template: T, key: "127.format.mesh_style", value: "openpose" },
+        { template: T, key: "127.format.mesh_style", value: "scail" },
+      ],
+    }),
+  ];
+  const active = (values: Record<string, unknown>) => {
+    const read = effectiveReader(options, (_t, key) => values[key]);
+    return options.filter((o) => isOptionActive(o, read)).map((o) => o.name);
+  };
+
+  it("an input two styles share shows under either, only inside its outer choice", () => {
+    assert.ok(active({}).includes("127.format.mesh_style.stick_radius_m"));
+    assert.ok(
+      active({ "127.format.mesh_style": "openpose" }).includes(
+        "127.format.mesh_style.stick_radius_m",
+      ),
+    );
+    assert.ok(
+      !active({ "127.format.mesh_style": "body_mesh" }).includes(
+        "127.format.mesh_style.stick_radius_m",
+      ),
+    );
+    assert.deepEqual(active({ "127.format": "bvh" }), ["127.format"]);
   });
 });
