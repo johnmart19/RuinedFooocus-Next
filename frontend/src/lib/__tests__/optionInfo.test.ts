@@ -33,3 +33,22 @@ describe("readable option descriptions", () => {
     assert.equal(readableInfo("").short, "");
   });
 });
+
+import { nodeSections } from "../optionSections.ts";
+
+describe("ComfyUI settings grouped by node", () => {
+  it("lists two or more settings of one node under its name", () => {
+    const sections = nodeSections([
+      { label: "Snapback: blur" },
+      { label: "Snapback: feather" },
+      { label: "Rescale CFG: multiplier" },
+    ]);
+    assert.deepEqual(
+      sections.map((s) => [s.title, s.items.map((i) => i.label)]),
+      [
+        ["Snapback", ["Blur", "Feather"]],
+        ["", ["Rescale CFG: multiplier"]],
+      ],
+    );
+  });
+});

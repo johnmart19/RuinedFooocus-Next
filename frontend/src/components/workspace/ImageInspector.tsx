@@ -18,6 +18,7 @@ import { GuidanceFields } from "@/components/create/GuidanceFields";
 import { LayeredPanel } from "@/components/create/LayeredPanel";
 import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
 import { ScheduledLoraPanel } from "@/components/create/ScheduledLoraPanel";
+import { OptionGroups } from "@/components/templates/OptionGroups";
 import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
@@ -399,18 +400,25 @@ export const ImageInspector: React.FC<{
                 ))}
                 {caps.advancedTemplateOptions.length > 0 && (
                   <CollapsibleSection title={t("Advanced options")}>
-                    {caps.advancedTemplateOptions.map((opt) => (
-                      <TemplateOptionField
-                        key={optionId(opt)}
-                        option={opt}
-                        value={getTemplateOptionValue(draft.templateValues, opt)}
-                        onChange={(val) =>
-                          onUpdateDraft({
-                            templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
-                          })
-                        }
-                      />
-                    ))}
+                    <OptionGroups
+                      options={caps.advancedTemplateOptions}
+                      render={(opt) => (
+                        <TemplateOptionField
+                          key={optionId(opt)}
+                          option={opt}
+                          value={getTemplateOptionValue(draft.templateValues, opt)}
+                          onChange={(val) =>
+                            onUpdateDraft({
+                              templateValues: setTemplateOptionValue(
+                                draft.templateValues,
+                                opt,
+                                val,
+                              ),
+                            })
+                          }
+                        />
+                      )}
+                    />
                   </CollapsibleSection>
                 )}
               </CollapsibleSection>

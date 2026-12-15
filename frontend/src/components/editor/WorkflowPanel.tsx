@@ -7,6 +7,7 @@ import {
 } from "@/components/templates/TemplateOptionField";
 import { useI18n } from "@/i18n/useI18n";
 import { isOptionActive } from "@/lib/workspaceCapabilities";
+import { OptionGroups } from "@/components/templates/OptionGroups";
 import { X } from "lucide-react";
 
 export interface WorkflowOption extends TemplateOptionLike {
@@ -231,7 +232,7 @@ export function WorkflowPanel({
         <details className="text-[0.6875rem]">
           <summary className="cursor-pointer text-[var(--rf-text-muted)]">{t("Advanced")}</summary>
           <div className="space-y-2 pt-2">
-            {shown.filter((option) => option.advanced).map(control)}
+            <OptionGroups options={shown.filter((option) => option.advanced)} render={control} />
           </div>
         </details>
       )}
