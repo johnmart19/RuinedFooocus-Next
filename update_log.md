@@ -1,4 +1,15 @@
-### Tauri branch (in progress)
+### 15.12.2026
+
+- First release of the **desktop app**: a Tauri window (`RuinedFooocus.exe`) with a React interface over RF's FastAPI backend, replacing the browser interface. Windows downloads: an installer (`.msi` or `-setup.exe`), or the portable zip, which now carries `RuinedFooocus.exe` next to `RuinedFooocus.bat`.
+- Workspaces for Images, Video, 3D and Audio, each with Generate and an Editor. Every model runs on ComfyUI's own official workflow; audio also runs on audio.cpp (speech, voice cloning, recognition, music, effects and more).
+- Workflow settings that need a picture have their own large editors: crop regions (checked against the real source image, with **Fit regions to the source**), box layouts, tone curves and palettes, with zoom for precise placement.
+- Automatic says when no workflow fits the inputs and why, and takes you to the missing input. Reference images without an input image are refused instead of being dropped.
+- The Editor runs ComfyUI tool workflows that save several images (the colour adjustment showcase), keeping the result of the settings you changed.
+- A page that fails shows its own error with **Reload this page**; the rest of the window keeps working.
+- Each image family was checked on an RX 7900 XTX for this release: Anima, NovaAnime, Ideogram 4.6, Krea 2, SDXL, Qwen Image and Qwen Image 2.1.
+- Release builds now come from GitHub Actions (`.github/workflows/desktop-release.yml`).
+
+### Desktop app history
 
 - Replaced the Gradio web UI with a native **Tauri v2 + React 19 / TypeScript / Tailwind CSS v4** frontend (`frontend/`) backed by a reworked **FastAPI + WebSocket** server (`ruinedfooocus/server/`).
 - Restored full Create, Editor, Gallery, Models, Chat (`llama.cpp` / `xllamacpp` + vision projectors + attachments), and Settings parity over REST (`/api/v1/*`) and real-time WebSocket events (`/api/v1/ws`), including ComfyUI workflow options, sampling dropdown choices, Hires fix, ControlNet / Reference Adapters / Scheduled LoRA / Hypernetwork / GLIGEN, Prompt tools, and Online/Offline mode switching.

@@ -13,8 +13,8 @@ arrive with ComfyUI updates. Chat runs GGUF models on
 and your prompts stay there.
 
 This is the `tauri` branch: a Tauri desktop app with a React interface over a FastAPI
-backend. The current stable release of the older browser-based app is **06.12.2026**
-on the `main` branch; see the [update log](update_log.md). Development status and
+backend. The current release is **15.12.2026**, the first release of the desktop app;
+see the [update log](update_log.md). Development status and
 open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Next is a fork of
 [runew0lf/RuinedFooocus](https://github.com/runew0lf/RuinedFooocus), which builds on
 [Fooocus](https://github.com/lllyasviel/Fooocus).
@@ -68,11 +68,10 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 
 ## Quick start
 
-**Windows, nothing else to install:** download
-`RuinedFooocus-<version>-windows-portable.zip` from the
+**Windows, nothing else to install:** from the
 [latest release](https://github.com/johnmart19/RuinedFooocus-Next/releases/latest),
-extract it and start `RuinedFooocus.exe` (desktop window, when bundled) or
-`RuinedFooocus.bat` (browser). It carries its own Python; the first
+download `RuinedFooocus-<version>-windows-portable.zip`, extract it and start
+`RuinedFooocus.exe` (the desktop window) or `RuinedFooocus.bat`. It carries its own Python; the first
 start installs the image runtime for your NVIDIA, AMD or Intel GPU (or CPU) into
 that folder, which downloads several GB. A current GPU driver is still required.
 

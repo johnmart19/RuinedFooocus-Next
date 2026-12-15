@@ -380,6 +380,18 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   folders). Video and audio empty stages and the light theme checked at 1024 × 680
   and 1440 × 900. Not checked: native window, real DPI, file drops, real
   generation; the deferred live checks in Open work stay deferred.
+
+- **Release 15.12.2026 GPU check (2026-12-15, RX 7900 XTX, isolated profile):** one
+  image each, 1024 × 1024, seed 12345, Automatic: Anima and NovaAnime (anime
+  prompt), Ideogram 4.6 (poster text spelled right), Krea 2, SDXL, Qwen Image and
+  Qwen Image 2.1 all produced clean images. SenseNova was cancelled: another
+  program held 15.1 GB of VRAM, so it ran from system RAM at 1.3 tokens/s. The
+  Editor's colour-adjustment workflow failed every run ("exactly one image
+  artifact") and now runs: on the curves branch the default curve took a test
+  image's mean from 191.9 to 162.3 and a brightening curve to 221.5. Reference
+  images on Automatic without an input image ran text to image and were dropped;
+  Generate now refuses them. Release builds run in
+  `.github/workflows/desktop-release.yml`.
   Second round, same rules: in German at 820 × 680 / 125 % the layout editor with
   10 boxes, the curve editor and the crop editor with its validation messages
   scroll entirely above the footer (scroll area ends at the footer's top); the
@@ -462,13 +474,12 @@ Ordered by value. Each item names where to start.
    inpainting and InfiniteTalk take the Editor's mask. Crop regions are drawn on
    the area a template's crops span, since the real source size is known only when
    it runs.
-10. **Live checks for the desktop UX pass (only when approved):** focused CPU
-    integration checks and the full `tools/comfy_coverage.py` report; then one small
-    real job at a time with installed models for the changed paths (a layout and
-    palette edit, a curve edit in the Editor, crops on a real Pixal3D source with
-    its real size, Automatic with and without a reference), comparing what is
-    shown, sent and produced. Native Windows DPI, file drops, dialogs and window
-    behaviour stay on a separate checklist.
+10. **Live checks still open:** the full `tools/comfy_coverage.py` report on the
+    current code; a layout and palette edit (Ming) and crops on a real Pixal3D
+    source (neither model is installed on the test PC); SenseNova U1.6 with the GPU
+    free (it ran with 15 GB of VRAM held by another program, so it spilled into
+    system RAM). Native Windows DPI, file drops, dialogs and window behaviour stay
+    on a separate checklist.
 11. **Branches decided by non-literal logic** (a math expression or text match picks
     the branch) cannot be gated from the graph, so their settings always show.
 
