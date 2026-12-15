@@ -862,6 +862,33 @@ class NestedChoiceTests(unittest.TestCase):
         )
 
 
+class SwitchNodeTests(unittest.TestCase):
+    def flow(self, titles):
+        prompt = {
+            "1": {"class_type": "TextGenerateV2", "inputs": {"max_length": 256}},
+            "2": {"class_type": "PrimitiveStringMultiline", "inputs": {"value": "x"}},
+            "3": {
+                "class_type": "ComfySwitchNode",
+                "inputs": {"switch": True, "on_true": ["1", 0], "on_false": ["2", 0]},
+            },
+        }
+        return Workflow(prompt, [], ["3"], {}, titles)
+
+    def test_the_authors_title_names_the_switch(self):
+        for title, label in (
+            ("If/Else Switch (PE on/off)", "PE on/off"),
+            ("Switch: Remove background", "Remove background"),
+            ("Boolean (Enable Distill LoRA?)", "Enable Distill LoRA?"),
+            ("Enable 4steps LoRA?", "Enable 4steps LoRA?"),
+        ):
+            self.assertEqual(ct._switch_label(self.flow({"3": title}), "3"), (label, None))
+
+    def test_an_untitled_switch_says_what_each_side_uses(self):
+        label, info = ct._switch_label(self.flow({"2": "Text (Prompt)"}), "3")
+        self.assertEqual(label, "Switch")
+        self.assertIn("Off: Text (Prompt)", info)
+
+
 class EnumChoiceTests(unittest.TestCase):
     def test_enum_choice_keys_are_their_saved_values(self):
         import enum

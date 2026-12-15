@@ -278,3 +278,76 @@ class ConverterGapTests(unittest.TestCase):
         }
         flow = Converter(doc, {"CreateVideo": _VideoNode, "SaveVideo": _SaveVideoNode}).convert()
         self.assertEqual(flow.prompt["75"]["inputs"]["video"], ["92:97", 0])
+
+
+class _LoraStackNode:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": ("MODEL", {}),
+                "loras": (
+                    "COMFY_DYNAMICGROUP_V3",
+                    {
+                        "template": {
+                            "required": {
+                                "lora_name": ("COMBO", {"options": []}),
+                                "strength": ("FLOAT", {"default": 1.0}),
+                                "enabled": ("BOOLEAN", {"default": True}),
+                            }
+                        },
+                        "min": 1,
+                        "max": 20,
+                    },
+                ),
+            }
+        }
+
+
+class _BoxesNode:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"editor_state": ("BOUNDING_BOXES", {"default": []})}}
+
+
+class RowGroupAndListTests(unittest.TestCase):
+    def test_load_lora_rows_are_saved_as_group_row_field(self):
+        # MiniMax character swap: one row (count first), then file, strength, on.
+        values = [1, "h3_swap.safetensors", 0.8, True]
+        self.assertEqual(
+            widget_names(_LoraStackNode, values),
+            [None, "loras.0.lora_name", "loras.0.strength", "loras.0.enabled"],
+        )
+
+    def test_a_list_widget_value_is_wrapped_so_it_is_not_read_as_a_link(self):
+        doc = {
+            "nodes": [
+                {
+                    "id": 1,
+                    "type": "Boxes",
+                    "title": "Layout",
+                    "inputs": [],
+                    "widgets_values": [[{"x": 0, "y": 0}]],
+                },
+                {
+                    "id": 2,
+                    "type": "SaveImage",
+                    "inputs": [{"name": "images", "type": "IMAGE", "link": 1}],
+                    "widgets_values": ["ComfyUI"],
+                },
+            ],
+            "links": [[1, 1, 0, 2, 0, "IMAGE"]],
+        }
+
+        class _Save:
+            OUTPUT_NODE = True
+
+            @classmethod
+            def INPUT_TYPES(cls):
+                return {"required": {"images": ("IMAGE", {}), "filename_prefix": ("STRING", {})}}
+
+        flow = Converter(doc, {"Boxes": _BoxesNode, "SaveImage": _Save}).convert()
+        self.assertEqual(
+            flow.prompt["1"]["inputs"]["editor_state"], {"__value__": [{"x": 0, "y": 0}]}
+        )
+        self.assertEqual(flow.titles["1"], "Layout")

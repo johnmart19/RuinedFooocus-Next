@@ -59,6 +59,8 @@ class Workflow:
     # Choices a template wrote itself, by node: a Custom Combo node's options live
     # in the workflow file, not in ComfyUI's node schema.
     choices: dict = field(default_factory=dict)
+    # Node titles the template author wrote ("Enable 4steps LoRA?"), by node.
+    titles: dict = field(default_factory=dict)
 
 
 def _link(raw):
@@ -170,6 +172,7 @@ def _nested_inputs(node_class, widget):
 
 
 DYNAMIC_COMBO = "COMFY_DYNAMICCOMBO_V3"
+DYNAMIC_GROUP = "COMFY_DYNAMICGROUP_V3"
 
 
 def choice_key(key):
@@ -316,6 +319,20 @@ def widget_names(node_class, values):
                 full_name = f"{prefix}{name}"
                 if _is_widget(kind, options):
                     add(full_name, kind, options)
+                elif kind == DYNAMIC_GROUP:
+                    # A row count, then each row's fields in template order, saved
+                    # as "<group>.<row>.<field>" (Load LoRA's rows of LoRA file,
+                    # strength and on/off).
+                    count = values[position] if position < len(values) else 0
+                    names.append(None)
+                    position += 1
+                    rows = count if isinstance(count, int) and not isinstance(count, bool) else 0
+                    template = options.get("template") or {}
+                    for row in range(rows):
+                        for group_name in ("required", "optional"):
+                            for field_name, field_spec in (template.get(group_name) or {}).items():
+                                field_kind, field_options = _spec(field_spec)
+                                add(f"{full_name}.{row}.{field_name}", field_kind, field_options)
                 elif kind == "COMFY_DYNAMICCOMBO_V3":
                     choice = values[position] if position < len(values) else None
                     names.append(full_name)
@@ -353,6 +370,7 @@ class Converter:
         }
         self.prompt = {}
         self.choices = {}
+        self.titles = {}
         self.root = _Scope(document, "")
 
     # --- link resolution -------------------------------------------------------------
@@ -480,7 +498,11 @@ class Converter:
         # Extra trailing values (upload buttons, frontend state) have no input.
         for name, value in zip(widget_names(node_class, values), values, strict=False):
             if name is not None:
-                inputs[name] = value
+                # A list widget value (bounding boxes, a colour palette) is wrapped
+                # as ComfyUI's frontend sends it: a bare list means a link.
+                inputs[name] = {"__value__": value} if isinstance(value, list) else value
+        if node.get("title"):
+            self.titles[key] = str(node["title"])
         for item in node.get("inputs", []):
             if item.get("link") is None:
                 continue
@@ -606,7 +628,9 @@ class Converter:
                 _save_masks(self.prompt, key)
         if not outputs:
             raise TemplateError("the template has no image, video, audio or 3D output")
-        return Workflow(self.prompt, self._controls(), outputs, dict(self.choices))
+        return Workflow(
+            self.prompt, self._controls(), outputs, dict(self.choices), dict(self.titles)
+        )
 
 
 def _save_masks(prompt, key):

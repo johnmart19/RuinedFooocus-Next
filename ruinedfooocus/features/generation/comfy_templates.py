@@ -2769,6 +2769,32 @@ def _display_name(class_type):
     return _node_mappings()[1].get(class_type) or re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", class_type)
 
 
+SWITCH_NODE = re.compile(r"Switch|^PrimitiveBoolean$")
+SWITCH_TITLE = re.compile(r"^(?:If/Else Switch|Switch|Boolean)\s*[:(]\s*(.+?)\)?\s*$", re.I)
+
+
+def _switch_label(flow, key):
+    """(label, info) for a switch node's switch: the author's title without its
+    "Switch:" or "Boolean (...)" wrapping; untitled, what each side uses."""
+    title = (getattr(flow, "titles", {}) or {}).get(key, "").strip()
+    if title:
+        found = SWITCH_TITLE.match(title)
+        return (found.group(1).strip() if found else title), None
+    inputs = flow.prompt[key]["inputs"]
+
+    def side(name):
+        link = inputs.get(name)
+        if not isinstance(link, list) or link[0] not in flow.prompt:
+            return None
+        source = str(link[0])
+        return flow.titles.get(source) or _display_name(flow.prompt[source]["class_type"])
+
+    on, off = side("on_true"), side("on_false")
+    if on and off:
+        return "Switch", f"On: {on}. Off: {off}."
+    return None, None
+
+
 def _advanced_options(flow, mapped):
     """Settings of the template's model-specific nodes, as advanced options."""
     classes = _node_mappings()[0]
@@ -2780,7 +2806,10 @@ def _advanced_options(flow, mapped):
     result = []
     for key, node in flow.prompt.items():
         kind_name = node["class_type"]
-        if PLUMBING.search(kind_name):
+        # A switch node is routing, but its switch is a setting (prompt enhance
+        # on or off, a speed LoRA on or off): listed under the author's title.
+        switch_node = bool(SWITCH_NODE.search(kind_name))
+        if PLUMBING.search(kind_name) and not switch_node:
             continue
         node_class = classes.get(kind_name)
         inputs = dict(node["inputs"])
@@ -2793,6 +2822,7 @@ def _advanced_options(flow, mapped):
         for widget, value in inputs.items():
             if (
                 isinstance(value, list)
+                or (switch_node and not isinstance(value, bool))
                 # A latent's batch size is RF's image count; another node's (a
                 # detector's frames per pass) is the model's own setting.
                 or (widget in ROLE_WIDGETS and (widget != "batch_size" or _latent(node)))
@@ -2816,11 +2846,14 @@ def _advanced_options(flow, mapped):
             parent = widget.rsplit(".", 1)[0] if "parent_choice" in schema else None
             shown = widget.rsplit(".", 1)[1] if parent else widget
             input_name = str(schema.get("display_name") or shown).replace("_", " ")
+            switch_label, switch_info = _switch_label(flow, key) if switch_node else (None, None)
             result.append(
                 dict(
                     name=f"{key}.{widget}",
                     label=(
-                        input_name.capitalize()
+                        switch_label
+                        if switch_label
+                        else input_name.capitalize()
                         if main_text
                         else f"{_display_name(kind_name)}: {input_name}"
                     ),
@@ -2829,7 +2862,7 @@ def _advanced_options(flow, mapped):
                     advanced=not main_text,
                     node_input=True,
                     **{k: v for k, v in schema.items() if k not in SCHEMA_ONLY},
-                    info=schema.get("tooltip", ""),
+                    info=switch_info or schema.get("tooltip", ""),
                     # An input of one dynamic choice: shown while that choice (and
                     # any choice above it) is picked; the choice may be a promoted
                     # control of its own.
