@@ -103,6 +103,7 @@ BOOLEAN_FIELDS = {
     "startup_source_updates",
     "startup_api",
     "startup_mcp",
+    "models_auto_sort",
 }
 ENUM_FIELDS = {
     "curve_interpolation": ("linear", "monotone_cubic"),

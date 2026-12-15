@@ -3143,5 +3143,7 @@
   "desktop.models_text_encoders": "Encodeurs de texte",
   "desktop.models_these_files_move_from_the_old_flat_folders_into": "Ces fichiers passent des anciens dossiers plats à models/<média>/<type>. Les noms ne changent pas et tout continue de fonctionner ; sur le même disque, rien n'est copié.",
   "desktop.models_video_models": "Modèles vidéo",
-  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} fichiers restent en place, car un fichier de ce nom s'y trouve déjà."
+  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} fichiers restent en place, car un fichier de ce nom s'y trouve déjà.",
+  "desktop.models_auto_sort": "Trier automatiquement les modèles dans les dossiers de média",
+  "desktop.models_auto_sort_hint": "Les fichiers des anciens dossiers plats ou des dossiers choisis ici passent dans des sous-dossiers Images, Vidéo, Audio et 3D du même dossier. Désactivez ceci si d'autres programmes utilisent ces dossiers."
 }

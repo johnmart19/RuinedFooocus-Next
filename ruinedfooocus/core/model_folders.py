@@ -1,5 +1,6 @@
 """Ordered model roots shared by discovery, component inventory and native loaders."""
 
+import functools
 import os
 from pathlib import Path
 import stat
@@ -85,12 +86,42 @@ SETTING_DIRECTORY = {
 
 
 def media_of(path) -> str | None:
-    """The media folder a model file is in (models/<media>/...), or None."""
+    """The media folder a model file is in: models/<media>/<type>/..., or <custom
+    folder>/<media>/... for a folder chosen in Settings. None when it is in none."""
     parts = Path(path).parts
     for index, part in enumerate(parts[:-1]):
         if part in MEDIA and index > 0 and parts[index - 1] == "models":
             return part
+    # A custom folder keeps its media folders directly inside it (E:/Loras/video/x).
+    for part in reversed(parts[-4:-1]):
+        if part in MEDIA:
+            return part
     return None
+
+
+# Windows refuses paths over 259 characters unless long paths are turned on
+# (Settings > System > For developers, or the LongPathsEnabled policy).
+WINDOWS_MAX_PATH = 259
+
+
+@functools.lru_cache(maxsize=1)
+def long_paths_enabled() -> bool:
+    if os.name != "nt":
+        return True
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\FileSystem"
+        ) as key:
+            return winreg.QueryValueEx(key, "LongPathsEnabled")[0] == 1
+    except OSError:
+        return False
+
+
+def path_fits(path) -> bool:
+    """Whether Windows can open this path (always, elsewhere or with long paths on)."""
+    return long_paths_enabled() or len(os.path.abspath(str(path))) <= WINDOWS_MAX_PATH
 
 
 def media_roots(folder, resolve) -> list:
@@ -187,11 +218,20 @@ def model_folders(paths, folder, resolve):
     aliases = [resolve(f"../models/{name}/") for name in LOCAL_ALIASES.get(folder, ())]
     if any(root in aliases for root in roots):
         roots.extend(alias for alias in aliases if alias not in roots)
-    # The app's own folder expands to its media folders, ahead of the flat one;
-    # a custom folder keeps its place and its priority.
+    # Each folder expands to its media folders, ahead of itself: the app's own
+    # models/<type> to models/<media>/<type>, a custom folder to <folder>/<media>.
+    # Custom folders keep their place and priority.
+    if folder in NOT_BY_MEDIA:
+        return roots
     local = resolve(f"../models/{SETTING_DIRECTORY.get(folder, folder)}/")
-    media = [root for root in media_roots(folder, resolve) if root not in roots]
-    if local in roots and media:
-        at = roots.index(local)
-        roots[at:at] = media
-    return roots
+    media_names = ONLY_MEDIA.get(SETTING_DIRECTORY.get(folder, folder), MEDIA)
+    expanded = []
+    for root in roots:
+        if root == local:
+            extra = media_roots(folder, resolve)
+        elif root in aliases or media_of(Path(root) / "x"):
+            extra = []
+        else:
+            extra = [Path(root) / m for m in media_names]
+        expanded += [r for r in extra if r not in roots and r not in expanded] + [root]
+    return expanded

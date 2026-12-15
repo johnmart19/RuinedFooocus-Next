@@ -3143,5 +3143,7 @@
   "desktop.models_text_encoders": "Codificadores de texto",
   "desktop.models_these_files_move_from_the_old_flat_folders_into": "Estes arquivos vão das pastas antigas para models/<mídia>/<tipo>. Os nomes continuam os mesmos e tudo segue funcionando; no mesmo disco nada é copiado.",
   "desktop.models_video_models": "Modelos de vídeo",
-  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} arquivos ficam onde estão, porque já existe um arquivo com esse nome."
+  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} arquivos ficam onde estão, porque já existe um arquivo com esse nome.",
+  "desktop.models_auto_sort": "Organizar modelos em pastas de mídia automaticamente",
+  "desktop.models_auto_sort_hint": "Arquivos das pastas antigas ou das pastas escolhidas aqui vão para subpastas de Imagens, Vídeo, Áudio e 3D dentro da mesma pasta. Desative se outros programas usam essas pastas."
 }

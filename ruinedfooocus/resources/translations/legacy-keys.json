@@ -3137,5 +3137,7 @@
   "Text Encoders": "desktop.models_text_encoders",
   "These files move from the old flat folders into models/<media>/<type>. Names stay the same and everything keeps working; on the same drive nothing is copied.": "desktop.models_these_files_move_from_the_old_flat_folders_into",
   "Video models": "desktop.models_video_models",
-  "{n} files stay where they are, because a file of that name is already there.": "desktop.models_n_files_stay_where_they_are_because_a_file_of_th"
+  "{n} files stay where they are, because a file of that name is already there.": "desktop.models_n_files_stay_where_they_are_because_a_file_of_th",
+  "Sort models into media folders automatically": "desktop.models_auto_sort",
+  "Files in the old flat folders or in folders you chose here move into Images, Video, Audio and 3D folders, inside the same folder. Turn this off if other programs use these folders.": "desktop.models_auto_sort_hint"
 }

@@ -17,8 +17,8 @@ from ruinedfooocus.core.model_folders import (
     MEDIA_FOLDERS,
     canonical_model_root,
     media_of,
-    media_roots,
     model_folders,
+    path_fits,
     ensure_model_root,
 )
 from ruinedfooocus.core.model_formats import (
@@ -318,6 +318,22 @@ class PathManager:
             ),
         }
 
+    def download_destination(self, folder, filename, media=None):
+        """Where a new file goes: its media folder, or, when that path is longer than
+        Windows allows (long paths off), a shorter folder of the same type."""
+        target = Path(self.get_model_download_folder(folder, media=media)) / filename
+        if path_fits(target):
+            return target
+        for root in self.get_model_folders(folder):
+            candidate = Path(root) / filename
+            if path_fits(candidate) and media_of(candidate) in (None, media):
+                return candidate
+        raise ValueError(
+            f"The path for {filename} is longer than Windows allows ({len(str(target))} "
+            "characters). Turn on long paths in Windows (Settings > System > For "
+            "developers > Enable long paths) or choose a shorter models folder."
+        )
+
     def _autodetect_roots(self):
         """models/autodetect: drop any model file there and RF moves it to its folder.
         The older models/inbox is watched too, for profiles that still name it."""
@@ -352,10 +368,11 @@ class PathManager:
                 f"path_{FOLDER_SETTINGS.get(folder, folder)}: provide at least one folder."
             )
         if media:
-            wanted = [r for r in media_roots(folder, self.get_abspath) if media_of(r) == media]
-            # Only when the app's folders come first: a custom folder ahead of them wins.
-            if wanted and wanted[0] in roots and media_of(roots[0]):
-                return wanted[0]
+            # Each folder lists its media folders ahead of itself, so the first one of
+            # this media belongs to the folder with the highest priority.
+            for root in roots:
+                if media_of(Path(root) / "x") == media:
+                    return root
         return canonical_model_root(folder, roots[0], self.get_abspath)
 
     def get_abspath_folder(self, path, required=False):

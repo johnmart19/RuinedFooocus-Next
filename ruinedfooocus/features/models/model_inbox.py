@@ -1,5 +1,6 @@
 """Sort stable, individually identifiable model files into configured roots."""
 
+from ruinedfooocus.core.model_folders import path_fits
 import errno
 import os
 from pathlib import Path
@@ -357,6 +358,13 @@ class InboxSorter:
                             path.name if category in FLAT_CATEGORIES else path.relative_to(root)
                         )
                         target = target_root / relative
+                        if not path_fits(target):
+                            # Windows can't open it there (long paths off): a shorter
+                            # folder of the same type, else the file stays put.
+                            target = Path(
+                                self.manager.download_destination(category, Path(relative).name)
+                            ).resolve()
+                            target_root = target.parent
                         resolved = target.parent.resolve()
                         if not resolved.is_relative_to(target_root) or any(
                             resolved.is_relative_to(inbox) for inbox in roots

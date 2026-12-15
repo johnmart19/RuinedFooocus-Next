@@ -3143,5 +3143,7 @@
   "desktop.models_text_encoders": "Tekstencoders",
   "desktop.models_these_files_move_from_the_old_flat_folders_into": "Deze bestanden gaan van de oude platte mappen naar models/<medium>/<type>. Namen blijven gelijk en alles blijft werken; op hetzelfde station wordt niets gekopieerd.",
   "desktop.models_video_models": "Videomodellen",
-  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} bestanden blijven staan, omdat er al een bestand met die naam is."
+  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} bestanden blijven staan, omdat er al een bestand met die naam is.",
+  "desktop.models_auto_sort": "Modellen automatisch in mediamappen sorteren",
+  "desktop.models_auto_sort_hint": "Bestanden in de oude platte mappen of in hier gekozen mappen gaan naar submappen voor Afbeeldingen, Video, Audio en 3D in dezelfde map. Zet dit uit als andere programma's deze mappen gebruiken."
 }

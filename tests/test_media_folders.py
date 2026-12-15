@@ -57,7 +57,10 @@ class MediaFolderTests(unittest.TestCase):
         custom = self.base / "elsewhere" / "loras"
         self.manager.paths["path_loras"] = [str(custom), "../models/loras/"]
         roots = self.manager.get_model_folders("loras")
-        self.assertEqual(roots[0], custom)
+        # The custom folder keeps its media folders inside it, ahead of the app's.
+        self.assertEqual(
+            roots[:5], [*(custom / m for m in ("images", "video", "audio", "3d")), custom]
+        )
         self.assertIn(self.models / "video" / "loras", roots)
 
     def test_media_of_and_family_guesses(self):
@@ -97,6 +100,29 @@ class MediaFolderTests(unittest.TestCase):
         with patch.object(model_media, "template_file_media", return_value={}):
             self.assertEqual(media_sort.plan(self.manager)["moves"], [])
 
+    def test_custom_folders_sort_into_media_folders_inside_them(self):
+        custom = self.base / "MyLoras"
+        (custom / "images").mkdir(parents=True)
+        (custom / "wan_motion.safetensors").write_bytes(b"x")
+        (custom / "images" / "already.safetensors").write_bytes(b"y")
+        self.manager.paths["path_loras"] = [str(custom), "../models/loras/"]
+        with patch.object(model_media, "template_file_media", return_value={}):
+            result = media_sort.run(self.manager)
+        self.assertEqual(result["moved"], 1)
+        self.assertTrue((custom / "video" / "wan_motion.safetensors").is_file())
+        self.assertTrue((custom / "images" / "already.safetensors").is_file())
+
+    def test_paths_too_long_for_windows_stay_put(self):
+        (self.models / "loras").mkdir(parents=True)
+        (self.models / "loras" / "x.safetensors").write_bytes(b"x")
+        with (
+            patch.object(model_media, "template_file_media", return_value={}),
+            patch.object(media_sort, "path_fits", return_value=False),
+        ):
+            planned = media_sort.plan(self.manager)
+        self.assertEqual(planned["moves"], [])
+        self.assertIn("longer than Windows allows", planned["kept"][0]["reason"])
+
     def test_sort_never_overwrites(self):
         (self.models / "loras").mkdir(parents=True)
         (self.models / "images" / "loras").mkdir(parents=True)
@@ -120,6 +146,20 @@ class DownloadFolderTests(unittest.TestCase):
         self.assertEqual(media_of(default), "images")
         encoders = Path(manager.get_model_download_folder("clip", media="audio"))
         self.assertEqual((media_of(encoders), encoders.name), ("audio", "text_encoders"))
+
+    def test_a_too_long_download_path_falls_back_or_explains(self):
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.core import path as path_module
+
+        manager = shared.path_manager
+        short = lambda p: media_of(p) is None  # noqa: E731 Only the flat folder "fits".
+        with patch.object(path_module, "path_fits", side_effect=short):
+            target = manager.download_destination("loras", "x.safetensors", media="video")
+        self.assertIsNone(media_of(target))
+        self.assertEqual(target.parent.name, "loras")
+        with patch.object(path_module, "path_fits", return_value=False):
+            with self.assertRaisesRegex(ValueError, "long paths"):
+                manager.download_destination("loras", "x.safetensors", media="video")
 
 
 if __name__ == "__main__":

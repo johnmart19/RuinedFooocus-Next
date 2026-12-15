@@ -13,6 +13,7 @@ from ruinedfooocus.core.model_folders import (
     ONLY_MEDIA,
     SETTING_DIRECTORY,
     media_of,
+    path_fits,
 )
 
 # Folders that move whole: {old models/<name>: new place, relative to models/}.
@@ -61,9 +62,93 @@ def _owner_file(path: Path, model_files: list[Path]) -> Path | None:
     return None
 
 
+# Model types that are kept by media (the folder names under models/<media>/).
+MEDIA_TYPES = (
+    "checkpoints",
+    "diffusion_models",
+    "loras",
+    "embeddings",
+    "text_encoders",
+    "vae",
+    "controlnet",
+    "model_patches",
+    "clip_vision",
+    "upscale_models",
+    "latent_upscale_models",
+    "style_models",
+    "photomaker",
+    "gligen",
+    "hypernetworks",
+    "geometry_estimation",
+    "detection",
+    "background_removal",
+    "vae_approx",
+    "faceswap",
+    "audio_encoders",
+    "frame_interpolation",
+)
+
+
+def custom_folders(manager) -> list[tuple[str, Path]]:
+    """(type, folder) for each folder chosen in Settings outside the app's models."""
+    models = Path(manager.get_abspath("../models/")).resolve()
+    found = []
+    for directory in MEDIA_TYPES:
+        try:
+            roots = manager.get_model_folders(directory)
+        except Exception:
+            continue
+        for root in roots:
+            root = Path(root)
+            if media_of(root / "x") or not root.is_dir() or root.is_symlink():
+                continue
+            if root.resolve().is_relative_to(models):
+                continue
+            if all(root != other for _, other in found):
+                found.append((directory, root))
+    return found
+
+
+def _plan_files(folder, directory, place, moves, kept, family_of, by_template):
+    """Plan moving the files of one flat folder to place (a path with {media})."""
+    from ruinedfooocus.features.models.model_media import file_media
+
+    files = [
+        p
+        for p in folder.rglob("*")
+        if p.is_file()
+        and not p.name.startswith(".")
+        and p.name.lower() != "readme.md"
+        and p.relative_to(folder).parts[0] not in MEDIA  # Already in a media folder.
+    ]
+    model_files = [p for p in files if p.suffix.lower() in _MODEL_SUFFIXES]
+    media_for = {}
+    for path in model_files:
+        family = family_of(path) if family_of else None
+        media = file_media(path, family=family, template_files=by_template, read_weights=True)
+        allowed = ONLY_MEDIA.get(directory)
+        media_for[path] = media if not allowed or media in allowed else allowed[0]
+    for path in files:
+        owner = path if path in media_for else _owner_file(path, model_files)
+        media = media_for.get(owner, "images")
+        target = Path(str(place).replace("{media}", media)) / path.relative_to(folder)
+        if target.exists():
+            kept.append(dict(path=str(path), reason=f"{target} already exists"))
+        elif not path_fits(target):
+            kept.append(
+                dict(
+                    path=str(path),
+                    reason=f"{target} is longer than Windows allows; turn on long paths "
+                    "in Windows or choose a shorter models folder",
+                )
+            )
+        else:
+            moves.append(dict(source=str(path), target=str(target), media=media, folder=False))
+
+
 def plan(manager, *, family_of=None) -> dict:
     """What Sort into media folders would move, without moving anything."""
-    from ruinedfooocus.features.models.model_media import file_media, template_file_media
+    from ruinedfooocus.features.models.model_media import template_file_media
 
     try:
         by_template = template_file_media()
@@ -83,24 +168,11 @@ def plan(manager, *, family_of=None) -> dict:
             else:
                 moves.append(dict(source=str(folder), target=str(target), media=media, folder=True))
             continue
-        files = [p for p in folder.rglob("*") if p.is_file() and not p.name.startswith(".")]
-        files = [p for p in files if p.name.lower() != "readme.md"]
-        model_files = [p for p in files if p.suffix.lower() in _MODEL_SUFFIXES]
-        media_for = {}
-        for path in model_files:
-            family = family_of(path) if family_of else None
-            media = file_media(path, family=family, template_files=by_template, read_weights=True)
-            allowed = ONLY_MEDIA.get(directory)
-            media_for[path] = media if not allowed or media in allowed else allowed[0]
-        for path in files:
-            owner = path if path in media_for else _owner_file(path, model_files)
-            media = media_for.get(owner, "images")
-            target = models / media / SETTING_DIRECTORY.get(directory, directory)
-            target = target / path.relative_to(folder)
-            if target.exists():
-                kept.append(dict(path=str(path), reason=f"{target} already exists"))
-                continue
-            moves.append(dict(source=str(path), target=str(target), media=media, folder=False))
+        place = models / "{media}" / SETTING_DIRECTORY.get(directory, directory)
+        _plan_files(folder, directory, place, moves, kept, family_of, by_template)
+    # Folders chosen in Settings keep their media folders inside them: E:/Loras/video.
+    for directory, folder in custom_folders(manager):
+        _plan_files(folder, directory, folder / "{media}", moves, kept, family_of, by_template)
     for move in moves:
         source = Path(move["source"])
         move["bytes"] = (
@@ -150,3 +222,45 @@ def _remove_empty(folder: Path) -> None:
         folder.rmdir()
     except OSError:
         pass
+
+
+def enabled() -> bool:
+    """Settings > Profiles & Storage > Sort models into media folders (on by default)."""
+    try:
+        import ruinedfooocus.app.state as shared
+
+        return bool(shared.settings.default_settings.get("models_auto_sort", True))
+    except Exception:
+        return True
+
+
+def apply(manager, models, *, family_of=None) -> dict:
+    """Sort, then let the app see the files where they are now."""
+
+    def family(path):
+        for kind in ("checkpoints", "loras"):
+            meta = models.get_models_by_path(kind, Path(path), fetch=False)
+            if meta:
+                return models.get_model_base(meta)
+        return None
+
+    result = run(manager, family_of=family_of or family)
+    if result["moved"]:
+        from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
+
+        # Folders that moved whole (Chat's llm and vision) are named anew in the profile.
+        manager.paths = manager.load_paths()
+        manager.model_paths = manager.get_model_paths()
+        manager.upscaler_filenames = manager.get_model_filenames(
+            manager.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
+        )
+        models.set_folders(manager)
+        models.update_all_models()
+        try:
+            from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
+
+            invalidate_model_catalogue()
+        except Exception:
+            pass
+        print(f"Sorted {result['moved']} model files into media folders", flush=True)
+    return result

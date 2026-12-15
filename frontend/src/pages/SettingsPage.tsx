@@ -634,6 +634,24 @@ export const SettingsPage: React.FC = () => {
                       </div>
                     )}
                   </div>
+                  <label className="flex items-start gap-3 py-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={vals.models_auto_sort !== false}
+                      onChange={(e) => updateSettingValues({ models_auto_sort: e.target.checked })}
+                    />
+                    <span>
+                      <span className="block font-medium">
+                        {t("Sort models into media folders automatically")}
+                      </span>
+                      <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t(
+                          "Files in the old flat folders or in folders you chose here move into Images, Video, Audio and 3D folders, inside the same folder. Turn this off if other programs use these folders.",
+                        )}
+                      </span>
+                    </span>
+                  </label>
                   {Object.entries(
                     pathsData.resolved_paths ||
                       pathsData.editable_paths ||

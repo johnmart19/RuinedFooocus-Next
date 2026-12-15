@@ -308,8 +308,10 @@ def start_download(item: dict, manager, *, progress=None, service=None, metadata
     if existing is not None:
         return existing, None
     pinned = resolve(item, metadata=metadata)
-    folder = Path(manager.get_model_download_folder(item["folder"], media=item.get("media")))
-    destination = folder / item["name"]
+    destination = Path(
+        manager.download_destination(item["folder"], item["name"], media=item.get("media"))
+    )
+    folder = destination.parent
     folder.mkdir(parents=True, exist_ok=True)
     service = preparation_service if service is None else service
     return destination, service.submit(

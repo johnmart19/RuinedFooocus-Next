@@ -3143,5 +3143,7 @@
   "desktop.models_text_encoders": "Текстовые кодировщики",
   "desktop.models_these_files_move_from_the_old_flat_folders_into": "Эти файлы переместятся из старых общих папок в models/<медиа>/<тип>. Имена не меняются, всё продолжает работать; на том же диске ничего не копируется.",
   "desktop.models_video_models": "Видеомодели",
-  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "Файлов, оставшихся на месте из‑за совпадения имён: {n}."
+  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "Файлов, оставшихся на месте из‑за совпадения имён: {n}.",
+  "desktop.models_auto_sort": "Автоматически раскладывать модели по папкам медиа",
+  "desktop.models_auto_sort_hint": "Файлы из старых общих папок или из выбранных здесь папок переносятся в подпапки Изображения, Видео, Аудио и 3D внутри той же папки. Выключите, если эти папки используют другие программы."
 }

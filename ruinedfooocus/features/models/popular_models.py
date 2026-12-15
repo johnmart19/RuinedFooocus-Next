@@ -589,7 +589,7 @@ def installed_path(entry, manager):
             if (Path(root) / name).is_file():
                 return Path(root) / name
     media = family_media(entry.get("base"), entry.get("family"), entry.get("name"))
-    return Path(manager.get_model_download_folder(folders[0], media=media)) / name
+    return Path(manager.download_destination(folders[0], name, media=media))
 
 
 def resolve_file(entry, *, manifest=None):

@@ -31,12 +31,21 @@ models/
   old `models/llm` and similar keep working.
 - **audio.cpp** keeps its packages in `audio/audio_cpp`. While they are still in
   the old `models/audio_cpp`, it keeps using that folder.
-- **Custom folders** set under Settings → Paths keep their priority; downloads go
-  to the first one when it comes before the app's own folders.
-- **Old flat folders** (`models/loras` and so on) stay searched. **Models → Sort
-  into media folders** shows which files would move where, then moves them on the
-  same drive without copying. A file in use stays where it is and keeps working;
-  an existing file of the same name is never overwritten.
+- **Custom folders** set under Settings → Paths keep their priority and get the
+  same media folders inside them: a LoRA folder `E:/Loras` becomes `E:/Loras/video`,
+  `E:/Loras/images` and so on, and downloads go there when it comes first.
+- **Sorting is automatic.** A few seconds after start, and then every minute while
+  no job runs, files in the old flat folders (`models/loras` and so on) and in
+  custom folders move to their media folders; old folders left empty are removed.
+  Turn this off under **Settings → Profiles & Storage → Sort models into media
+  folders automatically**, for example when another program uses the same custom
+  folders. **Models → Sort into media folders** shows the same moves and runs them
+  at once. Moves on the same drive copy nothing; a file in use stays where it is
+  and keeps working; an existing file of the same name is never overwritten.
+- **Long paths on Windows.** Without Windows' long paths setting, a path over 259
+  characters can't be opened. A move whose new path would be too long is skipped
+  and reported; a download then goes to a shorter folder of the same type, or
+  explains how to turn long paths on (Settings → System → For developers).
 
 ## Autodetect
 

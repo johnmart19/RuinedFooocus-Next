@@ -396,6 +396,19 @@ class Models:
                 daemon=True,
             ).start()
 
+    def _auto_sort(self, path_manager):
+        from ruinedfooocus.app import async_worker
+        from ruinedfooocus.features.models import media_sort
+
+        if not media_sort.enabled() or async_worker._active_job is not None:
+            return
+        try:
+            result = media_sort.apply(path_manager, self)
+            for failure in result["failed"]:
+                print(f"Model sort kept {failure['source']}: {failure['error']}")
+        except Exception as error:
+            print(f"Model sort skipped: {error}")
+
     def start_inbox_sorting(self):
         """Start one process-owned sorter after the server is ready."""
         from ruinedfooocus.app.state import path_manager
@@ -403,7 +416,13 @@ class Models:
 
         def run():
             sorter = InboxSorter(path_manager, offline=self.offline)
+            ticks = 0
             while True:
+                # Models in the old flat or custom folders move to their media folders
+                # soon after start and then every minute (Settings can turn this off).
+                if ticks % 12 == 1:
+                    self._auto_sort(path_manager)
+                ticks += 1
                 try:
                     if sorter.scan(self.model_dirs["inbox"]):
                         path_manager.upscaler_filenames = path_manager.get_model_filenames(

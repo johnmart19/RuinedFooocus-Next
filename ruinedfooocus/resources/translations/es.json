@@ -3143,5 +3143,7 @@
   "desktop.models_text_encoders": "Codificadores de texto",
   "desktop.models_these_files_move_from_the_old_flat_folders_into": "Estos archivos pasan de las carpetas planas antiguas a models/<medio>/<tipo>. Los nombres no cambian y todo sigue funcionando; en la misma unidad no se copia nada.",
   "desktop.models_video_models": "Modelos de vídeo",
-  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} archivos se quedan donde están porque ya hay uno con ese nombre."
+  "desktop.models_n_files_stay_where_they_are_because_a_file_of_th": "{n} archivos se quedan donde están porque ya hay uno con ese nombre.",
+  "desktop.models_auto_sort": "Ordenar los modelos en carpetas de medio automáticamente",
+  "desktop.models_auto_sort_hint": "Los archivos de las carpetas planas antiguas o de las carpetas que elijas aquí pasan a subcarpetas de Imágenes, Vídeo, Audio y 3D dentro de la misma carpeta. Desactívalo si otros programas usan esas carpetas."
 }
