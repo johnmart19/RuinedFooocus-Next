@@ -3047,5 +3047,7 @@
   "desktop.midi_synth_note": "간단한 내장 신시사이저입니다. MIDI 파일에는 음악 앱용 모든 악기가 그대로 있습니다.",
   "desktop.export_other_format": "다른 형식으로 내보내기",
   "desktop.exporting": "내보내는 중…",
-  "desktop.export_as_menu": "다음으로 내보내기…"
+  "desktop.export_as_menu": "다음으로 내보내기…",
+  "desktop.whats_new": "새로운 기능",
+  "desktop.no_changelog": "변경 내역이 없습니다."
 }

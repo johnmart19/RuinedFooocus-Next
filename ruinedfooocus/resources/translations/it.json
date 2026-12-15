@@ -3047,5 +3047,7 @@
   "desktop.midi_synth_note": "Un semplice sintetizzatore integrato; il file MIDI conserva tutti gli strumenti per un'app musicale.",
   "desktop.export_other_format": "Esporta in un altro formato",
   "desktop.exporting": "Esportazione...",
-  "desktop.export_as_menu": "Esporta come..."
+  "desktop.export_as_menu": "Esporta come...",
+  "desktop.whats_new": "Novità",
+  "desktop.no_changelog": "Nessun registro delle modifiche disponibile."
 }

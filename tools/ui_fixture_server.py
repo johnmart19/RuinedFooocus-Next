@@ -732,6 +732,10 @@ class Handler(SimpleHTTPRequestHandler):
                     },
                 }
             )
+        if path == "/api/v1/changelog":
+            log = ROOT / "update_log.md"
+            text = log.read_text(encoding="utf-8")[: 32 * 1024] if log.is_file() else ""
+            return self._json({"markdown": text})
         if path == "/api/v1/editor/media-workflows":
             # The audio list is a reply captured from the real backend (tests use it too).
             if query.get("kind") == "audio":

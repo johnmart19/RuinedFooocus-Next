@@ -3047,5 +3047,7 @@
   "desktop.midi_synth_note": "Een eenvoudige ingebouwde synth; het MIDI-bestand bewaart alle instrumenten voor een muziekapp.",
   "desktop.export_other_format": "Exporteren naar een ander formaat",
   "desktop.exporting": "Exporteren...",
-  "desktop.export_as_menu": "Exporteren als..."
+  "desktop.export_as_menu": "Exporteren als...",
+  "desktop.whats_new": "Wat is er nieuw",
+  "desktop.no_changelog": "Er is geen wijzigingslogboek beschikbaar."
 }

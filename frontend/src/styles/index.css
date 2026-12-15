@@ -633,3 +633,56 @@ html[data-theme="monochrome"] .rf-hw-badge-main {
   border-top: 1px solid var(--rf-border);
   margin: 1em 0;
 }
+
+/* The changelog dialog's Markdown: headings, bullets and code the CSS reset removes. */
+.rf-changelog h1,
+.rf-changelog h2,
+.rf-changelog h3 {
+  font-weight: 600;
+  color: var(--rf-text);
+  margin: 1.25em 0 0.5em;
+}
+.rf-changelog h1 {
+  font-size: 1.1rem;
+}
+.rf-changelog h2 {
+  font-size: 1rem;
+}
+.rf-changelog h3 {
+  font-size: 0.95rem;
+  color: var(--rf-accent);
+}
+.rf-changelog > :first-child {
+  margin-top: 0;
+}
+.rf-changelog p {
+  margin: 0.5em 0;
+}
+.rf-changelog ul,
+.rf-changelog ol {
+  padding-left: 1.25rem;
+  margin: 0.5em 0;
+}
+.rf-changelog ul {
+  list-style: disc;
+}
+.rf-changelog ol {
+  list-style: decimal;
+}
+.rf-changelog li {
+  margin: 0.35em 0;
+}
+.rf-changelog li::marker {
+  color: var(--rf-text-dim);
+}
+.rf-changelog code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.92em;
+  padding: 0.1em 0.35em;
+  border-radius: 0.25rem;
+  background: var(--rf-bg-input);
+}
+.rf-changelog a {
+  color: var(--rf-accent);
+  text-decoration: underline;
+}

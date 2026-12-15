@@ -3047,5 +3047,7 @@
   "desktop.midi_synth_note": "Простий вбудований синтезатор; MIDI-файл зберігає всі інструменти для музичної програми.",
   "desktop.export_other_format": "Експортувати в іншому форматі",
   "desktop.exporting": "Експорт…",
-  "desktop.export_as_menu": "Експортувати як…"
+  "desktop.export_as_menu": "Експортувати як…",
+  "desktop.whats_new": "Що нового",
+  "desktop.no_changelog": "Список змін недоступний."
 }

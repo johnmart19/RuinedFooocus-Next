@@ -29,6 +29,7 @@ import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
 import { jobPlaceOf } from "@/lib/jobPlace";
+import { ChangelogDialog } from "@/components/ui/ChangelogDialog";
 
 type NavItem = {
   id: AppTab;
@@ -77,6 +78,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
 
   const [remoteModal, setRemoteModal] = useState(false);
   const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:7860");
@@ -182,9 +184,18 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           />
           <div className="hidden xl:block leading-tight">
             <div className="font-semibold text-sm tracking-tight">RuinedFooocus</div>
-            <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-              {bootstrap?.health?.version ? `v${bootstrap.health.version}` : "ComfyUI + Tauri"}
-            </div>
+            {bootstrap?.health?.version ? (
+              <button
+                type="button"
+                onClick={() => setChangelogOpen(true)}
+                title={t("What's new")}
+                className="block text-[0.6875rem] text-[var(--rf-text-dim)] hover:text-[var(--rf-accent)] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] rounded"
+              >
+                v{bootstrap.health.version}
+              </button>
+            ) : (
+              <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">ComfyUI + Tauri</div>
+            )}
           </div>
         </div>
 
@@ -612,6 +623,12 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           ))}
         </div>
       </main>
+      {changelogOpen && (
+        <ChangelogDialog
+          version={bootstrap?.health?.version}
+          onClose={() => setChangelogOpen(false)}
+        />
+      )}
     </div>
   );
 };

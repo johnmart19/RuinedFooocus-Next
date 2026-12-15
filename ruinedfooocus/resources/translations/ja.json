@@ -3047,5 +3047,7 @@
   "desktop.midi_synth_note": "シンプルな内蔵シンセです。MIDI ファイルには音楽アプリ用にすべての楽器が残ります。",
   "desktop.export_other_format": "別の形式で書き出す",
   "desktop.exporting": "書き出し中…",
-  "desktop.export_as_menu": "形式を選んで書き出す…"
+  "desktop.export_as_menu": "形式を選んで書き出す…",
+  "desktop.whats_new": "新機能",
+  "desktop.no_changelog": "変更履歴はありません。"
 }

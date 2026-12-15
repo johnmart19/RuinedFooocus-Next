@@ -611,7 +611,7 @@ export const ModelsPage: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
                 {installed.map((item) => (
                   <button
                     key={`${item.kind}-${item.name}-${item.path}`}
@@ -661,7 +661,7 @@ export const ModelsPage: React.FC = () => {
           ) : downloadSource === "AudioCpp" ? (
             <AudioCppBrowser query={query} />
           ) : downloadSource === "Catalogue" ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
               {catalogue.map((entry) => (
                 <div key={entry.key} className="rf-panel rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
@@ -718,7 +718,7 @@ export const ModelsPage: React.FC = () => {
               {popular?.status && (
                 <div className="text-xs text-[var(--rf-text-muted)]">{popular.status}</div>
               )}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
                 {(popular?.items || []).map((entry, idx) => {
                   const title = String(
                     entry.name || entry.title || entry.filename || `Item ${idx}`,

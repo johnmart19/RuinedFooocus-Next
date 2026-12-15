@@ -3041,5 +3041,7 @@
   "A simple built-in synth; the MIDI file keeps every instrument for a music app.": "desktop.midi_synth_note",
   "Export as another format": "desktop.export_other_format",
   "Exporting...": "desktop.exporting",
-  "Export as...": "desktop.export_as_menu"
+  "Export as...": "desktop.export_as_menu",
+  "What's new": "desktop.whats_new",
+  "No changelog is available.": "desktop.no_changelog"
 }

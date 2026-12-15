@@ -878,7 +878,7 @@ export const ChatPage: React.FC = () => {
         {messages.map((m, idx) => (
           <div
             key={idx}
-            className={`flex gap-3 max-w-3xl group ${m.role === "user" ? "ml-auto flex-row-reverse" : ""}`}
+            className={`flex gap-3 max-w-3xl 2xl:max-w-5xl group ${m.role === "user" ? "ml-auto flex-row-reverse" : ""}`}
           >
             <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
               {m.role === "user" ? (

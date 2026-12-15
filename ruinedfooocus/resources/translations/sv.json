@@ -3047,5 +3047,7 @@
   "desktop.midi_synth_note": "En enkel inbyggd synt; MIDI-filen behåller alla instrument för en musikapp.",
   "desktop.export_other_format": "Exportera i ett annat format",
   "desktop.exporting": "Exporterar...",
-  "desktop.export_as_menu": "Exportera som..."
+  "desktop.export_as_menu": "Exportera som...",
+  "desktop.whats_new": "Nyheter",
+  "desktop.no_changelog": "Ingen ändringslogg finns."
 }

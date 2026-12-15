@@ -437,7 +437,8 @@ export const SettingsPage: React.FC = () => {
         ))}
       </aside>
 
-      <div className="flex-1 overflow-y-auto p-5 max-w-5xl space-y-5">
+      {/* Wide screens use the width: a 64rem cap left half of a 1440p window empty. */}
+      <div className="flex-1 overflow-y-auto p-5 2xl:px-8 space-y-5 max-w-[120rem]">
         {section === "appearance" && (
           <div className="rf-panel rounded-xl p-5 space-y-4">
             <h2 className="text-sm font-semibold">{t("Appearance & Language")}</h2>
@@ -627,7 +628,10 @@ export const SettingsPage: React.FC = () => {
                     )}
                   </div>
                   {Object.entries(
-                    pathsData.resolved_paths || pathsData.editable_paths || pathsData.model_paths,
+                    pathsData.resolved_paths ||
+                      pathsData.editable_paths ||
+                      pathsData.model_paths ||
+                      {},
                   ).map(([key, val]) => (
                     <div key={key} className="flex items-center gap-2">
                       <span className="w-44 truncate text-[var(--rf-text-muted)]">{key}</span>
@@ -907,7 +911,7 @@ export const SettingsPage: React.FC = () => {
             <div className="rf-panel rounded-xl p-5 space-y-4">
               <h2 className="text-sm font-semibold">{t("ComfyUI Compute & Memory Settings")}</h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {Object.entries(settingsData.compute_choices).map(([key, choices]) => {
+                {Object.entries(settingsData.compute_choices || {}).map(([key, choices]) => {
                   const field = settingsData.compute_fields?.[key];
                   return (
                     <div key={key}>

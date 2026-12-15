@@ -3047,5 +3047,7 @@
   "desktop.midi_synth_note": "一個簡單的內建合成器；MIDI 檔案保留所有樂器，可在音樂應用程式中使用。",
   "desktop.export_other_format": "匯出為其他格式",
   "desktop.exporting": "正在匯出…",
-  "desktop.export_as_menu": "匯出為…"
+  "desktop.export_as_menu": "匯出為…",
+  "desktop.whats_new": "新功能",
+  "desktop.no_changelog": "沒有可用的更新紀錄。"
 }

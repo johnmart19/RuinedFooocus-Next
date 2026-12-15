@@ -3047,5 +3047,7 @@
   "desktop.midi_synth_note": "Basit bir yerleşik sentezleyici; MIDI dosyası bir müzik uygulaması için tüm enstrümanları korur.",
   "desktop.export_other_format": "Başka bir biçimde dışa aktar",
   "desktop.exporting": "Dışa aktarılıyor...",
-  "desktop.export_as_menu": "Farklı dışa aktar..."
+  "desktop.export_as_menu": "Farklı dışa aktar...",
+  "desktop.whats_new": "Yenilikler",
+  "desktop.no_changelog": "Değişiklik günlüğü yok."
 }
