@@ -298,7 +298,8 @@ example **Decoding and saving the video...**.
 - **Export as...** in the 3D viewer writes a mesh as GLB, OBJ, STL or PLY. Gaussian
   splats have no mesh and keep their own format.
 - **Gallery** has tabs for **All**, **Images**, **Videos**, **3D** and **Music &
-  audio**. A 3D card shows a picture of the model, which the window renders once
+  audio**. Double-click a result to see it across the page, with the others in a
+  strip below, **Full screen**, and the arrow keys to move between them. A 3D card shows a picture of the model, which the window renders once
   with its 3D viewer and keeps in the cache.
 
 #### What the 3D models make, and Blender
@@ -309,7 +310,11 @@ ComfyUI's 3D templates (Models → 3D) make:
   textures (base colour, metallic/roughness/occlusion, normal). Blender opens it with
   File → Import → glTF 2.0. A full-body character comes out at about 700,000
   triangles; **Decimate Mesh: target face count** in the template's options lowers
-  that. Models are not rigged: for animation, rig them in Blender (Rigify) or a
+  that. For more detail on a 24 GB card, raise **Remesh Mesh: resolution** from 768
+  to 1024 (about 5 minutes instead of 3) and give it a square, front-facing picture
+  with a simple silhouette. Leave the voxel detail (**target resolution**) at 1536
+  and the structure grid at 32: 2048 with 64 needs more memory than 24 GB and runs
+  for hours. Models are not rigged: for animation, rig them in Blender (Rigify) or a
   service such as Mixamo; a front-facing, A- or T-posed input image helps.
 - **Untextured meshes** (Hunyuan3D 2.0/2.1, from one image or several views): shape
   only, for sculpting, printing or texturing with **UltraTex** (3D → Process &
