@@ -6,7 +6,7 @@ import {
   type TemplateOptionLike,
 } from "@/components/templates/TemplateOptionField";
 import { useI18n } from "@/i18n/useI18n";
-import { effectiveReader, isOptionActive } from "@/lib/workspaceCapabilities";
+import { panelSelection } from "@/lib/workflowPanel";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { X } from "lucide-react";
 
@@ -88,22 +88,12 @@ export function WorkflowPanel({
   const extraSlots = row ? Math.max(0, row.images - 1) : 0;
   // Settings behind a switch (turbo off, prompt enhancer on) show only in that state,
   // and only the settings shown are sent.
-  // An untouched switch or choice counts as its default.
-  const read = row
-    ? effectiveReader(
-        row.options.map((option) => ({
-          ...option,
-          targets: [{ template: row.template, key: option.name }],
-        })),
-        (_template, key) => values[key],
-      )
-    : () => undefined;
-  const shown = row ? row.options.filter((option) => isOptionActive(option, read)) : [];
+  // An untouched switch or choice counts as its default; only shown, set values go.
+  const { shown, sent } = row
+    ? panelSelection(row.template, row.options, values)
+    : { shown: [] as WorkflowOption[], sent: {} };
   const report = useEffectEvent(() => {
     const given = extras.slice(0, extraSlots).filter(Boolean);
-    const sent = Object.fromEntries(
-      shown.filter((option) => option.name in values).map((o) => [o.name, values[o.name]]),
-    );
     onChange(
       row
         ? {

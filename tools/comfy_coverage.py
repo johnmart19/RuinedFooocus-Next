@@ -1,26 +1,35 @@
 """ComfyUI coverage: what each installed template lets the user change, and whether it works.
 
 Runs on CPU with the pinned ComfyUI and the installed workflow templates (no model
-weights). For every template in RF's model-class map, plus every installed template
-an Editor source kind lists, it:
+weights are loaded). For every template in RF's model-class map, plus every
+installed template an Editor source kind lists, it:
 
-  1. converts the official workflow JSON for ComfyUI's executor;
+  1. converts the official workflow JSON for ComfyUI's executor (a conversion error
+     fails the run);
   2. classifies every literal widget the graph can run, independently of RF's option
      list: RF's own control (prompt, seed, size, sampling, frame rate...), a model
      file RF picks, an output or routing detail, an option RF lists, a setting that
-     only runs behind a switch, or an unlisted setting (to review);
-  3. sets each listed option to a valid non-default value (with its switch on when
-     it has one) and builds the graph RF submits, checking that exactly that input
-     changes and nothing else does;
-  4. builds the same values into a job payload with the frontend's own code
-     (tools/comfy_payloads.ts, run with Node) and composes that payload, so a value
-     the page drops or files under the wrong key is caught; also checks that the
-     saved options rebuild the same payload (Gallery reuse, presets) and that a
-     cleared control is left out.
+     only runs behind a switch or choice, a node no switch reaches, or unlisted; and
+     separately fails on a switch or a dynamic choice's input left unlisted;
+  3. sets each listed option to a valid non-default value, with only the switch and
+     choice states it needs that differ from their defaults (parents otherwise left
+     alone), builds the graph RF submits (compose_as_is) and checks that exactly
+     that input changes; a switch is also set explicitly to its default, which must
+     change nothing;
+  4. builds the same values with the frontend's own code (tools/comfy_payloads.ts,
+     Node): Create's payload for an ordinary image config (no media section) or the
+     media kind's config, its badge count, a reset (cleared) value, an untouched
+     draft and reuse of the saved options; and the image Editor's workflow panel
+     selection. Each payload is composed and the graph input checked;
+  5. for each installed checkpoint under models/, takes Automatic's templates for its
+     class (text to image, edit, inpaint) and checks every option through the
+     model-backed composer (compose) with the model bound.
 
     venv/Scripts/python.exe tools/comfy_coverage.py [--json out.json] [--only id ...]
+                                                     [--no-node] [--no-models]
 
-A graph that builds is not a live run: no template is executed here.
+Options with no other valid value are counted as skipped. A graph that builds is
+not a live run: nothing is executed here.
 """
 
 import argparse
@@ -31,9 +40,12 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.argv = [sys.argv[0], "--cpu", *sys.argv[1:]]
+# RF's and ComfyUI's argument parsers read sys.argv on import: give them CPU only.
+ARGS = sys.argv[1:]
+sys.argv = [sys.argv[0], "--cpu"]
 sys.path.insert(0, str(ROOT / "repositories" / "ComfyUI"))
 sys.path.insert(0, str(ROOT))
 
@@ -42,11 +54,14 @@ import comfy.cli_args as comfy_args  # noqa: E402
 comfy_args.args.cpu = True
 
 from ruinedfooocus.backends.comfy import template_classes  # noqa: E402
+from ruinedfooocus.backends.comfy import workflow_templates as wt  # noqa: E402
 from ruinedfooocus.features.generation import comfy_templates as ct  # noqa: E402
 from ruinedfooocus.features.generation import template_options as ui  # noqa: E402
 
 KIND_WORKSPACE = {"image": "images", "video": "video", "audio": "audio", "3d": "3d"}
 OUTPUT_WIDGETS = {"filename_prefix", "format", "codec", "save_metadata"}
+CHECKPOINT_FOLDERS = ("checkpoints", "diffusion_models")
+FAILURES = ("conversion errors", "option failures", "omitted", "payload failures", "model failures")
 
 
 def changed_value(option):
@@ -55,7 +70,7 @@ def changed_value(option):
     if kind == "BOOLEAN":
         return not bool(default)
     if kind == "COMBO":
-        return next((c for c in option.get("choices", []) if c != default), None)
+        return next((c for c in option.get("choices", []) if str(c) != str(default)), None)
     if kind == "STRING":
         return "rf coverage text"
     if kind == "COLOR":
@@ -80,42 +95,80 @@ def flat(prompt):
 
 
 def build(template, chosen):
-    data = {"positive_prompt": "p", "seed": 1, ct.OPTIONS_KEY: chosen}
+    data = {"positive_prompt": "p", "seed": 1, ct.OPTIONS_KEY: {template: chosen}}
     return ct.compose_as_is(template, data, check=False)[0]
 
 
-def option_target(flow, option):
+def option_target(option):
     if option.get("node_input"):
         return tuple(option["name"].split(".", 1))
     return (option["node"], option["widget"])
 
 
-def classify(template, flow, listed):
-    """{category: [(node, widget, class)]} for every literal widget the graph can run."""
+def needed_states(option, by_name):
+    """{parent: value} for the switch and choice states the option needs that differ
+    from their defaults (a parent already at the needed value is left untouched);
+    None when a named parent is not listed."""
+    gates = list(option.get("requires_all") or []) + list(option.get("requires") or [])[:1]
+    states = {}
+    for gate in gates:
+        parent = by_name.get(gate["key"])
+        if parent is None:
+            return None
+        if str(parent["default"]) != str(gate["value"]):
+            states[gate["key"]] = gate["value"]
+    return states
+
+
+def expected(graph, option, value):
+    node, widget = option_target(option)
+    if node not in graph:
+        return f"its node {node} is not in the graph"
+    got = graph[node]["inputs"].get(widget)
+    if json.dumps(got) != json.dumps(ct.option_value(option, value)):
+        return f"graph has {got!r}"
+    return None
+
+
+def switch_nodes(flow):
+    return ct._switch_inputs(flow.prompt, ct.result_outputs(flow.prompt, flow.outputs))
+
+
+def classify(flow, listed):
+    """{category: [(node, widget, class)]} for every literal widget the graph can run,
+    plus switches and dynamic-choice inputs found unlisted."""
     outputs = ct.result_outputs(flow.prompt, flow.outputs)
-    reachable = ct._reachable(flow, outputs, {}) | ct._switch_inputs(flow.prompt, outputs)
+    toggles = ct._switch_inputs(flow.prompt, outputs)
+    reachable = ct._reachable(flow, outputs, {}) | toggles
     gated = set()
     for option in listed:
         if option["kind"] == "BOOLEAN":
-            node, widget = option_target(flow, option)
-            gated |= ct._reachable(flow, outputs, {(node, widget): not option["default"]})
+            gated |= ct._reachable(flow, outputs, {option_target(option): not option["default"]})
     roles = {(c.node, c.widget) for c in ct.roles(flow).values()}
     roles |= set(ct.frame_rate_controls(flow.prompt))
     roles |= set(ct.audio_duration_controls(flow.prompt))
-    targets = {option_target(flow, option): option for option in listed}
+    targets = {option_target(option): option for option in listed}
+    classes = ct._node_mappings()[0]
     found = collections.defaultdict(list)
     for key, node in flow.prompt.items():
         live = key in reachable or key in gated
+        node_class = classes.get(node["class_type"])
         for widget, value in node["inputs"].items():
             if isinstance(value, list):
                 continue
             item = (key, widget, node["class_type"])
+            listed_here = (key, widget) in targets
+            if live and not listed_here and not ct.PLUMBING.search(node["class_type"]):
+                if key in toggles and isinstance(value, bool) and (key, widget) not in roles:
+                    found["omitted switch"].append(item)
+                elif "." in widget and "parent_choice" in wt.widget_schema(node_class, widget)[1]:
+                    found["omitted choice input"].append(item)
             if not live:
                 found["inactive branch"].append(item)
-            elif (key, widget) in targets:
-                found[
-                    "behind a switch" if targets[(key, widget)].get("requires") else "option"
-                ].append(item)
+            elif listed_here:
+                option = targets[(key, widget)]
+                gated_option = option.get("requires") or option.get("requires_all")
+                found["behind a switch or choice" if gated_option else "option"].append(item)
             elif (key, widget) in roles or widget in ct.ROLE_WIDGETS:
                 found["RF control"].append(item)
             elif widget.endswith("_name") or str(value).lower().endswith(ct.MODEL_FILE_SUFFIXES):
@@ -129,10 +182,10 @@ def classify(template, flow, listed):
     return found
 
 
-def stub_config(template, kind):
-    """A Create config for ``template`` as the API shapes it (options picked explicitly)."""
-    templates = ui.build_model_template_payload("", picked=template)
-    return {
+def create_config(template, kind):
+    """A Create config for ``template`` as the API shapes it (workflow picked
+    explicitly). An image config has no media section, as for image models."""
+    config = {
         "checkpoint": f"coverage/{template}.safetensors",
         "family": "coverage",
         "uses_cfg": True,
@@ -143,12 +196,14 @@ def stub_config(template, kind):
         "family_flags": {},
         "performance_choices": [],
         "selected_performance": "",
-        "templates": templates,
+        "templates": ui.build_model_template_payload("", picked=template),
         "resolutions": [],
         "samplers": [],
         "schedulers": [],
         "guidance_fields": [],
-        "media": {
+    }
+    if kind != "image":
+        config["media"] = {
             "kind": kind,
             "template": template,
             "length": None,
@@ -161,13 +216,13 @@ def stub_config(template, kind):
             "from_audio": False,
             "needs": [],
             "accepts": [],
-        },
-    }
+        }
+    return config
 
 
 def run_payloads(cases, folder, node):
     source, output = folder / "cases.json", folder / "payloads.json"
-    source.write_text(json.dumps(cases), encoding="utf-8")
+    source.write_text(json.dumps(cases, default=str), encoding="utf-8")
     subprocess.run(
         [
             node,
@@ -183,12 +238,195 @@ def run_payloads(cases, folder, node):
     return {item["id"]: item for item in json.loads(output.read_text(encoding="utf-8"))}
 
 
+def installed_checkpoints():
+    files = []
+    for folder in CHECKPOINT_FOLDERS:
+        for path in sorted((ROOT / "models" / folder).glob("**/*")):
+            if path.suffix.lower() in (".safetensors", ".gguf", ".ckpt") and path.is_file():
+                files.append(path)
+    return files
+
+
+def check_models(report):
+    """Automatic's templates for each installed image checkpoint, through compose()."""
+    for path in installed_checkpoints():
+        try:
+            if ct.model_kind(str(path)) != "image":
+                continue
+            found = ct.mode_templates(str(path))
+        except Exception as error:  # noqa: BLE001 - not an image model RF maps
+            report["model skipped"].append((path.name, str(error)[:80]))
+            continue
+        for mode, template in found:
+            report["model templates"] += 1
+            flow = ct.workflow(template)
+            toggles = switch_nodes(flow)
+            by_name = {o["name"]: o for o in ct.options(template)}
+            images = None if mode == "Text to Image" else ["coverage.png"] * 4
+            for option in by_name.values():
+                value = changed_value(option)
+                states = needed_states(option, by_name)
+                if value is None or states is None:
+                    report["skipped"].append((template, option["label"], "model: no other value"))
+                    continue
+                if option_target(option)[0] in toggles:
+                    continue  # a switch is resolved away; its branch is checked as-is
+                data = {
+                    "positive_prompt": "p",
+                    "seed": 1,
+                    ct.OPTIONS_KEY: {template: {**states, option["name"]: value}},
+                    ct.EDIT_KEY: images,
+                }
+                try:
+                    with patch.object(ct, "_relative", side_effect=lambda p, f: Path(p).name):
+                        graph = ct.compose(template, str(path), data)[0]
+                except Exception as error:  # noqa: BLE001
+                    report["model failures"].append(
+                        (path.name, template, option["label"], str(error)[:100])
+                    )
+                    continue
+                report["model options checked"] += 1
+                if problem := expected(graph, option, value):
+                    report["model failures"].append((path.name, template, option["label"], problem))
+
+
+def check_template(template, report, cases, expect):
+    flow = ct.workflow(template)
+    listed = ct.options(template)
+    kind = ct.safe_template_kind(template) or "image"
+    for category, items in classify(flow, listed).items():
+        report["categories"][category] += len(items)
+        if category == "unlisted":
+            report["unlisted"] += [(template, *item) for item in items]
+        if category.startswith("omitted"):
+            report["omitted"] += [(template, category, *item) for item in items]
+    by_name = {option["name"]: option for option in listed}
+    toggles = switch_nodes(flow)
+    config = create_config(template, kind)
+    workspace = KIND_WORKSPACE.get(kind, "images")
+    editor = bool(ct.image_loaders(template))
+    api_options = ui.with_targets(listed, template)
+    create = {"place": "create", "workspace": workspace, "config": config}
+    cases.append({"id": f"{template}|untouched", **create, "values": [], "clear": []})
+    for option in listed:
+        report["options"] += 1
+        value = changed_value(option)
+        states = needed_states(option, by_name)
+        if states is None:
+            report["option failures"].append(
+                (template, option["label"], "needs an unlisted control")
+            )
+            continue
+        if value is None:
+            report["skipped"].append((template, option["label"], "no other valid value"))
+            continue
+        node, widget = option_target(option)
+        try:
+            before = build(template, states)
+            after = build(template, {**states, option["name"]: value})
+        except Exception as error:  # noqa: BLE001
+            report["option failures"].append((template, option["label"], f"build: {error}"))
+            continue
+        report["options checked"] += 1
+        toggle = node in toggles
+        if toggle:
+            problem = None
+            if flat(before) == flat(after) and set(before) == set(after):
+                problem = "switching it changes nothing"
+            elif flat(build(template, {**states, option["name"]: option["default"]})) != flat(
+                before
+            ):
+                problem = "setting it to its default changes the graph"
+        else:
+            problem = expected(after, option, value)
+            if not problem:
+                shared = set(before) & set(after)
+                others = [
+                    k
+                    for k in set(flat(before)) | set(flat(after))
+                    if k[0] in shared
+                    and k != (node, widget)
+                    and not (k[0] == node and k[1].startswith(widget + "."))
+                    and flat(before).get(k) != flat(after).get(k)
+                ]
+                if others:
+                    problem = f"also changed {sorted(others)[:3]}"
+        if problem:
+            report["option failures"].append((template, option["label"], problem))
+        values = [{"group": template, "key": k, "value": v} for k, v in states.items()]
+        values.append({"group": template, "key": option["name"], "value": value})
+        cases.append(
+            {"id": f"{template}|set|{option['name']}", **create, "values": values, "clear": []}
+        )
+        cases.append(
+            {
+                "id": f"{template}|reset|{option['name']}",
+                **create,
+                "values": values,
+                "clear": [{"group": template, "key": option["name"]}],
+            }
+        )
+        expect[f"{template}|set|{option['name']}"] = (option, value, states, toggle)
+        if editor:
+            cases.append(
+                {
+                    "id": f"{template}|editor|{option['name']}",
+                    "place": "editor",
+                    "template": template,
+                    "options": api_options,
+                    "values": {**states, option["name"]: value},
+                }
+            )
+            expect[f"{template}|editor|{option['name']}"] = (option, value, states, toggle)
+
+
+def check_payloads(results, report, expect):
+    fail = report["payload failures"].append
+    for case_id, result in results.items():
+        template, step = case_id.split("|")[:2]
+        if result.get("error"):
+            fail((case_id, result["error"]))
+            continue
+        sent = result.get("sent") or {}
+        if step == "untouched":
+            if sent or result.get("counted"):
+                fail((case_id, f"an untouched draft sends {sent}, counts {result.get('counted')}"))
+            continue
+        name = case_id.split("|", 2)[2]
+        if step == "reset":
+            if name in (sent.get(template) or {}):
+                fail((case_id, "a cleared value is still sent"))
+            continue
+        option, value, states, toggle = expect[case_id]
+        if name not in (sent.get(template) or {}):
+            fail((case_id, f"not sent: {sent}"))
+            continue
+        if step == "set":
+            if json.dumps(result.get("roundtrip"), sort_keys=True) != json.dumps(
+                sent, sort_keys=True
+            ):
+                fail((case_id, "reuse rebuilds different options"))
+            if not result.get("counted"):
+                fail((case_id, "the section badge does not count it"))
+        try:
+            graph = build(template, sent.get(template) or {})
+        except Exception as error:  # noqa: BLE001
+            fail((case_id, f"compose: {error}"))
+            continue
+        if toggle:
+            if flat(graph) != flat(build(template, {**states, option["name"]: value})):
+                fail((case_id, "the page and the API build different graphs"))
+        elif problem := expected(graph, option, value):
+            fail((case_id, problem))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--json")
     parser.add_argument("--only", nargs="*")
     parser.add_argument("--no-node", action="store_true", help="skip the frontend payload step")
-    args = parser.parse_args(sys.argv[2:])
+    parser.add_argument("--no-models", action="store_true", help="skip installed checkpoints")
+    args = parser.parse_args(ARGS)
 
     mapping = template_classes.load()
     index = ct.template_index()
@@ -202,145 +440,48 @@ def main():
         "conversion errors": [],
         "options": 0,
         "options checked": 0,
+        "skipped": [],
         "option failures": [],
-        "payload failures": [],
+        "omitted": [],
         "unlisted": [],
+        "payload cases": 0,
+        "payload failures": [],
+        "model templates": 0,
+        "model options checked": 0,
+        "model failures": [],
+        "model skipped": [],
     }
-    cases, expected = [], {}
+    cases, expect = [], {}
     for template in templates:
         try:
-            flow = ct.workflow(template)
-            listed = ct.options(template)
-            kind = ct.safe_template_kind(template) or "image"
-        except Exception as error:  # noqa: BLE001 - reported, not raised
+            ct.workflow(template)
+            build(template, {})
+        except Exception as error:  # noqa: BLE001 - reported, and fails the run
             report["conversion errors"].append((template, f"{type(error).__name__}: {error}"))
             continue
-        for category, items in classify(template, flow, listed).items():
-            report["categories"][category] += len(items)
-            if category == "unlisted":
-                report["unlisted"] += [(template, *item) for item in items]
-        try:
-            base = build(template, {})
-        except Exception as error:  # noqa: BLE001
-            report["conversion errors"].append((template, f"compose: {error}"))
-            continue
-        config = stub_config(template, kind)
-        for option in listed:
-            report["options"] += 1
-            value = changed_value(option)
-            if value is None:
-                continue
-            gate = {g["key"]: g["value"] for g in option.get("requires", [])[:1]}
-            node, widget = option_target(flow, option)
-            try:
-                before = build(template, gate) if gate else base
-                after = build(template, {**gate, option["name"]: value})
-            except Exception as error:  # noqa: BLE001
-                report["option failures"].append((template, option["label"], f"build: {error}"))
-                continue
-            report["options checked"] += 1
-            problem = None
-            toggle = node in ct._switch_inputs(
-                flow.prompt, ct.result_outputs(flow.prompt, flow.outputs)
-            )
-            if toggle:
-                # A switch is resolved away: it works when it changes the branch run.
-                if set(before) == set(after) and flat(before) == flat(after):
-                    problem = "switching it changes nothing"
-            elif node not in after:
-                problem = "its node is not in the graph"
-            elif json.dumps(after[node]["inputs"].get(widget)) != json.dumps(
-                ct.option_value(option, value)
-            ):
-                problem = f"wrote {after[node]['inputs'].get(widget)!r}"
-            else:
-                shared = set(before) & set(after)
-                others = [
-                    k
-                    for k in set(flat(before)) | set(flat(after))
-                    if k[0] in shared
-                    and k != (node, widget)
-                    and not (k[0] == node and k[1].startswith(widget + "."))  # a choice's inputs
-                    and flat(before).get(k) != flat(after).get(k)
-                ]
-                if others:
-                    problem = f"also changed {sorted(others)[:3]}"
-            if problem:
-                report["option failures"].append((template, option["label"], problem))
-            case_id = f"{template}|{option['name']}"
-            cases.append(
-                {
-                    "id": case_id,
-                    "workspace": KIND_WORKSPACE.get(kind, "images"),
-                    "config": config,
-                    "values": [{"group": template, "key": k, "value": v} for k, v in gate.items()]
-                    + [{"group": template, "key": option["name"], "value": value}],
-                    "clear": [],
-                }
-            )
-            expected[case_id] = (template, option, value, node, widget, gate)
-        if listed:
-            first = listed[0]
-            cases.append(
-                {
-                    "id": f"{template}|cleared",
-                    "workspace": KIND_WORKSPACE.get(kind, "images"),
-                    "config": config,
-                    "values": [
-                        {"group": template, "key": first["name"], "value": changed_value(first)}
-                    ],
-                    "clear": [{"group": template, "key": first["name"]}],
-                }
-            )
+        check_template(template, report, cases, expect)
+
     node_exe = None if args.no_node else shutil.which("node") or shutil.which("node.exe")
-    if cases and node_exe:
+    if node_exe is None:
+        report["payload cases"] = "skipped (no Node)"
+    elif cases:
         with tempfile.TemporaryDirectory() as folder:
             results = run_payloads(cases, Path(folder), node_exe)
         report["payload cases"] = len(results)
-        for case_id, result in results.items():
-            template = case_id.split("|", 1)[0]
-            if result.get("error"):
-                report["payload failures"].append((case_id, result["error"]))
-                continue
-            sent = result["payload"].get(ct.OPTIONS_KEY) or {}
-            if case_id.endswith("|cleared"):
-                if sent.get(template) or {}:
-                    report["payload failures"].append(
-                        (case_id, f"cleared value still sent: {sent}")
-                    )
-                continue
-            _, option, value, node, widget, gate = expected[case_id]
-            if json.dumps(result.get("roundtrip"), sort_keys=True) != json.dumps(
-                sent, sort_keys=True
-            ):
-                report["payload failures"].append((case_id, "reuse rebuilds different options"))
-            try:
-                graph = ct.compose_as_is(
-                    template, {"positive_prompt": "p", "seed": 1, ct.OPTIONS_KEY: sent}, check=False
-                )[0]
-            except Exception as error:  # noqa: BLE001
-                report["payload failures"].append((case_id, f"compose: {error}"))
-                continue
-            flow = ct.workflow(template)
-            if node in ct._switch_inputs(flow.prompt, ct.result_outputs(flow.prompt, flow.outputs)):
-                if graph != build(template, {**gate, option["name"]: value}):
-                    report["payload failures"].append(
-                        (case_id, "page and API build different graphs")
-                    )
-                continue
-            got = graph.get(node, {}).get("inputs", {}).get(widget)
-            if json.dumps(got) != json.dumps(ct.option_value(option, value)):
-                report["payload failures"].append((case_id, f"graph has {got!r} from {sent}"))
+        check_payloads(results, report, expect)
+    if args.no_models:
+        report["model templates"] = "skipped"
+    else:
+        check_models(report)
     report["categories"] = dict(report["categories"])
     summary = {k: (len(v) if isinstance(v, list) else v) for k, v in report.items()}
     print(json.dumps(summary, indent=1))
-    for key in ("conversion errors", "option failures", "payload failures"):
+    for key in FAILURES:
         for item in report[key][:20]:
             print(f"  {key}: {item}")
     if args.json:
         Path(args.json).write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
-    failed = report["option failures"] or report["payload failures"]
-    return 1 if failed else 0
+    return 1 if any(report[key] for key in FAILURES) else 0
 
 
 if __name__ == "__main__":
