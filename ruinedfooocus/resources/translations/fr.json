@@ -3019,5 +3019,6 @@
   "desktop.voice_to_clone": "Voix à cloner",
   "desktop.voice_to_clone_hint": "Un enregistrement court et propre de la voix (environ 5 à 30 secondes). Saisissez ce qu'il dit sous « Reference text » si le workflow le demande.",
   "desktop.recording_to_analyse": "Enregistrement à analyser",
-  "desktop.clear_search": "Effacer la recherche"
+  "desktop.clear_search": "Effacer la recherche",
+  "desktop.gallery_subtitle_results": "Parcourez vos résultats et réutilisez leurs réglages."
 }

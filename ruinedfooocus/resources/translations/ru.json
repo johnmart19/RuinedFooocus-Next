@@ -3019,5 +3019,6 @@
   "desktop.voice_to_clone": "Голос для клонирования",
   "desktop.voice_to_clone_hint": "Короткая чистая запись голоса (примерно 5–30 секунд). Если процесс просит, впишите сказанное в поле «Reference text».",
   "desktop.recording_to_analyse": "Запись для анализа",
-  "desktop.clear_search": "Сбросить поиск"
+  "desktop.clear_search": "Сбросить поиск",
+  "desktop.gallery_subtitle_results": "Просматривайте результаты и повторно используйте их настройки."
 }

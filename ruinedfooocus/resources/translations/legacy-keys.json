@@ -3013,5 +3013,6 @@
   "Voice to clone": "desktop.voice_to_clone",
   "A short, clean recording of the voice (about 5 to 30 seconds). Type what it says under Reference text, if the workflow asks for it.": "desktop.voice_to_clone_hint",
   "Recording to analyse": "desktop.recording_to_analyse",
-  "Clear search": "desktop.clear_search"
+  "Clear search": "desktop.clear_search",
+  "Browse your results and reuse their settings.": "desktop.gallery_subtitle_results"
 }

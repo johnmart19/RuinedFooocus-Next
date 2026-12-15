@@ -3019,5 +3019,6 @@
   "desktop.voice_to_clone": "Klonlanacak ses",
   "desktop.voice_to_clone_hint": "Sesin kısa ve temiz bir kaydı (yaklaşık 5–30 saniye). İş akışı isterse, söyleneni “Reference text” altına yazın.",
   "desktop.recording_to_analyse": "Analiz edilecek kayıt",
-  "desktop.clear_search": "Aramayı temizle"
+  "desktop.clear_search": "Aramayı temizle",
+  "desktop.gallery_subtitle_results": "Sonuçlarınıza göz atın ve ayarlarını yeniden kullanın."
 }

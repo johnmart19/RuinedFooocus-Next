@@ -285,7 +285,7 @@ export const GalleryPage: React.FC = () => {
           <p className="text-xs text-[var(--rf-text-muted)] truncate">
             {outputsRoot
               ? `${t("Outputs")}: ${outputsRoot}`
-              : t("Browse your images and reuse their settings.")}
+              : t("Browse your results and reuse their settings.")}
           </p>
         </div>
 

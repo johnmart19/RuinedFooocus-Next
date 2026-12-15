@@ -1065,6 +1065,8 @@ export const ChatPage: React.FC = () => {
           {streaming ? (
             <button
               onClick={() => apiFetch("/api/v1/chat/stop", { method: "POST" })}
+              aria-label={t("Stop")}
+              title={t("Stop")}
               className="bg-[var(--rf-danger)] text-white p-2.5 rounded-lg cursor-pointer"
             >
               <Square className="w-4 h-4 fill-current" />
@@ -1073,6 +1075,8 @@ export const ChatPage: React.FC = () => {
             <button
               onClick={handleSend}
               disabled={!input.trim()}
+              aria-label={t("Send")}
+              title={t("Send")}
               className="rf-btn-primary p-2.5 cursor-pointer"
             >
               <Send className="w-4 h-4" />

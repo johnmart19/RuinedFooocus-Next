@@ -3019,5 +3019,6 @@
   "desktop.voice_to_clone": "Te klonen stem",
   "desktop.voice_to_clone_hint": "Een korte, schone opname van de stem (ongeveer 5 tot 30 seconden). Typ onder ‘Reference text’ wat er gezegd wordt, als de workflow daarom vraagt.",
   "desktop.recording_to_analyse": "Te analyseren opname",
-  "desktop.clear_search": "Zoekopdracht wissen"
+  "desktop.clear_search": "Zoekopdracht wissen",
+  "desktop.gallery_subtitle_results": "Blader door je resultaten en hergebruik hun instellingen."
 }

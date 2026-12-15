@@ -3019,5 +3019,6 @@
   "desktop.voice_to_clone": "Röst att klona",
   "desktop.voice_to_clone_hint": "En kort, ren inspelning av rösten (cirka 5 till 30 sekunder). Skriv vad som sägs under ”Reference text” om arbetsflödet ber om det.",
   "desktop.recording_to_analyse": "Inspelning att analysera",
-  "desktop.clear_search": "Rensa sökning"
+  "desktop.clear_search": "Rensa sökning",
+  "desktop.gallery_subtitle_results": "Bläddra bland dina resultat och återanvänd deras inställningar."
 }

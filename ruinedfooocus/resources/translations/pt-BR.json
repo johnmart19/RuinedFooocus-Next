@@ -3019,5 +3019,6 @@
   "desktop.voice_to_clone": "Voz a clonar",
   "desktop.voice_to_clone_hint": "Uma gravação curta e limpa da voz (cerca de 5 a 30 segundos). Digite o que ela diz em “Reference text”, se o fluxo pedir.",
   "desktop.recording_to_analyse": "Gravação a analisar",
-  "desktop.clear_search": "Limpar busca"
+  "desktop.clear_search": "Limpar busca",
+  "desktop.gallery_subtitle_results": "Navegue pelos seus resultados e reutilize as configurações."
 }
