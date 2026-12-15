@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { apiFetch, mediaUrl, pickFile, uploadMedia } from "@/api/client";
-import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
+import type { BootstrapPayload, InstalledModelItem, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { ControlOptions } from "@/components/create/ControlOptions";
 import { GuidanceFields } from "@/components/create/GuidanceFields";
@@ -123,7 +123,10 @@ export const ImageInspector: React.FC<{
     window.addEventListener(REVEAL_FIELD, show);
     return () => window.removeEventListener(REVEAL_FIELD, show);
   }, []);
-  const [modelsSubTab, setModelsSubTab] = useState<"loras" | "embeddings" | "components">("loras");
+  const [modelsSubTab, setModelsSubTab] = useState<
+    "models" | "loras" | "embeddings" | "components"
+  >("models");
+  const [modelSearch, setModelSearch] = useState("");
   const [styleSearch, setStyleSearch] = useState("");
   const [styleViewMode, setStyleViewMode] = useState<"cards" | "compact">("cards");
   const [styleCatalog, setStyleCatalog] = useState<
@@ -191,10 +194,52 @@ export const ImageInspector: React.FC<{
     return groups;
   }, [bootstrap?.styles, styleSearch]);
 
+  // Each LoRA's picture, readable name and trigger words, as the Models page lists
+  // them; loaded the first time the LoRA tab opens.
+  // Pictures, readable names, families and trigger words of installed models, LoRAs
+  // and embeddings, as the Models page lists them; loaded when the tab first opens.
+  const [installedInfo, setInstalledInfo] = useState<Record<string, InstalledModelItem> | null>(
+    null,
+  );
+  useEffect(() => {
+    if (tab !== "models" || installedInfo) return;
+    let cancelled = false;
+    apiFetch<{ items: InstalledModelItem[] }>("/api/v1/models/installed?kind=all&q=")
+      .then((res) => {
+        if (!cancelled)
+          setInstalledInfo(
+            Object.fromEntries(
+              (res.items || []).map((item) => [`${item.kind}:${item.name}`, item]),
+            ),
+          );
+      })
+      .catch(() => !cancelled && setInstalledInfo({}));
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, installedInfo]);
+  const loraInfo = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(installedInfo || {})
+          .filter(([key]) => key.startsWith("loras:"))
+          .map(([key, item]) => [key.slice(6), item]),
+      ) as Record<string, InstalledModelItem>,
+    [installedInfo],
+  );
+  const infoFor = (kind: string, name: string) => installedInfo?.[`${kind}:${name}`];
+
   const filteredLoras = useMemo(() => {
     const q = loraSearch.trim().toLowerCase();
-    return (bootstrap?.loras || []).filter((l) => !q || l.toLowerCase().includes(q)).slice(0, 80);
-  }, [bootstrap?.loras, loraSearch]);
+    return (bootstrap?.loras || [])
+      .filter(
+        (l) =>
+          !q ||
+          l.toLowerCase().includes(q) ||
+          (loraInfo?.[l]?.display_name || "").toLowerCase().includes(q),
+      )
+      .slice(0, 80);
+  }, [bootstrap?.loras, loraSearch, loraInfo]);
 
   const filteredEmbeddings = useMemo(() => {
     const q = embeddingSearch.trim().toLowerCase();
@@ -350,7 +395,10 @@ export const ImageInspector: React.FC<{
                 {bootstrap && models.length === 0 && (
                   <button
                     type="button"
-                    onClick={() => setTab("models")}
+                    onClick={() => {
+                      setTab("models");
+                      setModelsSubTab("models");
+                    }}
                     className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Boxes className="w-3 h-3" />
@@ -1133,6 +1181,7 @@ export const ImageInspector: React.FC<{
             <div className="flex gap-1 bg-[var(--rf-bg-input)] p-1 rounded-lg border border-[var(--rf-border)] text-xs">
               {(
                 [
+                  ["models", t("Models")],
                   ["loras", t("LoRAs")],
                   ["embeddings", t("Embeddings")],
                   ["components", t("Components")],
@@ -1152,6 +1201,84 @@ export const ImageInspector: React.FC<{
                 </button>
               ))}
             </div>
+
+            {modelsSubTab === "models" && (
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
+                  <input
+                    type="text"
+                    value={modelSearch}
+                    onChange={(e) => setModelSearch(e.target.value)}
+                    placeholder={t("Search models...")}
+                    className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                {models.length === 0 && (
+                  <div className="text-xs text-[var(--rf-text-dim)]">
+                    {t("No image models installed")}
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2 max-h-[28rem] overflow-y-auto pr-0.5">
+                  {models
+                    .filter((m) => {
+                      const q = modelSearch.trim().toLowerCase();
+                      return (
+                        !q ||
+                        m.value.toLowerCase().includes(q) ||
+                        String(m.label || "")
+                          .toLowerCase()
+                          .includes(q)
+                      );
+                    })
+                    .map((m) => {
+                      const info = infoFor("checkpoints", m.value);
+                      const active = draft.checkpoint === m.value;
+                      const title = info?.display_name || String(m.label || m.value);
+                      return (
+                        <button
+                          key={m.value}
+                          type="button"
+                          onClick={() => onSelectCheckpoint(m.value)}
+                          aria-pressed={active}
+                          title={m.value}
+                          className={`rounded-lg overflow-hidden text-left border cursor-pointer ${
+                            active
+                              ? "border-[var(--rf-accent)] ring-1 ring-[var(--rf-accent)]"
+                              : "border-[var(--rf-border)] hover:border-[var(--rf-border-strong)]"
+                          }`}
+                        >
+                          <span className="block aspect-[4/3] bg-[var(--rf-bg-input)] relative">
+                            <Boxes
+                              aria-hidden
+                              className="absolute inset-0 m-auto w-6 h-6 text-[var(--rf-text-dim)] opacity-40"
+                            />
+                            {info?.preview_url && (
+                              <img
+                                src={mediaUrl(info.preview_url)}
+                                alt=""
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
+                                className="relative w-full h-full object-cover"
+                              />
+                            )}
+                            {info?.family && (
+                              <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[0.5625rem] text-white">
+                                {info.family}
+                              </span>
+                            )}
+                          </span>
+                          <span className="block px-1.5 py-1 text-[0.6875rem] truncate">
+                            {title}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
 
             {modelsSubTab === "loras" && (
               <div className="space-y-2.5">
@@ -1214,13 +1341,41 @@ export const ImageInspector: React.FC<{
                               : [...draft.selectedLoras, { name, strength: 0.8 }],
                           })
                         }
-                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs border truncate cursor-pointer ${
+                        title={name}
+                        aria-pressed={active}
+                        className={`w-full text-left px-1.5 py-1.5 rounded-lg text-xs border cursor-pointer flex items-center gap-2 ${
                           active
                             ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
                             : "rf-panel hover:bg-[var(--rf-bg-hover)]"
                         }`}
                       >
-                        {name}
+                        <span className="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-[var(--rf-bg-input)] relative">
+                          <Layers
+                            aria-hidden
+                            className="absolute inset-0 m-auto w-4 h-4 text-[var(--rf-text-dim)] opacity-40"
+                          />
+                          {loraInfo?.[name]?.preview_url && (
+                            <img
+                              src={mediaUrl(loraInfo[name].preview_url as string)}
+                              alt=""
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                              className="relative w-full h-full object-cover"
+                            />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">
+                            {loraInfo?.[name]?.display_name || name}
+                          </span>
+                          {(loraInfo?.[name]?.trigger_words?.length ?? 0) > 0 && (
+                            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+                              {loraInfo?.[name]?.trigger_words.join(", ")}
+                            </span>
+                          )}
+                        </span>
                       </button>
                     );
                   })}
@@ -1266,8 +1421,21 @@ export const ImageInspector: React.FC<{
                         className="rf-panel rounded-lg px-2.5 py-2 space-y-1.5 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate font-medium" title={name}>
-                            {name}
+                          <span className="w-8 h-8 shrink-0 rounded-md overflow-hidden bg-[var(--rf-bg-input)]">
+                            {infoFor("embeddings", name)?.preview_url && (
+                              <img
+                                src={mediaUrl(infoFor("embeddings", name)?.preview_url as string)}
+                                alt=""
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                          </span>
+                          <span className="truncate font-medium flex-1" title={name}>
+                            {infoFor("embeddings", name)?.display_name || name}
                           </span>
                           {sessionEntry && (
                             <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem] shrink-0">

@@ -142,6 +142,56 @@ INSTALLED = [
         "trigger_words": [],
     },
     {
+        "kind": "checkpoints",
+        "name": "krea2_turbo_int8_convrot.safetensors",
+        "display_name": "Krea 2 Turbo",
+        "family": "Krea2",
+        "path": "D:/fixture/models/checkpoints/krea2_turbo_int8_convrot.safetensors",
+        "size_bytes": 12_400_000_000,
+        "preview_url": "/fixture-media/krea_1024x768.svg",
+        "trigger_words": [],
+    },
+    {
+        "kind": "checkpoints",
+        "name": "ming_image_01_fixture.safetensors",
+        "display_name": "Ming Image 01",
+        "family": "Ming",
+        "path": "D:/fixture/models/checkpoints/ming_image_01_fixture.safetensors",
+        "size_bytes": 9_100_000_000,
+        "preview_url": None,
+        "trigger_words": [],
+    },
+    {
+        "kind": "loras",
+        "name": "style.safetensors",
+        "display_name": "Ink wash style",
+        "family": None,
+        "path": "D:/fixture/models/loras/style.safetensors",
+        "size_bytes": 151_000_000,
+        "preview_url": "/fixture-media/style_512x512.svg",
+        "trigger_words": ["ink wash", "sumi-e"],
+    },
+    {
+        "kind": "loras",
+        "name": "anima-turbo-lora.safetensors",
+        "display_name": "Anima Turbo",
+        "family": None,
+        "path": "D:/fixture/models/loras/anima-turbo-lora.safetensors",
+        "size_bytes": 87_000_000,
+        "preview_url": None,
+        "trigger_words": [],
+    },
+    {
+        "kind": "embeddings",
+        "name": "easynegative.safetensors",
+        "display_name": "EasyNegative",
+        "family": None,
+        "path": "D:/fixture/models/embeddings/easynegative.safetensors",
+        "size_bytes": 25_000,
+        "preview_url": "/fixture-media/neg_256x256.svg",
+        "trigger_words": [],
+    },
+    {
         "kind": "loras",
         "name": "watercolor_style_v2.safetensors",
         "display_name": "Watercolor style v2",
@@ -399,7 +449,7 @@ def bootstrap(locale):
         "checkpoints": CHECKPOINTS,
         "selected_checkpoint": ANIMA,
         "loras": ["style.safetensors", "anima-turbo-lora.safetensors"],
-        "embeddings": [],
+        "embeddings": ["easynegative.safetensors"],
         "upscalers": ["4x-UltraSharp"],
         "upscaler_factors": {"4": ["4x-UltraSharp"]},
         "hires_upscalers": ["Latent"],
@@ -709,7 +759,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"downloads": []})
         if path == "/api/v1/models/installed":
             q = query.get("q", "").casefold()
-            rows = [r for r in INSTALLED if q in r["display_name"].casefold()]
+            kind = query.get("kind", "all")
+            rows = [
+                r
+                for r in INSTALLED
+                if q in r["display_name"].casefold() and kind in ("all", r["kind"])
+            ]
             return self._json({"items": rows})
         if path.startswith("/api/v1/models/catalogue"):
             return self._json({"items": []})
