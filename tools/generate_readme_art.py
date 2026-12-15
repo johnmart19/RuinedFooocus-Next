@@ -390,7 +390,7 @@ def runtimes():
         (38, "HARDWARE"),
         (330, "IMAGE (COMFYUI · PYTORCH)"),
         (556, "CHAT (LLAMA.CPP)"),
-        (720, "LAUNCH"),
+        (720, "CHOSEN"),
     ]
     for x, c in cols:
         s += t(x, 72, c, 10.5, DIM, 700, extra=' letter-spacing="0.6"')
@@ -408,7 +408,7 @@ def runtimes():
             "Maxwell and Pascal (GTX 750–10)",
             "CUDA 12.6 · 12.4",
             "CUDA · Vulkan",
-            "--legacy",
+            "automatic",
             GOLD,
         ),
         (
@@ -427,7 +427,7 @@ def runtimes():
             "automatic",
             SKY,
         ),
-        ("CPU", "No supported GPU (slow)", "CPU", "CPU", "--cpu", "#94a3b8"),
+        ("CPU", "No supported GPU (slow)", "CPU", "CPU", "automatic", "#94a3b8"),
     ]
     for i, (vendor, gen, img, chat, launch, color) in enumerate(rows):
         y = 84 + i * 40
@@ -441,7 +441,7 @@ def runtimes():
     s += t(
         30,
         306,
-        "Windows, Linux and WSL (on WSL, AMD ROCm is a preview: start with --rocm10). Repair in Settings → Hardware.",
+        "Windows, Linux and WSL. Switch, choose CPU or repair in Settings → Hardware & Runtime; WSL asks before AMD's ROCm preview.",
         11,
         DIM,
     )

@@ -51,8 +51,9 @@ goto run
 
 :portable_python
 set "RF_PYTHON=%~dp0python\python.exe"
-rem The bundled Python's Scripts folder is intentionally not on PATH.
-set PIP_NO_WARN_SCRIPT_LOCATION=1
+rem The bundled Python's Scripts folder is intentionally not on PATH. pip stores this
+rem variable as its warn flag itself, so 0 is what turns the warning off.
+set PIP_NO_WARN_SCRIPT_LOCATION=0
 goto run
 
 :local_python

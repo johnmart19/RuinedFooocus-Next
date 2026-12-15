@@ -104,8 +104,11 @@ RuinedFooocus folder** takes precedence; on Linux the whole backend process grou
 stops on exit.
 
 On WSL with an AMD GPU, ROCm 10.2 is AMD's technical preview, so the first start
-stops until you choose it: start once with `./RuinedFooocus.sh --rocm10`. Later starts
-remember the choice; the flag reinstalls ROCm each time it is given. The ROCm
+asks first: `./RuinedFooocus.sh` in a terminal asks once and remembers a yes
+(`rocm-wsl-preview-accepted` in the data folder); `--rocm10`, `TORCH_PLATFORM=rocm10.2`
+or ROCm chosen in **Settings → Hardware & Runtime** count as yes without asking.
+Without a terminal and without a choice the start stops and says how to choose. Once
+ROCm is installed, starts keep it; `--rocm10` reinstalls it each time it is given. The ROCm
 wheels carry the WSL bridge (`librocdxg`); RF loads it and adds the unversioned
 name AMD's profiler looks for, so nothing has to be installed under `/opt/rocm`.
 Checked on Ubuntu 26.04 / Python 3.14 in WSL2 with an RX 7900 XTX (gfx1100):
@@ -116,18 +119,20 @@ that Ryzen APUs can fail under WSL2 on 10.2; run those natively.
 
 The launcher prefers a compatible GPU. Automatic selection falls back to CPU
 when acceleration is unavailable and prints the affected feature and reason.
-Use `--cpu` to select CPU explicitly.
+Choose CPU any time with **Use CPU for everything** in **Settings → Hardware &
+Runtime** (or `--cpu` from a command line).
 
 | GPU                                                                                                       | PyTorch                        | Notes                                                                                    |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
 | NVIDIA Maxwell–Pascal                                                                                     | CUDA 12.6 / 12.4               |                                                                                          |
 | NVIDIA Turing and newer                                                                                   | CUDA 13.4 / 13.2 / 13.0 / 12.8 | Newest stable bundle your driver and Python support. Nightlies require `--cuda-nightly`. |
-| AMD RX 5000/6000/7000/9000, RDNA 3.5 APUs (Windows, Linux, WSL), Instinct MI100/MI200/MI300/MI350 (Linux) | ROCm 10.2                      | `--rocm10` reinstalls/repairs it                                                         |
+| AMD RX 5000/6000/7000/9000, RDNA 3.5 APUs (Windows, Linux, WSL), Instinct MI100/MI200/MI300/MI350 (Linux) | ROCm 10.2                      | reinstall in Settings → Hardware (or `--rocm10`)                                         |
 | Intel Arc A/B-series, Core Ultra (Meteor/Arrow/Lunar Lake) iGPUs (Windows, Linux, WSL)                    | XPU 2.15.0                     | Official `whl/xpu` wheels; Chat can use the SYCL llama.cpp build, Python 3.11+           |
 | Other AMD/Intel GPUs on Windows                                                                           | CPU by default                 | DirectML has been removed                                                                |
 | No supported GPU                                                                                          | CPU                            | or `--cpu`                                                                               |
 
-Use `--legacy` for an explicit NVIDIA CUDA 12.6/12.4 compatibility profile (including GTX 1050/1060).
+Maxwell and Pascal cards (including GTX 1050/1060) get CUDA 12.6/12.4 automatically;
+`--legacy` forces that profile from a command line.
 CPU, XPU and modern CUDA 13.2/13.4 use Torch 2.15 / torchvision 0.29.2 on Python 3.11+.
 Python 3.10 retains CPU/CUDA 13.2 Torch 2.14.1; CUDA 12.6/13.0 retain their latest published 2.14.1 pair and CUDA 12.8 retains 2.11.0.
 Sources: the [PyTorch 2.15 release](https://pytorch.org/blog/pytorch-2-15-release-blog/) and the official wheel indexes.

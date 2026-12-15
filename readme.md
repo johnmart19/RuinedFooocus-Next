@@ -108,9 +108,9 @@ release, or build the installers yourself with `build_desktop.bat` (Windows) or
 [development](docs/development.md#building-the-desktop-app-locally)). The first install downloads several GB. To use another
 interpreter, set `PYTHON` or activate a virtual environment first; on apt-based
 Linux the launcher can install missing Python, venv and OpenMP packages for you. On
-WSL with an AMD GPU, start the first time with `./RuinedFooocus.sh --rocm10`: ROCm on
-WSL is AMD's technical preview, so it is chosen explicitly. Later starts remember it;
-pass `--rocm10` again only to reinstall it.
+WSL with an AMD GPU, the first start asks whether to install ROCm (AMD's technical
+preview under WSL); answer `y` and later starts remember it. `--rocm10` chooses it
+without asking and reinstalls it each time it is given.
 
 Your first image:
 
@@ -136,14 +136,19 @@ Startup preferences and save the profile; otherwise run `git pull` yourself.
 The launcher chooses the newest build your driver and Python support. If no GPU
 can be used, it starts on CPU and tells you which feature fell back and why.
 
-- **NVIDIA**: modern cards get CUDA 13.x. Use `--legacy` for Maxwell and Pascal
-  (CUDA 12.6/12.4), and `--cuda-nightly` for nightly wheels.
+- **NVIDIA**: the launcher picks CUDA 13.x for modern cards and CUDA 12.6/12.4 for
+  Maxwell and Pascal by itself.
 - **AMD**: ROCm 10.2 with Torch 2.15 on Windows, Linux and WSL; Instinct
-  accelerators on Linux. Windows needs AMD Software 26.11.2 or newer.
-  `--rocm10` installs or repairs it.
+  accelerators on Linux. Windows needs AMD Software 26.11.2 or newer. Under WSL,
+  ROCm is AMD's technical preview, so the first start asks before installing it.
 - **Intel**: Arc and Core Ultra GPUs use the official XPU wheels; Chat can use
   the SYCL build of llama.cpp.
-- **CPU**: works everywhere, slowly. Use `--cpu` to choose it explicitly.
+- **CPU**: used when no supported GPU is found, slowly. Choose it any time with
+  **Use CPU for everything** in **Settings → Hardware & Runtime**.
+
+Switch or repair runtimes in **Settings → Hardware & Runtime**. The launch flags
+`--legacy`, `--rocm10`, `--cpu` and `--cuda-nightly` do the same from a command line
+for those who prefer it; each reinstalls its runtime when given.
 
 Exact versions, platform limits and troubleshooting are in the
 [runtime guide](docs/runtime-and-troubleshooting.md).

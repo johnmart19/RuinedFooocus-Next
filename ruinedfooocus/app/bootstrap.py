@@ -305,17 +305,12 @@ def prepare_environment(skip_install=False):
                 from ruinedfooocus.packaging.hardware_inventory import is_wsl
 
                 guest = is_wsl()
-                if (
-                    guest
-                    and torch_platform == "rocm10.2"
-                    and not (
-                        args.rocm10 or getattr(args, "_user_torch_platform", None) == "rocm10.2"
-                    )
-                ):
-                    raise RuntimeError(
-                        "ROCm 10.2 WSL is a technical preview. Select --rocm10 or TORCH_PLATFORM=rocm10.2 explicitly after reviewing its driver/guest requirements. "
-                        "AMD reports that PyTorch on Ryzen APUs under WSL2 can fail with an illegal memory access on 10.2; run those natively."
-                    )
+                if guest and torch_platform == "rocm10.2":
+                    from ruinedfooocus.core.paths import startup_marker
+                    from ruinedfooocus.packaging import wsl_rocm
+
+                    if not wsl_rocm.accepted(args, marker=startup_marker(wsl_rocm.MARKER)):
+                        raise RuntimeError(wsl_rocm.REFUSED)
                 visible = guest_device_inventory(matching) if guest else None
                 if guest:
                     matching = [
