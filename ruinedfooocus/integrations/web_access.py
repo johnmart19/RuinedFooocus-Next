@@ -162,8 +162,12 @@ class PrivateResponses:
                 and not getattr(app.state, "session_token", None)
             ):
                 owner = ("ui", "local", "default")
-        if self.guest and path.startswith(
-            ("/api/v1/gallery", "/api/v1/models", "/api/v1/chat", "/api/v1/settings")
+        if (
+            self.guest
+            and path.startswith(
+                ("/api/v1/gallery", "/api/v1/models", "/api/v1/chat", "/api/v1/settings")
+            )
+            and not (scope["method"] == "GET" and path == "/api/v1/models/installed")
         ):
             from starlette.responses import Response
 

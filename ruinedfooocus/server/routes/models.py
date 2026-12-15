@@ -8,7 +8,9 @@ import uuid
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from ruinedfooocus.server.auth import require_owner_mode
+from fastapi import Request
+
+from ruinedfooocus.server.auth import require_auth, require_owner_mode, session_role
 from ruinedfooocus.server.schemas import (
     CheckpointToolRequest,
     ComponentOverridesRequest,
@@ -78,8 +80,12 @@ def _preview_for_model(
     return None
 
 
-@router.get("/installed", dependencies=[Depends(require_owner_mode)])
+GUEST_KINDS = ("checkpoints", "loras", "embeddings")
+
+
+@router.get("/installed", dependencies=[Depends(require_auth)])
 def list_installed_models(
+    request: Request,
     kind: str = Query(
         "all",
         description="all | checkpoints | loras | embeddings | upscalers | controlnets | vae | text_encoders | chat",
@@ -92,6 +98,10 @@ def list_installed_models(
     from ruinedfooocus.features.models.selection import model_label
     from ruinedfooocus.integrations.media_paths import media_file_url
 
+    # Guests pick models, LoRAs and embeddings to generate with; nothing else, and no paths.
+    guest = bool(getattr(request.app.state, "guest", False)) or session_role(request) == "guest"
+    if guest and kind not in ("all", *GUEST_KINDS):
+        return {"items": [], "total": 0}
     query = q.strip().casefold()
     items = []
     model_handler_kinds = (
@@ -208,6 +218,8 @@ def list_installed_models(
                 }
             )
 
+    if guest:
+        items = [{**item, "path": item["name"]} for item in items if item["kind"] in GUEST_KINDS]
     return {"items": items, "total": len(items)}
 
 

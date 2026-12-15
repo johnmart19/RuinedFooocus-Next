@@ -270,8 +270,9 @@ requests stay pending when installation is disabled.
   an account. **Also lock this desktop app at start** asks the desktop window for
   an owner password each time it opens. Both need an owner account. Network access
   is refused at start until sign-in is on, unless `--auth`/`RF_UI_AUTH` is given.
-- **Accounts:** owners can use everything; guests can only generate (no Gallery,
-  Models, Chat or Settings). Change passwords, switch roles, block or delete
+- **Accounts:** owners can use everything; guests get only the Images workspace,
+  where they pick any installed model, LoRA or embedding and generate (no Gallery,
+  Models page, Chat or Settings, and no file paths). Change passwords, switch roles, block or delete
   accounts; blocking or changing an account signs its browsers out. The last owner
   can't be removed while sign-in is on. Passwords are stored as PBKDF2 hashes.
 - **API keys:** each key is shown once and kept only as a hash. Once any key

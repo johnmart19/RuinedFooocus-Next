@@ -82,6 +82,17 @@ class AccessSecurityTests(unittest.TestCase):
         self.assertTrue(browser.get("/api/v1/auth/me").json()["guest"])
         self.assertEqual(browser.get("/api/v1/settings").status_code, 403)
         self.assertEqual(browser.get("/api/v1/access").status_code, 403)
+        # Guests choose among installed models, LoRAs and embeddings, without file paths.
+        listed = browser.get("/api/v1/models/installed?kind=all")
+        self.assertEqual(listed.status_code, 200)
+        for item in listed.json()["items"]:
+            self.assertIn(item["kind"], ("checkpoints", "loras", "embeddings"))
+            self.assertEqual(item["path"], item["name"])
+        self.assertEqual(browser.get("/api/v1/models/installed?kind=vae").json()["items"], [])
+        self.assertEqual(browser.post("/api/v1/models/refresh").status_code, 403)
+        boot = browser.get("/api/v1/bootstrap").json()
+        self.assertTrue(boot["health"]["guest"])
+        self.assertIn("loras", boot)
 
     def test_blocking_an_account_signs_it_out(self):
         for name in ("alice", "bob"):

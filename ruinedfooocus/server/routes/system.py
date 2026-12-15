@@ -7,7 +7,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 
-from ruinedfooocus.server.auth import require_auth, require_owner_mode
+from ruinedfooocus.server.auth import require_auth, require_owner_mode, session_role
 from ruinedfooocus.server.schemas import (
     CacheCleanRequest,
     HardwareTargetRequest,
@@ -58,7 +58,9 @@ def _health_payload(request: Request):
         "installed_torch_kind": torch_kind,
         "cpu": bool(args.cpu),
         "offline": is_offline,
-        "guest": bool(getattr(request.app.state, "guest", False)),
+        # A guest account gets the same generation-only app as a --guest server.
+        "guest": bool(getattr(request.app.state, "guest", False))
+        or session_role(request) == "guest",
         "api_enabled": bool(args.api),
     }
 
@@ -123,7 +125,7 @@ def get_bootstrap(request: Request):
     from ruinedfooocus.features.prompting.sdxl_styles import load_styles
     from ruinedfooocus.integrations.media_paths import media_file_url
 
-    guest = bool(getattr(request.app.state, "guest", False))
+    guest = bool(getattr(request.app.state, "guest", False)) or session_role(request) == "guest"
     locale = request_locale()
     health = _health_payload(request)
 
@@ -243,8 +245,8 @@ def get_bootstrap(request: Request):
         "defaults": defaults if not guest else {},
         "checkpoints": ckpt_choices,
         "selected_checkpoint": selected_ckpt or "",
-        "loras": loras if not guest else [],
-        "embeddings": embeddings if not guest else [],
+        "loras": loras,
+        "embeddings": embeddings,
         "upscalers": ["Off", *upscalers],
         "upscaler_factors": upscaler_factors,
         "hires_upscalers": hires_upscalers,

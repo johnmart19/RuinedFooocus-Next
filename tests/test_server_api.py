@@ -72,7 +72,9 @@ class ServerAuthAndHealthTests(unittest.TestCase):
         client = TestClient(app)
         headers = {"X-RF-Token": "guest-tok"}
         self.assertEqual(client.get("/api/v1/gallery", headers=headers).status_code, 403)
-        self.assertEqual(client.get("/api/v1/models/installed", headers=headers).status_code, 403)
+        # Guests may list installed models to pick one, but not manage them.
+        self.assertEqual(client.get("/api/v1/models/installed", headers=headers).status_code, 200)
+        self.assertEqual(client.post("/api/v1/models/refresh", headers=headers).status_code, 403)
         self.assertEqual(client.get("/api/v1/settings", headers=headers).status_code, 403)
 
 

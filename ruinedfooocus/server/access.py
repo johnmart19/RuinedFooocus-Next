@@ -131,11 +131,20 @@ class AccessGuard:
             connections.record(ip, who, kind, request.headers.get("user-agent", ""), scope["path"])
             from ruinedfooocus.server.auth import session_role
 
-            if session_role(request) == "guest" and scope["path"].startswith(GUEST_BLOCKED):
+            if (
+                session_role(request) == "guest"
+                and scope["path"].startswith(GUEST_BLOCKED)
+                and not _guest_allowed(scope)
+            ):
                 return await JSONResponse(
                     {"detail": "Guest accounts can't open this."}, status_code=403
                 )(scope, receive, send)
         return await self.app(scope, receive, send)
+
+
+def _guest_allowed(scope) -> bool:
+    """Guests may list installed models to choose one; the rest of Models stays closed."""
+    return scope["method"] == "GET" and scope["path"] == "/api/v1/models/installed"
 
 
 def _lan_addresses() -> list[str]:
