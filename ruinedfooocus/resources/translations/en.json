@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "This page stopped working.",
   "desktop.page_crashed_details": "Other pages are unaffected. Details: {message}",
   "desktop.reload_this_page": "Reload this page",
-  "desktop.fit_whole_canvas": "Fit the whole canvas"
+  "desktop.fit_whole_canvas": "Fit the whole canvas",
+  "desktop.settings_not_loaded_cannot_run": "This model's settings did not load, so it cannot run yet.",
+  "desktop.input_ready_3d": "Input image ready. Click Generate to make a 3D model.",
+  "desktop.input_ready_workflow": "Input image ready. Click Generate to run this workflow.",
+  "desktop.source_video_ready": "Source video ready. Click Generate to process it.",
+  "desktop.workflow_needs_input_above": "This workflow needs an input image: add one above."
 }

@@ -912,16 +912,24 @@ export function routeIssue(decision: {
 }
 
 /** What an explicitly picked workflow is missing: it reads input images the
- * draft does not have (the input image and reference images count). */
+ * draft does not have. The input image and reference images count, and on a
+ * video or 3D model the start image (the job binds it to the workflow's image). */
 export function workflowInputsIssue(
-  draft: Pick<WorkspaceDraft, "selectedWorkflow" | "img2imgPath" | "referenceImages">,
+  draft: Pick<WorkspaceDraft, "selectedWorkflow" | "img2imgPath" | "referenceImages"> &
+    Partial<Pick<WorkspaceDraft, "startImage">>,
   config: ModelConfigPayload | null,
 ): ValidationIssue | null {
   if (!draft.selectedWorkflow || !config) return null;
   const picked = config.templates?.workflows?.find((w) => w.value === draft.selectedWorkflow);
   const needed = picked?.images || 0;
-  const given = (draft.img2imgPath ? 1 : 0) + draft.referenceImages.length;
+  const media = Boolean(config.media?.from_image);
+  const given =
+    (draft.img2imgPath ? 1 : 0) +
+    draft.referenceImages.length +
+    (media && draft.startImage ? 1 : 0);
   if (needed <= given) return null;
+  if (media)
+    return { field: "startImage", message: "This workflow needs an input image: add one above." };
   return {
     field: "workflowInputs",
     message:

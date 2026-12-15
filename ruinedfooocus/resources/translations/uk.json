@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Ця сторінка перестала працювати.",
   "desktop.page_crashed_details": "Інші сторінки працюють. Подробиці: {message}",
   "desktop.reload_this_page": "Перезавантажити сторінку",
-  "desktop.fit_whole_canvas": "Показати все полотно"
+  "desktop.fit_whole_canvas": "Показати все полотно",
+  "desktop.settings_not_loaded_cannot_run": "Налаштування цієї моделі не завантажилися, тож запустити її поки не можна.",
+  "desktop.input_ready_3d": "Вхідне зображення готове. Натисніть «Згенерувати», щоб створити 3D-модель.",
+  "desktop.input_ready_workflow": "Вхідне зображення готове. Натисніть «Згенерувати», щоб запустити процес.",
+  "desktop.source_video_ready": "Вихідне відео готове. Натисніть «Згенерувати», щоб обробити його.",
+  "desktop.workflow_needs_input_above": "Цьому процесу потрібне вхідне зображення: додайте його вище."
 }

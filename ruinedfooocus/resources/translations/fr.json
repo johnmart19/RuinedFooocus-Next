@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Cette page ne fonctionne plus.",
   "desktop.page_crashed_details": "Les autres pages ne sont pas touchées. Détails : {message}",
   "desktop.reload_this_page": "Recharger cette page",
-  "desktop.fit_whole_canvas": "Afficher tout le canevas"
+  "desktop.fit_whole_canvas": "Afficher tout le canevas",
+  "desktop.settings_not_loaded_cannot_run": "Les réglages de ce modèle n'ont pas été chargés : il ne peut pas encore s'exécuter.",
+  "desktop.input_ready_3d": "Image d'entrée prête. Cliquez sur Générer pour créer un modèle 3D.",
+  "desktop.input_ready_workflow": "Image d'entrée prête. Cliquez sur Générer pour exécuter ce workflow.",
+  "desktop.source_video_ready": "Vidéo source prête. Cliquez sur Générer pour la traiter.",
+  "desktop.workflow_needs_input_above": "Ce workflow nécessite une image d'entrée : ajoutez-en une ci-dessus."
 }

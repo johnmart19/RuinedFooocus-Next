@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "此頁面已停止運作。",
   "desktop.page_crashed_details": "其他頁面不受影響。詳細資訊：{message}",
   "desktop.reload_this_page": "重新載入此頁面",
-  "desktop.fit_whole_canvas": "符合整個畫布"
+  "desktop.fit_whole_canvas": "符合整個畫布",
+  "desktop.settings_not_loaded_cannot_run": "此模型的設定未能載入，因此暫時無法執行。",
+  "desktop.input_ready_3d": "輸入圖像已就緒。點擊「生成」建立 3D 模型。",
+  "desktop.input_ready_workflow": "輸入圖像已就緒。點擊「生成」執行此工作流程。",
+  "desktop.source_video_ready": "來源影片已就緒。點擊「生成」進行處理。",
+  "desktop.workflow_needs_input_above": "此工作流程需要一張輸入圖像：請在上方新增。"
 }

@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "此页面已停止工作。",
   "desktop.page_crashed_details": "其他页面不受影响。详情：{message}",
   "desktop.reload_this_page": "重新加载此页面",
-  "desktop.fit_whole_canvas": "适配整个画布"
+  "desktop.fit_whole_canvas": "适配整个画布",
+  "desktop.settings_not_loaded_cannot_run": "此模型的设置未能加载，因此暂时无法运行。",
+  "desktop.input_ready_3d": "输入图像已就绪。点击“生成”创建 3D 模型。",
+  "desktop.input_ready_workflow": "输入图像已就绪。点击“生成”运行此工作流。",
+  "desktop.source_video_ready": "源视频已就绪。点击“生成”进行处理。",
+  "desktop.workflow_needs_input_above": "此工作流需要一张输入图像：请在上方添加。"
 }

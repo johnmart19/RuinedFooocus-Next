@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Esta página parou de funcionar.",
   "desktop.page_crashed_details": "As outras páginas não foram afetadas. Detalhes: {message}",
   "desktop.reload_this_page": "Recarregar esta página",
-  "desktop.fit_whole_canvas": "Ajustar a tela inteira"
+  "desktop.fit_whole_canvas": "Ajustar a tela inteira",
+  "desktop.settings_not_loaded_cannot_run": "As configurações deste modelo não carregaram, então ele ainda não pode ser executado.",
+  "desktop.input_ready_3d": "Imagem de entrada pronta. Clique em Gerar para criar um modelo 3D.",
+  "desktop.input_ready_workflow": "Imagem de entrada pronta. Clique em Gerar para executar este fluxo.",
+  "desktop.source_video_ready": "Vídeo de origem pronto. Clique em Gerar para processá-lo.",
+  "desktop.workflow_needs_input_above": "Este fluxo precisa de uma imagem de entrada: adicione uma acima."
 }

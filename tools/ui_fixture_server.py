@@ -488,7 +488,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
-        query = {k: v[-1] for k, v in parse_qs(url.query).items()}
+        query = {k: v[-1] for k, v in parse_qs(url.query, keep_blank_values=True).items()}
         path = url.path
         if path.startswith("/__fixture/"):
             return self._control(path, query)
@@ -539,7 +539,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(
                 {"detail": "Blocked by the UI fixture: nothing runs in this check."}, 403
             )
-        query = {k: v[-1] for k, v in parse_qs(url.query).items()}
+        query = {k: v[-1] for k, v in parse_qs(url.query, keep_blank_values=True).items()}
         return self._api(method, url.path, query, body)
 
     def _upload(self):

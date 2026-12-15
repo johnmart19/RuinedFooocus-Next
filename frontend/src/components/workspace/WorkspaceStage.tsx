@@ -83,9 +83,13 @@ export const WorkspaceStage: React.FC<{
       return (
         <div className="w-full max-w-sm space-y-3">
           <div className="text-center text-sm text-[var(--rf-text-muted)]">
-            {caps.workspace === "3d"
-              ? t("Add an input image and click Generate to make a 3D model.")
-              : t("Add an input image to run this workflow.")}
+            {draft.startImage
+              ? caps.workspace === "3d"
+                ? t("Input image ready. Click Generate to make a 3D model.")
+                : t("Input image ready. Click Generate to run this workflow.")
+              : caps.workspace === "3d"
+                ? t("Add an input image and click Generate to make a 3D model.")
+                : t("Add an input image to run this workflow.")}
           </div>
           <MediaDropZone
             kind="image"
@@ -103,7 +107,9 @@ export const WorkspaceStage: React.FC<{
       return (
         <div className="w-full max-w-sm space-y-3">
           <div className="text-center text-sm text-[var(--rf-text-muted)]">
-            {t("Add a source video to process with this model.")}
+            {draft.inputVideo
+              ? t("Source video ready. Click Generate to process it.")
+              : t("Add a source video to process with this model.")}
           </div>
           <MediaDropZone
             kind="video"

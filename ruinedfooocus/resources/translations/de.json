@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Diese Seite funktioniert nicht mehr.",
   "desktop.page_crashed_details": "Andere Seiten sind nicht betroffen. Details: {message}",
   "desktop.reload_this_page": "Seite neu laden",
-  "desktop.fit_whole_canvas": "Ganze Fläche einpassen"
+  "desktop.fit_whole_canvas": "Ganze Fläche einpassen",
+  "desktop.settings_not_loaded_cannot_run": "Die Einstellungen dieses Modells wurden nicht geladen, daher kann es noch nicht laufen.",
+  "desktop.input_ready_3d": "Eingabebild bereit. Klicke auf Generieren, um ein 3D-Modell zu erstellen.",
+  "desktop.input_ready_workflow": "Eingabebild bereit. Klicke auf Generieren, um diesen Workflow auszuführen.",
+  "desktop.source_video_ready": "Quellvideo bereit. Klicke auf Generieren, um es zu verarbeiten.",
+  "desktop.workflow_needs_input_above": "Dieser Workflow braucht ein Eingabebild: oben hinzufügen."
 }

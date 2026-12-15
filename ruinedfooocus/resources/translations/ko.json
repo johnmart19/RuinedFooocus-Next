@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "이 페이지가 작동을 멈췄습니다.",
   "desktop.page_crashed_details": "다른 페이지는 영향을 받지 않습니다. 세부 정보: {message}",
   "desktop.reload_this_page": "이 페이지 다시 불러오기",
-  "desktop.fit_whole_canvas": "캔버스 전체 맞추기"
+  "desktop.fit_whole_canvas": "캔버스 전체 맞추기",
+  "desktop.settings_not_loaded_cannot_run": "이 모델의 설정을 불러오지 못해 아직 실행할 수 없습니다.",
+  "desktop.input_ready_3d": "입력 이미지가 준비되었습니다. 생성을 눌러 3D 모델을 만드세요.",
+  "desktop.input_ready_workflow": "입력 이미지가 준비되었습니다. 생성을 눌러 이 워크플로를 실행하세요.",
+  "desktop.source_video_ready": "원본 영상이 준비되었습니다. 생성을 눌러 처리하세요.",
+  "desktop.workflow_needs_input_above": "이 워크플로에는 입력 이미지가 필요합니다. 위에서 추가하세요."
 }

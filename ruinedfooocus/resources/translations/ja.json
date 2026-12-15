@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "このページが動作を停止しました。",
   "desktop.page_crashed_details": "他のページには影響ありません。詳細: {message}",
   "desktop.reload_this_page": "このページを再読み込み",
-  "desktop.fit_whole_canvas": "キャンバス全体を表示"
+  "desktop.fit_whole_canvas": "キャンバス全体を表示",
+  "desktop.settings_not_loaded_cannot_run": "このモデルの設定を読み込めなかったため、まだ実行できません。",
+  "desktop.input_ready_3d": "入力画像の準備ができました。「生成」をクリックすると 3D モデルを作成します。",
+  "desktop.input_ready_workflow": "入力画像の準備ができました。「生成」をクリックするとこのワークフローを実行します。",
+  "desktop.source_video_ready": "元動画の準備ができました。「生成」をクリックすると処理します。",
+  "desktop.workflow_needs_input_above": "このワークフローには入力画像が必要です。上で追加してください。"
 }

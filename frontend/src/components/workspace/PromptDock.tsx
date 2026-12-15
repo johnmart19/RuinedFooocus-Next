@@ -129,7 +129,10 @@ export const PromptDock: React.FC<{
         </div>
       ) : (
         <div className="flex-1 flex items-center gap-2 px-2 text-xs text-[var(--rf-text-muted)]">
-          {issue ? (
+          {configProblem ? (
+            // A failed load is not a missing input: say which it is.
+            <span>{t("This model's settings did not load, so it cannot run yet.")}</span>
+          ) : issue ? (
             <span>{t("Add the inputs this model needs, then Generate.")}</span>
           ) : (
             <span>{t("Ready to generate from your selected inputs.")}</span>

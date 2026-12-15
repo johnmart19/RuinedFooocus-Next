@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Ta strona przestała działać.",
   "desktop.page_crashed_details": "Pozostałe strony działają. Szczegóły: {message}",
   "desktop.reload_this_page": "Wczytaj stronę ponownie",
-  "desktop.fit_whole_canvas": "Dopasuj całe płótno"
+  "desktop.fit_whole_canvas": "Dopasuj całe płótno",
+  "desktop.settings_not_loaded_cannot_run": "Ustawienia tego modelu nie zostały wczytane, więc nie można go jeszcze uruchomić.",
+  "desktop.input_ready_3d": "Obraz wejściowy gotowy. Kliknij Generuj, aby utworzyć model 3D.",
+  "desktop.input_ready_workflow": "Obraz wejściowy gotowy. Kliknij Generuj, aby uruchomić ten przepływ.",
+  "desktop.source_video_ready": "Wideo źródłowe gotowe. Kliknij Generuj, aby je przetworzyć.",
+  "desktop.workflow_needs_input_above": "Ten przepływ potrzebuje obrazu wejściowego: dodaj go powyżej."
 }

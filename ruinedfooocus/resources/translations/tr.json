@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Bu sayfa çalışmayı durdurdu.",
   "desktop.page_crashed_details": "Diğer sayfalar etkilenmedi. Ayrıntılar: {message}",
   "desktop.reload_this_page": "Bu sayfayı yeniden yükle",
-  "desktop.fit_whole_canvas": "Tuvalin tamamını sığdır"
+  "desktop.fit_whole_canvas": "Tuvalin tamamını sığdır",
+  "desktop.settings_not_loaded_cannot_run": "Bu modelin ayarları yüklenmedi, bu yüzden henüz çalıştırılamıyor.",
+  "desktop.input_ready_3d": "Giriş görseli hazır. 3B model oluşturmak için Oluştur'a tıklayın.",
+  "desktop.input_ready_workflow": "Giriş görseli hazır. Bu iş akışını çalıştırmak için Oluştur'a tıklayın.",
+  "desktop.source_video_ready": "Kaynak video hazır. İşlemek için Oluştur'a tıklayın.",
+  "desktop.workflow_needs_input_above": "Bu iş akışı bir giriş görseli gerektiriyor: yukarıdan ekleyin."
 }

@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Questa pagina ha smesso di funzionare.",
   "desktop.page_crashed_details": "Le altre pagine non sono coinvolte. Dettagli: {message}",
   "desktop.reload_this_page": "Ricarica questa pagina",
-  "desktop.fit_whole_canvas": "Adatta l'intera tela"
+  "desktop.fit_whole_canvas": "Adatta l'intera tela",
+  "desktop.settings_not_loaded_cannot_run": "Le impostazioni di questo modello non sono state caricate, quindi non può ancora essere eseguito.",
+  "desktop.input_ready_3d": "Immagine di input pronta. Fai clic su Genera per creare un modello 3D.",
+  "desktop.input_ready_workflow": "Immagine di input pronta. Fai clic su Genera per eseguire questo workflow.",
+  "desktop.source_video_ready": "Video di origine pronto. Fai clic su Genera per elaborarlo.",
+  "desktop.workflow_needs_input_above": "Questo workflow richiede un'immagine di input: aggiungila sopra."
 }

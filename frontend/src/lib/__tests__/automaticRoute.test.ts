@@ -124,6 +124,23 @@ describe("Automatic shows, counts and sends only the workflow it will run", () =
     assert.equal(workflowInputsIssue({ ...draft, selectedWorkflow: T2I }, krea()), null);
   });
 
+  it("a video or 3D model's start image is the workflow's input image", () => {
+    const pixal = {
+      ...krea(),
+      media: { kind: "3d", from_image: true, needs: ["image"] },
+    } as unknown as ReturnType<typeof krea>;
+    const draft = { ...createDefaultDraft(), selectedWorkflow: STYLE };
+    const missing = workflowInputsIssue(draft, pixal);
+    assert.equal(missing?.field, "startImage");
+    const start = { path: "D:/in/square.png", url: "/u/1" };
+    assert.equal(workflowInputsIssue({ ...draft, startImage: start }, pixal), null);
+    // An image model does not count a start image it never sends.
+    assert.equal(
+      workflowInputsIssue({ ...draft, startImage: start }, krea())?.field,
+      "workflowInputs",
+    );
+  });
+
   it("dependent settings follow their switch, without repeating it", () => {
     const view = applicableConfig(krea(), textOnly)!;
     const nested = nestUnderParents(view.templates.options);

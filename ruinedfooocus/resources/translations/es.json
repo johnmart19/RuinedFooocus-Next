@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Esta página dejó de funcionar.",
   "desktop.page_crashed_details": "Las demás páginas no se ven afectadas. Detalles: {message}",
   "desktop.reload_this_page": "Recargar esta página",
-  "desktop.fit_whole_canvas": "Ajustar todo el lienzo"
+  "desktop.fit_whole_canvas": "Ajustar todo el lienzo",
+  "desktop.settings_not_loaded_cannot_run": "La configuración de este modelo no se cargó, así que aún no puede ejecutarse.",
+  "desktop.input_ready_3d": "Imagen de entrada lista. Pulsa Generar para crear un modelo 3D.",
+  "desktop.input_ready_workflow": "Imagen de entrada lista. Pulsa Generar para ejecutar este flujo.",
+  "desktop.source_video_ready": "Vídeo de origen listo. Pulsa Generar para procesarlo.",
+  "desktop.workflow_needs_input_above": "Este flujo necesita una imagen de entrada: añade una arriba."
 }

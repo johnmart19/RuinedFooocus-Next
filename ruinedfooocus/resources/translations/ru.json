@@ -3010,5 +3010,10 @@
   "desktop.page_crashed": "Эта страница перестала работать.",
   "desktop.page_crashed_details": "Остальные страницы работают. Подробности: {message}",
   "desktop.reload_this_page": "Перезагрузить страницу",
-  "desktop.fit_whole_canvas": "Показать весь холст"
+  "desktop.fit_whole_canvas": "Показать весь холст",
+  "desktop.settings_not_loaded_cannot_run": "Настройки этой модели не загрузились, поэтому запустить её пока нельзя.",
+  "desktop.input_ready_3d": "Входное изображение готово. Нажмите «Сгенерировать», чтобы создать 3D-модель.",
+  "desktop.input_ready_workflow": "Входное изображение готово. Нажмите «Сгенерировать», чтобы запустить процесс.",
+  "desktop.source_video_ready": "Исходное видео готово. Нажмите «Сгенерировать», чтобы обработать его.",
+  "desktop.workflow_needs_input_above": "Этому процессу нужно входное изображение: добавьте его выше."
 }
