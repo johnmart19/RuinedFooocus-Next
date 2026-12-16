@@ -1,0 +1,398 @@
+"""The Editor's GPU mesh tools: the ComfyUI graphs they build, which engine runs a
+job (ComfyUI on the GPU first, Sculta on the CPU as the fallback, ComfyUI on the
+CPU without Sculta) and how the jobs API takes them. No ComfyUI or GPU runs here."""
+
+import json
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import ruinedfooocus.app  # noqa: F401 (its worker module is stood in for below)
+from ruinedfooocus.backends.sculta import runtime
+from ruinedfooocus.core import media_files
+from ruinedfooocus.features.generation import mesh_tools_pipeline as mt
+
+from tests.test_sculta import _glb
+
+
+def _inputs(prompt, key):
+    return prompt[key]["inputs"]
+
+
+class GraphTests(unittest.TestCase):
+    def test_optimize_mends_reduces_unwraps_and_bakes_the_full_material(self):
+        prompt, outputs = mt.graph(
+            "decimate", "3d/m.glb", {"percent": 25, "resolution": "4096"}, 142_254, "pbr"
+        )
+        self.assertEqual(outputs, ["save"])
+        self.assertEqual(_inputs(prompt, "load")["model_file"], "3d/m.glb")
+        # Mend, reduce, lay out: weld -> fill holes -> decimate -> unwrap.
+        self.assertEqual(_inputs(prompt, "weld")["mesh"], ["mesh", 0])
+        self.assertEqual(_inputs(prompt, "holes")["mesh"], ["weld", 0])
+        self.assertEqual(_inputs(prompt, "tool")["mesh"], ["holes", 0])
+        self.assertEqual(_inputs(prompt, "tool")["target_face_count"], 35_563)
+        self.assertEqual(_inputs(prompt, "unwrap")["mesh"], ["tool", 0])
+        self.assertEqual(_inputs(prompt, "unwrap")["resolution"], 4096)
+        self.assertNotIn("remesh", prompt)
+        # Colours, metal and roughness: the original seen from all around, baked onto
+        # the new layout with the render's own mask.
+        for key in ("color", "metallic", "roughness"):
+            self.assertEqual(_inputs(prompt, f"views_{key}")["mesh"], ["mesh", 0])
+            self.assertEqual(_inputs(prompt, f"bake_{key}")["mesh"], ["unwrap", 0])
+            self.assertEqual(_inputs(prompt, f"bake_{key}")["mask"], [f"views_{key}", 1])
+            self.assertEqual(_inputs(prompt, f"bake_{key}")["resolution"], 4096)
+        self.assertEqual(_inputs(prompt, "views_metallic")["texture"], ["maps", 1])
+        self.assertEqual(_inputs(prompt, "views_roughness")["texture"], ["maps", 2])
+        self.assertEqual(_inputs(prompt, "cameras")["poles"], "top and bottom")
+        # Detail from the dense original.
+        self.assertEqual(_inputs(prompt, "bake_normals")["high_poly"], ["mesh", 0])
+        self.assertEqual(_inputs(prompt, "bake_normals")["low_poly"], ["unwrap", 0])
+        apply = _inputs(prompt, "apply")
+        self.assertEqual(apply["mesh"], ["unwrap", 0])
+        self.assertEqual(apply["base_color"], ["bake_color", 0])
+        self.assertEqual(apply["normal_map"], ["bake_normals", 0])
+        self.assertEqual(apply["occlusion"], ["bake_ao", 0])
+        self.assertEqual(_inputs(prompt, "normals")["mesh"], ["apply", 0])
+        self.assertEqual(_inputs(prompt, "save")["mesh"], ["normals", 0])
+        with self.assertRaises(ValueError):
+            mt.graph("decimate", "3d/m.glb", {"percent": 25}, None)
+
+    def test_without_material_maps_the_material_stays_matte(self):
+        prompt, _ = mt.graph("decimate", "m", {}, 1000, "texture")
+        self.assertNotIn("maps", prompt)
+        self.assertEqual(_inputs(prompt, "apply")["base_color"], ["bake_color", 0])
+        self.assertEqual(_inputs(prompt, "roughness")["color"], 0xB4B4B4)
+        untextured, _ = mt.graph("decimate", "m", {}, 1000, None)
+        self.assertNotIn("views_color", untextured)
+        self.assertEqual(_inputs(untextured, "apply")["base_color"], ["base", 0])
+        # Detail is baked either way.
+        self.assertIn("bake_normals", untextured)
+
+    def test_repair_rebuilds_one_closed_surface_first(self):
+        prompt, _ = mt.graph("decimate", "m", {"repair": True}, 1000, None)
+        remesh = _inputs(prompt, "remesh")
+        self.assertEqual((remesh["mesh"], remesh["sign_mode"]), (["holes", 0], "solid"))
+        self.assertEqual(_inputs(prompt, "tool")["mesh"], ["remesh", 0])
+
+    def test_shape_only_skips_the_bake(self):
+        prompt, _ = mt.graph("decimate", "m", {"bake": False}, 1000, "pbr")
+        self.assertNotIn("apply", prompt)
+        self.assertEqual(_inputs(prompt, "normals")["mesh"], ["unwrap", 0])
+        unwrap, _ = mt.graph("unwrap", "m", {"resolution": "999", "padding": 40}, None, "pbr")
+        self.assertNotIn("tool", unwrap)
+        self.assertEqual(_inputs(unwrap, "unwrap")["mesh"], ["mesh", 0])
+        self.assertEqual(_inputs(unwrap, "unwrap")["resolution"], 2048)
+        self.assertEqual(_inputs(unwrap, "unwrap")["padding"], 16)
+        self.assertIn("bake_color", unwrap)
+
+    def test_render_views(self):
+        prompt, outputs = mt.graph("render", "3d/m.glb", {"view": "quad", "size": 2048})
+        orbit = _inputs(prompt, "cameras")
+        self.assertEqual((orbit["count"], orbit["yaw"]), (4, 360.0))
+        self.assertEqual(orbit["camera_info"], ["mesh", 0])
+        # Four views of half the size make the 2 x 2 sheet; textured, smooth-shaded.
+        render = _inputs(prompt, "tool")
+        self.assertEqual((render["width"], render["mode"]), (1024, "auto"))
+        self.assertEqual(render["mesh"], ["normals", 0])
+        self.assertEqual(prompt["save"]["class_type"], "SaveImage")
+        single = mt.graph("render", "m", {"view": "iso", "size": 777, "shading": "clay"})[0]
+        self.assertEqual(_inputs(single, "cameras")["count"], 1)
+        self.assertEqual(
+            (_inputs(single, "cameras")["start_yaw"], _inputs(single, "cameras")["start_pitch"]),
+            mt.VIEWS["iso"],
+        )
+        self.assertEqual(_inputs(single, "tool")["width"], 776)
+        self.assertEqual(_inputs(single, "tool")["mode"], "solid")
+
+    def test_tools_by_editor_value(self):
+        self.assertEqual(mt.tool("mesh:unwrap"), "unwrap")
+        self.assertIsNone(mt.tool("mesh:sculpt"))
+        self.assertIsNone(mt.tool("audiocpp:kokoro"))
+
+    def test_colours_of_a_file(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "m.glb"
+
+        def write(materials=(), attributes=None):
+            document = {
+                "asset": {"version": "2.0"},
+                "materials": list(materials),
+                "meshes": [{"primitives": [{"attributes": attributes or {"POSITION": 0}}]}],
+            }
+            mt._write_glb(path, document, b"")
+            return mt.colours(path)
+
+        base = {"baseColorTexture": {"index": 0}}
+        orm = {"metallicRoughnessTexture": {"index": 1}}
+        self.assertEqual(write([{"pbrMetallicRoughness": {**base, **orm}}]), "pbr")
+        self.assertEqual(write([{"pbrMetallicRoughness": base}]), "texture")
+        self.assertEqual(write(attributes={"POSITION": 0, "COLOR_0": 1}), "vertex")
+        self.assertIsNone(write())
+
+
+class ClayMaterialTests(unittest.TestCase):
+    def glb(self, materials, binary=b"BIN!"):
+        document = json.dumps({"asset": {"version": "2.0"}, "materials": materials}).encode()
+        document += b" " * (-len(document) % 4)
+        body = struct.pack("<II", len(document), 0x4E4F534A) + document
+        body += struct.pack("<II", len(binary), 0x004E4942) + binary
+        return b"glTF" + struct.pack("<II", 2, 12 + len(body)) + body
+
+    def read(self, data):
+        length = struct.unpack("<I", data[12:16])[0]
+        self.assertEqual(struct.unpack("<I", data[8:12])[0], len(data))
+        self.assertTrue(data.endswith(b"BIN!"))
+        return json.loads(data[20 : 20 + length])
+
+    def test_untextured_metal_becomes_clay_and_textures_stay(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "m.glb"
+        metal = {
+            "pbrMetallicRoughness": {"metallicFactor": 1.0, "baseColorFactor": [0.22] * 3 + [1]}
+        }
+        textured = {
+            "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 1.0}
+        }
+        path.write_bytes(self.glb([metal, textured]))
+        mt.clay_material(path)
+        clay, kept = self.read(path.read_bytes())["materials"]
+        self.assertEqual(clay["pbrMetallicRoughness"]["metallicFactor"], 0.0)
+        self.assertEqual(clay["pbrMetallicRoughness"]["baseColorFactor"], [0.8, 0.8, 0.8, 1.0])
+        self.assertEqual(kept, textured)
+
+
+class StripTexturesTests(unittest.TestCase):
+    def test_images_and_their_bytes_go_and_geometry_stays(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "m.glb"
+        positions = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+        image = b"\x89PNG" + b"x" * 1000
+        document = {
+            "asset": {"version": "2.0"},
+            "buffers": [{"byteLength": len(image) + len(positions)}],
+            "bufferViews": [
+                {"buffer": 0, "byteOffset": 0, "byteLength": len(image)},
+                {"buffer": 0, "byteOffset": len(image), "byteLength": len(positions)},
+            ],
+            "accessors": [{"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3"}],
+            "images": [{"bufferView": 0, "mimeType": "image/png"}],
+            "textures": [{"source": 0}],
+            "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}],
+        }
+        mt._write_glb(path, document, image + positions)
+        mt.strip_textures(path)
+        mt.clay_material(path)
+        stripped, binary = mt._read_glb(path.read_bytes())
+        self.assertNotIn("images", stripped)
+        self.assertEqual(stripped["accessors"][0]["bufferView"], 0)
+        self.assertEqual(
+            stripped["bufferViews"], [{"buffer": 0, "byteOffset": 0, "byteLength": 36}]
+        )
+        self.assertEqual(binary[:36], positions)
+        self.assertEqual(stripped["buffers"], [{"byteLength": 36}])
+        pbr = stripped["materials"][0]["pbrMetallicRoughness"]
+        self.assertEqual(pbr["metallicFactor"], 0.0)
+
+
+class TriangleCountTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.dir = Path(self.folder.name)
+
+    def test_counts_without_loading(self):
+        glb = self.dir / "a.glb"
+        glb.write_bytes(_glb(300))
+        self.assertEqual(mt.mesh_triangles(glb), 300)
+        stl = self.dir / "b.stl"
+        stl.write_bytes(b"\0" * 80 + struct.pack("<I", 2) + b"\0" * 100)
+        self.assertEqual(mt.mesh_triangles(stl), 2)
+        ascii_stl = self.dir / "c.stl"
+        ascii_stl.write_text("solid x\n facet normal 0 0 1\n facet normal 0 0 1\nendsolid\n")
+        self.assertEqual(mt.mesh_triangles(ascii_stl), 2)
+        obj = self.dir / "d.obj"
+        obj.write_text("v 0 0 0\nf 1 2 3\nf 1 2 3 4\n")
+        self.assertEqual(mt.mesh_triangles(obj), 3)
+
+
+class EngineChoiceTests(unittest.TestCase):
+    """ComfyUI on the GPU first; Sculta when there is none or the GPU run fails."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        source = Path(self.folder.name) / "m.glb"
+        source.write_bytes(_glb(100))
+        self.gen_data = {
+            mt.KEY: "decimate",
+            "media_model_path": str(source),
+            "comfy_template_options": {mt.GROUP: {"percent": 30, "bake": False}},
+        }
+        self.result = [media_files.MediaResult(source, "3d", {})]
+        self.calls = []
+        self.pipeline = mt.pipeline()
+        self.worker = SimpleNamespace(check_interrupt=lambda gen_data: None)
+        for item in (
+            patch.object(mt.pipeline, "_comfy", side_effect=lambda *a: self.engine("comfy", a)),
+            patch.object(mt.pipeline, "_sculta", side_effect=lambda *a: self.engine("sculta", a)),
+            # RF's worker (it imports ComfyUI): only its stop check is used here.
+            patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": self.worker}),
+        ):
+            item.start()
+            self.addCleanup(item.stop)
+        self.comfy_error = None
+
+    def engine(self, name, args):
+        self.calls.append((name, args[1], args[2]))
+        if name == "comfy" and self.comfy_error is not None and len(self.calls) == 1:
+            raise self.comfy_error
+        return self.result
+
+    def run_with(self, gpu, sculta):
+        with (
+            patch.object(mt, "gpu_device", return_value="cuda" if gpu else None),
+            patch.object(runtime, "installed", return_value={"tag": "v"} if sculta else None),
+        ):
+            return self.pipeline.process(dict(self.gen_data))
+
+    def test_the_gpu_runs_it_when_there_is_one(self):
+        data = dict(self.gen_data)
+        with (
+            patch.object(mt, "gpu_device", return_value="cuda"),
+            patch.object(runtime, "installed", return_value={"tag": "v"}),
+        ):
+            self.assertEqual(self.pipeline.process(data), self.result)
+        self.assertEqual([call[0] for call in self.calls], ["comfy"])
+        self.assertEqual(self.calls[0][2], {"percent": 30, "bake": False})
+        self.assertEqual(data[mt.ENGINE_KEY], "ComfyUI (GPU)")
+
+    def test_sculta_is_the_cpu_fallback(self):
+        self.run_with(gpu=False, sculta=True)
+        self.assertEqual([call[0] for call in self.calls], ["sculta"])
+
+    def test_a_failed_gpu_run_falls_back_to_sculta(self):
+        self.comfy_error = RuntimeError("CUDA out of memory")
+        self.run_with(gpu=True, sculta=True)
+        self.assertEqual([call[0] for call in self.calls], ["comfy", "sculta"])
+
+    def test_without_sculta_a_gpu_failure_is_reported(self):
+        self.comfy_error = RuntimeError("CUDA out of memory")
+        with self.assertRaisesRegex(RuntimeError, "out of memory"):
+            self.run_with(gpu=True, sculta=False)
+
+    def test_a_stopped_gpu_run_does_not_fall_back(self):
+        self.comfy_error = RuntimeError("Interrupted")
+
+        def stopped(gen_data):
+            raise KeyboardInterrupt("stopped")
+
+        self.worker.check_interrupt = stopped
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_with(gpu=True, sculta=True)
+        self.assertEqual([call[0] for call in self.calls], ["comfy"])
+
+    def test_without_gpu_or_sculta_comfyui_runs_on_the_cpu(self):
+        data = dict(self.gen_data)
+        with (
+            patch.object(mt, "gpu_device", return_value=None),
+            patch.object(runtime, "installed", return_value=None),
+        ):
+            self.pipeline.process(data)
+        self.assertEqual([call[0] for call in self.calls], ["comfy"])
+        self.assertEqual(data[mt.ENGINE_KEY], "ComfyUI (CPU)")
+
+    def test_a_mesh_beyond_sculta_limits_runs_in_comfyui_on_the_cpu(self):
+        source = Path(self.gen_data["media_model_path"])
+        source.write_bytes(_glb(250_000))
+        data = dict(self.gen_data)
+        with (
+            patch.object(mt, "gpu_device", return_value=None),
+            patch.object(runtime, "installed", return_value={"tag": "v"}),
+        ):
+            self.pipeline.process(data)
+        self.assertEqual([call[0] for call in self.calls], ["comfy"])
+        self.assertEqual(data[mt.ENGINE_KEY], "ComfyUI (CPU)")
+
+    def test_a_bake_never_falls_back_to_sculta(self):
+        data = dict(self.gen_data, comfy_template_options={mt.GROUP: {"percent": 30}})
+        with (
+            patch.object(mt, "gpu_device", return_value=None),
+            patch.object(runtime, "installed", return_value={"tag": "v"}),
+        ):
+            self.pipeline.process(data)
+        # Sculta cannot carry the look over: ComfyUI does it, on the processor.
+        self.assertEqual([call[0] for call in self.calls], ["comfy"])
+        self.comfy_error = RuntimeError("CUDA out of memory")
+        self.calls.clear()
+        with (
+            patch.object(mt, "gpu_device", return_value="cuda"),
+            patch.object(runtime, "installed", return_value={"tag": "v"}),
+            self.assertRaisesRegex(RuntimeError, "out of memory"),
+        ):
+            self.pipeline.process(dict(data))
+
+    def test_a_missing_source_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "3D model"):
+            self.pipeline.process({mt.KEY: "decimate", "media_model_path": ""})
+
+    def test_fallback_options_match_the_request(self):
+        self.assertEqual(mt._sculta_options("decimate", {"percent": 30}), {"percent": 30})
+        self.assertEqual(
+            mt._sculta_options("unwrap", {"resolution": "2048", "padding": 4}),
+            {"angle": 45, "margin": 0.0039},
+        )
+        self.assertEqual(
+            mt._sculta_options("render", {"view": "iso", "size": 512}), {"view": "iso", "size": 512}
+        )
+
+
+class JobSettingsTests(unittest.TestCase):
+    def test_a_mesh_tool_job_carries_its_tool_and_needs_a_model(self):
+        from fastapi import HTTPException
+
+        from ruinedfooocus.server.routes import generation
+        from ruinedfooocus.server.schemas import GenerationJobRequest
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        source = Path(folder.name) / "m.glb"
+        source.write_bytes(_glb(10))
+        settings = SimpleNamespace(default_settings={"base_model": "anima.safetensors"})
+        resolutions = SimpleNamespace(aspect_ratios={}, CUSTOM_RESOLUTION="Custom...")
+        with (
+            patch("ruinedfooocus.app.state.settings", settings, create=True),
+            patch("ruinedfooocus.app.state.resolution_settings", resolutions, create=True),
+            patch(
+                "ruinedfooocus.server.routes.generation.saved_performance",
+                return_value="Speed",
+                create=True,
+            ),
+            patch(
+                "ruinedfooocus.server.routes.media._resolve_allowed_file",
+                side_effect=lambda raw: Path(raw),
+            ),
+        ):
+            data = generation.job_settings(
+                GenerationJobRequest(
+                    checkpoint="mesh:render",
+                    media_model=str(source),
+                    comfy_template_options={"mesh_tools": {"view": "iso"}},
+                )
+            )
+            self.assertEqual(data[mt.KEY], "render")
+            self.assertEqual(data["media_model_path"], str(source))
+            with self.assertRaises(HTTPException) as missing:
+                generation.job_settings(GenerationJobRequest(checkpoint="mesh:decimate"))
+        self.assertEqual(missing.exception.status_code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

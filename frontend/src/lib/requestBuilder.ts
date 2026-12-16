@@ -346,6 +346,9 @@ export function buildMediaWorkflowPayload(
   inputs: MediaWorkflowInputs,
 ): Record<string, unknown> {
   const isAudioCpp = row.template.startsWith("audiocpp:");
+  // A mesh tool (decimate, unwrap, render) runs ComfyUI's mesh nodes on the GPU,
+  // named like an engine model rather than a workflow.
+  const isMeshTool = row.template.startsWith("mesh:");
   // Only settings the user changed are sent, so each engine keeps its own defaults
   // and an explicit false or 0 is kept. Values go where the option's targets say;
   // a row without targets uses the group its engine reads (audio.cpp's "audiocpp",
@@ -375,11 +378,11 @@ export function buildMediaWorkflowPayload(
         : "media_model";
 
   const payload: Record<string, unknown> = {
-    checkpoint: isAudioCpp ? row.template : "",
+    checkpoint: isAudioCpp || isMeshTool ? row.template : "",
     prompt: row.prompt ? inputs.prompt : "",
     negative_prompt: row.negative ? inputs.negative : "",
-    comfy_template: isAudioCpp ? "" : row.template,
-    comfy_as_is: !isAudioCpp,
+    comfy_template: isAudioCpp || isMeshTool ? "" : row.template,
+    comfy_as_is: !isAudioCpp && !isMeshTool,
     [sourceField]: inputs.sourcePath,
     comfy_template_options: options,
   };

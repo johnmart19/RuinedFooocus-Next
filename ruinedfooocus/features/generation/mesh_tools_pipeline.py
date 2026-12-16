@@ -1,0 +1,640 @@
+"""The Editor's GPU mesh tools for a 3D result: decimate, unwrap UVs, render.
+
+They run as queued jobs on ComfyUI's own mesh nodes (``DecimateMesh``,
+``UnwrapMesh``, ``RenderMesh``), which compute on ComfyUI's torch device: the GPU.
+Sculta, a CPU program, is the fallback: when ComfyUI has no GPU, or the GPU run
+fails (out of memory, a node missing after an update). Without Sculta installed,
+ComfyUI's nodes run on the CPU instead.
+"""
+
+import logging
+from pathlib import Path
+
+# The job field naming the tool, and the Editor value that selects it.
+KEY = "mesh_tool"
+ENGINE_KEY = "mesh_tool_engine"
+PREFIX = "mesh:"
+GROUP = "mesh_tools"
+TOOLS = ("decimate", "unwrap", "render")
+# Render views as cameras around the mesh: (yaw, pitch) from the front.
+VIEWS = {
+    "front": (0.0, 0.0),
+    "right": (90.0, 0.0),
+    "back": (180.0, 0.0),
+    "left": (270.0, 0.0),
+    "top": (0.0, 89.0),
+    "iso": (45.0, 30.0),
+}
+RESOLUTIONS = ("1024", "2048", "4096")
+SHADING = ("texture", "clay")
+
+log = logging.getLogger(__name__)
+
+
+def tool(name) -> str | None:
+    """The tool of an Editor value such as ``mesh:decimate``."""
+    name = str(name or "")
+    value = name.removeprefix(PREFIX) if name.startswith(PREFIX) else None
+    return value if value in TOOLS else None
+
+
+def options(gen_data) -> dict:
+    raw = (gen_data.get("comfy_template_options") or {}).get(GROUP) or {}
+    return {key: value for key, value in raw.items() if value is not None and value != ""}
+
+
+def _number(values, name, default, low, high, cast=float):
+    try:
+        value = cast(values.get(name, default))
+    except (TypeError, ValueError):
+        value = default
+    return min(max(value, low), high)
+
+
+def mesh_triangles(path) -> int | None:
+    """Triangles in a GLB, binary/ASCII STL or OBJ, read without loading the mesh."""
+    import struct
+
+    from ruinedfooocus.backends.sculta import runner
+
+    path = Path(path)
+    suffix = path.suffix.lower()
+    try:
+        if suffix == ".glb":
+            return runner.glb_triangles(path)
+        if suffix == ".stl":
+            with path.open("rb") as f:
+                head = f.read(84)
+                if len(head) == 84:
+                    count = struct.unpack("<I", head[80:84])[0]
+                    if 84 + count * 50 == path.stat().st_size:
+                        return count
+            with path.open("r", encoding="utf-8", errors="ignore") as f:
+                return sum(1 for line in f if line.lstrip().startswith("facet"))
+        if suffix == ".obj":
+            total = 0
+            with path.open("r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if line.startswith("f "):
+                        total += max(len(line.split()) - 3, 0)
+            return total
+    except (OSError, struct.error):
+        return None
+    return None
+
+
+def gpu_device():
+    """ComfyUI's torch device when it is a GPU, else None (CPU mode or no GPU)."""
+    try:
+        import comfy.model_management
+
+        device = comfy.model_management.get_torch_device()
+    except Exception:  # ComfyUI not loaded: no GPU to use.
+        return None
+    return None if getattr(device, "type", "cpu") == "cpu" else device
+
+
+def _node(prompt, key, class_type, **inputs):
+    prompt[key] = {"class_type": class_type, "inputs": inputs}
+    return [key, 0]
+
+
+def _bool(values, name, default):
+    value = values.get(name, default)
+    return value if isinstance(value, bool) else str(value).lower() in ("1", "true", "yes", "on")
+
+
+def graph(name, model_file, values, triangles=None, textured=None) -> tuple[dict, list[str]]:
+    """The ComfyUI prompt for a tool on the staged model file, and its output nodes.
+
+    Decimate and Unwrap keep the model's look: the textured original is rendered from
+    cameras all around and baked onto the new UV layout, and its surface detail is
+    baked into a normal map and ambient occlusion, as a game-ready asset is made.
+    ``textured``: the source's colours to keep ("pbr", "texture", "vertex" or None)."""
+    prompt = {}
+    _node(
+        prompt,
+        "load",
+        "Load3DAdvanced",
+        model_file=model_file,
+        viewport_state="",
+        width=1024,
+        height=1024,
+    )
+    original = _node(prompt, "mesh", "Get3DComponents", model_3d=["load", 0])
+    if name in ("decimate", "unwrap"):
+        return _optimized(prompt, name, original, values, triangles, textured)
+    if name == "render":
+        return _render(prompt, original, values)
+    raise ValueError(f"Unknown mesh tool: {name}")
+
+
+def _optimized(prompt, name, original, values, triangles, textured):
+    resolution = str(values.get("resolution") or "2048")
+    resolution = int(resolution if resolution in RESOLUTIONS else "2048")
+    mesh = original
+    if name == "decimate":
+        # Image-to-3D meshes arrive unwelded and with small holes: mend them first.
+        mesh = _node(prompt, "weld", "WeldVertices", mesh=mesh, epsilon_rel=1e-5, epsilon_abs=0.0)
+        mesh = _node(
+            prompt,
+            "holes",
+            "FillHoles",
+            mesh=mesh,
+            max_perimeter=0.03,
+            weld_epsilon_rel=1e-5,
+            max_vertices=16,
+            fill_chains=False,
+        )
+        if _bool(values, "repair", False):
+            # One closed surface from a broken (non-manifold, self-intersecting) mesh.
+            mesh = _node(
+                prompt,
+                "remesh",
+                "RemeshMesh",
+                mesh=mesh,
+                resolution=512,
+                sign_mode="solid",
+                **{"sign_mode.fill": 20.0, "sign_mode.qef": False},
+                band=1.0,
+                project_back=0.0,
+                fix_poles=False,
+                smooth_iters=0,
+                drop_small_components=0.01,
+                precluster_max_verts=20_000_000,
+            )
+        percent = _number(values, "percent", 25, 1, 99)
+        target = max(int((triangles or 0) * percent / 100), 4) if triangles else 0
+        if not target:
+            raise ValueError("The mesh's triangle count could not be read.")
+        mesh = _node(
+            prompt,
+            "tool",
+            "DecimateMesh",
+            mesh=mesh,
+            target_face_count=target,
+            placement_mode="midpoint",
+        )
+    padding = int(_number(values, "padding", 2, 0, 16, int))
+    low = _node(
+        prompt,
+        "unwrap",
+        "UnwrapMesh",
+        mesh=mesh,
+        segmenter="pec",
+        resolution=resolution,
+        padding=padding,
+        weld_distance=0.0002,
+    )
+    if not _bool(values, "bake", True):
+        return _saved(prompt, low)
+    # Cameras all around the original (eight around it, one above, one below).
+    cameras = _node(
+        prompt,
+        "cameras",
+        "CreateCameraOrbit",
+        camera_info=original,
+        count=8,
+        yaw=360.0,
+        pitch=0.0,
+        poles="top and bottom",
+        start_yaw=0.0,
+        start_pitch=0.0,
+    )
+    view = min(resolution, 2048)
+
+    def bake(key, texture=None):
+        """The original seen from every camera (its own texture, or ``texture`` laid
+        on its UVs), projected onto the new layout."""
+        extra = {"texture": texture} if texture is not None else {}
+        _node(
+            prompt,
+            f"views_{key}",
+            "RenderMesh",
+            mesh=original,
+            mode="auto",
+            width=view,
+            height=view,
+            background="#000000",
+            camera_info=cameras,
+            **extra,
+        )
+        return _node(
+            prompt,
+            f"bake_{key}",
+            "BakeTextureFromViews",
+            mesh=low,
+            images=[f"views_{key}", 0],
+            camera_info=cameras,
+            resolution=resolution,
+            blend_exponent=4.0,
+            fill_unseen=True,
+            mask=[f"views_{key}", 1],
+        )
+
+    if textured == "pbr":
+        base = bake("color")
+        # Its metallic and roughness maps travel the same way.
+        _node(prompt, "maps", "MeshTextureToImage", mesh=original)
+        metallic = bake("metallic", ["maps", 1])
+        roughness = bake("roughness", ["maps", 2])
+    else:
+        if textured in ("texture", "vertex"):
+            base = bake("color")
+        else:
+            # No colours to keep: a light neutral base under the baked detail.
+            base = _node(
+                prompt,
+                "base",
+                "EmptyImage",
+                width=resolution,
+                height=resolution,
+                batch_size=1,
+                color=0xC8C8C8,
+            )
+        metallic = _node(
+            prompt, "metallic", "EmptyImage", width=64, height=64, batch_size=1, color=0x000000
+        )
+        roughness = _node(
+            prompt,
+            "roughness",
+            "EmptyImage",
+            width=64,
+            height=64,
+            batch_size=1,
+            color=0xB4B4B4,
+        )
+    normal_map = _node(
+        prompt,
+        "bake_normals",
+        "BakeNormalMapFromMesh",
+        low_poly=low,
+        high_poly=original,
+        resolution=resolution,
+        cage_distance=0.05,
+        ignore_backfaces=True,
+    )
+    occlusion = _node(
+        prompt,
+        "bake_ao",
+        "BakeAmbientOcclusion",
+        low_poly=low,
+        high_poly=original,
+        resolution=min(resolution, 2048),
+        samples=64,
+        max_distance=0.5,
+        strength=1.0,
+        bias=0.01,
+    )
+    textured_mesh = _node(
+        prompt,
+        "apply",
+        "ApplyTextureToMesh",
+        mesh=low,
+        base_color=base,
+        metallic=metallic,
+        roughness=roughness,
+        occlusion=occlusion,
+        normal_map=normal_map,
+    )
+    return _saved(prompt, textured_mesh)
+
+
+def _render(prompt, original, values):
+    view = str(values.get("view") or "quad")
+    size = int(_number(values, "size", 2048, 256, 4096, int)) // 8 * 8
+    if view == "quad":
+        # Front, right, back, left: one turn, stitched 2 x 2 afterwards.
+        orbit = {"count": 4, "yaw": 360.0, "pitch": 0.0, "start_yaw": 0.0, "start_pitch": 0.0}
+        size = max(size // 2 // 8 * 8, 64)
+    else:
+        yaw, pitch = VIEWS.get(view, VIEWS["front"])
+        orbit = {"count": 1, "yaw": 0.0, "pitch": 0.0, "start_yaw": yaw, "start_pitch": pitch}
+    cameras = _node(
+        prompt, "cameras", "CreateCameraOrbit", camera_info=original, poles="none", **orbit
+    )
+    # Smooth shading, as the 3D viewer shows it, instead of one flat colour per face.
+    smooth = _node(prompt, "normals", "MeshSmoothNormals", mesh=original, crease_angle=35.0)
+    shading = str(values.get("shading") or "texture")
+    _node(
+        prompt,
+        "tool",
+        "RenderMesh",
+        mesh=smooth,
+        mode="auto" if shading == "texture" else "solid",
+        width=size,
+        height=size,
+        background="#f2f2f2",
+        camera_info=cameras,
+    )
+    _node(prompt, "save", "SaveImage", filename_prefix="rf-mesh", images=["tool", 0])
+    return prompt, ["save"]
+
+
+def _saved(prompt, mesh):
+    """The mesh with smooth normals (edges past 35 degrees kept hard) saved as a GLB:
+    without normals, viewers shade every face flat."""
+    smooth = _node(prompt, "normals", "MeshSmoothNormals", mesh=mesh, crease_angle=35.0)
+    _node(prompt, "save", "SaveGLB", filename_prefix="rf-mesh", mesh=smooth)
+    return prompt, ["save"]
+
+
+def colours(path) -> str | None:
+    """What a mesh file's colours are: "pbr" (base-colour and metallic-roughness
+    images), "texture" (a base-colour image), "vertex" (per-vertex colours) or None."""
+    path = Path(path)
+    if path.suffix.lower() == ".glb":
+        read = _read_glb(path.read_bytes())
+        if read is None:
+            return None
+        document, _ = read
+        maps = [
+            material.get("pbrMetallicRoughness") or {}
+            for material in document.get("materials") or []
+        ]
+        if any("baseColorTexture" in pbr for pbr in maps):
+            pbr = any("metallicRoughnessTexture" in pbr for pbr in maps)
+            return "pbr" if pbr else "texture"
+        if any(
+            "COLOR_0" in (primitive.get("attributes") or {})
+            for mesh in document.get("meshes") or []
+            for primitive in mesh.get("primitives") or []
+        ):
+            return "vertex"
+        return None
+    if path.suffix.lower() == ".ply":
+        with path.open("rb") as f:
+            return "vertex" if b"property uchar red" in f.read(4096) else None
+    return None
+
+
+def _read_glb(data):
+    """(document, binary chunk) of a GLB, or None when it is not one."""
+    import json
+    import struct
+
+    if len(data) < 20 or data[:4] != b"glTF":
+        return None
+    length, kind = struct.unpack("<II", data[12:20])
+    if kind != 0x4E4F534A:
+        return None
+    document = json.loads(data[20 : 20 + length])
+    binary = b""
+    rest = data[20 + length :]
+    if len(rest) >= 8:
+        size, kind = struct.unpack("<II", rest[:8])
+        if kind == 0x004E4942:
+            binary = rest[8 : 8 + size]
+    return document, binary
+
+
+def _write_glb(path, document, binary):
+    import json
+    import struct
+
+    chunk = json.dumps(document, separators=(",", ":")).encode()
+    chunk += b" " * (-len(chunk) % 4)
+    body = struct.pack("<II", len(chunk), 0x4E4F534A) + chunk
+    if binary:
+        binary += b"\0" * (-len(binary) % 4)
+        body += struct.pack("<II", len(binary), 0x004E4942) + binary
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(body)) + body)
+    temporary.replace(path)
+
+
+def strip_textures(path):
+    """Remove a GLB's images and texture references, and the image bytes with them.
+    An unwrapped mesh keeps ComfyUI's copy of the old texture, which no longer fits
+    its new UVs."""
+    path = Path(path)
+    read = _read_glb(path.read_bytes())
+    if read is None:
+        return
+    document, binary = read
+    if not document.get("images") and not document.get("textures"):
+        return
+    for key in ("images", "textures", "samplers"):
+        document.pop(key, None)
+    for material in document.get("materials") or []:
+        for key in ("normalTexture", "occlusionTexture", "emissiveTexture"):
+            material.pop(key, None)
+        pbr = material.get("pbrMetallicRoughness") or {}
+        for key in ("baseColorTexture", "metallicRoughnessTexture"):
+            pbr.pop(key, None)
+    # Keep only the buffer views accessors still read, packed again.
+    views = document.get("bufferViews") or []
+    used = sorted({a["bufferView"] for a in document.get("accessors") or [] if "bufferView" in a})
+    remap, packed, kept = {}, bytearray(), []
+    for old in used:
+        view = dict(views[old])
+        start = int(view.get("byteOffset", 0))
+        packed += b"\0" * (-len(packed) % 4)
+        view["byteOffset"] = len(packed)
+        packed += binary[start : start + int(view["byteLength"])]
+        remap[old] = len(kept)
+        kept.append(view)
+    for accessor in document.get("accessors") or []:
+        if "bufferView" in accessor:
+            accessor["bufferView"] = remap[accessor["bufferView"]]
+    document["bufferViews"] = kept
+    if document.get("buffers"):
+        document["buffers"] = [{"byteLength": len(packed)}]
+    _write_glb(path, document, bytes(packed))
+
+
+def clay_material(path):
+    """Give an untextured GLB a light, non-metallic material. ComfyUI's Save GLB writes
+    a fully metallic dark grey that viewers without an environment map show almost
+    black. Textured materials are left as they are."""
+    path = Path(path)
+    read = _read_glb(path.read_bytes())
+    if read is None:
+        return
+    document, binary = read
+    changed = False
+    for material in document.get("materials") or []:
+        pbr = material.setdefault("pbrMetallicRoughness", {})
+        if "baseColorTexture" in pbr:
+            continue
+        pbr.update(baseColorFactor=[0.8, 0.8, 0.8, 1.0], metallicFactor=0.0, roughnessFactor=0.6)
+        changed = True
+    if changed:
+        _write_glb(path, document, binary)
+
+
+def _stitch(paths):
+    """Four views as one 2 x 2 picture, in orbit order (front, right, back, left)."""
+    from PIL import Image
+
+    images = [Image.open(path).convert("RGB") for path in paths]
+    if len(images) == 1:
+        return images[0]
+    w, h = images[0].size
+    sheet = Image.new("RGB", (w * 2, h * 2), (242, 242, 242))
+    for index, image in enumerate(images[:4]):
+        sheet.paste(image, ((index % 2) * w, (index // 2) * h))
+    return sheet
+
+
+def _sculta_options(name, values) -> dict:
+    """The same request in the fallback's terms."""
+    if name == "decimate":
+        return {"percent": values.get("percent", 25)}
+    if name == "unwrap":
+        resolution = int(str(values.get("resolution") or "2048"))
+        padding = _number(values, "padding", 2, 0, 16, int)
+        return {"angle": 45, "margin": round(padding * 2 / resolution, 4)}
+    return {"view": values.get("view") or "quad", "size": values.get("size", 1024)}
+
+
+def _sculta_opens(source, name="render", values=None) -> bool:
+    """Whether Sculta can stand in: installed, the file within its import limits, and
+    nothing asked for that Sculta lacks. It cannot carry colours or detail over to a
+    new mesh, and renders clay only."""
+    from ruinedfooocus.backends.sculta import runner, runtime
+
+    values = values or {}
+    if name in ("decimate", "unwrap") and _bool(values, "bake", True):
+        return False
+    if name == "render" and str(values.get("shading") or "texture") != "clay":
+        return False
+    if runtime.installed() is None:
+        return False
+    try:
+        runner.check_source(source)
+    except runner.ScultaError:
+        return False
+    return True
+
+
+class pipeline:
+    pipeline_type = ["mesh_tools"]
+    model_hash = ""
+
+    def parse_gen_data(self, gen_data):
+        return gen_data
+
+    def load_base_model(self, name, hash=None):
+        return
+
+    def load_loras(self, loras):
+        return
+
+    def process(self, gen_data=None, callback=None):
+        name = gen_data[KEY]
+        source = Path(gen_data.get("media_model_path") or "")
+        if not source.is_file():
+            raise ValueError("Choose a 3D model to process first.")
+        values = options(gen_data)
+        if callback is not None:
+            callback(0, 0, 0, 1, None)
+        if gpu_device() is not None:
+            try:
+                results = self._comfy(name, source, values, gen_data, callback)
+                gen_data[ENGINE_KEY] = "ComfyUI (GPU)"
+                return results
+            except ValueError:
+                raise
+            except Exception as error:
+                import ruinedfooocus.app.async_worker as worker
+
+                # A stopped job stays stopped; only a failed one falls back.
+                worker.check_interrupt(gen_data)
+                if not _sculta_opens(source, name, values):
+                    raise
+                # Out of GPU memory, a node gone after an update...: Sculta on the CPU.
+                log.warning("GPU mesh tool failed, using Sculta on the CPU: %s", error)
+        if _sculta_opens(source, name, values):
+            results = self._sculta(name, source, values, gen_data)
+            gen_data[ENGINE_KEY] = "Sculta (CPU)"
+        else:
+            # No GPU, and no Sculta or a mesh beyond its limits: ComfyUI's nodes
+            # still run, on the processor.
+            results = self._comfy(name, source, values, gen_data, callback)
+            gen_data[ENGINE_KEY] = "ComfyUI (CPU)"
+        if callback is not None:
+            callback(1, 0, 0, 1, None)
+        return results
+
+    def _comfy(self, name, source, values, gen_data, callback):
+        from ruinedfooocus.backends.comfy import workflow_runner
+        from ruinedfooocus.core import media_files
+        from ruinedfooocus.features.generation import comfy_templates
+
+        import ruinedfooocus.app.async_worker as worker
+
+        def stopped():
+            try:
+                worker.check_interrupt(gen_data)
+            except Exception:
+                return True
+            return False
+
+        def progress(value, total, preview=None, text=False):
+            if callback is not None and not text:
+                try:
+                    callback(value, 0, 0, total or 1, None)
+                except Exception:  # RF's callback raises to stop; the hook sees it.
+                    pass
+
+        triangles = mesh_triangles(source) if name == "decimate" else None
+        staged_request = {"media_model_path": str(source)}
+        with comfy_templates.staged_sources(staged_request) as staged:
+            prompt, outputs = graph(
+                name,
+                staged[comfy_templates.MEDIA_MODEL_KEY],
+                values,
+                triangles,
+                textured=colours(source),
+            )
+            files = workflow_runner.run(prompt, outputs, progress=progress, check_cancelled=stopped)
+        if not files:
+            raise RuntimeError("ComfyUI wrote no result.")
+        if name == "render":
+            return [_stitch(sorted(files))]
+        path = Path(files[0])
+        if name == "unwrap" and not _bool(values, "bake", True):
+            # New UVs without a bake: ComfyUI's copy of the old texture no longer fits.
+            strip_textures(path)
+        clay_material(path)
+        return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]
+
+    def _sculta(self, name, source, values, gen_data):
+        import tempfile
+        import uuid
+
+        from ruinedfooocus.backends.sculta import runner
+        from ruinedfooocus.core import media_files
+
+        import ruinedfooocus.app.async_worker as worker
+
+        def stopped():
+            try:
+                worker.check_interrupt(gen_data)
+            except Exception:
+                return True
+            return False
+
+        folder = Path(tempfile.gettempdir()) / "rf-mesh-tools"
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            result = runner.run(
+                name,
+                source,
+                _sculta_options(name, values),
+                run_id=f"job-{gen_data.get('task_id', uuid.uuid4().hex)}",
+                target_for=lambda suffix: folder / f"{uuid.uuid4().hex}{suffix}",
+                cancelled=stopped,
+            )
+        except runner.ScultaError as error:
+            raise ValueError(str(error)) from error
+        path = result.files[0]
+        if name == "render":
+            from PIL import Image
+
+            with Image.open(path) as image:
+                picture = image.convert("RGB")
+            path.unlink(missing_ok=True)
+            return [picture]
+        return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]

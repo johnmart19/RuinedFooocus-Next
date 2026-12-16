@@ -121,6 +121,13 @@ def update(gen_data):
             if state["pipeline"] is None or "audiocpp" not in state["pipeline"].pipeline_type:
                 state["pipeline"] = audiocpp_pipeline.pipeline()
             return selected_pipeline()
+        from ruinedfooocus.features.generation import mesh_tools_pipeline
+
+        if gen_data.get(mesh_tools_pipeline.KEY):
+            # A mesh tool runs ComfyUI's mesh nodes (or Sculta), not an image model.
+            if state["pipeline"] is None or "mesh_tools" not in state["pipeline"].pipeline_type:
+                state["pipeline"] = mesh_tools_pipeline.pipeline()
+            return selected_pipeline()
         if gen_data.get("task_type") != "llama" and cn_type.lower() == "faceswap":
             raise ValueError(
                 "Face swapping is not available. Use Restore cropped face for restoration."

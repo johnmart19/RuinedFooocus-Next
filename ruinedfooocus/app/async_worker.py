@@ -1243,6 +1243,16 @@ def _process(gen_data):
                     prompt[comfy_templates.AS_IS_KEY] = True
                     prompt["base_model_name"] = gen_data["comfy_template"]
                     prompt["base_model_hash"] = ""
+            if gen_data.get("mesh_tool"):
+                # Which engine ran it (ComfyUI on the GPU, or the CPU fallback).
+                prompt["image_engine"] = gen_data.get("mesh_tool_engine") or "mesh tools"
+                prompt["base_model_name"] = f"mesh:{gen_data['mesh_tool']}"
+                prompt["base_model_hash"] = ""
+                for key in AUDIOCPP_UNUSED_SETTINGS:
+                    prompt.pop(key, None)
+                prompt["comfy_template_options"] = dict(
+                    gen_data.get("comfy_template_options") or {}
+                )
             if gen_data.get("audiocpp_model"):
                 prompt["image_engine"] = "audio.cpp"
                 prompt["base_model_name"] = f"audiocpp:{gen_data['audiocpp_model']}"
@@ -1822,6 +1832,10 @@ def capture_image_data(data):
     from copy import copy, deepcopy
 
     data = dict(data)
+    if data.get("mesh_tool"):
+        # A mesh tool (features/generation/mesh_tools_pipeline) uses no image model:
+        # there is no recipe to freeze and no model file to prepare or download.
+        return data
     prompt = data.get("prompt")
     if (
         isinstance(prompt, list)

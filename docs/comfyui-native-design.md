@@ -279,37 +279,52 @@ not (`ruinedfooocus/backends/audiocpp/`):
   VRAM before an audio.cpp job and stops the server before other GPU work.
   eSpeak-ng (for Kokoro and other phonemizing models) comes from `espeakng-loader`.
 
-## Sculta (3D mesh tools)
+## Mesh tools (GPU) and Sculta
 
-[Sculta](https://github.com/wrong-nebula/sculta) (GPL-3.0-or-later) is a separate
-CPU program RF runs on a mesh, not a library it links:
+The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them in
+`/api/v1/editor/media-workflows?kind=3d`):
 
-- **Runtime** (`ruinedfooocus/backends/sculta/runtime.py`): the CLI archive for the
-  OS (`sculta-windows-x86_64.zip`, `sculta-linux-<arch>-musl.tar.gz`,
-  `sculta-macos-<arch>.tar.gz`) from the latest release, checked against GitHub's
-  asset digest and the release's `.sha256` file (they must agree), unpacked under
-  `repositories/sculta/<tag>/`, recorded in `repositories/sculta/installed.json`.
-  `GET /api/v1/sculta` reports it; `POST /api/v1/sculta/runtime/install` installs or
-  updates it in the background.
-- **Runs** (`runner.py`): `POST /api/v1/sculta/run` with an action (`decimate`,
-  `unwrap`, `inspect`, `export`, `render`), a source path and options; it answers
-  when Sculta finishes, without the generation queue (Sculta holds no GPU memory).
-  One run at a time; `POST /api/v1/sculta/runs/{id}/cancel` stops one, and a run
-  stops after 10 minutes. The source is copied into a temporary folder, Sculta runs
-  there with `--fs-root .` and `--no-strict` (image-to-3D meshes are rarely closed),
-  and the result moves to the outputs folder with a `<file>.json` sidecar (a PNG
-  carries its settings in its text chunk), then into the Library index.
-- **Limits:** Sculta's importer refuses files over 32 MB and meshes over 200,000
-  triangles (`crates/sculta-core/src/import.rs`); RF checks both before a run
-  (GLB triangle counts from the JSON chunk). Decimate drops UVs and textures;
-  unwrap replaces the material because the old texture no longer fits. Unwrapping a
-  dense non-manifold mesh can take many minutes.
-- **Editor:** `features/image_processing/sculta_tools.py` adds `sculta:<action>`
-  rows to `/api/v1/editor/media-workflows?kind=3d`, with `installed: false` when
-  Sculta is missing so the Editor offers the install. STEP results get a Library
-  picture from Sculta's own iso render (the window cannot draw STEP).
+- **`mesh:decimate`, `mesh:unwrap`, `mesh:render`** are queued jobs
+  (`checkpoint: "mesh:<tool>"`, options in the `mesh_tools` group, source in
+  `media_model`) run by `features/generation/mesh_tools_pipeline.py` as a graph of
+  ComfyUI's own mesh nodes on its torch device. Optimize: `WeldVertices` →
+  `FillHoles` → (`RemeshMesh` solid) → `DecimateMesh` → `UnwrapMesh`, then the
+  original is rendered from ten cameras (`CreateCameraOrbit`, `RenderMesh` with its
+  mask) and projected onto the new UVs (`BakeTextureFromViews`) for base colour and,
+  when the source has an ORM map, metallic and roughness (`MeshTextureToImage`
+  supplies them as render textures); `BakeNormalMapFromMesh` and
+  `BakeAmbientOcclusion` bake the dense original's detail; `ApplyTextureToMesh` →
+  `MeshSmoothNormals` → `SaveGLB`. Untextured sources get a neutral base colour;
+  untextured saves get a non-metallic clay material (`clay_material`), since Save
+  GLB writes a fully metallic grey. Shape-only unwraps drop the stale texture
+  (`strip_textures`). The four-view render is stitched 2 × 2 in RF. Every node these
+  graphs use is in `backends/comfy/required_nodes.py`.
+- **Engine order:** ComfyUI on the GPU; on a failure, Sculta when the request is one
+  Sculta can do (shape only, clay render, within its limits), else the error. Without
+  a GPU, Sculta for such requests and ComfyUI on the CPU for the rest. A stopped job
+  never falls back. The sidecar's `image_engine` records which engine ran.
+- **`sculta:inspect`, `sculta:export`** run Sculta directly (`/api/v1/sculta/run`,
+  no queue; milliseconds).
+
+[Sculta](https://github.com/wrong-nebula/sculta) (GPL-3.0-or-later) is a CPU program
+RF runs, not a library it links (pure Rust, no GPU or threads):
+
+- **Runtime** (`backends/sculta/runtime.py`): the CLI archive for the OS from the
+  latest release, checked against GitHub's asset digest and the release's `.sha256`
+  file (they must agree), unpacked under `repositories/sculta/<tag>/`, recorded in
+  `repositories/sculta/installed.json`. `GET /api/v1/sculta` reports it;
+  `POST /api/v1/sculta/runtime/install` installs or updates it in the background.
+- **Runs** (`backends/sculta/runner.py`): one at a time, stoppable
+  (`POST /api/v1/sculta/runs/{id}/cancel`), 10-minute limit. The source is copied
+  into a temporary folder, Sculta runs there with `--fs-root .` and `--no-strict`
+  (image-to-3D meshes are rarely closed), and results move to the outputs folder with
+  a `<file>.json` sidecar, then into the Library index. STEP results get a Library
+  picture from Sculta's own render.
+- **Limits:** 32 MB and 200,000 triangles per import
+  (`crates/sculta-core/src/import.rs`), checked before a run; decimate drops UVs and
+  textures; unwrapping a dense non-manifold mesh can take many minutes.
 - **MCP:** RF Chat's tools are its image tools only, so Sculta's MCP server
-  (`sculta-mcp`, shipped in the same archive) is not wired into Chat.
+  (`sculta-mcp`, in the same archive) is not wired into Chat.
 
 ## Media (Video, Audio, 3D)
 

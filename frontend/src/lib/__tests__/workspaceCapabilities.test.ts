@@ -757,6 +757,53 @@ describe("validation helpers", () => {
     assert.equal(payload.media_voice, "uploads/ref.wav");
   });
 
+  it("sends a GPU mesh tool as its own engine with the 3D source", () => {
+    const workflow: MediaWorkflowSummary = {
+      template: "mesh:decimate",
+      title: "Decimate",
+      description: "",
+      tasks: ["Mesh tools"],
+      makes: "3d",
+      images: 0,
+      videos: 0,
+      audios: 0,
+      models: 1,
+      prompt: false,
+      negative: false,
+      installed: true,
+      missing: [],
+      options: [
+        {
+          name: "percent",
+          label: "Keep triangles (%)",
+          kind: "INT",
+          default: 50,
+          info: null,
+          advanced: false,
+          min: 1,
+          max: 99,
+          step: 1,
+          choices: [],
+          multiline: false,
+          targets: [{ template: "mesh_tools", key: "percent" }],
+          modes: [],
+        } as unknown as TemplateOptionItem,
+      ],
+    };
+    const payload = buildMediaWorkflowPayload(workflow, {
+      sourceKind: "3d",
+      sourcePath: "outputs/model.glb",
+      prompt: "",
+      negative: "",
+      values: { "mesh_tools:percent": 25 },
+    });
+    assert.equal(payload.checkpoint, "mesh:decimate");
+    assert.equal(payload.comfy_template, "");
+    assert.equal(payload.comfy_as_is, false);
+    assert.equal(payload.media_model, "outputs/model.glb");
+    assert.deepEqual(payload.comfy_template_options, { mesh_tools: { percent: 25 } });
+  });
+
   it("counts section overrides accurately", () => {
     const draft = createDefaultDraft();
     draft.hiresEnabled = true;

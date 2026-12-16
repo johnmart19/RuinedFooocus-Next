@@ -697,15 +697,19 @@ def job_settings(payload: GenerationJobRequest):
     from ruinedfooocus.features.generation import audiocpp_pipeline
 
     audio_model = audiocpp_pipeline.model_id(checkpoint)
-    if audio_model:
-        # An audio.cpp model is not a ComfyUI checkpoint: the job carries it apart.
+    from ruinedfooocus.features.generation import mesh_tools_pipeline
+
+    mesh_tool = mesh_tools_pipeline.tool(checkpoint)
+    if audio_model or mesh_tool:
+        # An audio.cpp model or a mesh tool is not a ComfyUI checkpoint: the job
+        # carries it apart.
         checkpoint = defaults.get("base_model") or ""
     if not checkpoint:
         names = shared.models.get_names("checkpoints")
         if names:
             checkpoint = names[0]
-    # An audio.cpp job runs without any image model installed.
-    if not checkpoint and not audio_model:
+    # audio.cpp and mesh-tool jobs run without any image model installed.
+    if not checkpoint and not audio_model and not mesh_tool:
         raise HTTPException(400, "No image checkpoint is selected or installed.")
 
     width = payload.width or defaults.get("custom_width") or 1024
@@ -747,6 +751,7 @@ def job_settings(payload: GenerationJobRequest):
         "automatic_upscale_target": payload.automatic_upscale_target,
         "auto_negative": payload.auto_negative,
         audiocpp_pipeline.MODEL_KEY: audio_model,
+        mesh_tools_pipeline.KEY: mesh_tool,
         "stream_audio": bool(payload.stream_audio and audio_model),
         comfy_templates.WORKFLOW_KEY: payload.comfy_template,
         # Run the chosen workflow as ComfyUI ships it (the Editor's video, audio and
@@ -798,6 +803,8 @@ def job_settings(payload: GenerationJobRequest):
         gen_data["media_model_path"] = str(_resolve_allowed_file(payload.media_model))
     if audio_model:
         _check_audiocpp_job(audio_model, gen_data)
+    if mesh_tool and not gen_data.get("media_model_path"):
+        raise HTTPException(400, "Choose a 3D model to process first.")
     if payload.output_format:
         gen_data["output_format"] = payload.output_format
     for key in ("output_bit_depth", "output_color_space", "output_crf"):
@@ -947,6 +954,10 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
     if gen_data.get(audiocpp_pipeline.MODEL_KEY):
         # The model the job runs, so its result shows in the Audio workspace.
         checkpoint = audiocpp_pipeline.PREFIX + gen_data[audiocpp_pipeline.MODEL_KEY]
+    from ruinedfooocus.features.generation import mesh_tools_pipeline
+
+    if gen_data.get(mesh_tools_pipeline.KEY):
+        checkpoint = mesh_tools_pipeline.PREFIX + gen_data[mesh_tools_pipeline.KEY]
     if payload.preset_selection:
         from ruinedfooocus.features.generation import png_preset
 

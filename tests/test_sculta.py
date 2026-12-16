@@ -17,7 +17,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from ruinedfooocus.backends.sculta import runner, runtime
-from ruinedfooocus.features.image_processing import sculta_tools
+from ruinedfooocus.features.image_processing import mesh_tools
 
 
 def _glb(triangles, indexed=True, extra_bytes=0):
@@ -410,24 +410,29 @@ class ExecuteTests(unittest.TestCase):
 
 
 class EditorRowTests(unittest.TestCase):
-    def test_every_tool_is_listed_and_offers_install_when_missing(self):
+    def test_gpu_tools_need_no_install_and_sculta_tools_offer_it(self):
         with patch.object(runtime, "installed", return_value=None):
-            rows = sculta_tools.editor_rows()
+            rows = mesh_tools.editor_rows()
         self.assertEqual(
             [row["template"] for row in rows],
-            [f"sculta:{name}" for name in ("decimate", "unwrap", "inspect", "export", "render")],
+            ["mesh:decimate", "mesh:unwrap", "mesh:render", "sculta:inspect", "sculta:export"],
         )
-        self.assertTrue(all(not row["installed"] and row["missing"] == ["Sculta"] for row in rows))
+        state = {row["template"]: (row["installed"], row["missing"]) for row in rows}
+        self.assertEqual(state["mesh:decimate"], (True, []))
+        self.assertEqual(state["sculta:export"], (False, ["Sculta"]))
         export = next(row for row in rows if row["template"] == "sculta:export")
         names = {option["name"]: option for option in export["options"]}
         self.assertEqual(names["format"]["choices"], list(runner.EXPORT_FORMATS))
-        self.assertEqual(names["format"]["targets"], [{"template": "sculta", "key": "format"}])
-        self.assertEqual(sculta_tools.action("sculta:render"), "render")
-        self.assertIsNone(sculta_tools.action("3d_hunyuan"))
+        self.assertEqual(names["format"]["targets"], [{"template": "mesh_tools", "key": "format"}])
+        self.assertEqual(mesh_tools.sculta_action("sculta:inspect"), "inspect")
+        self.assertIsNone(mesh_tools.sculta_action("mesh:decimate"))
 
-    def test_no_rows_where_sculta_has_no_build(self):
+    def test_without_a_sculta_build_only_the_gpu_tools_remain(self):
         with patch.object(runtime, "asset_name", return_value=None):
-            self.assertEqual(sculta_tools.editor_rows(), [])
+            rows = mesh_tools.editor_rows()
+        self.assertEqual(
+            [row["template"] for row in rows], ["mesh:decimate", "mesh:unwrap", "mesh:render"]
+        )
 
 
 class RouteTests(unittest.TestCase):

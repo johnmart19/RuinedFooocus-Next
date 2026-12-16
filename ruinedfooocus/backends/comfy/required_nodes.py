@@ -1,4 +1,5 @@
-"""ComfyUI nodes RF's template graph edits insert (comfy_templates).
+"""ComfyUI nodes RF's template graph edits insert (comfy_templates) and the graphs RF
+builds itself (the mesh tools).
 
 The native snapshot lists them as required schemas, so a ComfyUI update that
 removes one or changes its inputs is rejected and rolled back before RF uses it
@@ -11,6 +12,23 @@ GRAPH_EDIT_NODES = frozenset(
         # 3D texturing run headless: the loaded mesh, and UVs for a mesh without them
         "Get3DComponents",
         "UnwrapMesh",
+        # The Editor's GPU mesh tools (features/generation/mesh_tools_pipeline.py)
+        "Load3DAdvanced",
+        "DecimateMesh",
+        "MeshSmoothNormals",
+        "ApplyTextureToMesh",
+        "BakeAmbientOcclusion",
+        "BakeNormalMapFromMesh",
+        "BakeTextureFromViews",
+        "EmptyImage",
+        "FillHoles",
+        "MeshTextureToImage",
+        "RemeshMesh",
+        "WeldVertices",
+        "CreateCameraOrbit",
+        "RenderMesh",
+        "SaveGLB",
+        "SaveImage",
         "LoadBackgroundRemovalModel",
         "RemoveBackground",
         "ImageCropToMask",

@@ -296,12 +296,12 @@ def get_media_workflows(kind: str):
             pass
     rows.sort(key=lambda row: (not row["installed"], row["title"].lower()))
     if kind == "3d":
-        # Sculta's mesh tools (CPU, seconds): listed after the ComfyUI workflows, in
-        # their own order, and offered for install when Sculta is missing.
+        # Mesh tools (decimate, unwrap, render on the GPU; Sculta's inspect and
+        # STEP/3MF export): listed after the ComfyUI workflows, in their own order.
         from ruinedfooocus.core.translation_manager import request_locale
-        from ruinedfooocus.features.image_processing import sculta_tools
+        from ruinedfooocus.features.image_processing import mesh_tools
 
-        rows.extend(sculta_tools.editor_rows(request_locale()))
+        rows.extend(mesh_tools.editor_rows(request_locale()))
     return {"workflows": rows}
 
 

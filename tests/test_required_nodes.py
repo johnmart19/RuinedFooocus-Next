@@ -9,13 +9,15 @@ from ruinedfooocus.backends.comfy.required_nodes import GRAPH_EDIT_NODES
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "ruinedfooocus/features/generation/comfy_templates.py"
+# Graphs RF builds whole: the Editor's GPU mesh tools.
+GRAPHS = ROOT / "ruinedfooocus/features/generation/mesh_tools_pipeline.py"
 RF_NODES = {"RFAMDFSRUpscale"}  # RF's own nodes, registered by rf_nodes.py
 
 
 def inserted_nodes():
     """Node names comfy_templates writes into a graph."""
+    names = _class_types(GRAPHS)
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
-    names = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Dict):
             for key, value in zip(node.keys, node.values, strict=False):
@@ -36,10 +38,20 @@ def inserted_nodes():
             and re.fullmatch(r"[A-Z][A-Za-z0-9_]+", node.elts[0].value)
         ):
             names.add(node.elts[0].value)
+    names.update(_class_types(SOURCE))
     source = SOURCE.read_text(encoding="utf-8")
     names.update(re.findall(r'"(CreateHook\w+|CombineHooks\d)"', source))
     names.update(re.findall(r'"(ModelSampling\w+)"', source))
     return names
+
+
+def _class_types(path):
+    """Every ``"class_type": "Node"`` a module writes, and every node it adds with
+    ``_node(prompt, key, "Node", ...)``."""
+    source = path.read_text(encoding="utf-8")
+    return set(re.findall(r'"class_type":\s*"(\w+)"', source)) | set(
+        re.findall(r'_node\(\s*prompt,\s*[^,]+,\s*"(\w+)"', source)
+    )
 
 
 class RequiredNodeTests(unittest.TestCase):
