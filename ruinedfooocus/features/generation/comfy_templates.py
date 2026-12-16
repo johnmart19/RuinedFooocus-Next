@@ -3510,6 +3510,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
             prompt[key]["inputs"][widget] = type(current)(audio_secs)
     _use_painted_mask(prompt, data)
     _frame_mesh_without_viewport(prompt)
+    _unwrap_mesh_without_uvs(prompt, data)
+    # A model picked from the list runs this builder too: cut its subject out.
+    _cut_out_3d_subject(prompt)
     # RF's chosen external text encoder / VAE replace the template defaults.
     for category, (embedded, path) in components.items():
         loader, widget, component_folder, _ = COMPONENT_LOADERS[category]
