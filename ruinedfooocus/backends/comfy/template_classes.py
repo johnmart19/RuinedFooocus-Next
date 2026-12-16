@@ -20,9 +20,10 @@ from pathlib import Path
 import struct
 import threading
 
-MODEL_LOADERS = ("UNETLoader", "CheckpointLoaderSimple")
+# ImageOnlyCheckpointLoader: Hunyuan3D 2.1 and Stable Video Diffusion load through it.
+MODEL_LOADERS = ("UNETLoader", "CheckpointLoaderSimple", "ImageOnlyCheckpointLoader")
 # Raised when RF changes which templates it maps, so the map is rebuilt.
-RULES = 4
+RULES = 5
 MAX_HEADER = 64 * 1024 * 1024
 
 

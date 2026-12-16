@@ -1,11 +1,27 @@
 {
   "schema_version": 1,
   "versions": {
-    "templates": "0.1.157",
-    "comfy": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
-    "rules": 4
+    "templates": "0.1.161",
+    "comfy": "0df3a9ad36e5b8edd36cda568a3a2475a9b3f7fd",
+    "rules": 5
   },
   "templates": {
+    "3d_hunyuan3d-v2.1": {
+      "class": "Hunyuan3Dv2_1",
+      "file": "hunyuan_3d_v2.1.safetensors"
+    },
+    "3d_hunyuan3d_image_to_model": {
+      "class": "Hunyuan3Dv2",
+      "file": "hunyuan3d-dit-v2_fp16.safetensors"
+    },
+    "3d_hunyuan3d_multiview_to_model": {
+      "class": "Hunyuan3Dv2",
+      "file": "hunyuan3d-dit-v2-mv_fp16.safetensors"
+    },
+    "3d_hunyuan3d_multiview_to_model_turbo": {
+      "class": "Hunyuan3Dv2",
+      "file": "hunyuan3d-dit-v2-mv-turbo_fp16.safetensors"
+    },
     "3d_idol_image_to_gaussian_splat": {
       "class": "TripoSplat",
       "file": "idol_fp16.safetensors"
@@ -33,6 +49,10 @@
     "Image_capybara_v0_1_text_to_image": {
       "class": "HunyuanVideo15",
       "file": "capybara_v0.1.safetensors"
+    },
+    "audio_ace_music_flash": {
+      "class": "AceMusicFlash",
+      "file": "ace_music_v1_flash_int8_convrot.safetensors"
     },
     "audio_ace_step1_5_xl_base": {
       "class": "ACEStep15",
