@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Image as ImageIcon,
   Video,
@@ -21,6 +21,8 @@ import {
   WifiOff,
   FolderOpen,
   Wrench,
+  Download,
+  Pause,
 } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo } from "@/api/types";
@@ -31,6 +33,7 @@ import { useImageDrop } from "@/hooks/useImageDrop";
 import { jobPlaceOf } from "@/lib/jobPlace";
 import { ChangelogDialog } from "@/components/ui/ChangelogDialog";
 import { BackendConsole } from "@/components/BackendConsole";
+import { DownloadsPopover } from "@/components/DownloadsPopover";
 import { parseConsoleLogs } from "@/lib/consoleLogs";
 
 type NavItem = {
@@ -87,10 +90,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const [remoteModal, setRemoteModal] = useState(false);
   const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:7860");
   const [remoteToken, setRemoteToken] = useState("");
+  const [downloadsOpen, setDownloadsOpen] = useState(false);
+  const downloadsButtonRef = useRef<HTMLButtonElement>(null);
 
-  const activeDownloadCount = Object.values(downloads).filter(
-    (d) => d.status === "downloading",
-  ).length;
+  const liveDownloads = Object.values(downloads).filter(
+    (d) => d.status === "downloading" || d.status === "paused",
+  );
+  const activeDownloadCount = liveDownloads.length;
+  const allDownloadsPaused =
+    activeDownloadCount > 0 && liveDownloads.every((d) => d.status === "paused");
   const isGuest = Boolean(bootstrap?.health?.guest);
   const workspaceNav = isGuest
     ? WORKSPACE_NAV_ITEMS.filter((i) => i.id === "images")
@@ -302,18 +310,44 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             </button>
           )}
 
-          {activeDownloadCount > 0 && (
+          {(activeDownloadCount > 0 || Object.keys(downloads).length > 0 || downloadsOpen) && (
             <button
-              onClick={() => setTab("models")}
-              title={t("Downloads")}
-              className="flex items-center justify-center xl:justify-between text-xs px-2 xl:px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer"
+              ref={downloadsButtonRef}
+              type="button"
+              onClick={() => setDownloadsOpen((v) => !v)}
+              aria-expanded={downloadsOpen}
+              aria-haspopup="dialog"
+              title={
+                liveDownloads.length > 0
+                  ? `${t("Downloads")}: ${liveDownloads.map((d) => d.filename).join(", ")}`
+                  : t("Downloads")
+              }
+              className={`flex items-center justify-center xl:justify-between text-xs px-2 xl:px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border transition-colors cursor-pointer ${
+                downloadsOpen
+                  ? "border-[var(--rf-accent)]"
+                  : "border-[var(--rf-border)] hover:border-[var(--rf-accent)]"
+              }`}
             >
-              <span className="hidden xl:inline">{t("Downloads")}</span>
-              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold">
-                {activeDownloadCount}
+              <span className="flex items-center gap-1.5 min-w-0">
+                {allDownloadsPaused ? (
+                  <Pause className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+                )}
+                <span className="hidden xl:inline truncate">
+                  {liveDownloads.length === 1 ? liveDownloads[0].filename : t("Downloads")}
+                </span>
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold shrink-0">
+                {activeDownloadCount > 0 ? activeDownloadCount : Object.keys(downloads).length}
               </span>
             </button>
           )}
+          <DownloadsPopover
+            open={downloadsOpen}
+            onClose={() => setDownloadsOpen(false)}
+            anchorRef={downloadsButtonRef}
+          />
 
           <div className="flex flex-col items-center gap-1.5 xl:flex-row xl:items-center xl:justify-between text-xs xl:px-1.5 text-[var(--rf-text-muted)]">
             <span className="flex items-center gap-1.5 truncate">

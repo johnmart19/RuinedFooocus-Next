@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "Nog geen backend-logs vastgelegd.",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "In de browsermodus worden logs getoond in de serverterminal.",
   "desktop.latest": "Nieuwste",
-  "desktop.waiting_for_process_output": "Wachten op procesuitvoer..."
+  "desktop.waiting_for_process_output": "Wachten op procesuitvoer...",
+  "desktop.clear_finished": "Voltooide wissen",
+  "desktop.no_active_downloads": "Geen actieve downloads."
 }

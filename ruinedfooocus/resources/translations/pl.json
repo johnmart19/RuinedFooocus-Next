@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "Nie przechwycono jeszcze logów backendu.",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "W trybie przeglądarki logi wyświetlają się w terminalu serwera.",
   "desktop.latest": "Najnowsze",
-  "desktop.waiting_for_process_output": "Oczekiwanie na dane wyjściowe procesu..."
+  "desktop.waiting_for_process_output": "Oczekiwanie na dane wyjściowe procesu...",
+  "desktop.clear_finished": "Wyczyść ukończone",
+  "desktop.no_active_downloads": "Brak aktywnych pobierań."
 }

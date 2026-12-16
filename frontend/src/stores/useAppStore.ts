@@ -68,6 +68,10 @@ interface AppState {
   pushToast: (kind: ToastItem["kind"], message: string) => void;
   dismissToast: (id: string) => void;
   dismissDownload: (id: string) => void;
+  pauseDownload: (id: string) => Promise<void>;
+  resumeDownload: (id: string) => Promise<void>;
+  cancelDownload: (id: string) => Promise<void>;
+  clearFinishedDownloads: () => void;
   openInEditor: (path: string) => void;
   clearPendingEditorPath: () => void;
   replayInCreate: (setup: Record<string, unknown>) => void;
@@ -181,6 +185,53 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => {
       const next = { ...s.downloads };
       delete next[id];
+      return { downloads: next };
+    }),
+
+  pauseDownload: async (id) => {
+    try {
+      const res = await apiFetch<{ download: DownloadItem }>(
+        `/api/v1/models/downloads/${encodeURIComponent(id)}/pause`,
+        { method: "POST" },
+      );
+      if (res?.download) {
+        set((s) => ({ downloads: { ...s.downloads, [id]: res.download } }));
+      }
+    } catch (err) {
+      get().pushToast("error", err instanceof Error ? err.message : "Could not pause download.");
+    }
+  },
+
+  resumeDownload: async (id) => {
+    try {
+      const res = await apiFetch<{ download: DownloadItem }>(
+        `/api/v1/models/downloads/${encodeURIComponent(id)}/resume`,
+        { method: "POST" },
+      );
+      if (res?.download) {
+        set((s) => ({ downloads: { ...s.downloads, [id]: res.download } }));
+      }
+    } catch (err) {
+      get().pushToast("error", err instanceof Error ? err.message : "Could not resume download.");
+    }
+  },
+
+  cancelDownload: async (id) => {
+    try {
+      await apiFetch(`/api/v1/models/downloads/${encodeURIComponent(id)}`, { method: "DELETE" });
+    } catch (err) {
+      get().pushToast("error", err instanceof Error ? err.message : "Could not stop download.");
+    }
+  },
+
+  clearFinishedDownloads: () =>
+    set((s) => {
+      const next: Record<string, DownloadItem> = {};
+      for (const [id, item] of Object.entries(s.downloads)) {
+        if (item.status === "downloading" || item.status === "paused") {
+          next[id] = item;
+        }
+      }
       return { downloads: next };
     }),
 
@@ -305,6 +356,13 @@ export const useAppStore = create<AppState>((set, get) => ({
           set((s) => withJobs(jobs.reduce((all, job) => refreshJob(all, job), s.jobs))),
         )
         .catch(() => {});
+      void apiFetch<{ downloads: DownloadItem[] }>("/api/v1/models/downloads")
+        .then(({ downloads }) => {
+          const map: Record<string, DownloadItem> = {};
+          for (const dl of downloads || []) map[dl.id] = dl;
+          set({ downloads: map });
+        })
+        .catch(() => {});
     } catch (err) {
       set({ bootstrapping: false });
       get().pushToast(
@@ -327,6 +385,13 @@ export const useAppStore = create<AppState>((set, get) => ({
             .then((fresh) => set((s) => withJobs(refreshJob(s.jobs, fresh))))
             .catch(() => {});
         }
+        void apiFetch<{ downloads: DownloadItem[] }>("/api/v1/models/downloads")
+          .then(({ downloads }) => {
+            const map: Record<string, DownloadItem> = {};
+            for (const dl of downloads || []) map[dl.id] = dl;
+            set({ downloads: map });
+          })
+          .catch(() => {});
       } else if (type === "job.audio") {
         // Speech played while it generates (audio.cpp streaming).
         if (typeof payload.audio === "string") {
@@ -379,51 +444,61 @@ export const useAppStore = create<AppState>((set, get) => ({
       } else if (type.startsWith("download.")) {
         const id = String(payload.id || "");
         if (!id) return;
-        set((s) => ({
-          downloads: {
-            ...s.downloads,
-            [id]: {
-              ...(s.downloads[id] || {
-                id,
-                filename: String(payload.filename || ""),
-                destination: String(payload.destination || ""),
-                url: "",
-                received_bytes: 0,
-                total_bytes: 0,
-                bytes_per_sec: 0,
-                progress: 0,
-                error: null,
-              }),
-              status:
-                type === "download.completed"
-                  ? "completed"
-                  : type === "download.cancelled"
-                    ? "cancelled"
-                    : type === "download.failed"
-                      ? "failed"
-                      : "downloading",
-              received_bytes:
-                typeof payload.received_bytes === "number"
-                  ? payload.received_bytes
-                  : s.downloads[id]?.received_bytes || 0,
-              total_bytes:
-                typeof payload.total_bytes === "number"
-                  ? payload.total_bytes
-                  : s.downloads[id]?.total_bytes || 0,
-              bytes_per_sec:
-                typeof payload.bytes_per_sec === "number"
-                  ? payload.bytes_per_sec
-                  : s.downloads[id]?.bytes_per_sec || 0,
-              progress:
-                type === "download.completed"
-                  ? 1
-                  : typeof payload.progress === "number"
-                    ? payload.progress
-                    : s.downloads[id]?.progress || 0,
-              error: payload.error ? String(payload.error) : null,
+        const nextStatus: DownloadItem["status"] =
+          type === "download.completed"
+            ? "completed"
+            : type === "download.cancelled"
+              ? "cancelled"
+              : type === "download.failed"
+                ? "failed"
+                : type === "download.paused"
+                  ? "paused"
+                  : "downloading";
+        set((s) => {
+          const prev = s.downloads[id];
+          return {
+            downloads: {
+              ...s.downloads,
+              [id]: {
+                ...(prev || {
+                  id,
+                  filename: String(payload.filename || ""),
+                  destination: String(payload.destination || ""),
+                  url: "",
+                  received_bytes: 0,
+                  total_bytes: 0,
+                  bytes_per_sec: 0,
+                  progress: 0,
+                  error: null,
+                }),
+                filename: String(payload.filename || prev?.filename || ""),
+                destination: String(payload.destination || prev?.destination || ""),
+                status: nextStatus,
+                received_bytes:
+                  typeof payload.received_bytes === "number"
+                    ? payload.received_bytes
+                    : prev?.received_bytes || 0,
+                total_bytes:
+                  typeof payload.total_bytes === "number"
+                    ? payload.total_bytes
+                    : prev?.total_bytes || 0,
+                bytes_per_sec:
+                  nextStatus === "downloading"
+                    ? typeof payload.bytes_per_sec === "number"
+                      ? payload.bytes_per_sec
+                      : prev?.bytes_per_sec || 0
+                    : 0,
+                progress:
+                  type === "download.completed"
+                    ? 1
+                    : typeof payload.progress === "number"
+                      ? payload.progress
+                      : prev?.progress || 0,
+                error: payload.error ? String(payload.error) : null,
+              },
             },
-          },
-        }));
+          };
+        });
         if (type === "download.completed") {
           get().pushToast("success", `Downloaded ${String(payload.filename || "model")}`);
           get().refreshBootstrap();

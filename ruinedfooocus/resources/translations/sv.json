@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "Inga backend-loggar fångade ännu.",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "Loggar visas i serverterminalen i webbläsarläge.",
   "desktop.latest": "Senaste",
-  "desktop.waiting_for_process_output": "Väntar på processutdata..."
+  "desktop.waiting_for_process_output": "Väntar på processutdata...",
+  "desktop.clear_finished": "Rensa slutförda",
+  "desktop.no_active_downloads": "Inga aktiva nedladdningar."
 }

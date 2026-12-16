@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "Noch keine Backend-Protokolle erfasst.",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "Protokolle werden im Browser-Modus im Serverterminal angezeigt.",
   "desktop.latest": "Aktuellste",
-  "desktop.waiting_for_process_output": "Warte auf Prozessausgabe..."
+  "desktop.waiting_for_process_output": "Warte auf Prozessausgabe...",
+  "desktop.clear_finished": "Abgeschlossene leeren",
+  "desktop.no_active_downloads": "Keine aktiven Downloads."
 }

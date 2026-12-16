@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "尚未擷取後端紀錄。",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "瀏覽器模式下紀錄會顯示在伺服器終端機中。",
   "desktop.latest": "最新",
-  "desktop.waiting_for_process_output": "正在等待程序輸出..."
+  "desktop.waiting_for_process_output": "正在等待程序輸出...",
+  "desktop.clear_finished": "清除已完成",
+  "desktop.no_active_downloads": "沒有進行中的下載。"
 }

@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "Nessun log del backend acquisito.",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "In modalità browser i log sono mostrati nel terminale del server.",
   "desktop.latest": "Più recenti",
-  "desktop.waiting_for_process_output": "In attesa dell'output del processo..."
+  "desktop.waiting_for_process_output": "In attesa dell'output del processo...",
+  "desktop.clear_finished": "Cancella completati",
+  "desktop.no_active_downloads": "Nessun download attivo."
 }

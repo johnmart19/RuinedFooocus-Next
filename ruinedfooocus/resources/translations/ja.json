@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "バックエンドのログはまだありません。",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "ブラウザモードではログはサーバー端末に表示されます。",
   "desktop.latest": "最新",
-  "desktop.waiting_for_process_output": "プロセスの出力を待機中..."
+  "desktop.waiting_for_process_output": "プロセスの出力を待機中...",
+  "desktop.clear_finished": "完了済みを消去",
+  "desktop.no_active_downloads": "実行中のダウンロードはありません。"
 }

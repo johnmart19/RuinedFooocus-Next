@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "아직 수집된 백엔드 로그가 없습니다.",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "브라우저 모드에서는 로그가 서버 터미널에 표시됩니다.",
   "desktop.latest": "최신",
-  "desktop.waiting_for_process_output": "프로세스 출력을 기다리는 중..."
+  "desktop.waiting_for_process_output": "프로세스 출력을 기다리는 중...",
+  "desktop.clear_finished": "완료 항목 지우기",
+  "desktop.no_active_downloads": "진행 중인 다운로드가 없습니다."
 }

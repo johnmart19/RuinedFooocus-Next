@@ -13,6 +13,9 @@ import {
   FolderTree,
   LayoutGrid,
   List,
+  Pause,
+  Play,
+  Square,
 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
@@ -140,6 +143,9 @@ const KIND_LABELS: Record<string, string> = {
 export const ModelsPage: React.FC = () => {
   const { t } = useI18n();
   const downloads = useAppStore((s) => s.downloads);
+  const pauseDownload = useAppStore((s) => s.pauseDownload);
+  const resumeDownload = useAppStore((s) => s.resumeDownload);
+  const cancelDownload = useAppStore((s) => s.cancelDownload);
   const dismissDownload = useAppStore((s) => s.dismissDownload);
   const artworkTick = useAppStore((s) => s.artworkTick);
   const pushToast = useAppStore((s) => s.pushToast);
@@ -426,7 +432,9 @@ export const ModelsPage: React.FC = () => {
     }
   };
 
-  const activeDownloads = Object.values(downloads).filter((d) => d.status === "downloading");
+  const activeDownloads = Object.values(downloads).filter(
+    (d) => d.status === "downloading" || d.status === "paused",
+  );
   const finishedDownloads = Object.values(downloads).filter((d) => d.status !== "downloading");
 
   const handleCustomUrlDownload = async () => {
@@ -826,22 +834,53 @@ export const ModelsPage: React.FC = () => {
           {activeDownloads.map((dl) => (
             <div key={dl.id} className="flex items-center gap-3 text-xs">
               <Download className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
-              <span className="font-medium truncate w-48">{dl.filename}</span>
+              <span className="font-medium truncate w-48" title={dl.filename}>
+                {dl.filename}
+              </span>
               <div className="flex-1 h-2 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
                 <div
-                  className="h-full bg-[var(--rf-accent)]"
+                  className={
+                    dl.status === "paused"
+                      ? "h-full bg-amber-400/80"
+                      : "h-full bg-[var(--rf-accent)]"
+                  }
                   style={{ width: `${Math.round(dl.progress * 100)}%` }}
                 />
               </div>
-              <span className="font-mono text-[0.6875rem] w-24 text-right">
-                {Math.round(dl.progress * 100)}% · {(dl.bytes_per_sec / (1024 * 1024)).toFixed(1)}{" "}
-                MB/s
+              <span className="font-mono text-[0.6875rem] w-28 text-right">
+                {dl.status === "paused"
+                  ? `${Math.round(dl.progress * 100)}% · ${t("Paused")}`
+                  : `${Math.round(dl.progress * 100)}% · ${(dl.bytes_per_sec / (1024 * 1024)).toFixed(1)} MB/s`}
               </span>
+              {dl.status === "downloading" ? (
+                <button
+                  type="button"
+                  onClick={() => void pauseDownload(dl.id)}
+                  title={t("Pause")}
+                  className="text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] flex items-center gap-1 cursor-pointer"
+                >
+                  <Pause className="w-3.5 h-3.5" />
+                  <span>{t("Pause")}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void resumeDownload(dl.id)}
+                  title={t("Resume")}
+                  className="text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>{t("Resume")}</span>
+                </button>
+              )}
               <button
-                onClick={() => apiFetch(`/api/v1/models/downloads/${dl.id}`, { method: "DELETE" })}
-                className="text-[var(--rf-danger)] hover:underline cursor-pointer"
+                type="button"
+                onClick={() => void cancelDownload(dl.id)}
+                title={t("Stop")}
+                className="text-[var(--rf-danger)] hover:underline flex items-center gap-1 cursor-pointer"
               >
-                {t("Cancel")}
+                <Square className="w-3 h-3" />
+                <span>{t("Stop")}</span>
               </button>
             </div>
           ))}

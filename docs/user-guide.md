@@ -21,6 +21,13 @@ machine, model lookups send only file hashes, model ids and search words for
 model names, the popular-model lists send only the chosen category and
 sort order, and telemetry of the underlying libraries is switched off at start.
 
+While something downloads, the sidebar shows a downloads button with the file's
+name (or how many files). It opens a list of downloads with their size, speed and
+progress, where each can be paused, resumed or stopped. Pause keeps what has
+arrived; a plain-HTTP download continues from there, while a Hugging Face Xet
+download starts that file again. Stop deletes the partial file. **Clear finished**
+removes completed, failed and stopped entries from the list.
+
 Everything you type or produce is disposable and lives in two folders of the
 data folder:
 

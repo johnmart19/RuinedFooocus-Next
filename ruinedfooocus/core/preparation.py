@@ -10,14 +10,18 @@ from contextvars import copy_context
 from dataclasses import dataclass, field
 import errno
 import hashlib
+import json
 import math
 import os
 from pathlib import Path
+import re
 import threading
 import time
 from tempfile import NamedTemporaryFile
-from types import MappingProxyType
+from types import MappingProxyType, SimpleNamespace
 from urllib.parse import urlparse
+
+from ruinedfooocus.core.config_io import save_json
 
 from ruinedfooocus.core.cache_contract import (
     canonical_path_key,
@@ -183,6 +187,27 @@ class PreparationService:
             raise ValueError("Preparation staging path escapes its configured cache root")
         return staging
 
+    def wait_until_clear(self, destination, timeout=2.0) -> bool:
+        """Wait briefly for any cancelling job on ``destination`` to finish releasing its slot."""
+        key = self._key(destination)
+        deadline = time.monotonic() + max(0.0, timeout)
+        with self._condition:
+            while key in self._jobs:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                self._condition.wait(remaining)
+            return True
+
+    def discard_partial(self, url, destination, timeout=30.0) -> None:
+        """Delete a stopped download's partial data (Pause keeps it to resume from).
+        Waits for a cancelling job on ``destination`` to let go of its files first."""
+        import shutil
+
+        self.wait_until_clear(destination, timeout=timeout)
+        staging = self._staging_directory(SimpleNamespace(destination=destination, url=url))
+        shutil.rmtree(staging, ignore_errors=True)
+
     def submit(self, request, progress=None):
         key = self._key(request.destination)
         with self._condition:
@@ -323,6 +348,7 @@ class PreparationService:
         with self._condition:
             if self._jobs.get(key) is job:
                 self._jobs.pop(key)
+                self._condition.notify_all()
             subscribers = list(job.subscribers.values())
             listeners = tuple(self._completion_listeners) if error is None and published else ()
         for listener in listeners:
@@ -432,6 +458,53 @@ def verify_file(path, request, cancelled=None):
     _check_cancelled(cancelled)
 
 
+def _read_http_resume_state(temporary, receipt, url, expected_size, limit):
+    """Return ``(offset, validator)`` for a resumable HTTP partial file, else ``(0, None)``."""
+    try:
+        if not temporary.is_file() or not receipt.is_file():
+            raise ValueError("missing partial state")
+        data = receipt.read_bytes()
+        if len(data) > 16 * 1024:
+            raise ValueError("oversized receipt")
+        meta = json.loads(data.decode("utf-8"))
+        if not isinstance(meta, dict) or meta.get("url") != url:
+            raise ValueError("mismatched url")
+        recorded_expected = meta.get("expected_size")
+        if expected_size is not None and recorded_expected not in (None, expected_size):
+            raise ValueError("mismatched expected_size")
+        size = temporary.stat().st_size
+        recorded_total = meta.get("total")
+        if size <= 0 or size > limit:
+            raise ValueError("invalid partial size")
+        if isinstance(recorded_total, int) and size >= recorded_total:
+            raise ValueError("partial already at recorded total")
+        validator = meta.get("etag") or meta.get("last_modified")
+        if isinstance(validator, str) and validator:
+            return size, validator
+        return size, None
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        receipt.unlink(missing_ok=True)
+        return 0, None
+
+
+def _parse_content_range(header_value, offset):
+    match = re.fullmatch(
+        r"bytes\s+(\d+)-(\d+)/(\d+|\*)", (header_value or "").strip(), re.IGNORECASE
+    )
+    if not match:
+        raise IOError("Invalid Content-Range header for resumed download")
+    start = int(match.group(1))
+    end = int(match.group(2))
+    total_raw = match.group(3)
+    parsed_total = None if total_raw == "*" else int(total_raw)
+    if start != offset or end < start:
+        raise IOError("Unexpected Content-Range bounds for resumed download")
+    if parsed_total is not None and end + 1 != parsed_total:
+        raise IOError("Inconsistent Content-Range total for resumed download")
+    return end, parsed_total
+
+
 def transfer_file(request, staging, progress, cancelled):
     """Transport contract: return a complete staged file, never write the final path."""
     if (
@@ -453,6 +526,7 @@ def transfer_file(request, staging, progress, cancelled):
     import requests
 
     temporary = staging / "artifact.part"
+    receipt = staging / "artifact.part.json"
     limit = request.expected_size or request.max_bytes or DEFAULT_DOWNLOAD_BYTES
     started = time.monotonic()
     deadline = started + request.download_seconds
@@ -465,6 +539,14 @@ def transfer_file(request, staging, progress, cancelled):
         return now
 
     try:
+        offset, validator = _read_http_resume_state(
+            temporary, receipt, request.url, request.expected_size, limit
+        )
+        headers = {"Accept-Encoding": "identity", **_service_auth(request.url)}
+        if offset > 0:
+            headers["Range"] = f"bytes={offset}-"
+            if validator:
+                headers["If-Range"] = validator
         # Ask for the bytes as stored: a compressed transfer reports the compressed
         # length while the body arrives decoded, so the two could never be compared.
         with requests.get(
@@ -474,7 +556,7 @@ def transfer_file(request, staging, progress, cancelled):
                 min(15, request.download_seconds),
                 min(60 if request.max_bytes is None else 10, request.download_seconds),
             ),
-            headers={"Accept-Encoding": "identity", **_service_auth(request.url)},
+            headers=headers,
         ) as response:
             if response.status_code in (401, 403):
                 try:
@@ -502,28 +584,62 @@ def transfer_file(request, staging, progress, cancelled):
                 if len(declared) > len(str(wire_limit)) or int(declared) > wire_limit:
                     raise IOError("Declared artifact download exceeds its size limit")
                 declared = int(declared)
-            total = None if encoded else declared
+
+            resuming = response.status_code == 206 and offset > 0 and not encoded
+            if resuming:
+                range_end, parsed_total = _parse_content_range(
+                    response.headers.get("content-range"), offset
+                )
+                total = parsed_total
+                if total is not None and total > limit:
+                    raise IOError("Declared artifact download exceeds its size limit")
+                if declared is not None and declared != (range_end - offset + 1):
+                    raise IOError("Declared Content-Length does not match resumed range")
+            else:
+                offset = 0
+                total = None if encoded else declared
+
             if total is not None and request.expected_size is not None and total != limit:
                 raise IOError("Declared artifact download does not match its expected size")
-            received = 0
-            progress(0, total or 0, 0)
-            with temporary.open("wb") as output:
+
+            save_json(
+                receipt,
+                {
+                    "url": request.url,
+                    "expected_size": request.expected_size,
+                    "etag": response.headers.get("etag"),
+                    "last_modified": response.headers.get("last-modified"),
+                    "total": total,
+                },
+            )
+
+            received = offset
+            progress(received, total or 0, 0)
+            with temporary.open("ab" if resuming else "wb") as output:
                 for chunk in response.iter_content(chunk_size=min(1024 * 1024, limit + 1)):
                     now = check_transfer()
                     if received + len(chunk) > limit:
                         raise IOError("Artifact download exceeds its size limit")
                     received += output.write(chunk)
                     if now - last_update >= 0.5:
-                        progress(received, total or 0, received / max(now - started, 0.001))
+                        progress(
+                            received,
+                            total or 0,
+                            (received - offset) / max(now - started, 0.001),
+                        )
                         last_update = now
                 output.flush()
                 os.fsync(output.fileno())
             if total is not None and received != total:
                 raise IOError("Incomplete model download; retry to download again")
         check_transfer()
+        receipt.unlink(missing_ok=True)
         return temporary
+    except CancelledError:
+        raise
     except BaseException:
         temporary.unlink(missing_ok=True)
+        receipt.unlink(missing_ok=True)
         raise
 
 

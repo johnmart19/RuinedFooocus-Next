@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "Журнал бэкенда пока пуст.",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "В режиме браузера журнал выводится в терминале сервера.",
   "desktop.latest": "К последним",
-  "desktop.waiting_for_process_output": "Ожидание вывода процесса..."
+  "desktop.waiting_for_process_output": "Ожидание вывода процесса...",
+  "desktop.clear_finished": "Очистить завершённые",
+  "desktop.no_active_downloads": "Нет активных загрузок."
 }

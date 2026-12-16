@@ -8,7 +8,7 @@ from urllib.parse import unquote, urljoin, urlparse
 from uuid import uuid4
 
 from filelock import FileLock
-from huggingface_hub import constants, hf_hub_download, try_to_load_from_cache
+from huggingface_hub import constants, try_to_load_from_cache
 from huggingface_hub.errors import HfHubHTTPError
 from huggingface_hub.utils import build_hf_headers, get_session
 from tqdm import tqdm
@@ -99,27 +99,97 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
             )
             if downloaded is not None:
                 return downloaded
-        downloaded = Path(
-            hf_hub_download(
-                repo_id=repository,
-                filename=filename,
-                revision=revision,
-                local_dir=staging,
-                tqdm_class=DownloadProgress,
-                token=_saved_token(),
-            )
+        downloaded = _download_in_child(
+            repository, filename, revision, staging, DownloadProgress, cancelled
         )
     except HfHubHTTPError as error:
         if error.response is not None and error.response.status_code in (401, 403):
-            raise RuntimeError(
-                f"Cannot download {relative.name}: Hugging Face access is required. "
-                f"Accept the licence at https://huggingface.co/{repository}, then save your "
-                "Hugging Face token in Settings → Connections & API (or use hf auth login or "
-                "HF_TOKEN). Alternatively, place the file in its configured model folder."
-            ) from error
+            raise RuntimeError(_access_message(relative.name, repository)) from error
         raise
     _check_cancelled(cancelled)
     return downloaded
+
+
+def _access_message(name, repository):
+    return (
+        f"Cannot download {name}: Hugging Face access is required. "
+        f"Accept the licence at https://huggingface.co/{repository}, then save your "
+        "Hugging Face token in Settings → Connections & Keys (or use hf auth login or "
+        "HF_TOKEN). Alternatively, place the file in its configured model folder."
+    )
+
+
+def _download_in_child(repository, filename, revision, staging, progress_class, cancelled):
+    """``hf_hub_download`` in a child process (``hub_child``), ended at once when the
+    download is paused or stopped: the Xet downloader cannot be stopped in-process.
+    Its progress lines drive ``progress_class`` bars, which also enforce the size and
+    time limits; any error they raise ends the child too."""
+    import os
+    import subprocess
+    import sys
+    import threading
+
+    from ruinedfooocus.core.preparation import _check_cancelled
+
+    env = dict(os.environ)
+    token = _saved_token()
+    if token:
+        env["RF_HF_TOKEN"] = token
+    root = Path(__file__).resolve().parents[2]
+    child = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "ruinedfooocus.core.hub_child",
+            repository,
+            filename,
+            revision,
+            str(staging),
+        ],
+        cwd=str(root),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        encoding="utf-8",
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    lines = []
+    reader = threading.Thread(
+        target=lambda: lines.extend(iter(child.stdout.readline, "")), daemon=True
+    )
+    reader.start()
+    bars, seen, result, failure = {}, 0, None, None
+    try:
+        while True:
+            _check_cancelled(cancelled)
+            fresh, seen = lines[seen:], len(lines)
+            for line in fresh:
+                kind, _, rest = line.rstrip("\n").partition(" ")
+                if kind == "P":
+                    bar, done, total = rest.split(" ")
+                    if bar not in bars:
+                        bars[bar] = progress_class(total=int(total) or None, disable=True)
+                    bars[bar].update(int(done) - bars[bar].n)
+                elif kind == "D":
+                    result = Path(rest)
+                elif kind == "E":
+                    failure = json.loads(rest)
+            if child.poll() is not None and not reader.is_alive() and seen == len(lines):
+                break
+            time.sleep(0.2)
+    except BaseException:
+        child.kill()
+        child.wait()
+        raise
+    if failure:
+        if failure.get("status") in (401, 403):
+            raise RuntimeError(_access_message(Path(filename).name, repository))
+        raise IOError(failure.get("message") or "Hugging Face download failed")
+    if result is None:
+        raise IOError("Hugging Face download ended without a file")
+    return result
 
 
 def _download_verified_http(url, revision, size, sha256, staging, progress, cancelled):

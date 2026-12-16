@@ -3267,5 +3267,7 @@
   "desktop.no_backend_logs_captured_yet": "Журнали бекенда ще не зафіксовані.",
   "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "У режимі браузера журнали показуються в терміналі сервера.",
   "desktop.latest": "Останні",
-  "desktop.waiting_for_process_output": "Очікування виводу процесу..."
+  "desktop.waiting_for_process_output": "Очікування виводу процесу...",
+  "desktop.clear_finished": "Очистити завершені",
+  "desktop.no_active_downloads": "Немає активних завантажень."
 }

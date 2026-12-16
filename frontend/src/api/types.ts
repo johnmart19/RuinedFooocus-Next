@@ -429,7 +429,7 @@ export interface DownloadItem {
   filename: string;
   destination: string;
   url: string;
-  status: "downloading" | "completed" | "failed" | "cancelled";
+  status: "downloading" | "paused" | "completed" | "failed" | "cancelled";
   received_bytes: number;
   total_bytes: number;
   bytes_per_sec: number;

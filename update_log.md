@@ -9,6 +9,7 @@
 - **3D mesh tools:** optimize a model into a lighter mesh with its colours, materials and detail baked on, new UVs and textured studio renders, on ComfyUI's mesh nodes. [Sculta](https://github.com/wrong-nebula/sculta) (installed from **Settings → Hardware & Runtime**) inspects meshes and exports STEP and 3MF, and does the mesh work on the CPU when there is no GPU. Optimizing a 142,000-triangle model takes about 1½ minutes on an RX 7900 XTX.
 - Each model keeps its own sampling settings; turbo models such as Krea 2 run their own steps. Profiles that still named SDXL or SD 1.5 as the default switch to Anima.
 - The API refuses fields it does not know and names the right one, instead of ignoring them.
+- The sidebar's downloads button opens a list of downloads with each file's name, progress and speed, and **Pause**, **Resume** and **Stop**, instead of switching to Models. Stop deletes the partial file. Hugging Face downloads run in their own process so Pause and Stop end them at once.
 - Downloads are written to the disk before they appear in the models folder, so a crash or power loss right after a download no longer leaves a damaged model. When a workflow fails, RF checks the model files it used and names any that are damaged.
 
 ### 15.12.2026

@@ -3261,5 +3261,7 @@
   "No backend logs captured yet.": "desktop.no_backend_logs_captured_yet",
   "Logs are shown in the server terminal in browser mode.": "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode",
   "Latest": "desktop.latest",
-  "Waiting for process output...": "desktop.waiting_for_process_output"
+  "Waiting for process output...": "desktop.waiting_for_process_output",
+  "Clear finished": "desktop.clear_finished",
+  "No active downloads.": "desktop.no_active_downloads"
 }
