@@ -1008,6 +1008,14 @@ class pipeline:
         else:
             tools = None
             tool_prompt = ""
+        # Video, 3D and audio jobs: with image actions on Run, also with attachments.
+        if gen_data.get("media_tools") and self.image_tool_capability().get("available") is True:
+            from ruinedfooocus.features.chat import media_tools
+
+            extra = media_tools.schemas()
+            if extra:
+                tools = [*(tools or []), *extra]
+                tool_prompt += "\n" + media_tools.GUIDANCE
         forced_tool = (
             "edit_image"
             if reference is not None
@@ -1224,6 +1232,23 @@ class pipeline:
                 result["text"] = "[The model returned no answer. Try rephrasing your message.]"
             text = response_text()
 
+            media_call = tool_calls.call["function"]["name"]
+            if tool_calls.seen and not tool_calls.error and tools:
+                from ruinedfooocus.features.chat import media_tools
+
+                if media_call in media_tools.MEDIA_TOOLS and any(
+                    tool["function"]["name"] == media_call for tool in tools
+                ):
+                    try:
+                        job_id = media_tools.start(
+                            media_call,
+                            tool_calls.call["function"]["arguments"],
+                            attached=gen_data.get("chat_image_paths") or (),
+                            owner=gen_data.get("_chat_owner"),
+                        )
+                    except Exception as error:
+                        return text + "\n\nCould not start the job: " + str(error)
+                    return text + "\n\n" + media_tools.marker(job_id)
             if tool_calls.seen or tool_calls.error:
                 try:
                     if not tools:

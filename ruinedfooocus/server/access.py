@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from pathlib import Path
 import os
 import socket
 import threading
@@ -416,7 +417,97 @@ MCP_TOOLS = [
             "required": ["prompt"],
         },
     },
+    {
+        "name": "list_media_models",
+        "description": "List the installed video, 3D and audio (music, sound, speech) models, with what each needs: a prompt, a picture, or both.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "generate_media",
+        "description": "Make a video, 3D model or audio with an installed model (see list_media_models), wait for it and return the result files.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "media": {"type": "string", "enum": ["video", "3d", "audio"]},
+                "model": {"type": "string", "description": "Model value from list_media_models."},
+                "prompt": {"type": "string", "description": "What to make; for speech, the words."},
+                "image_base64": {
+                    "type": "string",
+                    "description": "A PNG or JPEG picture, base64, for models that take one.",
+                },
+            },
+            "required": ["media", "model"],
+        },
+    },
 ]
+
+
+async def _generate_media(request: Request, args: dict) -> list[dict]:
+    """One media job through Chat's media tools, waited for (up to an hour)."""
+    import asyncio
+    import base64
+    import uuid
+
+    from ruinedfooocus.features.chat import media_tools
+    from ruinedfooocus.server.routes import generation
+
+    media = args.get("media")
+    tool = next((name for name, kind in media_tools.MEDIA_TOOLS.items() if kind == media), None)
+    if tool is None:
+        return [{"type": "text", "text": "media must be video, 3d or audio."}]
+    attached = []
+    if args.get("image_base64"):
+        import ruinedfooocus.app.state as shared
+
+        data = base64.b64decode(str(args["image_base64"]), validate=False)
+        folder = Path(shared.path_manager.model_paths["cache_path"]) / "uploads"
+        folder.mkdir(parents=True, exist_ok=True)
+        picture = folder / f"mcp-{uuid.uuid4().hex}.png"
+        picture.write_bytes(data)
+        attached.append(str(picture))
+    owner = ("mcp", request.client.host if request.client else "local")
+    try:
+        job_id = await asyncio.to_thread(
+            media_tools.start,
+            tool,
+            {
+                "model": args.get("model"),
+                "prompt": args.get("prompt") or "",
+                "picture": "attached" if attached else None,
+            },
+            attached=attached,
+            owner=owner,
+        )
+    except media_tools.MediaToolError as error:
+        return [{"type": "text", "text": str(error)}]
+    for _ in range(3600):
+        with generation._JOBS_LOCK:
+            job = dict(generation._JOBS.get(job_id) or {})
+        if job.get("status") in ("completed", "failed", "cancelled"):
+            break
+        await asyncio.sleep(1)
+    else:
+        return [{"type": "text", "text": f"Job {job_id} is still running."}]
+    if job.get("status") != "completed":
+        return [
+            {"type": "text", "text": f"Job {job_id} {job.get('status')}: {job.get('error') or ''}"}
+        ]
+    out = []
+    for item in job.get("images") or []:
+        path = Path(item.get("path") or "")
+        out.append({"type": "text", "text": f"Result: {path}"})
+        if path.suffix.lower() in (".wav", ".mp3", ".flac") and path.is_file():
+            mime = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".flac": "audio/flac"}[
+                path.suffix.lower()
+            ]
+            out.append(
+                {
+                    "type": "audio",
+                    "data": base64.b64encode(path.read_bytes()).decode("ascii"),
+                    "mimeType": mime,
+                }
+            )
+    return out or [{"type": "text", "text": "The job finished without a file."}]
 
 
 async def _call_api(request: Request, method: str, path: str, body=None):
@@ -446,6 +537,17 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
     if name == "generation_settings":
         data = await _call_api(request, "GET", "/v1/capabilities")
         return [{"type": "text", "text": json.dumps(data, indent=1)}]
+    if name == "list_media_models":
+        import asyncio
+
+        from ruinedfooocus.features.chat import media_tools
+
+        listed = await asyncio.to_thread(
+            lambda: {media: media_tools.installed(media) for media in ("video", "3d", "audio")}
+        )
+        return [{"type": "text", "text": json.dumps(listed, indent=1)}]
+    if name == "generate_media":
+        return await _generate_media(request, args)
     if name == "generate_image":
         body = {"prompt": str(args.get("prompt") or ""), "response_format": "b64_json", "n": 1}
         for key in ("model", "size", "negative_prompt"):

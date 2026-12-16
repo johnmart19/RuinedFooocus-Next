@@ -1,5 +1,9 @@
 ### 16.12.2026
 
+- **Chat makes video, 3D, music and speech:** with Auto images selected, a Chat model with tool calls can start these with any installed model, using the attached or latest picture where a model needs one. The job shows in the reply, then as a player or 3D viewer. MCP has the same as `list_media_models` and `generate_media`.
+- The 3D viewer shows models **As painted** by default (the texture as made, unlit); **Lit** lights them. Lit shading made image-to-3D faces look blotchy.
+- Hunyuan3D 2.1 is listed in the 3D model list and runs from it; Process & Texture starts UltraTex with the model's own picture; **More models** in the Video, 3D and Audio pickers opens their downloads.
+- The desktop app shows 3D textures (its security policy blocked them) and opens Draco- and meshopt-compressed models.
 - The Windows installers now carry the app itself and unpack it on first start; an update replaces only the app files and keeps the installed runtime, models and settings. setup.exe speaks all 16 interface languages.
 - **Settings → API & Security:** API and MCP switches, network access, owner and guest accounts (guests can generate with any installed model, LoRA and embedding), API keys with their last use, live connections, and blocking an address. MCP offers three tools: list models, show settings, generate an image.
 - **Model folders by medium:** `models/images`, `video`, `audio`, `3d` and `chat`, each with its own checkpoints, LoRAs, upscalers and other parts. Downloads go to the right one. Files dropped into `models/autodetect` are moved automatically, recognised by their ComfyUI workflows, Civitai's base model or their own weights (a renamed Anima model is still Anima). Existing folders are sorted on first start; **Settings** can turn automatic moves off. Custom model folders get the same layout, and Windows long paths are handled.

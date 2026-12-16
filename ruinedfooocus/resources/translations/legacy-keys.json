@@ -3265,5 +3265,10 @@
   "Clear finished": "desktop.clear_finished",
   "No active downloads.": "desktop.no_active_downloads",
   "More models": "desktop.more_models",
-  "Every model ComfyUI offers for this, with its size, to download": "desktop.more_models_hint"
+  "Every model ComfyUI offers for this, with its size, to download": "desktop.more_models_hint",
+  "This job is no longer available.": "desktop.chat_job_gone",
+  "As painted": "desktop.shading_painted",
+  "Lit": "desktop.shading_lit",
+  "Showing the textures as painted. Click to light the model.": "desktop.shading_painted_hint",
+  "Lit by the viewer. Click to show the textures as painted.": "desktop.shading_lit_hint"
 }

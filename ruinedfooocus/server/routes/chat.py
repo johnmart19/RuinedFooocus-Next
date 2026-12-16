@@ -660,6 +660,10 @@ def _image_chat_stream(
         "enable_image_generation": enable_generation,
         "update_create_prompt": bool(payload.update_create_prompt),
         "image_settings": _create_image_settings(shared),
+        # Media tools (video, 3D, audio) start jobs: only with image actions on Run.
+        "media_tools": payload.image_tool_mode == "run",
+        "chat_image_paths": [str(p) for p in image_paths or ()],
+        "_chat_owner": owner,
     }
     if image_paths:
         from PIL import Image

@@ -3271,5 +3271,10 @@
   "desktop.clear_finished": "清除已完成",
   "desktop.no_active_downloads": "沒有進行中的下載。",
   "desktop.more_models": "更多模型",
-  "desktop.more_models_hint": "ComfyUI 為此提供的所有模型（含大小），可供下載"
+  "desktop.more_models_hint": "ComfyUI 為此提供的所有模型（含大小），可供下載",
+  "desktop.chat_job_gone": "此任務已無法使用。",
+  "desktop.shading_painted": "按繪製顯示",
+  "desktop.shading_lit": "光照",
+  "desktop.shading_painted_hint": "按繪製效果顯示材質。點擊為模型加上光照。",
+  "desktop.shading_lit_hint": "由檢視器提供光照。點擊按繪製效果顯示材質。"
 }

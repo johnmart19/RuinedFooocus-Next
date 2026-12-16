@@ -3271,5 +3271,10 @@
   "desktop.clear_finished": "Rensa slutförda",
   "desktop.no_active_downloads": "Inga aktiva nedladdningar.",
   "desktop.more_models": "Fler modeller",
-  "desktop.more_models_hint": "Alla modeller ComfyUI erbjuder för detta, med storlek, att ladda ner"
+  "desktop.more_models_hint": "Alla modeller ComfyUI erbjuder för detta, med storlek, att ladda ner",
+  "desktop.chat_job_gone": "Det här jobbet är inte längre tillgängligt.",
+  "desktop.shading_painted": "Som målad",
+  "desktop.shading_lit": "Belyst",
+  "desktop.shading_painted_hint": "Texturerna visas som målade. Klicka för att belysa modellen.",
+  "desktop.shading_lit_hint": "Belyst av visaren. Klicka för att visa texturerna som målade."
 }

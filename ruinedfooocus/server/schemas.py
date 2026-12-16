@@ -85,7 +85,7 @@ class GenerationJobRequest(BaseModel):
     stream_audio: bool = False
     # Which page started the job ("create", "editor"); API clients leave it out.
     # Pages show and stop only their own jobs.
-    origin: Optional[str] = Field(default=None, pattern=r"^(create|editor)$")
+    origin: Optional[str] = Field(default=None, pattern=r"^(create|editor|chat)$")
     media_image: Optional[str] = None
     media_video: Optional[str] = None
     media_audio: Optional[str] = None

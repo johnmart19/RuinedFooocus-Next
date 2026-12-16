@@ -972,11 +972,15 @@ def preview_generation_route(payload: GenerationJobRequest):
 
 @router.post("/jobs", dependencies=[Depends(require_auth)])
 def submit_generation_job(payload: GenerationJobRequest, request: Request):
+    return submit_job(payload, current_request_owner(request))
+
+
+def submit_job(payload: GenerationJobRequest, owner) -> dict:
+    """Queue one generation job for owner: the route, and Chat's media tools."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app import async_worker as worker
 
     _ensure_ws_listener()
-    owner = current_request_owner(request)
     gen_data = job_settings(payload)
     checkpoint, width, height = gen_data["base_model_name"], gen_data["width"], gen_data["height"]
     from ruinedfooocus.features.generation import audiocpp_pipeline

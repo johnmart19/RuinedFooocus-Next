@@ -3271,5 +3271,10 @@
   "desktop.clear_finished": "Tamamlananları temizle",
   "desktop.no_active_downloads": "Etkin indirme yok.",
   "desktop.more_models": "Daha fazla model",
-  "desktop.more_models_hint": "ComfyUI'nin bunun için sunduğu tüm modeller, boyutlarıyla, indirmek için"
+  "desktop.more_models_hint": "ComfyUI'nin bunun için sunduğu tüm modeller, boyutlarıyla, indirmek için",
+  "desktop.chat_job_gone": "Bu iş artık kullanılamıyor.",
+  "desktop.shading_painted": "Boyandığı gibi",
+  "desktop.shading_lit": "Aydınlatılmış",
+  "desktop.shading_painted_hint": "Dokular boyandığı gibi gösteriliyor. Modeli aydınlatmak için tıklayın.",
+  "desktop.shading_lit_hint": "Görüntüleyici tarafından aydınlatıldı. Dokuları boyandığı gibi göstermek için tıklayın."
 }

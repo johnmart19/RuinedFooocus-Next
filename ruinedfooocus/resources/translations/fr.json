@@ -3271,5 +3271,10 @@
   "desktop.clear_finished": "Effacer les terminés",
   "desktop.no_active_downloads": "Aucun téléchargement actif.",
   "desktop.more_models": "Plus de modèles",
-  "desktop.more_models_hint": "Tous les modèles que ComfyUI propose pour cela, avec leur taille, à télécharger"
+  "desktop.more_models_hint": "Tous les modèles que ComfyUI propose pour cela, avec leur taille, à télécharger",
+  "desktop.chat_job_gone": "Cette tâche n'est plus disponible.",
+  "desktop.shading_painted": "Tel que peint",
+  "desktop.shading_lit": "Éclairé",
+  "desktop.shading_painted_hint": "Les textures sont affichées telles que peintes. Cliquez pour éclairer le modèle.",
+  "desktop.shading_lit_hint": "Éclairé par la visionneuse. Cliquez pour afficher les textures telles que peintes."
 }

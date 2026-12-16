@@ -3271,5 +3271,10 @@
   "desktop.clear_finished": "Очистить завершённые",
   "desktop.no_active_downloads": "Нет активных загрузок.",
   "desktop.more_models": "Другие модели",
-  "desktop.more_models_hint": "Все модели, которые ComfyUI предлагает для этого, с размером, для загрузки"
+  "desktop.more_models_hint": "Все модели, которые ComfyUI предлагает для этого, с размером, для загрузки",
+  "desktop.chat_job_gone": "Это задание больше недоступно.",
+  "desktop.shading_painted": "Как нарисовано",
+  "desktop.shading_lit": "С освещением",
+  "desktop.shading_painted_hint": "Текстуры показаны как нарисованы. Нажмите, чтобы осветить модель.",
+  "desktop.shading_lit_hint": "Освещено просмотрщиком. Нажмите, чтобы показать текстуры как нарисованы."
 }

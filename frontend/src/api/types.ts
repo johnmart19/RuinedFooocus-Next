@@ -303,7 +303,7 @@ export interface GenerationJob {
   prompt: string;
   checkpoint: string;
   /** The page that started it; "api" for API clients. */
-  origin?: "create" | "editor" | "api";
+  origin?: "create" | "editor" | "chat" | "api";
   width: number;
   height: number;
   image_number: number;

@@ -3271,5 +3271,10 @@
   "desktop.clear_finished": "완료 항목 지우기",
   "desktop.no_active_downloads": "진행 중인 다운로드가 없습니다.",
   "desktop.more_models": "더 많은 모델",
-  "desktop.more_models_hint": "ComfyUI가 이 용도로 제공하는 모든 모델을 크기와 함께 다운로드"
+  "desktop.more_models_hint": "ComfyUI가 이 용도로 제공하는 모든 모델을 크기와 함께 다운로드",
+  "desktop.chat_job_gone": "이 작업은 더 이상 사용할 수 없습니다.",
+  "desktop.shading_painted": "그려진 그대로",
+  "desktop.shading_lit": "조명",
+  "desktop.shading_painted_hint": "텍스처를 그려진 그대로 보여 줍니다. 클릭하면 모델에 조명을 비춥니다.",
+  "desktop.shading_lit_hint": "뷰어 조명으로 표시 중입니다. 클릭하면 텍스처를 그려진 그대로 보여 줍니다."
 }

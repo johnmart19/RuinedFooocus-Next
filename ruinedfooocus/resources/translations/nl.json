@@ -3271,5 +3271,10 @@
   "desktop.clear_finished": "Voltooide wissen",
   "desktop.no_active_downloads": "Geen actieve downloads.",
   "desktop.more_models": "Meer modellen",
-  "desktop.more_models_hint": "Alle modellen die ComfyUI hiervoor biedt, met hun grootte, om te downloaden"
+  "desktop.more_models_hint": "Alle modellen die ComfyUI hiervoor biedt, met hun grootte, om te downloaden",
+  "desktop.chat_job_gone": "Deze taak is niet meer beschikbaar.",
+  "desktop.shading_painted": "Zoals geschilderd",
+  "desktop.shading_lit": "Belicht",
+  "desktop.shading_painted_hint": "Texturen worden getoond zoals geschilderd. Klik om het model te belichten.",
+  "desktop.shading_lit_hint": "Belicht door de viewer. Klik om de texturen te tonen zoals geschilderd."
 }

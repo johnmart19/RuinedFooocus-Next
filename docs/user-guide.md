@@ -232,6 +232,12 @@ ComfyUI ships it with its own models, downloading missing files on the first run
 **Edit this result** continues from the result. Uploads accept videos, audio and 3D
 files up to 2 GiB.
 
+The 3D viewer shows models **As painted** by default: the texture exactly as made, without
+the viewer's lights, as ComfyUI renders it. Pictures made into 3D already carry their
+shading, so lighting them again turns small bumps, such as a face, into dark blotches.
+**Lit** (the same button) lights the file's own materials instead, which suits models with
+clean shapes and their own PBR maps. The choice is remembered.
+
 ### Mesh tools: optimize, unwrap, render, inspect, STEP/3MF
 
 In **3D → Process & Texture**, open a result and pick a mesh tool from the workflow
@@ -770,6 +776,14 @@ JSON example, configured folders, compatibility checks and exact replay.
   **Vision fallback** under **Sampling** (**Auto**, an installed Vision LLM GGUF, or **Florence-2**,
   **Florence-2 Large**, **BrainBLIP**, **Anime tagger (PixAI)** or **CLIP**). Choose **Standard (1024 px)**
   or **High detail (2048 px)** under **Image detail**.
+- **Video, 3D, music and speech from Chat:** with **Auto images** selected and a Chat model
+  that supports tool calls (GPT-OSS, Qwen 3.5 and others), Chat can also start a video, a 3D
+  model or audio (music, sound or speech) when you ask for one. It is told which models are
+  installed for each and what each needs (a prompt, a picture, or both), picks one and writes
+  its prompt; for speech the prompt is the exact words. A model that needs a picture uses the
+  picture attached to your message, or the latest generated image. The job shows in the reply
+  as it runs, then as a player or 3D viewer with **Open in Editor**. Assistants connected over
+  MCP get the same with `list_media_models` and `generate_media`.
 - **Attach files** displays accepted extensions (`.txt`, `.md`, `.csv`, `.json`, `.pdf`, `.docx` and `.rag` when
   the configured parser supports them), up to four files of 256 KiB each, and `.rag` alone. Ready files keep
   Remove/export.

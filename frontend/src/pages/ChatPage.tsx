@@ -25,6 +25,7 @@ import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from 
 import type { AssistantItem, ChatModelItem, GalleryItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
+import { ChatJobCard } from "@/components/chat/ChatJobCard";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { useResultActions } from "@/hooks/useResultActions";
@@ -126,7 +127,19 @@ const renderMessageContent = (
       );
     }
 
-    return <ChatMarkdown key={idx} text={seg.body} onOpenEditor={onOpenEditor} />;
+    // A media tool's job ([[rf-job:12]]) shows live, then as its player or viewer.
+    const parts = seg.body.split(/\[\[rf-job:(\d+)\]\]/);
+    return (
+      <React.Fragment key={idx}>
+        {parts.map((part, i) =>
+          i % 2 === 1 ? (
+            <ChatJobCard key={i} jobId={Number(part)} onOpenEditor={onOpenEditor} />
+          ) : part.trim() ? (
+            <ChatMarkdown key={i} text={part} onOpenEditor={onOpenEditor} />
+          ) : null,
+        )}
+      </React.Fragment>
+    );
   });
 };
 
