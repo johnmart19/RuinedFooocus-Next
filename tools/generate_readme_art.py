@@ -241,20 +241,20 @@ def workspace():
         (
             "Video, 3D & Audio",
             RED,
-            "Dedicated workspaces + Audio.cpp & ComfyUI.",
-            "Model-aware sliders, dropzones & workflows.",
+            "Workspaces on ComfyUI and audio.cpp; 3D mesh",
+            "tools: optimize, unwrap, STEP and 3MF export.",
         ),
         (
             "Gallery",
             GOLD,
-            "Images, videos, audio & 3D preview.",
-            "Search, reuse the setup, open in Editor.",
+            "Images, videos, audio and 3D, filtered by type;",
+            "large viewer, full screen, reuse the setup.",
         ),
         (
             "Models",
             VIOLET,
-            "By task: every ComfyUI task and the models",
-            "that do it, with size; Civitai and Hugging Face.",
+            "Images, Video, 3D, Audio and Chat tabs by task;",
+            "Autodetect sorts any file into its folder.",
         ),
         (
             "Chat",
@@ -265,8 +265,8 @@ def workspace():
         (
             "Settings",
             "#94a3b8",
-            "Profiles, themes, 16 languages, runtimes,",
-            "API, Civitai & HF keys, Repair and restart.",
+            "Profiles, 16 languages, runtimes, Repair;",
+            "API & Security: accounts, keys, MCP, network.",
         ),
     ]
     cx, cy = 516, 60
@@ -282,16 +282,17 @@ def workspace():
 # ---------------------------------------------------------------- models
 def models():
     W = 880
-    s = ""
-    s += heading(
-        30, 40, "Models come from ComfyUI", "New ComfyUI workflows add models without an RF update"
+    s = heading(
+        30,
+        40,
+        "Models by medium",
+        "ComfyUI's workflow index says what runs, what it needs and where it goes",
     )
-    # flow
     steps = [
-        ("ComfyUI workflows", "official template index", ORANGE),
-        ("ComfyUI detector", "reads each model's header", GOLD),
-        ("Your file's class", "SDXL, Anima, Qwen Image…", RED),
-        ("Its workflows", "sizes, steps, options, files", TEAL),
+        ("ComfyUI workflows", "262 in the pinned index", ORANGE),
+        ("Medium and task", "images · video · audio · 3d", GOLD),
+        ("Files it needs", "downloaded to models/<medium>", RED),
+        ("Your own files", "models/autodetect sorts them", TEAL),
     ]
     x = 30
     for i, (a, b, c) in enumerate(steps):
@@ -301,77 +302,115 @@ def models():
         if i < 3:
             s += f'<line x1="{x + 189}" y1="84" x2="{x + 209}" y2="84" stroke="#8a5a32" stroke-width="2" marker-end="url(#arrow)"/>'
         x += 212
-    s += t(30, 140, "MEDIA MODELS (examples)", 11, DIM, 700, extra=' letter-spacing="0.6"')
-    img = [
-        "SDXL",
-        "Pony · Illustrious · NoobAI",
-        "Anima (default)",
-        "Qwen Image · 2.1 · Edit · Layered",
-        "Flux 2",
-        "Krea 2",
-        "Z-Image",
-        "Lumina 2",
-        "Chroma",
-        "HiDream",
-        "Ideogram 4.6",
-        "MOSS Image",
-        "Wan 2.2 Video",
-        "ACE-Step · Stable Audio",
-        "Hunyuan3D · TripoSplat",
-        "Civitai checkpoints",
+    rows = [
+        (
+            "IMAGES",
+            "151 workflows",
+            ORANGE,
+            [
+                "Anima (default)",
+                "SDXL · Pony · Illustrious · NoobAI",
+                "Qwen Image · Edit · 2.1 · 2512",
+                "FLUX.2 Klein · Dev",
+                "FLUX 3 Image",
+                "Ideogram",
+                "Krea 2",
+                "Z-Image Turbo",
+                "HiDream",
+                "MOSS Image",
+                "SD 3.5",
+                "Civitai checkpoints",
+                "Edit · inpaint · ControlNet · upscale",
+            ],
+        ),
+        (
+            "VIDEO",
+            "83 workflows",
+            RED,
+            [
+                "Wan 2.1 · 2.2",
+                "Wan Animate · InfiniteTalk",
+                "LTX-2 · 2.3 · 2.5",
+                "Hunyuan Video",
+                "Kandinsky",
+                "Stable Video Diffusion",
+                "Upscale · interpolate · depth",
+            ],
+        ),
+        (
+            "3D",
+            "12 workflows",
+            GOLD,
+            [
+                "Hunyuan3D 2.1",
+                "Pixal3D",
+                "TRELLIS.2",
+                "UltraTex texturing",
+                "TripoSplat splats",
+                "MoGe",
+                "SAM 3D Body",
+                "Mesh optimize · unwrap",
+                "Sculta: STEP · 3MF",
+            ],
+        ),
+        (
+            "AUDIO",
+            "16 + audio.cpp",
+            VIOLET,
+            [
+                "ACE-Step",
+                "Stable Audio",
+                "YuE2",
+                "audio.cpp: Kokoro",
+                "Qwen3 TTS · ASR",
+                "Drama 3",
+                "Irodori",
+                "SoulX-Singer",
+                "Stable Audio 3",
+            ],
+        ),
+        (
+            "CHAT",
+            "GGUF on llama.cpp",
+            TEAL,
+            [
+                "LFM3 1.7B (default)",
+                "LFM3-VL",
+                "Qwen 3.5 · 3.8",
+                "Gemma 4",
+                "GPT-OSS",
+                "MiniCPM-V",
+                "Granite",
+                "Ministral",
+                "Your own GGUF",
+            ],
+        ),
     ]
-    p, y = pills(30, 150, img, ORANGE, 820)
-    s += p
-    s += t(30, y + 14, "TASKS (Models → By task)", 11, DIM, 700, extra=' letter-spacing="0.6"')
-    tasks = [
-        "Text to image",
-        "Image edit",
-        "Inpaint",
-        "Outpaint",
-        "Style reference",
-        "ControlNet",
-        "Text / Image to video",
-        "Audio / Music",
-        "Image to 3D",
-        "Relight",
-        "Layer decompose",
-        "Upscale",
-        "Remove background",
-        "Depth",
-        "Segmentation",
-    ]
-    p, y = pills(30, y + 24, tasks, GOLD, 820)
-    s += p
-    s += t(
-        30, y + 14, "CHAT MODELS (GGUF on llama.cpp)", 11, DIM, 700, extra=' letter-spacing="0.6"'
-    )
-    chat = [
-        "LFM3 1.7B (default)",
-        "LFM3-VL",
-        "Qwen 3.5 · 3.8",
-        "Gemma 4",
-        "GPT-OSS",
-        "MiniCPM-V",
-        "Granite",
-        "Ministral",
-        "Nemotron",
-        "Your own GGUF",
-    ]
-    p, y = pills(30, y + 24, chat, TEAL, 820)
-    s += p
+    y = 128
+    for label, count, color, items in rows:
+        p, end = pills(170, y, items, color, 680)
+        h = end - y - 4
+        s += (
+            f'<rect x="30" y="{y}" width="126" height="{h}" rx="8" fill="{PANEL}" stroke="{EDGE}"/>'
+        )
+        s += f'<rect x="30" y="{y}" width="4" height="{h}" rx="2" fill="{color}"/>'
+        s += t(46, y + 18, label, 12, INK, 800, extra=' letter-spacing="0.6"')
+        s += t(46, y + 33, count, 10, DIM)
+        s += p
+        y = end + 6
     s += t(
         30,
-        y + 14,
-        "Models ComfyUI has no workflow for (SD 1.5, SD 2.x) are not offered.",
+        y + 12,
+        "Counts are ComfyUI workflows RF can run. Models with no ComfyUI workflow (SD 1.5, SD 2.x) are not offered.",
         11,
         FAINT,
     )
-    H = y + 34
+    H = y + 30
     head = frame(
         W,
         H,
         "Models",
-        "Image models come from ComfyUI's official workflows; Chat runs GGUF models on llama.cpp",
+        "Models by medium: images, video, 3D and audio from ComfyUI's workflows and audio.cpp; Chat on llama.cpp",
     )
     return head + s + END, H
 
@@ -491,8 +530,8 @@ def architecture():
         ["Tauri + React: exe, deb, AppImage", "REST and WebSocket /api/v1"],
         ORANGE,
     )
-    s += card(236, 160, 48, "OpenAI-style API", ["--api"], VIOLET)
-    s += card(236, 216, 48, "MCP server", ["--mcp"], VIOLET)
+    s += card(236, 160, 48, "OpenAI-style API", ["API keys, guest accounts"], VIOLET)
+    s += card(236, 216, 48, "MCP server", ["Settings → API & Security"], VIOLET)
     s += card(
         442,
         82,
@@ -510,9 +549,9 @@ def architecture():
         RED,
     )
     s += card(
-        648, 82, 76, "ComfyUI", ["Official workflow templates", "and nodes; executor"], ORANGE
+        648, 82, 76, "ComfyUI", ["Official workflow templates,", "nodes and mesh tools"], ORANGE
     )
-    s += card(648, 166, 48, "ComfyUI-GGUF", ["GGUF image models"], GOLD)
+    s += card(648, 166, 48, "ComfyUI-GGUF · Sculta", ["GGUF models · CPU mesh, STEP"], GOLD)
     s += card(648, 222, 48, "llama.cpp · audio.cpp", ["Chat, prompt tools, speech"], TEAL)
     for x1, y1, x2, y2 in [
         (226, 117, 236, 117),
@@ -528,10 +567,10 @@ def architecture():
     s += box(30, 284, 820, 72, "#94a3b8")
     s += t(44, 306, "Your data", 13, INK, 700)
     data = [
-        ("models/", "weights"),
-        ("outputs/", "images"),
-        ("settings/", "profiles, API keys"),
-        ("cache/", "ComfyUI class map, previews"),
+        ("models/", "images · video · audio · 3d · chat"),
+        ("models/autodetect/", "drop anything; it is sorted"),
+        ("settings/", "profiles, accounts, API keys"),
+        ("outputs/", "results with their settings"),
     ]
     x = 44
     for path, what in data:

@@ -62,17 +62,21 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   [audio.cpp](https://github.com/0xShug0/audio.cpp) (Kokoro, Qwen3-TTS and dozens
   more), installed from **Models → audio.cpp**.
 - **Gallery**: images, videos, audio (waveform player) and 3D models (meshes and
-  Gaussian splats in an orbit viewer) with the settings that made them. Search them,
-  filter by kind, reuse the settings, or open any of them in the Editor.
-- **Models**: **By task** lists every task ComfyUI's workflows cover with the models
-  that can do it and their size; plus your installed checkpoints, LoRAs and
-  embeddings, and a download catalogue with Civitai and Hugging Face models.
-  Drop a file into `models/inbox` and it is sorted into the right folder.
+  Gaussian splats in an orbit viewer) with the settings that made them. Filter by
+  All, Images, Videos, 3D or Music & audio, search them, reuse the settings, or open
+  any of them in the Editor. Double-click a result for a large viewer with the rest
+  in a strip below, and full screen.
+- **Models**: one tab each for Images, Video, 3D, Audio and Chat. **By task** lists
+  every task ComfyUI's workflows cover with the models that can do it and their
+  size; plus your installed checkpoints, LoRAs and embeddings with their pictures,
+  and downloads from Civitai and Hugging Face. Downloads land in
+  `models/<images|video|audio|3d>/<type>`. Drop any file into `models/autodetect`
+  and it is moved to the right folder, recognised by its weights even when renamed.
 - **Chat**: local assistants with vision, file attachments, Markdown replies and
   optional image actions. The same model can rewrite your prompts for Generate.
 - **Settings**: profiles, themes, interface languages, image and Chat runtimes,
-  local connections, Civitai API key and Hugging Face token for gated models, and
-  maintenance, all searchable.
+  **API & Security** (API, MCP, network access, accounts and keys), Civitai API key
+  and Hugging Face token for gated models, and maintenance, all searchable.
 
 ## Quick start
 
@@ -159,12 +163,14 @@ Exact versions, platform limits and troubleshooting are in the
 ## Models
 
 <p align="center">
-  <img src=".github/assets/models.svg" alt="Image models and tasks come from ComfyUI's official workflows; Chat runs GGUF models on llama.cpp" width="880" />
+  <img src=".github/assets/models.svg" alt="Models by medium: images, video, 3D and audio from ComfyUI's workflows and audio.cpp; Chat on llama.cpp" width="880" />
 </p>
 
-Checkpoints can be Safetensors or GGUF, including UNet-only files. ComfyUI
-detects each model's configuration and RF runs it on ComfyUI's official workflow
-for that kind of model; a model ComfyUI has no workflow for (such as SD 1.5) is not
+ComfyUI's workflow index decides which image, video, 3D and audio models RF offers,
+which files each needs and which `models/<medium>` folder they go to; speech and
+more audio come from audio.cpp, Chat from GGUF models on llama.cpp. Checkpoints can
+be Safetensors or GGUF, including UNet-only files. ComfyUI detects each model's
+configuration and RF runs it on ComfyUI's official workflow for that kind of model; a model ComfyUI has no workflow for (such as SD 1.5) is not
 offered. **Models** shows which text encoders and VAE a model still needs, with their
 sizes, before anything downloads. See [ComfyUI-native design](docs/comfyui-native-design.md).
 
@@ -203,7 +209,8 @@ for a single run.
 
 ## Your data
 
-- Weights live in `models/`, images in `outputs/`, and profiles in `settings/`.
+- Weights live in `models/`, one folder per medium (`images`, `video`, `audio`,
+  `3d`) plus `chat`; results go to `outputs/` and profiles to `settings/`.
   Set `RF_DATA_DIR` to keep all of them in another folder.
 - Prompts are saved only in each image's own metadata and in the disposable
   cache. They are not written to your profile and not sent anywhere.

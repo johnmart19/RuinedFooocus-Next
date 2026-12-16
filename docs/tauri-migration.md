@@ -418,6 +418,20 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   results, Gallery search as you type (8 → 1 → 0 → 8). Not checked: audio player
   and timed-transcript results (no fixture job results), native window.
 
+- **Week of 16.12.2026 (RX 7900 XTX, online):** API & Security on a CPU backend
+  with WSL as a second device: keys required once created (401 without, 200 with),
+  MCP behind the same keys, guest accounts limited to generating, blocking an
+  address closing its pages, API, MCP and live connection within a second.
+  Moving the user's 78 model files (290 GB) into the media folders: none failed,
+  audio.cpp still found its 17 families; renamed Wan and Anima LoRAs in
+  `models/autodetect` went to `video/loras` and `images/loras` by their weights.
+  3D: Ideogram 4.6 full-body picture (1024 × 1536, 48 s) to Pixal3D (about 3 min,
+  remesh 1024) and to Hunyuan3D 2.1 (60 s) + UltraTex (85–120 s, 4096 textures)
+  on the GPU. Krea 2 with its own 8 steps (17 s sampling). Sculta and the
+  ComfyUI mesh tools ran on the CPU only: a 142k-triangle Hunyuan3D mesh optimized
+  to 32.8k with its colour, ORM and normal maps; a 263k mesh Sculta refuses
+  decimated through ComfyUI; STEP and 3MF export.
+
 ## Open work
 
 Ordered by value. Each item names where to start.
@@ -466,8 +480,10 @@ Ordered by value. Each item names where to start.
    fraction cap.
 6. **Media workflows not yet run here:** Wan VACE (shipped templates wire the
    32.29 GB `wan2.1_vace_14B_fp16` + 10.59 GB `umt5_xxl_fp16` weights as active,
-   exceeding 24 GB VRAM without 1.3B template switching) and UltraTex (needs the
-   gated FLUX.2 Klein 9B).
+   exceeding 24 GB VRAM without 1.3B template switching). The 3D mesh tools
+   (Optimize, Unwrap, textured Render) have run only on the CPU; run them on the
+   GPU. Avoid Pixal3D's voxel detail 2048 with structure grid 64 on 24 GB: it
+   overflows VRAM (about 14 minutes per step).
 7. **Desktop-only behaviour not checked in the native window:** file drops with
    `dragDropEnabled: false` on WebView2 (at different display scales), the native
    Save As dialog and `save_result_copy`/`save_result_bytes` writes, Show in
@@ -492,6 +508,12 @@ Ordered by value. Each item names where to start.
     on a separate checklist.
 11. **Branches decided by non-literal logic** (a math expression or text match picks
     the branch) cannot be gated from the graph, so their settings always show.
+
+12. **A damaged download published:** one 9.4 GB file
+    (`flux-2-klein-base-9b_int8_convrot.safetensors`) ended in zeros and failed to
+    load, although downloads are hash-checked before they are moved into place.
+    Downloading it again fixed it; the cause is not found
+    (`ruinedfooocus/core/download_sync.py`, `core/preparation.py`).
 
 ## Rules for working here
 

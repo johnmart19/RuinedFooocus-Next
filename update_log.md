@@ -1,3 +1,15 @@
+### 16.12.2026
+
+- The Windows installers now carry the app itself and unpack it on first start; an update replaces only the app files and keeps the installed runtime, models and settings. setup.exe speaks all 16 interface languages.
+- **Settings → API & Security:** API and MCP switches, network access, owner and guest accounts (guests can generate with any installed model, LoRA and embedding), API keys with their last use, live connections, and blocking an address. MCP offers three tools: list models, show settings, generate an image.
+- **Model folders by medium:** `models/images`, `video`, `audio`, `3d` and `chat`, each with its own checkpoints, LoRAs, upscalers and other parts. Downloads go to the right one. Files dropped into `models/autodetect` are moved automatically, recognised by their ComfyUI workflows, Civitai's base model or their own weights (a renamed Anima model is still Anima). Existing folders are sorted on first start; **Settings** can turn automatic moves off. Custom model folders get the same layout, and Windows long paths are handled.
+- **Models page:** Images, Video, 3D, Audio and Chat tabs, each with its own model types and download sources.
+- **Gallery:** All, Images, Videos, 3D and Music & audio tabs; a large viewer (double-click) with full screen; 3D cards show a picture of the model. The 3D viewer opens meshopt- and Draco-compressed GLB files and says when GPU memory is too full to show textures, with **Free GPU memory and retry**.
+- **3D:** Hunyuan3D 2.1 cuts the subject out of its picture first; UltraTex textures meshes without a viewport. Pixal3D from a clean full-body picture is close to commercial image-to-3D results.
+- **3D mesh tools:** optimize a model into a lighter mesh with its colours, materials and detail baked on, new UVs and textured studio renders, on ComfyUI's mesh nodes. [Sculta](https://github.com/wrong-nebula/sculta) (installed from **Settings → Hardware & Runtime**) inspects meshes and exports STEP and 3MF, and does the mesh work on the CPU when there is no GPU.
+- Each model keeps its own sampling settings; turbo models such as Krea 2 run their own steps. Profiles that still named SDXL or SD 1.5 as the default switch to Anima.
+- The API refuses fields it does not know and names the right one, instead of ignoring them.
+
 ### 15.12.2026
 
 - First release of the **desktop app**: a Tauri window (`RuinedFooocus.exe`) with a React interface over RF's FastAPI backend, replacing the browser interface. Windows downloads: an installer (`.msi` or `-setup.exe`), or the portable zip, which now carries `RuinedFooocus.exe` next to `RuinedFooocus.bat`.
