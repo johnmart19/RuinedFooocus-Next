@@ -27,6 +27,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { ThreeMFLoader } from "three/addons/loaders/3MFLoader.js";
 
 /** Splat formats Spark reads; a PLY is a splat when it carries Gaussian properties. */
 const SPLAT_FORMATS = new Set(["spz", "splat", "ksplat", "sog"]);
@@ -123,6 +124,12 @@ async function loadMesh(bytes: ArrayBuffer, ext: string, url: string): Promise<O
     return (await gltfLoader().parseAsync(bytes, base)).scene;
   }
   if (ext === "obj") return new OBJLoader().parse(new TextDecoder().decode(bytes));
+  // 3MF (3D printing): Z-up like the printer's bed; three.js shows it Y-up.
+  if (ext === "3mf") {
+    const group = new ThreeMFLoader().parse(bytes);
+    group.rotation.x = -Math.PI / 2;
+    return group;
+  }
   if (ext === "ply") {
     const geometry = new PLYLoader().parse(bytes);
     return meshFromGeometry(geometry, !geometry.index);

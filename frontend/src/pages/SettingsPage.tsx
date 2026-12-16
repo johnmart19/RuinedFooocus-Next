@@ -20,6 +20,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { CivitaiKeyPanel } from "@/components/settings/CivitaiKeyPanel";
 import { HuggingFaceTokenPanel } from "@/components/settings/HuggingFaceTokenPanel";
 import { SecurityPanel } from "@/components/settings/SecurityPanel";
+import { ScultaRuntimePanel } from "@/components/settings/ScultaRuntimePanel";
 
 interface SupportMatrixRow {
   id: string;
@@ -122,6 +123,7 @@ const SETTINGS_SEARCH_INDEX: Array<{
     keywords: "gpu rocm cuda xpu cpu vulkan hardware matrix",
   },
   { label: "Use CPU for everything", section: "hardware", keywords: "cpu everywhere force" },
+  { label: "Sculta mesh tools", section: "hardware", keywords: "sculta 3d mesh step 3mf decimate" },
   {
     label: "ComfyUI Compute & VRAM",
     section: "hardware",
@@ -1361,6 +1363,8 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            <ScultaRuntimePanel />
 
             {hardwareData && (
               <div className="rf-panel rounded-xl p-5 space-y-3">

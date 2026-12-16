@@ -225,6 +225,46 @@ ComfyUI ships it with its own models, downloading missing files on the first run
 **Edit this result** continues from the result. Uploads accept videos, audio and 3D
 files up to 2 GiB.
 
+### Mesh tools with Sculta
+
+[Sculta](https://github.com/wrong-nebula/sculta) (GPL-3.0-or-later) is a small mesh
+engine that runs on the CPU. It does not make 3D models from images; it edits the
+meshes the 3D models make. In **3D → Process & Texture**, open a result and pick one of
+its tools from the workflow list:
+
+- **Decimate · Sculta**: keeps the chosen share of triangles (QEM reduction). The
+  result has no texture; texture it again with **UltraTex** if you need one.
+- **Unwrap UVs · Sculta**: a new UV layout (LSCM) for texturing. The old texture no
+  longer fits and is removed. Dense or non-manifold meshes, such as most image-to-3D
+  results, can take minutes or not finish: decimate them first. A run stops after 10
+  minutes.
+- **Inspect · Sculta**: triangles, vertices, size, volume, surface area, separate
+  pieces, open and non-manifold edges, and whether the mesh is a watertight solid. It
+  saves nothing.
+- **Export as STEP or 3MF · Sculta**: STEP for CAD programs, 3MF for 3D-printing
+  slicers, or STL, OBJ and GLB, in millimetres, centimetres, metres or inches.
+  **Longest side** scales the model to that length (100 mm by default; 0 keeps the
+  generated size, about 2 m for most models). Imported meshes become faceted STEP
+  solids, which CAD programs open but cannot edit as features.
+- **Render studio preview · Sculta**: a clay picture of the mesh from four sides or
+  one, as a PNG.
+
+Results are saved in the outputs folder with their settings and appear in the
+Gallery's **3D** tab (the PNG under **Images**). 3MF files open in the viewer; STEP
+files show a Sculta picture of the mesh and a download button.
+
+The first time you pick a Sculta tool the Editor offers to install it, or install and
+update it in **Settings → Hardware & Runtime → Sculta mesh tools**. RF downloads the
+CLI for your OS (about 5 MB) from Sculta's latest GitHub release into
+`repositories/sculta`, and checks it against both the release's SHA-256 digest and its
+checksum file before unpacking. Sculta reads only a private copy of the mesh.
+
+Sculta opens GLB, OBJ and STL files up to 32 MB and 200,000 triangles. Larger results
+(TRELLIS.2 and Pixal3D characters at about 700,000 triangles, or GLBs with 4K
+textures) are refused with a message: lower **Decimate Mesh: target face count** or
+the texture size in the 3D model's options first. Image-to-3D meshes are seldom
+watertight, so Sculta processes them as they are and **Inspect** shows what is open.
+
 ### Audio with audio.cpp
 
 **Models → audio.cpp → Install audio.cpp** downloads audio.cpp for your GPU and
@@ -284,7 +324,7 @@ video models take a prompt, size, length, frame rate and an optional start image
 (offered in the middle of the empty stage as well as under the settings);
 audio models a description, duration, lyrics (ACE Step) and an optional input clip;
 3D models an input image and no prompt. Audio plays in a waveform player with seek
-and zoom; 3D models (glTF, OBJ, STL, PLY and Gaussian splats) open in a viewer you
+and zoom; 3D models (glTF, OBJ, STL, PLY, 3MF and Gaussian splats) open in a viewer you
 can orbit and zoom.
 
 While a video generates, the stage shows the first frame as it forms, with the step,
@@ -297,6 +337,8 @@ example **Decoding and saving the video...**.
   MP3, FLAC, Ogg, Opus or M4A; the result itself is not changed.
 - **Export as...** in the 3D viewer writes a mesh as GLB, OBJ, STL or PLY. Gaussian
   splats have no mesh and keep their own format.
+  For CAD (STEP) and 3D printing (3MF), use Sculta's export (see
+  [Mesh tools with Sculta](#mesh-tools-with-sculta)).
 - **Gallery** has tabs for **All**, **Images**, **Videos**, **3D** and **Music &
   audio**. Double-click a result to see it across the page, with the others in a
   strip below, **Full screen**, and the arrow keys to move between them. A 3D card shows a picture of the model, which the window renders once

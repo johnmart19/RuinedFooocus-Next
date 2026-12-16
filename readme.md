@@ -53,6 +53,10 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   step is recorded and **Undo** takes it back. Videos, audio and 3D models open with
   every ComfyUI workflow that takes them: video upscale, frame interpolation, video
   depth and inpainting, audio editing, music cover, 3D texturing.
+- **3D mesh tools**: decimate, unwrap UVs, inspect, render and export 3D results as
+  STEP (CAD) or 3MF (3D printing) with
+  [Sculta](https://github.com/wrong-nebula/sculta), a 5 MB CPU mesh engine installed
+  from **Settings → Hardware & Runtime**.
 - **Audio**: ComfyUI's music and audio workflows, plus text to speech with
   [audio.cpp](https://github.com/0xShug0/audio.cpp) (Kokoro, Qwen3-TTS and dozens
   more), installed from **Models → audio.cpp**.

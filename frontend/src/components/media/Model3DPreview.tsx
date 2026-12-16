@@ -13,7 +13,18 @@ type Count = Viewer["count"];
 
 // Meshes (three.js loaders) and Gaussian splats (Spark); model3dScene.ts loads only
 // when one is shown.
-const VIEWABLE = new Set(["glb", "gltf", "obj", "ply", "stl", "spz", "splat", "ksplat", "sog"]);
+const VIEWABLE = new Set([
+  "glb",
+  "gltf",
+  "obj",
+  "ply",
+  "stl",
+  "3mf",
+  "spz",
+  "splat",
+  "ksplat",
+  "sog",
+]);
 
 /** Orbitable three.js preview of a 3D result; other formats get a download card. */
 export function Model3DPreview({

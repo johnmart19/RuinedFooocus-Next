@@ -38,6 +38,8 @@ import { optionId, shownOptions } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { cancelJob } from "@/lib/stopJob";
 import { useResultActions } from "@/hooks/useResultActions";
+import { ScultaRuntimePanel } from "@/components/settings/ScultaRuntimePanel";
+import { cancelSculta, isScultaTemplate, runSculta } from "@/lib/sculta";
 import { SEEK_MEDIA, seekFor, seekMedia } from "@/lib/seekMedia";
 
 /** The last workflow list per kind: shown at once when the Editor opens again,
@@ -70,6 +72,8 @@ interface JobRecord {
   /** Timed words, segments and speaker turns (audio.cpp analysis). */
   details?: TimedDetails | null;
   error: string | null;
+  /** Sculta's mesh tools run outside the generation queue. */
+  engine?: "sculta";
 }
 
 const ACCEPT_BY_KIND: Record<MediaKind, string> = {
@@ -187,6 +191,8 @@ export function MediaEditor({
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
 
+  // Bumped to read the list again (after Sculta is installed).
+  const [reloads, setReloads] = useState(0);
   const load = useEffectEvent(async (loadKind: MediaKind) => {
     try {
       const res = await apiFetch<{ workflows: MediaWorkflowSummary[] }>(
@@ -206,7 +212,7 @@ export function MediaEditor({
     // oxlint-disable-next-line react/set-state-in-effect -- shows the cached list for the new kind
     setAllWorkflows(WORKFLOW_CACHE.get(effectiveKind) ?? null);
     void load(effectiveKind);
-  }, [effectiveKind]);
+  }, [effectiveKind, reloads]);
 
   const workflows = useMemo(() => {
     if (!allWorkflows) return null;
@@ -233,11 +239,13 @@ export function MediaEditor({
     }
   });
   const jobId = job?.job_id;
+  // A Sculta run answers its own request; only queued jobs are polled.
+  const queued = running && job?.engine !== "sculta";
   useEffect(() => {
-    if (!running || !jobId) return;
+    if (!queued || !jobId) return;
     const timer = window.setInterval(() => void poll(jobId), 1000);
     return () => window.clearInterval(timer);
-  }, [running, jobId]);
+  }, [queued, jobId]);
 
   const row = workflows?.find((item) => item.template === activeTemplate) || null;
   // What the source is for in this task: the voice to clone, the recording to
@@ -304,8 +312,55 @@ export function MediaEditor({
     values,
   });
 
+  const runMeshTool = async (tool: MediaWorkflowSummary, from: MediaSource) => {
+    const runId = crypto.randomUUID();
+    const options = Object.fromEntries(
+      tool.options.map((option) => {
+        const value = values[idOf(option)];
+        return [option.name, value === undefined ? option.default : value];
+      }),
+    );
+    const started: JobRecord = {
+      job_id: runId,
+      status: "running",
+      progress: 0,
+      status_text: t("Running {title}...", { title: tool.title }),
+      images: [],
+      error: null,
+      engine: "sculta",
+    };
+    setJob(started);
+    setJobRow(tool);
+    try {
+      const done = await runSculta(
+        tool.template.slice("sculta:".length),
+        from.path,
+        options,
+        runId,
+      );
+      setJob({
+        ...started,
+        status: "completed",
+        progress: 1,
+        images: done.images,
+        text: done.text,
+      });
+      if (done.images.length > 0) pushToast("success", t("Saved to the Gallery."));
+    } catch (err) {
+      setJob({
+        ...started,
+        status: "failed",
+        error: err instanceof Error ? err.message : t("Failed"),
+      });
+    }
+  };
+
   const run = async () => {
     if (!row || validationError || !source) return;
+    if (isScultaTemplate(row.template)) {
+      await runMeshTool(row, source);
+      return;
+    }
     try {
       const payload = buildMediaWorkflowPayload(row, {
         sourceKind: source.kind,
@@ -469,10 +524,12 @@ export function MediaEditor({
           <section className="rf-panel rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[var(--rf-text-muted)]">
-                {jobRow?.tasks[0] === "Speech Recognition" ||
-                !jobRow?.template.startsWith("audiocpp:")
-                  ? t("Recognized text")
-                  : `${t("Result")} · ${t(jobRow.tasks[0] || "")}`}
+                {jobRow && isScultaTemplate(jobRow.template)
+                  ? `${t("Result")} · ${jobRow.title}`
+                  : jobRow?.tasks[0] === "Speech Recognition" ||
+                      !jobRow?.template.startsWith("audiocpp:")
+                    ? t("Recognized text")
+                    : `${t("Result")} · ${t(jobRow.tasks[0] || "")}`}
               </span>
               <button
                 type="button"
@@ -498,7 +555,10 @@ export function MediaEditor({
                 {t("Result")} · {item.filename}
               </span>
               <div className="flex gap-1.5">
-                {(item.kind === "video" || item.kind === "audio" || item.kind === "3d") && (
+                {(item.kind === "video" ||
+                  item.kind === "audio" ||
+                  // STEP is for CAD programs: no workflow opens it.
+                  (item.kind === "3d" && !/\.(step|stp)$/i.test(item.filename))) && (
                   <button
                     type="button"
                     onClick={() =>
@@ -577,7 +637,10 @@ export function MediaEditor({
               ))}
             </div>
           )}
-          {row && !row.installed && row.missing.length > 0 && (
+          {row && !row.installed && isScultaTemplate(row.template) && (
+            <ScultaRuntimePanel compact onInstalled={() => setReloads((n) => n + 1)} />
+          )}
+          {row && !row.installed && !isScultaTemplate(row.template) && row.missing.length > 0 && (
             <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
               {t("Downloads on the first run:")} {row.missing.join(", ")}
             </p>
@@ -691,7 +754,9 @@ export function MediaEditor({
               type="button"
               onClick={() => {
                 // The job's own polling shows how it ended (it may finish first).
-                if (jobId) void cancelJob(jobId).catch(() => undefined);
+                if (!jobId) return;
+                if (job?.engine === "sculta") void cancelSculta(jobId).catch(() => undefined);
+                else void cancelJob(jobId).catch(() => undefined);
               }}
               className="w-full py-2 rounded-lg bg-[var(--rf-danger)] text-[#141414] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
@@ -701,7 +766,10 @@ export function MediaEditor({
           ) : (
             <button
               type="button"
-              disabled={Boolean(validationError)}
+              disabled={
+                Boolean(validationError) ||
+                Boolean(row && !row.installed && isScultaTemplate(row.template))
+              }
               onClick={() => void run()}
               className="w-full rf-btn-primary py-2 text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >

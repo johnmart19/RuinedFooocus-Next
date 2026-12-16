@@ -279,6 +279,38 @@ not (`ruinedfooocus/backends/audiocpp/`):
   VRAM before an audio.cpp job and stops the server before other GPU work.
   eSpeak-ng (for Kokoro and other phonemizing models) comes from `espeakng-loader`.
 
+## Sculta (3D mesh tools)
+
+[Sculta](https://github.com/wrong-nebula/sculta) (GPL-3.0-or-later) is a separate
+CPU program RF runs on a mesh, not a library it links:
+
+- **Runtime** (`ruinedfooocus/backends/sculta/runtime.py`): the CLI archive for the
+  OS (`sculta-windows-x86_64.zip`, `sculta-linux-<arch>-musl.tar.gz`,
+  `sculta-macos-<arch>.tar.gz`) from the latest release, checked against GitHub's
+  asset digest and the release's `.sha256` file (they must agree), unpacked under
+  `repositories/sculta/<tag>/`, recorded in `repositories/sculta/installed.json`.
+  `GET /api/v1/sculta` reports it; `POST /api/v1/sculta/runtime/install` installs or
+  updates it in the background.
+- **Runs** (`runner.py`): `POST /api/v1/sculta/run` with an action (`decimate`,
+  `unwrap`, `inspect`, `export`, `render`), a source path and options; it answers
+  when Sculta finishes, without the generation queue (Sculta holds no GPU memory).
+  One run at a time; `POST /api/v1/sculta/runs/{id}/cancel` stops one, and a run
+  stops after 10 minutes. The source is copied into a temporary folder, Sculta runs
+  there with `--fs-root .` and `--no-strict` (image-to-3D meshes are rarely closed),
+  and the result moves to the outputs folder with a `<file>.json` sidecar (a PNG
+  carries its settings in its text chunk), then into the Library index.
+- **Limits:** Sculta's importer refuses files over 32 MB and meshes over 200,000
+  triangles (`crates/sculta-core/src/import.rs`); RF checks both before a run
+  (GLB triangle counts from the JSON chunk). Decimate drops UVs and textures;
+  unwrap replaces the material because the old texture no longer fits. Unwrapping a
+  dense non-manifold mesh can take many minutes.
+- **Editor:** `features/image_processing/sculta_tools.py` adds `sculta:<action>`
+  rows to `/api/v1/editor/media-workflows?kind=3d`, with `installed: false` when
+  Sculta is missing so the Editor offers the install. STEP results get a Library
+  picture from Sculta's own iso render (the window cannot draw STEP).
+- **MCP:** RF Chat's tools are its image tools only, so Sculta's MCP server
+  (`sculta-mcp`, shipped in the same archive) is not wired into Chat.
+
 ## Media (Video, Audio, 3D)
 
 Video, audio and 3D models run through ComfyUI's official workflow templates the same

@@ -21,6 +21,7 @@ from ruinedfooocus.server.routes import (
     media,
     models,
     prompting,
+    sculta,
     settings,
     system,
 )
@@ -120,6 +121,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     app.include_router(gallery.router)
     app.include_router(models.router)
     app.include_router(audiocpp.router)
+    app.include_router(sculta.router)
     app.include_router(prompting.router)
     app.include_router(chat.router)
     app.include_router(settings.router)

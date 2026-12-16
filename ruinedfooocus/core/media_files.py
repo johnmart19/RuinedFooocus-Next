@@ -16,6 +16,8 @@ VIDEO_SUFFIXES = frozenset({".mp4", ".webm", ".mov", ".mkv"})
 AUDIO_SUFFIXES = frozenset({".flac", ".mp3", ".opus", ".ogg", ".wav", ".m4a"})
 MODEL_3D_SUFFIXES = frozenset(
     {".glb", ".gltf", ".obj", ".ply", ".stl", ".fbx", ".usdz", ".spz", ".splat", ".ksplat"}
+    # CAD and 3D-printing exports (Sculta): STEP has no in-app viewer.
+    | {".3mf", ".step", ".stp"}
 )
 # MIDI from audio.cpp's audio-to-MIDI models.
 MIDI_SUFFIXES = frozenset({".mid", ".midi"})

@@ -10,7 +10,7 @@ import stat
 
 from ruinedfooocus.core.paths import data_path
 
-FAMILIES = ("llama.cpp", "audio.cpp", "onnx", "sdcpp")
+FAMILIES = ("llama.cpp", "audio.cpp", "onnx", "sdcpp", "sculta")
 MAX_ENTRIES = 100_000
 MAX_BYTES = 64 * 1024**3
 
