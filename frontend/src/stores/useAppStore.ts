@@ -47,6 +47,8 @@ interface AppState {
   /** API & Security locks the desktop window until an owner password is entered. */
   appLocked: boolean;
   consoleOpen: boolean;
+  downloadsOpen: boolean;
+  setDownloadsOpen: (open: boolean) => void;
   toasts: ToastItem[];
   /** Every recent job by id; pages pick their own (`latestJob`). */
   jobs: JobMap;
@@ -127,6 +129,40 @@ document.documentElement.setAttribute("data-theme", savedTheme);
 document.documentElement.style.setProperty("--rf-font-scale", String(savedScale));
 setApiLocale(savedLocale);
 
+const HISTORY_KEY = "rf_dismissed_downloads";
+
+function hiddenDownloads(): Set<string> {
+  try {
+    const ids: unknown = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || "[]");
+    return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function rememberHiddenDownloads(ids: string[]) {
+  if (!ids.length) return;
+  try {
+    sessionStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify([...new Set([...hiddenDownloads(), ...ids])].slice(-500)),
+    );
+  } catch {
+    // The current list can still be cleared if browser storage is unavailable.
+  }
+}
+
+function downloadMap(items: DownloadItem[]) {
+  const hidden = hiddenDownloads();
+  return Object.fromEntries(
+    items
+      .filter(
+        (item) => !hidden.has(item.id) || item.status === "downloading" || item.status === "paused",
+      )
+      .map((item) => [item.id, item]),
+  );
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   activeTab: savedTab(),
   editorBusy: false,
@@ -148,6 +184,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   loginRequired: false,
   appLocked: false,
   consoleOpen: false,
+  downloadsOpen: false,
+  setDownloadsOpen: (open) => set({ downloadsOpen: open }),
   toasts: [],
   jobs: {},
   activeJob: null,
@@ -193,6 +231,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => {
       const next = { ...s.downloads };
       delete next[id];
+      rememberHiddenDownloads([id]);
       return { downloads: next };
     }),
 
@@ -235,11 +274,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   clearFinishedDownloads: () =>
     set((s) => {
       const next: Record<string, DownloadItem> = {};
+      const finished: string[] = [];
       for (const [id, item] of Object.entries(s.downloads)) {
-        if (item.status === "downloading" || item.status === "paused") {
-          next[id] = item;
-        }
+        if (item.status === "downloading" || item.status === "paused") next[id] = item;
+        else finished.push(id);
       }
+      rememberHiddenDownloads(finished);
       return { downloads: next };
     }),
 
@@ -378,9 +418,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         .catch(() => {});
       void apiFetch<{ downloads: DownloadItem[] }>("/api/v1/models/downloads")
         .then(({ downloads }) => {
-          const map: Record<string, DownloadItem> = {};
-          for (const dl of downloads || []) map[dl.id] = dl;
-          set({ downloads: map });
+          set({ downloads: downloadMap(downloads || []) });
         })
         .catch(() => {});
     } catch (err) {
@@ -407,9 +445,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         }
         void apiFetch<{ downloads: DownloadItem[] }>("/api/v1/models/downloads")
           .then(({ downloads }) => {
-            const map: Record<string, DownloadItem> = {};
-            for (const dl of downloads || []) map[dl.id] = dl;
-            set({ downloads: map });
+            set({ downloads: downloadMap(downloads || []) });
           })
           .catch(() => {});
       } else if (type === "job.audio") {

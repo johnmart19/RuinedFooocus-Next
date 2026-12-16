@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import {
   Image as ImageIcon,
   Video,
@@ -90,8 +90,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const [remoteModal, setRemoteModal] = useState(false);
   const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:7860");
   const [remoteToken, setRemoteToken] = useState("");
-  const [downloadsOpen, setDownloadsOpen] = useState(false);
-  const downloadsButtonRef = useRef<HTMLButtonElement>(null);
+  const downloadsOpen = useAppStore((s) => s.downloadsOpen);
+  const setDownloadsOpen = useAppStore((s) => s.setDownloadsOpen);
 
   const liveDownloads = Object.values(downloads).filter(
     (d) => d.status === "downloading" || d.status === "paused",
@@ -312,9 +312,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
           {(activeDownloadCount > 0 || Object.keys(downloads).length > 0 || downloadsOpen) && (
             <button
-              ref={downloadsButtonRef}
+              data-downloads-trigger
               type="button"
-              onClick={() => setDownloadsOpen((v) => !v)}
+              onClick={() => setDownloadsOpen(!downloadsOpen)}
               aria-expanded={downloadsOpen}
               aria-haspopup="dialog"
               title={
@@ -343,11 +343,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               </span>
             </button>
           )}
-          <DownloadsPopover
-            open={downloadsOpen}
-            onClose={() => setDownloadsOpen(false)}
-            anchorRef={downloadsButtonRef}
-          />
+          <DownloadsPopover open={downloadsOpen} onClose={() => setDownloadsOpen(false)} />
 
           <div className="flex flex-col items-center gap-1.5 xl:flex-row xl:items-center xl:justify-between text-xs xl:px-1.5 text-[var(--rf-text-muted)]">
             <span className="flex items-center gap-1.5 truncate">

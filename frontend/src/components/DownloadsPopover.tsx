@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Download, Pause, Play, Square, X } from "lucide-react";
 import type { DownloadItem } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
@@ -7,7 +8,6 @@ import { useAppStore } from "@/stores/useAppStore";
 interface DownloadsPopoverProps {
   open: boolean;
   onClose: () => void;
-  anchorRef: React.RefObject<HTMLElement | null>;
 }
 
 function formatByteSize(bytes: number | null | undefined): string {
@@ -24,7 +24,7 @@ function sortDownloads(items: DownloadItem[]): DownloadItem[] {
   return [...items].sort((a, b) => rank(a.status) - rank(b.status));
 }
 
-export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClose, anchorRef }) => {
+export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClose }) => {
   const { t } = useI18n();
   const downloads = useAppStore((s) => s.downloads);
   const pauseDownload = useAppStore((s) => s.pauseDownload);
@@ -40,7 +40,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
     const onMouseDown = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (panelRef.current?.contains(target)) return;
-      if (anchorRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest("[data-downloads-trigger]")) return;
       onClose();
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -52,7 +52,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, onClose, anchorRef]);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -61,12 +61,12 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
     (d) => d.status === "completed" || d.status === "failed" || d.status === "cancelled",
   ).length;
 
-  return (
+  return createPortal(
     <div
       ref={panelRef}
       role="dialog"
       aria-label={t("Downloads")}
-      className="fixed left-3 md:left-[4.5rem] xl:left-[13.5rem] bottom-3 z-50 w-96 max-w-[calc(100vw-2rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
+      className="fixed right-3 top-[max(3rem,env(safe-area-inset-top))] z-[70] max-h-[calc(100dvh-4rem)] w-96 max-w-[calc(100vw-2rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
     >
       <div className="px-3.5 py-2.5 border-b border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold">
@@ -100,7 +100,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
         </div>
       </div>
 
-      <div className="max-h-80 overflow-y-auto divide-y divide-[var(--rf-border)]">
+      <div className="min-h-0 max-h-96 overflow-y-auto divide-y divide-[var(--rf-border)]">
         {items.length === 0 ? (
           <div className="px-4 py-6 text-center text-xs text-[var(--rf-text-dim)]">
             {t("No active downloads.")}
@@ -220,6 +220,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
           })
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

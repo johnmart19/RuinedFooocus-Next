@@ -13,9 +13,6 @@ import {
   FolderTree,
   LayoutGrid,
   List,
-  Pause,
-  Play,
-  Square,
 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
@@ -143,10 +140,8 @@ const KIND_LABELS: Record<string, string> = {
 export const ModelsPage: React.FC = () => {
   const { t } = useI18n();
   const downloads = useAppStore((s) => s.downloads);
-  const pauseDownload = useAppStore((s) => s.pauseDownload);
-  const resumeDownload = useAppStore((s) => s.resumeDownload);
-  const cancelDownload = useAppStore((s) => s.cancelDownload);
-  const dismissDownload = useAppStore((s) => s.dismissDownload);
+  const openDownloads = useAppStore((s) => s.setDownloadsOpen);
+  const downloadsOpen = useAppStore((s) => s.downloadsOpen);
   const artworkTick = useAppStore((s) => s.artworkTick);
   const pushToast = useAppStore((s) => s.pushToast);
 
@@ -441,10 +436,9 @@ export const ModelsPage: React.FC = () => {
     }
   };
 
-  const activeDownloads = Object.values(downloads).filter(
-    (d) => d.status === "downloading" || d.status === "paused",
-  );
-  const finishedDownloads = Object.values(downloads).filter((d) => d.status !== "downloading");
+  const activeCount = Object.values(downloads).filter(
+    (item) => item.status === "downloading" || item.status === "paused",
+  ).length;
 
   const handleCustomUrlDownload = async () => {
     const cleanUrl = customUrl.trim();
@@ -590,6 +584,17 @@ export const ModelsPage: React.FC = () => {
               <span>{t("Download from URL")}</span>
             </button>
           )}
+          <button
+            type="button"
+            data-downloads-trigger
+            aria-expanded={downloadsOpen}
+            onClick={() => openDownloads(!downloadsOpen)}
+            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
+          >
+            <Download className="size-3.5" />
+            {t("Downloads")}
+            {activeCount > 0 && <span className="tabular-nums">({activeCount})</span>}
+          </button>
           <button
             onClick={refreshCurrent}
             className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
@@ -836,90 +841,6 @@ export const ModelsPage: React.FC = () => {
               )}
           </div>
         )}
-
-      {/* Active & Finished Downloads Bar */}
-      {(activeDownloads.length > 0 || finishedDownloads.length > 0) && (
-        <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 space-y-1.5 shrink-0">
-          {activeDownloads.map((dl) => (
-            <div key={dl.id} className="flex items-center gap-3 text-xs">
-              <Download className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
-              <span className="font-medium truncate w-48" title={dl.filename}>
-                {dl.filename}
-              </span>
-              <div className="flex-1 h-2 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
-                <div
-                  className={
-                    dl.status === "paused"
-                      ? "h-full bg-amber-400/80"
-                      : "h-full bg-[var(--rf-accent)]"
-                  }
-                  style={{ width: `${Math.round(dl.progress * 100)}%` }}
-                />
-              </div>
-              <span className="font-mono text-[0.6875rem] w-28 text-right">
-                {dl.status === "paused"
-                  ? `${Math.round(dl.progress * 100)}% · ${t("Paused")}`
-                  : `${Math.round(dl.progress * 100)}% · ${(dl.bytes_per_sec / (1024 * 1024)).toFixed(1)} MB/s`}
-              </span>
-              {dl.status === "downloading" ? (
-                <button
-                  type="button"
-                  onClick={() => void pauseDownload(dl.id)}
-                  title={t("Pause")}
-                  className="text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] flex items-center gap-1 cursor-pointer"
-                >
-                  <Pause className="w-3.5 h-3.5" />
-                  <span>{t("Pause")}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void resumeDownload(dl.id)}
-                  title={t("Resume")}
-                  className="text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>{t("Resume")}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => void cancelDownload(dl.id)}
-                title={t("Stop")}
-                className="text-[var(--rf-danger)] hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <Square className="w-3 h-3" />
-                <span>{t("Stop")}</span>
-              </button>
-            </div>
-          ))}
-          {finishedDownloads.map((dl) => (
-            <div key={dl.id} className="flex items-center justify-between gap-3 text-xs">
-              <span className="truncate">
-                <span
-                  className={`font-semibold uppercase mr-2 ${
-                    dl.status === "completed"
-                      ? "text-emerald-400"
-                      : dl.status === "failed"
-                        ? "text-[var(--rf-danger)]"
-                        : "text-[var(--rf-text-muted)]"
-                  }`}
-                >
-                  {dl.status}
-                </span>
-                <span>{dl.filename}</span>
-                {dl.error && <span className="ml-2 text-[var(--rf-danger)]">— {dl.error}</span>}
-              </span>
-              <button
-                onClick={() => dismissDownload(dl.id)}
-                className="text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4">
