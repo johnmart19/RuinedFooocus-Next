@@ -597,6 +597,7 @@ class AudioAnd3DTests(unittest.TestCase):
         self.assertIn("audio_ace_step_1_m2m_editing", audio_ids)
         self.assertIn("audio_yue2_music_cover", audio_ids)
         self.assertIn("3d_triposplat_image_to_gaussian_splat", threed_ids)
+        self.assertEqual(catalogue.template_media("3d_triposplat_image_to_gaussian_splat"), "3d")
         task_names = {name for name, _ in model_tasks.tasks()}
         self.assertIn("Text to Audio", task_names)
         self.assertIn("Image to 3D", task_names)
