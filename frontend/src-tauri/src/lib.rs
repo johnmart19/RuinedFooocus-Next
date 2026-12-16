@@ -453,7 +453,11 @@ fn clean_terminal_frames(raw: &str) -> Vec<String> {
 /// Identifies a progress-bar track so repeated `\r`/cursor-up ticks update in place.
 fn progress_key(line: &str) -> Option<String> {
     let body = line.strip_prefix("[stderr] ").unwrap_or(line).trim();
-    for marker in [": downloading bytes:", ": reconstructing file:", ": hashing"] {
+    for marker in [
+        ": downloading bytes:",
+        ": reconstructing file:",
+        ": hashing",
+    ] {
         if let Some(pos) = body.find(marker) {
             return Some(format!("xet:{}{}", &body[..pos], marker));
         }
@@ -612,22 +616,97 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
 /// Linux and macOS keep RF's packages in `venv`: create it when a folder has none
 /// (the launcher scripts do the same). Windows uses the bundled `python` folder.
 fn ensure_venv(root: &Path) -> Result<(), String> {
-    if cfg!(windows)
-        || std::env::var("PYTHON").is_ok()
+    let windows = cfg!(windows);
+    if std::env::var("PYTHON").is_ok()
+        || root.join("python").join("python.exe").is_file()
+        || root
+            .join("venv")
+            .join("Scripts")
+            .join("python.exe")
+            .is_file()
         || root.join("venv").join("bin").join("python").is_file()
     {
         return Ok(());
     }
-    let status = Command::new("python3")
+    // A fresh clone: make its venv with a real Python 3.10+ (on Windows a bare
+    // `python` may be the Microsoft Store placeholder, which this check skips).
+    let Some((program, prefix)) = system_python() else {
+        return Err(if windows {
+            "Python 3.10 or newer was not found. Install it from https://www.python.org/downloads/windows/ and restart RuinedFooocus.".into()
+        } else {
+            "Python 3.10 or newer was not found. Install python3 and python3-venv, then restart."
+                .into()
+        });
+    };
+    let mut cmd = Command::new(&program);
+    cmd.args(&prefix)
         .args(["-m", "venv", "venv"])
-        .current_dir(root)
+        .current_dir(root);
+    hide_window(&mut cmd);
+    let status = cmd
         .status()
-        .map_err(|e| format!("Python 3 was not found ({e}). Install python3 and python3-venv."))?;
+        .map_err(|e| format!("Could not start Python ({e})."))?;
     if status.success() {
         Ok(())
+    } else if windows {
+        Err("Could not create the Python environment (venv). Check that the RuinedFooocus folder is writable and restart.".into())
     } else {
         Err("Could not create the Python environment. Install python3-venv (for example `sudo apt install python3-venv`) and restart.".into())
     }
+}
+
+/// A system Python 3.10+ as (program, leading arguments), checked by running it.
+fn system_python() -> Option<(PathBuf, Vec<String>)> {
+    let mut candidates: Vec<(PathBuf, Vec<String>)> = Vec::new();
+    if cfg!(windows) {
+        candidates.push((PathBuf::from("py"), vec!["-3".into()]));
+        candidates.push((PathBuf::from("python"), vec![]));
+        // python.org's per-user and all-users installs, newest first.
+        let mut installed: Vec<PathBuf> = Vec::new();
+        let bases = [
+            std::env::var("LOCALAPPDATA")
+                .ok()
+                .map(|d| PathBuf::from(d).join("Programs").join("Python")),
+            std::env::var("ProgramFiles").ok().map(PathBuf::from),
+        ];
+        for base in bases.into_iter().flatten() {
+            if let Ok(entries) = std::fs::read_dir(&base) {
+                for entry in entries.flatten() {
+                    let exe = entry.path().join("python.exe");
+                    let name = entry.file_name().to_string_lossy().to_lowercase();
+                    if name.starts_with("python3") && exe.is_file() {
+                        installed.push(exe);
+                    }
+                }
+            }
+        }
+        installed.sort();
+        installed.reverse();
+        candidates.extend(installed.into_iter().map(|exe| (exe, vec![])));
+    } else {
+        candidates.push((PathBuf::from("python3"), vec![]));
+        candidates.push((PathBuf::from("python"), vec![]));
+    }
+    candidates.into_iter().find(|(program, prefix)| {
+        let mut cmd = Command::new(program);
+        cmd.args(prefix)
+            .args(["-c", "import sys; sys.exit(sys.version_info < (3, 10))"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        hide_window(&mut cmd);
+        cmd.status().map(|s| s.success()).unwrap_or(false)
+    })
+}
+
+/// No console window flashes up for a helper process on Windows.
+fn hide_window(cmd: &mut Command) {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = cmd;
 }
 
 fn find_python(root: &Path) -> PathBuf {
@@ -920,6 +999,21 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A fresh clone gets its venv from a real system Python (never the Windows Store
+    /// placeholder). Needs Python 3.10+ installed, as the app itself does.
+    #[test]
+    fn fresh_folder_gets_a_venv() {
+        let dir = std::env::temp_dir().join(format!("rf-venv-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let found = system_python();
+        assert!(found.is_some(), "no Python 3.10+ on this machine");
+        ensure_venv(&dir).unwrap();
+        let python = find_python(&dir);
+        assert!(python.starts_with(&dir), "{}", python.display());
+        assert!(python.is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("rf-save-{name}-{}", Uuid::new_v4()));
