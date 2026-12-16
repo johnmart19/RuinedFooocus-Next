@@ -96,24 +96,27 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   `64 px` icon rail (with stacked status dot, Offline toggle icon, and console icon) so
   `<main>` keeps full horizontal width, and stacked Stage/Prompt/Inspector panes scroll
   cleanly without clipping; no page overflows sideways.
-- **Workspace UI rework & refinements (2026-12-16):** verified across all five engines
-  (**ComfyUI Images**, **ComfyUI Video**, **ComfyUI 3D**, **ComfyUI Audio**, **Audio.cpp**)
-  via `frontend/` unit tests (`145/145` passing across `47` suites covering capability
-  gating, `uses_cfg === false`, `pixel_space`, `isLcmSampler`, `supportsLayered` validation,
-  LoRA family matching, wildcard grouping, `routePreview` blank-input guard, stale config
-  guards, model-switch reconciliation, override counting, and leak-free payloads) and live
-  automated browser inspection at `1440×900` (zero console errors, zero HTTP 4xx/5xx failures;
-  verified 4-tab `Images` inspector without a `Details` tab, full-height `Cards`/`Compact`
-  Models/LoRAs/Embeddings grids, `Current model family only` LoRA filter, `Download missing`
-  component gating on both Inspector & Models, collapsed grouped `Wildcards` with counts &
-  search, calm `3D` initial state without premature route alerts, single-source Download tab
-  suppression on `Video`/`3D`, audio sample playback on ACE-Step `By task` templates, and
-  `audio.cpp` single header legend + per-package download size and estimated VRAM indicators).
+- **Workspace UI rework & GPU + Online verification (2026-12-16):** verified across all five
+  engines (**ComfyUI Images**, **ComfyUI Video**, **ComfyUI 3D**, **ComfyUI Audio**,
+  **Audio.cpp**) via `frontend/` unit tests (`145/145` passing across `47` suites) and live
+  automated browser inspection at `1440×900` on ROCm (`2.15.0+rocm10.2.0`) + Online mode
+  (zero console errors; verified 4-tab `Images` inspector without a `Details` tab,
+  full-height `Cards`/`Compact` Models/LoRAs/Embeddings grids, `Current model family only`
+  LoRA filter, `Download missing` component gating on both Inspector & Models, collapsed
+  grouped `Wildcards` with counts & search, calm `3D` initial state without premature route
+  alerts, single-source Download tab suppression on `Video`/`3D`, audio sample playback on
+  ACE-Step `By task` templates, real `24.0 GB` (`23.98 GiB`) GPU VRAM reporting in `By task`
+  and `audio.cpp` with amber over-budget indicators above `95%`, live online Civitai Image
+  [`86/94` cached thumbnails], Civitai LoRA [`81/96`], and Hugging Face Chat [`11/60` +
+  fallback] previews with zero broken `<img>` elements, and bounded live ROCm GPU generation
+  of `anima-base-v1.0.safetensors` with `__colors__` wildcard in `34.09 s`, `+251.4 MB` peak
+  and `+211.7 MB` post-run shared GPU memory delta).
 - **Models:** By task browser (live verified `Text to Image`, `Image Edit`, linked-canvas
   templates fixed), catalogue downloads with progress and cancel, live popular feeds
-  (ComfyUI Templates 100 items, Civitai 95 items, Hugging Face 60 items returning HTTP 200),
-  Civitai downloads that need login (with an API key), checkpoint inspect &
-  quantization/FP16/BF16 conversion drawer.
+  (Civitai Image models 94 items, Civitai LoRAs 96 items, Hugging Face Chat 60 items returning
+  HTTP 200), `audio.cpp` catalogue sizes (`3` packages without published HF files return HTTP
+  `404` and accurately show `Size unavailable`), Civitai downloads that need login (with an
+  API key), checkpoint inspect & quantization/FP16/BF16 conversion drawer.
 - **Chat:** GPT-OSS 20B and LFM3 load on send and stream; `LFM3` text reply (`15.85 s`)
   and `SmolVLM2-256M` Vision LLM fallback (`0.42 s`, `+27 MB` shared memory) verified live
   on GPU against a generated PNG; Markdown tables, lists, code and `<br>` render;
