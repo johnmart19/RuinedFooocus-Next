@@ -509,11 +509,6 @@ Ordered by value. Each item names where to start.
 11. **Branches decided by non-literal logic** (a math expression or text match picks
     the branch) cannot be gated from the graph, so their settings always show.
 
-12. **A damaged download published:** one 9.4 GB file
-    (`flux-2-klein-base-9b_int8_convrot.safetensors`) ended in zeros and failed to
-    load, although downloads are hash-checked before they are moved into place.
-    Downloading it again fixed it; the cause is not found
-    (`ruinedfooocus/core/download_sync.py`, `core/preparation.py`).
 
 ## Rules for working here
 

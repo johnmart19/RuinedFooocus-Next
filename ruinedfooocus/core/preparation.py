@@ -342,6 +342,9 @@ class PreparationService:
 
     def _publish(self, prepared, request, cancelled):
         destination = request.destination
+        # A verified download can still sit in Windows' write cache; a crash then leaves
+        # zeros where the unwritten data was, in the published model file.
+        _flush_to_disk(prepared)
 
         def publish(source):
             # Cancellation and final publication have one linearization point.
@@ -388,6 +391,12 @@ class PreparationService:
         for subscriber in subscribers:
             subscriber.cancel()
         self._executor.shutdown(wait=wait)
+
+
+def _flush_to_disk(path):
+    """Write a file's cached data to the disk (FlushFileBuffers needs write access)."""
+    with Path(path).open("r+b") as handle:
+        os.fsync(handle.fileno())
 
 
 def _check_cancelled(event):

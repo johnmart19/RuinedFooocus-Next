@@ -11,6 +11,62 @@ import threading
 import uuid
 
 
+def safetensors_damaged(path) -> bool:
+    """A safetensors file whose header is unreadable, whose tensors run past its end,
+    or whose last MiB is all zeros (data lost from the write cache in a crash)."""
+    import json
+    import struct
+
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as handle:
+            head = handle.read(8)
+            if len(head) < 8:
+                return True
+            length = struct.unpack("<Q", head)[0]
+            if length <= 1 or 8 + length > size or length > 100 * 1024 * 1024:
+                return True
+            header = json.loads(handle.read(length).decode("utf-8"))
+            ends = [
+                entry["data_offsets"][1]
+                for key, entry in header.items()
+                if key != "__metadata__" and isinstance(entry, dict) and entry.get("data_offsets")
+            ]
+            if ends and 8 + length + max(ends) > size:
+                return True
+            tail = min(1024 * 1024, size - 8 - length)
+            handle.seek(size - tail)
+            return tail > 4096 and not any(handle.read(tail))
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        return True
+
+
+def damaged_model_files(prompt) -> list[str]:
+    """Names of the .safetensors files a failed prompt used that look damaged."""
+    try:
+        import folder_paths
+    except ImportError:
+        return []
+    names = {
+        value
+        for node in (prompt or {}).values()
+        for value in (node.get("inputs") or {}).values()
+        if isinstance(value, str) and value.lower().endswith((".safetensors", ".sft"))
+    }
+    damaged = []
+    for name in sorted(names):
+        for folder in list(getattr(folder_paths, "folder_names_and_paths", {})):
+            try:
+                full = folder_paths.get_full_path(folder, name)
+            except Exception:
+                full = None
+            if full:
+                if safetensors_damaged(Path(full)):
+                    damaged.append(name)
+                break
+    return damaged
+
+
 class WorkflowError(RuntimeError):
     """The prompt failed validation or execution; the message is readable."""
 
@@ -226,7 +282,14 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=())
             for event, data in getattr(result, "status_messages", [])
             if event in ("execution_error", "execution_interrupted")
         ]
-        raise WorkflowError(messages[0] if messages else "ComfyUI execution failed")
+        message = messages[0] if messages else "ComfyUI execution failed"
+        damaged = damaged_model_files(prompt)
+        if damaged:
+            message += (
+                f" — {', '.join(damaged)} is damaged (often after a crash or power loss). "
+                "Delete it and download it again from Models."
+            )
+        raise WorkflowError(message)
     files = []
     for node_id in outputs:
         saved = result.history_result.get("outputs", {}).get(node_id, {}) or {}
