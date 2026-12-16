@@ -25,6 +25,8 @@ MODEL_LOADERS = {
     "UNETLoader": "diffusion_models",
     "UnetLoaderGGUF": "diffusion_models",
     "CheckpointLoaderSimple": "checkpoints",
+    # Hunyuan3D 2.1 and Stable Video Diffusion: the model with its own CLIP vision.
+    "ImageOnlyCheckpointLoader": "checkpoints",
 }
 TEXT_WIDGETS = ("text", "prompt", "negative_prompt")
 # Names template authors give a promoted subgraph input that carries the prompt.
