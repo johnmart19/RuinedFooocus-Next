@@ -56,7 +56,7 @@ export const MediaInspector: React.FC<{
   onResetSection,
 }) => {
   const { t } = useI18n();
-  const setTab = useAppStore((s) => s.setTab);
+  const openModels = useAppStore((s) => s.openModels);
 
   const models = filterCheckpointsForWorkspace(
     bootstrap?.checkpoints,
@@ -109,14 +109,15 @@ export const MediaInspector: React.FC<{
       <div className="space-y-1.5" data-rf-field="checkpoint config">
         <div className="flex items-center justify-between gap-2">
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{modelLabel}</label>
-          {bootstrap && models.length === 0 && (
+          {bootstrap && !caps.isAudioCpp && (
             <button
               type="button"
-              onClick={() => setTab("models")}
+              onClick={() => openModels(caps.workspace)}
+              title={t("Every model ComfyUI offers for this, with its size, to download")}
               className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Boxes className="w-3 h-3" />
-              {t("Browse Models")}
+              {models.length === 0 ? t("Browse Models") : t("More models")}
             </button>
           )}
         </div>

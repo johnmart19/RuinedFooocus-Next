@@ -3269,5 +3269,7 @@
   "desktop.latest": "최신",
   "desktop.waiting_for_process_output": "프로세스 출력을 기다리는 중...",
   "desktop.clear_finished": "완료 항목 지우기",
-  "desktop.no_active_downloads": "진행 중인 다운로드가 없습니다."
+  "desktop.no_active_downloads": "진행 중인 다운로드가 없습니다.",
+  "desktop.more_models": "더 많은 모델",
+  "desktop.more_models_hint": "ComfyUI가 이 용도로 제공하는 모든 모델을 크기와 함께 다운로드"
 }

@@ -2480,13 +2480,17 @@ STRUCTURED_KINDS = {
 }
 STRUCTURED_LABELS = {"BOXES": "Layout boxes", "COLORS": "Color palette"}
 # Widget state a node's own editor keeps, with no effect of its own on the result
-# (the bounding-box canvas's last upstream value, a camera preview's view).
+# (the bounding-box canvas's last upstream value, a camera preview's view), and
+# inputs RF fills itself.
 INTERNAL_WIDGETS = frozenset(
     {
         ("CreateBoundingBoxes", "last_incoming"),
         ("CameraAngle", "view"),
         ("Load3DAdvanced", "viewport_state"),
         ("Load3D", "viewport_state"),
+        # The 3D model to work on: RF puts the source model there.
+        ("Load3DAdvanced", "model_file"),
+        ("Load3D", "model_file"),
     }
 )
 # Nodes whose widgets are implementation, not settings: a GLSL pass's shader

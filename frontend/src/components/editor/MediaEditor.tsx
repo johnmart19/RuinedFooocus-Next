@@ -253,6 +253,48 @@ export function MediaEditor({
   }, [queued, jobId]);
 
   const row = workflows?.find((item) => item.template === activeTemplate) || null;
+  const needsImage = Boolean(row && row.images > 0);
+
+  // A workflow that also takes a picture (UltraTex texturing a 3D model) starts with
+  // the picture the source was made from, when its settings name one.
+  const [madeFrom, setMadeFrom] = useState<{ source: string; path: string } | null>(null);
+  useEffect(() => {
+    if (!source?.path || madeFrom?.source === source.path) return;
+    let alive = true;
+    void apiFetch<{ raw_metadata?: Record<string, unknown> }>(
+      `/api/v1/gallery/item?path=${encodeURIComponent(source.path)}`,
+    )
+      .then((item) => {
+        let settings: unknown = item.raw_metadata?.parameters ?? item.raw_metadata;
+        if (typeof settings === "string") {
+          try {
+            settings = JSON.parse(settings);
+          } catch {
+            settings = null;
+          }
+        }
+        const picture = (settings as Record<string, unknown> | null)?.media_image;
+        if (alive) {
+          setMadeFrom({ source: source.path, path: typeof picture === "string" ? picture : "" });
+        }
+      })
+      .catch(() => alive && setMadeFrom({ source: source.path, path: "" }));
+    return () => {
+      alive = false;
+    };
+  }, [source?.path, madeFrom?.source]);
+  // Offered until cleared, per source and workflow; a picture of your own wins.
+  const suggestKey = `${source?.path || ""}|${activeTemplate}`;
+  const [declined, setDeclined] = useState("");
+  const suggested =
+    needsImage && madeFrom?.path && madeFrom.source === source?.path && declined !== suggestKey
+      ? {
+          path: madeFrom.path,
+          url: madeFrom.path,
+          filename: madeFrom.path.split(/[\\/]/).pop() || madeFrom.path,
+        }
+      : null;
+  const extraImage = image ?? suggested;
   // What the source is for in this task: the voice to clone, the recording to
   // transcribe, or simply the media to edit.
   const sourceRole = sourceRoleFor(row?.tasks ?? []);
@@ -312,7 +354,7 @@ export function MediaEditor({
     sourcePath: source?.path || "",
     prompt,
     negative,
-    imagePath: image?.path,
+    imagePath: extraImage?.path,
     voiceRefPath: voiceRef?.path,
     values,
   });
@@ -372,7 +414,7 @@ export function MediaEditor({
         sourcePath: source.path,
         prompt,
         negative,
-        imagePath: image?.path,
+        imagePath: extraImage?.path,
         voiceRefPath: voiceRef?.path,
         values,
         streamAudio,
@@ -724,8 +766,11 @@ export function MediaEditor({
             label={t("This workflow also takes an image")}
             accept="image/*"
             required
-            value={image}
-            onChange={setImage}
+            value={extraImage}
+            onChange={(next) => {
+              setImage(next);
+              if (!next) setDeclined(suggestKey);
+            }}
           />
         )}
 

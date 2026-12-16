@@ -150,8 +150,17 @@ export const ModelsPage: React.FC = () => {
   const artworkTick = useAppStore((s) => s.artworkTick);
   const pushToast = useAppStore((s) => s.pushToast);
 
-  const [subTab, setSubTab] = useState<"installed" | "download">("installed");
-  const [media, setMedia] = useState<ModelMedia>("images");
+  // "More models" in a workspace opens its medium, on its downloads.
+  const [subTab, setSubTab] = useState<"installed" | "download">(() =>
+    useAppStore.getState().modelsDownload ? "download" : "installed",
+  );
+  const [media, setMedia] = useState<ModelMedia>(
+    () => (useAppStore.getState().modelsMedia as ModelMedia | null) || "images",
+  );
+  // Used once: the sidebar's Models button opens the page as usual.
+  useEffect(() => {
+    useAppStore.setState({ modelsMedia: null, modelsDownload: false });
+  }, []);
   const [sortPlan, setSortPlan] = useState<MediaSortPlan | null>(null);
   const [sorting, setSorting] = useState(false);
   const [downloadSource, setDownloadSource] = useState<DownloadTabSource>("Tasks");

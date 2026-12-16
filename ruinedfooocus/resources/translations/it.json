@@ -3269,5 +3269,7 @@
   "desktop.latest": "Più recenti",
   "desktop.waiting_for_process_output": "In attesa dell'output del processo...",
   "desktop.clear_finished": "Cancella completati",
-  "desktop.no_active_downloads": "Nessun download attivo."
+  "desktop.no_active_downloads": "Nessun download attivo.",
+  "desktop.more_models": "Altri modelli",
+  "desktop.more_models_hint": "Tutti i modelli che ComfyUI offre per questo, con le dimensioni, da scaricare"
 }

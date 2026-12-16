@@ -3269,5 +3269,7 @@
   "desktop.latest": "К последним",
   "desktop.waiting_for_process_output": "Ожидание вывода процесса...",
   "desktop.clear_finished": "Очистить завершённые",
-  "desktop.no_active_downloads": "Нет активных загрузок."
+  "desktop.no_active_downloads": "Нет активных загрузок.",
+  "desktop.more_models": "Другие модели",
+  "desktop.more_models_hint": "Все модели, которые ComfyUI предлагает для этого, с размером, для загрузки"
 }

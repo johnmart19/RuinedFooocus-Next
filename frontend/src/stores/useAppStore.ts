@@ -60,6 +60,10 @@ interface AppState {
   chatStatusTick: number;
 
   setTab: (tab: AppTab) => void;
+  /** The Models page's media tab to open next (3D, Video...), set by "More models". */
+  modelsMedia: string | null;
+  openModels: (media: string, download?: boolean) => void;
+  modelsDownload: boolean;
   setTheme: (theme: ThemeId) => void;
   setFontScale: (scale: number) => void;
   setConsoleOpen: (open: boolean) => void;
@@ -155,6 +159,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   chatStatusTick: 0,
 
   setTab: (tab) => set({ activeTab: tab }),
+  modelsMedia: null,
+  modelsDownload: false,
+  openModels: (media, download = true) =>
+    set({ activeTab: "models", modelsMedia: media, modelsDownload: download }),
 
   setTheme: (theme) => {
     localStorage.setItem("rf_theme", theme);

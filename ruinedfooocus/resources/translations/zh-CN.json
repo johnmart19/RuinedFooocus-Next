@@ -3269,5 +3269,7 @@
   "desktop.latest": "最新",
   "desktop.waiting_for_process_output": "正在等待进程输出...",
   "desktop.clear_finished": "清除已完成",
-  "desktop.no_active_downloads": "没有正在进行的下载。"
+  "desktop.no_active_downloads": "没有正在进行的下载。",
+  "desktop.more_models": "更多模型",
+  "desktop.more_models_hint": "ComfyUI 为此提供的所有模型（含大小），可供下载"
 }
