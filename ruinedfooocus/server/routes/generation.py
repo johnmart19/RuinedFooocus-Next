@@ -157,6 +157,46 @@ def _current_sampling_values(shared):
     }
 
 
+def _sampling_for_workflow(shared, checkpoint, workflow, performance, locale):
+    from ruinedfooocus.features.models.sampling_table import build_sampling_table_payload
+
+    samplers, schedulers = _sampling_choices(shared)
+    ckpt_path = shared.models.get_file("checkpoints", checkpoint) if checkpoint else None
+    metadata = (
+        shared.models.get_models_by_path("checkpoints", ckpt_path or checkpoint, fetch=False)
+        if checkpoint
+        else None
+    )
+    family = shared.models.get_model_base(metadata) if metadata else "Unknown"
+    perf_choices = shared.performance_settings.choices_for_model(family, checkpoint)
+    selected_perf = performance or saved_performance(shared, checkpoint)
+    if selected_perf not in perf_choices and perf_choices:
+        selected_perf = perf_choices[0]
+    sampling = build_sampling_table_payload(
+        shared.performance_settings,
+        selected_perf,
+        family,
+        checkpoint,
+        _current_sampling_values(shared),
+        samplers,
+        schedulers,
+        locale=locale,
+        workflow=workflow,
+    )
+    sampling["hasOverrides"] = (
+        selected_perf == shared.performance_settings.CUSTOM_PERFORMANCE
+        or any(bool(r.get("canReset")) for r in sampling.get("rows", []))
+    )
+    return ckpt_path, {
+        "family": family,
+        "performance_choices": perf_choices,
+        "selected_performance": selected_perf,
+        "sampling": sampling,
+        "samplers": samplers,
+        "schedulers": schedulers,
+    }
+
+
 def _model_config_payload(
     checkpoint: str, workflow: str = "", performance: str | None = None, locale: str = "en"
 ):
@@ -187,39 +227,12 @@ def _model_config_payload(
         component_inventory,
         session_choices,
     )
-    from ruinedfooocus.features.models.sampling_table import (
-        build_sampling_table_payload,
-        without_cfg,
-    )
+    from ruinedfooocus.features.models.sampling_table import without_cfg
 
-    samplers, schedulers = _sampling_choices(shared)
-
-    ckpt_path = shared.models.get_file("checkpoints", checkpoint) if checkpoint else None
-    metadata = (
-        shared.models.get_models_by_path("checkpoints", ckpt_path or checkpoint, fetch=False)
-        if checkpoint
-        else None
+    ckpt_path, sampling_config = _sampling_for_workflow(
+        shared, checkpoint, workflow, performance, locale
     )
-    family = shared.models.get_model_base(metadata) if metadata else "Unknown"
-    perf_choices = shared.performance_settings.choices_for_model(family, checkpoint)
-    selected_perf = performance or saved_performance(shared, checkpoint)
-    if selected_perf not in perf_choices and perf_choices:
-        selected_perf = perf_choices[0]
-
-    sampling = build_sampling_table_payload(
-        shared.performance_settings,
-        selected_perf,
-        family,
-        checkpoint,
-        _current_sampling_values(shared),
-        samplers,
-        schedulers,
-        locale=locale,
-    )
-    sampling["hasOverrides"] = (
-        selected_perf == shared.performance_settings.CUSTOM_PERFORMANCE
-        or any(bool(r.get("canReset")) for r in sampling.get("rows", []))
-    )
+    family = sampling_config["family"]
     templates = build_model_template_payload(checkpoint, picked=workflow, locale=locale)
     # The model's own sizes (its ComfyUI template first) and the one it recommends.
     resolutions, recommended_resolution, _ = shared.resolution_settings.model_selection(
@@ -325,7 +338,7 @@ def _model_config_payload(
 
     return {
         "checkpoint": checkpoint,
-        "family": family,
+        **sampling_config,
         "uses_cfg": uses_cfg,
         "pixel_space": pixel_space,
         "is_sdxl": is_sdxl,
@@ -341,15 +354,10 @@ def _model_config_payload(
             "cfg_guidance_modes": list(image_guidance.CFG_GUIDANCE_MODES),
             "moss_edit_formats": list(image_guidance.MOSS_EDIT_FORMATS),
         },
-        "performance_choices": perf_choices,
-        "selected_performance": selected_perf,
-        "sampling": sampling,
         "templates": templates,
         "resolutions": resolutions,
         "recommendedResolution": recommended_resolution,
         "recommendedSize": list(recommended_size) if recommended_size else None,
-        "samplers": samplers,
-        "schedulers": schedulers,
         "image_guidance": guidance_caps,
         "guidance_fields": guidance_fields,
         "control_recipes": control_recipes,
@@ -387,7 +395,7 @@ def _model_config_payload(
         else [],
         "components": components,
         # Video models: kind, length and frame rate, whether a clip can start from an image.
-        "media": comfy_media_settings(ckpt_path) if ckpt_path else None,
+        "media": comfy_media_settings(ckpt_path, workflow) if ckpt_path else None,
     }
 
 
@@ -920,7 +928,10 @@ def preview_generation_route(payload: GenerationJobRequest):
     controls), without running it: {"template", "mode", "reason"}."""
     from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.core.translation_manager import request_locale
-    from ruinedfooocus.features.generation.template_options import mode_label
+    from ruinedfooocus.features.generation.template_options import (
+        build_model_template_payload,
+        mode_label,
+    )
 
     from ruinedfooocus.app import async_worker as worker
 
@@ -939,8 +950,21 @@ def preview_generation_route(payload: GenerationJobRequest):
         for mode, found in comfy_templates.mode_templates(gen_data.get("base_model_name") or "")
     )
     mode = modes.get(template)
+    # A route can pick a template with no controls or one outside the default
+    # mode list (e.g. a different number of references). Return its exact rows.
+    fields = None
+    if comfy_templates.safe_template_kind(template) in ("audio", "video", "3d"):
+        fields = comfy_templates.media_fields(template)
+    import ruinedfooocus.app.state as shared
+
+    _, sampling_config = _sampling_for_workflow(
+        shared, gen_data["base_model_name"], template, payload.performance, request_locale()
+    )
     return {
         "template": template,
+        "options": build_model_template_payload("", picked=template)["options"],
+        "media_fields": fields,
+        "sampling": sampling_config["sampling"],
         "mode": mode_label(mode, request_locale()) if mode else None,
         "reason": None,
     }

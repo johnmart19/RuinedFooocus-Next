@@ -457,7 +457,11 @@ def media_needs(model):
     """(needs, accepts): the input media every runnable template of the model loads,
     and those at least one of them loads. A model with no runnable template returns
     ([], [])."""
-    ways = [set(way) for way in media_ways(model)]
+    return _requirements(media_ways(model))
+
+
+def _requirements(combinations):
+    ways = [set(way) for way in combinations]
     if not ways:
         return [], []
     return sorted(set.intersection(*ways)), sorted(set.union(*ways))
@@ -468,16 +472,10 @@ def describe_ways(ways) -> str:
     return "; ".join(" + ".join(way) if way else "a prompt alone" for way in ways)
 
 
-def media_settings(model):
-    """What Create shows for a video, audio or 3D model, or None for an image model."""
-    try:
-        if model_kind(model) == "image":
-            return None
-        template = template_for(model)
-        flow = workflow(template)
-        found = roles(flow)
-    except Exception:  # No template data or ComfyUI not initialised.
-        return None
+def media_fields(template):
+    """Controls of the actual workflow, independent of the model's other routes."""
+    flow = workflow(template)
+    found = roles(flow)
 
     def field(role):
         control = found.get(role)
@@ -501,24 +499,37 @@ def media_settings(model):
         # The Create inputs the template takes (positive, negative, width, steps,
         # cfg...): Create hides the rest, such as size for audio and 3D.
         "inputs": sorted(found),
-        "from_image": (
-            media_template_for(model, True) is not None
-            or media_template_for(model, True, with_video=True) is not None
-            or media_template_for(model, True, with_audio=True) is not None
-        ),
-        "from_prompt": media_template_for(model, False) is not None,
-        "from_video": (
-            media_template_for(model, False, with_video=True) is not None
-            or media_template_for(model, True, with_video=True) is not None
-        ),
-        "from_audio": (
-            media_template_for(model, False, with_audio=True) is not None
-            or media_template_for(model, True, with_audio=True) is not None
-        ),
-        # The input media the model always needs, and all it can take.
-        **dict(zip(("needs", "accepts"), media_needs(model), strict=True)),
-        # The input combinations a workflow exists for: Create refuses any other.
-        "ways": media_ways(model),
+    }
+
+
+def media_settings(model, picked=""):
+    """An explicit workflow accepts only its own inputs. Automatic keeps all routes."""
+    try:
+        if model_kind(model) == "image":
+            return None
+        fields = media_fields(picked or template_for(model))
+    except Exception:  # No template data or ComfyUI not initialised.
+        return None
+    if picked:
+        specs = media_loader_specs(picked)
+        if specs is None:
+            return None
+        needs = [name for name in ("image", "video", "audio") if specs[name + "s"]]
+        ways = [needs]
+        if specs["optional_image"]:
+            ways.append(["image", *needs])
+    else:
+        ways = media_ways(model)
+    needs, accepts = _requirements(ways)
+    return {
+        **fields,
+        "from_image": "image" in accepts,
+        "from_prompt": [] in ways,
+        "from_video": "video" in accepts,
+        "from_audio": "audio" in accepts,
+        "needs": needs,
+        "accepts": accepts,
+        "ways": ways,
     }
 
 
@@ -2419,7 +2430,7 @@ def roles(flow):
     return found
 
 
-def template_roles(model):
+def template_roles(model, picked=""):
     """The inputs RF fills when Create runs this model's template, or None (native).
 
     None when the image engine setting keeps the native pipeline or the model has no
@@ -2427,20 +2438,20 @@ def template_roles(model):
     "width", "steps", "cfg"}: Create shows only the controls the template takes.
     """
     try:
-        template = template_for(model)
+        template = picked or template_for(model)
         return frozenset(roles(workflow(template))) if template else None
     except Exception:  # No template data or ComfyUI not initialised: native controls.
         return None
 
 
-def template_sampling(model):
+def template_sampling(model, picked=""):
     """The steps, CFG, sampler and scheduler the model's template runs with by default.
 
     Empty when the model has no template or the template has several samplers (its
     values are then per sampler and RF leaves them alone).
     """
     try:
-        template = template_for(model)
+        template = picked or template_for(model)
         return sampling_used(workflow(template).prompt) if template else {}
     except Exception:  # No template data or ComfyUI not initialised.
         return {}
@@ -4063,6 +4074,19 @@ def _candidate(data, values=None):
         template = chosen_workflow(data, model_path) or media_template_for(
             model_path, with_image, with_video=with_video, with_audio=with_audio
         )
+        if template and data.get(WORKFLOW_KEY):
+            settings = media_settings(model_path, template)
+            given = [
+                name
+                for name, used in (
+                    ("image", with_image),
+                    ("video", with_video),
+                    ("audio", with_audio),
+                )
+                if used
+            ]
+            if settings and given not in settings["ways"]:
+                return f"The selected workflow runs from: {describe_ways(settings['ways'])}"
         if template is None:
             wanted = (
                 "the selected input media"

@@ -798,6 +798,12 @@ export interface RoutePreview {
   template: string | null;
   mode: string | null;
   reason: string | null;
+  options?: TemplateOptionItem[];
+  media_fields?: Pick<
+    MediaSettings,
+    "template" | "inputs" | "length" | "frame_rate" | "duration"
+  > | null;
+  sampling?: ModelConfigPayload["sampling"];
 }
 
 /**
@@ -813,9 +819,24 @@ export function applicableConfig(
 ): ModelConfigPayload | null {
   if (!config || !route?.template) return config;
   const template = route.template;
+  if (route.options) {
+    return {
+      ...config,
+      sampling: route.sampling ?? config.sampling,
+      media:
+        config.media && route.media_fields
+          ? { ...config.media, ...route.media_fields }
+          : config.media,
+      templates: {
+        ...config.templates,
+        options: route.options,
+        ...(route.mode ? { active_mode: route.mode } : {}),
+      },
+    };
+  }
   const options = config.templates?.options || [];
   const templates = new Set(options.flatMap((opt) => opt.targets.map((t) => t.template)));
-  if (templates.size < 2 || !templates.has(template)) {
+  if (templates.size < 2 && templates.has(template)) {
     return route.mode
       ? { ...config, templates: { ...config.templates, active_mode: route.mode } }
       : config;

@@ -236,6 +236,35 @@ class VramTests(unittest.TestCase):
 
 
 class SelectionTests(unittest.TestCase):
+    def test_automatic_shows_inputs_that_only_work_together(self):
+        with (
+            patch.object(ct, "model_kind", return_value="video"),
+            patch.object(ct, "template_for", return_value="multi"),
+            patch.object(ct, "media_fields", return_value={}),
+            patch.object(ct, "media_ways", return_value=[[], ["image", "video", "audio"]]),
+        ):
+            settings = ct.media_settings("m")
+        self.assertEqual(settings["needs"], [])
+        self.assertTrue(
+            all(settings["from_" + key] for key in ("prompt", "image", "video", "audio"))
+        )
+
+    def test_selected_media_workflow_owns_its_fields_and_input_combinations(self):
+        specs = {"images": 0, "videos": 1, "audios": 0, "optional_image": True}
+        with (
+            patch.object(ct, "model_kind", return_value="video"),
+            patch.object(ct, "media_fields", return_value={"inputs": ["seed"]}) as fields,
+            patch.object(ct, "media_loader_specs", return_value=specs),
+        ):
+            settings = ct.media_settings("m", "control")
+            fields.assert_called_once_with("control")
+            self.assertEqual(settings["ways"], [["video"], ["image", "video"]])
+            self.assertEqual(settings["needs"], ["video"])
+            self.assertEqual(settings["inputs"], ["seed"])
+            self.assertTrue(settings["from_image"])
+            self.assertFalse(settings["from_audio"])
+            self.assertFalse(settings["from_prompt"])
+
     def test_a_video_model_picks_a_start_image_template_only_with_an_image(self):
         inputs = {
             "t2v": ("video", 0, False),

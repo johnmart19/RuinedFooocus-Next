@@ -20,7 +20,8 @@ export function routeRequestKey(
 ): string {
   if (!config || !draft.checkpoint || draft.selectedWorkflow) return "";
   if (config.checkpoint !== draft.checkpoint) return "";
-  if ((config.templates?.modes?.length || 0) < 2) return "";
+  if ((config.templates?.modes?.length || 0) < 2 && (config.media?.ways?.length || 0) < 2)
+    return "";
   const caps = deriveCapabilities(config, workspace, audioEngine, draft.checkpoint);
   const payload = { ...buildGenerationPayload(draft, caps, config) };
   for (const key of [
@@ -38,7 +39,8 @@ export function routeRequestKey(
   ]) {
     delete payload[key];
   }
-  return JSON.stringify(payload);
+  // A sampling edit also refreshes the routed rows, including per-row reset.
+  return JSON.stringify([payload, config.sampling?.rows?.map((row) => row.value)]);
 }
 
 /** POST /generation/route: the workflow the job would run, by the server's rules. */

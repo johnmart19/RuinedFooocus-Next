@@ -421,9 +421,17 @@ def run_payloads(cases, folder, node):
 
 
 def installed_checkpoints():
+    from ruinedfooocus.core.model_folders import MEDIA_FOLDERS
+
     files = []
-    for folder in CHECKPOINT_FOLDERS:
-        for path in sorted((ROOT / "models" / folder).glob("**/*")):
+    models = ROOT / "models"
+    # Check the current image library as well as older, unsorted installations.
+    roots = [
+        models / "images" / name for name in MEDIA_FOLDERS["images"] if name in CHECKPOINT_FOLDERS
+    ]
+    roots.extend(models / name for name in CHECKPOINT_FOLDERS)
+    for folder in roots:
+        for path in sorted(folder.glob("**/*")):
             if path.suffix.lower() in (".safetensors", ".gguf", ".ckpt") and path.is_file():
                 files.append(path)
     return files
@@ -432,6 +440,7 @@ def installed_checkpoints():
 def check_models(report):
     """Automatic's templates for each installed image checkpoint, through compose()."""
     for path in installed_checkpoints():
+        report["checkpoint files"] += 1
         try:
             if ct.model_kind(str(path)) != "image":
                 continue
@@ -661,6 +670,7 @@ def main():
         "payload cases": 0,
         "payload failures": [],
         "model templates": 0,
+        "checkpoint files": 0,
         "model options checked": 0,
         "model failures": [],
         "model skipped": [],

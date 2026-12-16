@@ -78,6 +78,47 @@ const krea = () =>
 describe("Automatic shows, counts and sends only the workflow it will run", () => {
   const textOnly = { template: T2I, mode: "Text to image", reason: null };
 
+  it("does not inherit options when the selected route has none", () => {
+    const config = krea();
+    config.templates.options = config.templates.options.slice(0, 2);
+    const preview = { template: STYLE, mode: "Edit", reason: null };
+    assert.deepEqual(applicableConfig(config, preview)?.templates.options, []);
+    assert.deepEqual(applicableConfig(config, { ...textOnly, options: [] })?.templates.options, []);
+  });
+
+  it("uses routed options and ranges while keeping the model's other input choices", () => {
+    const config = krea();
+    config.media = {
+      kind: "video",
+      template: "default",
+      length: null,
+      frame_rate: null,
+      inputs: ["positive"],
+      from_image: true,
+      from_prompt: true,
+      ways: [[], ["image"]],
+    };
+    const options = [opt("alt", "scale", "Scale", "INT", 1)];
+    const view = applicableConfig(config, {
+      template: "alt",
+      mode: null,
+      reason: null,
+      options,
+      media_fields: {
+        template: "alt",
+        inputs: ["seed"],
+        length: { default: 17 },
+        frame_rate: null,
+      },
+    })!;
+    assert.deepEqual(view.templates.options, options);
+    assert.equal(view.media?.length?.default, 17);
+    assert.deepEqual(view.media?.ways, config.media.ways);
+    const caps = deriveCapabilities(view, "video", "comfyui");
+    assert.equal(caps.supportsPrompt, false);
+    assert.equal(caps.supportsSeed, true);
+  });
+
   it("a text-only job keeps only the text workflow's settings, named without the mode", () => {
     const view = applicableConfig(krea(), textOnly)!;
     assert.deepEqual(

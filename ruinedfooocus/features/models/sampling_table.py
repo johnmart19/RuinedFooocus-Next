@@ -147,6 +147,7 @@ def build_sampling_table_payload(
     samplers,
     schedulers,
     locale=None,
+    workflow="",
 ):
     """Build the localized JSON payload for the unified inline-editable Sampling table."""
     model_options = performance_settings.control_options(
@@ -209,9 +210,9 @@ def build_sampling_table_payload(
         template_sampling,
     )
 
-    taken = template_roles(checkpoint)
+    taken = template_roles(checkpoint, workflow)
     # Model Defaults runs the template's own sampling: show those values.
-    workflow_values = template_sampling(checkpoint) if taken is not None else {}
+    workflow_values = template_sampling(checkpoint, workflow) if taken is not None else {}
     if workflow_values:
         model_options = {**model_options, **workflow_values}
     if taken is not None:

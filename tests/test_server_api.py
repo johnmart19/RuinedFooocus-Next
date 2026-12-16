@@ -381,6 +381,8 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             found = self.client.post("/api/v1/generation/route", json=body, headers=self.headers)
         self.assertEqual(found.status_code, 200)
         self.assertEqual(found.json()["template"], "image_krea2_turbo_t2i_int8")
+        self.assertIn("rows", found.json()["sampling"])
+        self.assertIsInstance(found.json()["options"], list)
         self.assertTrue(found.json()["mode"])
         # The job's own settings are what is routed.
         self.assertEqual(candidate.call_args.args[0]["prompt"], "p")

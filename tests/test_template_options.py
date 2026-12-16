@@ -408,6 +408,16 @@ class UnpromotedRoleTests(unittest.TestCase):
             )
         keys = [row["key"] for row in payload["rows"]]
         self.assertEqual(keys, ["sampler_name"])
+        with (
+            patch.object(ct, "template_roles", return_value={"steps"}) as roles,
+            patch.object(ct, "template_sampling", return_value={"custom_steps": 12}) as defaults,
+        ):
+            picked = sampling_table.build_sampling_table_payload(
+                settings, "Model Defaults", "X", "m.safetensors", {}, [], [], workflow="edit"
+            )
+        roles.assert_called_once_with("m.safetensors", "edit")
+        defaults.assert_called_once_with("m.safetensors", "edit")
+        self.assertEqual([(r["key"], r["value"]) for r in picked["rows"]], [("custom_steps", 12)])
 
 
 class EditTemplateTests(unittest.TestCase):
