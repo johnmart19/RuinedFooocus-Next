@@ -3407,6 +3407,18 @@ def compose(template_id, model_path, data, loras=(), components=None):
     found = roles(flow)
     model = found.get("model")
     if model is None:
+        # Several model loaders (Pixal3D's workflow loads Pixal3D and TRELLIS.2): the
+        # chosen file goes to the loader that already names it.
+        chosen = Path(str(model_path)).name
+        for key, node in flow.prompt.items():
+            if node["class_type"] not in MODEL_LOADERS:
+                continue
+            for widget in ("unet_name", "ckpt_name"):
+                if node["inputs"].get(widget) == chosen:
+                    model = found["model"] = wt.Control(
+                        "_rf_model", key, widget, chosen, label="model"
+                    )
+    if model is None:
         raise ValueError("the template has no model input")
     components = components or {}
     folder = MODEL_LOADERS[flow.prompt[model.node]["class_type"]]
