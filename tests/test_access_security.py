@@ -1,5 +1,6 @@
 """Settings -> API & Security: accounts, guest role, blocking, API keys and MCP."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -159,7 +160,8 @@ class AccessSecurityTests(unittest.TestCase):
         ).json()
         self.assertIn("generate_image", [t["name"] for t in tools["result"]["tools"]])
         self.assertEqual(client.get("/v1/models").status_code, 401)
-        self.assertEqual(client.get("/v1/models", headers=auth).status_code, 200)
+        api_models = client.get("/v1/models", headers=auth)
+        self.assertEqual(api_models.status_code, 200)
         call = {
             "jsonrpc": "2.0",
             "id": 3,
@@ -167,7 +169,8 @@ class AccessSecurityTests(unittest.TestCase):
             "params": {"name": "list_models", "arguments": {}},
         }
         reply = client.post("/mcp", json=call, headers=auth).json()["result"]
-        self.assertFalse(reply["isError"])
+        self.assertFalse(reply["isError"], reply["content"])
+        self.assertEqual(json.loads(reply["content"][0]["text"]), api_models.json())
         listed = owner.get("/api/v1/access").json()["api_keys"][0]
         # initialize, tools/list, /v1/models, tools/call: the tool's inner API call isn't counted.
         self.assertEqual(listed["uses"], 4)

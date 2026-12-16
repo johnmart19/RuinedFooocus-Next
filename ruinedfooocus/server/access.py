@@ -519,12 +519,19 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
 
 
 async def _call_api(request: Request, method: str, path: str, body=None):
-    import httpx
+    try:
+        import httpx2 as httpx
+    except ModuleNotFoundError as error:
+        if error.name != "httpx2":
+            raise
+        # Python 3.10 uses the original HTTPX client.
+        import httpx
 
     headers = {"x-rf-mcp-inner": "1"}
     if request.headers.get("authorization"):
         headers["authorization"] = request.headers["authorization"]
-    transport = httpx.ASGITransport(app=request.app, client=(request.client.host, 0))
+    client_host = request.client.host if request.client else "127.0.0.1"
+    transport = httpx.ASGITransport(app=request.app, client=(client_host, 0))
     async with httpx.AsyncClient(
         transport=transport, base_url="http://rf.internal", timeout=None
     ) as client:
