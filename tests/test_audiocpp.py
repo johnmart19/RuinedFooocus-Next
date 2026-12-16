@@ -532,6 +532,50 @@ class AudioCppTests(unittest.TestCase):
             },
         )
 
+    def test_catalogue_includes_vram_estimate_including_companion_component(self):
+        spec = {
+            "family": "yue2",
+            "display_name": "YuE 2",
+            "category": "audio_generation",
+            "tasks": ["music"],
+            "package_defaults": {
+                "download": {"kind": "huggingface_snapshot", "repo": "owner/yue2-gguf"}
+            },
+            "packages": [
+                {
+                    "id": "yue2_main_q8_0",
+                    "format": "gguf",
+                    "target_directory": "YuE2",
+                    "files": ["yue2-q8_0.gguf"],
+                },
+                {
+                    "id": "yue2_vae_f16",
+                    "format": "gguf",
+                    "target_directory": "YuE2",
+                    "files": ["yue2-vae-f16.gguf"],
+                },
+            ],
+        }
+        fake_sizes = {
+            "owner/yue2-gguf@main": {
+                "yue2-q8_0.gguf": 4 * 1024**3,
+                "yue2-vae-f16.gguf": 256 * 1024**2,
+            }
+        }
+        with (
+            patch.object(runtime, "specs", return_value=[spec]),
+            patch.object(models, "_catalogue_file_sizes", return_value=fake_sizes),
+        ):
+            rows = models.catalogue()
+        self.assertEqual(len(rows), 1)
+        by_id = {pkg["id"]: pkg for pkg in rows[0]["packages"]}
+        self.assertTrue(by_id["yue2_vae_f16"]["component"])
+        self.assertIsNone(by_id["yue2_vae_f16"]["vram_bytes"])
+        self.assertFalse(by_id["yue2_main_q8_0"]["component"])
+        # 4 GiB weights + 256 MiB companion + 20% runtime buffer
+        expected_vram = 4 * 1024**3 + 256 * 1024**2 + int(4 * 1024**3 * 0.2)
+        self.assertEqual(by_id["yue2_main_q8_0"]["vram_bytes"], expected_vram)
+
 
 if __name__ == "__main__":
     unittest.main()

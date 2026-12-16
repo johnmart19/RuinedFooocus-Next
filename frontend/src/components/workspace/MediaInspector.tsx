@@ -170,7 +170,7 @@ export const MediaInspector: React.FC<{
 
       {/* ComfyUI Workflow Template Picker (only when engine offers templates) */}
       {caps.supportsWorkflowTemplates && activeConfig && (
-        <div className="rf-panel rounded-xl p-3 space-y-1.5">
+        <div data-rf-field="workflow" className="rf-panel rounded-xl p-3 space-y-1.5">
           <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
             {t("Workflow")}
           </label>
@@ -191,6 +191,13 @@ export const MediaInspector: React.FC<{
             state={activeConfig.templates.route_state}
             error={activeConfig.templates.route_error}
             onRetry={onRetryRoute}
+            sourceField={
+              caps.requiresMediaVideo
+                ? "inputVideo"
+                : caps.requiresMediaAudio
+                  ? "inputAudio"
+                  : "startImage"
+            }
           />
         </div>
       )}

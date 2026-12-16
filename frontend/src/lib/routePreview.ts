@@ -23,6 +23,20 @@ export function routeRequestKey(
   if ((config.templates?.modes?.length || 0) < 2 && (config.media?.ways?.length || 0) < 2)
     return "";
   const caps = deriveCapabilities(config, workspace, audioEngine, draft.checkpoint);
+  if (
+    (caps.requiresMediaImage && !draft.startImage) ||
+    (caps.requiresMediaVideo && !draft.inputVideo) ||
+    (caps.requiresMediaAudio && !draft.inputAudio)
+  )
+    return "";
+  if (
+    (config.media?.ways?.length || 0) > 0 &&
+    !draft.startImage &&
+    !draft.inputVideo &&
+    !draft.inputAudio &&
+    !draft.prompt.trim()
+  )
+    return "";
   const payload = { ...buildGenerationPayload(draft, caps, config) };
   for (const key of [
     "prompt",

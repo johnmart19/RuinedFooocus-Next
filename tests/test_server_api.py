@@ -1129,3 +1129,42 @@ class GenerationRecipeAndReferenceTests(unittest.TestCase):
 
         gen = job_settings(GenerationJobRequest(prompt="dub", media_audio=wav_path))
         self.assertEqual(gen["media_audio_path"], str(Path(wav_path).resolve()))
+
+    def test_wildcards_items_and_audio_preview(self) -> None:
+        import tempfile
+
+        from ruinedfooocus.features.models import comfy_template_catalogue
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "wildcards"
+            root.mkdir()
+            (root / "colors.txt").write_text("red\nblue\n# comment\ngreen\n", encoding="utf-8")
+            (root / "cp_character_full.txt").write_text("cyberpunk explorer\n", encoding="utf-8")
+            mapping = {
+                "colors": root / "colors.txt",
+                "cp_character_full": root / "cp_character_full.txt",
+            }
+            with (
+                patch("ruinedfooocus.core.util.get_wildcard_files", return_value=list(mapping)),
+                patch(
+                    "ruinedfooocus.features.prompting.wildcards.wildcard_files",
+                    return_value=mapping,
+                ),
+            ):
+                client = TestClient(create_server_app(_make_args(session_token="wc-tok")))
+                res = client.get("/api/v1/prompting/wildcards", headers={"X-RF-Token": "wc-tok"})
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["wildcards"], ["colors", "cp_character_full"])
+        by_name = {item["name"]: item for item in body["items"]}
+        self.assertEqual(by_name["cp_character_full"]["group"], "Character")
+        self.assertEqual(by_name["cp_character_full"]["label"], "Full character")
+        self.assertEqual(by_name["cp_character_full"]["token"], "__cp_character_full__")
+        self.assertEqual(by_name["cp_character_full"]["count"], 1)
+        self.assertEqual(by_name["colors"]["group"], "General")
+        self.assertEqual(by_name["colors"]["label"], "Colors")
+        self.assertEqual(by_name["colors"]["count"], 3)
+        self.assertEqual(by_name["colors"]["samples"], ["red", "blue", "green"])
+        aud = comfy_template_catalogue.audio_preview("audio_ace_step_1_t2a_song")
+        self.assertIsNotNone(aud)
+        self.assertTrue(aud.is_file())

@@ -11,10 +11,12 @@ runs (audio.cpp decides that from the weights' own config), and which families
 return video RF cannot encode yet.
 """
 
+import json
 import math
 import re
 import shutil
 import threading
+from functools import lru_cache
 from pathlib import Path
 
 from ruinedfooocus.backends.audiocpp import runtime
@@ -806,6 +808,63 @@ def _note(spec) -> str | None:
     return None
 
 
+@lru_cache(maxsize=1)
+def _catalogue_file_sizes():
+    from ruinedfooocus.core.paths import resource_path
+
+    # Hugging Face file metadata keyed by repository, revision and relative path.
+    try:
+        return json.loads(resource_path("audiocpp-file-sizes.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def package_sizes(spec, package):
+    source = _download_source(spec, package)
+    sizes = _catalogue_file_sizes().get(
+        f"{source.get('repo')}@{source.get('revision') or 'main'}", {}
+    )
+    total = remaining = weights = 0
+    complete = missing_known = weights_known = True
+    for name, local in zip(package["files"], package_files(package), strict=True):
+        try:
+            size = local.stat().st_size
+            present = size > 0
+        except OSError:
+            present = False
+        if not present:
+            size = sizes.get(name)
+            remaining += size or 0
+            missing_known &= size is not None
+        complete &= size is not None
+        total += size or 0
+        if Path(name).suffix.lower() in {".gguf", ".safetensors"}:
+            weights_known &= size is not None
+            weights += size or 0
+    return dict(
+        total_bytes=total if complete else None,
+        missing_bytes=remaining if missing_known else None,
+        weight_bytes=weights if weights_known and weights else None,
+    )
+
+
+def _estimated_vram_bytes(spec, package, spec_packages, sizes_by_id):
+    """Conservative VRAM estimate for a non-component audio.cpp package."""
+    if is_component(spec, package):
+        return None
+    weight_bytes = sizes_by_id.get(package["id"], {}).get("weight_bytes")
+    if weight_bytes is None:
+        return None
+    comp_bytes = [
+        sizes_by_id[p["id"]]["weight_bytes"]
+        for p in spec_packages
+        if is_component(spec, p) and sizes_by_id.get(p["id"], {}).get("weight_bytes")
+    ]
+    companion = min(comp_bytes) if comp_bytes else 0
+    overhead = max(512 * 1024**2, int(weight_bytes * 0.2))
+    return weight_bytes + companion + overhead
+
+
 def catalogue(category: str | None = None) -> list[dict]:
     """Every audio.cpp model family and its downloadable packages, with what each
     package does in RF (or why it does nothing yet) before it is downloaded."""
@@ -814,11 +873,12 @@ def catalogue(category: str | None = None) -> list[dict]:
         if category and spec.get("category") != category:
             continue
         reason = unrouted(spec)
+        spec_packages = [p for p in spec.get("packages", []) if _downloadable(spec, p)]
+        sizes_by_id = {p["id"]: package_sizes(spec, p) for p in spec_packages}
         packages = []
-        for package in spec.get("packages", []):
-            if not _downloadable(spec, package):
-                continue
+        for package in spec_packages:
             tasks = package_tasks(spec, package)
+            pkg_sizes = sizes_by_id[package["id"]]
             packages.append(
                 dict(
                     id=package["id"],
@@ -826,6 +886,8 @@ def catalogue(category: str | None = None) -> list[dict]:
                     precision=package.get("precision") or "",
                     default=bool(package.get("default")),
                     installed=is_installed(package),
+                    **pkg_sizes,
+                    vram_bytes=_estimated_vram_bytes(spec, package, spec_packages, sizes_by_id),
                     gated=bool(_download_source(spec, package).get("gated")),
                     tasks=[] if reason else tasks,
                     uses=[] if reason else [_use(task) for task in tasks],

@@ -8,6 +8,7 @@ import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
+import { wildcardItemFromRaw, type WildcardItem } from "@/lib/resourceHelpers";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface ObpOptions {
@@ -145,7 +146,8 @@ export const ImagePromptToolsPanel: React.FC<{
   const [rewritePreview, setRewritePreview] = useState("");
   const [captionStyle, setCaptionStyle] = useState("Descriptive");
   const [captionResult, setCaptionResult] = useState("");
-  const [wildcards, setWildcards] = useState<string[]>([]);
+  const [wildcardSearch, setWildcardSearch] = useState("");
+  const [wildcards, setWildcards] = useState<WildcardItem[]>([]);
 
   useEffect(() => {
     apiFetch<{
@@ -161,8 +163,12 @@ export const ImagePromptToolsPanel: React.FC<{
       })
       .catch(() => {});
 
-    apiFetch<{ wildcards: string[] }>("/api/v1/prompting/wildcards")
-      .then((res) => setWildcards(res.wildcards || []))
+    apiFetch<{ wildcards: string[]; items?: WildcardItem[] }>("/api/v1/prompting/wildcards")
+      .then((res) =>
+        setWildcards(
+          res.items?.length ? res.items : (res.wildcards || []).map((w) => wildcardItemFromRaw(w)),
+        ),
+      )
       .catch(() => {});
 
     apiFetch<ObpOptions>("/api/v1/prompting/one-button/options")
@@ -366,37 +372,93 @@ export const ImagePromptToolsPanel: React.FC<{
         )}
       </div>
 
-      {/* Wildcards Quick Insert */}
-      <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
-        <div className="font-semibold text-[var(--rf-text-muted)]">{t("Wildcards")}</div>
-        {wildcards.length === 0 ? (
-          <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-            {t("No wildcard files found in wildcards folder.")}
+      <CollapsibleSection title={t("Wildcards")} badgeCount={wildcards.length} defaultOpen={false}>
+        {wildcards.length ? (
+          <div className="space-y-2.5 text-xs">
+            <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+              {t(
+                "Choose a wildcard to insert a token. Each generation picks a random entry from that list.",
+              )}
+            </p>
+            <input
+              type="search"
+              aria-label={t("Search wildcards...")}
+              placeholder={t("Search wildcards...")}
+              value={wildcardSearch}
+              onChange={(event) => setWildcardSearch(event.target.value)}
+              className="rf-input w-full px-2.5 py-1.5 text-xs"
+            />
+            {(() => {
+              const q = wildcardSearch.trim().toLowerCase();
+              const visible = wildcards.filter(
+                (item) =>
+                  !q ||
+                  item.label.toLowerCase().includes(q) ||
+                  item.group.toLowerCase().includes(q) ||
+                  item.token.toLowerCase().includes(q) ||
+                  (item.samples || []).some((s) => s.toLowerCase().includes(q)),
+              );
+              if (visible.length === 0) {
+                return (
+                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("No wildcards match your search.")}
+                  </p>
+                );
+              }
+              const grouped = new Map<string, WildcardItem[]>();
+              for (const item of visible) {
+                const list = grouped.get(item.group) || [];
+                list.push(item);
+                grouped.set(item.group, list);
+              }
+              const showGroupHeaders = grouped.size > 1;
+              return (
+                <div className="space-y-2.5 max-h-60 overflow-y-auto pr-0.5">
+                  {Array.from(grouped.entries()).map(([groupName, groupItems]) => (
+                    <div key={groupName} className="space-y-1">
+                      {showGroupHeaders && (
+                        <div className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--rf-text-dim)]">
+                          {t(groupName)}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap gap-1.5">
+                        {groupItems.map((item) => {
+                          const sampleText =
+                            item.samples && item.samples.length > 0
+                              ? `${item.token} · ${item.samples.slice(0, 3).join(", ")}`
+                              : item.token;
+                          return (
+                            <button
+                              key={item.path || item.name}
+                              type="button"
+                              onClick={() =>
+                                onPrompt((p) => (p ? `${p} ${item.token}` : item.token))
+                              }
+                              className="rf-btn-secondary px-2 py-1 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+                              title={sampleText}
+                            >
+                              <span>{t(item.label)}</span>
+                              {typeof item.count === "number" && item.count > 0 && (
+                                <span className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                                  ({item.count})
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         ) : (
-          <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-            {wildcards.map((wc) => {
-              const clean =
-                wc
-                  .split(/[\\/]/)
-                  .pop()
-                  ?.replace(/\.txt$/i, "") || wc;
-              const token = `__${clean}__`;
-              return (
-                <button
-                  key={wc}
-                  type="button"
-                  onClick={() => onPrompt((p) => (p ? `${p} ${token}` : token))}
-                  className="rf-btn-secondary px-2 py-1 text-[0.6875rem] font-mono cursor-pointer"
-                  title={token}
-                >
-                  {token}
-                </button>
-              );
-            })}
-          </div>
+          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+            {t("No wildcard files found in wildcards folder.")}
+          </p>
         )}
-      </div>
+      </CollapsibleSection>
     </div>
   );
 };

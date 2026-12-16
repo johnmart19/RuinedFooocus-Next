@@ -157,6 +157,10 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     handleReplay(pendingReplay);
   }, [pendingReplay, workspace]);
 
+  const completedDownloads = useAppStore(
+    (s) => Object.values(s.downloads).filter((d) => d.status === "completed").length,
+  );
+
   // Fetch model-config safely with sequence guard so slow responses never overwrite newer picks
   useEffect(() => {
     if (!draft.checkpoint || task !== "generate") return;
@@ -219,6 +223,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     workspace,
     applyModelConfig,
     configRefresh,
+    completedDownloads,
     configKey,
   ]);
 

@@ -79,7 +79,8 @@ def _template_thumbnail(stem):
         return None
     packages = Path(spec.origin).resolve().parent.parent
     for candidate in sorted(
-        packages.glob(f"comfyui_workflow_templates_media_*/templates/{stem}-1.webp")
+        packages.glob(f"comfyui_workflow_templates_media_*/templates/{stem}-*.webp"),
+        key=lambda path: (not path.name.endswith("-1.webp"), path.name),
     ):
         if candidate.is_file():
             return candidate
@@ -88,7 +89,7 @@ def _template_thumbnail(stem):
 
 @functools.lru_cache(maxsize=1)
 def _templates_by_model_file():
-    """Map model file names to the official still-image templates that load them."""
+    """Map model file names to the official templates that load them (still images first)."""
     import importlib.util
 
     spec = importlib.util.find_spec("comfyui_workflow_templates_json")
@@ -96,7 +97,12 @@ def _templates_by_model_file():
         return {}
     found = {}
     folder = Path(spec.origin).resolve().parent / "templates"
-    for path in sorted(folder.glob("image_*.json")):
+    for path in sorted(
+        folder.glob("*.json"),
+        key=lambda p: (not p.name.startswith("image_"), p.name),
+    ):
+        if path.name == "index.json":
+            continue
         try:
             text = path.read_text(encoding="utf-8")
         except OSError:

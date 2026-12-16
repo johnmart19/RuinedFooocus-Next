@@ -136,7 +136,7 @@ export const SamplingPanel: React.FC<{
       </div>
 
       {typeof config.sampling?.notice === "string" && config.sampling.notice && (
-        <p className="text-[0.6875rem] text-[var(--rf-warning)]">{config.sampling.notice}</p>
+        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{config.sampling.notice}</p>
       )}
 
       <div className="space-y-2">

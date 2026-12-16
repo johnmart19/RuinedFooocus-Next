@@ -11,6 +11,8 @@ import {
   ExternalLink,
   Link2,
   FolderTree,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
@@ -26,6 +28,9 @@ interface ComponentRow {
   status?: string;
   locked?: boolean;
   selection?: string;
+  download_available?: boolean;
+  location?: string | null;
+  source?: string | null;
 }
 
 interface ComponentsPayload {
@@ -61,8 +66,7 @@ interface PopularPayload {
   items: Array<Record<string, unknown>>;
 }
 
-type DownloadTabSource =
-  "Tasks" | "ComfyUI" | "AudioCpp" | "Civitai" | "Hugging Face" | "Catalogue";
+type DownloadTabSource = "Tasks" | "AudioCpp" | "Civitai" | "Hugging Face" | "Catalogue";
 
 /** Models are kept by what they make (models/<media>/<type>); the page follows. */
 type ModelMedia = "images" | "video" | "3d" | "audio" | "chat";
@@ -119,21 +123,11 @@ const INSTALLED_KINDS: Record<ModelMedia, Array<{ value: string; label: string }
 
 /** Where each media's models can be downloaded from. */
 const MEDIA_SOURCES: Record<ModelMedia, DownloadTabSource[]> = {
-  images: ["Tasks", "ComfyUI", "Civitai", "Catalogue"],
-  video: ["Tasks", "ComfyUI"],
-  "3d": ["Tasks", "ComfyUI"],
-  audio: ["Tasks", "ComfyUI", "AudioCpp"],
+  images: ["Tasks", "Civitai", "Catalogue"],
+  video: ["Tasks"],
+  "3d": ["Tasks"],
+  audio: ["Tasks", "AudioCpp"],
   chat: ["Hugging Face", "Catalogue"],
-};
-
-/** ComfyUI's template categories by media (the server's CATEGORY_MEDIA). */
-const COMFY_CATEGORY_MEDIA: Record<string, ModelMedia> = {
-  "Image templates": "images",
-  "Image tool templates": "images",
-  "Video templates": "video",
-  "Video tool templates": "video",
-  "Audio templates": "audio",
-  "3D templates": "3d",
 };
 
 /** The kind badge on an installed model without a family. */
@@ -179,6 +173,17 @@ export const ModelsPage: React.FC = () => {
   const [componentOverrides, setComponentOverrides] = useState<Record<string, string | null>>({});
   const [quantizePlan, setQuantizePlan] = useState<QuantizePlanPayload | null>(null);
   const [convertingDtype, setConvertingDtype] = useState<string | null>(null);
+  const [componentDownloadPending, setComponentDownloadPending] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [resourceView, setResourceView] = useState<"cards" | "compact">(() => {
+    const saved = localStorage.getItem("rf_resource_view");
+    return saved === "list" || saved === "compact" ? "compact" : "cards";
+  });
+  const cardView = resourceView === "cards";
+  const setViewMode = (next: "cards" | "compact") => {
+    localStorage.setItem("rf_resource_view", next);
+    setResourceView(next);
+  };
 
   const loadInstalled = async () => {
     setLoading(true);
@@ -227,12 +232,7 @@ export const ModelsPage: React.FC = () => {
         period,
         include_mature: String(mature),
       });
-      // ComfyUI's templates open on this media's first category.
-      const comfyCat =
-        src === "ComfyUI" && !cat
-          ? Object.keys(COMFY_CATEGORY_MEDIA).find((c) => COMFY_CATEGORY_MEDIA[c] === media)
-          : undefined;
-      if (cat || comfyCat) params.set("category", (cat || comfyCat) as string);
+      if (cat) params.set("category", cat);
       if (sort) params.set("sort", sort);
       const res = await apiFetch<PopularPayload>(`/api/v1/models/popular?${params.toString()}`);
       setPopular(res);
@@ -330,26 +330,6 @@ export const ModelsPage: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  // A finished download shows as installed without pressing Refresh.
-  const completedDownloads = Object.values(downloads).filter(
-    (d) => d.status === "completed",
-  ).length;
-  const seenCompleted = useRef(completedDownloads);
-  useEffect(() => {
-    if (completedDownloads <= seenCompleted.current) return;
-    seenCompleted.current = completedDownloads;
-    // oxlint-disable-next-line react/set-state-in-effect -- the loaders raise their loading flag before fetching
-    searchView();
-  }, [completedDownloads]);
-
-  // Fresh artwork from the server refreshes the popular list.
-  useEffect(() => {
-    if (artworkTick > 0) {
-      // oxlint-disable-next-line react/set-state-in-effect -- loadPopular raises its loading flag before fetching
-      refreshPopular();
-    }
-  }, [artworkTick]);
-
   const loadCheckpointDetails = async (name: string) => {
     try {
       const [comp, qplan] = await Promise.all([
@@ -368,6 +348,32 @@ export const ModelsPage: React.FC = () => {
       setQuantizePlan(null);
     }
   };
+  const refreshSelectedCheckpoint = useEffectEvent(() => {
+    if (selectedModel?.kind === "checkpoints") {
+      void loadCheckpointDetails(selectedModel.name);
+    }
+  });
+
+  // A finished download shows as installed without pressing Refresh.
+  const completedDownloads = Object.values(downloads).filter(
+    (d) => d.status === "completed",
+  ).length;
+  const seenCompleted = useRef(completedDownloads);
+  useEffect(() => {
+    if (completedDownloads <= seenCompleted.current) return;
+    seenCompleted.current = completedDownloads;
+    // oxlint-disable-next-line react/set-state-in-effect -- the loaders raise their loading flag before fetching
+    searchView();
+    refreshSelectedCheckpoint();
+  }, [completedDownloads]);
+
+  // Fresh artwork from the server refreshes the popular list.
+  useEffect(() => {
+    if (artworkTick > 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- loadPopular raises its loading flag before fetching
+      refreshPopular();
+    }
+  }, [artworkTick]);
 
   // Selecting a different model resets its details and loads a checkpoint's components.
   const selectModel = (item: InstalledModelItem | null) => {
@@ -464,9 +470,14 @@ export const ModelsPage: React.FC = () => {
     if (subTab === "installed") {
       await apiFetch("/api/v1/models/refresh", { method: "POST" });
       await loadInstalled();
+      if (selectedModel?.kind === "checkpoints") {
+        await loadCheckpointDetails(selectedModel.name);
+      }
     } else if (downloadSource === "Catalogue") {
       await loadCatalogue();
-    } else if (downloadSource !== "Tasks") {
+    } else if (downloadSource === "Tasks" || downloadSource === "AudioCpp") {
+      setRefreshTick((n) => n + 1);
+    } else {
       await loadPopular();
     }
   };
@@ -520,13 +531,47 @@ export const ModelsPage: React.FC = () => {
             />
           </div>
           {subTab === "installed" && (
-            <RfSelect
-              size="sm"
-              value={kind}
-              onChange={(val) => setKind(val)}
-              options={INSTALLED_KINDS[media].map((k) => ({ value: k.value, label: t(k.label) }))}
-              className="min-w-[8.75rem]"
-            />
+            <>
+              <RfSelect
+                size="sm"
+                value={kind}
+                onChange={(val) => setKind(val)}
+                options={INSTALLED_KINDS[media].map((k) => ({ value: k.value, label: t(k.label) }))}
+                className="min-w-[8.75rem]"
+              />
+              <div className="rf-segmented shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("cards")}
+                  data-active={cardView ? "true" : "false"}
+                  title={t("Cards")}
+                  className="rf-segmented-btn px-2 py-1 text-xs flex items-center gap-1"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>{t("Cards")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("compact")}
+                  data-active={!cardView ? "true" : "false"}
+                  title={t("Compact")}
+                  className="rf-segmented-btn px-2 py-1 text-xs flex items-center gap-1"
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>{t("Compact")}</span>
+                </button>
+              </div>
+            </>
+          )}
+          {subTab === "download" && (
+            <button
+              type="button"
+              onClick={() => setUrlModalOpen(true)}
+              className="rf-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>{t("Download from URL")}</span>
+            </button>
           )}
           <button
             onClick={refreshCurrent}
@@ -647,125 +692,133 @@ export const ModelsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Download Sub-Toolbar */}
-      {subTab === "download" && (
-        <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-          <div className="flex flex-wrap items-center gap-1">
-            {MEDIA_SOURCES[media].map((src) => (
-              <button
-                key={src}
-                onClick={() => {
-                  setDownloadSource(src);
-                  setPopularCategory("");
-                  setPopularSort("");
-                }}
-                className={`px-3 py-1 rounded-md cursor-pointer ${
-                  downloadSource === src
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
-                    : "rf-btn-secondary"
-                }`}
-              >
-                {src === "Tasks"
-                  ? t("By task")
-                  : src === "ComfyUI"
-                    ? t("ComfyUI Templates")
-                    : src === "AudioCpp"
-                      ? "audio.cpp"
-                      : src === "Catalogue"
-                        ? t("Bundled Catalogue")
-                        : src}
-              </button>
-            ))}
-          </div>
+      {/* Download Sub-Toolbar (hidden when a media has only one source & no extra filters) */}
+      {subTab === "download" &&
+        (MEDIA_SOURCES[media].length > 1 ||
+          downloadSource === "Catalogue" ||
+          (downloadSource !== "Tasks" && downloadSource !== "AudioCpp" && Boolean(popular))) && (
+          <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+            {MEDIA_SOURCES[media].length > 1 && (
+              <div className="flex flex-wrap items-center gap-1">
+                {MEDIA_SOURCES[media].map((src) => (
+                  <button
+                    key={src}
+                    onClick={() => {
+                      setDownloadSource(src);
+                      setPopularCategory("");
+                      setPopularSort("");
+                    }}
+                    className={`px-3 py-1 rounded-md cursor-pointer ${
+                      downloadSource === src
+                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                        : "rf-btn-secondary"
+                    }`}
+                  >
+                    {src === "Tasks"
+                      ? t("By task")
+                      : src === "AudioCpp"
+                        ? "audio.cpp"
+                        : src === "Catalogue"
+                          ? t("Bundled Catalogue")
+                          : src}
+                  </button>
+                ))}
+              </div>
+            )}
 
-          {downloadSource === "Catalogue" && (
-            <div className="flex flex-wrap items-center gap-1">
-              {(media === "chat"
-                ? (["chat"] as const)
-                : (["all", "checkpoint", "lora", "upscaler", "component"] as const)
-              ).map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setCatalogueCategory(cat)}
-                  className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
-                    catalogueCategory === cat
-                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
-                      : "rf-btn-secondary"
-                  }`}
-                >
-                  {t(cat === "all" ? "All" : cat)}
-                </button>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => setUrlModalOpen(true)}
-            className="rf-btn-secondary px-2.5 py-1 rounded-md flex items-center gap-1 cursor-pointer"
-          >
-            <Link2 className="w-3.5 h-3.5" />
-            <span>{t("Download from URL")}</span>
-          </button>
-          {downloadSource !== "Catalogue" && downloadSource !== "Tasks" && popular && (
-            <div className="flex flex-wrap items-center gap-2">
-              <RfSelect
-                size="sm"
-                value={popularCategory}
-                onChange={(val) => {
-                  setPopularCategory(val);
-                  loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
-                }}
-                options={(popular.categories[downloadSource] || []).filter(
-                  (c) => downloadSource !== "ComfyUI" || COMFY_CATEGORY_MEDIA[c] === media,
-                )}
-                className="min-w-[7.5rem]"
-              />
-              <RfSelect
-                size="sm"
-                value={popularSort}
-                onChange={(val) => {
-                  setPopularSort(val);
-                  loadPopular(downloadSource, popularCategory, val, popularPeriod, includeMature);
-                }}
-                options={popular.sorts[downloadSource] || []}
-                className="min-w-[7.5rem]"
-              />
-              {downloadSource === "Civitai" && (
-                <>
+            {downloadSource === "Catalogue" && (
+              <div className="flex flex-wrap items-center gap-1">
+                {(media === "chat"
+                  ? (["chat"] as const)
+                  : (["all", "checkpoint", "lora", "upscaler", "component"] as const)
+                ).map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setCatalogueCategory(cat)}
+                    className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
+                      catalogueCategory === cat
+                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                        : "rf-btn-secondary"
+                    }`}
+                  >
+                    {t(cat === "all" ? "All" : cat)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {downloadSource !== "Catalogue" &&
+              downloadSource !== "Tasks" &&
+              downloadSource !== "AudioCpp" &&
+              popular && (
+                <div className="flex flex-wrap items-center gap-2">
                   <RfSelect
                     size="sm"
-                    value={popularPeriod}
+                    value={popularCategory}
                     onChange={(val) => {
-                      setPopularPeriod(val);
-                      loadPopular(downloadSource, popularCategory, popularSort, val, includeMature);
+                      setPopularCategory(val);
+                      loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
                     }}
-                    options={popular.periods || []}
-                    className="min-w-[6.875rem]"
+                    options={popular.categories[downloadSource] || []}
+                    className="min-w-[7.5rem]"
                   />
-                  <label className="flex items-center gap-1 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={includeMature}
-                      onChange={(e) => {
-                        const val = e.target.checked;
-                        setIncludeMature(val);
-                        loadPopular(
-                          downloadSource,
-                          popularCategory,
-                          popularSort,
-                          popularPeriod,
-                          val,
-                        );
-                      }}
-                    />
-                    <span>{t("Mature")}</span>
-                  </label>
-                </>
+                  <RfSelect
+                    size="sm"
+                    value={popularSort}
+                    onChange={(val) => {
+                      setPopularSort(val);
+                      loadPopular(
+                        downloadSource,
+                        popularCategory,
+                        val,
+                        popularPeriod,
+                        includeMature,
+                      );
+                    }}
+                    options={popular.sorts[downloadSource] || []}
+                    className="min-w-[7.5rem]"
+                  />
+                  {downloadSource === "Civitai" && (
+                    <>
+                      <RfSelect
+                        size="sm"
+                        value={popularPeriod}
+                        onChange={(val) => {
+                          setPopularPeriod(val);
+                          loadPopular(
+                            downloadSource,
+                            popularCategory,
+                            popularSort,
+                            val,
+                            includeMature,
+                          );
+                        }}
+                        options={popular.periods || []}
+                        className="min-w-[6.875rem]"
+                      />
+                      <label className="flex items-center gap-1 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={includeMature}
+                          onChange={(e) => {
+                            const val = e.target.checked;
+                            setIncludeMature(val);
+                            loadPopular(
+                              downloadSource,
+                              popularCategory,
+                              popularSort,
+                              popularPeriod,
+                              val,
+                            );
+                          }}
+                        />
+                        <span>{t("Mature")}</span>
+                      </label>
+                    </>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
       {/* Active & Finished Downloads Bar */}
       {(activeDownloads.length > 0 || finishedDownloads.length > 0) && (
@@ -836,8 +889,8 @@ export const ModelsPage: React.FC = () => {
                   </button>
                 )}
               </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
+            ) : cardView ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3 items-stretch">
                 {installed.map((item) => (
                   <button
                     key={`${item.kind}-${item.name}-${item.path}`}
@@ -846,13 +899,13 @@ export const ModelsPage: React.FC = () => {
                     aria-pressed={
                       selectedModel?.name === item.name && selectedModel?.kind === item.kind
                     }
-                    className={`rf-panel rounded-xl overflow-hidden text-left transition-all cursor-pointer ${
+                    className={`rf-panel rounded-xl overflow-hidden text-left transition-all cursor-pointer flex flex-col w-full h-full ${
                       selectedModel?.name === item.name && selectedModel?.kind === item.kind
                         ? "ring-2 ring-[var(--rf-accent)]"
                         : "hover:border-[var(--rf-border-strong)]"
                     }`}
                   >
-                    <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                    <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative shrink-0">
                       {/* Without a preview the card shows what kind of file it is. */}
                       <Layers
                         aria-hidden="true"
@@ -872,9 +925,51 @@ export const ModelsPage: React.FC = () => {
                         {item.family || t(KIND_LABELS[item.kind] || item.kind)}
                       </span>
                     </div>
-                    <div className="p-2.5 space-y-0.5">
+                    <div className="p-2.5 flex-1 flex flex-col justify-between gap-0.5 w-full min-w-0">
+                      <div className="text-xs font-medium line-clamp-2">{item.display_name}</div>
+                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
+                        {formatBytes(item.size_bytes) || item.kind}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                {installed.map((item) => (
+                  <button
+                    key={`${item.kind}-${item.name}-${item.path}`}
+                    onClick={() => selectModel(item)}
+                    title={item.display_name}
+                    aria-pressed={
+                      selectedModel?.name === item.name && selectedModel?.kind === item.kind
+                    }
+                    className={`rf-panel rounded-lg p-2 text-left transition-all cursor-pointer flex items-center gap-2.5 w-full ${
+                      selectedModel?.name === item.name && selectedModel?.kind === item.kind
+                        ? "ring-2 ring-[var(--rf-accent)]"
+                        : "hover:border-[var(--rf-border-strong)]"
+                    }`}
+                  >
+                    <div className="size-11 rounded-md bg-[var(--rf-bg-input)] overflow-hidden relative shrink-0">
+                      <Layers
+                        aria-hidden="true"
+                        className="absolute inset-0 m-auto w-4 h-4 text-[var(--rf-text-dim)] opacity-40"
+                      />
+                      {item.preview_url && (
+                        <img
+                          src={mediaUrl(item.preview_url)}
+                          alt={item.display_name}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                          className="relative w-full h-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="text-xs font-medium truncate">{item.display_name}</div>
                       <div className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
+                        {item.family || t(KIND_LABELS[item.kind] || item.kind)} ·{" "}
                         {formatBytes(item.size_bytes) || item.kind}
                       </div>
                     </div>
@@ -883,14 +978,18 @@ export const ModelsPage: React.FC = () => {
               </div>
             )
           ) : downloadSource === "Tasks" ? (
-            <TaskBrowser key={media} query={query} media={media} />
+            <TaskBrowser key={media} query={query} media={media} refreshTick={refreshTick} />
           ) : downloadSource === "AudioCpp" ? (
-            <AudioCppBrowser query={query} />
+            <AudioCppBrowser query={query} refreshTick={refreshTick} />
           ) : downloadSource === "Catalogue" ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
               {catalogue.map((entry) => (
                 <div key={entry.key} className="rf-panel rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                    <Layers
+                      aria-hidden="true"
+                      className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
+                    />
                     {entry.preview_url && (
                       <img
                         src={mediaUrl(entry.preview_url)}
@@ -898,7 +997,7 @@ export const ModelsPage: React.FC = () => {
                         onError={(e) => {
                           e.currentTarget.style.display = "none";
                         }}
-                        className="w-full h-full object-cover"
+                        className="relative w-full h-full object-cover"
                       />
                     )}
                     <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
@@ -967,6 +1066,10 @@ export const ModelsPage: React.FC = () => {
                       className="rf-panel rounded-xl overflow-hidden flex flex-col"
                     >
                       <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                        <Layers
+                          aria-hidden="true"
+                          className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
+                        />
                         {preview && (
                           <img
                             src={`${mediaUrl(preview)}${artworkTick > 0 ? `&v=${artworkTick}` : ""}`}
@@ -974,7 +1077,7 @@ export const ModelsPage: React.FC = () => {
                             onError={(e) => {
                               e.currentTarget.style.display = "none";
                             }}
-                            className="w-full h-full object-cover"
+                            className="relative w-full h-full object-cover"
                           />
                         )}
                         {family && (
@@ -1157,18 +1260,36 @@ export const ModelsPage: React.FC = () => {
                         <Layers className="w-3.5 h-3.5" />
                         {t("Component overrides")}
                       </span>
-                      <button
-                        onClick={async () => {
-                          await apiFetch(
-                            `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/components/download`,
-                            { method: "POST" },
-                          );
-                          pushToast("info", t("Queued missing components."));
-                        }}
-                        className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
-                      >
-                        {t("Download missing")}
-                      </button>
+                      {(componentsData.inventory?.rows || []).some(
+                        (row) => row.download_available === true && Boolean(row.location),
+                      ) && (
+                        <button
+                          type="button"
+                          disabled={componentDownloadPending}
+                          onClick={async () => {
+                            setComponentDownloadPending(true);
+                            try {
+                              const res = await apiFetch<{ started: string[] }>(
+                                `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/components/download`,
+                                { method: "POST" },
+                              );
+                              if (res.started.length) {
+                                pushToast("info", t("Queued missing components."));
+                              }
+                            } catch (err) {
+                              pushToast(
+                                "error",
+                                err instanceof Error ? err.message : t("Download failed to start."),
+                              );
+                            } finally {
+                              setComponentDownloadPending(false);
+                            }
+                          }}
+                          className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer disabled:opacity-50"
+                        >
+                          {t("Download missing")}
+                        </button>
+                      )}
                     </div>
                     <div className="space-y-2 text-[0.6875rem]">
                       {(componentsData.inventory?.rows || []).map((row, idx) => {

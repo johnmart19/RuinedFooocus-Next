@@ -54,12 +54,74 @@ def bake_styles(payload: StyleTextRequest):
     return preview_styles(payload)
 
 
+_WILDCARD_WORD_MAP = {
+    "cardname": "Card name",
+    "charactertype": "Character type",
+    "episodetitle": "Episode title",
+    "eyecolor": "Eye color",
+    "fashiondesigner": "Fashion designer",
+    "haircolor": "Hair color",
+    "hairstyle": "Hair style",
+    "poemline": "Poem line",
+    "songline": "Song line",
+    "celeb_name": "Celebrity name",
+    "element_types": "Element types",
+}
+
+
+def _describe_wildcard(stem: str, file_path: Path | None):
+    from ruinedfooocus.features.prompting.wildcards import wildcard_choices
+
+    lower = stem.lower()
+    if lower.startswith("cp_"):
+        group = "Character"
+        raw = stem[3:]
+        if raw.lower() == "character_full":
+            label = "Full character"
+        else:
+            label = raw.replace("_", " ").replace("-", " ").strip().capitalize()
+    elif lower.startswith("lovecraft_"):
+        group = "Lovecraft"
+        raw = stem[len("lovecraft_") :]
+        label = raw.replace("_", " ").replace("-", " ").strip().capitalize()
+    else:
+        parent = file_path.parent.name.lower() if file_path else ""
+        group = (
+            parent.replace("_", " ").replace("-", " ").title()
+            if parent and parent not in ("wildcards", "wildcards_official")
+            else "General"
+        )
+        label = _WILDCARD_WORD_MAP.get(
+            lower, stem.replace("_", " ").replace("-", " ").strip().capitalize()
+        )
+    entries = []
+    if file_path is not None:
+        try:
+            entries = [choice for choice in wildcard_choices(file_path) if choice]
+        except Exception:
+            entries = []
+    return {
+        "path": str(file_path) if file_path is not None else stem,
+        "name": stem,
+        "token": f"__{stem}__",
+        "label": label or stem,
+        "group": group,
+        "count": len(entries),
+        "samples": entries[:3],
+    }
+
+
 @router.get("/wildcards", dependencies=[Depends(require_owner_mode)])
 def get_wildcards():
     from ruinedfooocus.core.util import get_wildcard_files
+    from ruinedfooocus.features.prompting.wildcards import wildcard_files
 
     files = get_wildcard_files()
-    return {"wildcards": [str(f) for f in files]}
+    by_stem = wildcard_files()
+    return {
+        "wildcards": [str(f) for f in files],
+        "items": [_describe_wildcard(str(stem), by_stem.get(str(stem))) for stem in files],
+    }
 
 
 @router.get("/presets", dependencies=[Depends(require_owner_mode)])

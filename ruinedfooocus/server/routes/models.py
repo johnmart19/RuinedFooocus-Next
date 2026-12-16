@@ -154,7 +154,11 @@ def list_installed_models(
                     "kind": model_kind,
                     "name": name,
                     "display_name": display_name,
-                    "family": family,
+                    "family": family
+                    if model_kind == "checkpoints"
+                    else meta.get("baseModel")
+                    if model_kind == "loras"
+                    else None,
                     "path": str(path),
                     "size_bytes": size_bytes,
                     "preview_url": _preview_for_model(
@@ -321,7 +325,6 @@ def update_checkpoint_components(name: str, payload: ComponentOverridesRequest):
 )
 def download_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.models.acquisition_actions import component_targets
     from ruinedfooocus.features.models.component_profiles import (
         component_inventory,
         session_choices,
@@ -337,26 +340,40 @@ def download_checkpoint_components(name: str):
     inventory = component_inventory(
         path, family, shared.settings.default_settings, shared.path_manager, choices
     )
+    if shared.models.offline:
+        raise HTTPException(400, "Offline mode: component downloads are disabled")
+    from ruinedfooocus.core.preparation import PreparationRequest
+    from ruinedfooocus.features.models import comfy_template_catalogue
+
+    paths = shared.path_manager
     started = []
     for row in inventory.get("rows", []):
-        if row.get("status") != "Missing":
+        if not row.get("download_available"):
             continue
-        targets = component_targets(
-            row, path, family, shared.settings.default_settings, shared.path_manager, choices
-        )
-        for target in targets:
-            url = target.get("url")
-            dest = target.get("destination")
-            if not url or not dest:
-                continue
-            dl_id = _enqueue_download(
-                url=url,
-                destination=Path(dest),
-                filename=Path(dest).name,
-                expected_size=target.get("bytes"),
-                sha256=target.get("sha256"),
+        destination = Path(row["location"])
+        if row.get("download_key"):
+            request = paths.preparation_request(row["download_key"], destination=destination)
+        elif row.get("template_item"):
+            pinned = comfy_template_catalogue.resolve(row["template_item"])
+            request = PreparationRequest(
+                pinned["url"],
+                destination,
+                expected_size=pinned["bytes"],
+                sha256=pinned["sha256"],
+                model_root=destination.parent,
             )
-            started.append(dl_id)
+        else:
+            continue
+        started.append(
+            _enqueue_download(
+                url=request.url,
+                destination=destination,
+                filename=destination.name,
+                expected_size=request.expected_size,
+                sha256=request.sha256,
+                model_root=request.model_root,
+            )
+        )
     return {"started": started}
 
 
@@ -508,7 +525,7 @@ def get_model_catalogue(
             or filename in installed_chat
         )
         preview = None
-        if cat in ("checkpoint", "component"):
+        if cat in ("checkpoint", "lora", "upscaler", "component"):
             try:
                 tpl_img = template_preview(None, cache_root, filename=filename)
                 if tpl_img and Path(tpl_img).is_file():
@@ -605,6 +622,8 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
     for row in rows:
         thumb = comfy_template_catalogue.thumbnail(row["template"])
         row["thumbnail_url"] = media_file_url(thumb) if thumb and thumb.is_file() else None
+        aud = comfy_template_catalogue.audio_preview(row["template"]) if thumb is None else None
+        row["audio_preview_url"] = media_file_url(aud) if aud and aud.is_file() else None
         model = max(
             (f for f in row["files"] if f["folder"] in model_tasks.DIFFUSION_FOLDERS),
             key=lambda f: f["bytes"] or 0,
@@ -731,7 +750,14 @@ def get_popular_models(
             else:
                 from ruinedfooocus.core.paths import asset_path
 
-                fb = asset_path("model-previews/image-model.jpeg")
+                fallback_slug = (
+                    "chat-model"
+                    if source == "Hugging Face"
+                    else "lora"
+                    if cat == "LoRAs"
+                    else "image-model"
+                )
+                fb = asset_path(f"model-previews/{fallback_slug}.jpeg")
                 if fb.is_file():
                     thumb = media_file_url(fb)
         is_inst = False
@@ -751,7 +777,7 @@ def get_popular_models(
     if source != "ComfyUI" and raw_items and not shared.models.offline:
         missing_art = [
             it
-            for it in raw_items[:36]
+            for it in raw_items[:100]
             # An entry without a picture has nothing to fetch.
             if (art := popular_models.thumbnail_path(it, cache_dir)) is not None
             and not art.is_file()
@@ -840,7 +866,7 @@ def download_popular_model(payload: PopularDownloadRequest):
 
 
 def _enqueue_download(
-    *, url: str, destination: Path, filename: str, expected_size=None, sha256=None
+    *, url: str, destination: Path, filename: str, expected_size=None, sha256=None, model_root=None
 ):
     from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
 
@@ -892,7 +918,7 @@ def _enqueue_download(
         destination,
         expected_size=expected_size,
         sha256=sha256,
-        model_root=destination.parent,
+        model_root=model_root or destination.parent,
     )
     sub = preparation_service.submit(req, progress=on_progress)
     with _DOWNLOADS_LOCK:

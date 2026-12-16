@@ -5,6 +5,8 @@ import {
   Dices,
   ImagePlus,
   Layers,
+  LayoutGrid,
+  List,
   RotateCcw,
   Save,
   Search,
@@ -44,10 +46,11 @@ import {
 import { useAppStore } from "@/stores/useAppStore";
 import { onSegmentedKeyDown } from "@/lib/segmented";
 import { REVEAL_FIELD } from "@/lib/revealField";
+import { loraMatchesFamily } from "@/lib/resourceHelpers";
 
 const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes", "workflowInputs"];
 
-type InspectorTab = "main" | "models" | "conditioning" | "prompt" | "details";
+type InspectorTab = "main" | "models" | "conditioning" | "prompt";
 type EmbeddingTargetChoice = "auto" | "positive" | "negative";
 
 const NEGATIVE_EMBEDDING_RE =
@@ -132,6 +135,18 @@ export const ImageInspector: React.FC<{
   const [styleCatalog, setStyleCatalog] = useState<
     Record<string, { name: string; label: string; category: string; preview_url: string }>
   >({});
+  const [componentDownloadPending, setComponentDownloadPending] = useState(false);
+  const [resourceView, setResourceView] = useState<"cards" | "compact">(() => {
+    const saved = localStorage.getItem("rf_resource_view");
+    return saved === "list" || saved === "compact" ? "compact" : "cards";
+  });
+  const cardView = resourceView === "cards";
+  const setViewMode = (next: "cards" | "compact") => {
+    localStorage.setItem("rf_resource_view", next);
+    setResourceView(next);
+  };
+  const resourceGrid = cardView ? "grid grid-cols-2 gap-2 items-stretch" : "flex flex-col gap-1.5";
+  const [matchingLoras, setMatchingLoras] = useState(false);
   const [loraSearch, setLoraSearch] = useState("");
   const [embeddingSearch, setEmbeddingSearch] = useState("");
   const [embeddingTargets, setEmbeddingTargets] = useState<Record<string, EmbeddingTargetChoice>>(
@@ -140,7 +155,6 @@ export const ImageInspector: React.FC<{
   const [sessionEmbeddings, setSessionEmbeddings] = useState<
     Record<string, { target: "positive" | "negative"; token: string }>
   >({});
-  const [changelogText, setChangelogText] = useState("");
 
   useEffect(() => {
     if (!bootstrap) return;
@@ -157,15 +171,6 @@ export const ImageInspector: React.FC<{
       })
       .catch(() => {});
   }, [bootstrap]);
-
-  useEffect(() => {
-    if (tab !== "details" || changelogText) return;
-    apiFetch<{ markdown: string }>("/api/v1/changelog")
-      .then((res) => {
-        if (res.markdown) setChangelogText(res.markdown);
-      })
-      .catch(() => {});
-  }, [tab, changelogText]);
 
   const activeConfig =
     !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
@@ -229,9 +234,11 @@ export const ImageInspector: React.FC<{
   );
   const infoFor = (kind: string, name: string) => installedInfo?.[`${kind}:${name}`];
 
+  const currentFamily = activeConfig?.family || "";
   const filteredLoras = useMemo(() => {
     const q = loraSearch.trim().toLowerCase();
     return (bootstrap?.loras || [])
+      .filter((name) => !matchingLoras || loraMatchesFamily(loraInfo[name]?.family, currentFamily))
       .filter(
         (l) =>
           !q ||
@@ -239,7 +246,7 @@ export const ImageInspector: React.FC<{
           (loraInfo?.[l]?.display_name || "").toLowerCase().includes(q),
       )
       .slice(0, 80);
-  }, [bootstrap?.loras, loraSearch, loraInfo]);
+  }, [bootstrap?.loras, loraSearch, loraInfo, matchingLoras, currentFamily]);
 
   const filteredEmbeddings = useMemo(() => {
     const q = embeddingSearch.trim().toLowerCase();
@@ -358,7 +365,6 @@ export const ImageInspector: React.FC<{
               ["models", t("Models"), counts.models],
               ["conditioning", t("Conditioning"), counts.conditioning],
               ["prompt", t("Prompt tools"), 0],
-              ["details", t("Details"), 0],
             ] as Array<[InspectorTab, string, number]>
           ).map(([id, label, count]) => (
             <button
@@ -1202,6 +1208,44 @@ export const ImageInspector: React.FC<{
               ))}
             </div>
 
+            {modelsSubTab !== "components" && (
+              <div className="flex items-center justify-between gap-2">
+                {modelsSubTab === "loras" ? (
+                  <label className="flex items-center gap-1.5 text-xs text-[var(--rf-text-muted)] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={matchingLoras}
+                      onChange={(event) => setMatchingLoras(event.target.checked)}
+                    />
+                    <span>{t("Current model family only")}</span>
+                  </label>
+                ) : (
+                  <span />
+                )}
+                <div className="rf-segmented shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("cards")}
+                    data-active={cardView ? "true" : "false"}
+                    title={t("Cards")}
+                    className="rf-segmented-btn px-2 py-1 text-[0.6875rem] flex items-center gap-1"
+                  >
+                    <LayoutGrid className="w-3 h-3" />
+                    <span>{t("Cards")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("compact")}
+                    data-active={!cardView ? "true" : "false"}
+                    title={t("Compact")}
+                    className="rf-segmented-btn px-2 py-1 text-[0.6875rem] flex items-center gap-1"
+                  >
+                    <List className="w-3 h-3" />
+                    <span>{t("Compact")}</span>
+                  </button>
+                </div>
+              </div>
+            )}
             {modelsSubTab === "models" && (
               <div className="space-y-2">
                 <div className="relative">
@@ -1219,7 +1263,7 @@ export const ImageInspector: React.FC<{
                     {t("No image models installed")}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2 max-h-[28rem] overflow-y-auto pr-0.5">
+                <div className={resourceGrid}>
                   {models
                     .filter((m) => {
                       const q = modelSearch.trim().toLowerCase();
@@ -1242,16 +1286,20 @@ export const ImageInspector: React.FC<{
                           onClick={() => onSelectCheckpoint(m.value)}
                           aria-pressed={active}
                           title={m.value}
-                          className={`rounded-lg overflow-hidden text-left border cursor-pointer ${
+                          className={`w-full rounded-lg overflow-hidden text-left border cursor-pointer ${
+                            cardView ? "h-full flex flex-col" : "flex items-center gap-2 p-1.5"
+                          } ${
                             active
-                              ? "border-[var(--rf-accent)] ring-1 ring-[var(--rf-accent)]"
-                              : "border-[var(--rf-border)] hover:border-[var(--rf-border-strong)]"
+                              ? "border-[var(--rf-accent)] ring-1 ring-[var(--rf-accent)] bg-[var(--rf-accent-soft)]/25"
+                              : "rf-panel border-[var(--rf-border)] hover:border-[var(--rf-border-strong)]"
                           }`}
                         >
-                          <span className="block aspect-[4/3] bg-[var(--rf-bg-input)] relative">
+                          <span
+                            className={`block overflow-hidden bg-[var(--rf-bg-input)] relative shrink-0 ${cardView ? "w-full aspect-[4/3]" : "size-10 rounded"}`}
+                          >
                             <Boxes
                               aria-hidden
-                              className="absolute inset-0 m-auto w-6 h-6 text-[var(--rf-text-dim)] opacity-40"
+                              className={`absolute inset-0 m-auto text-[var(--rf-text-dim)] opacity-40 ${cardView ? "w-6 h-6" : "w-4 h-4"}`}
                             />
                             {info?.preview_url && (
                               <img
@@ -1264,14 +1312,25 @@ export const ImageInspector: React.FC<{
                                 className="relative w-full h-full object-cover"
                               />
                             )}
-                            {info?.family && (
+                            {cardView && info?.family && (
                               <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[0.5625rem] text-white">
                                 {info.family}
                               </span>
                             )}
                           </span>
-                          <span className="block px-1.5 py-1 text-[0.6875rem] truncate">
-                            {title}
+                          <span
+                            className={`min-w-0 flex-1 ${cardView ? "px-2 py-1.5 flex flex-col justify-between gap-0.5" : ""}`}
+                          >
+                            <span
+                              className={`block text-[0.6875rem] font-medium ${cardView ? "line-clamp-2" : "truncate"}`}
+                            >
+                              {title}
+                            </span>
+                            {!cardView && info?.family && (
+                              <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+                                {info.family}
+                              </span>
+                            )}
                           </span>
                         </button>
                       );
@@ -1327,9 +1386,15 @@ export const ImageInspector: React.FC<{
                   />
                 </div>
 
-                <div className="space-y-1 max-h-64 overflow-y-auto">
+                <div className={resourceGrid}>
+                  {filteredLoras.length === 0 && (
+                    <p className="col-span-full text-xs text-[var(--rf-text-muted)]">
+                      {matchingLoras ? t("No matching LoRAs for this model.") : t("No results")}
+                    </p>
+                  )}
                   {filteredLoras.map((name) => {
                     const active = draft.selectedLoras.some((l) => l.name === name);
+                    const meta = loraInfo?.[name];
                     return (
                       <button
                         key={name}
@@ -1343,20 +1408,24 @@ export const ImageInspector: React.FC<{
                         }
                         title={name}
                         aria-pressed={active}
-                        className={`w-full text-left px-1.5 py-1.5 rounded-lg text-xs border cursor-pointer flex items-center gap-2 ${
+                        className={`w-full text-left rounded-lg overflow-hidden text-xs border cursor-pointer flex min-w-0 ${
+                          cardView ? "h-full flex-col" : "items-center gap-2 p-1.5"
+                        } ${
                           active
                             ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
                             : "rf-panel hover:bg-[var(--rf-bg-hover)]"
                         }`}
                       >
-                        <span className="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-[var(--rf-bg-input)] relative">
+                        <span
+                          className={`overflow-hidden bg-[var(--rf-bg-input)] relative shrink-0 ${cardView ? "w-full aspect-[4/3]" : "size-10 rounded-md"}`}
+                        >
                           <Layers
                             aria-hidden
-                            className="absolute inset-0 m-auto w-4 h-4 text-[var(--rf-text-dim)] opacity-40"
+                            className={`absolute inset-0 m-auto text-[var(--rf-text-dim)] opacity-40 ${cardView ? "w-6 h-6" : "w-4 h-4"}`}
                           />
-                          {loraInfo?.[name]?.preview_url && (
+                          {meta?.preview_url && (
                             <img
-                              src={mediaUrl(loraInfo[name].preview_url as string)}
+                              src={mediaUrl(meta.preview_url)}
                               alt=""
                               loading="lazy"
                               onError={(e) => {
@@ -1365,14 +1434,23 @@ export const ImageInspector: React.FC<{
                               className="relative w-full h-full object-cover"
                             />
                           )}
+                          {cardView && meta?.family && (
+                            <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[0.5625rem] text-white">
+                              {meta.family}
+                            </span>
+                          )}
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate">
-                            {loraInfo?.[name]?.display_name || name}
+                        <span
+                          className={`min-w-0 flex-1 ${cardView ? "px-2 py-1.5 space-y-0.5" : ""}`}
+                        >
+                          <span
+                            className={`block text-[0.6875rem] font-medium ${cardView ? "line-clamp-2" : "truncate"}`}
+                          >
+                            {meta?.display_name || name}
                           </span>
-                          {(loraInfo?.[name]?.trigger_words?.length ?? 0) > 0 && (
+                          {(meta?.trigger_words?.length ?? 0) > 0 && (
                             <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
-                              {loraInfo?.[name]?.trigger_words.join(", ")}
+                              {meta?.trigger_words.join(", ")}
                             </span>
                           )}
                         </span>
@@ -1406,44 +1484,69 @@ export const ImageInspector: React.FC<{
                     className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
                   />
                 </div>
-                <div className="space-y-1.5 max-h-96 overflow-y-auto">
+                <div className={resourceGrid}>
                   {filteredEmbeddings.length === 0 && (
-                    <div className="text-xs text-[var(--rf-text-dim)]">
+                    <div className="col-span-full text-xs text-[var(--rf-text-dim)]">
                       {t("No embeddings installed")}
                     </div>
                   )}
                   {filteredEmbeddings.map((name) => {
                     const choice = embeddingTargets[name] ?? "auto";
                     const sessionEntry = sessionEmbeddings[name];
+                    const embInfo = infoFor("embeddings", name);
                     return (
                       <div
                         key={name}
-                        className="rf-panel rounded-lg px-2.5 py-2 space-y-1.5 text-xs"
+                        className={`rf-panel rounded-lg overflow-hidden text-xs ${
+                          cardView ? "flex flex-col h-full" : "p-2 space-y-1.5"
+                        }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="w-8 h-8 shrink-0 rounded-md overflow-hidden bg-[var(--rf-bg-input)]">
-                            {infoFor("embeddings", name)?.preview_url && (
+                        <div
+                          className={`flex gap-2 ${cardView ? "flex-col flex-1" : "items-center"}`}
+                        >
+                          <span
+                            className={`overflow-hidden bg-[var(--rf-bg-input)] relative shrink-0 ${cardView ? "w-full aspect-[4/3]" : "size-10 rounded-md"}`}
+                          >
+                            <Layers
+                              aria-hidden
+                              className={`absolute inset-0 m-auto text-[var(--rf-text-dim)] opacity-40 ${cardView ? "w-6 h-6" : "size-4"}`}
+                            />
+                            {embInfo?.preview_url && (
                               <img
-                                src={mediaUrl(infoFor("embeddings", name)?.preview_url as string)}
+                                src={mediaUrl(embInfo.preview_url)}
                                 alt=""
                                 loading="lazy"
                                 onError={(e) => {
                                   e.currentTarget.style.display = "none";
                                 }}
-                                className="w-full h-full object-cover"
+                                className="relative w-full h-full object-cover"
                               />
                             )}
+                            {cardView && sessionEntry && (
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem]">
+                                {sessionEntry.target === "negative" ? t("Negative") : t("Positive")}
+                              </span>
+                            )}
                           </span>
-                          <span className="truncate font-medium flex-1" title={name}>
-                            {infoFor("embeddings", name)?.display_name || name}
-                          </span>
-                          {sessionEntry && (
-                            <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem] shrink-0">
-                              {sessionEntry.target === "negative" ? t("Negative") : t("Positive")}
+                          <div
+                            className={`flex items-center justify-between gap-1 min-w-0 ${cardView ? "px-2 pt-1.5" : "flex-1"}`}
+                          >
+                            <span
+                              className={`min-w-0 font-medium text-[0.6875rem] flex-1 ${cardView ? "line-clamp-2" : "truncate"}`}
+                              title={name}
+                            >
+                              {embInfo?.display_name || name}
                             </span>
-                          )}
+                            {!cardView && sessionEntry && (
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem] shrink-0">
+                                {sessionEntry.target === "negative" ? t("Negative") : t("Positive")}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div
+                          className={`flex flex-wrap items-center gap-1.5 ${cardView ? "p-2" : ""}`}
+                        >
                           <RfSelect
                             size="sm"
                             value={choice}
@@ -1458,7 +1561,7 @@ export const ImageInspector: React.FC<{
                               { value: "positive", label: t("Positive") },
                               { value: "negative", label: t("Negative") },
                             ]}
-                            className="flex-1"
+                            className="flex-1 min-w-[5.5rem]"
                           />
                           <button
                             type="button"
@@ -1492,21 +1595,38 @@ export const ImageInspector: React.FC<{
                       <Layers className="w-3.5 h-3.5" />
                       {t("Checkpoint components")}
                     </span>
-                    {draft.checkpoint && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await apiFetch(
-                            `/api/v1/models/checkpoints/${encodeURIComponent(draft.checkpoint)}/components/download`,
-                            { method: "POST" },
-                          );
-                          pushToast("info", t("Queued missing component downloads."));
-                        }}
-                        className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
-                      >
-                        {t("Download missing")}
-                      </button>
-                    )}
+                    {draft.checkpoint &&
+                      activeConfig?.components?.rows?.some(
+                        (row) => row.download_available === true && Boolean(row.location),
+                      ) && (
+                        <button
+                          type="button"
+                          disabled={componentDownloadPending}
+                          onClick={async () => {
+                            setComponentDownloadPending(true);
+                            try {
+                              const result = await apiFetch<{ started: string[] }>(
+                                `/api/v1/models/checkpoints/${encodeURIComponent(draft.checkpoint)}/components/download`,
+                                { method: "POST" },
+                              );
+                              if (result.started.length)
+                                pushToast("info", t("Queued missing component downloads."));
+                            } catch (error) {
+                              pushToast(
+                                "error",
+                                error instanceof Error
+                                  ? error.message
+                                  : t("Download failed to start."),
+                              );
+                            } finally {
+                              setComponentDownloadPending(false);
+                            }
+                          }}
+                          className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                        >
+                          {t("Download missing")}
+                        </button>
+                      )}
                   </div>
                   {(activeConfig?.components?.rows || []).length === 0 ? (
                     <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
@@ -2028,34 +2148,6 @@ export const ImageInspector: React.FC<{
               }))
             }
           />
-        )}
-
-        {tab === "details" && (
-          <div className="space-y-3 text-xs">
-            {/* Runtime & Metadata */}
-            <div className="rf-panel rounded-xl p-3 space-y-1.5">
-              <div className="font-semibold text-[var(--rf-text-muted)]">{t("Runtime")}</div>
-              <div>Version: {bootstrap?.health?.version}</div>
-              <div>ComfyUI: {bootstrap?.health?.comfy_revision?.slice(0, 10)}</div>
-              <div>Platform: {bootstrap?.health?.torch_platform}</div>
-            </div>
-
-            {lastMeta && (
-              <CollapsibleSection title={t("Last Image Metadata")}>
-                <pre className="text-[0.6875rem] whitespace-pre-wrap break-all text-[var(--rf-text-muted)]">
-                  {JSON.stringify(lastMeta, null, 2)}
-                </pre>
-              </CollapsibleSection>
-            )}
-
-            {changelogText && (
-              <CollapsibleSection title={t("Changelog")}>
-                <pre className="text-[0.6875rem] max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-[var(--rf-text-muted)] font-sans leading-relaxed">
-                  {changelogText}
-                </pre>
-              </CollapsibleSection>
-            )}
-          </div>
         )}
       </div>
     </div>

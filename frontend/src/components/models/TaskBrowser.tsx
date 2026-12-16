@@ -1,5 +1,18 @@
-import { useEffect, useEffectEvent, useState } from "react";
-import { CheckCircle2, Cpu, Download, ExternalLink, HardDrive, Play, X } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  Box,
+  CheckCircle2,
+  Clapperboard,
+  Cpu,
+  Image,
+  Music2,
+  Pause,
+  Download,
+  ExternalLink,
+  HardDrive,
+  Play,
+  X,
+} from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
@@ -24,6 +37,7 @@ interface TaskItem {
   vram_bytes: number | null;
   options: Array<{ name: string; label: string; kind: string }>;
   thumbnail_url: string | null;
+  audio_preview_url?: string | null;
   model: string | null;
   /** What the workflow makes: "image" or "video". */
   kind?: string;
@@ -61,24 +75,55 @@ function gib(bytes: number | null | undefined) {
 }
 
 /** ComfyUI's templates of one media by task, with files, sizes, VRAM, options, download and use. */
-export function TaskBrowser({ query, media }: { query: string; media?: string }) {
+export function TaskBrowser({
+  query,
+  media,
+  refreshTick = 0,
+}: {
+  query: string;
+  media?: string;
+  refreshTick?: number;
+}) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const replayInCreate = useAppStore((s) => s.replayInCreate);
   const artworkTick = useAppStore((s) => s.artworkTick);
   const downloads = useAppStore((s) => s.downloads);
   // Each media opens on its own first task (most templates first), once the list arrives.
-  const [task, setTask] = useState(media && media !== "images" ? "" : "Text to Image");
+  const [task, setTask] = useState("");
   const [data, setData] = useState<TasksPayload | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [playingAudio, setPlayingAudio] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const completed = Object.values(downloads).filter((d) => d.status === "completed").length;
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+    };
+  }, []);
+
+  const toggleAudioPreview = (url: string) => {
+    const resolved = mediaUrl(url);
+    if (playingAudio === url) {
+      audioRef.current?.pause();
+      setPlayingAudio(null);
+      return;
+    }
+    if (!audioRef.current) {
+      audioRef.current = new Audio();
+      audioRef.current.addEventListener("ended", () => setPlayingAudio(null));
+    }
+    audioRef.current.src = resolved;
+    void audioRef.current.play().catch(() => setPlayingAudio(null));
+    setPlayingAudio(url);
+  };
 
   const load = useEffectEvent(async () => {
     try {
       const params = new URLSearchParams({ task, q: query, media: media || "" });
       const next = await apiFetch<TasksPayload>(`/api/v1/models/tasks?${params.toString()}`);
       setData(next);
-      if (!task && next.tasks.length) setTask(next.tasks[0].name);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     }
@@ -87,7 +132,7 @@ export function TaskBrowser({ query, media }: { query: string; media?: string })
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), query ? 300 : 0);
     return () => window.clearTimeout(timer);
-  }, [task, query, artworkTick, completed]);
+  }, [task, query, artworkTick, completed, refreshTick]);
 
   const gpu = data?.gpu_vram_bytes ?? null;
   const item = data?.items.find((row) => row.template === selected) || null;
@@ -115,28 +160,39 @@ export function TaskBrowser({ query, media }: { query: string; media?: string })
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5">
-        {(data?.tasks || []).map((entry) => (
-          <button
-            key={entry.name}
-            onClick={() => {
-              setTask(entry.name);
-              setSelected(null);
-            }}
-            className={`px-2.5 py-1 rounded text-xs cursor-pointer ${
-              task === entry.name
-                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
-                : "rf-btn-secondary"
-            }`}
-          >
-            {t(entry.name)} <span className="opacity-60">{entry.count}</span>
-          </button>
-        ))}
-      </div>
+      {(data?.tasks?.length ?? 0) > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {[{ name: "", count: null }, ...(data?.tasks || [])].map((entry) => (
+            <button
+              key={entry.name}
+              onClick={() => {
+                setTask(entry.name);
+                setSelected(null);
+              }}
+              className={`px-2.5 py-1 rounded text-xs cursor-pointer ${
+                task === entry.name
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                  : "rf-btn-secondary"
+              }`}
+            >
+              {entry.name ? t(entry.name) : t("All")}{" "}
+              {entry.count != null && <span className="opacity-60">{entry.count}</span>}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
         {(data?.items || []).map((row) => {
           const ok = fits(row);
+          const Placeholder =
+            media === "audio"
+              ? Music2
+              : media === "3d"
+                ? Box
+                : media === "video"
+                  ? Clapperboard
+                  : Image;
           return (
             <button
               key={row.template}
@@ -145,13 +201,51 @@ export function TaskBrowser({ query, media }: { query: string; media?: string })
                 selected === row.template ? "border-[var(--rf-accent)]" : "border-transparent"
               }`}
             >
-              <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+              <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                {row.audio_preview_url && !row.thumbnail_url ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--rf-text-muted)]">
+                    <Music2 aria-hidden className="size-8 text-[var(--rf-accent)] opacity-80" />
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        toggleAudioPreview(row.audio_preview_url!);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          toggleAudioPreview(row.audio_preview_url!);
+                        }
+                      }}
+                      className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {playingAudio === row.audio_preview_url ? (
+                        <Pause className="w-3 h-3" />
+                      ) : (
+                        <Play className="w-3 h-3" />
+                      )}
+                      {playingAudio === row.audio_preview_url
+                        ? t("Pause sample")
+                        : t("Play sample")}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="absolute inset-0 grid place-content-center text-[var(--rf-text-muted)]">
+                    <Placeholder aria-hidden className="size-9 mx-auto mb-2 opacity-60" />
+                    <span className="text-xs">{t("No preview available")}</span>
+                  </div>
+                )}
                 {row.thumbnail_url && (
                   <img
                     src={mediaUrl(row.thumbnail_url)}
                     alt=""
                     loading="lazy"
-                    className="w-full h-full object-cover"
+                    onError={(event) => {
+                      event.currentTarget.hidden = true;
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover"
                   />
                 )}
                 {row.family && (
@@ -209,6 +303,14 @@ export function TaskBrowser({ query, media }: { query: string; media?: string })
           </div>
           {item.thumbnail_url && (
             <img src={mediaUrl(item.thumbnail_url)} alt="" className="w-full rounded-lg" />
+          )}
+          {item.audio_preview_url && (
+            <audio
+              controls
+              preload="none"
+              src={mediaUrl(item.audio_preview_url)}
+              className="w-full h-9"
+            />
           )}
           <p className="text-[var(--rf-text-muted)] whitespace-pre-wrap">{item.description}</p>
           <div className="flex flex-wrap gap-1">

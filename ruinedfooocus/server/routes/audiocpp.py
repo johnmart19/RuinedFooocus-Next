@@ -20,12 +20,14 @@ def _background(work):
 def get_audiocpp(category: str = Query("")):
     """The installed runtime, its install progress and audio.cpp's model families."""
     from ruinedfooocus.backends.audiocpp import models, runtime, server
+    from ruinedfooocus.server.routes.models import _gpu_vram_bytes
 
     return {
         "runtime": runtime.installed(),
         "install": runtime.status(),
         "backend": runtime.backend(),
         "running": server.running(),
+        "gpu_vram_bytes": _gpu_vram_bytes(),
         "families": models.catalogue(category or None) if runtime.installed() else [],
     }
 
