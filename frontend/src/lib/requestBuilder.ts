@@ -25,6 +25,7 @@ export interface MediaWorkflowSummary {
   videos: number;
   audios: number;
   models: number;
+  source_extensions?: string[] | null;
   prompt: boolean;
   negative: boolean;
   voice_ref?: boolean;
@@ -301,11 +302,18 @@ export interface MediaWorkflowInputs {
   streamAudio?: boolean;
 }
 
+export function acceptsMediaSource(row: MediaWorkflowSummary, path: string): boolean {
+  if (!path || !row.source_extensions?.length) return true;
+  const lower = path.toLowerCase();
+  return row.source_extensions.some((suffix) => lower.endsWith(suffix));
+}
+
 export function validateMediaWorkflow(
   row: MediaWorkflowSummary | null,
   inputs: MediaWorkflowInputs,
 ): string | null {
   if (!row) return "Select a workflow first.";
+  if (!acceptsMediaSource(row, inputs.sourcePath)) return "Select a workflow first.";
   if (!inputs.sourcePath) return `Select a source ${inputs.sourceKind} file first.`;
   if (row.images > 0 && !inputs.imagePath) return "Upload or select the required input image.";
   if (row.voice_ref && !inputs.voiceRefPath) return "Select a reference voice recording.";

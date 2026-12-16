@@ -242,13 +242,20 @@ list. The first three run as jobs on ComfyUI's own mesh nodes, on the GPU:
   needs; thin parts may thicken. The GPU path has no triangle limit.
 - **Unwrap UVs**: a new UV layout with the model's look baked onto it, to paint or
   texture it again.
-- **Render studio preview**: four views (front, right, back, left) or one, smooth
-  shaded, with the model's texture or as clay, up to 4096 pixels.
+- **Render studio preview** produces a single view or four views (front, right,
+  back, left) up to 4096 pixels. Choose **Texture** to see colours, **Clay** to
+  inspect shape, **Surface normals** to check orientation or **Depth map** to see
+  how far surfaces sit from the camera. ComfyUI renders views up to 512 pixels
+  at twice their final width and height to reduce jagged edges.
+
+The workflow list follows the source format. GLB, OBJ and STL support all five
+mesh tools. Self-contained glTF also supports unwrap and render. Gaussian
+splats can be viewed but have no triangle mesh to optimize.
 
 Turn off **Keep the look** for shape only. Without a GPU these jobs run on ComfyUI
 on the processor (baking then takes minutes); shape-only jobs and clay renders use
-Sculta there instead, which is faster. If the GPU runs out of memory on a shape-only
-job, Sculta takes over.
+Sculta there when compatible. Rebuilding a surface, baking textures and renders
+above 2048 pixels require ComfyUI even when the GPU runs out of memory.
 
 [Sculta](https://github.com/wrong-nebula/sculta) (GPL-3.0-or-later), a small CPU mesh
 engine, also provides:

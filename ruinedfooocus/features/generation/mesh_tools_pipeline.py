@@ -26,7 +26,15 @@ VIEWS = {
     "iso": (45.0, 30.0),
 }
 RESOLUTIONS = ("1024", "2048", "4096")
-SHADING = ("texture", "clay")
+SHADING = {"texture": "auto", "clay": "solid", "normal": "normal", "depth": "depth"}
+# Get3DComponents accepts these mesh formats. The percentage control also
+# needs a triangle count, which mesh_triangles can read only for GLB, OBJ and STL.
+MESH_SUFFIXES = (".glb", ".obj", ".stl", ".gltf")
+
+
+def source_suffixes(name):
+    return (".glb", ".obj", ".stl") if name == "decimate" else MESH_SUFFIXES
+
 
 log = logging.getLogger(__name__)
 
@@ -318,21 +326,35 @@ def _render(prompt, original, values):
     cameras = _node(
         prompt, "cameras", "CreateCameraOrbit", camera_info=original, poles="none", **orbit
     )
-    # Smooth shading, as the 3D viewer shows it, instead of one flat colour per face.
+    # RenderMesh uses vertex normals for its surface-normal pass.
     smooth = _node(prompt, "normals", "MeshSmoothNormals", mesh=original, crease_angle=35.0)
     shading = str(values.get("shading") or "texture")
-    _node(
+    # Supersample small previews to soften jagged silhouettes. Larger renders
+    # stay at the requested resolution to bound peak rasterizer memory.
+    pixels = 2 * size if size <= 512 else size
+    image = _node(
         prompt,
         "tool",
         "RenderMesh",
         mesh=smooth,
-        mode="auto" if shading == "texture" else "solid",
-        width=size,
-        height=size,
+        mode=SHADING.get(shading, "auto"),
+        width=pixels,
+        height=pixels,
         background="#f2f2f2",
         camera_info=cameras,
     )
-    _node(prompt, "save", "SaveImage", filename_prefix="rf-mesh", images=["tool", 0])
+    if pixels != size:
+        image = _node(
+            prompt,
+            "resolve",
+            "ImageScale",
+            image=image,
+            upscale_method="area",
+            width=size,
+            height=size,
+            crop="disabled",
+        )
+    _node(prompt, "save", "SaveImage", filename_prefix="rf-mesh", images=image)
     return prompt, ["save"]
 
 
@@ -490,7 +512,7 @@ def _sculta_options(name, values) -> dict:
         resolution = int(str(values.get("resolution") or "2048"))
         padding = _number(values, "padding", 2, 0, 16, int)
         return {"angle": 45, "margin": round(padding * 2 / resolution, 4)}
-    return {"view": values.get("view") or "quad", "size": values.get("size", 1024)}
+    return {"view": values.get("view") or "quad", "size": values.get("size", 2048)}
 
 
 def _sculta_opens(source, name="render", values=None) -> bool:
@@ -502,7 +524,12 @@ def _sculta_opens(source, name="render", values=None) -> bool:
     values = values or {}
     if name in ("decimate", "unwrap") and _bool(values, "bake", True):
         return False
-    if name == "render" and str(values.get("shading") or "texture") != "clay":
+    if name == "decimate" and _bool(values, "repair", False):
+        return False
+    if name == "render" and (
+        str(values.get("shading") or "texture") != "clay"
+        or _number(values, "size", 2048, 256, 4096) > 2048
+    ):
         return False
     if runtime.installed() is None:
         return False

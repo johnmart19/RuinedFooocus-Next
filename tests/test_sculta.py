@@ -418,6 +418,13 @@ class EditorRowTests(unittest.TestCase):
             ["mesh:decimate", "mesh:unwrap", "mesh:render", "sculta:inspect", "sculta:export"],
         )
         state = {row["template"]: (row["installed"], row["missing"]) for row in rows}
+        formats = {row["template"]: row["source_extensions"] for row in rows}
+        self.assertNotIn(".gltf", formats["mesh:decimate"])
+        self.assertIn(".gltf", formats["mesh:unwrap"])
+        self.assertEqual(formats["sculta:export"], list(runner.SOURCE_SUFFIXES))
+        render = next(row for row in rows if row["template"] == "mesh:render")
+        shading = next(opt for opt in render["options"] if opt["name"] == "shading")
+        self.assertEqual(set(shading["choices"]), {"texture", "clay", "normal", "depth"})
         self.assertEqual(state["mesh:decimate"], (True, []))
         self.assertEqual(state["sculta:export"], (False, ["Sculta"]))
         export = next(row for row in rows if row["template"] == "sculta:export")

@@ -114,6 +114,25 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(_inputs(single, "tool")["width"], 776)
         self.assertEqual(_inputs(single, "tool")["mode"], "solid")
 
+    def test_small_studio_passes_supersample_then_return_the_requested_size(self):
+        for shading in ("normal", "depth"):
+            graph, _ = mt.graph("render", "m", {"view": "front", "size": 512, "shading": shading})
+            self.assertEqual(_inputs(graph, "tool")["mode"], shading)
+            self.assertEqual(_inputs(graph, "tool")["width"], 1024)
+            self.assertEqual(_inputs(graph, "resolve")["width"], 512)
+            self.assertEqual(_inputs(graph, "save")["images"], ["resolve", 0])
+        self.assertNotIn("resolve", mt.graph("render", "m", {"size": 4096})[0])
+
+    def test_fallback_never_drops_repairs_or_halves_the_requested_render(self):
+        with (
+            patch.object(runtime, "installed", return_value={"tag": "v"}),
+            patch("ruinedfooocus.backends.sculta.runner.check_source"),
+        ):
+            self.assertFalse(mt._sculta_opens("m.glb", "decimate", {"repair": True, "bake": False}))
+            self.assertFalse(mt._sculta_opens("m.glb", "render", {"shading": "clay", "size": 4096}))
+            self.assertTrue(mt._sculta_opens("m.glb", "render", {"shading": "clay"}))
+            self.assertEqual(mt._sculta_options("render", {})["size"], 2048)
+
     def test_tools_by_editor_value(self):
         self.assertEqual(mt.tool("mesh:unwrap"), "unwrap")
         self.assertIsNone(mt.tool("mesh:sculpt"))
@@ -395,6 +414,12 @@ class JobSettingsTests(unittest.TestCase):
             )
             self.assertEqual(data[mt.KEY], "render")
             self.assertEqual(data["media_model_path"], str(source))
+            for suffix in (".spz", ".ply", ".step", ".fbx"):
+                with self.assertRaises(HTTPException) as invalid:
+                    generation.job_settings(
+                        GenerationJobRequest(checkpoint="mesh:render", media_model="test" + suffix)
+                    )
+                self.assertEqual(invalid.exception.status_code, 400)
             with self.assertRaises(HTTPException) as missing:
                 generation.job_settings(GenerationJobRequest(checkpoint="mesh:decimate"))
         self.assertEqual(missing.exception.status_code, 400)

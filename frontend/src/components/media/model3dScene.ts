@@ -196,7 +196,9 @@ export async function mountViewer(
   sun.position.set(3, 5, 4);
   scene.add(sun);
 
-  const camera = new PerspectiveCamera(45, 1, 0.01, 100);
+  const fieldOfView = 45;
+  const halfAngle = Math.tan((Math.PI * fieldOfView) / 360);
+  const camera = new PerspectiveCamera(fieldOfView, 1, 0.01, 100);
   camera.position.set(1.8, 1.2, 2.4);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
@@ -206,6 +208,9 @@ export async function mountViewer(
     const height = canvas.clientHeight || 1;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    // Frame against the shorter side, preserving the user's orbit and zoom
+    // when the inspector leaves a tall, narrow canvas.
+    camera.fov = (360 / Math.PI) * Math.atan(halfAngle / Math.min(1, camera.aspect));
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(resize);
@@ -265,7 +270,7 @@ export async function mountViewer(
   const size = box.getSize(new Vector3());
   const center = box.getCenter(new Vector3());
   const maxSize = Math.max(size.x, size.y, size.z) || 1;
-  const distance = (1.4 * maxSize) / (2 * Math.tan((Math.PI * camera.fov) / 360));
+  const distance = (1.4 * maxSize) / (2 * halfAngle);
   const home = center.clone().add(new Vector3(0.6, 0.4, 0.8).normalize().multiplyScalar(distance));
   camera.near = distance / 100;
   camera.far = distance * 100;

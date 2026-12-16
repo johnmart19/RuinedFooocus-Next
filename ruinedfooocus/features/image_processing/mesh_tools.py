@@ -173,6 +173,8 @@ def _rows(locale):
                     choice_labels={
                         "texture": localize("Texture", locale),
                         "clay": localize("Clay", locale),
+                        "normal": localize("Surface normals", locale),
+                        "depth": localize("Depth map", locale),
                     },
                 ),
                 _option(
@@ -248,7 +250,8 @@ def _rows(locale):
 def editor_rows(locale=None) -> list[dict]:
     """Rows for the Editor's 3D workflow list. The GPU tools are always offered (they
     need no install); the Sculta-only tools offer Sculta's install when missing."""
-    from ruinedfooocus.backends.sculta import runtime
+    from ruinedfooocus.backends.sculta import runner, runtime
+    from ruinedfooocus.features.generation import mesh_tools_pipeline as gpu
     from ruinedfooocus.features.generation.template_options import with_targets
 
     sculta = runtime.installed() is not None
@@ -270,6 +273,11 @@ def editor_rows(locale=None) -> list[dict]:
                 videos=0,
                 audios=0,
                 models=1,
+                source_extensions=list(
+                    runner.SOURCE_SUFFIXES
+                    if only_sculta
+                    else gpu.source_suffixes(gpu.tool(template))
+                ),
                 prompt=False,
                 negative=False,
                 voice_ref=False,

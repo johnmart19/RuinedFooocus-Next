@@ -760,6 +760,7 @@ describe("validation helpers", () => {
   it("sends a GPU mesh tool as its own engine with the 3D source", () => {
     const workflow: MediaWorkflowSummary = {
       template: "mesh:decimate",
+      source_extensions: [".glb", ".obj", ".stl"],
       title: "Decimate",
       description: "",
       tasks: ["Mesh tools"],
@@ -790,13 +791,16 @@ describe("validation helpers", () => {
         } as unknown as TemplateOptionItem,
       ],
     };
-    const payload = buildMediaWorkflowPayload(workflow, {
-      sourceKind: "3d",
+    const inputs = {
+      sourceKind: "3d" as const,
       sourcePath: "outputs/model.glb",
       prompt: "",
       negative: "",
       values: { "mesh_tools:percent": 25 },
-    });
+    };
+    assert.equal(validateMediaWorkflow(workflow, { ...inputs, sourcePath: "mesh.GLB" }), null);
+    assert.ok(validateMediaWorkflow(workflow, { ...inputs, sourcePath: "mesh.glb.spz" }));
+    const payload = buildMediaWorkflowPayload(workflow, inputs);
     assert.equal(payload.checkpoint, "mesh:decimate");
     assert.equal(payload.comfy_template, "");
     assert.equal(payload.comfy_as_is, false);

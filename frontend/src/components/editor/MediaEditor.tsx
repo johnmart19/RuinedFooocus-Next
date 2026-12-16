@@ -29,6 +29,7 @@ import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { useI18n } from "@/i18n/useI18n";
 import {
+  acceptsMediaSource,
   buildMediaWorkflowPayload,
   editorReader,
   validateMediaWorkflow,
@@ -115,8 +116,10 @@ function SeekableVideo({ url, seekChannel }: { url: string; seekChannel?: string
 export function MediaView({
   item,
   seekChannel,
+  fill = false,
 }: {
   item: { url: string; filename: string; kind?: string };
+  fill?: boolean;
   /** Let a transcript's timestamps move this player. */
   seekChannel?: string;
 }) {
@@ -138,7 +141,8 @@ export function MediaView({
   }
   if (item.kind === "audio")
     return <AudioPreview url={item.url} filename={item.filename} seekChannel={seekChannel} />;
-  if (item.kind === "3d") return <Model3DPreview url={item.url} filename={item.filename} />;
+  if (item.kind === "3d")
+    return <Model3DPreview url={item.url} filename={item.filename} fill={fill} />;
   if (item.kind === "video") {
     return <SeekableVideo url={item.url} seekChannel={seekChannel} />;
   }
@@ -216,12 +220,13 @@ export function MediaEditor({
 
   const workflows = useMemo(() => {
     if (!allWorkflows) return null;
-    if (!engineFilter) return allWorkflows;
     return allWorkflows.filter((w) => {
+      if (!acceptsMediaSource(w, source?.path ?? "")) return false;
+      if (!engineFilter) return true;
       const isAcp = w.template.startsWith("audiocpp:");
       return engineFilter === "audiocpp" ? isAcp : !isAcp;
     });
-  }, [allWorkflows, engineFilter]);
+  }, [allWorkflows, engineFilter, source?.path]);
 
   const activeTemplate = useMemo(() => {
     if (!workflows || workflows.length === 0) return "";
@@ -390,6 +395,8 @@ export function MediaEditor({
   const shown = row ? shownOptions(row.options, read) : [];
   const primaryOpts = shown.filter((o) => !o.advanced);
   const advancedOpts = shown.filter((o) => o.advanced);
+  // Leave room for progress and results as soon as a job is submitted.
+  const expandMesh = source?.kind === "3d" && !job;
 
   const workflowLabel = (item: MediaWorkflowSummary) => {
     const tag = item.tasks[0];
@@ -398,18 +405,20 @@ export function MediaEditor({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
-      <div className="min-w-0 space-y-3 pr-1 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+      <div
+        className={`min-w-0 space-y-3 pr-1 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:overflow-y-auto ${expandMesh ? "lg:flex lg:flex-col" : ""}`}
+      >
         {/* Source Bar */}
         <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-semibold text-[var(--rf-text-muted)] shrink-0">
               {t("Source")}:
             </span>
-            <span className="truncate text-[var(--rf-text)]">
+            <span className="truncate text-[var(--rf-text)]" title={source?.filename}>
               {source ? source.filename : t("No file selected")}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 max-w-full">
             <button
               type="button"
               onClick={() => void openLatest()}
@@ -465,9 +474,11 @@ export function MediaEditor({
         </div>
 
         {/* Source Preview or Dropzone */}
-        <section className="rf-panel rounded-xl p-3 space-y-2">
+        <section
+          className={`rf-panel rounded-xl p-3 space-y-2 ${expandMesh ? "h-[min(52vh,28rem)] min-h-[16rem] lg:h-auto lg:flex-1" : ""}`}
+        >
           {source ? (
-            <MediaView item={source} seekChannel={SOURCE_CHANNEL} />
+            <MediaView item={source} seekChannel={SOURCE_CHANNEL} fill={expandMesh} />
           ) : (
             <div className="py-4 max-w-md mx-auto space-y-1.5">
               <MediaDropZone
@@ -625,6 +636,18 @@ export function MediaEditor({
               className="w-full"
             />
           )}
+          {effectiveKind === "3d" && allWorkflows?.some((w) => w.source_extensions?.length) && (
+            <p className="text-xs text-[var(--rf-text-muted)]">
+              {t("Format")}:{" "}
+              {Array.from(
+                new Set(
+                  row?.source_extensions ?? allWorkflows.flatMap((w) => w.source_extensions ?? []),
+                ),
+              )
+                .map((ext) => ext.slice(1).toUpperCase())
+                .join(", ")}
+            </p>
+          )}
           {row?.description && (
             <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{row.description}</p>
           )}
@@ -746,7 +769,7 @@ export function MediaEditor({
         )}
 
         <div className="space-y-1.5 pt-1">
-          {validationError && !running && (
+          {row && validationError && !running && (
             <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{t(validationError)}</p>
           )}
           {running ? (

@@ -803,8 +803,14 @@ def job_settings(payload: GenerationJobRequest):
         gen_data["media_model_path"] = str(_resolve_allowed_file(payload.media_model))
     if audio_model:
         _check_audiocpp_job(audio_model, gen_data)
-    if mesh_tool and not gen_data.get("media_model_path"):
-        raise HTTPException(400, "Choose a 3D model to process first.")
+    if mesh_tool:
+        if not gen_data.get("media_model_path"):
+            raise HTTPException(400, "Choose a 3D model to process first.")
+        allowed = mesh_tools_pipeline.source_suffixes(mesh_tool)
+        if Path(gen_data["media_model_path"]).suffix.lower() not in allowed:
+            raise HTTPException(
+                400, f"Choose a mesh in one of these formats: {', '.join(allowed)}."
+            )
     if payload.output_format:
         gen_data["output_format"] = payload.output_format
     for key in ("output_bit_depth", "output_color_space", "output_crf"):

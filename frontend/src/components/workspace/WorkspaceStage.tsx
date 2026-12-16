@@ -256,8 +256,9 @@ export const WorkspaceStage: React.FC<{
               />
             </div>
           ) : !isRunning && activeItem?.kind === "3d" ? (
-            <div className="w-full max-w-xl h-full flex items-center">
+            <div className="w-full h-full min-h-0 flex items-center">
               <Model3DPreview
+                fill
                 key={activeItem.path}
                 url={activeItem.url || activeItem.path}
                 filename={activeItem.filename}

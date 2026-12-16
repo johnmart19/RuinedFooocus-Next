@@ -179,13 +179,13 @@ export function Model3DPreview({
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2 px-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
-        <span className="truncate">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <span className="truncate min-w-0 flex-[1_1_7rem]" title={filename}>
           {current?.count?.value
             ? `${filename || t("3D model")} · ${countLabel(current.count)}`
             : filename || t("3D model")}
         </span>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           {current?.count && current.count.unit !== "splats" && (
             <select
               value=""

@@ -230,9 +230,17 @@ def get_media_workflows(kind: str):
             and comfy_template_catalogue.installed_file(item, shared.path_manager) is None
         ]
         try:
-            found = comfy_templates.roles(comfy_templates.workflow(template))
+            flow = comfy_templates.workflow(template)
+            found = comfy_templates.roles(flow)
         except Exception:  # Not runnable with the installed ComfyUI.
             continue
+        source_extensions = None
+        if kind == "3d" and any(
+            node["class_type"] == "Get3DComponents" for node in flow.prompt.values()
+        ):
+            from ruinedfooocus.features.generation.mesh_tools_pipeline import MESH_SUFFIXES
+
+            source_extensions = list(MESH_SUFFIXES)
         tags = entry.get("tags") or []
         rows.append(
             dict(
@@ -245,6 +253,7 @@ def get_media_workflows(kind: str):
                 videos=inputs["videos"],
                 audios=inputs["audios"],
                 models=inputs["models"],
+                source_extensions=source_extensions,
                 prompt="positive" in found,
                 negative="negative" in found,
                 voice_ref=False,
