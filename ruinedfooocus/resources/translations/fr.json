@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "Tel que peint",
   "desktop.shading_lit": "Éclairé",
   "desktop.shading_painted_hint": "Les textures sont affichées telles que peintes. Cliquez pour éclairer le modèle.",
-  "desktop.shading_lit_hint": "Éclairé par la visionneuse. Cliquez pour afficher les textures telles que peintes."
+  "desktop.shading_lit_hint": "Éclairé par la visionneuse. Cliquez pour afficher les textures telles que peintes.",
+  "desktop.any_language": "Toute langue",
+  "desktop.languages_count": "langues",
+  "desktop.languages_heading": "Langues"
 }

@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "Come dipinto",
   "desktop.shading_lit": "Illuminato",
   "desktop.shading_painted_hint": "Le texture sono mostrate come dipinte. Fai clic per illuminare il modello.",
-  "desktop.shading_lit_hint": "Illuminato dal visualizzatore. Fai clic per mostrare le texture come dipinte."
+  "desktop.shading_lit_hint": "Illuminato dal visualizzatore. Fai clic per mostrare le texture come dipinte.",
+  "desktop.any_language": "Qualsiasi lingua",
+  "desktop.languages_count": "lingue",
+  "desktop.languages_heading": "Lingue"
 }

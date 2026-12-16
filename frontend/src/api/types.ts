@@ -43,6 +43,8 @@ export interface ChoiceOption {
   accepts?: string[];
   /** Video, audio and 3D models: the input combinations a workflow exists for. */
   ways?: string[][];
+  /** audio.cpp models: language codes, or "auto" for any language. */
+  languages?: string[];
 }
 
 export interface BootstrapPayload {

@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "Wie gemalt",
   "desktop.shading_lit": "Beleuchtet",
   "desktop.shading_painted_hint": "Texturen werden wie gemalt gezeigt. Klicken, um das Modell zu beleuchten.",
-  "desktop.shading_lit_hint": "Vom Viewer beleuchtet. Klicken, um die Texturen wie gemalt zu zeigen."
+  "desktop.shading_lit_hint": "Vom Viewer beleuchtet. Klicken, um die Texturen wie gemalt zu zeigen.",
+  "desktop.any_language": "Jede Sprache",
+  "desktop.languages_count": "Sprachen",
+  "desktop.languages_heading": "Sprachen"
 }

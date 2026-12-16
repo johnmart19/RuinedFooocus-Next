@@ -308,7 +308,19 @@ export function TemplateOptionField({
   return (
     <div className="space-y-1 text-xs">
       {label}
-      {option.multiline ? (
+      {isLanguage && option.suggestions?.length && !option.multiline ? (
+        // The model's own languages by name; Auto lets the model decide.
+        <RfSelect
+          size="sm"
+          value={String(value ?? "")}
+          onChange={(next) => onChange(next === "" ? undefined : next)}
+          options={[
+            { value: "", label: t("Auto") },
+            ...option.suggestions.map((code) => ({ value: code, label: choiceLabel(code) })),
+          ]}
+          className="w-full"
+        />
+      ) : option.multiline ? (
         <textarea
           // Lyrics get room for verses and section tags.
           rows={/lyrics/i.test(option.name) ? 10 : 4}

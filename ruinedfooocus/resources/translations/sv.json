@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "Som målad",
   "desktop.shading_lit": "Belyst",
   "desktop.shading_painted_hint": "Texturerna visas som målade. Klicka för att belysa modellen.",
-  "desktop.shading_lit_hint": "Belyst av visaren. Klicka för att visa texturerna som målade."
+  "desktop.shading_lit_hint": "Belyst av visaren. Klicka för att visa texturerna som målade.",
+  "desktop.any_language": "Valfritt språk",
+  "desktop.languages_count": "språk",
+  "desktop.languages_heading": "Språk"
 }

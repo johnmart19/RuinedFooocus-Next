@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "按绘制显示",
   "desktop.shading_lit": "光照",
   "desktop.shading_painted_hint": "按绘制效果显示纹理。点击为模型添加光照。",
-  "desktop.shading_lit_hint": "由查看器提供光照。点击按绘制效果显示纹理。"
+  "desktop.shading_lit_hint": "由查看器提供光照。点击按绘制效果显示纹理。",
+  "desktop.any_language": "任意语言",
+  "desktop.languages_count": "种语言",
+  "desktop.languages_heading": "语言"
 }

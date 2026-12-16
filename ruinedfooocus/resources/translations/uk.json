@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "Як намальовано",
   "desktop.shading_lit": "З освітленням",
   "desktop.shading_painted_hint": "Текстури показано як намальовано. Натисніть, щоб освітити модель.",
-  "desktop.shading_lit_hint": "Освітлено переглядачем. Натисніть, щоб показати текстури як намальовано."
+  "desktop.shading_lit_hint": "Освітлено переглядачем. Натисніть, щоб показати текстури як намальовано.",
+  "desktop.any_language": "Будь-яка мова",
+  "desktop.languages_count": "мов",
+  "desktop.languages_heading": "Мови"
 }

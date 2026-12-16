@@ -969,6 +969,8 @@ def installed_models(tasks=CREATE_TASKS) -> list[dict]:
                         family=spec["family"],
                         name=name,
                         description=spec.get("description") or "",
+                        # Codes and markers as the spec lists them (auto: any language).
+                        languages=list(spec.get("languages") or []),
                         task=task,
                         task_label=TASK_LABELS[task],
                         route=TASKS[task]["route"],

@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "Jak namalowano",
   "desktop.shading_lit": "Oświetlony",
   "desktop.shading_painted_hint": "Tekstury są pokazane tak, jak namalowano. Kliknij, aby oświetlić model.",
-  "desktop.shading_lit_hint": "Oświetlony przez przeglądarkę. Kliknij, aby pokazać tekstury tak, jak namalowano."
+  "desktop.shading_lit_hint": "Oświetlony przez przeglądarkę. Kliknij, aby pokazać tekstury tak, jak namalowano.",
+  "desktop.any_language": "Dowolny język",
+  "desktop.languages_count": "języków",
+  "desktop.languages_heading": "Języki"
 }

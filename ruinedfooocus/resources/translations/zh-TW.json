@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "按繪製顯示",
   "desktop.shading_lit": "光照",
   "desktop.shading_painted_hint": "按繪製效果顯示材質。點擊為模型加上光照。",
-  "desktop.shading_lit_hint": "由檢視器提供光照。點擊按繪製效果顯示材質。"
+  "desktop.shading_lit_hint": "由檢視器提供光照。點擊按繪製效果顯示材質。",
+  "desktop.any_language": "任意語言",
+  "desktop.languages_count": "種語言",
+  "desktop.languages_heading": "語言"
 }

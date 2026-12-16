@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "Boyandığı gibi",
   "desktop.shading_lit": "Aydınlatılmış",
   "desktop.shading_painted_hint": "Dokular boyandığı gibi gösteriliyor. Modeli aydınlatmak için tıklayın.",
-  "desktop.shading_lit_hint": "Görüntüleyici tarafından aydınlatıldı. Dokuları boyandığı gibi göstermek için tıklayın."
+  "desktop.shading_lit_hint": "Görüntüleyici tarafından aydınlatıldı. Dokuları boyandığı gibi göstermek için tıklayın.",
+  "desktop.any_language": "Herhangi bir dil",
+  "desktop.languages_count": "dil",
+  "desktop.languages_heading": "Diller"
 }

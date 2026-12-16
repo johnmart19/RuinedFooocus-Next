@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "描かれたまま",
   "desktop.shading_lit": "ライティング",
   "desktop.shading_painted_hint": "テクスチャを描かれたまま表示しています。クリックでモデルにライトを当てます。",
-  "desktop.shading_lit_hint": "ビューアーのライトで表示中。クリックでテクスチャを描かれたまま表示します。"
+  "desktop.shading_lit_hint": "ビューアーのライトで表示中。クリックでテクスチャを描かれたまま表示します。",
+  "desktop.any_language": "任意の言語",
+  "desktop.languages_count": "言語",
+  "desktop.languages_heading": "言語"
 }

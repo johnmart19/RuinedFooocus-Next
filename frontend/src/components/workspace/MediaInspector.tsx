@@ -12,6 +12,7 @@ import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStor
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { useI18n } from "@/i18n/useI18n";
+import { languageSummary } from "@/lib/languages";
 import {
   countSectionOverrides,
   filterCheckpointsForWorkspace,
@@ -56,6 +57,7 @@ export const MediaInspector: React.FC<{
   onResetSection,
 }) => {
   const { t } = useI18n();
+  const locale = useAppStore((s) => s.locale);
   const openModels = useAppStore((s) => s.openModels);
 
   const models = filterCheckpointsForWorkspace(
@@ -136,7 +138,9 @@ export const MediaInspector: React.FC<{
                   );
                   return {
                     value: m.value,
-                    label: needs.length ? `${m.label} · ${needs.join(", ")}` : m.label,
+                    label: [m.label, languageSummary(m.languages, locale, t).short, ...needs]
+                      .filter(Boolean)
+                      .join(" · "),
                   };
                 })
           }
@@ -161,6 +165,19 @@ export const MediaInspector: React.FC<{
             ))}
           </div>
         )}
+
+        {(() => {
+          const spoken = languageSummary(
+            models.find((m) => m.value === draft.checkpoint)?.languages,
+            locale,
+            t,
+          ).full;
+          return spoken ? (
+            <p className="text-[0.6875rem] text-[var(--rf-text-muted)] leading-snug">
+              <span className="font-semibold">{t("Languages")}:</span> {spoken}
+            </p>
+          ) : null;
+        })()}
 
         {activeConfig?.templates?.summary && (
           <p className="text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug">

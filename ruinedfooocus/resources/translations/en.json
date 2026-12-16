@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "As painted",
   "desktop.shading_lit": "Lit",
   "desktop.shading_painted_hint": "Showing the textures as painted. Click to light the model.",
-  "desktop.shading_lit_hint": "Lit by the viewer. Click to show the textures as painted."
+  "desktop.shading_lit_hint": "Lit by the viewer. Click to show the textures as painted.",
+  "desktop.any_language": "Any language",
+  "desktop.languages_count": "languages",
+  "desktop.languages_heading": "Languages"
 }

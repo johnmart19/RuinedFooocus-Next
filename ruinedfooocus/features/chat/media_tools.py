@@ -73,7 +73,17 @@ def installed(media):
                         "accepts": [],
                         "from_prompt": True,
                         # audio.cpp's own summary names the language (Irodori: Japanese).
-                        "about": str(entry.get("description") or ""),
+                        "about": " ".join(
+                            part
+                            for part in (
+                                # First: descriptions are cut at 180 characters.
+                                "Languages: " + ", ".join(entry["languages"]) + "."
+                                if entry.get("languages")
+                                else "",
+                                str(entry.get("description") or ""),
+                            )
+                            if part
+                        ),
                     }
                 )
         except Exception:  # audio.cpp is optional.

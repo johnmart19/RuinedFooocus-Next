@@ -3276,5 +3276,8 @@
   "desktop.shading_painted": "Как нарисовано",
   "desktop.shading_lit": "С освещением",
   "desktop.shading_painted_hint": "Текстуры показаны как нарисованы. Нажмите, чтобы осветить модель.",
-  "desktop.shading_lit_hint": "Освещено просмотрщиком. Нажмите, чтобы показать текстуры как нарисованы."
+  "desktop.shading_lit_hint": "Освещено просмотрщиком. Нажмите, чтобы показать текстуры как нарисованы.",
+  "desktop.any_language": "Любой язык",
+  "desktop.languages_count": "языков",
+  "desktop.languages_heading": "Языки"
 }
