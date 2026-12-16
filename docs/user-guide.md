@@ -348,7 +348,11 @@ example **Decoding and saving the video...**.
   [Mesh tools](#mesh-tools-optimize-unwrap-render-inspect-step3mf)).
 - **Gallery** has tabs for **All**, **Images**, **Videos**, **3D** and **Music &
   audio**. Double-click a result to see it across the page, with the others in a
-  strip below, **Full screen**, and the arrow keys to move between them. A 3D card shows a picture of the model, which the window renders once
+  strip below, **Full screen**, and the arrow keys to move between them.
+  **Back to the grid** returns to the selected card. Closing the details panel
+  also closes the large viewer. A search, filter or page change keeps the
+  selection only if the file is still on the displayed page.
+  A 3D card shows a picture of the model, which the window renders once
   with its 3D viewer and keeps in the cache.
 
 #### What the 3D models make, and Blender

@@ -34,6 +34,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { SettingsList } from "@/components/gallery/SettingsList";
 import { modelName } from "@/lib/modelName";
 import { latestOnly } from "@/lib/latest";
+import { selectionOnPage, type GallerySelection } from "@/lib/gallerySelection";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { model3dPoster } from "@/lib/model3dPoster";
 
@@ -68,9 +69,11 @@ export const GalleryPage: React.FC = () => {
   const [folders, setFolders] = useState<Array<{ label: string; path: string }>>([]);
   const [loading, setLoading] = useState(false);
 
-  const [selected, setSelected] = useState<GalleryItem | null>(saved.selected);
-  // The large viewer: the selected result fills the page, the others a strip below.
-  const [focused, setFocused] = useState(false);
+  const [selection, setSelection] = useState<GallerySelection>(
+    saved.selected ? { item: saved.selected, focused: false } : null,
+  );
+  const selected = selection?.item ?? null;
+  const focused = selection?.focused ?? false;
   // The metadata answer and the file it belongs to: a slow answer for an earlier
   // selection never shows under a newer one.
   const [loadedMeta, setLoadedMeta] = useState<{
@@ -79,7 +82,9 @@ export const GalleryPage: React.FC = () => {
     missing?: boolean;
   } | null>(null);
   const [listRequests] = useState(latestOnly);
+  const lastList = useRef({ page, q: query, folder, sort, kind });
   const gridRef = useRef<HTMLDivElement>(null);
+  const wasFocused = useRef(false);
   const scrollTop = useRef(saved.scrollTop);
   const restoreScroll = useRef(saved.scrollTop > 0);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
@@ -107,6 +112,13 @@ export const GalleryPage: React.FC = () => {
     const folderVal = opts?.folder !== undefined ? opts.folder : folder;
     const sortVal = opts?.sort !== undefined ? opts.sort : sort;
     const request = listRequests.start();
+    lastList.current = {
+      page: targetPage,
+      q: qVal,
+      folder: folderVal,
+      sort: sortVal,
+      kind: kindVal,
+    };
     setLoading(true);
     try {
       const res = await apiFetch<{
@@ -119,7 +131,11 @@ export const GalleryPage: React.FC = () => {
         `/api/v1/gallery?q=${encodeURIComponent(qVal)}&folder=${encodeURIComponent(folderVal)}&sort=${encodeURIComponent(sortVal)}&kind=${encodeURIComponent(kindVal)}&page=${targetPage}&page_size=48`,
       );
       if (!listRequests.isCurrent(request)) return; // a newer search or page won
+      lastList.current.page = res.page;
       setItems(res.items);
+      setSelection((current) => selectionOnPage(current, res.items));
+      if (!res.items.length) setSlideshowOpen(false);
+      setSlideshowIdx((i) => (i < res.items.length ? i : 0));
       setTotal(res.total);
       setPage(res.page);
       setPages(res.pages);
@@ -137,10 +153,9 @@ export const GalleryPage: React.FC = () => {
     loadFolders();
     loadGallery(page);
   });
-  // A finished job refreshes the page being viewed, without moving away from it.
-  const reloadCurrentPage = useEffectEvent(() => {
-    loadGallery(page);
-  });
+  // A rescan, deletion or finished job can overlap a page or filter change.
+  const reloadCurrentPage = () => loadGallery(lastList.current.page, lastList.current);
+  const onJobFinished = useEffectEvent(reloadCurrentPage);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- loadGallery raises its loading flag before fetching
@@ -152,21 +167,21 @@ export const GalleryPage: React.FC = () => {
   const searchFirstPage = useEffectEvent(() => {
     loadGallery(1);
   });
-  const searched = useRef(query);
   useEffect(() => {
-    if (searched.current === query) return;
+    // Enter and filter changes also submit the query. Clearing it immediately
+    // afterwards must still fetch the unfiltered page.
+    if (lastList.current.q === query) return;
     const timer = window.setTimeout(() => {
-      searched.current = query;
-      searchFirstPage();
+      if (lastList.current.q !== query) searchFirstPage();
     }, 350);
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  // New finished jobs refresh the first page.
+  // New finished jobs refresh the page being viewed.
   useEffect(() => {
     if (recentJobsCount > 0) {
       // oxlint-disable-next-line react/set-state-in-effect -- loadGallery raises its loading flag before fetching
-      reloadCurrentPage();
+      onJobFinished();
     }
   }, [recentJobsCount]);
 
@@ -208,6 +223,15 @@ export const GalleryPage: React.FC = () => {
     gridRef.current.scrollTop = scrollTop.current;
   }, [items]);
 
+  useLayoutEffect(() => {
+    if (wasFocused.current && !focused && selectedPath) {
+      const card = gridRef.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "nearest" });
+    }
+    wasFocused.current = focused;
+  }, [focused, selectedPath]);
+
   useEffect(() => {
     if (!slideshowOpen || slideshowPaused || items.length === 0) return;
     const timer = window.setInterval(() => {
@@ -218,7 +242,18 @@ export const GalleryPage: React.FC = () => {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.defaultPrevented) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest("input, textarea, select, [contenteditable], [role=listbox]")
+      )
+        return;
+      if (
+        e.key !== "Escape" &&
+        e.target instanceof Element &&
+        e.target.closest("video, audio, [role=slider], [role=combobox]")
+      )
+        return;
       if (slideshowOpen && items.length > 0) {
         if (e.key === "ArrowRight") setSlideshowIdx((i) => (i + 1) % items.length);
         else if (e.key === "ArrowLeft")
@@ -227,15 +262,14 @@ export const GalleryPage: React.FC = () => {
           e.preventDefault();
           setSlideshowPaused((p) => !p);
         } else if (e.key === "Escape") setSlideshowOpen(false);
-      } else if (selected && items.length > 0) {
+      } else if (selected) {
         const idx = items.findIndex((i) => i.path === selected.path);
         if (e.key === "ArrowRight" && idx >= 0 && idx + 1 < items.length) {
-          setSelected(items[idx + 1]);
+          setSelection({ item: items[idx + 1], focused });
         } else if (e.key === "ArrowLeft" && idx > 0) {
-          setSelected(items[idx - 1]);
+          setSelection({ item: items[idx - 1], focused });
         } else if (e.key === "Escape" && !document.fullscreenElement) {
-          if (focused) setFocused(false);
-          else setSelected(null);
+          setSelection(focused ? { item: selected, focused: false } : null);
         }
       }
     };
@@ -249,7 +283,7 @@ export const GalleryPage: React.FC = () => {
       const res = await apiFetch<{ status: string }>("/api/v1/gallery/refresh", { method: "POST" });
       if (res.status) pushToast("info", res.status);
       await loadFolders();
-      await loadGallery(1);
+      await reloadCurrentPage();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Refresh failed.");
     } finally {
@@ -276,8 +310,8 @@ export const GalleryPage: React.FC = () => {
       await apiFetch(`/api/v1/gallery/item?path=${encodeURIComponent(item.path)}`, {
         method: "DELETE",
       });
-      if (selected?.path === item.path) setSelected(null);
-      await loadGallery(page);
+      setSelection((current) => (current?.item.path === item.path ? null : current));
+      await reloadCurrentPage();
       pushToast("success", `Deleted ${item.filename}`);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Delete failed.");
@@ -407,8 +441,8 @@ export const GalleryPage: React.FC = () => {
             <GalleryStage
               item={selected}
               items={items}
-              onSelect={setSelected}
-              onClose={() => setFocused(false)}
+              onSelect={(item) => setSelection({ item, focused: true })}
+              onClose={() => setSelection({ item: selected, focused: false })}
             />
           ) : items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
@@ -444,11 +478,8 @@ export const GalleryPage: React.FC = () => {
               {items.map((item) => (
                 <button
                   key={item.path}
-                  onClick={() => setSelected(item)}
-                  onDoubleClick={() => {
-                    setSelected(item);
-                    setFocused(true);
-                  }}
+                  onClick={() => setSelection({ item, focused: false })}
+                  onDoubleClick={() => setSelection({ item, focused: true })}
                   title={item.prompt || item.filename}
                   aria-label={item.prompt ? `${item.filename}: ${item.prompt}` : item.filename}
                   aria-pressed={selected?.path === item.path}
@@ -509,7 +540,7 @@ export const GalleryPage: React.FC = () => {
             </div>
           )}
 
-          {pages > 1 && (
+          {!focused && pages > 1 && (
             <div className="flex items-center justify-center gap-3 mt-5 text-xs">
               <button
                 disabled={page <= 1}
@@ -541,7 +572,7 @@ export const GalleryPage: React.FC = () => {
               <h2 className="text-xs font-semibold truncate">{selected.filename}</h2>
               <button
                 type="button"
-                onClick={() => setFocused((v) => !v)}
+                onClick={() => setSelection({ item: selected, focused: !focused })}
                 className="ml-auto p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
                 aria-label={focused ? t("Back to the grid") : t("Open large (double-click)")}
                 title={focused ? t("Back to the grid") : t("Open large (double-click)")}
@@ -549,7 +580,9 @@ export const GalleryPage: React.FC = () => {
                 {focused ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
               <button
-                onClick={() => setSelected(null)}
+                onClick={() => setSelection(null)}
+                aria-label={t("Close")}
+                title={t("Close")}
                 className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -673,7 +706,7 @@ export const GalleryPage: React.FC = () => {
                 <div>{t("This file is no longer in the library.")}</div>
                 <button
                   onClick={() => {
-                    setSelected(null);
+                    setSelection(null);
                     void loadGallery(page);
                   }}
                   className="rf-btn-secondary px-2.5 py-1 cursor-pointer"
@@ -929,7 +962,7 @@ function GalleryStage({
         <span className="text-[var(--rf-text-dim)] shrink-0">
           {index + 1} / {items.length}
         </span>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             disabled={index <= 0}
@@ -953,18 +986,22 @@ function GalleryStage({
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
+            aria-label={t("Full screen")}
+            title={t("Full screen")}
             className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
           >
             <Maximize className="w-3.5 h-3.5" />
-            {t("Full screen")}
+            <span className="hidden xl:inline">{t("Full screen")}</span>
           </button>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t("Back to the grid")}
+            title={t("Back to the grid")}
             className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
           >
             <Minimize2 className="w-3.5 h-3.5" />
-            {t("Back to the grid")}
+            <span className="hidden xl:inline">{t("Back to the grid")}</span>
           </button>
         </div>
       </div>
