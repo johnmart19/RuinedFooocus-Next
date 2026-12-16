@@ -185,7 +185,11 @@ def plan(manager, *, family_of=None) -> dict:
         for media in MEDIA:
             for directory in ("checkpoints", "diffusion_models"):
                 folder = models / media / directory
-                if folder.is_dir() and not folder.is_symlink() and not (models / media).is_symlink():
+                if (
+                    folder.is_dir()
+                    and not folder.is_symlink()
+                    and not (models / media).is_symlink()
+                ):
                     _plan_files(
                         folder,
                         directory,

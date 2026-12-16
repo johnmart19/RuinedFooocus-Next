@@ -187,6 +187,7 @@ class DownloadControlRouteTests(unittest.TestCase):
             def current_downloads():
                 data = self.client.get("/api/v1/models/downloads").json()
                 return {item["id"]: item for item in data["downloads"]}
+
             with (
                 mock.patch.object(preparation, "preparation_service", service),
                 mock.patch.object(models_route.ws_manager, "broadcast_sync"),

@@ -240,8 +240,10 @@ def _entries(root: str, stamp: float) -> tuple:
         for group in index:
             group_title = group.get("title")
             shader_examples = category == "Image tool templates" and group_title == "Node Basics"
-            if group_title != title and not shader_examples and not (
-                category == "3D templates" and group_title == "3D & Textures"
+            if (
+                group_title != title
+                and not shader_examples
+                and not (category == "3D templates" and group_title == "3D & Textures")
             ):
                 continue
             for template in group.get("templates") or []:

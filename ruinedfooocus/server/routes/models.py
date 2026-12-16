@@ -651,8 +651,12 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
             sources = [name for name in ("video", "audio", "model") if edit[f"{name}s"]]
             if len(sources) == 1 and edit["images"] <= 1:
                 editor_kind = {"model": "3d"}.get(sources[0], sources[0])
-            elif not sources and edit["images"] and (
-                entry["category"] == "Image tool templates" or (can_create and kind == "image")
+            elif (
+                not sources
+                and edit["images"]
+                and (
+                    entry["category"] == "Image tool templates" or (can_create and kind == "image")
+                )
             ):
                 editor_kind = "image"
         row["can_create"] = can_create
