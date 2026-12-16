@@ -11,6 +11,18 @@ from pathlib import Path
 
 PREFIX = "preset:"
 SENTENCE = "Hello, it is nice to meet you. This is how my voice sounds when I talk."
+# Each voice speaks its own language (Kokoro ids start with it: a/b English, e
+# Spanish, f French, h Hindi, i Italian, j Japanese, p Portuguese, z Chinese), so a
+# preset carries no foreign accent into the dialogue.
+SENTENCES = {
+    "e": ("es", "Hola, encantado de conocerte. Así suena mi voz cuando hablo."),
+    "f": ("fr-fr", "Bonjour, ravi de vous rencontrer. Voici comment sonne ma voix."),
+    "h": ("hi", "नमस्ते, आपसे मिलकर खुशी हुई। मेरी आवाज़ ऐसी सुनाई देती है।"),
+    "i": ("it", "Ciao, piacere di conoscerti. Ecco come suona la mia voce."),
+    "j": ("ja", "こんにちは、はじめまして。これが私の声です。"),
+    "p": ("pt-br", "Olá, prazer em conhecer você. É assim que a minha voz soa."),
+    "z": ("zh", "你好，很高兴认识你。这就是我说话的声音。"),
+}
 FAMILY = "kokoro_tts"
 
 
@@ -71,9 +83,11 @@ def clip(value) -> tuple[Path, str]:
     path = _folder() / f"{voice}.wav"
     if not path.is_file():
         path.parent.mkdir(parents=True, exist_ok=True)
-        wav = server.speech(kokoro(), SENTENCE, options={"voice_id": voice}, seed=1)
+        language, said = SENTENCES.get(voice[:1], (None, SENTENCE))
+        options = {"voice_id": voice, **({"language": language} if language else {})}
+        wav = server.speech(kokoro(), said, options=options, seed=1)
         part = path.with_suffix(".part")
         part.write_bytes(wav)
         _flush_to_disk(part)
         part.replace(path)
-    return path, SENTENCE
+    return path, SENTENCES.get(voice[:1], (None, SENTENCE))[1]
