@@ -507,6 +507,8 @@ export const ModelsPage: React.FC = () => {
     }
   };
 
+  const currentPopular = popular?.source === downloadSource ? popular : null;
+
   return (
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="rf-elevated border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
@@ -732,7 +734,9 @@ export const ModelsPage: React.FC = () => {
       {subTab === "download" &&
         (MEDIA_SOURCES[media].length > 1 ||
           downloadSource === "Catalogue" ||
-          (downloadSource !== "Tasks" && downloadSource !== "AudioCpp" && Boolean(popular))) && (
+          (downloadSource !== "Tasks" &&
+            downloadSource !== "AudioCpp" &&
+            Boolean(currentPopular))) && (
           <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
             {MEDIA_SOURCES[media].length > 1 && (
               <div className="flex flex-wrap items-center gap-1">
@@ -785,7 +789,7 @@ export const ModelsPage: React.FC = () => {
             {downloadSource !== "Catalogue" &&
               downloadSource !== "Tasks" &&
               downloadSource !== "AudioCpp" &&
-              popular && (
+              currentPopular && (
                 <div className="flex flex-wrap items-center gap-2">
                   <RfSelect
                     size="sm"
@@ -794,7 +798,7 @@ export const ModelsPage: React.FC = () => {
                       setPopularCategory(val);
                       loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
                     }}
-                    options={popular.categories[downloadSource] || []}
+                    options={currentPopular.categories[downloadSource] || []}
                     className="min-w-[7.5rem]"
                   />
                   <RfSelect
@@ -810,7 +814,7 @@ export const ModelsPage: React.FC = () => {
                         includeMature,
                       );
                     }}
-                    options={popular.sorts[downloadSource] || []}
+                    options={currentPopular.sorts[downloadSource] || []}
                     className="min-w-[7.5rem]"
                   />
                   {downloadSource === "Civitai" && (
@@ -828,7 +832,7 @@ export const ModelsPage: React.FC = () => {
                             includeMature,
                           );
                         }}
-                        options={popular.periods || []}
+                        options={currentPopular.periods || []}
                         className="min-w-[6.875rem]"
                       />
                       <label className="flex items-center gap-1 cursor-pointer select-none">
@@ -873,7 +877,9 @@ export const ModelsPage: React.FC = () => {
               </div>
             ) : subTab === "download" &&
               (loading ||
-                (downloadSource === "Catalogue" ? !catalogue.length : !popular?.items.length)) ? (
+                (downloadSource === "Catalogue"
+                  ? !catalogue.length
+                  : !currentPopular?.items.length)) ? (
               <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
                 {t(loading ? "Loading..." : "No results")}
               </p>
@@ -1043,11 +1049,11 @@ export const ModelsPage: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-3">
-              {popular?.status && (
-                <div className="text-xs text-[var(--rf-text-muted)]">{popular.status}</div>
+              {currentPopular?.status && (
+                <div className="text-xs text-[var(--rf-text-muted)]">{currentPopular.status}</div>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
-                {(popular?.items || []).map((entry, idx) => {
+                {(currentPopular?.items || []).map((entry, idx) => {
                   const title = String(
                     entry.name || entry.title || entry.filename || `Item ${idx}`,
                   );
