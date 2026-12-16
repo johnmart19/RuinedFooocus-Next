@@ -12,7 +12,12 @@ import {
   X,
 } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
-import { parseConsoleLogs, type ConsoleLevel } from "@/lib/consoleLogs";
+import {
+  parseConsoleLogs,
+  hasExplicitErrorPrefix,
+  hasExplicitWarnPrefix,
+  type ConsoleLevel,
+} from "@/lib/consoleLogs";
 import { useAppStore } from "@/stores/useAppStore";
 
 const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
@@ -183,13 +188,19 @@ export const BackendConsole: React.FC<{
                   wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre w-max min-w-full"
                 } ${LEVEL_ROW_CLASS[entry.level]}`}
               >
-                {entry.level === "error" && (
-                  <span className="inline-block mr-1.5 px-1 rounded bg-[var(--rf-danger)]/20 text-[0.625rem] font-semibold uppercase tracking-wide align-baseline">
+                {entry.level === "error" && !hasExplicitErrorPrefix(entry.text) && (
+                  <span
+                    aria-hidden="true"
+                    className="select-none inline-block mr-1.5 px-1 rounded bg-[var(--rf-danger)]/20 text-[0.625rem] font-semibold uppercase tracking-wide align-baseline"
+                  >
                     ERR
                   </span>
                 )}
-                {entry.level === "warn" && (
-                  <span className="inline-block mr-1.5 px-1 rounded bg-amber-500/20 text-[0.625rem] font-semibold uppercase tracking-wide align-baseline">
+                {entry.level === "warn" && !hasExplicitWarnPrefix(entry.text) && (
+                  <span
+                    aria-hidden="true"
+                    className="select-none inline-block mr-1.5 px-1 rounded bg-amber-500/20 text-[0.625rem] font-semibold uppercase tracking-wide align-baseline"
+                  >
                     WARN
                   </span>
                 )}

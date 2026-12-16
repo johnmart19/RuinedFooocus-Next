@@ -4,6 +4,8 @@ import {
   appendRawConsoleLog,
   classifyConsoleLine,
   extractProgressKey,
+  hasExplicitErrorPrefix,
+  hasExplicitWarnPrefix,
   normalizeProgressText,
   parseConsoleLogs,
   splitTerminalChunks,
@@ -69,5 +71,9 @@ describe("consoleLogs", () => {
       normalizeProgressText("Loading: 60%|██████    | 3/5"),
       "Loading: 60%[######----] 3/5",
     );
+    assert.equal(hasExplicitWarnPrefix("WARNING:root:Error while calling comfy_entrypoint"), true);
+    assert.equal(hasExplicitWarnPrefix("DeprecationWarning: deprecated api"), false);
+    assert.equal(hasExplicitErrorPrefix("ERROR: failed to bind"), true);
+    assert.equal(hasExplicitErrorPrefix("RuntimeError: bad shape"), false);
   });
 });

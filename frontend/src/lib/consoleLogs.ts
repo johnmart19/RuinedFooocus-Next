@@ -65,6 +65,14 @@ export function normalizeProgressText(text: string): string {
   return normalized.replace(/\s{2,}\|/g, " |").trim();
 }
 
+export function hasExplicitErrorPrefix(text: string): boolean {
+  return /^(?:err(?:or)?|critical|fatal)\b[:\s-]/i.test(text.trimStart());
+}
+
+export function hasExplicitWarnPrefix(text: string): boolean {
+  return /^(?:warn(?:ing)?)\b[:\s-]/i.test(text.trimStart());
+}
+
 export function classifyConsoleLine(text: string, stream: "stdout" | "stderr"): ConsoleLevel {
   const progress = extractProgressKey(text);
   if (progress) {
