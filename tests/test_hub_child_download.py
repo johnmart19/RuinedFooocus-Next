@@ -38,15 +38,30 @@ class Progress(tqdm):
 class ChildDownloadTests(unittest.TestCase):
     def test_stop_ends_a_running_child(self):
         cancelled = threading.Event()
-        threading.Timer(0.6, cancelled.set).start()
         Progress.seen = []
-        started = time.monotonic()
-        with _fake_child(FOREVER), self.assertRaises(CancelledError):
-            hub_download._download_in_child(
-                "a/b", "f.bin", "0" * 40, tempfile.mkdtemp(), Progress, cancelled
-            )
-        self.assertLess(time.monotonic() - started, 3)
-        self.assertTrue(Progress.seen, "progress lines reached the bars")
+        stopped_at = None
+
+        class CancelOnProgress(Progress):
+            def update(self, amount=1):
+                nonlocal stopped_at
+                super().update(amount)
+                if stopped_at is None:
+                    stopped_at = time.monotonic()
+                    cancelled.set()
+
+        # Windows may take longer to start the child than a fixed cancel timer.
+        # Stop after the first update, with a watchdog if progress never reaches us.
+        watchdog = threading.Timer(8, cancelled.set)
+        watchdog.start()
+        try:
+            with _fake_child(FOREVER), self.assertRaises(CancelledError):
+                hub_download._download_in_child(
+                    "a/b", "f.bin", "0" * 40, tempfile.mkdtemp(), CancelOnProgress, cancelled
+                )
+        finally:
+            watchdog.cancel()
+        self.assertIsNotNone(stopped_at, "progress lines reached the bars")
+        self.assertLess(time.monotonic() - stopped_at, 3)
 
     def test_finished_child_returns_its_file(self):
         target = Path(tempfile.mkdtemp()) / "f.bin"
