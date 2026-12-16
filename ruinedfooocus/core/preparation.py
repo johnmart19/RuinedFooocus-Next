@@ -304,6 +304,7 @@ class PreparationService:
             request = job.request
             destination = request.destination
             with self.artifact_lease(destination, write=True, cancelled=job.cancelled):
+                self._report(job, 0, request.expected_size, 0)
                 if destination.exists():
                     verify_file(destination, request, job.cancelled)
                 else:

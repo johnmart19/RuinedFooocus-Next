@@ -20,8 +20,10 @@ function formatByteSize(bytes: number | null | undefined): string {
 
 function sortDownloads(items: DownloadItem[]): DownloadItem[] {
   const rank = (status: DownloadItem["status"]) =>
-    status === "downloading" ? 0 : status === "paused" ? 1 : 2;
-  return [...items].sort((a, b) => rank(a.status) - rank(b.status));
+    status === "downloading" ? 0 : status === "paused" ? 2 : 3;
+  const order = (item: DownloadItem) =>
+    item.status === "downloading" && item.queued ? 1 : rank(item.status);
+  return [...items].sort((a, b) => order(a) - order(b));
 }
 
 export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClose }) => {
@@ -66,7 +68,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
       ref={panelRef}
       role="dialog"
       aria-label={t("Downloads")}
-      className="fixed right-3 top-[max(3rem,env(safe-area-inset-top))] z-[70] max-h-[calc(100dvh-4rem)] w-96 max-w-[calc(100vw-2rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
+      className="fixed left-3 md:left-[4.5rem] xl:left-[13.5rem] top-[max(3rem,env(safe-area-inset-top))] z-[70] max-h-[calc(100dvh-4rem)] w-96 max-w-[calc(100vw-2rem)] md:max-w-[calc(100vw-5.5rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
     >
       <div className="px-3.5 py-2.5 border-b border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold">
@@ -196,7 +198,8 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                     {dl.status === "failed" && dl.error ? dl.error : ""}
                   </span>
                   <span className="shrink-0 font-mono">
-                    {dl.status === "downloading" && `${pct}% · ${speedMbps} MB/s`}
+                    {dl.status === "downloading" &&
+                      (dl.queued ? t("Queued") : `${pct}% · ${speedMbps} MB/s`)}
                     {dl.status === "paused" && `${pct}% · ${t("Paused")}`}
                     {dl.status === "completed" && (
                       <span className="text-emerald-400 font-sans font-medium">

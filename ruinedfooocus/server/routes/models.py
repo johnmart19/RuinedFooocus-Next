@@ -889,8 +889,9 @@ def _start_download_subscription(dl_id: str, spec: dict):
             current_sub = sub_box[0]
             if current_sub is not None and _DOWNLOAD_HANDLES.get(dl_id) is not current_sub:
                 return
-            if received == 0 and rec["received_bytes"] > 0:
-                return
+            rec["queued"] = False
+            if received == 0:
+                received = rec["received_bytes"]
             effective_total = total or rec["total_bytes"] or 0
             pct = float(received) / float(effective_total) if effective_total else 0.0
             rec["received_bytes"] = received
@@ -902,6 +903,7 @@ def _start_download_subscription(dl_id: str, spec: dict):
                 "filename": filename,
                 "destination": str(destination),
                 "received_bytes": received,
+                "queued": False,
                 "total_bytes": effective_total,
                 "bytes_per_sec": bps,
                 "progress": pct,
@@ -921,6 +923,20 @@ def _start_download_subscription(dl_id: str, spec: dict):
     with _DOWNLOADS_LOCK:
         sub_box[0] = sub
         _DOWNLOAD_HANDLES[dl_id] = sub
+        record = _DOWNLOADS[dl_id]
+        if record.get("queued"):
+            ws_manager.broadcast_sync(
+                "download.queued",
+                {
+                    "id": dl_id,
+                    "filename": filename,
+                    "destination": str(destination),
+                    "received_bytes": record["received_bytes"],
+                    "total_bytes": record["total_bytes"],
+                    "bytes_per_sec": 0,
+                    "progress": record["progress"],
+                },
+            )
 
     def watch():
         try:
@@ -1021,6 +1037,7 @@ def _enqueue_download(
         "destination": str(destination),
         "url": url,
         "status": "downloading",
+        "queued": True,
         "received_bytes": 0,
         "total_bytes": expected_size or 0,
         "bytes_per_sec": 0.0,
@@ -1145,9 +1162,9 @@ def resume_download(download_id: str):
             raise HTTPException(409, "Download cannot be resumed.")
         _PAUSING_IDS.discard(download_id)
         rec["status"] = "downloading"
+        rec["queued"] = True
         rec["bytes_per_sec"] = 0.0
         rec["error"] = None
-        rec_copy = dict(rec)
     try:
         _start_download_subscription(download_id, spec)
     except Exception as error:
@@ -1159,8 +1176,8 @@ def resume_download(download_id: str):
         raise HTTPException(
             409, "Download is still pausing; please try resuming again in a second."
         ) from error
-    ws_manager.broadcast_sync("download.resumed", rec_copy)
-    return {"download": rec_copy}
+    with _DOWNLOADS_LOCK:
+        return {"download": dict(_DOWNLOADS[download_id])}
 
 
 @router.delete("/downloads/{download_id}", dependencies=[Depends(require_owner_mode)])

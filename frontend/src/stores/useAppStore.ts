@@ -541,6 +541,9 @@ export const useAppStore = create<AppState>((set, get) => ({
                 filename: String(payload.filename || prev?.filename || ""),
                 destination: String(payload.destination || prev?.destination || ""),
                 status: nextStatus,
+                queued:
+                  nextStatus === "downloading" &&
+                  (type === "download.queued" || payload.queued === true),
                 received_bytes:
                   typeof payload.received_bytes === "number"
                     ? payload.received_bytes

@@ -322,7 +322,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   ? `${t("Downloads")}: ${liveDownloads.map((d) => d.filename).join(", ")}`
                   : t("Downloads")
               }
-              className={`flex items-center justify-center xl:justify-between text-xs px-2 xl:px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border transition-colors cursor-pointer ${
+              className={`relative flex items-center justify-center xl:justify-between text-xs min-h-9 px-2 xl:px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border transition-colors cursor-pointer ${
                 downloadsOpen
                   ? "border-[var(--rf-accent)]"
                   : "border-[var(--rf-border)] hover:border-[var(--rf-accent)]"
@@ -338,7 +338,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   {liveDownloads.length === 1 ? liveDownloads[0].filename : t("Downloads")}
                 </span>
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold shrink-0">
+              <span className="absolute -right-1 -top-1 xl:static min-w-4 px-1 rounded bg-[var(--rf-bg-elevated)] border border-[var(--rf-border)] text-[0.625rem] xl:text-xs text-[var(--rf-accent)] font-semibold leading-4 text-center">
                 {activeDownloadCount > 0 ? activeDownloadCount : Object.keys(downloads).length}
               </span>
             </button>

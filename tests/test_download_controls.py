@@ -168,6 +168,51 @@ class DownloadControlRouteTests(unittest.TestCase):
             models_route._PAUSING_IDS.clear()
             models_route._PAUSING_IDS.update(self._orig_pausing)
 
+    def test_queue_marks_waiting_files_until_a_transfer_slot_opens(self):
+        release = [threading.Event() for _ in range(3)]
+        started = [threading.Event() for _ in range(3)]
+
+        def transport(request, *args):
+            index = int(request.destination.stem)
+            started[index].set()
+            release[index].wait(5)
+            raise preparation.CancelledError()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            service = PreparationService(
+                max_workers=2, transport=transport, staging_root=root / "staging"
+            )
+
+            def current_downloads():
+                data = self.client.get("/api/v1/models/downloads").json()
+                return {item["id"]: item for item in data["downloads"]}
+            with (
+                mock.patch.object(preparation, "preparation_service", service),
+                mock.patch.object(models_route.ws_manager, "broadcast_sync"),
+            ):
+                try:
+                    ids = [
+                        models_route._enqueue_download(
+                            url=f"https://example.test/{i}.bin",
+                            destination=root / f"{i}.bin",
+                            filename=f"{i}.bin",
+                        )
+                        for i in range(3)
+                    ]
+                    self.assertTrue(started[0].wait(3))
+                    self.assertTrue(started[1].wait(3))
+                    records = current_downloads()
+                    self.assertEqual([records[id_]["queued"] for id_ in ids], [False, False, True])
+                    release[0].set()
+                    self.assertTrue(started[2].wait(3))
+                    records = current_downloads()
+                    self.assertFalse(records[ids[2]]["queued"])
+                finally:
+                    for event in release:
+                        event.set()
+                    service.close()
+
     def test_pause_resume_and_cancel_while_paused(self) -> None:
         payload = (b"DOWNLOAD-PAUSE-RESUME-" * 80000)[: 1536 * 1024]
         expected_sha = hashlib.sha256(payload).hexdigest()
