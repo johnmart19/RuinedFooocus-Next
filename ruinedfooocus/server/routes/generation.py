@@ -507,11 +507,28 @@ def update_model_overrides(payload: ModelOverrideRequest):
         "performance", shared.performance_settings.MODEL_PERFORMANCE
     )
     current_values = _current_sampling_values(shared)
+    # What the panel shows under the model's defaults (the workflow's own sampling
+    # when it has some): an edit starts from these, not from older saved values.
+    _, shown = _sampling_for_workflow(
+        shared,
+        payload.checkpoint,
+        payload.workflow,
+        shared.performance_settings.MODEL_PERFORMANCE,
+        request_locale(),
+    )
+    defaults = {
+        row["key"]: row["value"]
+        for row in shown["sampling"].get("rows", [])
+        if row.get("key") in SAMPLING_FIELDS and row.get("value") not in (None, "")
+    }
+    if perf != shared.performance_settings.CUSTOM_PERFORMANCE:
+        current_values = {**current_values, **defaults}
 
     if payload.action == "reset_all":
         model_opts = shared.performance_settings.control_options(
             shared.performance_settings.MODEL_PERFORMANCE, payload.checkpoint, family
         )
+        model_opts = {**model_opts, **defaults}
         updated = {k: model_opts[k] for k in SAMPLING_FIELDS if k in model_opts}
         new_selection = shared.performance_settings.MODEL_PERFORMANCE
     else:
@@ -524,6 +541,7 @@ def update_model_overrides(payload: ModelOverrideRequest):
             current_values,
             samplers,
             schedulers,
+            defaults=defaults,
         )
 
     shared.settings.default_settings["performance"] = new_selection

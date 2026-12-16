@@ -312,8 +312,13 @@ def apply_sampling_table_action(
     current_values,
     samplers,
     schedulers,
+    defaults=None,
 ):
-    """Apply an inline edit or per-row reset from #sampling-table and return (selection, values)."""
+    """Apply an inline edit or per-row reset from #sampling-table and return (selection, values).
+
+    ``defaults`` are the values shown under the model's defaults (a workflow's own
+    sampling when it has one); resets go back to them, and edits that match them all
+    return to the model's defaults."""
     updated = dict(current_values)
     if not isinstance(payload, dict):
         return selection, updated
@@ -332,6 +337,9 @@ def apply_sampling_table_action(
         performance_settings.MODEL_PERFORMANCE, checkpoint, family
     )
     recipe_available = not model_options.get("_recipe_unavailable")
+    if defaults:
+        model_options = {**model_options, **defaults}
+        recipe_available = True
 
     applied = False
     for field in SAMPLING_FIELDS:
@@ -351,7 +359,9 @@ def apply_sampling_table_action(
         return selection, updated
 
     if recipe_available and all(
-        _values_equal(k, updated.get(k), model_options.get(k)) for k in SAMPLING_FIELDS
+        _values_equal(k, updated.get(k), model_options.get(k))
+        for k in SAMPLING_FIELDS
+        if model_options.get(k) is not None
     ):
         new_selection = performance_settings.MODEL_PERFORMANCE
     else:
