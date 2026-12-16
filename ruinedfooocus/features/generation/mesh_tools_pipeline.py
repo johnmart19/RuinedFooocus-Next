@@ -202,10 +202,15 @@ def _optimized(prompt, name, original, values, triangles, textured):
         start_pitch=0.0,
     )
     view = min(resolution, 2048)
+    # Metallic, roughness and ambient occlusion carry little fine detail: baking them at
+    # 1024 (AO with 32 rays) cut a 142k-triangle optimize on the GPU from 331 s to
+    # about 110 s, with colour and normals still at full resolution.
+    detail = min(resolution, 1024)
 
-    def bake(key, texture=None):
+    def bake(key, texture=None, size=None):
         """The original seen from every camera (its own texture, or ``texture`` laid
         on its UVs), projected onto the new layout."""
+        size = size or resolution
         extra = {"texture": texture} if texture is not None else {}
         _node(
             prompt,
@@ -213,8 +218,8 @@ def _optimized(prompt, name, original, values, triangles, textured):
             "RenderMesh",
             mesh=original,
             mode="auto",
-            width=view,
-            height=view,
+            width=min(view, size),
+            height=min(view, size),
             background="#000000",
             camera_info=cameras,
             **extra,
@@ -226,7 +231,7 @@ def _optimized(prompt, name, original, values, triangles, textured):
             mesh=low,
             images=[f"views_{key}", 0],
             camera_info=cameras,
-            resolution=resolution,
+            resolution=size,
             blend_exponent=4.0,
             fill_unseen=True,
             mask=[f"views_{key}", 1],
@@ -236,8 +241,8 @@ def _optimized(prompt, name, original, values, triangles, textured):
         base = bake("color")
         # Its metallic and roughness maps travel the same way.
         _node(prompt, "maps", "MeshTextureToImage", mesh=original)
-        metallic = bake("metallic", ["maps", 1])
-        roughness = bake("roughness", ["maps", 2])
+        metallic = bake("metallic", ["maps", 1], detail)
+        roughness = bake("roughness", ["maps", 2], detail)
     else:
         if textured in ("texture", "vertex"):
             base = bake("color")
@@ -280,8 +285,8 @@ def _optimized(prompt, name, original, values, triangles, textured):
         "BakeAmbientOcclusion",
         low_poly=low,
         high_poly=original,
-        resolution=min(resolution, 2048),
-        samples=64,
+        resolution=detail,
+        samples=32,
         max_distance=0.5,
         strength=1.0,
         bias=0.01,

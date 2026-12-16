@@ -293,7 +293,10 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
   mask) and projected onto the new UVs (`BakeTextureFromViews`) for base colour and,
   when the source has an ORM map, metallic and roughness (`MeshTextureToImage`
   supplies them as render textures); `BakeNormalMapFromMesh` and
-  `BakeAmbientOcclusion` bake the dense original's detail; `ApplyTextureToMesh` →
+  `BakeAmbientOcclusion` bake the dense original's detail. Base colour and the
+  normal map use the chosen resolution; metallic, roughness and AO (32 rays) bake at
+  up to 1024, which carry little fine detail: on an RX 7900 XTX a 142k-triangle
+  optimize went from 331 s to 99 s with renders differing by 0.3/255; `ApplyTextureToMesh` →
   `MeshSmoothNormals` → `SaveGLB`. Untextured sources get a neutral base colour;
   untextured saves get a non-metallic clay material (`clay_material`), since Save
   GLB writes a fully metallic grey. Shape-only unwraps drop the stale texture

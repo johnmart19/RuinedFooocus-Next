@@ -234,8 +234,10 @@ list. The first three run as jobs on ComfyUI's own mesh nodes, on the GPU:
   look. It welds the mesh, fills small holes, keeps the chosen share of triangles
   (25% by default), lays out new UVs, and bakes the original onto them: its colours,
   metal and roughness (when it has them), its surface detail as a normal map and its
-  creases as ambient occlusion. **Texture resolution** sets the maps' size (1024,
-  2048 or 4096). **Rebuild as one closed surface** first rebuilds a broken mesh
+  creases as ambient occlusion. **Texture resolution** sets the size of the colour
+  and normal maps (1024, 2048 or 4096); metal, roughness and ambient occlusion are
+  baked at up to 1024, as they carry little fine detail. On an RX 7900 XTX a
+  142,000-triangle model takes about 1½ minutes, a 700,000-triangle one about 2. **Rebuild as one closed surface** first rebuilds a broken mesh
   (holes, overlapping or inside-out parts) as one watertight solid, as 3D printing
   needs; thin parts may thicken. The GPU path has no triangle limit.
 - **Unwrap UVs**: a new UV layout with the model's look baked onto it, to paint or

@@ -430,7 +430,11 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   on the GPU. Krea 2 with its own 8 steps (17 s sampling). Sculta and the
   ComfyUI mesh tools ran on the CPU only: a 142k-triangle Hunyuan3D mesh optimized
   to 32.8k with its colour, ORM and normal maps; a 263k mesh Sculta refuses
-  decimated through ComfyUI; STEP and 3MF export.
+  decimated through ComfyUI; STEP and 3MF export. Then on the GPU: Optimize of
+  the 142k-triangle UltraTex model to 25% in 99 s (331 s before metal, roughness and
+  AO moved to 1024), Pixal3D's 700k triangles to 70k in 126 s, Unwrap in 87 s,
+  textured renders in 6 s, with no Sculta fallback; Sculta v0.4.7 installed from
+  the app, Inspect in 113 ms, a 24.5 MB STEP and a 2 MB 3MF export.
 
 ## Open work
 
@@ -480,10 +484,9 @@ Ordered by value. Each item names where to start.
    fraction cap.
 6. **Media workflows not yet run here:** Wan VACE (shipped templates wire the
    32.29 GB `wan2.1_vace_14B_fp16` + 10.59 GB `umt5_xxl_fp16` weights as active,
-   exceeding 24 GB VRAM without 1.3B template switching). The 3D mesh tools
-   (Optimize, Unwrap, textured Render) have run only on the CPU; run them on the
-   GPU. Avoid Pixal3D's voxel detail 2048 with structure grid 64 on 24 GB: it
-   overflows VRAM (about 14 minutes per step).
+   exceeding 24 GB VRAM without 1.3B template switching). Avoid Pixal3D's voxel
+   detail 2048 with structure grid 64 on 24 GB: it overflows VRAM (about 14 minutes
+   per step).
 7. **Desktop-only behaviour not checked in the native window:** file drops with
    `dragDropEnabled: false` on WebView2 (at different display scales), the native
    Save As dialog and `save_result_copy`/`save_result_bytes` writes, Show in
@@ -508,7 +511,6 @@ Ordered by value. Each item names where to start.
     on a separate checklist.
 11. **Branches decided by non-literal logic** (a math expression or text match picks
     the branch) cannot be gated from the graph, so their settings always show.
-
 
 ## Rules for working here
 

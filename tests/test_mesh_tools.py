@@ -44,13 +44,19 @@ class GraphTests(unittest.TestCase):
             self.assertEqual(_inputs(prompt, f"views_{key}")["mesh"], ["mesh", 0])
             self.assertEqual(_inputs(prompt, f"bake_{key}")["mesh"], ["unwrap", 0])
             self.assertEqual(_inputs(prompt, f"bake_{key}")["mask"], [f"views_{key}", 1])
-            self.assertEqual(_inputs(prompt, f"bake_{key}")["resolution"], 4096)
+            # Colour keeps the full size; metal and roughness bake at 1024, as AO does.
+            size = 4096 if key == "color" else 1024
+            self.assertEqual(_inputs(prompt, f"bake_{key}")["resolution"], size)
+            self.assertLessEqual(_inputs(prompt, f"views_{key}")["width"], size)
         self.assertEqual(_inputs(prompt, "views_metallic")["texture"], ["maps", 1])
         self.assertEqual(_inputs(prompt, "views_roughness")["texture"], ["maps", 2])
         self.assertEqual(_inputs(prompt, "cameras")["poles"], "top and bottom")
         # Detail from the dense original.
         self.assertEqual(_inputs(prompt, "bake_normals")["high_poly"], ["mesh", 0])
         self.assertEqual(_inputs(prompt, "bake_normals")["low_poly"], ["unwrap", 0])
+        self.assertEqual(_inputs(prompt, "bake_normals")["resolution"], 4096)
+        self.assertEqual(_inputs(prompt, "bake_ao")["resolution"], 1024)
+        self.assertEqual(_inputs(prompt, "bake_ao")["samples"], 32)
         apply = _inputs(prompt, "apply")
         self.assertEqual(apply["mesh"], ["unwrap", 0])
         self.assertEqual(apply["base_color"], ["bake_color", 0])
