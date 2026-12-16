@@ -239,6 +239,8 @@ export interface ModelConfigPayload {
   audiocpp?: {
     task: string;
     task_label: string;
+    /** Multi-speaker models: speaker-tagged text the prompt box shows as its hint. */
+    dialogue_example?: string | null;
     required: string[];
     output: string;
     /** The model can play while it generates (a streaming mode). */

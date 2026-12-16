@@ -4,6 +4,7 @@ separation, conversion, enhancement, transcription, alignment, diarization, voic
 activity, classification, wake words, turns and MIDI)."""
 
 import base64
+import json
 import time
 import uuid
 from pathlib import Path
@@ -283,6 +284,24 @@ class pipeline:
                 value = options.get(option["name"])
                 if value and option["kind"] == "FILE" and option.get("accept") == "audio/*":
                     options[option["name"]] = str(wav_of(value).resolve())
+                if value and option["kind"] == "VOICE_PAIRS":
+                    pairs = json.loads(value) if isinstance(value, str) else list(value)
+                    key = option.get("audio_key") or "audio"
+                    options[option["name"]] = json.dumps(
+                        [
+                            {
+                                "text": pair.get("text") or "",
+                                key: str(wav_of(pair["audio"]).resolve()),
+                            }
+                            for pair in pairs
+                        ]
+                    )
+                if value and option["kind"] == "SPEAKERS":
+                    # Each speaker's recording as WAV, positions kept (empty: invented).
+                    options[option["name"]] = ",".join(
+                        str(wav_of(slot.strip()).resolve()) if slot.strip() else ""
+                        for slot in str(value).split(",")
+                    )
             # Played while it generates: through the model's streaming entry, each
             # chunk sent to the page as it comes; the full result is saved as usual.
             streaming = bool(gen_data.get("stream_audio")) and settings["streams"]
@@ -315,7 +334,12 @@ class pipeline:
                 gen_data.get("media_audio_path") or gen_data.get("media_video_path")
             )
             wav_source = wav_of(source_media) if source_media else None
-            if settings["source"] and wav_source is None:
+            speaker_voices = any(
+                options.get(option["name"])
+                for option in settings["options"]
+                if option["kind"] in ("SPEAKERS", "VOICE_PAIRS")
+            )
+            if settings["source"] and wav_source is None and not speaker_voices:
                 raise ValueError(f"{settings['task_label']} needs an audio or video source.")
             request: dict = {} if seed is None else {"seed": seed}
             request.update(fields)

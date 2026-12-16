@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "Oświetlony przez przeglądarkę. Kliknij, aby pokazać tekstury tak, jak namalowano.",
   "desktop.any_language": "Dowolny język",
   "desktop.languages_count": "języków",
-  "desktop.languages_heading": "Języki"
+  "desktop.languages_heading": "Języki",
+  "desktop.speaker": "Mówca",
+  "desktop.add_speaker": "Dodaj mówcę",
+  "desktop.remove_last_speaker": "Usuń ostatniego mówcę",
+  "desktop.speaker_empty_hint": "Zostaw mówcę pustego, aby model wymyślił ten głos.",
+  "desktop.recording_transcript": "Co mówi to nagranie",
+  "desktop.dialogue_hint": "Napisz dialog ze znacznikami mówców, np."
 }

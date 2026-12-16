@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "뷰어 조명으로 표시 중입니다. 클릭하면 텍스처를 그려진 그대로 보여 줍니다.",
   "desktop.any_language": "모든 언어",
   "desktop.languages_count": "개 언어",
-  "desktop.languages_heading": "언어"
+  "desktop.languages_heading": "언어",
+  "desktop.speaker": "화자",
+  "desktop.add_speaker": "화자 추가",
+  "desktop.remove_last_speaker": "마지막 화자 제거",
+  "desktop.speaker_empty_hint": "화자를 비워 두면 모델이 그 목소리를 만듭니다.",
+  "desktop.recording_transcript": "이 녹음에서 말하는 내용",
+  "desktop.dialogue_hint": "화자 태그를 붙여 대화를 쓰세요. 예:"
 }

@@ -347,6 +347,12 @@ def valid_value(option, files):
         return choices[-1] if choices else None
     if kind == "FILE":
         return files.for_option(option)
+    if kind == "SPEAKERS":
+        voice = files.for_option({**option, "kind": "FILE"})
+        return f"{voice},{voice}"
+    if kind == "VOICE_PAIRS":
+        voice = files.for_option({**option, "kind": "FILE"})
+        return json.dumps([{"audio": voice, "text": "Hello there."}])
     if option.get("list"):
         return "first\nsecond"
     return "test text"
@@ -367,6 +373,8 @@ def invalid_value(option, files):
         return "__not_a_choice__", True
     if kind == "FILE":
         return files.missing(option), False
+    if kind == "SPEAKERS":
+        return files.missing({**option, "kind": "FILE"}), False
     return None, False
 
 

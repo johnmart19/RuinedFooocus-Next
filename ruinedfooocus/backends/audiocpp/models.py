@@ -982,6 +982,31 @@ def installed_models(tasks=CREATE_TASKS) -> list[dict]:
     return result
 
 
+# VibeVoice takes up to four speakers; MOSS-TTSD as many as the dialogue tags.
+MAX_SPEAKERS = 4
+
+
+def speaker_tag(spec) -> str:
+    """How a multi-speaker family's text names speaker {n}: MOSS-TTSD tags turns
+    [S1], [S2]; VibeVoice writes "Speaker 1:" lines (audio.cpp docs)."""
+    text = json.dumps(spec.get("options") or {})
+    if "multi_reference_cond" in text:
+        return "<|speaker:{i}|>"  # Fish Audio S2: counted from 0.
+    return "[S{n}]" if "[S1]" in text else "Speaker {n}:"
+
+
+def dialogue_example(spec) -> str | None:
+    """A sample of the speaker-tagged text a multi-speaker model reads, or None."""
+    capabilities = spec.get("capabilities") or {}
+    tagged = "multi_reference_cond" in json.dumps(spec.get("options") or {})
+    if not tagged and not any("multi_speaker" in (items or []) for items in capabilities.values()):
+        return None
+    tag = speaker_tag(spec)
+    first, second = tag.format(n=1, i=0), tag.format(n=2, i=1)
+    joiner = "\n" if tag.startswith("Speaker") else " "
+    return f"{first} Did you see the launch? {joiner}{second} I did, it was incredible!"
+
+
 def default_task(spec, package) -> str:
     tasks = package_tasks(spec, package)
     for task in ("tts", "design", "music", "sfx"):
@@ -1042,6 +1067,48 @@ def model_settings(package_id: str) -> dict | None:
             }
         if option["name"] in LANGUAGE_OPTIONS and option["kind"] == "STRING" and codes:
             option["suggestions"] = codes
+        if option["name"] == "voice_samples":
+            # One recording per speaker, in speaker order, sent comma separated; an
+            # empty slot is a speaker the model invents (MOSS-TTSD, VibeVoice).
+            option.update(
+                kind="SPEAKERS",
+                label="Speaker voices",
+                info=(
+                    "A recording of each speaker, in the order the text tags them. "
+                    "Leave one empty to let the model invent that voice."
+                ),
+                accept="audio/*",
+                speaker_tag=speaker_tag(spec),
+                max_items=MAX_SPEAKERS,
+                advanced=False,
+            )
+        if option["name"] == "multi_reference_cond":
+            # The recording's key as the family's spec names it: Fish Drama 3 reads
+            # audio_path; Fish Audio S2 and Audio8 read audio.
+            spec_info = next(
+                (
+                    str(entry.get("description") or "")
+                    for entry in (spec.get("options") or {}).get("request") or []
+                    if entry.get("name") == "multi_reference_cond"
+                ),
+                "",
+            )
+            option["audio_key"] = "audio_path" if "audio_path" in spec_info else "audio"
+            # Fish Audio S2: a recording and its transcript per speaker, as JSON;
+            # the text tags turns <|speaker:0|>, <|speaker:1|> in the same order.
+            option.update(
+                kind="VOICE_PAIRS",
+                label="Speaker voices",
+                info=(
+                    "A recording of each speaker and what it says, in the order the text "
+                    "tags them: <|speaker:0|> is the first. One voice without tags "
+                    "conditions a single speaker."
+                ),
+                accept="audio/*",
+                speaker_tag=speaker_tag(spec),
+                max_items=MAX_SPEAKERS,
+                advanced=False,
+            )
         # The reference transcript belongs with a reference clip: cloning only.
         if option["name"] == "reference_text" and task != "clone" and not option["required"]:
             option["advanced"] = True
@@ -1105,6 +1172,8 @@ def model_settings(package_id: str) -> dict | None:
             for entry in (spec.get("options") or {}).get("request") or []
         ),
         returns_text=info["output"] == "text",
+        # Multi-speaker families read speaker-tagged text: the prompt box shows how.
+        dialogue_example=dialogue_example(spec) if info.get("text") else None,
         options=options,
         session_options=session,
         adapters=[
@@ -1438,6 +1507,7 @@ def install(package_id: str, cancelled=None) -> Path:
     package already installed is reused, never overwritten; if moving files into
     place fails, the files this install moved are taken back out."""
     from ruinedfooocus.core.hub_download import _transfer_hub_file
+    from ruinedfooocus.core.preparation import _flush_to_disk
     from ruinedfooocus.core.preparation import CancelledError
 
     spec, package = find_package(package_id)
@@ -1508,6 +1578,9 @@ def install(package_id: str, cancelled=None) -> Path:
                 if path is None or target.is_file():
                     continue  # A sibling put the same file there meanwhile.
                 target.parent.mkdir(parents=True, exist_ok=True)
+                # On the disk before it is a model: a crash right after a download
+                # left a published S2 Pro whose last 77 MB were zeros.
+                _flush_to_disk(path)
                 path.replace(target)
                 moved.append(target)
         with _LOCK:

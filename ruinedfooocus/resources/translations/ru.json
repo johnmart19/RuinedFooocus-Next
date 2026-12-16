@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "Освещено просмотрщиком. Нажмите, чтобы показать текстуры как нарисованы.",
   "desktop.any_language": "Любой язык",
   "desktop.languages_count": "языков",
-  "desktop.languages_heading": "Языки"
+  "desktop.languages_heading": "Языки",
+  "desktop.speaker": "Говорящий",
+  "desktop.add_speaker": "Добавить говорящего",
+  "desktop.remove_last_speaker": "Убрать последнего говорящего",
+  "desktop.speaker_empty_hint": "Оставьте говорящего пустым, чтобы модель придумала этот голос.",
+  "desktop.recording_transcript": "Что сказано в этой записи",
+  "desktop.dialogue_hint": "Пишите диалог с метками говорящих, например"
 }

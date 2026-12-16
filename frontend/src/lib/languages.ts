@@ -48,7 +48,11 @@ export function languageSummary(
   const names = [
     ...new Set(list.filter((code) => LANGUAGE_CODE.test(code)).map((c) => languageName(c, locale))),
   ];
-  if (!names.length) return { short: "", full: "" };
+  if (!names.length) {
+    // A phrase instead of codes ("80+ languages", Fish Audio S2): shown as written.
+    const phrase = list.find((item) => !LANGUAGE_CODE.test(item) && /languages?/i.test(item));
+    return phrase ? { short: phrase, full: phrase } : { short: "", full: "" };
+  }
   const full = names.join(", ");
   const short = names.length <= 2 ? full : `${names.length} ${t("languages")}`;
   return { short, full };

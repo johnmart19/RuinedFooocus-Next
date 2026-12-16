@@ -36,6 +36,8 @@ export const PromptDock: React.FC<{
   caps: DerivedCapabilities;
   /** The audio.cpp task (tts, design, music, sfx), for the prompt's wording. */
   audioTask?: string;
+  /** Multi-speaker models: how to write the dialogue ([S1] ..., Speaker 1: ...). */
+  dialogueExample?: string | null;
   prompt: string;
   negativePrompt: string;
   onPromptChange: (value: string) => void;
@@ -55,6 +57,7 @@ export const PromptDock: React.FC<{
 }> = ({
   caps,
   audioTask,
+  dialogueExample,
   prompt,
   negativePrompt,
   onPromptChange,
@@ -116,7 +119,11 @@ export const PromptDock: React.FC<{
             data-rf-field="prompt"
             value={prompt}
             onChange={(e) => onPromptChange(e.target.value)}
-            placeholder={t(placeholderFor(caps, audioTask))}
+            placeholder={
+              dialogueExample
+                ? `${t("Write the dialogue with speaker tags, e.g.")} ${dialogueExample}`
+                : t(placeholderFor(caps, audioTask))
+            }
             aria-label={t("Prompt")}
             rows={3}
             className="rf-input w-full px-3 py-2 text-sm leading-5 resize-none overflow-y-auto"

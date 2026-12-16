@@ -28,7 +28,9 @@ export interface TemplateOptionLike {
     | "BOX"
     | "BOXES"
     | "CURVE"
-    | "COLORS";
+    | "COLORS"
+    | "SPEAKERS"
+    | "VOICE_PAIRS";
   /** Box layouts: the node's pixel grid. */
   canvas?: { width: number; height: number } | null;
   /** Crop regions: the area a template's crops span together (shown, not a limit). */
@@ -45,6 +47,10 @@ export interface TemplateOptionLike {
   upload?: string;
   /** Several files (a path list). */
   list?: boolean;
+  /** SPEAKERS: how the text names speaker {n} ("[S{n}]", "Speaker {n}:"). */
+  speaker_tag?: string;
+  /** SPEAKERS: the most speakers the model takes. */
+  max_items?: number;
   /** Readable names for choices (a voice id's name), keyed by choice. */
   choice_labels?: Record<string, string>;
   /** Text options: values to offer (a family's language codes); others allowed. */
@@ -57,6 +63,17 @@ export interface TemplateOptionLike {
   choices?: string[];
   info?: string | null;
   multiline?: boolean;
+}
+
+/** Speaker n's tag in the text: "[S{n}]", "Speaker {n}:" (from 1) or "<|speaker:{i}|>" (from 0). */
+function speakerTag(format: string | undefined, n: number): string {
+  return (format || "Speaker {n}:").replace("{n}", String(n)).replace("{i}", String(n - 1));
+}
+
+/** "Speaker 2 · [S2]"; a tag that already says "Speaker 2:" is not repeated. */
+function speakerLabel(speaker: string, format: string | undefined, n: number): string {
+  const tag = speakerTag(format, n);
+  return /^speaker\s/i.test(tag) ? `${speaker} ${n}` : `${speaker} ${n} · ${tag}`;
 }
 
 function formatLabel(label: string) {
@@ -156,6 +173,137 @@ export function TemplateOptionField({
           value={value}
           onChange={onChange}
         />
+        {info}
+      </div>
+    );
+  }
+
+  if (option.kind === "SPEAKERS") {
+    // One recording per speaker, in speaker order, sent comma separated; an empty
+    // slot is a speaker the model invents instead of cloning.
+    const slots = typeof value === "string" && value ? value.split(",") : ["", ""];
+    const max = option.max_items ?? 4;
+    const save = (next: string[]) =>
+      onChange(next.some((slot) => slot) ? next.join(",") : undefined);
+    return (
+      <div className="space-y-1.5 text-xs">
+        {label}
+        {slots.map((slot, index) => (
+          <MediaDropZone
+            key={index}
+            kind="audio"
+            label={speakerLabel(t("Speaker"), option.speaker_tag, index + 1)}
+            accept={option.accept || "audio/*"}
+            value={
+              slot ? { path: slot, url: mediaUrl(slot), filename: slot.split(/[\\/]/).pop() } : null
+            }
+            onChange={(next) => {
+              const copy = [...slots];
+              copy[index] = next ? next.path : "";
+              save(copy);
+            }}
+          />
+        ))}
+        <div className="flex gap-1.5">
+          {slots.length < max && (
+            <button
+              type="button"
+              onClick={() => onChange([...slots, ""].join(","))}
+              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+            >
+              {t("Add speaker")}
+            </button>
+          )}
+          {slots.length > 1 && (
+            <button
+              type="button"
+              onClick={() => save(slots.slice(0, -1))}
+              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+            >
+              {t("Remove last speaker")}
+            </button>
+          )}
+        </div>
+        <p className="text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug">
+          {t("Leave a speaker empty to let the model invent that voice.")}
+        </p>
+        {info}
+      </div>
+    );
+  }
+
+  if (option.kind === "VOICE_PAIRS") {
+    // Fish Audio S2: per speaker a recording and its transcript, sent as JSON; the
+    // text's <|speaker:0|> tags follow this order.
+    let pairs: Array<{ audio: string; text: string }> = [];
+    try {
+      const parsed = typeof value === "string" && value ? JSON.parse(value) : [];
+      if (Array.isArray(parsed)) pairs = parsed;
+    } catch {
+      pairs = [];
+    }
+    if (!pairs.length) pairs = [{ audio: "", text: "" }];
+    const max = option.max_items ?? 4;
+    const save = (next: Array<{ audio: string; text: string }>) =>
+      onChange(next.some((pair) => pair.audio) ? JSON.stringify(next) : undefined);
+    const keep = (next: Array<{ audio: string; text: string }>) => onChange(JSON.stringify(next));
+    return (
+      <div className="space-y-2 text-xs">
+        {label}
+        {pairs.map((pair, index) => (
+          <div key={index} className="space-y-1 rounded-lg border border-[var(--rf-border)] p-2">
+            <MediaDropZone
+              kind="audio"
+              label={speakerLabel(t("Speaker"), option.speaker_tag, index + 1)}
+              accept={option.accept || "audio/*"}
+              value={
+                pair.audio
+                  ? {
+                      path: pair.audio,
+                      url: mediaUrl(pair.audio),
+                      filename: pair.audio.split(/[\\/]/).pop(),
+                    }
+                  : null
+              }
+              onChange={(next) => {
+                const copy = pairs.map((item) => ({ ...item }));
+                copy[index].audio = next ? next.path : "";
+                save(copy);
+              }}
+            />
+            <input
+              type="text"
+              value={pair.text}
+              placeholder={t("What this recording says")}
+              onChange={(e) => {
+                const copy = pairs.map((item) => ({ ...item }));
+                copy[index].text = e.target.value;
+                keep(copy);
+              }}
+              className="rf-input w-full px-2.5 py-1.5 text-xs"
+            />
+          </div>
+        ))}
+        <div className="flex gap-1.5">
+          {pairs.length < max && (
+            <button
+              type="button"
+              onClick={() => keep([...pairs, { audio: "", text: "" }])}
+              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+            >
+              {t("Add speaker")}
+            </button>
+          )}
+          {pairs.length > 1 && (
+            <button
+              type="button"
+              onClick={() => save(pairs.slice(0, -1))}
+              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+            >
+              {t("Remove last speaker")}
+            </button>
+          )}
+        </div>
         {info}
       </div>
     );

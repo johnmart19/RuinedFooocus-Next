@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "Illuminato dal visualizzatore. Fai clic per mostrare le texture come dipinte.",
   "desktop.any_language": "Qualsiasi lingua",
   "desktop.languages_count": "lingue",
-  "desktop.languages_heading": "Lingue"
+  "desktop.languages_heading": "Lingue",
+  "desktop.speaker": "Voce",
+  "desktop.add_speaker": "Aggiungi voce",
+  "desktop.remove_last_speaker": "Rimuovi l'ultima voce",
+  "desktop.speaker_empty_hint": "Lascia vuota una voce perché il modello la inventi.",
+  "desktop.recording_transcript": "Cosa dice questa registrazione",
+  "desktop.dialogue_hint": "Scrivi il dialogo con i tag delle voci, ad es."
 }

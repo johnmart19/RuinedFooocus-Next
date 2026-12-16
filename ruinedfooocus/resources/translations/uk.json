@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "Освітлено переглядачем. Натисніть, щоб показати текстури як намальовано.",
   "desktop.any_language": "Будь-яка мова",
   "desktop.languages_count": "мов",
-  "desktop.languages_heading": "Мови"
+  "desktop.languages_heading": "Мови",
+  "desktop.speaker": "Мовець",
+  "desktop.add_speaker": "Додати мовця",
+  "desktop.remove_last_speaker": "Прибрати останнього мовця",
+  "desktop.speaker_empty_hint": "Залиште мовця порожнім, щоб модель вигадала цей голос.",
+  "desktop.recording_transcript": "Що сказано в цьому записі",
+  "desktop.dialogue_hint": "Пишіть діалог з мітками мовців, наприклад"
 }

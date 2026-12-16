@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "Vom Viewer beleuchtet. Klicken, um die Texturen wie gemalt zu zeigen.",
   "desktop.any_language": "Jede Sprache",
   "desktop.languages_count": "Sprachen",
-  "desktop.languages_heading": "Sprachen"
+  "desktop.languages_heading": "Sprachen",
+  "desktop.speaker": "Sprecher",
+  "desktop.add_speaker": "Sprecher hinzufügen",
+  "desktop.remove_last_speaker": "Letzten Sprecher entfernen",
+  "desktop.speaker_empty_hint": "Lass einen Sprecher leer, damit das Modell diese Stimme erfindet.",
+  "desktop.recording_transcript": "Was in dieser Aufnahme gesagt wird",
+  "desktop.dialogue_hint": "Schreibe den Dialog mit Sprechermarken, z. B."
 }

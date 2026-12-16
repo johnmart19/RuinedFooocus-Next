@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "ビューアーのライトで表示中。クリックでテクスチャを描かれたまま表示します。",
   "desktop.any_language": "任意の言語",
   "desktop.languages_count": "言語",
-  "desktop.languages_heading": "言語"
+  "desktop.languages_heading": "言語",
+  "desktop.speaker": "話者",
+  "desktop.add_speaker": "話者を追加",
+  "desktop.remove_last_speaker": "最後の話者を削除",
+  "desktop.speaker_empty_hint": "話者を空にすると、その声はモデルが作ります。",
+  "desktop.recording_transcript": "この録音で話している内容",
+  "desktop.dialogue_hint": "話者タグを付けて会話を書いてください。例:"
 }

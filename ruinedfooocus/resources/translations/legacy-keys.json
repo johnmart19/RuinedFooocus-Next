@@ -3273,5 +3273,11 @@
   "Lit by the viewer. Click to show the textures as painted.": "desktop.shading_lit_hint",
   "Any language": "desktop.any_language",
   "languages": "desktop.languages_count",
-  "Languages": "desktop.languages_heading"
+  "Languages": "desktop.languages_heading",
+  "Speaker": "desktop.speaker",
+  "Add speaker": "desktop.add_speaker",
+  "Remove last speaker": "desktop.remove_last_speaker",
+  "Leave a speaker empty to let the model invent that voice.": "desktop.speaker_empty_hint",
+  "What this recording says": "desktop.recording_transcript",
+  "Write the dialogue with speaker tags, e.g.": "desktop.dialogue_hint"
 }

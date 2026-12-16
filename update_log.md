@@ -1,5 +1,7 @@
 ### 16.12.2026
 
+- **Several speakers in one clip:** audio.cpp dialogue models (VibeVoice, MOSS-TTSD, Fish Audio S2 Pro, Fish Drama 3) get **Speaker voices**: a recording per speaker (with its transcript for Fish), in the order the text tags them, and the prompt box shows each model's tag format. The Audio model list shows the languages each model speaks, and Language is a dropdown of the model's own languages.
+- audio.cpp model downloads are written to the disk before they are installed; a crash right after one left a damaged Fish Audio S2 Pro.
 - **Chat makes video, 3D, music and speech:** with Auto images selected, a Chat model with tool calls can start these with any installed model, using the attached or latest picture where a model needs one. The job shows in the reply, then as a player or 3D viewer. MCP has the same as `list_media_models` and `generate_media`.
 - The 3D viewer shows models **As painted** by default (the texture as made, unlit); **Lit** lights them. Lit shading made image-to-3D faces look blotchy.
 - Hunyuan3D 2.1 is listed in the 3D model list and runs from it; Process & Texture starts UltraTex with the model's own picture; **More models** in the Video, 3D and Audio pickers opens their downloads.

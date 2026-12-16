@@ -493,6 +493,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
             <PromptDock
               caps={caps}
               audioTask={activeConfig?.audiocpp?.task}
+              dialogueExample={activeConfig?.audiocpp?.dialogue_example}
               prompt={draft.prompt}
               negativePrompt={draft.negativePrompt}
               onPromptChange={(prompt) => updateDraft(workspace, { prompt })}

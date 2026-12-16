@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "Éclairé par la visionneuse. Cliquez pour afficher les textures telles que peintes.",
   "desktop.any_language": "Toute langue",
   "desktop.languages_count": "langues",
-  "desktop.languages_heading": "Langues"
+  "desktop.languages_heading": "Langues",
+  "desktop.speaker": "Locuteur",
+  "desktop.add_speaker": "Ajouter un locuteur",
+  "desktop.remove_last_speaker": "Retirer le dernier locuteur",
+  "desktop.speaker_empty_hint": "Laissez un locuteur vide pour que le modèle invente cette voix.",
+  "desktop.recording_transcript": "Ce que dit cet enregistrement",
+  "desktop.dialogue_hint": "Écrivez le dialogue avec des balises de locuteur, p. ex."
 }

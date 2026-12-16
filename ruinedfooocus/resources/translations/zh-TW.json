@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "由檢視器提供光照。點擊按繪製效果顯示材質。",
   "desktop.any_language": "任意語言",
   "desktop.languages_count": "種語言",
-  "desktop.languages_heading": "語言"
+  "desktop.languages_heading": "語言",
+  "desktop.speaker": "說話者",
+  "desktop.add_speaker": "新增說話者",
+  "desktop.remove_last_speaker": "移除最後一位說話者",
+  "desktop.speaker_empty_hint": "留空某位說話者，由模型生成該聲音。",
+  "desktop.recording_transcript": "這段錄音說的內容",
+  "desktop.dialogue_hint": "用說話者標籤寫對話，例如"
 }

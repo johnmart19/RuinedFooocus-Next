@@ -1,5 +1,6 @@
 """Image generation, model configuration, sampling table, and job lifecycle routes."""
 
+import json
 from pathlib import Path
 import threading
 import time
@@ -457,6 +458,7 @@ def _audiocpp_model_config(checkpoint):
             "task_label": settings["task_label"],
             "required": settings["required"],
             "output": settings["output"],
+            "dialogue_example": settings.get("dialogue_example"),
         },
     }
 
@@ -655,6 +657,41 @@ def _check_audiocpp_job(model_ref, gen_data):
 
     for option in settings["options"]:
         value = chosen.get(option["name"])
+        if option["kind"] == "SPEAKERS" and value not in (None, "", []):
+            # One recording per speaker, in order; an empty slot stays empty.
+            slots = value if isinstance(value, list) else str(value).split(",")
+            if len(slots) > int(option.get("max_items") or 4):
+                raise HTTPException(
+                    400,
+                    f"'{option['label']}' takes at most {option.get('max_items') or 4} speakers.",
+                )
+            resolved = [
+                resolve(option, slot.strip()) if str(slot).strip() else "" for slot in slots
+            ]
+            if any("," in path for path in resolved):
+                raise HTTPException(
+                    400, f"'{option['label']}': a file name with a comma cannot be sent; rename it."
+                )
+            chosen[option["name"]] = ",".join(resolved)
+            continue
+        if option["kind"] == "VOICE_PAIRS" and value not in (None, "", []):
+            try:
+                pairs = json.loads(value) if isinstance(value, str) else list(value)
+            except ValueError as error:
+                raise HTTPException(400, f"'{option['label']}' is not a list of voices.") from error
+            if not isinstance(pairs, list) or len(pairs) > int(option.get("max_items") or 4):
+                raise HTTPException(
+                    400, f"'{option['label']}' takes at most {option.get('max_items') or 4} voices."
+                )
+            checked = []
+            for pair in pairs:
+                if not isinstance(pair, dict) or not str(pair.get("audio") or "").strip():
+                    continue
+                checked.append(
+                    {"audio": resolve(option, pair["audio"]), "text": str(pair.get("text") or "")}
+                )
+            chosen[option["name"]] = json.dumps(checked) if checked else None
+            continue
         if option["kind"] != "FILE" or value in (None, "", []):
             continue
         if option.get("list"):
@@ -683,8 +720,16 @@ def _check_audiocpp_job(model_ref, gen_data):
     )
     if settings["text"] == "transcript" and not str(gen_data.get("prompt") or "").strip():
         problems.append("Enter the transcript to align.")
-    if settings["source"] and not (
-        gen_data.get("media_audio_path") or gen_data.get("media_video_path")
+    # A list of speaker voices (Fish Audio S2) is the voice to clone.
+    speaker_voices = any(
+        chosen.get(option["name"])
+        for option in settings["options"]
+        if option["kind"] in ("SPEAKERS", "VOICE_PAIRS")
+    )
+    if (
+        settings["source"]
+        and not speaker_voices
+        and not (gen_data.get("media_audio_path") or gen_data.get("media_video_path"))
     ):
         problems.append(f"{settings['task_label']} needs an audio or video source.")
     if settings["needs_voice_ref"] and not gen_data.get("media_voice_path"):

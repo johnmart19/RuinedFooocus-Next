@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "Belicht door de viewer. Klik om de texturen te tonen zoals geschilderd.",
   "desktop.any_language": "Elke taal",
   "desktop.languages_count": "talen",
-  "desktop.languages_heading": "Talen"
+  "desktop.languages_heading": "Talen",
+  "desktop.speaker": "Spreker",
+  "desktop.add_speaker": "Spreker toevoegen",
+  "desktop.remove_last_speaker": "Laatste spreker verwijderen",
+  "desktop.speaker_empty_hint": "Laat een spreker leeg om het model die stem te laten bedenken.",
+  "desktop.recording_transcript": "Wat er in deze opname wordt gezegd",
+  "desktop.dialogue_hint": "Schrijf de dialoog met sprekertags, bv."
 }

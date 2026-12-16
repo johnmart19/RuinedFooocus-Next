@@ -3279,5 +3279,11 @@
   "desktop.shading_lit_hint": "Görüntüleyici tarafından aydınlatıldı. Dokuları boyandığı gibi göstermek için tıklayın.",
   "desktop.any_language": "Herhangi bir dil",
   "desktop.languages_count": "dil",
-  "desktop.languages_heading": "Diller"
+  "desktop.languages_heading": "Diller",
+  "desktop.speaker": "Konuşmacı",
+  "desktop.add_speaker": "Konuşmacı ekle",
+  "desktop.remove_last_speaker": "Son konuşmacıyı kaldır",
+  "desktop.speaker_empty_hint": "Bir konuşmacıyı boş bırakırsanız model o sesi kendisi oluşturur.",
+  "desktop.recording_transcript": "Bu kayıtta söylenen",
+  "desktop.dialogue_hint": "Diyaloğu konuşmacı etiketleriyle yazın, ör."
 }
