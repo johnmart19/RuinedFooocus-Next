@@ -2333,8 +2333,12 @@ def roles(flow):
             # A promoted prompt input, e.g. Qwen Image 2.1's prompt on the
             # refine-prompt switch (used as is unless the switch is on).
             role = "positive"
-        elif kind.startswith("PrimitiveString") and widget == "value":
-            # A string primitive is a prompt only when it reaches a text conditioning.
+        elif (kind.startswith("PrimitiveString") and widget == "value") or (
+            kind == "StringConcatenate" and widget in ("string_a", "string_b")
+        ):
+            # A string primitive, or the promoted part of a joined prompt (a subject
+            # the template adds its own style words to), is the prompt only when it
+            # reaches a text conditioning.
             role = polarity(control.node)
             if role is None:
                 continue
@@ -3482,7 +3486,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
 
                 value = random.randint(0, 2**32)
         values[control.name] = value
-    if "positive" not in found and not (media_image_name or media_video_name or media_audio_name):
+    if "positive" not in found and not (
+        media_image_name or media_video_name or media_audio_name or edit_images
+    ):
+        # A picture-only workflow (Marigold depth, normals) runs on its picture alone.
         raise ValueError("the template has no prompt input")
     chosen = data.get(OPTIONS_KEY) or {}
     if any(isinstance(value, dict) for value in chosen.values()):

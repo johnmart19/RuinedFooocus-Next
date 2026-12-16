@@ -360,7 +360,7 @@ def apply_sampling_table_action(
 
     if recipe_available and all(
         _values_equal(k, updated.get(k), model_options.get(k))
-        for k in SAMPLING_FIELDS
+        for k in (defaults or SAMPLING_FIELDS)
         if model_options.get(k) is not None
     ):
         new_selection = performance_settings.MODEL_PERFORMANCE
