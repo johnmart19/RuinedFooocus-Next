@@ -103,14 +103,16 @@ export function AudioCppBrowser({
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [state, setState] = useState<AudioCppState | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
 
   const refresh = async () => {
     try {
       setState(await apiFetch<AudioCppState>("/api/v1/audio-cpp"));
-    } catch {
-      setState(null);
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : t("Failed"));
     }
   };
   const load = useEffectEvent(refresh);
@@ -200,6 +202,20 @@ export function AudioCppBrowser({
     }
   };
 
+  if (loadError && !state) {
+    return (
+      <div role="alert" className="rf-panel rounded-lg p-4 text-sm space-y-2">
+        <p>{loadError}</p>
+        <button
+          type="button"
+          className="rf-btn-secondary px-3 py-1.5"
+          onClick={() => void refresh()}
+        >
+          {t("Retry")}
+        </button>
+      </div>
+    );
+  }
   if (!state) {
     return <div className="text-xs text-[var(--rf-text-muted)]">{t("Loading...")}</div>;
   }
@@ -209,7 +225,10 @@ export function AudioCppBrowser({
     (family) =>
       !needle ||
       family.name.toLowerCase().includes(needle) ||
-      family.description.toLowerCase().includes(needle),
+      family.description.toLowerCase().includes(needle) ||
+      family.packages.some(
+        (pkg) => pkg.name.toLowerCase().includes(needle) || pkg.id.toLowerCase().includes(needle),
+      ),
   );
   const categoryLabel = (category: string) =>
     ({
@@ -223,6 +242,26 @@ export function AudioCppBrowser({
 
   return (
     <div className="space-y-4">
+      {loadError && (
+        <div
+          role="alert"
+          className="rf-panel rounded-lg p-3 text-sm flex flex-wrap gap-2 items-center"
+        >
+          <p className="flex-1">{loadError}</p>
+          <button
+            type="button"
+            className="rf-btn-secondary px-3 py-1.5"
+            onClick={() => void refresh()}
+          >
+            {t("Retry")}
+          </button>
+        </div>
+      )}
+      {state.runtime && families.length === 0 && (
+        <p role="status" className="text-sm text-[var(--rf-text-muted)]">
+          {t("No results")}
+        </p>
+      )}
       <section className="rf-panel rounded-xl p-4 space-y-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

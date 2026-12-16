@@ -89,9 +89,10 @@ export function TaskBrowser({
   const replayInCreate = useAppStore((s) => s.replayInCreate);
   const artworkTick = useAppStore((s) => s.artworkTick);
   const downloads = useAppStore((s) => s.downloads);
-  // Each media opens on its own first task (most templates first), once the list arrives.
   const [task, setTask] = useState("");
   const [data, setData] = useState<TasksPayload | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -119,20 +120,26 @@ export function TaskBrowser({
     setPlayingAudio(url);
   };
 
-  const load = useEffectEvent(async () => {
+  const load = useEffectEvent(async (signal: AbortSignal) => {
+    setLoadError(null);
     try {
       const params = new URLSearchParams({ task, q: query, media: media || "" });
-      const next = await apiFetch<TasksPayload>(`/api/v1/models/tasks?${params.toString()}`);
-      setData(next);
-    } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+      const next = await apiFetch<TasksPayload>(`/api/v1/models/tasks?${params.toString()}`, {
+        signal,
+      });
+      if (!signal.aborted) setData(next);
+    } catch (error) {
+      if (!signal.aborted) setLoadError(error instanceof Error ? error.message : t("Failed"));
     }
   });
-  // Reload for a new task or search, when sizes arrive, and after a download.
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(), query ? 300 : 0);
-    return () => window.clearTimeout(timer);
-  }, [task, query, artworkTick, completed, refreshTick]);
+    const request = new AbortController();
+    const timer = window.setTimeout(() => void load(request.signal), query ? 300 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      request.abort();
+    };
+  }, [task, query, artworkTick, completed, refreshTick, retry]);
 
   const gpu = data?.gpu_vram_bytes ?? null;
   const item = data?.items.find((row) => row.template === selected) || null;
@@ -182,8 +189,29 @@ export function TaskBrowser({
         </div>
       )}
 
+      {loadError ? (
+        <div role="alert" className="rf-panel rounded-lg p-4 text-sm space-y-2">
+          <p>{loadError}</p>
+          <button
+            type="button"
+            className="rf-btn-secondary px-3 py-1.5"
+            onClick={() => setRetry((n) => n + 1)}
+          >
+            {t("Retry")}
+          </button>
+        </div>
+      ) : data === null ? (
+        <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
+          {t("Loading...")}
+        </p>
+      ) : data.items.length === 0 ? (
+        <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
+          {t("No results")}
+        </p>
+      ) : null}
+
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
-        {(data?.items || []).map((row) => {
+        {(loadError ? [] : data?.items || []).map((row) => {
           const ok = fits(row);
           const Placeholder =
             media === "audio"

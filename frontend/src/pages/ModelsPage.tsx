@@ -170,6 +170,8 @@ export const ModelsPage: React.FC = () => {
   const [popularPeriod, setPopularPeriod] = useState("This month");
   const [includeMature, setIncludeMature] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [browseError, setBrowseError] = useState<string | null>(null);
+  const browseRequest = useRef(0);
 
   // Download from URL modal
   const [urlModalOpen, setUrlModalOpen] = useState(false);
@@ -196,30 +198,38 @@ export const ModelsPage: React.FC = () => {
   };
 
   const loadInstalled = async () => {
+    const request = ++browseRequest.current;
+    setBrowseError(null);
     setLoading(true);
     try {
       const res = await apiFetch<{ items: InstalledModelItem[] }>(
         `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&media=${media}&q=${encodeURIComponent(query)}`,
       );
+      if (request !== browseRequest.current) return;
       setInstalled(res.items ?? []);
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Failed to load installed models.");
+      if (request === browseRequest.current)
+        setBrowseError(err instanceof Error ? err.message : "Failed to load installed models.");
     } finally {
-      setLoading(false);
+      if (request === browseRequest.current) setLoading(false);
     }
   };
 
   const loadCatalogue = async (cat = catalogueCategory) => {
+    const request = ++browseRequest.current;
+    setBrowseError(null);
     setLoading(true);
     try {
       const res = await apiFetch<{ items: CatalogueModelItem[] }>(
         `/api/v1/models/catalogue?category=${encodeURIComponent(cat)}&q=${encodeURIComponent(query)}`,
       );
+      if (request !== browseRequest.current) return;
       setCatalogue(res.items ?? []);
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Failed to load model catalogue.");
+      if (request === browseRequest.current)
+        setBrowseError(err instanceof Error ? err.message : "Failed to load model catalogue.");
     } finally {
-      setLoading(false);
+      if (request === browseRequest.current) setLoading(false);
     }
   };
 
@@ -234,6 +244,8 @@ export const ModelsPage: React.FC = () => {
       await loadCatalogue();
       return;
     }
+    const request = ++browseRequest.current;
+    setBrowseError(null);
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -245,13 +257,15 @@ export const ModelsPage: React.FC = () => {
       if (cat) params.set("category", cat);
       if (sort) params.set("sort", sort);
       const res = await apiFetch<PopularPayload>(`/api/v1/models/popular?${params.toString()}`);
+      if (request !== browseRequest.current) return;
       setPopular(res);
       setPopularCategory(res.category);
       setPopularSort(res.sort);
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Failed to load models.");
+      if (request === browseRequest.current)
+        setBrowseError(err instanceof Error ? err.message : "Failed to load models.");
     } finally {
-      setLoading(false);
+      if (request === browseRequest.current) setLoading(false);
     }
   };
 
@@ -844,6 +858,26 @@ export const ModelsPage: React.FC = () => {
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4">
+          {(subTab === "installed" ||
+            (downloadSource !== "Tasks" && downloadSource !== "AudioCpp")) &&
+            (browseError ? (
+              <div role="alert" className="rf-panel rounded-lg p-3 mb-3 text-sm space-y-2">
+                <p>{browseError}</p>
+                <button
+                  type="button"
+                  className="rf-btn-secondary px-3 py-1.5"
+                  onClick={refreshCurrent}
+                >
+                  {t("Retry")}
+                </button>
+              </div>
+            ) : subTab === "download" &&
+              (loading ||
+                (downloadSource === "Catalogue" ? !catalogue.length : !popular?.items.length)) ? (
+              <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
+                {t(loading ? "Loading..." : "No results")}
+              </p>
+            ) : null)}
           {subTab === "installed" ? (
             installed.length === 0 ? (
               <div className="py-12 text-center text-xs text-[var(--rf-text-dim)] space-y-2">
