@@ -8,6 +8,7 @@ image outputs are adapted to RF's callers; ComfyUI itself is not modified.
 import asyncio
 from pathlib import Path
 import threading
+from types import SimpleNamespace
 import uuid
 
 
@@ -71,6 +72,24 @@ class WorkflowError(RuntimeError):
     """The prompt failed validation or execution; the message is readable."""
 
 
+class _RouteTable:
+    """No-op fallback when aiohttp is unavailable in minimal test environments."""
+
+    def _decorator(self, *_args, **_kwargs):
+        return lambda handler: handler
+
+    get = post = put = delete = patch = head = options = route = static = view = _decorator
+
+
+def _make_route_table():
+    try:
+        from aiohttp import web
+
+        return web.RouteTableDef()
+    except Exception:
+        return _RouteTable()
+
+
 class _Server:
     """The part of ComfyUI's PromptServer the executor uses."""
 
@@ -80,6 +99,8 @@ class _Server:
         self.last_node_id = None
         self.last_prompt_id = None
         self.events = None
+        self.routes = _make_route_table()
+        self.asset_manager = SimpleNamespace(enabled=False)
         # Nodes before which every loaded model is freed (see ``run``), and the prompt
         # they belong to.
         self.free_before = frozenset()
