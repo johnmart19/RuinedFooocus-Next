@@ -26,12 +26,13 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "worker-src": "'self' blob:",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' asset: http://asset.localhost blob: data: http: https:",
         "media-src": "'self' blob: data: http: https:",
         "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost http: https: ws: wss:",
+        "connect-src": "'self' blob: data: ipc: http://ipc.localhost http: https: ws: wss:",
         "object-src": "'none'",
         "base-uri": "'self'",
         "form-action": "'self'"
