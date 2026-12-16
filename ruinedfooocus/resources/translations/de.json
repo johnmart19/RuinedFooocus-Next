@@ -3286,5 +3286,6 @@
   "desktop.speaker_empty_hint": "Lass einen Sprecher leer, damit das Modell diese Stimme erfindet.",
   "desktop.recording_transcript": "Was in dieser Aufnahme gesagt wird",
   "desktop.dialogue_hint": "Schreibe den Dialog mit Sprechermarken, z. B.",
-  "desktop.preset_voice": "Oder eine Stimmvorlage..."
+  "desktop.preset_voice": "Oder eine Stimmvorlage...",
+  "desktop.comfyui_only": "Nur in ComfyUI"
 }

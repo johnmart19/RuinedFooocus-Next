@@ -3286,5 +3286,6 @@
   "desktop.speaker_empty_hint": "Deixe um locutor vazio para o modelo inventar essa voz.",
   "desktop.recording_transcript": "O que esta gravação diz",
   "desktop.dialogue_hint": "Escreva o diálogo com marcas de locutor, ex.:",
-  "desktop.preset_voice": "Ou uma voz predefinida..."
+  "desktop.preset_voice": "Ou uma voz predefinida...",
+  "desktop.comfyui_only": "Apenas no ComfyUI"
 }

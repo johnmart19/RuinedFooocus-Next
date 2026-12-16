@@ -3286,5 +3286,6 @@
   "desktop.speaker_empty_hint": "Bir konuşmacıyı boş bırakırsanız model o sesi kendisi oluşturur.",
   "desktop.recording_transcript": "Bu kayıtta söylenen",
   "desktop.dialogue_hint": "Diyaloğu konuşmacı etiketleriyle yazın, ör.",
-  "desktop.preset_voice": "Ya da hazır bir ses..."
+  "desktop.preset_voice": "Ya da hazır bir ses...",
+  "desktop.comfyui_only": "Yalnızca ComfyUI"
 }

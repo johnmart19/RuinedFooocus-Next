@@ -39,29 +39,18 @@ interface TaskItem {
   thumbnail_url: string | null;
   audio_preview_url?: string | null;
   model: string | null;
+  can_create?: boolean;
+  editor_kind?: string | null;
   /** What the workflow makes: "image" or "video". */
   kind?: string;
 }
 
-/** Create runs text-to-image, video, audio and 3D workflows it can fill inputs for. */
-const CREATE_TASKS = [
-  "Text to Image",
-  "Text to Video",
-  "Image to Video",
-  "Video to Video",
-  "Video Edit",
-  "Lip Sync",
-  "Frame Interpolation",
-  "Text to Music",
-  "Text to Speech",
-  "Text to Audio",
-  "Audio",
-  "Image to 3D",
-  "3D",
-];
-function opensInCreate(item: TaskItem) {
-  return item.tasks.some((task) => CREATE_TASKS.includes(task));
-}
+const EDITOR_NAMES: Record<string, string> = {
+  image: "Edit & Inpaint",
+  video: "Process & Edit",
+  audio: "Process & Clone",
+  "3d": "Process & Texture",
+};
 
 interface TasksPayload {
   tasks: Array<{ name: string; count: number }>;
@@ -96,6 +85,7 @@ export function TaskBrowser({
   const [selected, setSelected] = useState<string | null>(null);
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const detailsRef = useRef<HTMLElement>(null);
   const completed = Object.values(downloads).filter((d) => d.status === "completed").length;
 
   useEffect(() => {
@@ -144,6 +134,12 @@ export function TaskBrowser({
   const gpu = data?.gpu_vram_bytes ?? null;
   const item = data?.items.find((row) => row.template === selected) || null;
 
+  useEffect(() => {
+    if (selected && !window.matchMedia("(min-width: 64rem)").matches) {
+      detailsRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [selected]);
+
   const download = async (row: TaskItem) => {
     try {
       const res = await apiFetch<{ started?: string[] }>("/api/v1/models/tasks/download", {
@@ -166,163 +162,177 @@ export function TaskBrowser({
     gpu === null || row.vram_bytes === null ? null : row.vram_bytes <= gpu * 0.95;
 
   return (
-    <div className="space-y-3">
-      {(data?.tasks?.length ?? 0) > 1 && (
-        <div className="flex flex-wrap gap-1.5">
-          {[{ name: "", count: null }, ...(data?.tasks || [])].map((entry) => (
+    <div className="flex min-w-0 flex-col-reverse lg:flex-row lg:items-start gap-4">
+      <div className="min-w-0 flex-1 space-y-3">
+        {(data?.tasks?.length ?? 0) > 1 && (
+          <div className="flex flex-wrap gap-1.5">
+            {[{ name: "", count: null }, ...(data?.tasks || [])].map((entry) => (
+              <button
+                key={entry.name}
+                onClick={() => {
+                  setTask(entry.name);
+                  setSelected(null);
+                }}
+                className={`px-2.5 py-1 rounded text-xs cursor-pointer ${
+                  task === entry.name
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                    : "rf-btn-secondary"
+                }`}
+              >
+                {entry.name ? t(entry.name) : t("All")}{" "}
+                {entry.count != null && <span className="opacity-60">{entry.count}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loadError ? (
+          <div role="alert" className="rf-panel rounded-lg p-4 text-sm space-y-2">
+            <p>{loadError}</p>
             <button
-              key={entry.name}
-              onClick={() => {
-                setTask(entry.name);
-                setSelected(null);
-              }}
-              className={`px-2.5 py-1 rounded text-xs cursor-pointer ${
-                task === entry.name
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
-                  : "rf-btn-secondary"
-              }`}
+              type="button"
+              className="rf-btn-secondary px-3 py-1.5"
+              onClick={() => setRetry((n) => n + 1)}
             >
-              {entry.name ? t(entry.name) : t("All")}{" "}
-              {entry.count != null && <span className="opacity-60">{entry.count}</span>}
+              {t("Retry")}
             </button>
-          ))}
-        </div>
-      )}
+          </div>
+        ) : data === null ? (
+          <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
+            {t("Loading...")}
+          </p>
+        ) : data.items.length === 0 ? (
+          <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
+            {t("No results")}
+          </p>
+        ) : null}
 
-      {loadError ? (
-        <div role="alert" className="rf-panel rounded-lg p-4 text-sm space-y-2">
-          <p>{loadError}</p>
-          <button
-            type="button"
-            className="rf-btn-secondary px-3 py-1.5"
-            onClick={() => setRetry((n) => n + 1)}
-          >
-            {t("Retry")}
-          </button>
-        </div>
-      ) : data === null ? (
-        <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
-          {t("Loading...")}
-        </p>
-      ) : data.items.length === 0 ? (
-        <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
-          {t("No results")}
-        </p>
-      ) : null}
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
-        {(loadError ? [] : data?.items || []).map((row) => {
-          const ok = fits(row);
-          const Placeholder =
-            media === "audio"
-              ? Music2
-              : media === "3d"
-                ? Box
-                : media === "video"
-                  ? Clapperboard
-                  : Image;
-          return (
-            <button
-              key={row.template}
-              onClick={() => setSelected(row.template)}
-              className={`rf-panel rounded-xl overflow-hidden flex flex-col text-left cursor-pointer border-2 ${
-                selected === row.template ? "border-[var(--rf-accent)]" : "border-transparent"
-              }`}
-            >
-              <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
-                {row.audio_preview_url && !row.thumbnail_url ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--rf-text-muted)]">
-                    <Music2 aria-hidden className="size-8 text-[var(--rf-accent)] opacity-80" />
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggleAudioPreview(row.audio_preview_url!);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3">
+          {(loadError ? [] : data?.items || []).map((row) => {
+            const ok = fits(row);
+            const Placeholder =
+              media === "audio"
+                ? Music2
+                : media === "3d"
+                  ? Box
+                  : media === "video"
+                    ? Clapperboard
+                    : Image;
+            return (
+              <button
+                key={row.template}
+                onClick={() => setSelected(row.template)}
+                className={`rf-panel rounded-xl overflow-hidden flex flex-col text-left cursor-pointer border-2 ${
+                  selected === row.template ? "border-[var(--rf-accent)]" : "border-transparent"
+                }`}
+              >
+                <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                  {row.audio_preview_url && !row.thumbnail_url ? (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--rf-text-muted)]">
+                      <Music2 aria-hidden className="size-8 text-[var(--rf-accent)] opacity-80" />
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(event) => {
                           event.stopPropagation();
                           toggleAudioPreview(row.audio_preview_url!);
-                        }
-                      }}
-                      className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            toggleAudioPreview(row.audio_preview_url!);
+                          }
+                        }}
+                        className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {playingAudio === row.audio_preview_url ? (
+                          <Pause className="w-3 h-3" />
+                        ) : (
+                          <Play className="w-3 h-3" />
+                        )}
+                        {playingAudio === row.audio_preview_url
+                          ? t("Pause sample")
+                          : t("Play sample")}
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      aria-hidden={Boolean(row.thumbnail_url)}
+                      className="absolute inset-0 grid place-content-center text-[var(--rf-text-muted)]"
                     >
-                      {playingAudio === row.audio_preview_url ? (
-                        <Pause className="w-3 h-3" />
+                      <Placeholder aria-hidden className="size-9 mx-auto mb-2 opacity-60" />
+                      <span className="text-xs">{t("No preview available")}</span>
+                    </div>
+                  )}
+                  {row.thumbnail_url && (
+                    <img
+                      src={mediaUrl(row.thumbnail_url)}
+                      alt=""
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.hidden = true;
+                      }}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  )}
+                  {row.family && (
+                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
+                      {row.family}
+                    </span>
+                  )}
+                </div>
+                <div className="p-2.5 space-y-1 text-[0.6875rem]">
+                  <div className="text-xs font-medium line-clamp-2">{row.title}</div>
+                  <div className="flex items-center justify-between text-[var(--rf-text-dim)]">
+                    <span className="flex items-center gap-1">
+                      {row.installed ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3 text-[var(--rf-success,#22c55e)]" />
+                          {t("Installed")}
+                        </>
                       ) : (
-                        <Play className="w-3 h-3" />
+                        <>
+                          <HardDrive className="w-3 h-3" />
+                          {gib(row.missing_bytes)}
+                        </>
                       )}
-                      {playingAudio === row.audio_preview_url
-                        ? t("Pause sample")
-                        : t("Play sample")}
+                    </span>
+                    <span
+                      className={`flex items-center gap-1 ${
+                        ok === false ? "text-[var(--rf-warning,#f59e0b)]" : ""
+                      }`}
+                      title={t("Estimated VRAM")}
+                    >
+                      <Cpu className="w-3 h-3" />
+                      {gib(row.vram_bytes)}
                     </span>
                   </div>
-                ) : (
-                  <div
-                    aria-hidden={Boolean(row.thumbnail_url)}
-                    className="absolute inset-0 grid place-content-center text-[var(--rf-text-muted)]"
-                  >
-                    <Placeholder aria-hidden className="size-9 mx-auto mb-2 opacity-60" />
-                    <span className="text-xs">{t("No preview available")}</span>
-                  </div>
-                )}
-                {row.thumbnail_url && (
-                  <img
-                    src={mediaUrl(row.thumbnail_url)}
-                    alt=""
-                    loading="lazy"
-                    onError={(event) => {
-                      event.currentTarget.hidden = true;
-                    }}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                )}
-                {row.family && (
-                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
-                    {row.family}
-                  </span>
-                )}
-              </div>
-              <div className="p-2.5 space-y-1 text-[0.6875rem]">
-                <div className="text-xs font-medium line-clamp-2">{row.title}</div>
-                <div className="flex items-center justify-between text-[var(--rf-text-dim)]">
-                  <span className="flex items-center gap-1">
-                    {row.installed ? (
-                      <>
-                        <CheckCircle2 className="w-3 h-3 text-[var(--rf-success,#22c55e)]" />
-                        {t("Installed")}
-                      </>
-                    ) : (
-                      <>
-                        <HardDrive className="w-3 h-3" />
-                        {gib(row.missing_bytes)}
-                      </>
-                    )}
-                  </span>
-                  <span
-                    className={`flex items-center gap-1 ${
-                      ok === false ? "text-[var(--rf-warning,#f59e0b)]" : ""
-                    }`}
-                    title={t("Estimated VRAM")}
-                  >
-                    <Cpu className="w-3 h-3" />
-                    {gib(row.vram_bytes)}
-                  </span>
                 </div>
-              </div>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {item && (
-        <div className="fixed inset-y-0 right-0 w-full sm:w-[26.25rem] z-40 rf-elevated border-l border-[var(--rf-border)] p-4 overflow-y-auto space-y-3 text-xs shadow-2xl">
+        <aside
+          ref={detailsRef}
+          className="rf-elevated rounded-xl border border-[var(--rf-border)] p-4 min-w-0 w-full lg:w-[21rem] lg:sticky lg:top-0 lg:max-h-[calc(100dvh-13rem)] overflow-y-auto space-y-3 text-xs"
+        >
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold">{item.title}</h3>
-              <div className="text-[var(--rf-text-muted)]">{item.family}</div>
+              <div className="text-[var(--rf-text-muted)]">
+                {[
+                  item.family,
+                  item.can_create ? t("Generate") : "",
+                  item.editor_kind ? t(EDITOR_NAMES[item.editor_kind] ?? "Editor") : "",
+                  !item.can_create && !item.editor_kind ? t("ComfyUI only") : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
             </div>
             <button
               onClick={() => setSelected(null)}
@@ -376,17 +386,19 @@ export function TaskBrowser({
           </div>
 
           {item.options.length > 0 && (
-            <div className="rf-panel rounded-lg p-2.5 space-y-1">
-              <div className="font-semibold">{t("Model options")}</div>
+            <details className="rf-panel rounded-lg p-2.5 space-y-1">
+              <summary className="font-semibold cursor-pointer">
+                {t("Model options")} ({item.options.length})
+              </summary>
               <ul className="list-disc pl-4 text-[var(--rf-text-muted)]">
                 {item.options.map((option) => (
                   <li key={option.name}>{option.label}</li>
                 ))}
               </ul>
-            </div>
+            </details>
           )}
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 sticky bottom-0 py-2 bg-[var(--rf-bg-elevated)]">
             {!item.installed && (
               <button
                 onClick={() => void download(item)}
@@ -396,7 +408,7 @@ export function TaskBrowser({
                 {t("Download")} ({gib(item.missing_bytes)})
               </button>
             )}
-            {item.installed && item.model && opensInCreate(item) && (
+            {item.installed && item.model && item.can_create && (
               <button
                 onClick={() =>
                   replayInCreate({
@@ -423,7 +435,7 @@ export function TaskBrowser({
               </a>
             )}
           </div>
-        </div>
+        </aside>
       )}
     </div>
   );

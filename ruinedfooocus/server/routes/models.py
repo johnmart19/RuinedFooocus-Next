@@ -601,6 +601,9 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
     from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
     from ruinedfooocus.integrations.media_paths import media_file_url
 
+    from ruinedfooocus.backends.comfy import template_classes
+
+    mappings = template_classes.load()
     cache_dir = configured_cache_root(shared.path_manager) / "popular"
     rows = model_tasks.items(
         task,
@@ -621,17 +624,39 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
             or query in row["template"].casefold()
         ]
     entries = [row.pop("_entry") for row in rows]
-    for row in rows:
+    for entry, row in zip(entries, rows, strict=True):
         thumb = comfy_template_catalogue.thumbnail(row["template"])
         row["thumbnail_url"] = media_file_url(thumb) if thumb and thumb.is_file() else None
         aud = comfy_template_catalogue.audio_preview(row["template"]) if thumb is None else None
         row["audio_preview_url"] = media_file_url(aud) if aud and aud.is_file() else None
-        model = max(
-            (f for f in row["files"] if f["folder"] in model_tasks.DIFFUSION_FOLDERS),
-            key=lambda f: f["bytes"] or 0,
-            default=None,
+        template = row["template"]
+        mapping = mappings.get(template) or {}
+        kind = row["kind"]
+        model_class = mapping.get("class")
+        declared = mapping.get("file")
+        diffusion_files = [f for f in row["files"] if f["folder"] in model_tasks.DIFFUSION_FOLDERS]
+        primary = next((f for f in diffusion_files if f["name"] == declared), None)
+        primary = primary or max(diffusion_files, key=lambda f: f["bytes"] or 0, default=None)
+        row["model"] = primary["name"] if primary else None
+        can_create = bool(
+            primary
+            and model_class
+            and any(
+                item[0] == template for item in comfy_templates._class_workflows(model_class, kind)
+            )
         )
-        row["model"] = model["name"] if model else None
+        edit = comfy_templates.edit_inputs(template)
+        editor_kind = None
+        if edit:
+            sources = [name for name in ("video", "audio", "model") if edit[f"{name}s"]]
+            if len(sources) == 1 and edit["images"] <= 1:
+                editor_kind = {"model": "3d"}.get(sources[0], sources[0])
+            elif not sources and edit["images"] and (
+                entry["category"] == "Image tool templates" or (can_create and kind == "image")
+            ):
+                editor_kind = "image"
+        row["can_create"] = can_create
+        row["editor_kind"] = editor_kind
     unknown = [entry for entry, row in zip(entries, rows, strict=True) if row["vram_bytes"] is None]
     key = task or "*"
     if unknown and not shared.models.offline and key not in _TASK_SIZES_ACTIVE:

@@ -3286,5 +3286,6 @@
   "desktop.speaker_empty_hint": "Залиште мовця порожнім, щоб модель вигадала цей голос.",
   "desktop.recording_transcript": "Що сказано в цьому записі",
   "desktop.dialogue_hint": "Пишіть діалог з мітками мовців, наприклад",
-  "desktop.preset_voice": "Або готовий голос..."
+  "desktop.preset_voice": "Або готовий голос...",
+  "desktop.comfyui_only": "Лише в ComfyUI"
 }

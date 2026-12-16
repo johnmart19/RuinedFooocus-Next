@@ -1257,7 +1257,7 @@ export const ModelsPage: React.FC = () => {
                 </div>
 
                 {inspectSummary && (
-                  <pre className="rf-panel rounded-lg p-2.5 text-[0.6875rem] whitespace-pre-wrap">
+                  <pre className="rf-panel rounded-lg p-2.5 text-[0.6875rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
                     {inspectSummary}
                   </pre>
                 )}

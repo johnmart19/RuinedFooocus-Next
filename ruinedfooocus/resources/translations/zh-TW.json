@@ -3286,5 +3286,6 @@
   "desktop.speaker_empty_hint": "留空某位說話者，由模型生成該聲音。",
   "desktop.recording_transcript": "這段錄音說的內容",
   "desktop.dialogue_hint": "用說話者標籤寫對話，例如",
-  "desktop.preset_voice": "或選擇預設聲音..."
+  "desktop.preset_voice": "或選擇預設聲音...",
+  "desktop.comfyui_only": "僅限 ComfyUI"
 }
