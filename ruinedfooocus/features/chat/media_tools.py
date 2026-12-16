@@ -19,7 +19,9 @@ IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 GUIDANCE = (
     "Media tools: generate_video, generate_3d and generate_audio start a job in the "
     "app and show it in the chat as it runs. Call one only when the current request "
-    "asks for that medium. Pick a model from the tool's list by what it needs: a model "
+    "asks for that medium. Pick a model from the tool's list by what it is for; for "
+    "speech, one whose language matches the text (a Japanese model speaks only "
+    "Japanese). By what it needs: a model "
     "that needs a picture takes the user's attached picture ('attached') or the latest "
     "generated image ('latest'); one that needs a prompt takes your concise "
     "description of the requested result. For speech, the prompt is the exact text to "
@@ -30,7 +32,11 @@ GUIDANCE = (
 def installed(media):
     """[{value, label, needs, accepts, from_prompt}] for the installed models of media."""
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.generation.comfy_templates import media_settings, model_kind
+    from ruinedfooocus.features.generation.comfy_templates import (
+        media_settings,
+        model_kind,
+        template_for,
+    )
 
     found = []
     for name in shared.models.get_names("checkpoints"):
@@ -39,6 +45,7 @@ def installed(media):
             if path is None or model_kind(path) != media:
                 continue
             settings = media_settings(path) or {}
+            about = _template_about(template_for(path))
         except Exception:
             continue
         found.append(
@@ -48,6 +55,7 @@ def installed(media):
                 "needs": list(settings.get("needs") or []),
                 "accepts": list(settings.get("accepts") or []),
                 "from_prompt": bool(settings.get("from_prompt")),
+                "about": about,
             }
         )
     if media == "audio":
@@ -64,11 +72,26 @@ def installed(media):
                         "needs": [],
                         "accepts": [],
                         "from_prompt": True,
+                        # audio.cpp's own summary names the language (Irodori: Japanese).
+                        "about": str(entry.get("description") or ""),
                     }
                 )
         except Exception:  # audio.cpp is optional.
             pass
     return found
+
+
+def _template_about(template_id):
+    """The ComfyUI workflow's own one-line description (what it makes, languages)."""
+    if not template_id:
+        return ""
+    try:
+        from ruinedfooocus.features.generation.comfy_templates import template_index
+
+        entry = template_index().get(template_id) or {}
+        return str(entry.get("description") or entry.get("title") or "")
+    except Exception:
+        return ""
 
 
 def _describe(model):
@@ -79,7 +102,14 @@ def _describe(model):
         needs.append("can use a picture")
     if model["from_prompt"]:
         needs.append("takes a prompt")
-    return f"{model['value']}: {model['label']}" + (f" ({', '.join(needs)})" if needs else "")
+    about = " ".join(str(model.get("about") or "").split())
+    if len(about) > 180:
+        about = about[:177].rstrip() + "..."
+    return (
+        f"{model['value']}: {model['label']}"
+        + (f" ({', '.join(needs)})" if needs else "")
+        + (f" - {about}" if about else "")
+    )
 
 
 def schemas():

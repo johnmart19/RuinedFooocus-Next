@@ -87,6 +87,18 @@ class MediaToolTests(unittest.TestCase):
             )
         self.assertIsNone(submit.call_args.args[0].media_image)
 
+    def test_each_model_says_what_it_is_for(self):
+        model = {
+            "value": "audiocpp:irodori",
+            "label": "Irodori",
+            "needs": [],
+            "accepts": [],
+            "from_prompt": True,
+            "about": "Japanese TTS with voice cloning",
+        }
+        self.assertIn("Japanese TTS", media_tools._describe(model))
+        self.assertIn("language matches the text", media_tools.GUIDANCE)
+
     def test_mcp_lists_the_media_tools(self):
         from ruinedfooocus.server.access import MCP_TOOLS
 
