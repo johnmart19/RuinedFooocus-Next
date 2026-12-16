@@ -112,6 +112,25 @@ class MediaFolderTests(unittest.TestCase):
         self.assertTrue((custom / "video" / "wan_motion.safetensors").is_file())
         self.assertTrue((custom / "images" / "already.safetensors").is_file())
 
+    def test_detected_anima_family_beats_a_3d_folder(self):
+        source = self.models / "3d" / "checkpoints" / "MiaoMiao_Anima_LH3D2.9B.safetensors"
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"fixture")
+        preview = source.with_suffix(".webp")
+        preview.write_bytes(b"preview")
+        expected = self.models / "images" / "checkpoints" / source.name
+        self.assertEqual(model_media.file_media(source, family="Anima"), "images")
+        with patch.object(model_media, "template_file_media", return_value={}):
+            plan = media_sort.plan(self.manager, family_of=lambda _: "Anima")
+            self.assertEqual(
+                {Path(move["target"]) for move in plan["moves"]},
+                {expected, expected.with_suffix(".webp")},
+            )
+            self.assertTrue(source.exists())
+            result = media_sort.run(self.manager, family_of=lambda _: "Anima")
+        self.assertEqual(result["moved"], 2)
+        self.assertEqual(expected.read_bytes(), b"fixture")
+
     def test_paths_too_long_for_windows_stay_put(self):
         (self.models / "loras").mkdir(parents=True)
         (self.models / "loras" / "x.safetensors").write_bytes(b"x")

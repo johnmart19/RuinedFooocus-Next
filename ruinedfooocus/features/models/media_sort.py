@@ -109,7 +109,7 @@ def custom_folders(manager) -> list[tuple[str, Path]]:
     return found
 
 
-def _plan_files(folder, directory, place, moves, kept, family_of, by_template):
+def _plan_files(folder, directory, place, moves, kept, family_of, by_template, *, repair=False):
     """Plan moving the files of one flat folder to place (a path with {media})."""
     from ruinedfooocus.features.models.model_media import file_media
 
@@ -130,6 +130,13 @@ def _plan_files(folder, directory, place, moves, kept, family_of, by_template):
         media_for[path] = media if not allowed or media in allowed else allowed[0]
     for path in files:
         owner = path if path in media_for else _owner_file(path, model_files)
+        if repair and (
+            owner is None
+            or media_for[owner] == media_of(owner)
+            or path.is_symlink()
+            or not path.resolve().is_relative_to(folder.resolve())
+        ):
+            continue
         media = media_for.get(owner, "images")
         target = Path(str(place).replace("{media}", media)) / path.relative_to(folder)
         if target.exists():
@@ -143,7 +150,10 @@ def _plan_files(folder, directory, place, moves, kept, family_of, by_template):
                 )
             )
         else:
-            moves.append(dict(source=str(path), target=str(target), media=media, folder=False))
+            move = dict(source=str(path), target=str(target), media=media, folder=False)
+            if repair:
+                move["repair"] = True
+            moves.append(move)
 
 
 def plan(manager, *, family_of=None) -> dict:
@@ -170,6 +180,22 @@ def plan(manager, *, family_of=None) -> dict:
             continue
         place = models / "{media}" / SETTING_DIRECTORY.get(directory, directory)
         _plan_files(folder, directory, place, moves, kept, family_of, by_template)
+    # Correct misplaced checkpoints with a known family in app-owned media folders.
+    if family_of:
+        for media in MEDIA:
+            for directory in ("checkpoints", "diffusion_models"):
+                folder = models / media / directory
+                if folder.is_dir() and not folder.is_symlink() and not (models / media).is_symlink():
+                    _plan_files(
+                        folder,
+                        directory,
+                        models / "{media}" / directory,
+                        moves,
+                        kept,
+                        family_of,
+                        by_template,
+                        repair=True,
+                    )
     # Folders chosen in Settings keep their media folders inside them: E:/Loras/video.
     for directory, folder in custom_folders(manager):
         _plan_files(folder, directory, folder / "{media}", moves, kept, family_of, by_template)
@@ -197,8 +223,10 @@ def run(manager, *, family_of=None) -> dict:
     for move in planned["moves"]:
         source, target = Path(move["source"]), Path(move["target"])
         try:
-            if media_of(source):
+            if media_of(source) and not move.get("repair"):
                 continue  # Already sorted (moved with its folder).
+            if not move["folder"] and target.exists():
+                raise FileExistsError(f"{target} already exists")
             target.parent.mkdir(parents=True, exist_ok=True)
             if move["folder"]:
                 if target.exists():

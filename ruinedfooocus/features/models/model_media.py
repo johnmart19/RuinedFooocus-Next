@@ -28,7 +28,7 @@ _FAMILY_WORDS = (
     ),
     (
         "3d",
-        rf"{_W}(hunyuan[ _-]?3d|hunyuan3d|trellis2?|3d|triposr|tripo|triposplat|"
+        rf"{_W}(hunyuan[ _-]?3d|hunyuan3d|trellis2?|triposr|tripo|triposplat|"
         rf"stable[ _-]?fast[ _-]?3d|pixal3d|splat){_E}",
     ),
 )
@@ -164,12 +164,16 @@ def _template_file_media(root_text: str, _stamp: float) -> dict:
 
 
 def file_media(path, *, family=None, template_files=None, read_weights=False, base=None) -> str:
-    """Where a model file belongs: its media folder; the templates that load a file of
+    """Where a model file belongs: its identified family; its media folder; the templates that load a file of
     this name; the base model Civitai gives for its hash; with read_weights, what its
     weights say (a renamed or user-made Anima model is still Anima); its family and
     name; images otherwise."""
     from pathlib import Path
 
+    # A detected checkpoint family takes precedence over a misplaced file.
+    for identified in (family, base):
+        if identified and (found := class_media(identified)):
+            return found
     found = media_of(path)
     if found:
         return found
