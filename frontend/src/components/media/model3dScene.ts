@@ -8,7 +8,9 @@ import {
   DirectionalLight,
   DoubleSide,
   HemisphereLight,
+  type Material,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
@@ -75,6 +77,31 @@ export interface Viewer {
   /** The GPU ran out of memory uploading the model or its textures (it then draws
    * plain grey): ComfyUI may still hold the VRAM from a generation. */
   memoryFull: boolean;
+  /** Painted: textures exactly as painted, unlit (as ComfyUI renders them); lit:
+   * the file's own materials under the viewer's lights. */
+  setShading(mode: Shading): void;
+}
+
+/**
+ * Image-to-3D textures already carry the picture's shading; lighting them again
+ * doubles it and turns small bumps (a face) into dark blotches. Painted shows them
+ * as made; untextured parts keep their lighting, or they would be flat silhouettes.
+ */
+export type Shading = "painted" | "lit";
+
+function paintedMaterial(material: Material): Material {
+  const source = material as MeshStandardMaterial;
+  if (!source.map && !source.vertexColors) return material;
+  return new MeshBasicMaterial({
+    map: source.map ?? null,
+    color: source.color?.clone(),
+    vertexColors: source.vertexColors,
+    transparent: source.transparent,
+    opacity: source.opacity,
+    alphaTest: source.alphaTest,
+    side: source.side,
+    toneMapped: false,
+  });
 }
 
 function isGaussianPly(bytes: ArrayBuffer): boolean {
@@ -172,6 +199,7 @@ export async function mountViewer(
   url: string,
   ext: string,
   isCancelled: () => boolean,
+  shading: Shading = "painted",
 ): Promise<Viewer | null> {
   let bytes: ArrayBuffer;
   try {
@@ -286,6 +314,42 @@ export async function mountViewer(
   };
   reset();
 
+  // Each mesh's own materials, and their painted (unlit) copies, made once.
+  const own = new Map<Mesh, Material | Material[]>();
+  const painted = new Map<Mesh, Material | Material[]>();
+  let current: Shading = shading;
+  const setShading = (mode: Shading) => {
+    current = mode;
+    mesh?.traverse((child) => {
+      const part = child as Mesh;
+      if (!part.isMesh) return;
+      if (!own.has(part)) own.set(part, part.material);
+      const original = own.get(part)!;
+      if (mode === "lit") {
+        part.material = original;
+        return;
+      }
+      if (!painted.has(part)) {
+        painted.set(
+          part,
+          Array.isArray(original) ? original.map(paintedMaterial) : paintedMaterial(original),
+        );
+      }
+      part.material = painted.get(part)!;
+    });
+  };
+  setShading(shading);
+  // First, before the model is freed: put its own materials back (freed with it).
+  cleanups.unshift(() => {
+    setShading("lit");
+    for (const [part, copy] of painted) {
+      const originals = [own.get(part)].flat();
+      for (const material of [copy].flat()) {
+        if (!originals.includes(material)) material.dispose();
+      }
+    }
+  });
+
   // One frame now uploads the mesh and textures; a full GPU shows as OUT_OF_MEMORY.
   const gl = renderer.getContext();
   gl.getError();
@@ -296,11 +360,22 @@ export async function mountViewer(
     controls.update();
     renderer.render(scene, camera);
   });
-  const exportAs = mesh ? (format: MeshFormat) => exportMesh(mesh as Object3D, format) : undefined;
+  // Exports carry the file's own materials, whatever the view shows.
+  const exportAs = mesh
+    ? async (format: MeshFormat) => {
+        const shown = current;
+        setShading("lit");
+        try {
+          return await exportMesh(mesh as Object3D, format);
+        } finally {
+          setShading(shown);
+        }
+      }
+    : undefined;
   // Render and read in one go: the drawing buffer is kept until the frame ends.
   const snapshot = () => {
     renderer.render(scene, camera);
     return canvas.toDataURL("image/webp", 0.85);
   };
-  return { count, reset, dispose, exportAs, snapshot, memoryFull };
+  return { count, reset, dispose, exportAs, snapshot, memoryFull, setShading };
 }

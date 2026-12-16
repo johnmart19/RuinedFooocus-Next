@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Download, RotateCcw } from "lucide-react";
+import { Box, Download, Paintbrush, RotateCcw, Sun } from "lucide-react";
 
 import { apiFetch, mediaUrl } from "@/api/client";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
-import type { MeshFormat, Viewer } from "./model3dScene";
+import type { MeshFormat, Shading, Viewer } from "./model3dScene";
+
+const SHADING_KEY = "rf.model3d.shading";
+const savedShading = (): Shading => {
+  try {
+    return window.localStorage.getItem(SHADING_KEY) === "lit" ? "lit" : "painted";
+  } catch {
+    return "painted";
+  }
+};
 
 // Kept here, not imported, so the page does not load three.js until a model shows.
 const EXPORT_FORMATS: MeshFormat[] = ["glb", "obj", "stl", "ply"];
@@ -55,13 +64,26 @@ export function Model3DPreview({
   const [freeing, setFreeing] = useState(false);
   // Bumped by Try again to mount the viewer once more.
   const [attempt, setAttempt] = useState(0);
+  const [shading, setShading] = useState<Shading>(savedShading);
+  const toggleShading = () => {
+    const next: Shading = shading === "painted" ? "lit" : "painted";
+    setShading(next);
+    viewerRef.current?.setShading(next);
+    try {
+      window.localStorage.setItem(SHADING_KEY, next);
+    } catch {
+      // Private mode: the choice lasts this view only.
+    }
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!viewable || !canvas) return;
     let cancelled = false;
     import("./model3dScene")
-      .then(({ mountViewer }) => mountViewer(canvas, resolved, ext, () => cancelled))
+      .then(({ mountViewer }) =>
+        mountViewer(canvas, resolved, ext, () => cancelled, savedShading()),
+      )
       .then((viewer) => {
         if (cancelled) {
           viewer?.dispose();
@@ -214,6 +236,26 @@ export function Model3DPreview({
                 </option>
               ))}
             </select>
+          )}
+          {current?.count?.unit === "triangles" && (
+            <button
+              type="button"
+              onClick={toggleShading}
+              aria-pressed={shading === "lit"}
+              title={
+                shading === "painted"
+                  ? t("Showing the textures as painted. Click to light the model.")
+                  : t("Lit by the viewer. Click to show the textures as painted.")
+              }
+              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+            >
+              {shading === "painted" ? (
+                <Paintbrush className="w-3 h-3" />
+              ) : (
+                <Sun className="w-3 h-3" />
+              )}
+              <span>{shading === "painted" ? t("As painted") : t("Lit")}</span>
+            </button>
           )}
           <button
             type="button"
