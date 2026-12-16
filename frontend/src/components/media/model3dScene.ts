@@ -267,9 +267,11 @@ export async function mountViewer(
   }
 
   // Frame the model (three.js webgl_loader_gltf example).
-  const size = box.getSize(new Vector3());
-  const center = box.getCenter(new Vector3());
-  const maxSize = Math.max(size.x, size.y, size.z) || 1;
+  const emptyBox = box.isEmpty();
+  const size = emptyBox ? new Vector3(1, 1, 1) : box.getSize(new Vector3());
+  const center = emptyBox ? new Vector3() : box.getCenter(new Vector3());
+  const rawMax = Math.max(size.x, size.y, size.z);
+  const maxSize = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 1;
   const distance = (1.4 * maxSize) / (2 * halfAngle);
   const home = center.clone().add(new Vector3(0.6, 0.4, 0.8).normalize().multiplyScalar(distance));
   camera.near = distance / 100;

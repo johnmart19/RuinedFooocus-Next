@@ -269,7 +269,19 @@ export const useAppStore = create<AppState>((set, get) => ({
       ? "video"
       : ["flac", "mp3", "opus", "ogg", "wav", "m4a"].includes(ext)
         ? "audio"
-        : ["glb", "gltf", "obj", "ply", "stl", "fbx", "spz", "splat", "ksplat"].includes(ext)
+        : [
+              "glb",
+              "gltf",
+              "obj",
+              "ply",
+              "stl",
+              "fbx",
+              "3mf",
+              "spz",
+              "splat",
+              "ksplat",
+              "sog",
+            ].includes(ext)
           ? "3d"
           : null;
 

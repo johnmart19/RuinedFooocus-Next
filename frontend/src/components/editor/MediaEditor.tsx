@@ -80,7 +80,7 @@ interface JobRecord {
 const ACCEPT_BY_KIND: Record<MediaKind, string> = {
   video: "video/*",
   audio: "audio/*,video/*",
-  "3d": ".glb,.gltf,.obj,.ply,.stl,.fbx,.spz,.splat,.ksplat",
+  "3d": ".glb,.gltf,.obj,.ply,.stl,.fbx,.3mf,.spz,.splat,.ksplat,.sog",
 };
 
 /** The Editor's source player: transcript timestamps seek it. */

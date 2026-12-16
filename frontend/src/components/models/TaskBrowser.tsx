@@ -232,7 +232,10 @@ export function TaskBrowser({
                     </span>
                   </div>
                 ) : (
-                  <div className="absolute inset-0 grid place-content-center text-[var(--rf-text-muted)]">
+                  <div
+                    aria-hidden={Boolean(row.thumbnail_url)}
+                    className="absolute inset-0 grid place-content-center text-[var(--rf-text-muted)]"
+                  >
                     <Placeholder aria-hidden className="size-9 mx-auto mb-2 opacity-60" />
                     <span className="text-xs">{t("No preview available")}</span>
                   </div>
