@@ -435,6 +435,13 @@ MCP_TOOLS = [
                     "type": "string",
                     "description": "A PNG or JPEG picture, base64, for models that take one.",
                 },
+                "speakers": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Dialogue audio models: one preset voice per speaker "
+                    "(preset:af_heart...), in the order the text tags them; see "
+                    "list_media_models for each model's format and presets.",
+                },
             },
             "required": ["media", "model"],
         },
@@ -474,6 +481,7 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
                 "model": args.get("model"),
                 "prompt": args.get("prompt") or "",
                 "picture": "attached" if attached else None,
+                "speakers": args.get("speakers") or None,
             },
             attached=attached,
             owner=owner,

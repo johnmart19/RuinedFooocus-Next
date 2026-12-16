@@ -3285,5 +3285,6 @@
   "desktop.remove_last_speaker": "Ta bort sista talaren",
   "desktop.speaker_empty_hint": "Lämna en talare tom så hittar modellen på den rösten.",
   "desktop.recording_transcript": "Vad som sägs i inspelningen",
-  "desktop.dialogue_hint": "Skriv dialogen med talartaggar, t.ex."
+  "desktop.dialogue_hint": "Skriv dialogen med talartaggar, t.ex.",
+  "desktop.preset_voice": "Eller en förinställd röst..."
 }

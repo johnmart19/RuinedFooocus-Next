@@ -99,6 +99,69 @@ class MediaToolTests(unittest.TestCase):
         self.assertIn("Japanese TTS", media_tools._describe(model))
         self.assertIn("language matches the text", media_tools.GUIDANCE)
 
+    def test_dialogue_models_take_one_preset_voice_per_speaker(self):
+        vibe = {
+            "value": "audiocpp:vibevoice",
+            "label": "VibeVoice",
+            "needs": [],
+            "accepts": [],
+            "from_prompt": True,
+            "speakers": {
+                "option": "voice_samples",
+                "kind": "SPEAKERS",
+                "max": 4,
+                "example": "Speaker 1: Hi\nSpeaker 2: Hello",
+                "presets": ["preset:af_heart", "preset:am_michael"],
+            },
+        }
+        fish = dict(
+            vibe,
+            value="audiocpp:fish",
+            label="Fish",
+            speakers=dict(vibe["speakers"], option="multi_reference_cond", kind="VOICE_PAIRS"),
+        )
+        MODELS["audio"] = [vibe, fish]
+        self.addCleanup(MODELS.__setitem__, "audio", [])
+        tool = [t for t in media_tools.schemas() if t["function"]["name"] == "generate_audio"][0]
+        speakers = tool["function"]["parameters"]["properties"]["speakers"]
+        self.assertEqual(speakers["items"]["enum"], ["preset:af_heart", "preset:am_michael"])
+        with mock.patch(
+            "ruinedfooocus.server.routes.generation.submit_job", return_value={"job_id": 1}
+        ) as submit:
+            media_tools.start(
+                "generate_audio",
+                {
+                    "model": "audiocpp:vibevoice",
+                    "prompt": "Speaker 1: Hi",
+                    "speakers": ["preset:af_heart", "preset:am_michael"],
+                },
+            )
+            media_tools.start(
+                "generate_audio",
+                {
+                    "model": "audiocpp:fish",
+                    "prompt": "<|speaker:0|>Hi",
+                    "speakers": ["preset:am_michael"],
+                },
+            )
+        first, second = (
+            call.args[0].comfy_template_options["audiocpp"] for call in submit.call_args_list
+        )
+        self.assertEqual(first, {"voice_samples": "preset:af_heart,preset:am_michael"})
+        self.assertEqual(
+            second, {"multi_reference_cond": '[{"audio": "preset:am_michael", "text": ""}]'}
+        )
+        with self.assertRaisesRegex(media_tools.MediaToolError, "at most 4"):
+            media_tools.start(
+                "generate_audio",
+                {"model": "audiocpp:vibevoice", "prompt": "x", "speakers": ["preset:af_heart"] * 5},
+            )
+        with self.assertRaisesRegex(media_tools.MediaToolError, "Unknown preset"):
+            media_tools.start(
+                "generate_audio",
+                {"model": "audiocpp:vibevoice", "prompt": "x", "speakers": ["preset:zz"]},
+            )
+
     def test_mcp_lists_the_media_tools(self):
         from ruinedfooocus.server.access import MCP_TOOLS
 

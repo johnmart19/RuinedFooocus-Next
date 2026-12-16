@@ -3285,5 +3285,6 @@
   "desktop.remove_last_speaker": "Remove last speaker",
   "desktop.speaker_empty_hint": "Leave a speaker empty to let the model invent that voice.",
   "desktop.recording_transcript": "What this recording says",
-  "desktop.dialogue_hint": "Write the dialogue with speaker tags, e.g."
+  "desktop.dialogue_hint": "Write the dialogue with speaker tags, e.g.",
+  "desktop.preset_voice": "Or a preset voice..."
 }

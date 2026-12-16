@@ -1,5 +1,6 @@
 ### 16.12.2026
 
+- **Preset speaker voices:** a dialogue speaker can be one of Kokoro's 54 voices instead of a recording; Chat picks them when asked for a spoken dialogue, and MCP's `generate_media` takes them as `speakers`. Fish Drama 3 takes up to sixteen speakers.
 - **Several speakers in one clip:** audio.cpp dialogue models (VibeVoice, MOSS-TTSD, Fish Audio S2 Pro, Fish Drama 3) get **Speaker voices**: a recording per speaker (with its transcript for Fish), in the order the text tags them, and the prompt box shows each model's tag format. The Audio model list shows the languages each model speaks, and Language is a dropdown of the model's own languages.
 - audio.cpp model downloads are written to the disk before they are installed; a crash right after one left a damaged Fish Audio S2 Pro.
 - **Chat makes video, 3D, music and speech:** with Auto images selected, a Chat model with tool calls can start these with any installed model, using the attached or latest picture where a model needs one. The job shows in the reply, then as a player or 3D viewer. MCP has the same as `list_media_models` and `generate_media`.

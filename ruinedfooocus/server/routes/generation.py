@@ -665,9 +665,19 @@ def _check_audiocpp_job(model_ref, gen_data):
                     400,
                     f"'{option['label']}' takes at most {option.get('max_items') or 4} speakers.",
                 )
-            resolved = [
-                resolve(option, slot.strip()) if str(slot).strip() else "" for slot in slots
-            ]
+            from ruinedfooocus.backends.audiocpp import preset_voices
+
+            def slot_value(slot, option=option):
+                slot = str(slot).strip()
+                if preset_voices.is_preset(slot):
+                    try:
+                        preset_voices.check(slot)
+                    except ValueError as error:
+                        raise HTTPException(400, str(error)) from error
+                    return slot
+                return resolve(option, slot) if slot else ""
+
+            resolved = [slot_value(slot) for slot in slots]
             if any("," in path for path in resolved):
                 raise HTTPException(
                     400, f"'{option['label']}': a file name with a comma cannot be sent; rename it."
@@ -683,13 +693,21 @@ def _check_audiocpp_job(model_ref, gen_data):
                 raise HTTPException(
                     400, f"'{option['label']}' takes at most {option.get('max_items') or 4} voices."
                 )
+            from ruinedfooocus.backends.audiocpp import preset_voices
+
             checked = []
             for pair in pairs:
                 if not isinstance(pair, dict) or not str(pair.get("audio") or "").strip():
                     continue
-                checked.append(
-                    {"audio": resolve(option, pair["audio"]), "text": str(pair.get("text") or "")}
-                )
+                audio = str(pair["audio"]).strip()
+                if preset_voices.is_preset(audio):
+                    try:
+                        preset_voices.check(audio)
+                    except ValueError as error:
+                        raise HTTPException(400, str(error)) from error
+                else:
+                    audio = resolve(option, audio)
+                checked.append({"audio": audio, "text": str(pair.get("text") or "")})
             chosen[option["name"]] = json.dumps(checked) if checked else None
             continue
         if option["kind"] != "FILE" or value in (None, "", []):

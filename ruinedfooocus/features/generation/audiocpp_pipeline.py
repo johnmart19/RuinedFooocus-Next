@@ -285,21 +285,31 @@ class pipeline:
                 if value and option["kind"] == "FILE" and option.get("accept") == "audio/*":
                     options[option["name"]] = str(wav_of(value).resolve())
                 if value and option["kind"] == "VOICE_PAIRS":
+                    from ruinedfooocus.backends.audiocpp import preset_voices
+
                     pairs = json.loads(value) if isinstance(value, str) else list(value)
                     key = option.get("audio_key") or "audio"
-                    options[option["name"]] = json.dumps(
-                        [
-                            {
-                                "text": pair.get("text") or "",
-                                key: str(wav_of(pair["audio"]).resolve()),
-                            }
-                            for pair in pairs
-                        ]
-                    )
+                    sent = []
+                    for pair in pairs:
+                        audio, text = pair["audio"], pair.get("text") or ""
+                        if preset_voices.is_preset(audio):
+                            # A preset speaker: Kokoro's clip, and the sentence it says.
+                            clip, said = preset_voices.clip(audio)
+                            audio, text = str(clip), text or said
+                        else:
+                            audio = str(wav_of(audio).resolve())
+                        sent.append({"text": text, key: audio})
+                    options[option["name"]] = json.dumps(sent)
                 if value and option["kind"] == "SPEAKERS":
+                    from ruinedfooocus.backends.audiocpp import preset_voices
+
                     # Each speaker's recording as WAV, positions kept (empty: invented).
                     options[option["name"]] = ",".join(
-                        str(wav_of(slot.strip()).resolve()) if slot.strip() else ""
+                        ""
+                        if not slot.strip()
+                        else str(preset_voices.clip(slot.strip())[0])
+                        if preset_voices.is_preset(slot.strip())
+                        else str(wav_of(slot.strip()).resolve())
                         for slot in str(value).split(",")
                     )
             # Played while it generates: through the model's streaming entry, each

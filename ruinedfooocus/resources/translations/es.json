@@ -3285,5 +3285,6 @@
   "desktop.remove_last_speaker": "Quitar el último hablante",
   "desktop.speaker_empty_hint": "Deja un hablante vacío para que el modelo invente esa voz.",
   "desktop.recording_transcript": "Lo que dice esta grabación",
-  "desktop.dialogue_hint": "Escribe el diálogo con etiquetas de hablante, p. ej."
+  "desktop.dialogue_hint": "Escribe el diálogo con etiquetas de hablante, p. ej.",
+  "desktop.preset_voice": "O una voz predefinida..."
 }

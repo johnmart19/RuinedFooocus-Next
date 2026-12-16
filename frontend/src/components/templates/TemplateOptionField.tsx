@@ -51,6 +51,8 @@ export interface TemplateOptionLike {
   speaker_tag?: string;
   /** SPEAKERS: the most speakers the model takes. */
   max_items?: number;
+  /** SPEAKERS, VOICE_PAIRS: preset voices ("preset:af_heart") spoken by Kokoro. */
+  presets?: Array<{ value: string; label: string }>;
   /** Readable names for choices (a voice id's name), keyed by choice. */
   choice_labels?: Record<string, string>;
   /** Text options: values to offer (a family's language codes); others allowed. */
@@ -68,6 +70,66 @@ export interface TemplateOptionLike {
 /** Speaker n's tag in the text: "[S{n}]", "Speaker {n}:" (from 1) or "<|speaker:{i}|>" (from 0). */
 function speakerTag(format: string | undefined, n: number): string {
   return (format || "Speaker {n}:").replace("{n}", String(n)).replace("{i}", String(n - 1));
+}
+
+/** One speaker's voice: an uploaded recording, or a preset voice made by Kokoro. */
+function SpeakerVoice({
+  label,
+  accept,
+  presets,
+  value,
+  onChange,
+}: {
+  label: string;
+  accept: string;
+  presets?: Array<{ value: string; label: string }>;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const { t } = useI18n();
+  const preset = value.startsWith("preset:") ? presets?.find((p) => p.value === value) : null;
+  if (value.startsWith("preset:")) {
+    return (
+      <div className="space-y-1">
+        <span className="text-[var(--rf-text-muted)]">{label}</span>
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] px-2.5 py-1.5">
+          <span className="truncate">{preset?.label || value.slice("preset:".length)}</span>
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            aria-label={t("Clear")}
+            className="text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      <MediaDropZone
+        kind="audio"
+        label={label}
+        accept={accept}
+        value={
+          value ? { path: value, url: mediaUrl(value), filename: value.split(/[\\/]/).pop() } : null
+        }
+        onChange={(next) => onChange(next ? next.path : "")}
+      />
+      {presets?.length ? (
+        <RfSelect
+          size="sm"
+          value=""
+          searchable
+          placeholder={t("Or a preset voice...")}
+          onChange={(next) => next && onChange(next)}
+          options={presets.map((p) => ({ value: p.value, label: p.label }))}
+          className="w-full"
+        />
+      ) : null}
+    </div>
+  );
 }
 
 /** "Speaker 2 · [S2]"; a tag that already says "Speaker 2:" is not repeated. */
@@ -189,17 +251,15 @@ export function TemplateOptionField({
       <div className="space-y-1.5 text-xs">
         {label}
         {slots.map((slot, index) => (
-          <MediaDropZone
+          <SpeakerVoice
             key={index}
-            kind="audio"
             label={speakerLabel(t("Speaker"), option.speaker_tag, index + 1)}
             accept={option.accept || "audio/*"}
-            value={
-              slot ? { path: slot, url: mediaUrl(slot), filename: slot.split(/[\\/]/).pop() } : null
-            }
+            presets={option.presets}
+            value={slot}
             onChange={(next) => {
               const copy = [...slots];
-              copy[index] = next ? next.path : "";
+              copy[index] = next;
               save(copy);
             }}
           />
@@ -252,36 +312,30 @@ export function TemplateOptionField({
         {label}
         {pairs.map((pair, index) => (
           <div key={index} className="space-y-1 rounded-lg border border-[var(--rf-border)] p-2">
-            <MediaDropZone
-              kind="audio"
+            <SpeakerVoice
               label={speakerLabel(t("Speaker"), option.speaker_tag, index + 1)}
               accept={option.accept || "audio/*"}
-              value={
-                pair.audio
-                  ? {
-                      path: pair.audio,
-                      url: mediaUrl(pair.audio),
-                      filename: pair.audio.split(/[\\/]/).pop(),
-                    }
-                  : null
-              }
+              presets={option.presets}
+              value={pair.audio}
               onChange={(next) => {
                 const copy = pairs.map((item) => ({ ...item }));
-                copy[index].audio = next ? next.path : "";
+                copy[index].audio = next;
                 save(copy);
               }}
             />
-            <input
-              type="text"
-              value={pair.text}
-              placeholder={t("What this recording says")}
-              onChange={(e) => {
-                const copy = pairs.map((item) => ({ ...item }));
-                copy[index].text = e.target.value;
-                keep(copy);
-              }}
-              className="rf-input w-full px-2.5 py-1.5 text-xs"
-            />
+            {!pair.audio.startsWith("preset:") && (
+              <input
+                type="text"
+                value={pair.text}
+                placeholder={t("What this recording says")}
+                onChange={(e) => {
+                  const copy = pairs.map((item) => ({ ...item }));
+                  copy[index].text = e.target.value;
+                  keep(copy);
+                }}
+                className="rf-input w-full px-2.5 py-1.5 text-xs"
+              />
+            )}
           </div>
         ))}
         <div className="flex gap-1.5">

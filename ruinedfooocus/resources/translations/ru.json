@@ -3285,5 +3285,6 @@
   "desktop.remove_last_speaker": "Убрать последнего говорящего",
   "desktop.speaker_empty_hint": "Оставьте говорящего пустым, чтобы модель придумала этот голос.",
   "desktop.recording_transcript": "Что сказано в этой записи",
-  "desktop.dialogue_hint": "Пишите диалог с метками говорящих, например"
+  "desktop.dialogue_hint": "Пишите диалог с метками говорящих, например",
+  "desktop.preset_voice": "Или готовый голос..."
 }

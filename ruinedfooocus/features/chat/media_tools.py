@@ -19,13 +19,25 @@ IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 GUIDANCE = (
     "Media tools: generate_video, generate_3d and generate_audio start a job in the "
     "app and show it in the chat as it runs. Call one only when the current request "
-    "asks for that medium. Pick a model from the tool's list by what it is for; for "
+    "asks for that medium. A request to say, speak, voice, narrate or read something "
+    "aloud, or for a spoken dialogue, conversation, podcast, song or sound, asks for "
+    "audio: call generate_audio rather than writing the script as text. Pick a model from the tool's list by what it is for; for "
     "speech, one whose language matches the text (a Japanese model speaks only "
     "Japanese). By what it needs: a model "
     "that needs a picture takes the user's attached picture ('attached') or the latest "
     "generated image ('latest'); one that needs a prompt takes your concise "
     "description of the requested result. For speech, the prompt is the exact text to "
-    "speak. Do not claim the result is ready: the app shows it when the job finishes."
+    "speak. For a conversation between several people, pick a model whose entry gives a "
+    "dialogue format, write the text in exactly that format, and give one preset voice "
+    "per speaker in 'speakers', in the order the text tags them (without voices the "
+    "speakers sound alike or lines repeat). Do not claim the result is ready: the app "
+    "shows it when the job finishes."
+)
+# Kokoro voice ids name language and gender: af_heart is American English, female.
+VOICE_CODE = (
+    "Voice ids: first letter the accent (a American English, b British English, e "
+    "Spanish, f French, h Hindi, i Italian, j Japanese, p Brazilian Portuguese, z "
+    "Chinese), second letter f female or m male, then the name."
 )
 
 
@@ -64,6 +76,7 @@ def installed(media):
             from ruinedfooocus.features.generation.audiocpp_pipeline import PREFIX
 
             for entry in audiocpp_models.installed_models(audiocpp_models.CREATE_TASKS):
+                speakers = _speakers(entry["id"])
                 found.append(
                     {
                         "value": PREFIX
@@ -73,12 +86,17 @@ def installed(media):
                         "accepts": [],
                         "from_prompt": True,
                         # audio.cpp's own summary names the language (Irodori: Japanese).
+                        "speakers": speakers,
                         "about": " ".join(
                             part
                             for part in (
                                 # First: descriptions are cut at 180 characters.
                                 "Languages: " + ", ".join(entry["languages"]) + "."
                                 if entry.get("languages")
+                                else "",
+                                f"Dialogue for up to {speakers['max']} speakers, written like: "
+                                f"{speakers['example']!r}."
+                                if speakers
                                 else "",
                                 str(entry.get("description") or ""),
                             )
@@ -89,6 +107,26 @@ def installed(media):
         except Exception:  # audio.cpp is optional.
             pass
     return found
+
+
+def _speakers(model_id):
+    """A dialogue model's speaker setting: {option, kind, max, example}, or None."""
+    try:
+        from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+
+        settings = audiocpp_models.model_settings(model_id) or {}
+    except Exception:
+        return None
+    for option in settings.get("options") or []:
+        if option.get("kind") in ("SPEAKERS", "VOICE_PAIRS") and settings.get("dialogue_example"):
+            return {
+                "option": option["name"],
+                "kind": option["kind"],
+                "max": int(option.get("max_items") or 4),
+                "example": settings["dialogue_example"],
+                "presets": [choice["value"] for choice in option.get("presets") or []],
+            }
+    return None
 
 
 def _template_about(template_id):
@@ -113,8 +151,8 @@ def _describe(model):
     if model["from_prompt"]:
         needs.append("takes a prompt")
     about = " ".join(str(model.get("about") or "").split())
-    if len(about) > 180:
-        about = about[:177].rstrip() + "..."
+    if len(about) > 320:
+        about = about[:317].rstrip() + "..."
     return (
         f"{model['value']}: {model['label']}"
         + (f" ({', '.join(needs)})" if needs else "")
@@ -142,6 +180,15 @@ def schemas():
                 "description": "What to make (for speech: the exact words). Empty for a model that only takes a picture.",
             },
         }
+        presets = sorted({p for m in models for p in (m.get("speakers") or {}).get("presets", [])})
+        if presets:
+            properties["speakers"] = {
+                "type": ["array", "null"],
+                "items": {"type": "string", "enum": presets},
+                "maxItems": max(m["speakers"]["max"] for m in models if m.get("speakers")),
+                "description": "Dialogue models only: one preset voice per speaker, in the "
+                "order the text tags them; null for one speaker. " + VOICE_CODE,
+            }
         if pictures:
             properties["picture"] = {
                 "type": ["string", "null"],
@@ -226,10 +273,30 @@ def start(name, arguments, *, attached=(), owner=None):
     from ruinedfooocus.server.routes.generation import submit_job
     from ruinedfooocus.server.schemas import GenerationJobRequest
 
+    options = {}
+    voices = [str(v) for v in args.get("speakers") or []]
+    if voices:
+        speakers = model.get("speakers")
+        if not speakers:
+            raise MediaToolError(f"{model['label']} speaks with one voice; it takes no speakers.")
+        if len(voices) > speakers["max"]:
+            raise MediaToolError(f"{model['label']} takes at most {speakers['max']} speakers.")
+        unknown = [v for v in voices if v not in speakers["presets"]]
+        if unknown:
+            raise MediaToolError(f"Unknown preset voice: {unknown[0]}")
+        from ruinedfooocus.features.generation.audiocpp_pipeline import REQUEST_GROUP
+
+        value = (
+            ",".join(voices)
+            if speakers["kind"] == "SPEAKERS"
+            else json.dumps([{"audio": v, "text": ""} for v in voices])
+        )
+        options = {REQUEST_GROUP: {speakers["option"]: value}}
     request = GenerationJobRequest(
         checkpoint=model["value"],
         prompt=prompt,
         origin="chat",
+        comfy_template_options=options,
         **(
             {"media_image": picture}
             if picture and "image" in (model["needs"] + model["accepts"])

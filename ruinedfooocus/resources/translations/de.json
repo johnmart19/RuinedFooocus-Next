@@ -3285,5 +3285,6 @@
   "desktop.remove_last_speaker": "Letzten Sprecher entfernen",
   "desktop.speaker_empty_hint": "Lass einen Sprecher leer, damit das Modell diese Stimme erfindet.",
   "desktop.recording_transcript": "Was in dieser Aufnahme gesagt wird",
-  "desktop.dialogue_hint": "Schreibe den Dialog mit Sprechermarken, z. B."
+  "desktop.dialogue_hint": "Schreibe den Dialog mit Sprechermarken, z. B.",
+  "desktop.preset_voice": "Oder eine Stimmvorlage..."
 }

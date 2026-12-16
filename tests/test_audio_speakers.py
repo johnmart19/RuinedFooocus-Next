@@ -50,6 +50,23 @@ class SpeakerTagTests(unittest.TestCase):
         self.assertTrue(fish.startswith("<|speaker:0|>"))
         self.assertIn("<|speaker:1|>", fish)
 
+    def test_speaker_limits_come_from_the_spec(self):
+        drama = {
+            "family": "fish_drama3",
+            "options": {
+                "request": [
+                    {
+                        "name": "multi_reference_cond",
+                        "description": "Speaker tags 0..15 select voices.",
+                    }
+                ]
+            },
+        }
+        vibe = dict(VIBE, description="podcasts with as many as four speakers")
+        self.assertEqual(models.max_speakers(drama), 16)
+        self.assertEqual(models.max_speakers(vibe), 4)
+        self.assertEqual(models.max_speakers(MOSS), models.MAX_SPEAKERS)
+
     def test_single_speaker_models_have_no_dialogue(self):
         self.assertIsNone(models.dialogue_example(KOKORO))
 

@@ -317,14 +317,20 @@ Hugging Face".
   Japanese; Kokoro: 9 languages; Fish Drama 3: any language), the full list is
   under the picker, and **Language** is a dropdown of the model's own languages.
 - **Several speakers:** dialogue models read speaker-tagged text, and the prompt
-  box shows each model's format. **Speaker voices** takes one recording per
-  speaker, in the order the text tags them; add up to four, and leave one empty to
-  let the model invent that voice.
+  box shows each model's format. **Speaker voices** takes a voice per speaker, in
+  the order the text tags them: an uploaded recording, or **a preset voice** (one
+  of Kokoro's 54 voices, such as "George · British English, male"; Kokoro 82M must
+  be installed, and each preset is recorded once and kept). Add up to the model's
+  limit (four; Fish Drama 3 sixteen). Give every speaker a voice: without one,
+  VibeVoice may repeat lines and the Fish models speak every line in one voice.
   - VibeVoice: lines like `Speaker 1: …` / `Speaker 2: …`.
   - MOSS-TTSD: `[S1] … [S2] …`.
   - Fish Audio S2 Pro and Fish Drama 3: `<|speaker:0|> … <|speaker:1|> …` (counted
     from 0), with each recording's transcript beside it. Voice Cloning needs no
     separate clip when speaker voices are given.
+- **From Chat:** ask for a spoken dialogue ("a woman asks a British man about his
+  trip"). Chat picks a dialogue model, writes the text in that model's format and
+  chooses a preset voice for each speaker.
 - Settings are grouped: **This run** (the common ones up front, the rest under
   Advanced), **Adapter** and **Model settings** (changing these reloads the
   model). Voices and languages show readable names with their code, for example

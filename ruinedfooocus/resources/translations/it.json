@@ -3285,5 +3285,6 @@
   "desktop.remove_last_speaker": "Rimuovi l'ultima voce",
   "desktop.speaker_empty_hint": "Lascia vuota una voce perché il modello la inventi.",
   "desktop.recording_transcript": "Cosa dice questa registrazione",
-  "desktop.dialogue_hint": "Scrivi il dialogo con i tag delle voci, ad es."
+  "desktop.dialogue_hint": "Scrivi il dialogo con i tag delle voci, ad es.",
+  "desktop.preset_voice": "Oppure una voce predefinita..."
 }

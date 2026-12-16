@@ -3285,5 +3285,6 @@
   "desktop.remove_last_speaker": "Usuń ostatniego mówcę",
   "desktop.speaker_empty_hint": "Zostaw mówcę pustego, aby model wymyślił ten głos.",
   "desktop.recording_transcript": "Co mówi to nagranie",
-  "desktop.dialogue_hint": "Napisz dialog ze znacznikami mówców, np."
+  "desktop.dialogue_hint": "Napisz dialog ze znacznikami mówców, np.",
+  "desktop.preset_voice": "Albo gotowy głos..."
 }

@@ -982,8 +982,32 @@ def installed_models(tasks=CREATE_TASKS) -> list[dict]:
     return result
 
 
-# VibeVoice takes up to four speakers; MOSS-TTSD as many as the dialogue tags.
+# Speakers a dialogue model takes when its spec names no limit.
 MAX_SPEAKERS = 4
+
+
+def max_speakers(spec) -> int:
+    """From the spec's own words: Fish Drama 3 "Speaker tags 0..15" (16), VibeVoice
+    "as many as four speakers"; else MAX_SPEAKERS."""
+    text = json.dumps(spec)
+    found = re.search(r"tags? 0\.\.(\d+)", text)
+    if found:
+        return int(found.group(1)) + 1
+    words = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "eight": 8}
+    found = re.search(r"(?:up to|as many as) (\w+) speakers", text)
+    if found:
+        word = found.group(1).lower()
+        return words.get(word) or (int(word) if word.isdigit() else MAX_SPEAKERS)
+    return MAX_SPEAKERS
+
+
+def _speaker_presets() -> list[dict]:
+    from ruinedfooocus.backends.audiocpp import preset_voices
+
+    try:
+        return preset_voices.choices()
+    except Exception:
+        return []
 
 
 def speaker_tag(spec) -> str:
@@ -1079,7 +1103,8 @@ def model_settings(package_id: str) -> dict | None:
                 ),
                 accept="audio/*",
                 speaker_tag=speaker_tag(spec),
-                max_items=MAX_SPEAKERS,
+                max_items=max_speakers(spec),
+                presets=_speaker_presets(),
                 advanced=False,
             )
         if option["name"] == "multi_reference_cond":
@@ -1106,7 +1131,8 @@ def model_settings(package_id: str) -> dict | None:
                 ),
                 accept="audio/*",
                 speaker_tag=speaker_tag(spec),
-                max_items=MAX_SPEAKERS,
+                max_items=max_speakers(spec),
+                presets=_speaker_presets(),
                 advanced=False,
             )
         # The reference transcript belongs with a reference clip: cloning only.

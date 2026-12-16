@@ -3285,5 +3285,6 @@
   "desktop.remove_last_speaker": "마지막 화자 제거",
   "desktop.speaker_empty_hint": "화자를 비워 두면 모델이 그 목소리를 만듭니다.",
   "desktop.recording_transcript": "이 녹음에서 말하는 내용",
-  "desktop.dialogue_hint": "화자 태그를 붙여 대화를 쓰세요. 예:"
+  "desktop.dialogue_hint": "화자 태그를 붙여 대화를 쓰세요. 예:",
+  "desktop.preset_voice": "또는 프리셋 목소리..."
 }
