@@ -82,6 +82,9 @@ def convert(source_path, fmt, dest_dir) -> Path:
             if v_in is not None:
                 rate = v_in.average_rate or v_in.guessed_rate or Fraction(24)
                 v_out = out.add_stream(target.video, rate=rate)
+                # Frames numbered in the encoder's own time base: without timestamps
+                # the MP4 and MOV muxers refuse the packets (error 22).
+                v_out.codec_context.time_base = Fraction(1, 1) / Fraction(rate)
                 # 4:2:0 video needs even sizes.
                 v_out.width = (v_in.codec_context.width // 2) * 2
                 v_out.height = (v_in.codec_context.height // 2) * 2
@@ -95,6 +98,7 @@ def convert(source_path, fmt, dest_dir) -> Path:
                 sample_format = a_out.codec_context.codec.audio_formats[0].name
                 resampler = av.AudioResampler(format=sample_format, layout=a_out.layout, rate=rate)
             fifo = av.AudioFifo() if a_out is not None else None
+            frames = 0
             streams = [s for s in (v_in, a_in) if s is not None]
             for packet in source.demux(*streams):
                 for frame in packet.decode():
@@ -102,7 +106,9 @@ def convert(source_path, fmt, dest_dir) -> Path:
                         frame = frame.reformat(
                             width=v_out.width, height=v_out.height, format=target.pix_fmt
                         )
-                        frame.pts = None
+                        frame.pts = frames
+                        frame.time_base = v_out.codec_context.time_base
+                        frames += 1
                         out.mux(v_out.encode(frame))
                     else:
                         for piece in resampler.resample(frame):
