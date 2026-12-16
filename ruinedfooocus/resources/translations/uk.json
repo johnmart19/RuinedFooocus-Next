@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "Що сказано в цьому записі",
   "desktop.dialogue_hint": "Пишіть діалог з мітками мовців, наприклад",
   "desktop.preset_voice": "Або готовий голос...",
-  "desktop.comfyui_only": "Лише в ComfyUI"
+  "desktop.comfyui_only": "Лише в ComfyUI",
+  "desktop.shader_workflows": "Процеси із шейдерами",
+  "desktop.workflows": "Робочі процеси"
 }

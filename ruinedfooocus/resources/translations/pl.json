@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "Co mówi to nagranie",
   "desktop.dialogue_hint": "Napisz dialog ze znacznikami mówców, np.",
   "desktop.preset_voice": "Albo gotowy głos...",
-  "desktop.comfyui_only": "Tylko w ComfyUI"
+  "desktop.comfyui_only": "Tylko w ComfyUI",
+  "desktop.shader_workflows": "Przepływy z shaderami",
+  "desktop.workflows": "Przepływy pracy"
 }

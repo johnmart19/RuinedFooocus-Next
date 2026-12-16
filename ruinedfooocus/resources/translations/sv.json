@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "Vad som sägs i inspelningen",
   "desktop.dialogue_hint": "Skriv dialogen med talartaggar, t.ex.",
   "desktop.preset_voice": "Eller en förinställd röst...",
-  "desktop.comfyui_only": "Endast i ComfyUI"
+  "desktop.comfyui_only": "Endast i ComfyUI",
+  "desktop.shader_workflows": "Shaderarbetsflöden",
+  "desktop.workflows": "Arbetsflöden"
 }

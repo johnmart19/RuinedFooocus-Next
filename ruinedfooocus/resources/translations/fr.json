@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "Ce que dit cet enregistrement",
   "desktop.dialogue_hint": "Écrivez le dialogue avec des balises de locuteur, p. ex.",
   "desktop.preset_voice": "Ou une voix prédéfinie...",
-  "desktop.comfyui_only": "ComfyUI uniquement"
+  "desktop.comfyui_only": "ComfyUI uniquement",
+  "desktop.shader_workflows": "Flux avec shaders",
+  "desktop.workflows": "Flux de travail"
 }

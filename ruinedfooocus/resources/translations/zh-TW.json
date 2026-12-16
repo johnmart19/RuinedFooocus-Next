@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "這段錄音說的內容",
   "desktop.dialogue_hint": "用說話者標籤寫對話，例如",
   "desktop.preset_voice": "或選擇預設聲音...",
-  "desktop.comfyui_only": "僅限 ComfyUI"
+  "desktop.comfyui_only": "僅限 ComfyUI",
+  "desktop.shader_workflows": "著色器工作流程",
+  "desktop.workflows": "工作流程"
 }

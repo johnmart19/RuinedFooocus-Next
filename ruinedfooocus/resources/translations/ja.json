@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "この録音で話している内容",
   "desktop.dialogue_hint": "話者タグを付けて会話を書いてください。例:",
   "desktop.preset_voice": "またはプリセットの声...",
-  "desktop.comfyui_only": "ComfyUI のみ"
+  "desktop.comfyui_only": "ComfyUI のみ",
+  "desktop.shader_workflows": "シェーダーワークフロー",
+  "desktop.workflows": "ワークフロー"
 }

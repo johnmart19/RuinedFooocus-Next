@@ -3281,5 +3281,7 @@
   "What this recording says": "desktop.recording_transcript",
   "Write the dialogue with speaker tags, e.g.": "desktop.dialogue_hint",
   "Or a preset voice...": "desktop.preset_voice",
-  "ComfyUI only": "desktop.comfyui_only"
+  "ComfyUI only": "desktop.comfyui_only",
+  "Shader workflows": "desktop.shader_workflows",
+  "Workflows": "desktop.workflows"
 }

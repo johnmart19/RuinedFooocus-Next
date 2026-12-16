@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "Wat er in deze opname wordt gezegd",
   "desktop.dialogue_hint": "Schrijf de dialoog met sprekertags, bv.",
   "desktop.preset_voice": "Of een vooraf ingestelde stem...",
-  "desktop.comfyui_only": "Alleen in ComfyUI"
+  "desktop.comfyui_only": "Alleen in ComfyUI",
+  "desktop.shader_workflows": "Shaderworkflows",
+  "desktop.workflows": "Workflows"
 }

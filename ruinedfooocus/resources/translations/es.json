@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "Lo que dice esta grabación",
   "desktop.dialogue_hint": "Escribe el diálogo con etiquetas de hablante, p. ej.",
   "desktop.preset_voice": "O una voz predefinida...",
-  "desktop.comfyui_only": "Solo en ComfyUI"
+  "desktop.comfyui_only": "Solo en ComfyUI",
+  "desktop.shader_workflows": "Flujos con sombreadores",
+  "desktop.workflows": "Flujos de trabajo"
 }

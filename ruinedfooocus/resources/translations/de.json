@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "Was in dieser Aufnahme gesagt wird",
   "desktop.dialogue_hint": "Schreibe den Dialog mit Sprechermarken, z. B.",
   "desktop.preset_voice": "Oder eine Stimmvorlage...",
-  "desktop.comfyui_only": "Nur in ComfyUI"
+  "desktop.comfyui_only": "Nur in ComfyUI",
+  "desktop.shader_workflows": "Shader-Workflows",
+  "desktop.workflows": "Workflows"
 }

@@ -239,13 +239,17 @@ def _entries(root: str, stamp: float) -> tuple:
     for category, title in CATEGORIES.items():
         for group in index:
             group_title = group.get("title")
-            if group_title != title and not (
+            shader_examples = category == "Image tool templates" and group_title == "Node Basics"
+            if group_title != title and not shader_examples and not (
                 category == "3D templates" and group_title == "3D & Textures"
             ):
                 continue
             for template in group.get("templates") or []:
                 name = template.get("name")
                 if not isinstance(name, str) or not local_template(template):
+                    continue
+                # This bundled example contains its shader passes inline.
+                if shader_examples and name != "basic_image_color_adjustment":
                     continue
                 files = required_files(name, root_path)
                 # A tool workflow built only from ComfyUI's own nodes needs no download.

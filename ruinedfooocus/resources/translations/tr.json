@@ -3287,5 +3287,7 @@
   "desktop.recording_transcript": "Bu kayıtta söylenen",
   "desktop.dialogue_hint": "Diyaloğu konuşmacı etiketleriyle yazın, ör.",
   "desktop.preset_voice": "Ya da hazır bir ses...",
-  "desktop.comfyui_only": "Yalnızca ComfyUI"
+  "desktop.comfyui_only": "Yalnızca ComfyUI",
+  "desktop.shader_workflows": "Gölgelendirici iş akışları",
+  "desktop.workflows": "İş akışları"
 }

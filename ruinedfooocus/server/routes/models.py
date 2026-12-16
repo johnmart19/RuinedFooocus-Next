@@ -690,20 +690,113 @@ class TaskDownloadRequest(BaseModel):
 @router.post("/tasks/download", dependencies=[Depends(require_owner_mode)])
 def download_task_template(payload: TaskDownloadRequest):
     """Queue every missing file of one ComfyUI template (hash-checked, shared)."""
+    entry = _template_entry(payload.template)
+    if entry is None:
+        raise HTTPException(404, "No such ComfyUI template.")
+    return download_popular_model(PopularDownloadRequest(source="ComfyUI", entry=entry))
+
+
+def _template_entry(template):
     from ruinedfooocus.features.models import comfy_template_catalogue
 
-    entry = next(
+    return next(
         (
             entry
             for category in comfy_template_catalogue.CATEGORIES
             for entry in comfy_template_catalogue.entries(category=category)
-            if entry["template"] == payload.template
+            if entry["template"] == template
         ),
         None,
     )
-    if entry is None:
-        raise HTTPException(404, "No such ComfyUI template.")
-    return download_popular_model(PopularDownloadRequest(source="ComfyUI", entry=entry))
+
+
+def _is_component(file):
+    from ruinedfooocus.features.models.model_tasks import DIFFUSION_FOLDERS
+
+    return file["folder"] not in DIFFUSION_FOLDERS
+
+
+@router.get("/components/catalogue", dependencies=[Depends(require_owner_mode)])
+def component_catalogue(media: str = Query("")):
+    """Standalone files used in the bundled open-source workflows."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue, model_tasks
+
+    sizes = model_tasks.known_sizes(configured_cache_root(shared.path_manager) / "popular")
+    components = {}
+    for category, medium in catalogue.CATEGORY_MEDIA.items():
+        if medium != media:
+            continue
+        for workflow in catalogue.entries(category=category):
+            for file in workflow["files"]:
+                if not _is_component(file):
+                    continue
+                key = (file["folder"], file["name"])
+                if key not in components:
+                    local = catalogue.installed_file(file, shared.path_manager)
+                    components[key] = {
+                        "folder": file["folder"],
+                        "filename": file["name"],
+                        "template": workflow["template"],
+                        "installed": local is not None,
+                        "bytes": local.stat().st_size if local else sizes.get(file["url"]),
+                        "workflows": [],
+                    }
+                components[key]["workflows"].append(workflow["name"])
+    return {
+        "items": sorted(
+            components.values(), key=lambda item: (item["folder"], item["filename"].casefold())
+        )
+    }
+
+
+class ComponentDownloadRequest(BaseModel):
+    template: str
+    filename: str
+    folder: str
+
+
+@router.post("/components/catalogue/download", dependencies=[Depends(require_owner_mode)])
+def download_catalogue_component(payload: ComponentDownloadRequest):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    entry = _template_entry(payload.template)
+    file = next(
+        (
+            item
+            for item in (entry or {}).get("files", ())
+            if _is_component(item)
+            and item["name"] == payload.filename
+            and item["folder"] == payload.folder
+        ),
+        None,
+    )
+    if file is None:
+        raise HTTPException(404, "No such component in that template.")
+    if catalogue.installed_file(file, shared.path_manager) is not None:
+        return {"started": []}
+    return {"started": [_queue_template_file(file, shared.path_manager)]}
+
+
+def _queue_template_file(file, manager):
+    from ruinedfooocus.features.models import comfy_template_catalogue
+
+    resolved = comfy_template_catalogue.resolve(file)
+    try:
+        destination = manager.download_destination(
+            resolved["folder"], resolved["name"], media=resolved.get("media")
+        )
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return _enqueue_download(
+        url=resolved["url"],
+        destination=Path(destination).expanduser().resolve(),
+        filename=resolved["name"],
+        expected_size=resolved.get("bytes"),
+        sha256=resolved.get("sha256"),
+    )
 
 
 @router.get("/popular", dependencies=[Depends(require_owner_mode)])
@@ -855,27 +948,7 @@ def download_popular_model(payload: PopularDownloadRequest):
         missing = comfy_template_catalogue.missing_files(payload.entry, shared.path_manager)
         if not missing:
             return {"started": []}
-        started = []
-        for file_item in missing:
-            resolved = comfy_template_catalogue.resolve(file_item)
-            try:
-                # The template's media folder (models/3d/... for a 3D template).
-                dest = shared.path_manager.download_destination(
-                    resolved["folder"], resolved["name"], media=resolved.get("media")
-                )
-            except ValueError as error:
-                raise HTTPException(400, str(error)) from error
-            dest = Path(dest).expanduser().resolve()
-            started.append(
-                _enqueue_download(
-                    url=resolved["url"],
-                    destination=dest,
-                    filename=resolved["name"],
-                    expected_size=resolved.get("bytes"),
-                    sha256=resolved.get("sha256"),
-                )
-            )
-        return {"started": started}
+        return {"started": [_queue_template_file(file, shared.path_manager) for file in missing]}
 
     resolved = popular_models.resolve_file(payload.entry)
     dest = popular_models.installed_path(resolved, shared.path_manager)
