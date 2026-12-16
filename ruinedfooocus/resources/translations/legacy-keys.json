@@ -3251,5 +3251,15 @@
   "Pick a workflow": "desktop.pick_a_workflow",
   "Character": "desktop.wildcard_group_character",
   "Lovecraft": "desktop.wildcard_group_lovecraft",
-  "General": "desktop.wildcard_group_general"
+  "General": "desktop.wildcard_group_general",
+  "Copied console output.": "desktop.copied_console_output",
+  "Could not copy console output.": "desktop.could_not_copy_console_output",
+  "Wrap long lines": "desktop.wrap_long_lines",
+  "Wrap": "desktop.wrap",
+  "Restore height": "desktop.restore_height",
+  "Expand height": "desktop.expand_height",
+  "No backend logs captured yet.": "desktop.no_backend_logs_captured_yet",
+  "Logs are shown in the server terminal in browser mode.": "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode",
+  "Latest": "desktop.latest",
+  "Waiting for process output...": "desktop.waiting_for_process_output"
 }

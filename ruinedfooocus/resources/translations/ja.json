@@ -3257,5 +3257,15 @@
   "desktop.pick_a_workflow": "ワークフローを選択",
   "desktop.wildcard_group_character": "キャラクター",
   "desktop.wildcard_group_lovecraft": "ラヴクラフト",
-  "desktop.wildcard_group_general": "一般"
+  "desktop.wildcard_group_general": "一般",
+  "desktop.copied_console_output": "コンソール出力をコピーしました。",
+  "desktop.could_not_copy_console_output": "コンソール出力をコピーできませんでした。",
+  "desktop.wrap_long_lines": "長い行を折り返す",
+  "desktop.wrap": "折り返し",
+  "desktop.restore_height": "高さを元に戻す",
+  "desktop.expand_height": "高さを広げる",
+  "desktop.no_backend_logs_captured_yet": "バックエンドのログはまだありません。",
+  "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "ブラウザモードではログはサーバー端末に表示されます。",
+  "desktop.latest": "最新",
+  "desktop.waiting_for_process_output": "プロセスの出力を待機中..."
 }

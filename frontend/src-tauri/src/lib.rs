@@ -52,12 +52,24 @@ impl BackendProcessManager {
     }
 
     fn push_log(&self, app: &AppHandle, line: String) {
-        let mut state = self.inner.lock().unwrap();
-        if state.logs.len() >= MAX_LOG_LINES {
-            state.logs.pop_front();
+        self.push_log_record(app, line, false, false);
+    }
+
+    fn push_log_record(&self, app: &AppHandle, raw: String, is_stderr: bool, is_cr: bool) {
+        let frames = clean_terminal_frames(&raw);
+        for (idx, cleaned) in frames.into_iter().enumerate() {
+            let line = if is_stderr {
+                format!("[stderr] {}", cleaned)
+            } else {
+                cleaned
+            };
+            let frame_cr = is_cr || idx > 0;
+            {
+                let mut state = self.inner.lock().unwrap();
+                apply_log_record(&mut state.logs, line.clone(), frame_cr);
+            }
+            let _ = app.emit("backend-log", line);
         }
-        state.logs.push_back(line.clone());
-        let _ = app.emit("backend-log", line);
     }
 
     fn emit_status(&self, app: &AppHandle) {
@@ -212,6 +224,8 @@ impl BackendProcessManager {
             // UTF-8 output on every Windows code page; the readers below decode lossily.
             .env("PYTHONUTF8", "1")
             .env("PYTHONIOENCODING", "utf-8")
+            .env("NO_COLOR", "1")
+            .env("CLICOLOR", "0")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
 
@@ -242,25 +256,28 @@ impl BackendProcessManager {
                     let mgr = self.clone();
                     let app_handle = app.clone();
                     std::thread::spawn(move || {
-                        for line in lossy_lines(out) {
-                            if let Some(rest) = line.strip_prefix("RF_SERVER_READY ") {
-                                if let Ok(val) = serde_json::from_str::<serde_json::Value>(rest) {
-                                    let ready_url = val
-                                        .get("url")
-                                        .and_then(|v| v.as_str())
-                                        .unwrap_or(&url)
-                                        .to_string();
-                                    let mut state = mgr.inner.lock().unwrap();
-                                    if state.generation == generation {
-                                        state.info.url = ready_url;
-                                        state.info.status = "ready".into();
-                                        state.info.error = None;
+                        for (raw, is_cr) in lossy_terminal_records(out) {
+                            for cleaned in clean_terminal_frames(&raw) {
+                                if let Some(rest) = cleaned.strip_prefix("RF_SERVER_READY ") {
+                                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(rest)
+                                    {
+                                        let ready_url = val
+                                            .get("url")
+                                            .and_then(|v| v.as_str())
+                                            .unwrap_or(&url)
+                                            .to_string();
+                                        let mut state = mgr.inner.lock().unwrap();
+                                        if state.generation == generation {
+                                            state.info.url = ready_url;
+                                            state.info.status = "ready".into();
+                                            state.info.error = None;
+                                        }
+                                        drop(state);
+                                        mgr.emit_status(&app_handle);
                                     }
-                                    drop(state);
-                                    mgr.emit_status(&app_handle);
                                 }
+                                mgr.push_log_record(&app_handle, cleaned, false, is_cr);
                             }
-                            mgr.push_log(&app_handle, line);
                         }
                         // Process stdout closed — check if it exited unexpectedly.
                         let mut state = mgr.inner.lock().unwrap();
@@ -278,8 +295,8 @@ impl BackendProcessManager {
                     let mgr = self.clone();
                     let app_handle = app.clone();
                     std::thread::spawn(move || {
-                        for line in lossy_lines(err) {
-                            mgr.push_log(&app_handle, format!("[stderr] {}", line));
+                        for (raw, is_cr) in lossy_terminal_records(err) {
+                            mgr.push_log_record(&app_handle, raw, true, is_cr);
                         }
                     });
                 }
@@ -304,21 +321,174 @@ impl BackendProcessManager {
     }
 }
 
-/// Lines of a child's output, decoded lossily: one invalid byte must not stop the
-/// reader, or the pipe fills and the backend blocks on its next write.
-fn lossy_lines<R: Read>(stream: R) -> impl Iterator<Item = String> {
+/// Records of a child's output, decoded lossily and split on `\n` or `\r`
+/// (with `\r\n` collapsed into a normal newline) so progress updates (`tqdm`, `hf_xet`)
+/// flush immediately instead of accumulating onto one line.
+fn lossy_terminal_records<R: Read>(stream: R) -> impl Iterator<Item = (String, bool)> {
+    const MAX_RECORD_BYTES: usize = 16 * 1024;
     let mut reader = BufReader::new(stream);
+    let mut pending_byte: Option<u8> = None;
     std::iter::from_fn(move || {
-        let mut buf = Vec::new();
-        match reader.read_until(b'\n', &mut buf) {
-            Ok(0) | Err(_) => None,
-            Ok(_) => Some(
-                String::from_utf8_lossy(&buf)
-                    .trim_end_matches(['\r', '\n'])
-                    .to_string(),
-            ),
+        let mut record = Vec::new();
+        loop {
+            let byte = if let Some(b) = pending_byte.take() {
+                b
+            } else {
+                let buf = match reader.fill_buf() {
+                    Ok([]) => {
+                        if record.is_empty() {
+                            return None;
+                        }
+                        return Some((String::from_utf8_lossy(&record).to_string(), false));
+                    }
+                    Ok(b) => b,
+                    Err(_) => return None,
+                };
+                let b = buf[0];
+                reader.consume(1);
+                b
+            };
+
+            if byte == b'\n' {
+                return Some((String::from_utf8_lossy(&record).to_string(), false));
+            }
+            if byte == b'\r' {
+                if let Ok(buf) = reader.fill_buf() {
+                    if buf.first() == Some(&b'\n') {
+                        reader.consume(1);
+                        return Some((String::from_utf8_lossy(&record).to_string(), false));
+                    }
+                }
+                return Some((String::from_utf8_lossy(&record).to_string(), true));
+            }
+            record.push(byte);
+            if record.len() >= MAX_RECORD_BYTES {
+                return Some((String::from_utf8_lossy(&record).to_string(), false));
+            }
         }
     })
+}
+
+/// Strips ANSI CSI/OSC/ESC sequences and stray C0 control bytes, splitting frames
+/// whenever cursor-positioning/erase CSI sequences (such as `\x1b[A` from `hf_xet`)
+/// appear inside one chunk.
+fn clean_terminal_frames(raw: &str) -> Vec<String> {
+    let mut frames = Vec::new();
+    let mut current = String::new();
+    let bytes = raw.as_bytes();
+    let mut i = 0;
+
+    let flush = |frames: &mut Vec<String>, current: &mut String| {
+        let trimmed = current.trim_end().trim_start_matches(['\r', '\n']);
+        let trimmed_clean = trimmed.trim();
+        if !trimmed_clean.is_empty() {
+            frames.push(trimmed_clean.to_string());
+        }
+        current.clear();
+    };
+
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b == 0x1b {
+            // Escape sequence
+            if i + 1 < bytes.len() && bytes[i + 1] == b'[' {
+                // CSI sequence: ESC [ ... final byte (0x40..=0x7E)
+                let mut j = i + 2;
+                while j < bytes.len() && !(0x40..=0x7E).contains(&bytes[j]) {
+                    j += 1;
+                }
+                if j < bytes.len() {
+                    let final_byte = bytes[j];
+                    if matches!(
+                        final_byte,
+                        b'A' | b'B' | b'E' | b'F' | b'G' | b'H' | b'J' | b'K' | b'f'
+                    ) {
+                        flush(&mut frames, &mut current);
+                    }
+                    i = j + 1;
+                    continue;
+                }
+                break;
+            }
+            if i + 1 < bytes.len() && bytes[i + 1] == b']' {
+                // OSC sequence: ESC ] ... (BEL | ESC \)
+                let mut j = i + 2;
+                while j < bytes.len() {
+                    if bytes[j] == 0x07 {
+                        j += 1;
+                        break;
+                    }
+                    if bytes[j] == 0x1b && j + 1 < bytes.len() && bytes[j + 1] == b'\\' {
+                        j += 2;
+                        break;
+                    }
+                    j += 1;
+                }
+                i = j;
+                continue;
+            }
+            if i + 1 < bytes.len() && (0x40..=0x5F).contains(&bytes[i + 1]) {
+                i += 2;
+                continue;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'\r' {
+            flush(&mut frames, &mut current);
+            i += 1;
+            continue;
+        }
+        let ch = raw[i..].chars().next().unwrap();
+        let ch_len = ch.len_utf8();
+        if !ch.is_control() || ch == '\t' {
+            current.push(ch);
+        }
+        i += ch_len;
+    }
+    flush(&mut frames, &mut current);
+    frames
+}
+
+/// Identifies a progress-bar track so repeated `\r`/cursor-up ticks update in place.
+fn progress_key(line: &str) -> Option<String> {
+    let body = line.strip_prefix("[stderr] ").unwrap_or(line).trim();
+    for marker in [": downloading bytes:", ": reconstructing file:", ": hashing"] {
+        if let Some(pos) = body.find(marker) {
+            return Some(format!("xet:{}{}", &body[..pos], marker));
+        }
+    }
+    if let Some(pct_pos) = body.find("%|") {
+        let prefix = body[..pct_pos].trim_end();
+        let label = prefix
+            .rfind(|c: char| !c.is_ascii_digit() && c != ' ')
+            .map(|idx| prefix[..=idx].trim())
+            .unwrap_or("tqdm");
+        return Some(format!("tqdm:{label}"));
+    }
+    None
+}
+
+fn apply_log_record(logs: &mut VecDeque<String>, line: String, is_cr: bool) {
+    let key = progress_key(&line);
+    if key.is_some() || is_cr {
+        let search_start = logs.len().saturating_sub(8);
+        if let Some(pos) = (search_start..logs.len()).rev().find(|&idx| {
+            let existing = &logs[idx];
+            match (&key, progress_key(existing)) {
+                (Some(k), Some(ek)) => k == &ek,
+                (None, None) if is_cr => true,
+                _ => false,
+            }
+        }) {
+            logs[pos] = line;
+            return;
+        }
+    }
+    if logs.len() >= MAX_LOG_LINES {
+        logs.pop_front();
+    }
+    logs.push_back(line);
 }
 
 /// Where the folder chosen with "Choose RuinedFooocus folder" is remembered.
@@ -799,5 +969,42 @@ mod tests {
         );
         assert!(percent_decode("%ZZ").is_err());
         assert!(percent_decode("abc%4").is_err());
+    }
+
+    #[test]
+    fn cleans_ansi_and_splits_cursor_up_progress_frames() {
+        let sample = "\x1b[32msplit_files/text_encoders/mistral_3_smal(..): reconstructing file: 10% | 1.80GB / 18.0GB\x1b[Asplit_files/text_encoders/mistral_3_smal(..): downloading bytes: 5% | 0.53GB, 82.2MB/s\x1b[0m";
+        let frames = clean_terminal_frames(sample);
+        assert_eq!(
+            frames,
+            vec![
+                "split_files/text_encoders/mistral_3_smal(..): reconstructing file: 10% | 1.80GB / 18.0GB",
+                "split_files/text_encoders/mistral_3_smal(..): downloading bytes: 5% | 0.53GB, 82.2MB/s",
+            ]
+        );
+    }
+
+    #[test]
+    fn splits_cr_and_crlf_records_and_updates_progress_in_place() {
+        let data = b"Starting backend\r\nsplit_files/a: downloading bytes: 1% | 0.1GB\rsplit_files/a: downloading bytes: 50% | 5.0GB\rsplit_files/a: reconstructing file: 10% | 1.0GB\rsplit_files/a: downloading bytes: 100% | 10.0GB\n";
+        let records: Vec<_> = lossy_terminal_records(&data[..]).collect();
+        assert_eq!(records.len(), 5);
+        assert!(!records[0].1);
+        assert!(records[1].1);
+
+        let mut logs = VecDeque::new();
+        for (raw, is_cr) in records {
+            for frame in clean_terminal_frames(&raw) {
+                apply_log_record(&mut logs, format!("[stderr] {frame}"), is_cr);
+            }
+        }
+        assert_eq!(
+            logs.into_iter().collect::<Vec<_>>(),
+            vec![
+                "[stderr] Starting backend",
+                "[stderr] split_files/a: downloading bytes: 100% | 10.0GB",
+                "[stderr] split_files/a: reconstructing file: 10% | 1.0GB",
+            ]
+        );
     }
 }

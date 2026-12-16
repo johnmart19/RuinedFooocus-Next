@@ -30,6 +30,8 @@ import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
 import { jobPlaceOf } from "@/lib/jobPlace";
 import { ChangelogDialog } from "@/components/ui/ChangelogDialog";
+import { BackendConsole } from "@/components/BackendConsole";
+import { parseConsoleLogs } from "@/lib/consoleLogs";
 
 type NavItem = {
   id: AppTab;
@@ -63,6 +65,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const downloads = useAppStore((s) => s.downloads);
   const consoleOpen = useAppStore((s) => s.consoleOpen);
   const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
+  const clearBackendLogs = useAppStore((s) => s.clearBackendLogs);
   const loginRequired = useAppStore((s) => s.loginRequired);
   const appLocked = useAppStore((s) => s.appLocked);
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
@@ -400,15 +403,28 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 </div>
               </div>
 
-              <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-48 overflow-y-auto font-mono text-[0.6875rem] text-[var(--rf-text-muted)] space-y-0.5">
+              <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-48 overflow-y-auto font-mono text-xs leading-5 text-[var(--rf-text-muted)] space-y-0.5 select-text">
                 {backend.logs.length === 0 ? (
-                  <div>Waiting for process output...</div>
+                  <div>{t("Waiting for process output...")}</div>
                 ) : (
-                  backend.logs.slice(-60).map((line, idx) => (
-                    <div key={idx} className="whitespace-pre-wrap break-all">
-                      {line}
-                    </div>
-                  ))
+                  parseConsoleLogs(backend.logs)
+                    .slice(-60)
+                    .map((entry) => (
+                      <div
+                        key={entry.id}
+                        className={`whitespace-pre-wrap break-words ${
+                          entry.level === "error"
+                            ? "text-[var(--rf-danger)]"
+                            : entry.level === "warn"
+                              ? "text-[var(--rf-warning,#f59e0b)]"
+                              : entry.level === "progress"
+                                ? "text-[var(--rf-accent)]"
+                                : ""
+                        }`}
+                      >
+                        {entry.text}
+                      </div>
+                    ))
                 )}
               </div>
 
@@ -467,47 +483,14 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
         {/* Console Drawer */}
         {consoleOpen && (
-          <div className="absolute bottom-0 left-0 right-0 h-64 z-30 rf-elevated border-t border-[var(--rf-border-strong)] flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--rf-border)]">
-              <div className="flex items-center gap-2 text-xs font-semibold">
-                <Terminal className="w-3.5 h-3.5 text-[var(--rf-accent)]" />
-                <span>{t("Backend Console")}</span>
-                <span className="text-[var(--rf-text-dim)] font-normal">{backend.url}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                {isTauri() && (
-                  <button
-                    onClick={handleRestartBackend}
-                    className="rf-btn-secondary px-2 py-1 text-[0.6875rem] flex items-center gap-1 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    {t("Restart")}
-                  </button>
-                )}
-                <button
-                  onClick={() => setConsoleOpen(false)}
-                  className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 font-mono text-[0.6875rem] text-[var(--rf-text-muted)] bg-[var(--rf-bg-input)] space-y-0.5">
-              {backend.logs.length === 0 ? (
-                <div className="text-[var(--rf-text-dim)]">
-                  {isTauri()
-                    ? "No backend logs captured yet."
-                    : "Logs are shown in the server terminal in browser mode."}
-                </div>
-              ) : (
-                backend.logs.map((line, i) => (
-                  <div key={i} className="whitespace-pre-wrap break-all">
-                    {line}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+          <BackendConsole
+            url={backend.url}
+            logs={backend.logs}
+            isTauriApp={isTauri()}
+            onRestart={handleRestartBackend}
+            onClear={clearBackendLogs}
+            onClose={() => setConsoleOpen(false)}
+          />
         )}
 
         {/* Login Modal */}

@@ -3257,5 +3257,15 @@
   "desktop.pick_a_workflow": "Välj ett arbetsflöde",
   "desktop.wildcard_group_character": "Karaktär",
   "desktop.wildcard_group_lovecraft": "Lovecraft",
-  "desktop.wildcard_group_general": "Allmänt"
+  "desktop.wildcard_group_general": "Allmänt",
+  "desktop.copied_console_output": "Kopierade konsolutdata.",
+  "desktop.could_not_copy_console_output": "Kunde inte kopiera konsolutdata.",
+  "desktop.wrap_long_lines": "Radbryt långa rader",
+  "desktop.wrap": "Radbryt",
+  "desktop.restore_height": "Återställ höjd",
+  "desktop.expand_height": "Utöka höjd",
+  "desktop.no_backend_logs_captured_yet": "Inga backend-loggar fångade ännu.",
+  "desktop.logs_are_shown_in_the_server_terminal_in_browser_mode": "Loggar visas i serverterminalen i webbläsarläge.",
+  "desktop.latest": "Senaste",
+  "desktop.waiting_for_process_output": "Väntar på processutdata..."
 }

@@ -128,7 +128,11 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   RAG** settings.
 - **Desktop shell:** starts its own backend, restarts, stops on close; MSI and NSIS
   builds (`npx tauri build`), and Windows portable ZIP (`tools/build_windows_portable.py`,
-  bundling `RuinedFooocus.exe` when built); no CSP violations.
+  bundling `RuinedFooocus.exe` when built); no CSP violations. Backend Console (`lib.rs`,
+  `consoleLogs.ts`, `BackendConsole.tsx`) splits `\r`/ANSI cursor-up frames, updates `tqdm`
+  and `hf_xet` progress bars in place, highlights error/warn/progress rows, and offers
+  Wrap, Copy, Clear, Height expand, and sticky Latest controls (`cargo test` 5/5 passing,
+  `consoleLogs.test.ts` + frontend suite 148/148 passing, verified in live browser).
 - **Startup install:** old packages (Gradio, `spandrel_extra_arches`) are removed at
   startup; a full start with dependency installation reaches ready.
 - **Media inputs (`LoadImage`, `LoadVideo`, `LoadAudio`):** ComfyUI templates taking

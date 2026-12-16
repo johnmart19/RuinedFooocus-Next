@@ -11,6 +11,7 @@ import {
   setUnauthorizedHandler,
 } from "@/api/client";
 import { mediaUrl } from "@/api/client";
+import { appendRawConsoleLog } from "@/lib/consoleLogs";
 import { backendWs } from "@/api/ws";
 import { classifyCheckpoint, type WorkspaceId } from "@/lib/workspaceCapabilities";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
@@ -62,6 +63,7 @@ interface AppState {
   setTheme: (theme: ThemeId) => void;
   setFontScale: (scale: number) => void;
   setConsoleOpen: (open: boolean) => void;
+  clearBackendLogs: () => void;
   setLoginRequired: (required: boolean) => void;
   pushToast: (kind: ToastItem["kind"], message: string) => void;
   dismissToast: (id: string) => void;
@@ -164,6 +166,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setConsoleOpen: (open) => set({ consoleOpen: open }),
+  clearBackendLogs: () => set((s) => ({ backend: { ...s.backend, logs: [] } })),
   setLoginRequired: (required) => set({ loginRequired: required }),
 
   pushToast: (kind, message) => {
@@ -454,7 +457,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (isTauri()) {
       const { listen } = await import("@tauri-apps/api/event");
       await listen<BackendInfo>("backend-status", (evt) => {
-        const info = evt.payload;
+        const info = {
+          ...evt.payload,
+          logs: evt.payload.logs.reduce<string[]>(
+            (acc, line) => appendRawConsoleLog(acc, line),
+            [],
+          ),
+        };
         set({ backend: info });
         if (info.status === "ready") {
           setApiConnection(info.url, info.token);
@@ -468,13 +477,17 @@ export const useAppStore = create<AppState>((set, get) => ({
         set((s) => ({
           backend: {
             ...s.backend,
-            logs: [...s.backend.logs.slice(-499), evt.payload],
+            logs: appendRawConsoleLog(s.backend.logs, evt.payload),
           },
         }));
       });
     }
 
-    const info = await getBackendInfo();
+    const rawInfo = await getBackendInfo();
+    const info: BackendInfo = {
+      ...rawInfo,
+      logs: rawInfo.logs.reduce<string[]>((acc, line) => appendRawConsoleLog(acc, line), []),
+    };
     set({ backend: info });
     if (info.status === "ready") {
       setApiConnection(info.url, info.token);
