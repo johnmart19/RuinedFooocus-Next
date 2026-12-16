@@ -54,10 +54,29 @@ class AccessSecurityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             access_store.add_account("alice", "another")
 
+    def test_fresh_profile_opens_without_a_password(self):
+        with patch.dict("os.environ", {"RF_UI_AUTH": ""}):
+            browser = TestClient(create_server_app(_args(session_token=None)))
+        me = browser.get("/api/v1/auth/me").json()
+        self.assertTrue(me["authenticated"])
+        self.assertFalse(me["login_required"])
+        self.assertFalse(me["desktop_lock"])
+        self.assertEqual(browser.get("/api/v1/settings").status_code, 200)
+        self.assertFalse(self.owner.get("/api/v1/auth/me").json()["login_required"])
+        self.assertEqual(
+            self.owner.put("/api/v1/access/options", json={"desktop_lock": True}).status_code,
+            400,
+        )
+
     def test_sign_in_needs_an_owner_and_then_applies(self):
         reply = self.owner.put("/api/v1/access/options", json={"require_login": True})
         self.assertEqual(reply.status_code, 400)
-        self.owner.post("/api/v1/access/accounts", json={"username": "alice", "password": "pass12"})
+        profile = self.owner.post(
+            "/api/v1/access/accounts", json={"username": "alice", "password": "pass12"}
+        ).json()
+        self.assertFalse(profile["require_login"])
+        self.assertFalse(profile["desktop_lock"])
+        self.assertFalse(TestClient(self.app).get("/api/v1/auth/me").json()["login_required"])
         state = self.owner.put("/api/v1/access/options", json={"require_login": True}).json()
         self.assertTrue(state["login_ready"])
         browser = TestClient(self.app)

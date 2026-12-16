@@ -147,7 +147,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers,
     credentials: "include",
   });
-  if (resp.status === 401 && onUnauthorized) {
+  if (resp.status === 401 && !path.startsWith("/api/v1/auth/") && onUnauthorized) {
     onUnauthorized();
   }
   if (!resp.ok) {

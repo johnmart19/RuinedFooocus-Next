@@ -394,9 +394,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         login_required: boolean;
         desktop_lock?: boolean;
       }>("/api/v1/auth/me");
-      if (isTauri() && me.desktop_lock && !sessionStorage.getItem("rf-unlocked")) {
-        set({ appLocked: true });
-      }
+      set({
+        appLocked: isTauri() && Boolean(me.desktop_lock) && !sessionStorage.getItem("rf-unlocked"),
+      });
       if (me.login_required) {
         set({ loginRequired: true, bootstrapping: false });
         return;
@@ -431,7 +431,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   initApp: async () => {
-    setUnauthorizedHandler(() => set({ loginRequired: true }));
+    let checkingLogin: Promise<void> | null = null;
+    setUnauthorizedHandler(() => {
+      // A failed request can come from a provider or a stale backend session.
+      // The backend's auth status decides whether the UI should ask for credentials.
+      if (checkingLogin) return;
+      checkingLogin = apiFetch<{ login_required: boolean }>("/api/v1/auth/me")
+        .then((me) => set({ loginRequired: me.login_required === true }))
+        .catch(() => {})
+        .finally(() => {
+          checkingLogin = null;
+        });
+    });
 
     backendWs.subscribe((event) => {
       const { type, payload } = event;
