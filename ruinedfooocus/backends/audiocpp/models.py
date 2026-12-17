@@ -327,6 +327,17 @@ def model_path(package, spec=None) -> Path:
     ggufs = [path for path in package_files(package) if path.suffix.lower() == ".gguf"]
     if _uses_model_file(spec, ggufs):
         return ggufs[0]
+    # These loaders accept the backbone directly and resolve companions beside it.
+    prefixes = {
+        "lfm3_audio": ("LFM3-Audio-",),
+        "nemotron_transcribe": ("nemotron-transcribe-",),
+        "minimax_h3": ("dit.gguf", "dit_int8.gguf"),
+        "zonos2": ("zonos2-",),
+        "zonos3": ("backbone-ptq.gguf",),
+    }.get((spec or {}).get("family"), ())
+    backbones = [path for path in ggufs if path.name.startswith(prefixes)]
+    if len(backbones) == 1:
+        return backbones[0]
     return package_directory(package)
 
 
@@ -339,8 +350,24 @@ def model_file_option(spec, package) -> dict:
     ggufs = [
         path.relative_to(root) for path in package_files(package) if path.suffix.lower() == ".gguf"
     ]
+    family = (spec or {}).get("family")
+    if family == "lfm2_audio":
+        components = {
+            "mmproj": "mmproj_gguf",
+            "vocoder": "vocoder_gguf",
+            "tokenizer": "detokenizer_gguf",
+        }
+        return {
+            components.get(path.name.split("-", 1)[0], "model_gguf"): path.as_posix()
+            for path in ggufs
+        }
     if len(ggufs) == 1:
-        return {} if _uses_model_file(spec, ggufs) else {"model_gguf": ggufs[0].as_posix()}
+        if _uses_model_file(spec, ggufs):
+            return {}
+        bindings = {"model_gguf": ggufs[0].as_posix()}
+        if family == "auk" and ggufs[0].name.startswith("auk-flash-"):
+            bindings["variant"] = "flash"
+        return bindings
     if not ggufs:
         return {}
 
@@ -366,13 +393,14 @@ def is_installed(package) -> bool:
     return bool(files) and all(path.is_file() for path in files)
 
 
-def _required_component(spec, package):
-    """The split YuE2 3B packages use a separately published default VAE."""
+def _required_components(spec, package):
+    """Packages for the runtime's default weights that are published separately."""
+    dependencies = ()
     if spec["family"] == "yue2" and package["id"].startswith("yue2_main_"):
-        return next(
-            (part for part in spec.get("packages", []) if part["id"] == "yue2_vae_f16"), None
-        )
-    return None
+        dependencies = ("yue2_vae_f16",)
+    elif spec["family"] == "auk" and package["id"].startswith(("auk_base_", "auk_flash_")):
+        dependencies = ("auk_qwen_bf16", "auk_vae_f32")
+    return [part for part in spec.get("packages", []) if part["id"] in dependencies]
 
 
 def _downloadable(spec, package) -> bool:
@@ -1205,6 +1233,7 @@ def model_settings(package_id: str) -> dict | None:
         option
         for entry in (spec.get("options") or {}).get("session") or []
         if entry.get("name") not in adapter_names
+        and not (spec["family"] == "auk" and entry.get("name") == "variant")
         and not _TECHNICAL_SESSION.search(entry.get("name") or "")
         and entry.get("type") in ("enum", "int", "float", "bool")
         and (option := _option(entry, "session")) is not None
@@ -1292,6 +1321,37 @@ def dependency_path(package_id: str) -> str:
     return str(model_path(package, spec))
 
 
+def fallback_vad(model_ref, request_options, session_options) -> str | None:
+    """Use FireRed when a job needs VAD and the release omitted its default Silero."""
+    if (session_options or {}).get("vad_model_path") not in (None, "", NO_MODEL):
+        return None
+    request_options = request_options or {}
+    mode = request_options.get("audio_chunk_mode", "auto")
+    if mode != "vad" and not (mode == "auto" and request_options.get("return_timestamps")):
+        return None
+    spec, _ = find_package(model_ref)
+    if spec is None or (mode != "vad" and spec["family"] != "qwen3_asr"):
+        return None
+    default = "assets/framework/models/silero_vad"
+    if not any(
+        entry["name"] == "vad_model_path" and entry.get("default") == default
+        for entry in spec.get("options", {}).get("session", [])
+    ):
+        return None
+    directory = (runtime.installed() or {}).get("directory")
+    if not directory:
+        return None
+    root = Path(directory)
+    if any(
+        (parent / default / "silero_vad_16k.safetensors").is_file()
+        for parent in (root, *list(root.parents)[:3])
+    ):
+        return None
+    package_id = "firered_vad_f32"
+    spec, package = find_package(package_id)
+    return package_id if spec is not None and _downloadable(spec, package) else None
+
+
 def eligibility(package_id: str, *, allow_downloads=False) -> list[str]:
     """Why a package/task cannot run here now (empty when it can): known, routed,
     a task its variant runs, and every file on disk unless online preparation is allowed."""
@@ -1319,10 +1379,16 @@ def eligibility(package_id: str, *, allow_downloads=False) -> list[str]:
             missing = [path.name for path in package_files(package) if not path.is_file()]
             detail = f" Missing: {', '.join(missing[:3])}." if missing else ""
             return [f"{name} ({clean_id}) is not installed. Install it in Models → Audio.{detail}"]
-        component = _required_component(spec, package)
-        if component is not None and not is_installed(component):
+        missing_components = [
+            part.get("display_name") or part["id"]
+            for part in _required_components(spec, package)
+            if not is_installed(part)
+        ]
+        if missing_components:
+            components = ", ".join(missing_components)
             return [
-                f"{name} needs the YuE2 F16 VAE. Go online to download it or install it in Models → Audio."
+                f"{name} needs {components}. Go online to download the missing components "
+                "or install them in Models → Audio."
             ]
     return []
 
@@ -1435,6 +1501,11 @@ def validate(
         if problem := check_value(option, value):
             problems.append(problem)
     dependencies = {name: o for name, o in session_known.items() if o.get("dependency")}
+    fallback = fallback_vad(package_id, request_options, session_values)
+    if check_install and not allow_downloads and fallback:
+        _, vad = find_package(fallback)
+        if not is_installed(vad):
+            problems.append("Voice activity detection needs FireRed VAD. Go online to download it.")
     for option in settings["options"]:
         if not request_options.get(option["name"]):
             continue
@@ -1599,13 +1670,15 @@ def cancel_install(package_id: str) -> bool:
     return True
 
 
-def missing_job_packages(model_ref, session_options) -> list[str]:
+def missing_job_packages(model_ref, session_options, request_options=None) -> list[str]:
     """Selected model, required components and chosen task packages with missing files."""
     package_id, _ = parse_model_id(model_ref)
     selected = [package_id]
     spec, package = find_package(package_id)
-    if spec is not None and (component := _required_component(spec, package)) is not None:
-        selected.append(component["id"])
+    if spec is not None:
+        selected.extend(part["id"] for part in _required_components(spec, package))
+    if fallback := fallback_vad(model_ref, request_options, session_options):
+        selected.append(fallback)
     for name, value in (session_options or {}).items():
         if name in DEPENDENCY_OPTIONS and isinstance(value, str) and value != NO_MODEL:
             selected.append(value)

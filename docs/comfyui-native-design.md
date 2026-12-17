@@ -170,7 +170,14 @@ not (`ruinedfooocus/backends/audiocpp/`):
   file (`model_gguf`: AuK, split YuE2, LFM2) load their folder with that option
   set. YuE2 RS-FTW loads its single GGUF directly and uses the embedded weights.
   Split YuE2 3B automatically prepares the separately published F16 VAE for
-  online jobs, reusing any shared sidecars already on disk.
+  online jobs, reusing any shared sidecars already on disk. AuK prepares its
+  Qwen conditioner and VAE the same way. Its Base and Flash packages select
+  their matching configuration. LFM2 binds all four files to the selected
+  precision. LFM3, Nemotron Transcribe, MiniMax H3 and Zonos 2/3 use an exact
+  backbone path and let their native loaders find the declared sibling files.
+  Explicit VAD chunking and Qwen3-ASR automatic timestamp chunking prepare
+  FireRed VAD when the default Silero file is missing from the runtime and the
+  user has left the VAD picker on its default.
 - **Options:** request options keep the spec's types, ranges, presets and
   `required` flags, plus limits a spec states only in words ("Must be finite and
   positive", "in (0, 1]"; `_limits`). User-facing session options

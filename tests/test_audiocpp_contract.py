@@ -632,7 +632,7 @@ class AudioCppContractTests(unittest.TestCase):
         ref = "yue2_main_bf16@music"
         data = {audiocpp_pipeline.MODEL_KEY: ref}
         self.assertEqual(audiocpp_pipeline.missing_packages(data), ["yue2_vae_f16"])
-        self.assertIn("needs the YuE2 F16 VAE", models.eligibility(ref)[0])
+        self.assertIn("needs yue2_vae_f16", models.eligibility(ref)[0])
         self.assertEqual(models.eligibility(ref, allow_downloads=True), [])
         with self.transfer():
             audiocpp_pipeline.prepare_packages(
@@ -649,6 +649,124 @@ class AudioCppContractTests(unittest.TestCase):
         config = server._entry(entry)
         self.assertEqual(Path(config["path"]), self.root / YUE2_ROOT)
         self.assertEqual(config["session_options"], {"yue2.model_gguf": "yue2-3b-bf16.gguf"})
+
+    def test_auk_flash_downloads_its_conditioner_and_vae_and_loads_the_flash_variant(self):
+        spec = {
+            "family": "auk",
+            "tasks": ["tts"],
+            "package_defaults": HF,
+            "options": {
+                "session": [
+                    {"name": "model_gguf", "type": "string"},
+                    {"name": "variant", "type": "enum", "values": ["base", "flash"]},
+                ]
+            },
+            "packages": [
+                _package("auk_flash_q8_0", "AuK", "auk-flash-q8_0.gguf"),
+                _package("auk_qwen_bf16", "AuK", "qwen2.5-omni-3b-bf16.gguf"),
+                _package("auk_vae_f32", "AuK", "auk-vae-f32.gguf"),
+            ],
+        }
+        self.published = {name for package in spec["packages"] for name in package["files"]}
+        self.install("AuK/auk-flash-q8_0.gguf")
+        ref = "auk_flash_q8_0@tts"
+        data = {audiocpp_pipeline.MODEL_KEY: ref}
+        with patch.object(runtime, "specs", return_value=[spec]), self.transfer():
+            self.assertEqual(
+                audiocpp_pipeline.missing_packages(data), ["auk_qwen_bf16", "auk_vae_f32"]
+            )
+            self.assertTrue(models.eligibility(ref))
+            self.assertEqual(models.eligibility(ref, allow_downloads=True), [])
+            audiocpp_pipeline.prepare_packages(
+                data,
+                offline=False,
+                check_cancelled=lambda: None,
+                cancelled=lambda: False,
+                report=lambda package, status: None,
+            )
+            self.assertEqual(models.eligibility(ref), [])
+            self.assertEqual(models.model_settings(ref)["session_options"], [])
+            self.assertEqual(
+                server._entry(models.installed_models()[0])["session_options"],
+                {"auk.variant": "flash", "auk.model_gguf": "auk-flash-q8_0.gguf"},
+            )
+        self.assertEqual(self.fetched, ["AuK/qwen2.5-omni-3b-bf16.gguf", "AuK/auk-vae-f32.gguf"])
+
+    def test_multifile_packages_load_the_selected_backbone_with_sibling_weights(self):
+        cases = [
+            ("lfm3_audio", "LFM3-Audio-2B-F16.gguf", "mmproj-LFM3-Audio-2B-F16.gguf"),
+            ("nemotron_transcribe", "nemotron-transcribe-30b-IQ4.gguf", "mmproj-Encoder-F16.gguf"),
+            ("minimax_h3", "dit_int8.gguf", "text_encoder_q4_k.gguf"),
+            ("zonos2", "zonos2-q8_0.gguf", "dac.gguf"),
+            ("zonos3", "gguf/backbone-ptq.gguf", "gguf/zac-keep2.gguf"),
+        ]
+        for family, backbone, companion in cases:
+            with self.subTest(family=family):
+                package = dict(target_directory=family, files=[companion, backbone])
+                self.assertEqual(
+                    models.model_path(package, {"family": family}), self.root / family / backbone
+                )
+
+    def test_lfm2_binds_each_file_when_multiple_precisions_share_a_folder(self):
+        family = "lfm2_audio"
+        spec = {"family": family, "options": {"session": [{"name": "model_gguf"}]}}
+        for precision in ("Q8_0", "F16"):
+            backbone = f"LFM2.5-Audio-1.5B-{precision}.gguf"
+            filenames = [
+                backbone,
+                *(prefix + backbone for prefix in ("mmproj-", "vocoder-", "tokenizer-")),
+            ]
+            package = dict(target_directory=family, files=filenames)
+            self.assertEqual(models.model_path(package, spec), self.root / family)
+            self.assertEqual(
+                models.model_file_option(spec, package),
+                dict(
+                    zip(
+                        ("model_gguf", "mmproj_gguf", "vocoder_gguf", "detokenizer_gguf"),
+                        filenames,
+                        strict=True,
+                    )
+                ),
+            )
+
+    def test_vad_chunking_prepares_a_fallback_when_the_runtime_omits_silero(self):
+        vad = {
+            "family": "firered_vad",
+            "tasks": ["vad"],
+            "package_defaults": HF,
+            "packages": [_package("firered_vad_f32", "FireRed", "vad.gguf")],
+        }
+        asr = {
+            **QWEN3_ASR,
+            "options": {
+                **QWEN3_ASR["options"],
+                "session": [
+                    {"name": "vad_model_path", "default": "assets/framework/models/silero_vad"}
+                ],
+            },
+        }
+        ref = f"{asr['packages'][0]['id']}@asr"
+        request = {"audio_chunk_mode": "vad"}
+        directory = self.root / "runtime"
+        build = {"backend": "vulkan", "directory": str(directory)}
+        with (
+            patch.object(runtime, "specs", return_value=[asr, vad]),
+            patch.object(runtime, "installed", return_value=build),
+        ):
+            self.assertEqual(models.fallback_vad(ref, request, {}), "firered_vad_f32")
+            self.assertIsNone(models.fallback_vad(ref, {"audio_chunk_mode": "fixed"}, {}))
+            self.assertIsNone(models.fallback_vad(ref, request, {"vad_model_path": "custom_vad"}))
+            self.assertIn("firered_vad_f32", models.missing_job_packages(ref, {}, request))
+            self.install("FireRed/vad.gguf")
+            self.assertNotIn("firered_vad_f32", models.missing_job_packages(ref, {}, request))
+            gen_data = {"comfy_template_options": {"audiocpp": request}}
+            expected = str(self.root / "FireRed/vad.gguf")
+            self.assertEqual(
+                audiocpp_pipeline.session_scopes(gen_data, models.model_settings(ref)),
+                ({"vad_model_path": expected}, {}),
+            )
+            self.install("runtime/assets/framework/models/silero_vad/silero_vad_16k.safetensors")
+            self.assertIsNone(models.fallback_vad(ref, request, {}))
 
     def test_a_job_can_cancel_a_transfer_after_it_starts(self):
         from concurrent.futures import CancelledError

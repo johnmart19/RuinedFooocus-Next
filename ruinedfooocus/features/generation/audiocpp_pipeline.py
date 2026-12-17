@@ -49,7 +49,9 @@ def missing_packages(gen_data):
     model_ref = gen_data.get(MODEL_KEY)
     if not model_ref:
         return []
-    return models.missing_job_packages(model_ref, _group(gen_data, SESSION_GROUP))
+    return models.missing_job_packages(
+        model_ref, _group(gen_data, SESSION_GROUP), _group(gen_data, REQUEST_GROUP)
+    )
 
 
 def prepare_packages(gen_data, *, offline, check_cancelled, cancelled, report):
@@ -111,7 +113,8 @@ def session_scopes(gen_data, settings) -> tuple[dict, dict]:
 
     allowed = {option["name"]: option for option in settings["session_options"]}
     session = {}
-    for name, value in _group(gen_data, SESSION_GROUP).items():
+    values = _group(gen_data, SESSION_GROUP)
+    for name, value in values.items():
         option = allowed.get(name)
         if option is None:
             continue
@@ -121,6 +124,8 @@ def session_scopes(gen_data, settings) -> tuple[dict, dict]:
                 session[name] = models.dependency_path(value)
             continue
         session[name] = value
+    if fallback := models.fallback_vad(settings["model"], _group(gen_data, REQUEST_GROUP), values):
+        session["vad_model_path"] = models.dependency_path(fallback)
     load = {}
     chosen = _group(gen_data, ADAPTER_GROUP)
     for slot in settings["adapters"]:
