@@ -4,11 +4,12 @@ Fixtures stand in for specs and weights; nothing here needs installed models."""
 
 import base64
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from ruinedfooocus.backends.audiocpp import models, runtime, server
 from ruinedfooocus.features.generation import audiocpp_pipeline, template_options
@@ -66,7 +67,10 @@ YUE2 = {
     "family": "yue2",
     "tasks": ["music"],
     "options": {
-        "request": [{"name": "style", "type": "string", "required": True}],
+        "request": [
+            {"name": "style", "type": "string", "required": True},
+            {"name": "stop_after", "type": "enum", "values": ["abc", "semantic", "audio"]},
+        ],
         "session": [
             {"name": "model_gguf", "type": "string", "default": "yue2-3b-q8_0.gguf"},
             {"name": "vae_gguf", "type": "string", "default": "yue2-vae-f16.gguf"},
@@ -1024,6 +1028,36 @@ class AudioCppContractTests(unittest.TestCase):
         pipe = audiocpp_pipeline.pipeline()
         pipe.load_base_model("sd_xl_base.safetensors", hash="abc")
         self.assertIsNone(pipe.load_loras([("image_style.safetensors", 0.8)]))
+
+    def test_yue2_can_complete_with_a_semantic_export_and_no_waveform(self):
+        self.install(f"{YUE2_RS}/yue2-rs-ftw-4.6b-bf16.gguf")
+        data = {
+            audiocpp_pipeline.MODEL_KEY: "yue2_rs_ftw_4_6b_bf16@music",
+            "task_id": "semantic",
+            "prompt": "Short verse",
+            "comfy_template_options": {"audiocpp": {"style": "folk", "stop_after": "semantic"}},
+        }
+        result = {
+            "artifacts": [
+                {
+                    "id": "semantic",
+                    "payload": base64.b64encode(b"[1,2,3]").decode(),
+                    "meta": {"extension": "json"},
+                }
+            ]
+        }
+        report = Mock()
+        with (
+            patch.dict(
+                sys.modules, {"ruinedfooocus.app.async_worker": SimpleNamespace(add_result=report)}
+            ),
+            patch.object(audiocpp_pipeline, "_unload_comfy"),
+            patch.object(server, "run_task", return_value=result),
+        ):
+            self.assertEqual(audiocpp_pipeline.pipeline().process(data), [])
+        [path] = map(Path, data["audiocpp_exports"])
+        self.assertEqual(path.read_text(), "[1,2,3]")
+        self.assertTrue(any(args[:2] == ("semantic", "text") for args, _ in report.call_args_list))
 
     def test_timestamps_need_an_installed_aligner_which_loads_by_file(self):
         self.install("Qwen3-ASR/asr.gguf")

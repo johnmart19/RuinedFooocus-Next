@@ -504,7 +504,12 @@ class pipeline:
                 ]
             out_paths, out_text = server.decode_task_outputs(result, cache, prefix=task or "task")
             report(out_text)
-            if not out_paths and not out_text:
+            early_yue2_export = (
+                settings["family_id"] == "yue2"
+                and options.get("stop_after") in ("abc", "semantic")
+                and any(path.is_file() for path in exports)
+            )
+            if not out_paths and not out_text and not early_yue2_export:
                 raise RuntimeError("audio.cpp returned no audio or text output.")
             if callback is not None:
                 callback(1, 0, 0, 1, None)
