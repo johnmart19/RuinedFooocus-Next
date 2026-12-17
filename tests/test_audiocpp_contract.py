@@ -53,6 +53,15 @@ QWEN3_TTS = {
 }
 YUE2_ROOT = "Yue2-3B-GGUF"
 YUE2_RS = f"{YUE2_ROOT}/rs-ftw-4.6b"
+YUE2_SIDECARS = [
+    f"{YUE2_ROOT}/sidecars/{name}"
+    for name in (
+        "yue2-model-config.json",
+        "yue2-generation-config.json",
+        "yue2-qwen.tiktoken",
+        "yue2-vae-config.json",
+    )
+]
 YUE2 = {
     "family": "yue2",
     "tasks": ["music"],
@@ -77,6 +86,16 @@ YUE2 = {
             "strip_prefix": "rs-ftw-4.6b",
         }
         for precision in ("bf16", "q8_0")
+    ]
+    + [
+        {
+            **_package(package, YUE2_ROOT, filename),
+            "files": [f"{YUE2_ROOT}/{filename}", *YUE2_SIDECARS],
+        }
+        for package, filename in (
+            ("yue2_main_bf16", "yue2-3b-bf16.gguf"),
+            ("yue2_vae_f16", "yue2-vae-f16.gguf"),
+        )
     ],
 }
 LATENTSYNC = {
@@ -607,6 +626,29 @@ class AudioCppContractTests(unittest.TestCase):
             self.assertEqual(
                 audiocpp_pipeline.missing_packages({audiocpp_pipeline.MODEL_KEY: ref}), []
             )
+
+    def test_split_yue2_repairs_the_default_vae_before_starting(self):
+        self.install(f"{YUE2_ROOT}/yue2-3b-bf16.gguf", *YUE2_SIDECARS)
+        ref = "yue2_main_bf16@music"
+        data = {audiocpp_pipeline.MODEL_KEY: ref}
+        self.assertEqual(audiocpp_pipeline.missing_packages(data), ["yue2_vae_f16"])
+        self.assertIn("needs the YuE2 F16 VAE", models.eligibility(ref)[0])
+        self.assertEqual(models.eligibility(ref, allow_downloads=True), [])
+        with self.transfer():
+            audiocpp_pipeline.prepare_packages(
+                data,
+                offline=False,
+                check_cancelled=lambda: None,
+                cancelled=lambda: False,
+                report=lambda package, status: None,
+            )
+        self.assertEqual(self.fetched, [f"{YUE2_ROOT}/yue2-vae-f16.gguf"])
+        self.assertEqual(audiocpp_pipeline.missing_packages(data), [])
+        self.assertEqual(models.eligibility(ref), [])
+        entry = next(entry for entry in models.installed_models() if entry["id"] == ref)
+        config = server._entry(entry)
+        self.assertEqual(Path(config["path"]), self.root / YUE2_ROOT)
+        self.assertEqual(config["session_options"], {"yue2.model_gguf": "yue2-3b-bf16.gguf"})
 
     def test_a_job_can_cancel_a_transfer_after_it_starts(self):
         from concurrent.futures import CancelledError

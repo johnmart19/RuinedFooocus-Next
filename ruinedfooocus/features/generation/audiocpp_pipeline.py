@@ -53,7 +53,7 @@ def missing_packages(gen_data):
 
 
 def prepare_packages(gen_data, *, offline, check_cancelled, cancelled, report):
-    """Restore the selected package and explicit dependencies before compute admission."""
+    """Restore the selected package and its dependencies before compute admission."""
     from ruinedfooocus.backends.audiocpp import models
 
     for package_id in missing_packages(gen_data):

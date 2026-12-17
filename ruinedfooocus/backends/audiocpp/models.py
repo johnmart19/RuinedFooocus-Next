@@ -366,6 +366,15 @@ def is_installed(package) -> bool:
     return bool(files) and all(path.is_file() for path in files)
 
 
+def _required_component(spec, package):
+    """The split YuE2 3B packages use a separately published default VAE."""
+    if spec["family"] == "yue2" and package["id"].startswith("yue2_main_"):
+        return next(
+            (part for part in spec.get("packages", []) if part["id"] == "yue2_vae_f16"), None
+        )
+    return None
+
+
 def _downloadable(spec, package) -> bool:
     source = _download_source(spec, package)
     return (
@@ -1305,10 +1314,16 @@ def eligibility(package_id: str, *, allow_downloads=False) -> list[str]:
         runs = ", ".join(TASKS[item]["label"] for item in tasks)
         label = TASKS[task]["label"] if task in TASKS else task
         return [f"{clean_id} does not run {label}; it runs: {runs}."]
-    if not allow_downloads and not is_installed(package):
-        missing = [path.name for path in package_files(package) if not path.is_file()]
-        detail = f" Missing: {', '.join(missing[:3])}." if missing else ""
-        return [f"{name} ({clean_id}) is not installed. Install it in Models → Audio.{detail}"]
+    if not allow_downloads:
+        if not is_installed(package):
+            missing = [path.name for path in package_files(package) if not path.is_file()]
+            detail = f" Missing: {', '.join(missing[:3])}." if missing else ""
+            return [f"{name} ({clean_id}) is not installed. Install it in Models → Audio.{detail}"]
+        component = _required_component(spec, package)
+        if component is not None and not is_installed(component):
+            return [
+                f"{name} needs the YuE2 F16 VAE. Go online to download it or install it in Models → Audio."
+            ]
     return []
 
 
@@ -1585,9 +1600,12 @@ def cancel_install(package_id: str) -> bool:
 
 
 def missing_job_packages(model_ref, session_options) -> list[str]:
-    """Selected model and explicit task dependencies with package files missing."""
+    """Selected model, required components and chosen task packages with missing files."""
     package_id, _ = parse_model_id(model_ref)
     selected = [package_id]
+    spec, package = find_package(package_id)
+    if spec is not None and (component := _required_component(spec, package)) is not None:
+        selected.append(component["id"])
     for name, value in (session_options or {}).items():
         if name in DEPENDENCY_OPTIONS and isinstance(value, str) and value != NO_MODEL:
             selected.append(value)
