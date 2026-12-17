@@ -310,12 +310,22 @@ def _names_model_file(spec) -> bool:
     )
 
 
+def _uses_model_file(spec, ggufs) -> bool:
+    if len(ggufs) != 1:
+        return False
+    # audio.cpp's YuE2 profile loads RS-FTW directly and uses the embedded
+    # weights. A model_gguf override would resolve against the extracted sidecars.
+    if (spec or {}).get("family") == "yue2" and ggufs[0].name.startswith("yue2-rs-ftw-4.6b-"):
+        return True
+    return not _names_model_file(spec)
+
+
 def model_path(package, spec=None) -> Path:
     """What the server loads: the package's own GGUF when it has exactly one (a folder
     holding several precisions is ambiguous to audio.cpp), else its folder. A family
-    that names its model file (``model_gguf``) gets the folder."""
+    that selects a separate main component (``model_gguf``) gets the folder."""
     ggufs = [path for path in package_files(package) if path.suffix.lower() == ".gguf"]
-    if len(ggufs) == 1 and not _names_model_file(spec):
+    if _uses_model_file(spec, ggufs):
         return ggufs[0]
     return package_directory(package)
 
@@ -329,9 +339,9 @@ def model_file_option(spec, package) -> dict:
     ggufs = [
         path.relative_to(root) for path in package_files(package) if path.suffix.lower() == ".gguf"
     ]
-    if _names_model_file(spec) and len(ggufs) == 1:
-        return {"model_gguf": ggufs[0].as_posix()}
-    if len(ggufs) < 2:
+    if len(ggufs) == 1:
+        return {} if _uses_model_file(spec, ggufs) else {"model_gguf": ggufs[0].as_posix()}
+    if not ggufs:
         return {}
 
     def component(path):

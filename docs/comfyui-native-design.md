@@ -167,7 +167,8 @@ not (`ruinedfooocus/backends/audiocpp/`):
   PATH" is checked before queuing.
 - **Model files:** the server loads each package's own GGUF (a folder holding
   several precisions is ambiguous to audio.cpp); families that name their model
-  file (`model_gguf`: AuK, YuE2, LFM2) load their folder with that option set.
+  file (`model_gguf`: AuK, split YuE2, LFM2) load their folder with that option
+  set. YuE2 RS-FTW loads its single GGUF directly and uses the embedded weights.
 - **Options:** request options keep the spec's types, ranges, presets and
   `required` flags, plus limits a spec states only in words ("Must be finite and
   positive", "in (0, 1]"; `_limits`). User-facing session options

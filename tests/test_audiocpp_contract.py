@@ -51,12 +51,16 @@ QWEN3_TTS = {
         _package("qwen3_tts_1_7b_voicedesign_q8_0", "Qwen3-TTS-Design", "design.gguf"),
     ],
 }
+YUE2_ROOT = "Yue2-3B-GGUF"
+YUE2_RS = f"{YUE2_ROOT}/rs-ftw-4.6b"
 YUE2 = {
     "family": "yue2",
     "tasks": ["music"],
     "options": {
         "request": [{"name": "style", "type": "string", "required": True}],
         "session": [
+            {"name": "model_gguf", "type": "string", "default": "yue2-3b-q8_0.gguf"},
+            {"name": "vae_gguf", "type": "string", "default": "yue2-vae-f16.gguf"},
             {"name": "ar_lora", "type": "string"},
             {"name": "ar_lora_scale", "type": "float", "default": 1.0},
             {"name": "nar_lora", "type": "string"},
@@ -64,7 +68,16 @@ YUE2 = {
         ],
     },
     "package_defaults": HF,
-    "packages": [_package("yue2_q8_0", "YuE2", "yue2.gguf")],
+    "packages": [
+        {
+            **_package(
+                f"yue2_rs_ftw_4_6b_{precision}", YUE2_RS, f"yue2-rs-ftw-4.6b-{precision}.gguf"
+            ),
+            "files": [f"rs-ftw-4.6b/yue2-rs-ftw-4.6b-{precision}.gguf"],
+            "strip_prefix": "rs-ftw-4.6b",
+        }
+        for precision in ("bf16", "q8_0")
+    ],
 }
 LATENTSYNC = {
     "family": "latentsync",
@@ -372,7 +385,7 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertEqual(groups["mem_saver"], "audiocpp_session")
         self.assertEqual(groups["lora"], "audiocpp_adapters")
         self.assertEqual(groups["lora_scale"], "audiocpp_adapters")
-        yue = models.model_settings("yue2_q8_0@music")
+        yue = models.model_settings("yue2_rs_ftw_4_6b_q8_0@music")
         self.assertEqual(yue["required"], ["style"])
         self.assertEqual([s["part"] for s in yue["adapters"]], ["AR", "NAR"])
         midi = models.model_settings("muscriptor_q8_0@midi")
@@ -380,11 +393,10 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertTrue(words["list"])
 
     def test_validation_rejects_missing_required_and_out_of_range(self):
-        self.install("YuE2/yue2.gguf", "Qwen3-TTS-Design/design.gguf")
-        self.assertEqual(
-            models.validate("yue2_q8_0@music", {}), ["'style' is required for this model."]
-        )
-        self.assertEqual(models.validate("yue2_q8_0@music", {"style": "pop"}), [])
+        self.install(f"{YUE2_RS}/yue2-rs-ftw-4.6b-q8_0.gguf", "Qwen3-TTS-Design/design.gguf")
+        ref = "yue2_rs_ftw_4_6b_q8_0@music"
+        self.assertEqual(models.validate(ref, {}), ["'style' is required for this model."])
+        self.assertEqual(models.validate(ref, {"style": "pop"}), [])
         self.assertEqual(
             models.validate("qwen3_tts_1_7b_voicedesign_q8_0@design", {"temperature": 3}),
             ["'temperature' must be at most 2."],
@@ -580,6 +592,21 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertEqual(self.fetched, ["AuK/auk-small.gguf"])
         self.assertTrue(any(status.get("file") == "auk-small.gguf" for _, status in reports))
         self.assertEqual((self.root / "AuK/tokenizer.json").read_bytes(), b"gguf")
+
+    def test_yue2_rs_ftw_loads_the_selected_bundle_without_component_overrides(self):
+        for precision in ("bf16", "q8_0"):
+            self.install(f"{YUE2_RS}/yue2-rs-ftw-4.6b-{precision}.gguf")
+        entries = {entry["id"]: server._entry(entry) for entry in models.installed_models()}
+        for precision in ("bf16", "q8_0"):
+            ref = f"yue2_rs_ftw_4_6b_{precision}@music"
+            config = entries[ref]
+            self.assertEqual(
+                Path(config["path"]), self.root / YUE2_RS / f"yue2-rs-ftw-4.6b-{precision}.gguf"
+            )
+            self.assertNotIn("session_options", config)
+            self.assertEqual(
+                audiocpp_pipeline.missing_packages({audiocpp_pipeline.MODEL_KEY: ref}), []
+            )
 
     def test_a_job_can_cancel_a_transfer_after_it_starts(self):
         from concurrent.futures import CancelledError
