@@ -965,8 +965,7 @@ def catalogue(category: str | None = None) -> list[dict]:
                     # A running or finished download, so the page shows it after
                     # navigating away and back.
                     download=download_status(package["id"]),
-                    # Whether the files exist on Hugging Face, once checked.
-                    available=availability(package["id"]),
+                    available=availability(package["id"], spec=spec, package=package),
                 )
             )
         if not packages:
@@ -1643,10 +1642,27 @@ def missing_files(package_id: str) -> list[str]:
     return missing
 
 
-def availability(package_id: str) -> bool | None:
-    """True or False once checked (install, or the availability check), else None."""
+_UNPUBLISHED_FILES = {
+    ("audio-cpp/audio.cpp-gguf", "main"): {
+        "Chatterbox-Turbo-GGUF/chatterbox-turbo-f16.gguf",
+    },
+    ("audio-cpp/RE-USE-GGUF", "main"): {"reuse-f16.gguf", "reuse-q8_0.gguf"},
+}
+
+
+def availability(package_id: str, *, spec=None, package=None) -> bool | None:
+    """A live repository check overrides the known gaps in the release catalogue."""
     missing = _AVAILABILITY.get(package_id)
-    return None if missing is None else not missing
+    if missing is not None:
+        return not missing
+    if package is not None:
+        source = _download_source(spec, package)
+        unpublished = _UNPUBLISHED_FILES.get(
+            (source.get("repo"), source.get("revision") or "main"), ()
+        )
+        if any(name in unpublished for name in package["files"]):
+            return False
+    return None
 
 
 def claim_install(package_id: str) -> bool:

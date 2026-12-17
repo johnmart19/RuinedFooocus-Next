@@ -180,6 +180,18 @@ export function AudioCppBrowser({
     }
   };
 
+  const checkAvailability = async (id: string) => {
+    setBusy((cur) => ({ ...cur, [id]: true }));
+    try {
+      await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}/availability`);
+      await refresh();
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
+      setBusy((cur) => ({ ...cur, [id]: false }));
+    }
+  };
+
   const cancelPackage = async (id: string) => {
     try {
       await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}/cancel`, {
@@ -460,11 +472,21 @@ export function AudioCppBrowser({
                               </button>
                             </span>
                           ) : pkg.available === false ? (
-                            <span
-                              className="shrink-0 text-[0.625rem] text-[var(--rf-text-dim)]"
-                              title={pkg.download?.error || undefined}
-                            >
-                              {t("Not on Hugging Face")}
+                            <span className="flex items-center gap-1.5 shrink-0">
+                              <span
+                                className="text-[0.625rem] text-[var(--rf-text-dim)]"
+                                title={pkg.download?.error || undefined}
+                              >
+                                {t("Not on Hugging Face")}
+                              </span>
+                              <button
+                                type="button"
+                                className="rf-btn-secondary px-1.5 py-0.5 disabled:opacity-50"
+                                onClick={() => void checkAvailability(pkg.id)}
+                                disabled={busy[pkg.id]}
+                              >
+                                {t("Refresh")}
+                              </button>
                             </span>
                           ) : (
                             <button

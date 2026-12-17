@@ -768,6 +768,17 @@ class AudioCppContractTests(unittest.TestCase):
             self.install("runtime/assets/framework/models/silero_vad/silero_vad_16k.safetensors")
             self.assertIsNone(models.fallback_vad(ref, request, {}))
 
+    def test_a_live_listing_can_restore_a_previously_unpublished_download(self):
+        package = _package(
+            "chatterbox_turbo_f16", "Chatterbox-Turbo-GGUF", "chatterbox-turbo-f16.gguf"
+        )
+        spec = {"family": "chatterbox_turbo", "package_defaults": HF, "packages": [package]}
+        with patch.object(runtime, "specs", return_value=[spec]):
+            self.assertFalse(models.catalogue()[0]["packages"][0]["available"])
+            self.published = set(package["files"])
+            self.assertEqual(models.missing_files(package["id"]), [])
+            self.assertTrue(models.catalogue()[0]["packages"][0]["available"])
+
     def test_a_job_can_cancel_a_transfer_after_it_starts(self):
         from concurrent.futures import CancelledError
 
