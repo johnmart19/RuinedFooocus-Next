@@ -541,8 +541,9 @@ class AudioCppContractTests(unittest.TestCase):
             spec["packages"].append(package)
         self.assertEqual(models.model_file_option(spec, spec["packages"][0]), {})
         with patch.object(runtime, "specs", return_value=[spec]):
-            self.install(*(f"MiniMax/{name}" for name in spec["packages"][1]["files"]))
-            entries = models.installed_models()
+            self.install("MiniMax/language_model_q8_0.gguf", "MiniMax/vocoder.gguf")
+            self.assertEqual(models.installed_models(), [])
+            entries = models.installed_models(include_partial=True)
             self.assertEqual([entry["package_id"] for entry in entries], ["minimax_q8_0"])
             config = server._entry(entries[0])
             self.assertEqual(
@@ -560,6 +561,43 @@ class AudioCppContractTests(unittest.TestCase):
                 "flow_transformer_gguf": "transformer_bf16.gguf",
             },
         )
+
+    def test_job_repairs_only_missing_files_and_reports_progress(self):
+        self.install("AuK/tokenizer.json")
+        data = {audiocpp_pipeline.MODEL_KEY: "auk_small@tts"}
+        reports = []
+        args = dict(
+            check_cancelled=lambda: None,
+            cancelled=lambda: False,
+            report=lambda package, status: reports.append((package, status)),
+        )
+        with self.transfer():
+            with self.assertRaisesRegex(ValueError, "Go online"):
+                audiocpp_pipeline.prepare_packages(data, offline=True, **args)
+            self.assertEqual(self.fetched, [])
+            audiocpp_pipeline.prepare_packages(data, offline=False, **args)
+            audiocpp_pipeline.prepare_packages(data, offline=False, **args)
+        self.assertEqual(self.fetched, ["AuK/auk-small.gguf"])
+        self.assertTrue(any(status.get("file") == "auk-small.gguf" for _, status in reports))
+        self.assertEqual((self.root / "AuK/tokenizer.json").read_bytes(), b"gguf")
+
+    def test_a_job_can_cancel_a_transfer_after_it_starts(self):
+        from concurrent.futures import CancelledError
+
+        cancelled = False
+
+        def stop(name, staging, event):
+            nonlocal cancelled
+            cancelled = True
+            self.assertTrue(event.is_set())
+            raise CancelledError()
+
+        with self.transfer(stop), self.assertRaises(CancelledError):
+            models.prepare_package(
+                "auk_small", check_cancelled=lambda: None, cancelled=lambda: cancelled
+            )
+        self.assertEqual(models.download_status("auk_small")["phase"], "cancelled")
+        self.assertFalse(models.is_installed(AUK["packages"][0]))
 
     def test_a_failed_install_leaves_nothing_and_keeps_shared_files(self):
         self.install("AuK/tokenizer.json")

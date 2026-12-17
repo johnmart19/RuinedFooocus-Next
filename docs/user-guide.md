@@ -302,6 +302,10 @@ be cancelled, and keeps going if you leave the page; **Retry** restarts a failed
 or cancelled one. A package whose file Hugging Face does not have says "Not on
 Hugging Face".
 
+While online, starting an audio.cpp job downloads any missing files from its
+selected package or selected dependency before generation. It reuses files
+already installed. In Offline mode, install those files before running the job.
+
 - **Audio → Audio.cpp:** text to speech, voice design, music and sound
   effects. Type the text, set the model's options and Generate. Speech models that
   support it **Play while generating** (on by default): you hear the speech as it

@@ -249,9 +249,19 @@ class AudioCppPreflightTests(unittest.TestCase):
         self.assertIn(text, response.json()["detail"])
 
     # --- installation and variant -----------------------------------------
-    def test_a_package_with_no_files_is_refused(self):
-        self.assertRejected(self.post("kokoro_82m_q8_0@tts"), "is not installed")
+    def test_a_package_with_no_files_is_refused_offline(self):
+        with patch("ruinedfooocus.app.state.models.offline", True):
+            self.assertRejected(self.post("kokoro_82m_q8_0@tts"), "is not installed")
         self.assertEqual(self.queued, [])
+
+    def test_a_package_with_no_files_is_queued_for_preparation_online(self):
+        with (
+            patch("ruinedfooocus.app.state.models.offline", False),
+            patch.object(models, "install", side_effect=AssertionError("install ran in the API")),
+        ):
+            response = self.post("kokoro_82m_q8_0@tts")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(audiocpp_pipeline.missing_packages(self.queued[0]), ["kokoro_82m_q8_0"])
 
     def test_a_task_the_variant_does_not_run_is_refused(self):
         self.install("Qwen3-TTS-Base/base.gguf")

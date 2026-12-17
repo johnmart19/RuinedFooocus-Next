@@ -274,7 +274,9 @@ def get_media_workflows(kind: str):
                 if kind == "audio"
                 else tuple(audiocpp_models.VIDEO_SOURCE_TASKS)
             )
-            for entry in audiocpp_models.installed_models(task_filter):
+            for entry in audiocpp_models.installed_models(
+                task_filter, include_partial=not shared.models.offline
+            ):
                 settings = audiocpp_models.model_settings(entry["id"])
                 if settings is None:
                     continue

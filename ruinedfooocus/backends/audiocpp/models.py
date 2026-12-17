@@ -971,16 +971,33 @@ def find_package(package_id: str):
     return None, None
 
 
-def installed_models(tasks=CREATE_TASKS) -> list[dict]:
-    """Installed packages registered once per task in ``tasks`` the package runs."""
+def installed_models(tasks=CREATE_TASKS, *, include_partial=False) -> list[dict]:
+    """Packages listed per task. Online UI pickers can also show a package that
+    has its own weights on disk and can be repaired before it runs."""
     allowed = tuple(tasks)
     result = []
     for spec in runtime.specs():
         if unrouted(spec):
             continue
         for package in spec.get("packages", []):
-            if not (_downloadable(spec, package) and is_installed(package)):
+            if not _downloadable(spec, package):
                 continue
+            if not is_installed(package):
+                if not include_partial:
+                    continue
+                shared = {
+                    path
+                    for sibling in spec.get("packages", [])
+                    if sibling is not package
+                    for path in package_files(sibling)
+                }
+                if not any(
+                    path not in shared
+                    and path.suffix.lower() in (".gguf", ".safetensors")
+                    and path.is_file()
+                    for path in package_files(package)
+                ):
+                    continue
             name = package.get("display_name") or spec.get("display_name") or spec["family"]
             for task in package_tasks(spec, package):
                 if task not in allowed:
@@ -1256,10 +1273,9 @@ def dependency_path(package_id: str) -> str:
     return str(model_path(package, spec))
 
 
-def eligibility(package_id: str) -> list[str]:
+def eligibility(package_id: str, *, allow_downloads=False) -> list[str]:
     """Why a package/task cannot run here now (empty when it can): known, routed,
-    a task its variant runs, and every file on disk. The catalogue (model_settings)
-    describes any declared package; this decides whether a job may start."""
+    a task its variant runs, and every file on disk unless online preparation is allowed."""
     if runtime.status().get("phase") in ("checking", "downloading", "unpacking"):
         return ["audio.cpp is being updated; run this again when the update finishes."]
     clean_id, task = parse_model_id(package_id)
@@ -1279,7 +1295,7 @@ def eligibility(package_id: str) -> list[str]:
         runs = ", ".join(TASKS[item]["label"] for item in tasks)
         label = TASKS[task]["label"] if task in TASKS else task
         return [f"{clean_id} does not run {label}; it runs: {runs}."]
-    if not is_installed(package):
+    if not allow_downloads and not is_installed(package):
         missing = [path.name for path in package_files(package) if not path.is_file()]
         detail = f" Missing: {', '.join(missing[:3])}." if missing else ""
         return [f"{name} ({clean_id}) is not installed. Install it in Models → Audio.{detail}"]
@@ -1343,11 +1359,12 @@ def validate(
     adapter_options=None,
     *,
     check_install=True,
+    allow_downloads=False,
 ) -> list[str]:
     """Every problem with a job's audio.cpp model and options before it is queued
     (and again when it starts): eligibility, unknown names, types, finite numbers,
     limits, required values, adapters and the models an option needs."""
-    problems = eligibility(package_id) if check_install else []
+    problems = eligibility(package_id, allow_downloads=allow_downloads) if check_install else []
     if problems:
         return problems
     settings = model_settings(package_id)
@@ -1374,11 +1391,21 @@ def validate(
         if option is None:
             continue
         if option.get("dependency"):
-            if value != NO_MODEL and value not in option["choices"]:
-                problems.append(
-                    f"'{option['label']}' is set to {value}, which is not installed. "
-                    "Install it in Models → Audio or pick another."
-                )
+            if value == NO_MODEL or value in option["choices"]:
+                continue
+            if allow_downloads and isinstance(value, str):
+                spec, package = find_package(value)
+                if (
+                    spec is not None
+                    and _downloadable(spec, package)
+                    and not unrouted(spec)
+                    and option["dependency"] in package_tasks(spec, package)
+                ):
+                    continue
+            problems.append(
+                f"'{option['label']}' is set to {value}, which is not installed. "
+                "Install it in Models → Audio or pick another."
+            )
             continue
         if problem := check_value(option, value):
             problems.append(problem)
@@ -1547,7 +1574,60 @@ def cancel_install(package_id: str) -> bool:
     return True
 
 
-def install(package_id: str, cancelled=None) -> Path:
+def missing_job_packages(model_ref, session_options) -> list[str]:
+    """Selected model and explicit task dependencies with package files missing."""
+    package_id, _ = parse_model_id(model_ref)
+    selected = [package_id]
+    for name, value in (session_options or {}).items():
+        if name in DEPENDENCY_OPTIONS and isinstance(value, str) and value != NO_MODEL:
+            selected.append(value)
+    missing = []
+    for key in dict.fromkeys(selected):
+        spec, package = find_package(key)
+        if spec is not None and _downloadable(spec, package) and not is_installed(package):
+            missing.append(key)
+    return missing
+
+
+def prepare_package(package_id, *, check_cancelled, cancelled, progress=None):
+    """Fill missing files or wait for an existing install. Cancelling a waiter
+    leaves the other caller's install alone."""
+    import time
+
+    check_cancelled()
+    spec, package = find_package(package_id)
+    if spec is None or not _downloadable(spec, package):
+        raise ValueError(f"Unknown or unsupported audio.cpp package: {package_id}")
+    if is_installed(package):
+        return
+    if claim_install(package_id):
+        install(package_id, cancelled=cancelled, on_progress=progress)
+    else:
+        while True:
+            check_cancelled()
+            status = download_status(package_id)
+            if status["phase"] != "downloading":
+                break
+            if progress:
+                progress(status)
+            time.sleep(0.2)
+        if not is_installed(package):
+            raise RuntimeError(status.get("error") or f"Installing {package_id} did not complete.")
+    check_cancelled()
+
+
+class _InstallCancellation:
+    """Check cancellation from the Packages page or the job that started the install."""
+
+    def __init__(self, event, cancelled):
+        self.event = event
+        self.cancelled = cancelled
+
+    def is_set(self):
+        return self.event.is_set() or bool(self.cancelled and self.cancelled())
+
+
+def install(package_id: str, cancelled=None, *, on_progress=None) -> Path:
     """Download a package's files from Hugging Face into its folder.
 
     Every file is streamed into a staging folder first (with byte progress, and a
@@ -1570,44 +1650,49 @@ def install(package_id: str, cancelled=None) -> Path:
             _DOWNLOADS[package_id] = {"phase": "downloading", "done": 0, "total": 0}
             _CANCEL[package_id] = threading.Event()
         event = _CANCEL[package_id]
-    if cancelled is not None and cancelled():
-        event.set()
+    if cancelled is not None:
+        event = _InstallCancellation(event, cancelled)
     source = _download_source(spec, package)
     directory = package_directory(package)
     staging = models_root() / f".staging-{package_id}"
-    shutil.rmtree(staging, ignore_errors=True)
-    staging.mkdir(parents=True)
     names = list(package["files"])
     revision = source.get("revision") or "main"
-    with _LOCK:
-        _DOWNLOADS[package_id].update(total=len(names), done=0, bytes=0, size=0)
-    try:
-        absent = [
-            name
-            for name in missing_files(package_id)
-            if not (directory / _local_name(package, name)).is_file()
-        ]
-    except Exception:  # Listing failed (offline, rate limit): the download says why.
-        absent = []
-    if absent:
-        message = (
-            f"Hugging Face has no {', '.join(Path(name).name for name in absent)} in "
-            f"{source['repo']}; audio.cpp's spec names a file that was not published."
-        )
-        with _LOCK:
-            _DOWNLOADS[package_id] = {"phase": "failed", "error": message, "unavailable": True}
-            _CANCEL.pop(package_id, None)
-        shutil.rmtree(staging, ignore_errors=True)
-        raise FileNotFoundError(message)
 
     def progress(received, size, _rate):
         with _LOCK:
             _DOWNLOADS[package_id].update(bytes=received, size=size)
+        if on_progress:
+            on_progress(download_status(package_id))
 
     moved: list[Path] = []
+    absent = []
     try:
+        if event.is_set():
+            raise CancelledError()
+        shutil.rmtree(staging, ignore_errors=True)
+        staging.mkdir(parents=True)
+        with _LOCK:
+            _DOWNLOADS[package_id].update(total=len(names), done=0, bytes=0, size=0)
+        try:
+            absent = [
+                name
+                for name in missing_files(package_id)
+                if not (directory / _local_name(package, name)).is_file()
+            ]
+        except Exception:  # A failed listing leaves the transfer to report why.
+            pass
+        if event.is_set():
+            raise CancelledError()
+        if absent:
+            raise FileNotFoundError(
+                f"Hugging Face has no {', '.join(Path(name).name for name in absent)} in "
+                f"{source['repo']}; audio.cpp's spec names a file that was not published."
+            )
+
         fetched = []
         for index, name in enumerate(names):
+            if event.is_set():
+                raise CancelledError()
             target = directory / _local_name(package, name)
             if target.is_file():
                 # Shared with an installed sibling (tokenizer, codec, config).
@@ -1615,6 +1700,8 @@ def install(package_id: str, cancelled=None) -> Path:
             else:
                 with _LOCK:
                     _DOWNLOADS[package_id].update(file=Path(name).name, bytes=0, size=0)
+                if on_progress:
+                    on_progress(download_status(package_id))
                 url = f"https://huggingface.co/{source['repo']}/resolve/{revision}/{name}"
                 path = _transfer_hub_file(url, staging, progress, event)
                 fetched.append((Path(path), target))
@@ -1644,6 +1731,8 @@ def install(package_id: str, cancelled=None) -> Path:
         _take_back(moved, directory)
         with _LOCK:
             _DOWNLOADS[package_id] = {"phase": "failed", "error": str(error)}
+            if absent:
+                _DOWNLOADS[package_id]["unavailable"] = True
         raise
     finally:
         with _LOCK:

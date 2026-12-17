@@ -642,6 +642,7 @@ def _check_audiocpp_job(model_ref, gen_data):
     """Reject an audio.cpp job that cannot run before it is queued: unknown model,
     missing required options, values outside the spec, and file options outside the
     allowed folders (the server reads those paths from disk)."""
+    import ruinedfooocus.app.state as shared
     from ruinedfooocus.backends.audiocpp import models as audiocpp_models
     from ruinedfooocus.features.generation import audiocpp_pipeline, comfy_templates
     from ruinedfooocus.server.routes.media import _resolve_allowed_file
@@ -649,7 +650,8 @@ def _check_audiocpp_job(model_ref, gen_data):
     from ruinedfooocus.backends.audiocpp import server as audiocpp_server
 
     model_ref, _ = audiocpp_server.resolve_server_id(model_ref)
-    problems = audiocpp_models.eligibility(model_ref)
+    allow_downloads = not shared.models.offline
+    problems = audiocpp_models.eligibility(model_ref, allow_downloads=allow_downloads)
     if problems:
         raise HTTPException(400, " ".join(problems))
     settings = audiocpp_models.model_settings(model_ref)
@@ -753,6 +755,7 @@ def _check_audiocpp_job(model_ref, gen_data):
         {key: value for key, value in chosen.items() if value is not None and value != ""},
         present(audiocpp_pipeline.SESSION_GROUP),
         present(audiocpp_pipeline.ADAPTER_GROUP),
+        allow_downloads=allow_downloads,
     )
     if settings["text"] == "transcript" and not str(gen_data.get("prompt") or "").strip():
         problems.append("Enter the transcript to align.")

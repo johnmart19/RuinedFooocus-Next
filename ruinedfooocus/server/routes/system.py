@@ -217,7 +217,9 @@ def get_bootstrap(request: Request):
                 "kind": "audio",
                 "languages": entry.get("languages") or [],
             }
-            for entry in audiocpp_models.installed_models(audiocpp_models.CREATE_TASKS)
+            for entry in audiocpp_models.installed_models(
+                audiocpp_models.CREATE_TASKS, include_partial=not shared.models.offline
+            )
         ]
     except Exception:  # audio.cpp is optional.
         pass

@@ -2174,11 +2174,30 @@ def add_task(gen_data):
             (100 * received / total if total else -1, "Preparing image files: " + amount, None),
         )
 
+    from ruinedfooocus.features.generation import audiocpp_pipeline
+
+    def report_audio_download(package, status):
+        filename = status.get("file") or package
+        total, received = status.get("size"), status.get("bytes") or 0
+        text = f"Preparing audio.cpp file: {filename}"
+        if total:
+            text += f" ({received:,} / {total:,} bytes)"
+        add_result(task_id, "preview", (100 * received / total if total else -1, text, None))
+
     def prepare_owned():
         item.check()
         validate_editor_data(gen_data)
         from ruinedfooocus.features.prompting.local_model import prepare_prompt_data
 
+        if gen_data.get(audiocpp_pipeline.MODEL_KEY):
+            audiocpp_pipeline.prepare_packages(
+                gen_data,
+                offline=shared.models.offline,
+                check_cancelled=item.check,
+                cancelled=item.cancelled.is_set,
+                report=report_audio_download,
+            )
+            return prepare_prompt_data(gen_data, cancelled=item.cancelled)
         if gen_data.get("task_type") == "llama" and not gen_data.get("unload"):
             from ruinedfooocus.features.chat.model_preparation import prepare_chat_request
 
@@ -2221,6 +2240,7 @@ def add_task(gen_data):
                     or gen_data.get("_rag_preparation") is not None
                 )
             )
+            or audiocpp_pipeline.missing_packages(gen_data)
             or needs_prompt_preparation(gen_data)
             or needs_image_preparation(gen_data)
             or (gen_data.get("task_type") == "process" and needs_template_files(gen_data))

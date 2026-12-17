@@ -43,6 +43,34 @@ def _group(gen_data, name) -> dict:
     return {key: value for key, value in raw.items() if value is not None and value != ""}
 
 
+def missing_packages(gen_data):
+    from ruinedfooocus.backends.audiocpp import models
+
+    model_ref = gen_data.get(MODEL_KEY)
+    if not model_ref:
+        return []
+    return models.missing_job_packages(model_ref, _group(gen_data, SESSION_GROUP))
+
+
+def prepare_packages(gen_data, *, offline, check_cancelled, cancelled, report):
+    """Restore the selected package and explicit dependencies before compute admission."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    for package_id in missing_packages(gen_data):
+        if offline:
+            raise ValueError(
+                f"Audio.cpp package {package_id} has missing files. Go online to download them."
+            )
+        check_cancelled()
+        report(package_id, {})
+        models.prepare_package(
+            package_id,
+            check_cancelled=check_cancelled,
+            cancelled=cancelled,
+            progress=lambda status, package_id=package_id: report(package_id, status),
+        )
+
+
 def request_options(gen_data, settings) -> dict:
     """The request options to send, with list options split into lists. Only the
     model's own options are kept; anything else was rejected before queuing."""
