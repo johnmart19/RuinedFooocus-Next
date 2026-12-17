@@ -506,6 +506,61 @@ class AudioCppContractTests(unittest.TestCase):
         self.fetched = []
         return patch("ruinedfooocus.core.hub_download._transfer_hub_file", side_effect=fake)
 
+    def test_minimax_precision_binds_the_package_components(self):
+        session = {
+            "language_model_gguf": "language_model_q4_0.gguf",
+            "rvq_depth_decoder_gguf": "rvq_depth_decoder_q8_0.gguf",
+            "flow_transformer_gguf": "transformer_q4_0.gguf",
+        }
+        spec = {
+            "family": "minimax_music3",
+            "tasks": ["music"],
+            "package_defaults": HF,
+            "options": {
+                "session": [
+                    {"name": key, "type": "string", "default": value}
+                    for key, value in session.items()
+                ]
+            },
+            "packages": [],
+        }
+        for precision in ("q4_0", "q8_0", "bf16"):
+            package = {
+                "id": f"minimax_{precision}",
+                "format": "gguf",
+                "target_directory": "MiniMax",
+                "files": [
+                    f"language_model_{precision}.gguf",
+                    f"transformer_{precision}.gguf",
+                    "rvq_depth_decoder_bf16.gguf"
+                    if precision == "bf16"
+                    else "rvq_depth_decoder_q8_0.gguf",
+                    "vocoder.gguf",
+                ],
+            }
+            spec["packages"].append(package)
+        self.assertEqual(models.model_file_option(spec, spec["packages"][0]), {})
+        with patch.object(runtime, "specs", return_value=[spec]):
+            self.install(*(f"MiniMax/{name}" for name in spec["packages"][1]["files"]))
+            entries = models.installed_models()
+            self.assertEqual([entry["package_id"] for entry in entries], ["minimax_q8_0"])
+            config = server._entry(entries[0])
+            self.assertEqual(
+                config["session_options"],
+                {
+                    "minimax_music3.language_model_gguf": "language_model_q8_0.gguf",
+                    "minimax_music3.flow_transformer_gguf": "transformer_q8_0.gguf",
+                },
+            )
+        self.assertEqual(
+            models.model_file_option(spec, spec["packages"][2]),
+            {
+                "language_model_gguf": "language_model_bf16.gguf",
+                "rvq_depth_decoder_gguf": "rvq_depth_decoder_bf16.gguf",
+                "flow_transformer_gguf": "transformer_bf16.gguf",
+            },
+        )
+
     def test_a_failed_install_leaves_nothing_and_keeps_shared_files(self):
         self.install("AuK/tokenizer.json")
 

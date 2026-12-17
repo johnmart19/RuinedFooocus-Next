@@ -320,12 +320,35 @@ def model_path(package, spec=None) -> Path:
     return package_directory(package)
 
 
+_GGUF_PRECISION = re.compile(r"_(?:bf16|f16|f32|q[2-8]_[a-z0-9_]+)$", re.IGNORECASE)
+
+
 def model_file_option(spec, package) -> dict:
-    """``{"model_gguf": <file in the folder>}`` for a family that names its model file."""
-    ggufs = [path for path in package_files(package) if path.suffix.lower() == ".gguf"]
+    """Bind filenames to the selected package, including split GGUF components."""
+    root = package_directory(package)
+    ggufs = [
+        path.relative_to(root) for path in package_files(package) if path.suffix.lower() == ".gguf"
+    ]
     if _names_model_file(spec) and len(ggufs) == 1:
-        return {"model_gguf": ggufs[0].relative_to(package_directory(package)).as_posix()}
-    return {}
+        return {"model_gguf": ggufs[0].as_posix()}
+    if len(ggufs) < 2:
+        return {}
+
+    def component(path):
+        return path.parent, _GGUF_PRECISION.sub("", path.stem).casefold()
+
+    bindings = {}
+    for option in ((spec or {}).get("options") or {}).get("session") or []:
+        name, default = option.get("name", ""), option.get("default")
+        if not name.endswith("_gguf") or not isinstance(default, str):
+            continue
+        path = Path(default)
+        if path.suffix.lower() != ".gguf" or path in ggufs:
+            continue
+        matches = [candidate for candidate in ggufs if component(candidate) == component(path)]
+        if len(matches) == 1:
+            bindings[name] = matches[0].as_posix()
+    return bindings
 
 
 def is_installed(package) -> bool:
