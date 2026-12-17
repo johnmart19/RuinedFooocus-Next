@@ -110,6 +110,10 @@ LIVE = {
     ("stable_audio_3_small_music_q8_0", "music"): (
         "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: 10 s prompt, 10.0 s stereo 44.1 kHz"
     ),
+    ("yue2_rs_ftw_4_6b_bf16", "music"): (
+        "2026-12-17 · v0.9.8-mr3-acemusic Vulkan on RX 7900 XTX · RF generation pipeline: "
+        "7.199 s stereo 48 kHz WAV, with and without generated ABC; native stage events verified"
+    ),
     ("stable_audio_3_small_sfx_q8_0", "sfx"): (
         "2026-12-14 · rev bd06e48b+ · v0.9.8-mr3-acemusic Vulkan · jobs API: 6 s gravel footsteps prompt, 6.0 s stereo"
     ),

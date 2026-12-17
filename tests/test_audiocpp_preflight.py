@@ -406,7 +406,8 @@ class AudioCppPreflightTests(unittest.TestCase):
         fake = self.root / "audiocpp_server.exe"
         fake.write_bytes(b"")
 
-        def started(*_args, **_kwargs):
+        def started(command, **_kwargs):
+            self.assertEqual(command[-3:], ["--log", "--load-progress", "1"])
             signatures.append(server._SERVER["signature"])
             return SimpleNamespace(poll=lambda: None, pid=1)
 
@@ -421,6 +422,7 @@ class AudioCppPreflightTests(unittest.TestCase):
             patch.object(runtime, "server_path", return_value=fake),
             patch.object(runtime, "installed", return_value={"backend": "vulkan"}),
             patch.object(server, "_healthy", return_value=True),
+            patch.object(server, "_has_load_progress", return_value=True),
             patch.object(server, "running", side_effect=lambda: bool(signatures)),
             patch.object(server, "_stop_leftover"),
             patch.object(server, "stop", side_effect=stop),

@@ -82,7 +82,10 @@ export function applyJobEvent(
     next = {
       ...current,
       status: "running",
-      progress: typeof payload.progress === "number" ? payload.progress : current.progress,
+      progress:
+        typeof payload.progress === "number" || payload.progress === null
+          ? payload.progress
+          : current.progress,
       status_text: String(payload.status_text || current.status_text),
       preview_url:
         typeof payload.preview_url === "string" ? payload.preview_url : current.preview_url,

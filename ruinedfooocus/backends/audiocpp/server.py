@@ -9,6 +9,7 @@ compete for VRAM.
 import atexit
 import base64
 import contextlib
+import functools
 import json
 import re
 import socket
@@ -23,6 +24,7 @@ from ruinedfooocus.backends.audiocpp import models, runtime
 
 _DATA_URI_RE = re.compile(r"^data:[^;]+;base64,", re.IGNORECASE)
 _SAFE_STEM_RE = re.compile(r"[^A-Za-z0-9._-]+")
+_PROGRESS_LINE = re.compile(r"^\[(?:TRACE|TIMING) ts=[^\]]+\] (\S+) (.*)$")
 # model_specs/*.json declare task names; audiocpp_server routes by short codes.
 SERVER_TASKS = {task: info["route"] for task, info in models.TASKS.items()}
 
@@ -510,6 +512,54 @@ def _mux_audio(container, source, stream, incoming, rate, seconds):
         container.mux(packet)
 
 
+@functools.cache
+def _has_load_progress(executable: Path) -> bool:
+    try:
+        help_text = subprocess.run(
+            [str(executable), "--help"],
+            cwd=executable.parent,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=5,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return b"--load-progress" in help_text
+
+
+@contextlib.contextmanager
+def watch_progress(on_event):
+    """Follow complete native log lines appended during this serial RF job."""
+    path = _cache() / "server.log"
+    path.touch(exist_ok=True)
+    with path.open("rb") as reader:
+        reader.seek(0, 2)
+        done = threading.Event()
+
+        def read_events():
+            while line := reader.readline():
+                if not line.endswith(b"\n"):
+                    reader.seek(-len(line), 1)
+                    break
+                match = _PROGRESS_LINE.match(line.decode("utf-8", errors="replace").rstrip())
+                if match:
+                    on_event(*match.groups())
+
+        def follow():
+            while not done.wait(0.15):
+                read_events()
+            read_events()
+
+        thread = threading.Thread(target=follow, daemon=True, name="audiocpp-progress")
+        thread.start()
+        try:
+            yield
+        finally:
+            done.set()
+            thread.join()
+
+
 def ensure_running() -> int:
     """The port of a server that serves every installed model."""
     server = runtime.server_path()
@@ -536,15 +586,22 @@ def ensure_running() -> int:
         cache = _cache()
         config = cache / "server.json"
         config.write_text(json.dumps(_config(port, entries), indent=2), encoding="utf-8")
+        command = [str(server), "--config", str(config), "--log"]
+        if _has_load_progress(server):
+            command.extend(("--load-progress", "1"))
         log = (cache / "server.log").open("ab")
-        process = subprocess.Popen(
-            [str(server), "--config", str(config)],
-            cwd=str(server.parent),
-            env=_environment(),
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
+        try:
+            process = subprocess.Popen(
+                command,
+                cwd=str(server.parent),
+                env=_environment(),
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except OSError:
+            log.close()
+            raise
         _SERVER.update(process=process, port=port, signature=signature, log=log)
         (cache / "server.pid").write_text(str(process.pid), encoding="utf-8")
     deadline = time.monotonic() + START_SECONDS

@@ -218,6 +218,40 @@ def _wav_rate(path) -> int | None:
         return None
 
 
+def _progress_reporter(progress, task_label):
+    running = f"Running {task_label} with audio.cpp..."
+    yue_options = {}
+    current = None
+
+    def report(label):
+        nonlocal current
+        if label != current:
+            current = label
+            progress(label)
+
+    def native(key, value):
+        if key == "server.model.id":
+            report("Loading audio.cpp model...")
+        elif key == "runtime.load.phase" and value == "loaded":
+            report(running)
+        elif key == "yue2.request":
+            yue_options.update(field.split("=", 1) for field in value.split() if "=" in field)
+            report("Preparing song conditioning...")
+        elif key == "yue2.plan_ms":
+            if yue_options.get("abc") == "generated":
+                report("Generating the musical score...")
+            elif yue_options.get("stop_after") != "abc":
+                report("Generating music tokens...")
+        elif key == "yue2.semantic.abc_generate_ms" and yue_options.get("stop_after") != "abc":
+            report("Generating music tokens...")
+        elif key == "yue2.semantic_ms" and yue_options.get("stop_after") != "semantic":
+            report("Synthesizing audio from music tokens...")
+        elif key == "yue2.nar_ms":
+            report("Decoding the audio waveform...")
+
+    return report, native
+
+
 class pipeline:
     pipeline_type = ["audiocpp"]
     model_hash = ""
@@ -267,13 +301,26 @@ class pipeline:
         }
         session, load = session_scopes(gen_data, settings)
         options.update(adapter_request(gen_data, settings))
+
+        def progress(label):
+            worker.add_result(gen_data["task_id"], "preview", (-1, label, None))
+
+        stage, native_progress = _progress_reporter(progress, settings["task_label"])
+        stage("Preparing audio.cpp...")
         _unload_comfy()
         server.use_session(server_id, session, load, run_mode(gen_data, settings))
-        worker.add_result(
-            gen_data["task_id"],
-            "preview",
-            (-1, f"Running {settings['task_label']} with audio.cpp ...", None),
-        )
+
+        def infer(run, *args, **kwargs):
+            stage(
+                f"Running {settings['task_label']} with audio.cpp..."
+                if server.running()
+                else "Starting audio.cpp..."
+            )
+            with server.watch_progress(native_progress):
+                result = run(*args, **kwargs)
+            stage("Preparing the audio.cpp result...")
+            return result
+
         seed = _seed(gen_data) if settings["takes_seed"] else None
         cache = Path(shared.path_manager.model_paths["cache_path"]) / "audio.cpp"
         cache.mkdir(parents=True, exist_ok=True)
@@ -316,6 +363,7 @@ class pipeline:
             for option in settings["options"]:
                 value = options.get(option["name"])
                 if value and option["kind"] == "FILE" and option.get("accept") == "audio/*":
+                    stage("Preparing audio inputs...")
                     options[option["name"]] = str(wav_of(value).resolve())
                 if value and option["kind"] == "VOICE_PAIRS":
                     from ruinedfooocus.backends.audiocpp import preset_voices
@@ -364,7 +412,9 @@ class pipeline:
                 return False
 
             if task == "tts" and not streaming:
-                wav = server.speech(server_id, prompt_text, options=options, seed=seed, **fields)
+                wav = infer(
+                    server.speech, server_id, prompt_text, options=options, seed=seed, **fields
+                )
                 path = cache / f"speech-{uuid.uuid4().hex}.wav"
                 path.write_bytes(wav)
                 report()
@@ -376,6 +426,8 @@ class pipeline:
             source_media = settings["source"] and (
                 gen_data.get("media_audio_path") or gen_data.get("media_video_path")
             )
+            if source_media or (settings["needs_voice_ref"] and gen_data.get("media_voice_path")):
+                stage("Preparing audio inputs...")
             wav_source = wav_of(source_media) if source_media else None
             speaker_voices = any(
                 options.get(option["name"])
@@ -403,12 +455,12 @@ class pipeline:
 
             if streaming:
                 try:
-                    result = server.stream_task(server_id, request, play, stopped)
+                    result = infer(server.stream_task, server_id, request, play, stopped)
                 except InterruptedError:
                     worker.check_interrupt(gen_data)  # reports the job as cancelled
                     raise
             else:
-                result = server.run_task(server_id, request)
+                result = infer(server.run_task, server_id, request)
             # Data the model returns besides its result (speaker probabilities,
             # embeddings): saved in outputs and named with the result.
             outputs = Path(shared.path_manager.model_paths.get("temp_outputs_path") or cache)

@@ -26,6 +26,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { jobDuration, splitPace } from "@/lib/jobs";
 import type { DerivedCapabilities, WorkspaceDraft } from "@/lib/workspaceCapabilities";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import { JobProgressBar } from "@/components/ui/JobProgressBar";
 
 export const WorkspaceStage: React.FC<{
   caps: DerivedCapabilities;
@@ -292,7 +293,7 @@ export const WorkspaceStage: React.FC<{
           {isRunning && activeJob && (
             <div className="absolute bottom-3 left-3 right-3 rf-elevated/95 backdrop-blur rounded-xl px-4 py-2.5 shadow-lg border border-[var(--rf-border-strong)]">
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium truncate">
+                <span className="font-medium truncate" role="status">
                   {activeJob.status === "paused"
                     ? t("Paused")
                     : splitPace(activeJob.status_text || "").label || t("Generating...")}
@@ -304,18 +305,11 @@ export const WorkspaceStage: React.FC<{
                     </span>
                   )}
                   <span className="text-[var(--rf-accent)]">
-                    {activeJob.progress != null
-                      ? `${Math.round(activeJob.progress * 100)}%`
-                      : "..."}
+                    {activeJob.progress != null && `${Math.round(activeJob.progress * 100)}%`}
                   </span>
                 </span>
               </div>
-              <div className="w-full h-2 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
-                <div
-                  className="h-full bg-[var(--rf-accent)] transition-all duration-200"
-                  style={{ width: `${Math.round((activeJob.progress || 0.05) * 100)}%` }}
-                />
-              </div>
+              <JobProgressBar progress={activeJob.progress} label={t("Generation progress")} />
               <div className="mt-1.5">
                 <StreamingStatus jobId={activeJob.job_id} />
               </div>

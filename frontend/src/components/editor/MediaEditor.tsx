@@ -27,6 +27,7 @@ import { TemplateOptionField } from "@/components/templates/TemplateOptionField"
 import { OptionList } from "@/components/templates/OptionList";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
+import { JobProgressBar } from "@/components/ui/JobProgressBar";
 import { useI18n } from "@/i18n/useI18n";
 import {
   acceptsMediaSource,
@@ -66,7 +67,7 @@ interface JobResult {
 interface JobRecord {
   job_id: string;
   status: string;
-  progress: number;
+  progress: number | null;
   status_text: string;
   images: JobResult[];
   text?: string | null;
@@ -244,6 +245,8 @@ export function MediaEditor({
     }
   });
   const jobId = job?.job_id;
+  const liveJob = useAppStore((s) => (jobId ? s.jobs[Number(jobId)] : undefined));
+  const liveProgress = liveJob?.status === "running" ? liveJob : job;
   // A Sculta run answers its own request; only queued jobs are polled.
   const queued = running && job?.engine !== "sculta";
   useEffect(() => {
@@ -546,20 +549,17 @@ export function MediaEditor({
           )}
         </section>
 
-        {running && job && (
+        {running && liveProgress && (
           <section className="rf-panel rounded-xl p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium truncate">{job.status_text || t("Running...")}</span>
+              <span className="font-medium truncate" role="status">
+                {liveProgress.status_text || t("Running...")}
+              </span>
               <span className="text-[var(--rf-accent)] font-mono">
-                {`${Math.round((job.progress || 0) * 100)}%`}
+                {liveProgress.progress != null && `${Math.round(liveProgress.progress * 100)}%`}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
-              <div
-                className="h-full bg-[var(--rf-accent)] transition-all duration-200"
-                style={{ width: `${Math.round((job.progress || 0.05) * 100)}%` }}
-              />
-            </div>
+            <JobProgressBar progress={liveProgress.progress} label={t("Generation progress")} />
           </section>
         )}
         <StreamingStatus jobId={job ? Number(job.job_id) : null} />

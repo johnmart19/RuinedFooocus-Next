@@ -42,6 +42,19 @@ describe("jobs by id", () => {
     assert.equal(jobs[1].text, "hello");
   });
 
+  it("clears a download's percentage when audio inference has no measured total", () => {
+    let jobs = queued({}, 5, "audiocpp:music", 1);
+    jobs = applyJobEvent(jobs, "job.progress", { job_id: 5, progress: 1 }, 2);
+    jobs = applyJobEvent(
+      jobs,
+      "job.progress",
+      { job_id: 5, progress: null, status_text: "Generating music tokens..." },
+      3,
+    );
+    assert.equal(jobs[5].progress, null);
+    assert.equal(jobs[5].status_text, "Generating music tokens...");
+  });
+
   it("each workspace finds its own latest job; the indicator follows a running one", () => {
     let jobs = queued({}, 1, "audiocpp:music", 1);
     jobs = applyJobEvent(jobs, "job.progress", { job_id: 1 }, 2);
