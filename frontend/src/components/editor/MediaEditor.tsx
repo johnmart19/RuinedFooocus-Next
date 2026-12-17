@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
+import { backendWs } from "@/api/ws";
 import type { GalleryItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { AudioPreview } from "@/components/media/AudioPreview";
@@ -246,7 +247,7 @@ export function MediaEditor({
   });
   const jobId = job?.job_id;
   const liveJob = useAppStore((s) => (jobId ? s.jobs[Number(jobId)] : undefined));
-  const liveProgress = liveJob?.status === "running" ? liveJob : job;
+  const liveProgress = backendWs.connected && liveJob?.status === "running" ? liveJob : job;
   // A Sculta run answers its own request; only queued jobs are polled.
   const queued = running && job?.engine !== "sculta";
   useEffect(() => {

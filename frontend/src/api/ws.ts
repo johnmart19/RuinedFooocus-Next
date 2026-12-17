@@ -13,6 +13,10 @@ class BackendWebSocket {
   private pingTimer: number | null = null;
   private stopped = false;
 
+  get connected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
   subscribe(handler: WsEventHandler): () => void {
     this.listeners.add(handler);
     return () => this.listeners.delete(handler);
