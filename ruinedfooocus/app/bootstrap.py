@@ -56,7 +56,7 @@ git_repos = [
         "name": "ComfyUI",
         "path": "ComfyUI",
         "url": "https://github.com/comfy-org/ComfyUI",
-        "hash": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca",
+        "hash": "a75193d3fb7218b5bc53d8be6f2542a6cbcc5def",
         "add_path": "ComfyUI",
     },
     {

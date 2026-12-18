@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "versions": {
-    "templates": "0.1.161",
-    "comfy": "0df3a9ad36e5b8edd36cda568a3a2475a9b3f7fd",
+    "templates": "0.1.165",
+    "comfy": "a75193d3fb7218b5bc53d8be6f2542a6cbcc5def",
     "rules": 5
   },
   "templates": {
@@ -581,6 +581,14 @@
     "image_sensenova_u16_t2i": {
       "class": "SenseNovaU15",
       "file": "sensenova_u1.6_8b_mot_int8_convrot.safetensors"
+    },
+    "image_tatami_i2mat": {
+      "class": "QwenImage",
+      "file": "qwen_image_edit_2509_int8_convrot.safetensors"
+    },
+    "image_tatami_t2mat": {
+      "class": "QwenImage",
+      "file": "qwen_image_edit_2509_int8_convrot.safetensors"
     },
     "image_to_video_wan": {
       "class": "WAN21_I2V",

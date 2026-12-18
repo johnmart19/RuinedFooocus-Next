@@ -40,7 +40,7 @@ Gradio-based app and is not developed here.
   Families, sizes, sampling, tasks, model files and options all come from ComfyUI and
   update with it. See [ComfyUI-native design](comfyui-native-design.md).
 - **Chat:** llama.cpp (or xllamacpp) with GGUF models; replies render as Markdown.
-- **Pins:** ComfyUI v0.48.2 (`d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`) and
+- **Pins:** ComfyUI v0.49.3 (`a75193d3fb7218b5bc53d8be6f2542a6cbcc5def`) and
   ComfyUI-GGUF `81f36548bb`, recorded in `ruinedfooocus/app/bootstrap.py`; the update
   channel in Settings can move them.
 
@@ -272,7 +272,14 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   with an API job running, Stop on Images cancelled only the Images job. The
   Editor's workflow list fell from about 2.5 s to 0.17 s.
 
-- **ComfyUI options and continuity (2026-12-15, `e6771386`–current):**
+- **ComfyUI update to v0.49.3 (2026-12-19):** the stable channel moved ComfyUI
+  from v0.49.2 and installed its packages (workflow templates 0.11.142, template
+  JSON 0.1.165); the map of workflows to model classes rebuilt in the background
+  (262 workflows, a few minutes, reading model headers from Hugging Face; two
+  gated Flux 2 Klein 9B files take their family's class). `tools/comfy_coverage.py`
+  against it: 276 templates, 2,556 options, 7,082 page cases, 0 failures (after
+  tying SenseNova U16's new Review Image options to its Self-correction switch).
+- **ComfyUI options and continuity (2026-12-15, `e6771386`):**
   `tools/comfy_coverage.py` on CPU against ComfyUI d17e3b67 and template JSON
   0.1.157: 273 templates (255 mapped, 68 classes, plus Editor media workflows),
   0 conversion errors or link type mismatches. Of each graph's literal widgets:
