@@ -3312,5 +3312,6 @@
   "lora.not_checked": "확인 안 됨",
   "downloads.recommended": "추천",
   "downloads.for_any_model": "모든 모델용",
-  "downloads.for_model": "{model}용"
+  "downloads.for_model": "{model}용",
+  "downloads.find_loras": "이 모델용 LoRA 찾기"
 }

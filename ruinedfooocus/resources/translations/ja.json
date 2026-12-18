@@ -3312,5 +3312,6 @@
   "lora.not_checked": "未確認",
   "downloads.recommended": "おすすめ",
   "downloads.for_any_model": "すべてのモデル向け",
-  "downloads.for_model": "{model} 向け"
+  "downloads.for_model": "{model} 向け",
+  "downloads.find_loras": "このモデル用の LoRA を探す"
 }

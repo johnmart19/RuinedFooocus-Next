@@ -3312,5 +3312,6 @@
   "lora.not_checked": "Niet gecontroleerd",
   "downloads.recommended": "Aanbevolen",
   "downloads.for_any_model": "Voor elk model",
-  "downloads.for_model": "Voor {model}"
+  "downloads.for_model": "Voor {model}",
+  "downloads.find_loras": "LoRA's voor dit model zoeken"
 }

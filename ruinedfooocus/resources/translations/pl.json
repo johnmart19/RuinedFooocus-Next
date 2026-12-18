@@ -3312,5 +3312,6 @@
   "lora.not_checked": "Niesprawdzone",
   "downloads.recommended": "Polecane",
   "downloads.for_any_model": "Dla dowolnego modelu",
-  "downloads.for_model": "Dla {model}"
+  "downloads.for_model": "Dla {model}",
+  "downloads.find_loras": "Znajdź LoRA dla tego modelu"
 }

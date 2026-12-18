@@ -3306,5 +3306,6 @@
   "Not checked": "lora.not_checked",
   "Recommended": "downloads.recommended",
   "For any model": "downloads.for_any_model",
-  "For {model}": "downloads.for_model"
+  "For {model}": "downloads.for_model",
+  "Find LoRAs for this model": "downloads.find_loras"
 }

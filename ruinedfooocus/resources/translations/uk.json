@@ -3312,5 +3312,6 @@
   "lora.not_checked": "Не перевірено",
   "downloads.recommended": "Рекомендовані",
   "downloads.for_any_model": "Для будь-якої моделі",
-  "downloads.for_model": "Для {model}"
+  "downloads.for_model": "Для {model}",
+  "downloads.find_loras": "Знайти LoRA для цієї моделі"
 }

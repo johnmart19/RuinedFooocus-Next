@@ -3312,5 +3312,6 @@
   "lora.not_checked": "Ej kontrollerad",
   "downloads.recommended": "Rekommenderade",
   "downloads.for_any_model": "För alla modeller",
-  "downloads.for_model": "För {model}"
+  "downloads.for_model": "För {model}",
+  "downloads.find_loras": "Hitta LoRA för den här modellen"
 }

@@ -3312,5 +3312,6 @@
   "lora.not_checked": "未检查",
   "downloads.recommended": "推荐",
   "downloads.for_any_model": "适用于任意模型",
-  "downloads.for_model": "适用于 {model}"
+  "downloads.for_model": "适用于 {model}",
+  "downloads.find_loras": "查找适用于此模型的 LoRA"
 }

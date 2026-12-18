@@ -3312,5 +3312,6 @@
   "lora.not_checked": "Denetlenmedi",
   "downloads.recommended": "Önerilen",
   "downloads.for_any_model": "Her model için",
-  "downloads.for_model": "{model} için"
+  "downloads.for_model": "{model} için",
+  "downloads.find_loras": "Bu model için LoRA bul"
 }

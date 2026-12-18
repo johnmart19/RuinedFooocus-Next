@@ -97,7 +97,8 @@ def lora_family(path, metadata=None):
     """The ComfyUI model class a LoRA declares it was made for, or None."""
     from ruinedfooocus.features.models.popular_models import supported_family
 
-    candidates = [(metadata or {}).get("baseModel")]
+    # Civitai's base model, then the family RF's own model info gives it.
+    candidates = [(metadata or {}).get("baseModel"), (metadata or {}).get("family")]
     try:
         trained = _header(path).get("__metadata__") or {}
         candidates += [trained.get("ss_base_model_version"), trained.get("modelspec.architecture")]

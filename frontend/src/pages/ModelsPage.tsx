@@ -296,7 +296,8 @@ export const ModelsPage: React.FC = () => {
       } else if (source === "Catalogue") {
         loadCatalogue(category);
       } else if (source !== "Tasks" && source !== "AudioCpp" && source !== "Components") {
-        loadPopular(source, "", "", popularPeriod, includeMature);
+        // The type and sort chosen with the source (empty after a source button).
+        loadPopular(source, popularCategory, popularSort, popularPeriod, includeMature);
       }
     },
   );
@@ -1324,6 +1325,23 @@ export const ModelsPage: React.FC = () => {
             {selectedModel.kind === "checkpoints" && (
               <>
                 <div className="space-y-2">
+                  {selectedModel.family && (media === "images" || media === "video") && (
+                    // Civitai's LoRAs made for this model's class.
+                    <button
+                      onClick={() => {
+                        setPopularBase(String(selectedModel.family));
+                        setPopularCategory("LoRAs");
+                        setPopularSort("");
+                        setDownloadSource("Civitai");
+                        setSelectedModel(null);
+                        setSubTab("download");
+                      }}
+                      className="rf-btn-primary w-full py-1.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{t("Find LoRAs for this model")}</span>
+                    </button>
+                  )}
                   <button
                     onClick={async () => {
                       const res = await apiFetch<{ summary: string }>(
