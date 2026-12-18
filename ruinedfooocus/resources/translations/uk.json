@@ -3313,5 +3313,12 @@
   "downloads.recommended": "Рекомендовані",
   "downloads.for_any_model": "Для будь-якої моделі",
   "downloads.for_model": "Для {model}",
-  "downloads.find_loras": "Знайти LoRA для цієї моделі"
+  "downloads.find_loras": "Знайти LoRA для цієї моделі",
+  "components.any_model": "Будь-яка модель",
+  "components.n_models": "Моделей: {count}",
+  "desktop.models_style_models": "Моделі стилю",
+  "desktop.models_geometry_estimation": "Оцінка геометрії",
+  "desktop.models_depth_estimation": "Оцінка глибини",
+  "desktop.models_latent_upscalers": "Латентні апскейлери",
+  "desktop.models_diffusion_models": "Дифузійні моделі"
 }

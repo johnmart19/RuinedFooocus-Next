@@ -3313,5 +3313,12 @@
   "downloads.recommended": "Recommended",
   "downloads.for_any_model": "For any model",
   "downloads.for_model": "For {model}",
-  "downloads.find_loras": "Find LoRAs for this model"
+  "downloads.find_loras": "Find LoRAs for this model",
+  "components.any_model": "Any model",
+  "components.n_models": "{count} models",
+  "desktop.models_style_models": "Style models",
+  "desktop.models_geometry_estimation": "Geometry estimation",
+  "desktop.models_depth_estimation": "Depth estimation",
+  "desktop.models_latent_upscalers": "Latent upscalers",
+  "desktop.models_diffusion_models": "Diffusion models"
 }

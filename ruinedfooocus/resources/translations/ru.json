@@ -3313,5 +3313,12 @@
   "downloads.recommended": "Рекомендуемые",
   "downloads.for_any_model": "Для любой модели",
   "downloads.for_model": "Для {model}",
-  "downloads.find_loras": "Найти LoRA для этой модели"
+  "downloads.find_loras": "Найти LoRA для этой модели",
+  "components.any_model": "Любая модель",
+  "components.n_models": "Моделей: {count}",
+  "desktop.models_style_models": "Модели стиля",
+  "desktop.models_geometry_estimation": "Оценка геометрии",
+  "desktop.models_depth_estimation": "Оценка глубины",
+  "desktop.models_latent_upscalers": "Латентные апскейлеры",
+  "desktop.models_diffusion_models": "Диффузионные модели"
 }

@@ -3313,5 +3313,12 @@
   "downloads.recommended": "Consigliati",
   "downloads.for_any_model": "Per qualsiasi modello",
   "downloads.for_model": "Per {model}",
-  "downloads.find_loras": "Trova LoRA per questo modello"
+  "downloads.find_loras": "Trova LoRA per questo modello",
+  "components.any_model": "Qualsiasi modello",
+  "components.n_models": "{count} modelli",
+  "desktop.models_style_models": "Modelli di stile",
+  "desktop.models_geometry_estimation": "Stima della geometria",
+  "desktop.models_depth_estimation": "Stima della profondità",
+  "desktop.models_latent_upscalers": "Upscaler latenti",
+  "desktop.models_diffusion_models": "Modelli di diffusione"
 }

@@ -4,6 +4,8 @@ import { Check, Cpu, Download, HardDrive, Loader2, RefreshCw, Trash2, X } from "
 import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { formatSize } from "@/lib/formatSize";
+import { RfSelect } from "@/components/RfSelect";
 
 interface AudioCppPackage {
   id: string;
@@ -34,10 +36,47 @@ interface AudioCppPackage {
   };
 }
 
-function formatBytes(bytes: number) {
-  if (bytes >= 2 ** 30) return `${(bytes / 2 ** 30).toFixed(1)} GB`;
-  if (bytes >= 2 ** 20) return `${(bytes / 2 ** 20).toFixed(0)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+const formatBytes = formatSize;
+
+// Quantization and file-format words: what differs between variants of one model.
+const QUANT_WORDS =
+  /\b(?:GGUF|HF|Safetensors|Native|Original|Experts|I?Q\d+(?:_[A-Z0-9]+)*|F16|F32|FP16|FP8|BF16|bfloat16|float16|float32)\b/gi;
+
+/** A package's model name without its quantization: "Cohere Transcribe GGUF Q8_0" -> "Cohere Transcribe". */
+function packageBase(name: string) {
+  return name
+    .replace(/\(([^)]*)\)/g, (whole, inner: string) =>
+      /Q\d|mmproj|experimental|F16|BF16/i.test(inner) ? "" : whole,
+    )
+    .replace(QUANT_WORDS, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/** The quantization a variant is: its precision, or what its name adds to the model name. */
+function variantName(pkg: AudioCppPackage) {
+  const precision = (pkg.precision || "").toUpperCase();
+  if (precision && !["NATIVE", "ORIG"].includes(precision)) return precision;
+  return pkg.name.replace(packageBase(pkg.name), "").trim() || precision || pkg.name;
+}
+
+/** The models (and parts) of a family, each with its quantizations together. */
+function groupPackages(packages: AudioCppPackage[]) {
+  const groups = new Map<string, AudioCppPackage[]>();
+  for (const pkg of packages) {
+    const key = `${pkg.component ? "part:" : ""}${packageBase(pkg.name).toLowerCase()}`;
+    groups.set(key, [...(groups.get(key) || []), pkg]);
+  }
+  return [...groups.values()];
+}
+
+/** "1.2–4.8 GB", or one size when all are equal; "" when none is known. */
+function span(values: Array<number | null | undefined>) {
+  const known = values.filter((value): value is number => value != null && value > 0);
+  if (!known.length) return "";
+  const low = Math.min(...known);
+  const high = Math.max(...known);
+  return low === high ? formatSize(low) : `${formatSize(low)}–${formatSize(high)}`;
 }
 
 /** "file 2/3 · 1.2 GB of 3.4 GB" for a running download. */
@@ -108,6 +147,8 @@ export function AudioCppBrowser({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [state, setState] = useState<AudioCppState | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
+  // The quantization chosen in each model's menu, by its first package id.
+  const [picked, setPicked] = useState<Record<string, string>>({});
 
   const refresh = async () => {
     try {
@@ -254,6 +295,193 @@ export function AudioCppBrowser({
       speech_analysis: t("Speech analysis"),
     })[category] || category;
 
+  // One row per package: name, size, VRAM, uses, and its download controls.
+  const packageRow = (pkg: AudioCppPackage) => {
+    const sizeBytes = pkg.installed ? pkg.total_bytes : pkg.missing_bytes;
+    const gpuBytes = state?.gpu_vram_bytes ?? null;
+    const fitsVram =
+      gpuBytes !== null && pkg.vram_bytes != null ? pkg.vram_bytes <= gpuBytes * 0.95 : null;
+    return (
+      <div key={pkg.id} className="flex items-center justify-between gap-2">
+        <span className="min-w-0" title={pkg.id}>
+          <span className="flex flex-wrap items-center gap-1">
+            <span className="truncate font-medium">{pkg.name}</span>
+            {pkg.precision && (
+              <span className="px-1 py-0.5 rounded bg-[var(--rf-bg-input)] text-[0.625rem] uppercase text-[var(--rf-text-muted)]">
+                {pkg.precision}
+              </span>
+            )}
+            {pkg.gated && (
+              <span className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                · {t("needs a Hugging Face token")}
+              </span>
+            )}
+          </span>
+          <span className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]">
+            <span className="inline-flex items-center gap-1">
+              <HardDrive className="w-3 h-3 shrink-0" />
+              {sizeBytes == null
+                ? t("Size unavailable")
+                : sizeBytes === 0
+                  ? "0 MB"
+                  : formatBytes(sizeBytes)}
+            </span>
+            {!pkg.component && pkg.vram_bytes != null && (
+              <span
+                className={`inline-flex items-center gap-1 ${
+                  fitsVram === false ? "text-[var(--rf-warning,#f59e0b)]" : ""
+                }`}
+                title={fitsVram === false ? t("Uses system RAM, slower") : t("Estimated VRAM")}
+              >
+                <Cpu className="w-3 h-3 shrink-0" />~{formatBytes(pkg.vram_bytes)}
+              </span>
+            )}
+          </span>
+          {pkg.component && (
+            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+              {t("A part this family's models load; download it together with a model.")}
+            </span>
+          )}
+          {pkg.uses.length > 0 &&
+            (() => {
+              const uses = pkg.uses
+                .map(
+                  (use) =>
+                    `${t(use.label)} (${use.place === "create" ? t("Create") : t("Editor")})`,
+                )
+                .join(" · ");
+              // Narrow windows cut the line; the full list is in the tooltip.
+              return (
+                <span
+                  className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]"
+                  title={uses}
+                >
+                  {uses}
+                </span>
+              );
+            })()}
+        </span>
+        {pkg.installed ? (
+          <span className="flex items-center gap-1.5 shrink-0">
+            <Check className="w-3.5 h-3.5 text-[var(--rf-success,#4ade80)]" />
+            <button
+              onClick={() => void removePackage(pkg.id)}
+              title={t("Remove")}
+              className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </span>
+        ) : pkg.download?.phase === "downloading" ? (
+          <span className="flex items-center gap-1.5 shrink-0">
+            <span className="flex items-center gap-1 text-[0.625rem] text-[var(--rf-text-muted)] tabular-nums">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              {downloadText(pkg.download) || t("Downloading...")}
+            </span>
+            <button
+              onClick={() => void cancelPackage(pkg.id)}
+              title={t("Cancel download")}
+              aria-label={t("Cancel download")}
+              className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </span>
+        ) : pkg.available === false ? (
+          <span className="flex items-center gap-1.5 shrink-0">
+            <span
+              className="text-[0.625rem] text-[var(--rf-text-dim)]"
+              title={pkg.download?.error || undefined}
+            >
+              {t("Not on Hugging Face")}
+            </span>
+            <button
+              type="button"
+              className="rf-btn-secondary px-1.5 py-0.5 disabled:opacity-50"
+              onClick={() => void checkAvailability(pkg.id)}
+              disabled={busy[pkg.id]}
+            >
+              {t("Refresh")}
+            </button>
+          </span>
+        ) : (
+          <button
+            disabled={busy[pkg.id]}
+            onClick={() => void installPackage(pkg.id)}
+            title={pkg.download?.phase === "failed" ? pkg.download.error : undefined}
+            className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            {busy[pkg.id] ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <Download className="w-3 h-3" />
+            )}
+            {pkg.download?.phase === "failed" || pkg.download?.phase === "cancelled"
+              ? t("Retry")
+              : t("Download")}
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  // A model with several quantizations: its VRAM and size ranges, a menu of the
+  // quantizations (each with its own size and VRAM), and the chosen one's controls.
+  const variantGroup = (group: AudioCppPackage[]) => {
+    const key = group[0].id;
+    const gpu = state?.gpu_vram_bytes ?? null;
+    const fitting = gpu
+      ? group.filter((pkg) => pkg.vram_bytes != null && pkg.vram_bytes <= gpu * 0.95)
+      : [];
+    const chosen =
+      group.find((pkg) => pkg.id === picked[key]) ||
+      group.find((pkg) => pkg.installed) ||
+      group.find((pkg) => pkg.download?.phase === "downloading") ||
+      group.find((pkg) => pkg.default) ||
+      // The largest that fits this GPU, else the first.
+      fitting.sort((a, b) => (b.vram_bytes ?? 0) - (a.vram_bytes ?? 0))[0] ||
+      group[0];
+    const size = (pkg: AudioCppPackage) => pkg.total_bytes ?? pkg.missing_bytes ?? null;
+    const label = (pkg: AudioCppPackage) =>
+      [
+        variantName(pkg),
+        size(pkg) != null ? formatSize(size(pkg)) : null,
+        pkg.vram_bytes != null ? `~${formatSize(pkg.vram_bytes)} VRAM` : null,
+        pkg.installed ? `✓ ${t("Installed")}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    return (
+      <div key={key} className="rounded-lg border border-[var(--rf-border)] p-2 space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+          <span className="font-medium truncate">{packageBase(group[0].name)}</span>
+          <span className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]">
+            {span(group.map((pkg) => pkg.vram_bytes)) && (
+              <span className="inline-flex items-center gap-1" title={t("Estimated VRAM")}>
+                <Cpu className="w-3 h-3 shrink-0" />
+                {span(group.map((pkg) => pkg.vram_bytes))}
+              </span>
+            )}
+            {span(group.map(size)) && (
+              <span className="inline-flex items-center gap-1">
+                <HardDrive className="w-3 h-3 shrink-0" />
+                {span(group.map(size))}
+              </span>
+            )}
+          </span>
+        </div>
+        <RfSelect
+          size="sm"
+          value={chosen.id}
+          onChange={(id) => setPicked((prev) => ({ ...prev, [key]: id }))}
+          options={group.map((pkg) => ({ value: pkg.id, label: label(pkg) }))}
+          className="w-full"
+        />
+        {packageRow(chosen)}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4">
       {loadError && (
@@ -298,7 +526,12 @@ export function AudioCppBrowser({
           <button
             disabled={installing}
             onClick={() => void installRuntime()}
-            className="rf-btn-primary px-3 py-1.5 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className={`${
+              // Up to date: a quiet button, since nothing needs doing.
+              state.runtime && state.latest === state.runtime.tag
+                ? "rf-btn-secondary"
+                : "rf-btn-primary"
+            } px-3 py-1.5 flex items-center gap-1.5 cursor-pointer disabled:opacity-50`}
           >
             {installing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -307,7 +540,11 @@ export function AudioCppBrowser({
             ) : (
               <Download className="w-3.5 h-3.5" />
             )}
-            {state.runtime ? t("Update audio.cpp") : t("Install audio.cpp")}
+            {!state.runtime
+              ? t("Install audio.cpp")
+              : state.latest === state.runtime.tag
+                ? t("Reinstall")
+                : t("Update audio.cpp")}
           </button>
         </div>
         <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
@@ -380,145 +617,9 @@ export function AudioCppBrowser({
                       </div>
                     )}
                   <div className="space-y-1.5">
-                    {family.packages.map((pkg) => {
-                      const sizeBytes = pkg.installed ? pkg.total_bytes : pkg.missing_bytes;
-                      const gpuBytes = state.gpu_vram_bytes ?? null;
-                      const fitsVram =
-                        gpuBytes !== null && pkg.vram_bytes != null
-                          ? pkg.vram_bytes <= gpuBytes * 0.95
-                          : null;
-                      return (
-                        <div key={pkg.id} className="flex items-center justify-between gap-2">
-                          <span className="min-w-0" title={pkg.id}>
-                            <span className="flex flex-wrap items-center gap-1">
-                              <span className="truncate font-medium">{pkg.name}</span>
-                              {pkg.precision && (
-                                <span className="px-1 py-0.5 rounded bg-[var(--rf-bg-input)] text-[0.625rem] uppercase text-[var(--rf-text-muted)]">
-                                  {pkg.precision}
-                                </span>
-                              )}
-                              {pkg.gated && (
-                                <span className="text-[0.625rem] text-[var(--rf-text-dim)]">
-                                  · {t("needs a Hugging Face token")}
-                                </span>
-                              )}
-                            </span>
-                            <span className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]">
-                              <span className="inline-flex items-center gap-1">
-                                <HardDrive className="w-3 h-3 shrink-0" />
-                                {sizeBytes == null
-                                  ? t("Size unavailable")
-                                  : sizeBytes === 0
-                                    ? "0 MB"
-                                    : formatBytes(sizeBytes)}
-                              </span>
-                              {!pkg.component && pkg.vram_bytes != null && (
-                                <span
-                                  className={`inline-flex items-center gap-1 ${
-                                    fitsVram === false ? "text-[var(--rf-warning,#f59e0b)]" : ""
-                                  }`}
-                                  title={
-                                    fitsVram === false
-                                      ? t("Uses system RAM, slower")
-                                      : t("Estimated VRAM")
-                                  }
-                                >
-                                  <Cpu className="w-3 h-3 shrink-0" />~{formatBytes(pkg.vram_bytes)}
-                                </span>
-                              )}
-                            </span>
-                            {pkg.component && (
-                              <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
-                                {t(
-                                  "A part this family's models load; download it together with a model.",
-                                )}
-                              </span>
-                            )}
-                            {pkg.uses.length > 0 &&
-                              (() => {
-                                const uses = pkg.uses
-                                  .map(
-                                    (use) =>
-                                      `${t(use.label)} (${use.place === "create" ? t("Create") : t("Editor")})`,
-                                  )
-                                  .join(" · ");
-                                // Narrow windows cut the line; the full list is in the tooltip.
-                                return (
-                                  <span
-                                    className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]"
-                                    title={uses}
-                                  >
-                                    {uses}
-                                  </span>
-                                );
-                              })()}
-                          </span>
-                          {pkg.installed ? (
-                            <span className="flex items-center gap-1.5 shrink-0">
-                              <Check className="w-3.5 h-3.5 text-[var(--rf-success,#4ade80)]" />
-                              <button
-                                onClick={() => void removePackage(pkg.id)}
-                                title={t("Remove")}
-                                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </span>
-                          ) : pkg.download?.phase === "downloading" ? (
-                            <span className="flex items-center gap-1.5 shrink-0">
-                              <span className="flex items-center gap-1 text-[0.625rem] text-[var(--rf-text-muted)] tabular-nums">
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                                {downloadText(pkg.download) || t("Downloading...")}
-                              </span>
-                              <button
-                                onClick={() => void cancelPackage(pkg.id)}
-                                title={t("Cancel download")}
-                                aria-label={t("Cancel download")}
-                                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </span>
-                          ) : pkg.available === false ? (
-                            <span className="flex items-center gap-1.5 shrink-0">
-                              <span
-                                className="text-[0.625rem] text-[var(--rf-text-dim)]"
-                                title={pkg.download?.error || undefined}
-                              >
-                                {t("Not on Hugging Face")}
-                              </span>
-                              <button
-                                type="button"
-                                className="rf-btn-secondary px-1.5 py-0.5 disabled:opacity-50"
-                                onClick={() => void checkAvailability(pkg.id)}
-                                disabled={busy[pkg.id]}
-                              >
-                                {t("Refresh")}
-                              </button>
-                            </span>
-                          ) : (
-                            <button
-                              disabled={busy[pkg.id]}
-                              onClick={() => void installPackage(pkg.id)}
-                              title={
-                                pkg.download?.phase === "failed" ? pkg.download.error : undefined
-                              }
-                              className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
-                            >
-                              {busy[pkg.id] ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Download className="w-3 h-3" />
-                              )}
-                              {pkg.download?.phase === "failed" ||
-                              pkg.download?.phase === "cancelled"
-                                ? t("Retry")
-                                : t("Download")}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {groupPackages(family.packages).map((group) =>
+                      group.length === 1 ? packageRow(group[0]) : variantGroup(group),
+                    )}
                   </div>
                 </div>
               ))}

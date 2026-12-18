@@ -1021,9 +1021,13 @@ def component_catalogue(media: str = Query("")):
     """Standalone files used in the bundled open-source workflows."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.backends.comfy import template_classes
     from ruinedfooocus.features.models import comfy_template_catalogue as catalogue, model_tasks
+    from ruinedfooocus.integrations.media_paths import media_file_url
 
     sizes = model_tasks.known_sizes(configured_cache_root(shared.path_manager) / "popular")
+    # Which model each workflow runs: a component serves the classes of its workflows.
+    mappings = template_classes.load()
     components = {}
     for category, medium in catalogue.CATEGORY_MEDIA.items():
         if medium != media:
@@ -1042,8 +1046,18 @@ def component_catalogue(media: str = Query("")):
                         "installed": local is not None,
                         "bytes": local.stat().st_size if local else sizes.get(file["url"]),
                         "workflows": [],
+                        "classes": [],
+                        "preview_url": None,
                     }
-                components[key]["workflows"].append(workflow["name"])
+                item = components[key]
+                item["workflows"].append(workflow["name"])
+                model_class = (mappings.get(workflow["template"]) or {}).get("class")
+                if model_class and model_class not in item["classes"]:
+                    item["classes"].append(model_class)
+                if item["preview_url"] is None:
+                    art = catalogue.thumbnail(workflow["template"])
+                    if art and art.is_file():
+                        item["preview_url"] = media_file_url(art)
     return {
         "items": sorted(
             components.values(), key=lambda item: (item["folder"], item["filename"].casefold())

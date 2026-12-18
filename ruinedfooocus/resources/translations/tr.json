@@ -3313,5 +3313,12 @@
   "downloads.recommended": "Önerilen",
   "downloads.for_any_model": "Her model için",
   "downloads.for_model": "{model} için",
-  "downloads.find_loras": "Bu model için LoRA bul"
+  "downloads.find_loras": "Bu model için LoRA bul",
+  "components.any_model": "Her model",
+  "components.n_models": "{count} model",
+  "desktop.models_style_models": "Stil modelleri",
+  "desktop.models_geometry_estimation": "Geometri tahmini",
+  "desktop.models_depth_estimation": "Derinlik tahmini",
+  "desktop.models_latent_upscalers": "Gizli ölçekleyiciler",
+  "desktop.models_diffusion_models": "Difüzyon modelleri"
 }

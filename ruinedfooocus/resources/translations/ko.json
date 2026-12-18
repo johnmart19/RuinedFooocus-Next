@@ -3313,5 +3313,12 @@
   "downloads.recommended": "추천",
   "downloads.for_any_model": "모든 모델용",
   "downloads.for_model": "{model}용",
-  "downloads.find_loras": "이 모델용 LoRA 찾기"
+  "downloads.find_loras": "이 모델용 LoRA 찾기",
+  "components.any_model": "모든 모델",
+  "components.n_models": "모델 {count}개",
+  "desktop.models_style_models": "스타일 모델",
+  "desktop.models_geometry_estimation": "형상 추정",
+  "desktop.models_depth_estimation": "깊이 추정",
+  "desktop.models_latent_upscalers": "잠재 업스케일러",
+  "desktop.models_diffusion_models": "확산 모델"
 }

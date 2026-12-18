@@ -3313,5 +3313,12 @@
   "downloads.recommended": "おすすめ",
   "downloads.for_any_model": "すべてのモデル向け",
   "downloads.for_model": "{model} 向け",
-  "downloads.find_loras": "このモデル用の LoRA を探す"
+  "downloads.find_loras": "このモデル用の LoRA を探す",
+  "components.any_model": "すべてのモデル",
+  "components.n_models": "{count} モデル",
+  "desktop.models_style_models": "スタイルモデル",
+  "desktop.models_geometry_estimation": "形状推定",
+  "desktop.models_depth_estimation": "深度推定",
+  "desktop.models_latent_upscalers": "潜在空間アップスケーラー",
+  "desktop.models_diffusion_models": "拡散モデル"
 }

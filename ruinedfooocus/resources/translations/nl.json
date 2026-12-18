@@ -3313,5 +3313,12 @@
   "downloads.recommended": "Aanbevolen",
   "downloads.for_any_model": "Voor elk model",
   "downloads.for_model": "Voor {model}",
-  "downloads.find_loras": "LoRA's voor dit model zoeken"
+  "downloads.find_loras": "LoRA's voor dit model zoeken",
+  "components.any_model": "Elk model",
+  "components.n_models": "{count} modellen",
+  "desktop.models_style_models": "Stijlmodellen",
+  "desktop.models_geometry_estimation": "Geometrieschatting",
+  "desktop.models_depth_estimation": "Diepteschatting",
+  "desktop.models_latent_upscalers": "Latente upscalers",
+  "desktop.models_diffusion_models": "Diffusiemodellen"
 }

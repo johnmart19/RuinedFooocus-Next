@@ -22,6 +22,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { AudioCppBrowser } from "@/components/models/AudioCppBrowser";
 import { ComponentBrowser, SHADER_WORKFLOW } from "@/components/models/ComponentBrowser";
 import { TaskBrowser } from "@/components/models/TaskBrowser";
+import { formatSize } from "@/lib/formatSize";
 
 interface ComponentRow {
   key: string;
@@ -519,11 +520,16 @@ export const ModelsPage: React.FC = () => {
     }
   };
 
-  const formatBytes = (bytes: number | null | undefined) => {
-    if (!bytes) return "";
-    if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
-    return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
-  };
+  // The installed models' classes: the For model menu of Civitai and Components.
+  const installedFamilies = Array.from(
+    new Set(
+      installed
+        .filter((item) => item.kind === "checkpoints" && item.family)
+        .map((item) => String(item.family)),
+    ),
+  ).sort();
+
+  const formatBytes = (bytes: number | null | undefined) => (bytes ? formatSize(bytes) : "");
 
   const refreshCurrent = async () => {
     if (subTab === "installed") {
@@ -887,18 +893,10 @@ export const ModelsPage: React.FC = () => {
                       }}
                       options={[
                         { value: "", label: t("For any model") },
-                        ...Array.from(
-                          new Set(
-                            installed
-                              .filter((item) => item.kind === "checkpoints" && item.family)
-                              .map((item) => String(item.family)),
-                          ),
-                        )
-                          .sort()
-                          .map((family) => ({
-                            value: family,
-                            label: t("For {model}", { model: family }),
-                          })),
+                        ...installedFamilies.map((family) => ({
+                          value: family,
+                          label: t("For {model}", { model: family }),
+                        })),
                       ]}
                       className="min-w-[8.5rem]"
                     />
@@ -1102,6 +1100,9 @@ export const ModelsPage: React.FC = () => {
                 setQuery(SHADER_WORKFLOW);
                 setDownloadSource("Tasks");
               }}
+              families={installedFamilies}
+              base={popularBase}
+              setBase={setPopularBase}
             />
           ) : downloadSource === "AudioCpp" ? (
             <AudioCppBrowser query={query} refreshTick={refreshTick} />

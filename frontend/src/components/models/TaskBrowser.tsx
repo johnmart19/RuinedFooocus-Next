@@ -16,6 +16,7 @@ import {
 import { apiFetch, mediaUrl } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { formatSize } from "@/lib/formatSize";
 
 interface TaskFile {
   name: string;
@@ -60,7 +61,7 @@ interface TasksPayload {
 
 function gib(bytes: number | null | undefined) {
   if (bytes === null || bytes === undefined) return "…";
-  return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+  return formatSize(bytes);
 }
 
 /** ComfyUI's templates of one media by task, with files, sizes, VRAM, options, download and use. */
@@ -261,8 +262,7 @@ export function TaskBrowser({
                       aria-hidden={Boolean(row.thumbnail_url)}
                       className="absolute inset-0 grid place-content-center text-[var(--rf-text-muted)]"
                     >
-                      <Placeholder aria-hidden className="size-9 mx-auto mb-2 opacity-60" />
-                      <span className="text-xs">{t("No preview available")}</span>
+                      <Placeholder aria-hidden className="size-9 mx-auto opacity-60" />
                     </div>
                   )}
                   {row.thumbnail_url && (
@@ -276,7 +276,7 @@ export function TaskBrowser({
                       className="absolute inset-0 w-full h-full object-cover"
                     />
                   )}
-                  {row.family && (
+                  {row.family && row.family.toLowerCase() !== "none" && (
                     <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
                       {row.family}
                     </span>

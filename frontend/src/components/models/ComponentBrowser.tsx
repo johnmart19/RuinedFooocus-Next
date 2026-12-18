@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
-import { apiFetch } from "@/api/client";
+import { Download, Layers } from "lucide-react";
+import { apiFetch, mediaUrl } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { formatSize } from "@/lib/formatSize";
 
 interface ComponentItem {
   folder: string;
@@ -12,6 +13,9 @@ interface ComponentItem {
   installed: boolean;
   bytes: number | null;
   workflows: string[];
+  /** The ComfyUI model classes of the workflows that use it; empty = any model. */
+  classes: string[];
+  preview_url: string | null;
 }
 
 const LABELS: Record<string, string> = {
@@ -27,6 +31,13 @@ const LABELS: Record<string, string> = {
   frame_interpolation: "Frame interpolation",
   background_removal: "Background removal",
   upscale_models: "Upscalers",
+  upscalers: "Upscalers",
+  style_models: "Style models",
+  geometry_estimation: "Geometry estimation",
+  depth_estimation: "Depth estimation",
+  latent_upscale_models: "Latent upscalers",
+  diffusion_models: "Diffusion models",
+  checkpoints: "Checkpoints",
 };
 
 export const SHADER_WORKFLOW = "Color Adjustment";
@@ -36,11 +47,18 @@ export function ComponentBrowser({
   query,
   refreshTick,
   openShaders,
+  families,
+  base,
+  setBase,
 }: {
   media: string;
   query: string;
   refreshTick: number;
   openShaders: () => void;
+  /** The installed models' classes, for the For model menu (shared with Civitai). */
+  families: string[];
+  base: string;
+  setBase: (value: string) => void;
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((state) => state.pushToast);
@@ -78,6 +96,8 @@ export function ComponentBrowser({
   const matching = (items ?? []).filter(
     (item) =>
       (!folder || item.folder === folder) &&
+      // For a model: what its workflows use, and what serves any model.
+      (!base || item.classes.length === 0 || item.classes.includes(base)) &&
       (!needle ||
         [item.filename, ...item.workflows].some((entry) => entry.toLowerCase().includes(needle))),
   );
@@ -107,18 +127,36 @@ export function ComponentBrowser({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-1" role="group">
+          {["", ...folders].map((value) => (
+            <button
+              key={value || "all"}
+              type="button"
+              aria-pressed={folder === value}
+              onClick={() => setFolder(value)}
+              className={`px-2.5 py-1 rounded-full cursor-pointer ${
+                folder === value
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                  : "rf-btn-secondary"
+              }`}
+            >
+              {!value ? t("All") : LABELS[value] ? t(LABELS[value]) : value.replaceAll("_", " ")}
+            </button>
+          ))}
+        </div>
         <RfSelect
           size="sm"
-          value={folder}
-          onChange={setFolder}
+          value={base}
+          onChange={setBase}
           options={[
-            { value: "", label: t("All types") },
-            ...folders.map((value) => ({
-              value,
-              label: LABELS[value] ? t(LABELS[value]) : value.replaceAll("_", " "),
+            { value: "", label: t("For any model") },
+            ...families.map((family) => ({
+              value: family,
+              label: t("For {model}", { model: family }),
             })),
           ]}
+          className="min-w-[8.5rem]"
         />
         {media === "images" && (
           <button
@@ -153,48 +191,78 @@ export function ComponentBrowser({
           {t("No results")}
         </p>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-2">
-          {matching.map((item) => (
-            <li key={`${item.folder}/${item.filename}`} className="rf-panel rounded-lg p-3 min-w-0">
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm [overflow-wrap:anywhere]">{item.filename}</div>
-                  <div className="text-xs text-[var(--rf-text-muted)]">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
+          {matching.map((item) => {
+            const badge =
+              base && item.classes.includes(base)
+                ? base
+                : item.classes.length === 1
+                  ? item.classes[0]
+                  : item.classes.length === 0
+                    ? t("Any model")
+                    : t("{count} models", { count: item.classes.length });
+            return (
+              <div
+                key={`${item.folder}/${item.filename}`}
+                className="rf-panel rounded-xl overflow-hidden flex flex-col min-w-0"
+              >
+                <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                  <Layers
+                    aria-hidden="true"
+                    className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
+                  />
+                  {item.preview_url && (
+                    <img
+                      src={mediaUrl(item.preview_url)}
+                      alt=""
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
+                      className="relative w-full h-full object-cover"
+                    />
+                  )}
+                  <span
+                    className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase"
+                    title={item.classes.join(", ")}
+                  >
+                    {badge}
+                  </span>
+                  <span className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
                     {LABELS[item.folder]
                       ? t(LABELS[item.folder])
                       : item.folder.replaceAll("_", " ")}
-                    {" · "}
-                    {item.bytes == null
-                      ? t("Unknown")
-                      : `${(item.bytes / 1024 ** 2).toFixed(1)} MiB`}
-                  </div>
+                  </span>
                 </div>
-                {item.installed ? (
-                  <span className="text-xs text-[var(--rf-text-muted)]">{t("Installed")}</span>
-                ) : (
+                <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium line-clamp-2 [overflow-wrap:anywhere]">
+                      {item.filename}
+                    </div>
+                    <div
+                      className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate"
+                      title={item.workflows.join("\n")}
+                    >
+                      {item.bytes == null ? t("Unknown") : formatSize(item.bytes)} ·{" "}
+                      {t("Workflows")}: {item.workflows.length}
+                    </div>
+                  </div>
                   <button
                     type="button"
-                    className="rf-btn-secondary shrink-0 flex items-center gap-1 px-2 py-1 text-xs"
-                    disabled={busy !== null}
+                    disabled={item.installed || busy !== null}
                     onClick={() => void download(item)}
+                    className={`w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                      item.installed ? "rf-btn-secondary opacity-60" : "rf-btn-primary"
+                    }`}
                   >
-                    <Download className="size-3.5" /> {t("Download")}
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{item.installed ? t("Installed") : t("Download")}</span>
                   </button>
-                )}
+                </div>
               </div>
-              <details className="mt-2 text-xs text-[var(--rf-text-muted)]">
-                <summary className="cursor-pointer">
-                  {t("Workflows")} ({item.workflows.length})
-                </summary>
-                <ul className="pt-1 list-disc ps-4">
-                  {item.workflows.map((name, index) => (
-                    <li key={`${name}-${index}`}>{name}</li>
-                  ))}
-                </ul>
-              </details>
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+        </div>
       )}
     </div>
   );

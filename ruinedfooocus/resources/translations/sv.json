@@ -3313,5 +3313,12 @@
   "downloads.recommended": "Rekommenderade",
   "downloads.for_any_model": "För alla modeller",
   "downloads.for_model": "För {model}",
-  "downloads.find_loras": "Hitta LoRA för den här modellen"
+  "downloads.find_loras": "Hitta LoRA för den här modellen",
+  "components.any_model": "Alla modeller",
+  "components.n_models": "{count} modeller",
+  "desktop.models_style_models": "Stilmodeller",
+  "desktop.models_geometry_estimation": "Geometriuppskattning",
+  "desktop.models_depth_estimation": "Djupuppskattning",
+  "desktop.models_latent_upscalers": "Latenta uppskalare",
+  "desktop.models_diffusion_models": "Diffusionsmodeller"
 }
