@@ -133,7 +133,7 @@ def audiocpp_options(settings):
 
     for slot in settings.get("adapters") or []:
         part = f"{slot['part']} " if slot["part"] else ""
-        folder = f"models/audio_cpp/loras/{settings['family_id']}"
+        folder = audiocpp_models.adapters_folder_label(settings["family_id"])
         # Strength and rank only matter with an adapter chosen (or switching on):
         # shown and sent only then.
         gate = [{"template": "audiocpp_adapters", "key": slot["name"]}]
@@ -189,7 +189,9 @@ def audiocpp_options(settings):
                     )
                     + "None runs the base model."
                 ),
-                advanced=False,
+                # With none installed the menu has only None: kept with the advanced
+                # options, where its help still says where adapters go.
+                advanced=not slot["files"],
                 required=False,
                 min=None,
                 max=None,

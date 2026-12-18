@@ -279,6 +279,15 @@ def adapters_root(family: str) -> Path:
     return models_root() / "loras" / family
 
 
+def adapters_folder_label(family: str) -> str:
+    """The adapters folder as people see it: relative to the app folder when inside."""
+    folder = adapters_root(family)
+    try:
+        return folder.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return str(folder)
+
+
 def _download_source(spec, package):
     return package.get("download") or (spec.get("package_defaults") or {}).get("download") or {}
 
@@ -1580,7 +1589,7 @@ def validate(
             elif value not in (NO_ADAPTER, "") and value not in slots[name]["files"]:
                 problems.append(
                     f"Adapter '{value}' is not installed for {settings['family']} "
-                    f"(models/audio_cpp/loras/{settings['family_id']})."
+                    f"({adapters_folder_label(settings['family_id'])})."
                 )
         elif name in scales:
             slot = scales[name]

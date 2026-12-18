@@ -451,11 +451,17 @@ export function TemplateOptionField({
         <RfSelect
           size="sm"
           value={String(value ?? "")}
-          onChange={(next) => onChange(next)}
-          options={(option.choices || []).map((choice) => ({
-            value: choice,
-            label: choiceLabel(choice),
-          }))}
+          // No default (the engine decides): "Auto" sends nothing, like numbers.
+          onChange={(next) => onChange(next === "" ? undefined : next)}
+          options={[
+            ...(option.default === undefined || option.default === null
+              ? [{ value: "", label: t("Auto") }]
+              : []),
+            ...(option.choices || []).map((choice) => ({
+              value: choice,
+              label: choiceLabel(choice),
+            })),
+          ]}
           searchable={(option.choices || []).length > 8}
           className="w-full"
         />
