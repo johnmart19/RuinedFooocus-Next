@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "Szacowanie geometrii",
   "desktop.models_depth_estimation": "Szacowanie głębi",
   "desktop.models_latent_upscalers": "Upscalery latentne",
-  "desktop.models_diffusion_models": "Modele dyfuzyjne"
+  "desktop.models_diffusion_models": "Modele dyfuzyjne",
+  "audiocpp.includes_parts": "Zawiera: {parts}",
+  "audiocpp.download_parts": "Pobierz części",
+  "audiocpp.backend_note": "audio.cpp buduje ten model tylko dla {backends}. Twój audio.cpp używa {backend}, więc może się nie wczytać."
 }

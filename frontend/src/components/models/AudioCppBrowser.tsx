@@ -22,6 +22,14 @@ interface AudioCppPackage {
   uses: { task: string; label: string; place: "create" | "editor" }[];
   /** A part the family's models load (VAE, text model, vocoder), not a model. */
   component: boolean;
+  /** The parts it needs; its download brings them along. */
+  parts: {
+    id: string;
+    name: string;
+    installed: boolean;
+    downloading: boolean;
+    missing_bytes?: number | null;
+  }[];
   /** Whether its files exist on Hugging Face, once checked (null: not checked). */
   available?: boolean | null;
   /** The server's download state for this package. */
@@ -297,51 +305,16 @@ export function AudioCppBrowser({
 
   // One row per package: name, size, VRAM, uses, and its download controls.
   const packageRow = (pkg: AudioCppPackage) => {
-    const sizeBytes = pkg.installed ? pkg.total_bytes : pkg.missing_bytes;
+    // Ready only with its parts; a part still downloading counts as its download.
+    const partsMissing = pkg.parts.filter((part) => !part.installed);
+    const ready = pkg.installed && partsMissing.length === 0;
+    const partsDownloading = pkg.parts.some((part) => part.downloading);
     const gpuBytes = state?.gpu_vram_bytes ?? null;
     const fitsVram =
       gpuBytes !== null && pkg.vram_bytes != null ? pkg.vram_bytes <= gpuBytes * 0.95 : null;
     return (
       <div key={pkg.id} className="flex items-center justify-between gap-2">
-        <span className="min-w-0" title={pkg.id}>
-          <span className="flex flex-wrap items-center gap-1">
-            <span className="truncate font-medium">{pkg.name}</span>
-            {pkg.precision && (
-              <span className="px-1 py-0.5 rounded bg-[var(--rf-bg-input)] text-[0.625rem] uppercase text-[var(--rf-text-muted)]">
-                {pkg.precision}
-              </span>
-            )}
-            {pkg.gated && (
-              <span className="text-[0.625rem] text-[var(--rf-text-dim)]">
-                · {t("needs a Hugging Face token")}
-              </span>
-            )}
-          </span>
-          <span className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]">
-            <span className="inline-flex items-center gap-1">
-              <HardDrive className="w-3 h-3 shrink-0" />
-              {sizeBytes == null
-                ? t("Size unavailable")
-                : sizeBytes === 0
-                  ? "0 MB"
-                  : formatBytes(sizeBytes)}
-            </span>
-            {!pkg.component && pkg.vram_bytes != null && (
-              <span
-                className={`inline-flex items-center gap-1 ${
-                  fitsVram === false ? "text-[var(--rf-warning,#f59e0b)]" : ""
-                }`}
-                title={fitsVram === false ? t("Uses system RAM, slower") : t("Estimated VRAM")}
-              >
-                <Cpu className="w-3 h-3 shrink-0" />~{formatBytes(pkg.vram_bytes)}
-              </span>
-            )}
-          </span>
-          {pkg.component && (
-            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
-              {t("A part this family's models load; download it together with a model.")}
-            </span>
-          )}
+        <span className="min-w-0 space-y-0.5" title={pkg.id}>
           {pkg.uses.length > 0 &&
             (() => {
               const uses = pkg.uses
@@ -360,8 +333,23 @@ export function AudioCppBrowser({
                 </span>
               );
             })()}
+          {pkg.parts.length > 0 && (
+            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+              {t("Includes: {parts}", { parts: pkg.parts.map((part) => part.name).join(", ") })}
+            </span>
+          )}
+          {pkg.gated && (
+            <span className="block text-[0.625rem] text-[var(--rf-text-dim)]">
+              {t("needs a Hugging Face token")}
+            </span>
+          )}
+          {fitsVram === false && (
+            <span className="block text-[0.625rem] text-[var(--rf-warning,#f59e0b)]">
+              {t("Uses system RAM, slower")}
+            </span>
+          )}
         </span>
-        {pkg.installed ? (
+        {ready ? (
           <span className="flex items-center gap-1.5 shrink-0">
             <Check className="w-3.5 h-3.5 text-[var(--rf-success,#4ade80)]" />
             <button
@@ -372,11 +360,11 @@ export function AudioCppBrowser({
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </span>
-        ) : pkg.download?.phase === "downloading" ? (
+        ) : pkg.download?.phase === "downloading" || partsDownloading ? (
           <span className="flex items-center gap-1.5 shrink-0">
             <span className="flex items-center gap-1 text-[0.625rem] text-[var(--rf-text-muted)] tabular-nums">
               <Loader2 className="w-3 h-3 animate-spin" />
-              {downloadText(pkg.download) || t("Downloading...")}
+              {(pkg.download && downloadText(pkg.download)) || t("Downloading...")}
             </span>
             <button
               onClick={() => void cancelPackage(pkg.id)}
@@ -418,7 +406,9 @@ export function AudioCppBrowser({
             )}
             {pkg.download?.phase === "failed" || pkg.download?.phase === "cancelled"
               ? t("Retry")
-              : t("Download")}
+              : pkg.installed
+                ? t("Download parts")
+                : t("Download")}
           </button>
         )}
       </div>
@@ -433,21 +423,35 @@ export function AudioCppBrowser({
     const fitting = gpu
       ? group.filter((pkg) => pkg.vram_bytes != null && pkg.vram_bytes <= gpu * 0.95)
       : [];
+    // The suggestion: the largest that fits this GPU; without a known GPU, Q8_0
+    // (near full quality at half the size), else audio.cpp's default, else the smallest.
+    const bySize = [...group].sort((a, b) => (a.vram_bytes ?? 0) - (b.vram_bytes ?? 0));
+    const recommended =
+      fitting.sort((a, b) => (b.vram_bytes ?? 0) - (a.vram_bytes ?? 0))[0] ||
+      (gpu === null ? group.find((pkg) => /^q8/i.test(pkg.precision)) : undefined) ||
+      group.find((pkg) => pkg.default) ||
+      bySize[0];
     const chosen =
       group.find((pkg) => pkg.id === picked[key]) ||
       group.find((pkg) => pkg.installed) ||
       group.find((pkg) => pkg.download?.phase === "downloading") ||
-      group.find((pkg) => pkg.default) ||
-      // The largest that fits this GPU, else the first.
-      fitting.sort((a, b) => (b.vram_bytes ?? 0) - (a.vram_bytes ?? 0))[0] ||
-      group[0];
-    const size = (pkg: AudioCppPackage) => pkg.total_bytes ?? pkg.missing_bytes ?? null;
+      recommended;
+    // What a download takes on disk: the package and the parts it still needs.
+    const size = (pkg: AudioCppPackage) => {
+      const own = pkg.installed ? pkg.total_bytes : pkg.missing_bytes;
+      if (own == null) return null;
+      return (
+        own +
+        pkg.parts.reduce((sum, part) => sum + (part.installed ? 0 : (part.missing_bytes ?? 0)), 0)
+      );
+    };
     const label = (pkg: AudioCppPackage) =>
       [
         variantName(pkg),
         size(pkg) != null ? formatSize(size(pkg)) : null,
         pkg.vram_bytes != null ? `~${formatSize(pkg.vram_bytes)} VRAM` : null,
         pkg.installed ? `✓ ${t("Installed")}` : null,
+        pkg.id === recommended.id ? t("Recommended") : null,
       ]
         .filter(Boolean)
         .join(" · ");
@@ -528,7 +532,7 @@ export function AudioCppBrowser({
             onClick={() => void installRuntime()}
             className={`${
               // Up to date: a quiet button, since nothing needs doing.
-              state.runtime && state.latest === state.runtime.tag
+              state.runtime && (!state.latest || state.latest === state.runtime.tag)
                 ? "rf-btn-secondary"
                 : "rf-btn-primary"
             } px-3 py-1.5 flex items-center gap-1.5 cursor-pointer disabled:opacity-50`}
@@ -542,7 +546,7 @@ export function AudioCppBrowser({
             )}
             {!state.runtime
               ? t("Install audio.cpp")
-              : state.latest === state.runtime.tag
+              : !state.latest || state.latest === state.runtime.tag
                 ? t("Reinstall")
                 : t("Update audio.cpp")}
           </button>
@@ -610,15 +614,18 @@ export function AudioCppBrowser({
                     state.runtime &&
                     !family.backends.includes(state.runtime.backend) && (
                       <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                        {t("audio.cpp lists it for {backends}; it may not run on {backend}.", {
-                          backends: family.backends.join(", "),
-                          backend: state.runtime.backend,
-                        })}
+                        {t(
+                          "audio.cpp builds this model for {backends} only. Your audio.cpp uses {backend}, so it may fail to load.",
+                          {
+                            backends: family.backends.join(", ").toUpperCase(),
+                            backend: state.runtime.backend.toUpperCase(),
+                          },
+                        )}
                       </div>
                     )}
                   <div className="space-y-1.5">
-                    {groupPackages(family.packages).map((group) =>
-                      group.length === 1 ? packageRow(group[0]) : variantGroup(group),
+                    {groupPackages(family.packages.filter((pkg) => !pkg.component)).map((group) =>
+                      variantGroup(group),
                     )}
                   </div>
                 </div>

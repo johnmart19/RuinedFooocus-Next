@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "Stima della geometria",
   "desktop.models_depth_estimation": "Stima della profondità",
   "desktop.models_latent_upscalers": "Upscaler latenti",
-  "desktop.models_diffusion_models": "Modelli di diffusione"
+  "desktop.models_diffusion_models": "Modelli di diffusione",
+  "audiocpp.includes_parts": "Include: {parts}",
+  "audiocpp.download_parts": "Scarica le parti",
+  "audiocpp.backend_note": "audio.cpp compila questo modello solo per {backends}. Il tuo audio.cpp usa {backend}, quindi potrebbe non caricarsi."
 }

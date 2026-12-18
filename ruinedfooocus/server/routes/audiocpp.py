@@ -63,17 +63,37 @@ def install_package(package_id: str):
     if not models.claim_install(package_id):
         raise HTTPException(409, "This package is already downloading.")
 
-    dl_id, report = begin_managed_download(
-        package.get("display_name") or package_id, lambda: models.cancel_install(package_id)
-    )
+    # A model's download brings the parts it needs (its text model, VAE) along.
+    parts = [
+        part["id"]
+        for part in models.required_parts(package_id)
+        if not models.is_installed(part) and models.claim_install(part["id"])
+    ]
+
+    def cancel():
+        for item in (package_id, *parts):
+            models.cancel_install(item)
+
+    dl_id, report = begin_managed_download(package.get("display_name") or package_id, cancel)
+
+    # An installed model with missing parts downloads only the parts.
+    model_present = models.is_installed(package)
 
     def work():
+        queue = ([] if model_present else [package_id]) + parts
+        current = package_id
         try:
-            models.install(package_id, on_progress=report)
+            while queue:
+                current = queue.pop(0)
+                models.install(current, on_progress=report)
         except Exception:  # The status carries the error.
             pass
         finally:
-            report(models.download_status(package_id))
+            # Parts that never started (an earlier file failed) are free again, and
+            # so is the model's own claim when it was already there.
+            for item in queue + ([package_id] if model_present else []):
+                models.release_install(item)
+            report(models.download_status(current))
 
     _background(work)
     return {"phase": "downloading", "download_id": dl_id}

@@ -412,6 +412,12 @@ def _required_components(spec, package):
     return [part for part in spec.get("packages", []) if part["id"] in dependencies]
 
 
+def required_parts(package_id: str) -> list[dict]:
+    """The parts a model needs that are published as packages of their own."""
+    spec, package = find_package(package_id)
+    return [] if spec is None else _required_components(spec, package)
+
+
 def _downloadable(spec, package) -> bool:
     source = _download_source(spec, package)
     return (
@@ -971,6 +977,17 @@ def catalogue(category: str | None = None) -> list[dict]:
                     tasks=[] if reason else tasks,
                     uses=[] if reason else [_use(task) for task in tasks],
                     component=is_component(spec, package),
+                    # The parts it needs, which its download brings along.
+                    parts=[
+                        dict(
+                            id=part["id"],
+                            name=part.get("display_name") or part["id"],
+                            installed=is_installed(part),
+                            downloading=download_status(part["id"]).get("phase") == "downloading",
+                            missing_bytes=sizes_by_id.get(part["id"], {}).get("missing_bytes"),
+                        )
+                        for part in _required_components(spec, package)
+                    ],
                     # A running or finished download, so the page shows it after
                     # navigating away and back.
                     download=download_status(package["id"]),
@@ -1682,6 +1699,14 @@ def claim_install(package_id: str) -> bool:
         _DOWNLOADS[package_id] = {"phase": "downloading", "done": 0, "total": 0}
         _CANCEL[package_id] = threading.Event()
         return True
+
+
+def release_install(package_id: str) -> None:
+    """Drop a claim whose install never started (the model before it failed)."""
+    with _LOCK:
+        if (_DOWNLOADS.get(package_id) or {}).get("phase") == "downloading":
+            _DOWNLOADS.pop(package_id, None)
+            _CANCEL.pop(package_id, None)
 
 
 def cancel_install(package_id: str) -> bool:

@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "Geometri tahmini",
   "desktop.models_depth_estimation": "Derinlik tahmini",
   "desktop.models_latent_upscalers": "Gizli ölçekleyiciler",
-  "desktop.models_diffusion_models": "Difüzyon modelleri"
+  "desktop.models_diffusion_models": "Difüzyon modelleri",
+  "audiocpp.includes_parts": "İçerir: {parts}",
+  "audiocpp.download_parts": "Parçaları indir",
+  "audiocpp.backend_note": "audio.cpp bu modeli yalnızca {backends} için derler. audio.cpp'niz {backend} kullandığından yüklenmeyebilir."
 }

@@ -621,6 +621,38 @@ class AudioCppPreflightTests(unittest.TestCase):
         models._DOWNLOADS.pop("kokoro_82m_q8_0", None)
         models._CANCEL.pop("kokoro_82m_q8_0", None)
 
+    def test_a_model_download_brings_its_parts_and_frees_them_on_failure(self):
+        headers = {"X-RF-Token": self.token}
+        installed = []
+
+        def install(package_id, **_kwargs):
+            installed.append(package_id)
+            if fail:
+                models._DOWNLOADS[package_id] = {"phase": "failed"}
+                raise RuntimeError("network")
+            models._DOWNLOADS[package_id] = {"phase": "done"}
+
+        for fail, expected in ((False, ["kokoro_82m_q8_0", "part_a"]), (True, ["kokoro_82m_q8_0"])):
+            installed.clear()
+            with (
+                patch.object(models, "required_parts", return_value=[{"id": "part_a"}]),
+                patch.object(models, "is_installed", return_value=False),
+                patch.object(models, "install", side_effect=install),
+                patch(
+                    "ruinedfooocus.server.routes.audiocpp._background", side_effect=lambda f: f()
+                ),
+            ):
+                response = self.client.post(
+                    "/api/v1/audio-cpp/packages/kokoro_82m_q8_0/install", headers=headers
+                )
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(installed, expected)
+            # A part that never started is not left "downloading".
+            self.assertNotEqual(models.download_status("part_a").get("phase"), "downloading")
+            for item in ("kokoro_82m_q8_0", "part_a"):
+                models._DOWNLOADS.pop(item, None)
+                models._CANCEL.pop(item, None)
+
 
 if __name__ == "__main__":
     unittest.main()

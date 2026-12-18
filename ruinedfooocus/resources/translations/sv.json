@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "Geometriuppskattning",
   "desktop.models_depth_estimation": "Djupuppskattning",
   "desktop.models_latent_upscalers": "Latenta uppskalare",
-  "desktop.models_diffusion_models": "Diffusionsmodeller"
+  "desktop.models_diffusion_models": "Diffusionsmodeller",
+  "audiocpp.includes_parts": "Inkluderar: {parts}",
+  "audiocpp.download_parts": "Ladda ned delar",
+  "audiocpp.backend_note": "audio.cpp bygger den här modellen bara för {backends}. Ditt audio.cpp använder {backend}, så den kanske inte laddas."
 }

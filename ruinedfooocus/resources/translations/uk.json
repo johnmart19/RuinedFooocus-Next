@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "Оцінка геометрії",
   "desktop.models_depth_estimation": "Оцінка глибини",
   "desktop.models_latent_upscalers": "Латентні апскейлери",
-  "desktop.models_diffusion_models": "Дифузійні моделі"
+  "desktop.models_diffusion_models": "Дифузійні моделі",
+  "audiocpp.includes_parts": "Містить: {parts}",
+  "audiocpp.download_parts": "Завантажити частини",
+  "audiocpp.backend_note": "audio.cpp збирає цю модель лише для {backends}. Ваш audio.cpp використовує {backend}, тож вона може не завантажитися."
 }

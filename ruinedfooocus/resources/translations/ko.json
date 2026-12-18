@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "형상 추정",
   "desktop.models_depth_estimation": "깊이 추정",
   "desktop.models_latent_upscalers": "잠재 업스케일러",
-  "desktop.models_diffusion_models": "확산 모델"
+  "desktop.models_diffusion_models": "확산 모델",
+  "audiocpp.includes_parts": "포함: {parts}",
+  "audiocpp.download_parts": "구성 요소 다운로드",
+  "audiocpp.backend_note": "audio.cpp는 이 모델을 {backends}용으로만 빌드합니다. 사용 중인 audio.cpp는 {backend}이므로 로드되지 않을 수 있습니다."
 }

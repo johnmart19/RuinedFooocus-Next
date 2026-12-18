@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "幾何估計",
   "desktop.models_depth_estimation": "深度估計",
   "desktop.models_latent_upscalers": "潛空間放大器",
-  "desktop.models_diffusion_models": "擴散模型"
+  "desktop.models_diffusion_models": "擴散模型",
+  "audiocpp.includes_parts": "包含：{parts}",
+  "audiocpp.download_parts": "下載元件",
+  "audiocpp.backend_note": "audio.cpp 僅為 {backends} 建置此模型。你的 audio.cpp 使用 {backend}，因此可能無法載入。"
 }

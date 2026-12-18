@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "Geometrieschatting",
   "desktop.models_depth_estimation": "Diepteschatting",
   "desktop.models_latent_upscalers": "Latente upscalers",
-  "desktop.models_diffusion_models": "Diffusiemodellen"
+  "desktop.models_diffusion_models": "Diffusiemodellen",
+  "audiocpp.includes_parts": "Inclusief: {parts}",
+  "audiocpp.download_parts": "Onderdelen downloaden",
+  "audiocpp.backend_note": "audio.cpp bouwt dit model alleen voor {backends}. Jouw audio.cpp gebruikt {backend}, dus laden kan mislukken."
 }

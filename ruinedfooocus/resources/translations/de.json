@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "Geometrieschätzung",
   "desktop.models_depth_estimation": "Tiefenschätzung",
   "desktop.models_latent_upscalers": "Latent-Upscaler",
-  "desktop.models_diffusion_models": "Diffusionsmodelle"
+  "desktop.models_diffusion_models": "Diffusionsmodelle",
+  "audiocpp.includes_parts": "Enthält: {parts}",
+  "audiocpp.download_parts": "Teile herunterladen",
+  "audiocpp.backend_note": "audio.cpp baut dieses Modell nur für {backends}. Dein audio.cpp nutzt {backend}, daher lädt es eventuell nicht."
 }

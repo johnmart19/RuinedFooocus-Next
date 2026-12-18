@@ -3320,5 +3320,8 @@
   "desktop.models_geometry_estimation": "形状推定",
   "desktop.models_depth_estimation": "深度推定",
   "desktop.models_latent_upscalers": "潜在空間アップスケーラー",
-  "desktop.models_diffusion_models": "拡散モデル"
+  "desktop.models_diffusion_models": "拡散モデル",
+  "audiocpp.includes_parts": "含まれるもの: {parts}",
+  "audiocpp.download_parts": "部品をダウンロード",
+  "audiocpp.backend_note": "audio.cpp はこのモデルを {backends} 向けにのみビルドしています。お使いの audio.cpp は {backend} のため、読み込めない場合があります。"
 }
