@@ -6,11 +6,26 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
-from ruinedfooocus.core.model_folders import model_folders
+from ruinedfooocus.core.model_folders import ensure_model_root, model_folders
 from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
 
 
 class ModelFolderTests(unittest.TestCase):
+    def test_required_media_root_accepts_resolved_data_root_spelling(self):
+        base = Path.cwd() / "short-name"
+        resolved = Path.cwd() / "Long Name" / "models"
+        requested = resolved / "images" / "text_encoders"
+        with (
+            patch.dict("os.environ", RF_DATA_DIR=str(base)),
+            patch.object(Path, "resolve", return_value=resolved),
+            patch.object(Path, "is_dir", return_value=False),
+            patch(
+                "ruinedfooocus.core.model_folders.ensure_app_directory", return_value=requested
+            ) as create,
+        ):
+            self.assertEqual(ensure_model_root(requested, required=True), requested)
+        create.assert_called_once_with("models", "images", "text_encoders")
+
     def test_an_unconfigured_folder_is_models_name(self):
         roots = model_folders({}, "frame_interpolation", lambda value: value)
         # Its media folders first, then the old flat models/<name>.

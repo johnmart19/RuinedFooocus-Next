@@ -159,6 +159,14 @@ def ensure_model_root(root, *, required=False):
     # for each configured root at startup. Resolve the models folder once; a
     # category resolves on its own only when it is itself a link or junction.
     models_resolved = models.resolve()
+    if required and models_resolved != models:
+        for media in MEDIA_FOLDERS:
+            if root.parent == models_resolved / media:
+                if root.is_dir():
+                    return root
+                # The request captured a resolved path. Recover a missing owned leaf
+                # for an alternate spelling, with the usual reparse-point guard.
+                return ensure_app_directory("models", media, root.name)
     for name in MODEL_DIRECTORIES:
         owned = models / name
         try:
