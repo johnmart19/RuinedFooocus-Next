@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "或选择预设声音...",
   "desktop.comfyui_only": "仅限 ComfyUI",
   "desktop.shader_workflows": "着色器工作流",
-  "desktop.workflows": "工作流"
+  "desktop.workflows": "工作流",
+  "editor.default_birefnet": "默认 BiRefNet",
+  "models.workflow_files": "工作流文件（JSON 或 ZIP）",
+  "settings.maintenance_cleared_kept": "已清除 {removed} 个，保留 {skipped} 个",
+  "maintenance.artwork_refreshed": "在线浏览目录时会刷新已下载的图片。",
+  "maintenance.retained_parts": "保留的下载片段",
+  "maintenance.retained_parts_info": "清除为重试或继续而保留的数据。正在进行的传输和已安装的模型会保留。",
+  "editor.generation_progress": "生成进度"
 }

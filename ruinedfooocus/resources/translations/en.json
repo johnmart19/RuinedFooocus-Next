@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "Or a preset voice...",
   "desktop.comfyui_only": "ComfyUI only",
   "desktop.shader_workflows": "Shader workflows",
-  "desktop.workflows": "Workflows"
+  "desktop.workflows": "Workflows",
+  "editor.default_birefnet": "Default BiRefNet",
+  "models.workflow_files": "Workflow files (JSON or ZIP)",
+  "settings.maintenance_cleared_kept": "{removed} cleared, {skipped} kept",
+  "maintenance.artwork_refreshed": "Downloaded artwork is refreshed when you browse the catalogue online.",
+  "maintenance.retained_parts": "Retained download parts",
+  "maintenance.retained_parts_info": "Clear bytes kept for retry or resume. Active transfers and installed models are preserved.",
+  "editor.generation_progress": "Generation progress"
 }

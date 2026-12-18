@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "Of een vooraf ingestelde stem...",
   "desktop.comfyui_only": "Alleen in ComfyUI",
   "desktop.shader_workflows": "Shaderworkflows",
-  "desktop.workflows": "Workflows"
+  "desktop.workflows": "Workflows",
+  "editor.default_birefnet": "Standaard BiRefNet",
+  "models.workflow_files": "Workflowbestanden (JSON of ZIP)",
+  "settings.maintenance_cleared_kept": "{removed} gewist, {skipped} behouden",
+  "maintenance.artwork_refreshed": "Gedownloade afbeeldingen worden vernieuwd wanneer je de catalogus online bekijkt.",
+  "maintenance.retained_parts": "Bewaarde downloaddelen",
+  "maintenance.retained_parts_info": "Wist gegevens die zijn bewaard om opnieuw te proberen of te hervatten. Actieve overdrachten en geïnstalleerde modellen blijven behouden.",
+  "editor.generation_progress": "Voortgang van het genereren"
 }

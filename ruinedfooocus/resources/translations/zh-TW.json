@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "或選擇預設聲音...",
   "desktop.comfyui_only": "僅限 ComfyUI",
   "desktop.shader_workflows": "著色器工作流程",
-  "desktop.workflows": "工作流程"
+  "desktop.workflows": "工作流程",
+  "editor.default_birefnet": "預設 BiRefNet",
+  "models.workflow_files": "工作流程檔案（JSON 或 ZIP）",
+  "settings.maintenance_cleared_kept": "已清除 {removed} 個，保留 {skipped} 個",
+  "maintenance.artwork_refreshed": "線上瀏覽目錄時會重新整理已下載的圖片。",
+  "maintenance.retained_parts": "保留的下載片段",
+  "maintenance.retained_parts_info": "清除為重試或繼續而保留的資料。進行中的傳輸和已安裝的模型會保留。",
+  "editor.generation_progress": "生成進度"
 }

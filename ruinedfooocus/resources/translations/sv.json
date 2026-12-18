@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "Eller en förinställd röst...",
   "desktop.comfyui_only": "Endast i ComfyUI",
   "desktop.shader_workflows": "Shaderarbetsflöden",
-  "desktop.workflows": "Arbetsflöden"
+  "desktop.workflows": "Arbetsflöden",
+  "editor.default_birefnet": "Standard-BiRefNet",
+  "models.workflow_files": "Arbetsflödesfiler (JSON eller ZIP)",
+  "settings.maintenance_cleared_kept": "{removed} rensade, {skipped} behållna",
+  "maintenance.artwork_refreshed": "Nedladdade bilder uppdateras när du bläddrar i katalogen online.",
+  "maintenance.retained_parts": "Sparade nedladdningsdelar",
+  "maintenance.retained_parts_info": "Rensar data som sparats för nytt försök eller återupptagning. Pågående överföringar och installerade modeller behålls.",
+  "editor.generation_progress": "Genereringsförlopp"
 }

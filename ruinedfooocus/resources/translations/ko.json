@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "또는 프리셋 목소리...",
   "desktop.comfyui_only": "ComfyUI 전용",
   "desktop.shader_workflows": "셰이더 워크플로",
-  "desktop.workflows": "워크플로"
+  "desktop.workflows": "워크플로",
+  "editor.default_birefnet": "기본 BiRefNet",
+  "models.workflow_files": "워크플로 파일(JSON 또는 ZIP)",
+  "settings.maintenance_cleared_kept": "{removed}개 삭제, {skipped}개 유지",
+  "maintenance.artwork_refreshed": "다운로드한 이미지는 온라인에서 카탈로그를 둘러볼 때 새로 고쳐집니다.",
+  "maintenance.retained_parts": "보관된 다운로드 조각",
+  "maintenance.retained_parts_info": "재시도나 재개를 위해 보관한 데이터를 지웁니다. 진행 중인 전송과 설치된 모델은 유지됩니다.",
+  "editor.generation_progress": "생성 진행률"
 }

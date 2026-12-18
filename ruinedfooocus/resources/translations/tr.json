@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "Ya da hazır bir ses...",
   "desktop.comfyui_only": "Yalnızca ComfyUI",
   "desktop.shader_workflows": "Gölgelendirici iş akışları",
-  "desktop.workflows": "İş akışları"
+  "desktop.workflows": "İş akışları",
+  "editor.default_birefnet": "Varsayılan BiRefNet",
+  "models.workflow_files": "İş akışı dosyaları (JSON veya ZIP)",
+  "settings.maintenance_cleared_kept": "{removed} temizlendi, {skipped} korundu",
+  "maintenance.artwork_refreshed": "İndirilen görseller, katalogda çevrimiçi gezindiğinizde yenilenir.",
+  "maintenance.retained_parts": "Saklanan indirme parçaları",
+  "maintenance.retained_parts_info": "Yeniden deneme veya sürdürme için saklanan verileri temizler. Etkin aktarımlar ve yüklü modeller korunur.",
+  "editor.generation_progress": "Oluşturma ilerlemesi"
 }

@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "Или готовый голос...",
   "desktop.comfyui_only": "Только в ComfyUI",
   "desktop.shader_workflows": "Процессы с шейдерами",
-  "desktop.workflows": "Рабочие процессы"
+  "desktop.workflows": "Рабочие процессы",
+  "editor.default_birefnet": "BiRefNet по умолчанию",
+  "models.workflow_files": "Файлы рабочих процессов (JSON или ZIP)",
+  "settings.maintenance_cleared_kept": "Удалено: {removed}, оставлено: {skipped}",
+  "maintenance.artwork_refreshed": "Загруженные изображения обновляются при просмотре каталога онлайн.",
+  "maintenance.retained_parts": "Сохранённые части загрузок",
+  "maintenance.retained_parts_info": "Удаляет данные, сохранённые для повтора или продолжения. Активные загрузки и установленные модели сохраняются.",
+  "editor.generation_progress": "Ход генерации"
 }

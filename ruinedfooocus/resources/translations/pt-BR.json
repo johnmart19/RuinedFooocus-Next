@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "Ou uma voz predefinida...",
   "desktop.comfyui_only": "Apenas no ComfyUI",
   "desktop.shader_workflows": "Fluxos com shaders",
-  "desktop.workflows": "Fluxos de trabalho"
+  "desktop.workflows": "Fluxos de trabalho",
+  "editor.default_birefnet": "BiRefNet padrão",
+  "models.workflow_files": "Arquivos de fluxo de trabalho (JSON ou ZIP)",
+  "settings.maintenance_cleared_kept": "{removed} removidos, {skipped} mantidos",
+  "maintenance.artwork_refreshed": "As imagens baixadas são atualizadas quando você navega pelo catálogo online.",
+  "maintenance.retained_parts": "Partes de download mantidas",
+  "maintenance.retained_parts_info": "Limpa os dados mantidos para tentar de novo ou retomar. Transferências ativas e modelos instalados são preservados.",
+  "editor.generation_progress": "Progresso da geração"
 }

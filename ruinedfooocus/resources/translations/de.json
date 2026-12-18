@@ -3289,5 +3289,12 @@
   "desktop.preset_voice": "Oder eine Stimmvorlage...",
   "desktop.comfyui_only": "Nur in ComfyUI",
   "desktop.shader_workflows": "Shader-Workflows",
-  "desktop.workflows": "Workflows"
+  "desktop.workflows": "Workflows",
+  "editor.default_birefnet": "Standard-BiRefNet",
+  "models.workflow_files": "Workflow-Dateien (JSON oder ZIP)",
+  "settings.maintenance_cleared_kept": "{removed} entfernt, {skipped} behalten",
+  "maintenance.artwork_refreshed": "Heruntergeladene Vorschaubilder werden aktualisiert, wenn du den Katalog online durchsuchst.",
+  "maintenance.retained_parts": "Aufbewahrte Download-Teile",
+  "maintenance.retained_parts_info": "Löscht für Wiederholen oder Fortsetzen aufbewahrte Daten. Laufende Übertragungen und installierte Modelle bleiben erhalten.",
+  "editor.generation_progress": "Generierungsfortschritt"
 }
