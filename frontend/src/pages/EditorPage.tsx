@@ -1467,7 +1467,7 @@ export const EditorPage: React.FC = () => {
           </div>
         )}
 
-        {action === "rembg" && (capabilities?.rembg_models?.length ?? 0) > 0 && (
+        {action === "rembg" && (
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
               {t("Background model")}
@@ -1476,7 +1476,10 @@ export const EditorPage: React.FC = () => {
               size="sm"
               value={rembgModel}
               onChange={(val) => setRembgModel(val)}
-              options={capabilities?.rembg_models || []}
+              options={[
+                { value: "", label: t("Automatic (ONNX)") },
+                ...(capabilities?.rembg_models || []).map((name) => ({ value: name, label: name })),
+              ]}
               className="w-full"
             />
             <label

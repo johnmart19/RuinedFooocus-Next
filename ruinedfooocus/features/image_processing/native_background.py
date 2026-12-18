@@ -1,4 +1,4 @@
-"""Explicit local BiRefNet removal through the pinned native loader and mask node."""
+"""Local BiRefNet removal through the pinned native loader and mask node."""
 
 from pathlib import Path
 
@@ -11,8 +11,12 @@ def validate_model(path):
         raise ValueError(
             "Native background removal currently requires BiRefNet safetensors weights."
         )
-    if "bb.layers.1.blocks.0.attn.relative_position_index" not in cached_safetensors_header(path):
-        raise ValueError("The selected local file does not have the native BiRefNet contract.")
+    header = cached_safetensors_header(path)
+    if "bb.layers.1.blocks.0.attn.relative_position_index" in header:
+        return "BiRefNet"
+    if "decoder.pyramid_necks.0.weight" in header:
+        return "BiRefNet v2"
+    raise ValueError("The selected local file does not have a native BiRefNet contract.")
 
 
 def local_models(manager):
@@ -44,6 +48,7 @@ def remove_background(owner, image, data, manager, check_cancelled):
     import torch
     from PIL import Image, ImageOps, ImageChops
     from comfy.bg_removal_model import load
+    from comfy.model_management import get_torch_device
     from comfy_extras.nodes_bg_removal import RemoveBackground
     from ruinedfooocus.features.generation.image_preparation import prepared_asset
 
@@ -53,7 +58,7 @@ def remove_background(owner, image, data, manager, check_cancelled):
     check_cancelled()
     name = data["rembg_native_model"]
     with prepared_asset(data, "background-removal", name, manager, "background_removal") as path:
-        validate_model(path)
+        architecture = validate_model(path)
         signature = file_signature(path)
         cached = getattr(owner, "_native_background", None)
         if cached is None or cached[0] != signature:
@@ -63,6 +68,11 @@ def remove_background(owner, image, data, manager, check_cancelled):
                 raise ValueError(
                     "The native loader did not recognize this background-removal model."
                 )
+            # Background removal uses image placement. Text-encoder placement
+            # can select CPU even when the active image runtime uses a GPU.
+            image_device = get_torch_device()
+            model.load_device = image_device
+            model.patcher.load_device = image_device
             owner._native_background = (signature, model)
         model = owner._native_background[1]
         pixels = torch.from_numpy(np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0)[None,]
@@ -81,8 +91,8 @@ def remove_background(owner, image, data, manager, check_cancelled):
         data["native_background_source"] = dict(
             name=Path(name).name,
             size=signature[1],
-            native="BiRefNet",
+            native=architecture,
             device=str(model.load_device),
         )
-        data["rembg_runtime_status"] = f"Native BiRefNet: {model.load_device}"
+        data["rembg_runtime_status"] = f"Native {architecture}: {model.load_device}"
     return image
