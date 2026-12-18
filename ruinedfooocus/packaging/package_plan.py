@@ -698,7 +698,9 @@ def bootstrap_plan(
                 hashlib.sha256("\n".join(roots).encode()).hexdigest(),
             )
         )
-    if recipe.startswith("rocm"):
+    # A kept ROCm stack (a --cpu start on an AMD install keeps it) also needs the
+    # locally built rocm metadata package, or "rocm==<version>" cannot resolve.
+    if recipe.startswith("rocm") or (installed and "rocm" in installed.get("versions", {})):
         from ruinedfooocus.packaging.rocm_installer import rocm_metadata_layer
         from ruinedfooocus.packaging.runtime_bundles import bundle_for
 
