@@ -79,3 +79,21 @@ class RetainedDownloadTests(unittest.TestCase):
             report({"phase": "cancelled"})
             self.assertEqual(models.list_downloads()["downloads"][0]["status"], "cancelled")
             self.assertEqual(broadcast.call_args.args[0], "download.cancelled")
+
+    def test_hub_file_page_queues_the_binary_resolve_url(self):
+        from ruinedfooocus.server.routes import models
+
+        with (
+            patch.object(models, "_DOWNLOADS", {}),
+            patch.object(models, "_DOWNLOAD_SPECS", {}),
+            patch.object(models, "_start_download_subscription") as submit,
+        ):
+            models._enqueue_download(
+                url="https://huggingface.co/author/repo/blob/v1/parts/model.safetensors#details",
+                destination=Path("models/loras/model.safetensors"),
+                filename="model.safetensors",
+            )
+        self.assertEqual(
+            submit.call_args.args[1]["url"],
+            "https://huggingface.co/author/repo/resolve/v1/parts/model.safetensors",
+        )

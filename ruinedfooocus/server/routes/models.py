@@ -1243,8 +1243,16 @@ def _start_download_subscription(dl_id: str, spec: dict):
 def _enqueue_download(
     *, url: str, destination: Path, filename: str, expected_size=None, sha256=None, model_root=None
 ):
+    from urllib.parse import urlsplit
+
     from ruinedfooocus.core.cache_contract import canonical_path_key
 
+    parsed = urlsplit(url)
+    path_parts = parsed.path.split("/")
+    if parsed.hostname == "huggingface.co" and len(path_parts) >= 6 and path_parts[3] == "blob":
+        # The file page serves HTML. Keep the exact repository, revision and filename.
+        path_parts[3] = "resolve"
+        url = parsed._replace(path="/".join(path_parts), fragment="").geturl()
     destination = Path(destination).resolve()
     dl_id = uuid.uuid4().hex[:12]
     spec = {
