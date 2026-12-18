@@ -1074,6 +1074,27 @@ class CivitaiClassTests(unittest.TestCase):
             path = popular_models.installed_path(entry, manager)
         self.assertEqual(Path(path).as_posix(), "models/video/loras/slider.safetensors")
 
+    def test_civitai_video_base_names_map_to_the_classes_comfyui_detects(self):
+        from ruinedfooocus.features.models import popular_models
+
+        # The classes ComfyUI's workflow map lists, each runnable here.
+        with (
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.known_classes",
+                return_value={"WAN21_T2V", "WAN21_I2V", "WAN22_T2V", "LTXV", "LTXAV"},
+            ),
+            patch("ruinedfooocus.features.models.image_scope.retired_family", return_value=False),
+        ):
+            names = {
+                "Wan Video 2.2 T2V-A14B": "WAN21_T2V",
+                "Wan Video 2.2 I2V-A14B": "WAN21_I2V",
+                "Wan Video 2.2 TI2V-5B": "WAN22_T2V",
+                "LTXV": "LTXV",
+                "LTXV 2.3": "LTXAV",
+            }
+            for name, model_class in names.items():
+                self.assertEqual(popular_models.supported_family(name), model_class, name)
+
     def test_civitai_lycoris_counts_as_a_lora_and_upscalers_need_no_family(self):
         from ruinedfooocus.features.models import popular_models
 

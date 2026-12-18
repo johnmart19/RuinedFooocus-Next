@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import logging
 from pathlib import Path
 import os
+import re
 import threading
 import time
 import uuid
@@ -795,7 +796,9 @@ def get_model_catalogue(
     items = []
     for key, info in entries.items():
         path_key = info.get("path", "")
-        if key.startswith(("llm/", "vision/")) or "llm" in path_key or "vision" in path_key:
+        # Chat models live in the llm and vision folders (not clip_vision).
+        folder = path_key.replace("\\", "/").split("/")[0].lower()
+        if key.startswith(("llm/", "vision/")) or folder in ("llm", "vision"):
             cat = "chat"
         elif "checkpoint" in path_key or "unet" in path_key:
             cat = "checkpoint"
@@ -826,10 +829,14 @@ def get_model_catalogue(
                     preview = media_file_url(tpl_img)
             except Exception:
                 preview = None
+        # "Qwen3-1.7B-Q8_0.gguf" -> name "Qwen3-1.7B", quantization "Q8_0".
+        stem = Path(filename).stem
+        quant = re.search(r"(?i)[-_.](?:UD-)?((?:I?Q\d[\w]*|F16|F32|BF16|MXFP4))$", stem)
         items.append(
             {
                 "key": key,
-                "name": key,
+                "name": stem[: quant.start()] if quant else stem,
+                "quant": quant.group(1).upper() if quant else "",
                 "category": cat,
                 "filename": filename,
                 "path_key": path_key,
@@ -838,7 +845,8 @@ def get_model_catalogue(
                 "sha256": info.get("sha256"),
                 "source": provenance.get(key),
                 "installed": installed,
-                "preview_url": preview or default_urls.get(cat),
+                # Chat models have no pictures: the card shows an icon, not a stand-in.
+                "preview_url": preview or (None if cat == "chat" else default_urls.get(cat)),
             }
         )
     return {"items": items, "total": len(items)}
@@ -1148,7 +1156,8 @@ def get_popular_models(
                 period,
                 cache_dir=cache_dir,
                 include_mature=include_mature,
-                base=base or None,
+                # The Video tab asks Civitai for video base models, not its overall top.
+                base=base or ("media:video" if media == "video" else None),
             )
             raw_items = loaded.get("entries") or []
             status = loaded.get("error") or (

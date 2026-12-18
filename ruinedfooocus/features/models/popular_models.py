@@ -75,7 +75,27 @@ CIVITAI_FOLDERS = {
 # Categories whose files work without a model family (an upscaler is not "for" one).
 _FAMILY_FREE = ("Upscalers",)
 # Base-model names Civitai uses that the family table spells differently.
-_EXTRA_FAMILIES = {"qwen21": "QwenImage21", "flux3": "Flux3", "flux2": "Flux2"}
+_EXTRA_FAMILIES = {
+    "qwen21": "QwenImage21",
+    "flux3": "Flux3",
+    "flux2": "Flux2",
+    # Civitai's video base models, by the class ComfyUI detects in their files: Wan
+    # 2.2's A14B models keep Wan 2.1's layout; its TI2V-5B is ComfyUI's WAN22; LTX-2
+    # (2, 2.3, 2.5) makes video with audio.
+    "wanvideo": "WAN21_T2V",
+    "wanvideo13bt2v": "WAN21_T2V",
+    "wanvideo14bt2v": "WAN21_T2V",
+    "wanvideo14bi2v480p": "WAN21_I2V",
+    "wanvideo14bi2v720p": "WAN21_I2V",
+    "wanvideo22t2va14b": "WAN21_T2V",
+    "wanvideo22i2va14b": "WAN21_I2V",
+    "wanvideo22ti2v5b": "WAN22_T2V",
+    "hunyuanvideo": "HunyuanVideo",
+    "ltxv": "LTXV",
+    "ltxv2": "LTXAV",
+    "ltxv23": "LTXAV",
+    "ltxv25": "LTXAV",
+}
 _locks, _locks_guard = {}, threading.Lock()
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._ ()+-]")
 
@@ -381,7 +401,17 @@ def civitai_base_models(cache_dir=None):
 
 
 def base_models_for(model_class, cache_dir=None):
-    """Civitai's base-model names that are this ComfyUI model class."""
+    """Civitai's base-model names that are this ComfyUI model class, or, for
+    "media:<medium>", every base model whose class makes that medium."""
+    if str(model_class).startswith("media:"):
+        from ruinedfooocus.features.models.model_media import class_media
+
+        medium = model_class.split(":", 1)[1]
+        return [
+            name
+            for name in civitai_base_models(cache_dir)
+            if (family := supported_family(name)) and class_media(family) == medium
+        ]
     return [
         name for name in civitai_base_models(cache_dir) if supported_family(name) == model_class
     ]
@@ -680,7 +710,9 @@ def load(
             )
             if base:
                 # Only what is made for that model (Civitai's base names can be wider).
-                entries = [e for e in entries if e.get("family") == base]
+                entries = [
+                    e for e in entries if (base.startswith("media:") or e.get("family") == base)
+                ]
             fetched = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix(".tmp")

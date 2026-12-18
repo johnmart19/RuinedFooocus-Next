@@ -7,6 +7,7 @@ import {
   X,
   Cpu,
   Layers,
+  MessageSquare,
   Loader2,
   ExternalLink,
   Link2,
@@ -177,6 +178,8 @@ export const ModelsPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [installed, setInstalled] = useState<InstalledModelItem[]>([]);
   const [catalogue, setCatalogue] = useState<CatalogueModelItem[]>([]);
+  // The quantization chosen on each Recommended chat model's card, by model name.
+  const [catalogueChoice, setCatalogueChoice] = useState<Record<string, string>>({});
   const [popular, setPopular] = useState<PopularPayload | null>(null);
   const [popularCategory, setPopularCategory] = useState("");
   const [popularSort, setPopularSort] = useState("");
@@ -810,26 +813,6 @@ export const ModelsPage: React.FC = () => {
               </div>
             )}
 
-            {downloadSource === "Catalogue" && (
-              <div className="flex flex-wrap items-center gap-1">
-                {(media === "chat"
-                  ? (["chat"] as const)
-                  : (["all", "checkpoint", "lora", "upscaler", "component"] as const)
-                ).map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setCatalogueCategory(cat)}
-                    className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
-                      catalogueCategory === cat
-                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
-                        : "rf-btn-secondary"
-                    }`}
-                  >
-                    {t(cat === "all" ? "All" : cat)}
-                  </button>
-                ))}
-              </div>
-            )}
             {downloadSource !== "Catalogue" &&
               downloadSource !== "Tasks" &&
               downloadSource !== "AudioCpp" &&
@@ -1108,60 +1091,112 @@ export const ModelsPage: React.FC = () => {
             <AudioCppBrowser query={query} refreshTick={refreshTick} />
           ) : downloadSource === "Catalogue" ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
-              {catalogue.map((entry) => (
-                <div key={entry.key} className="rf-panel rounded-xl overflow-hidden flex flex-col">
-                  <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
-                    <Layers
-                      aria-hidden="true"
-                      className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
-                    />
-                    {entry.preview_url && (
-                      <img
-                        src={mediaUrl(entry.preview_url)}
-                        alt={entry.name}
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                        className="relative w-full h-full object-cover"
-                      />
-                    )}
-                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
-                      {entry.category}
-                    </span>
-                  </div>
-                  <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-medium line-clamp-2">{entry.name}</div>
-                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                        {formatBytes(entry.size_bytes)}
-                      </div>
+              {/* One card per model; its quantizations are a menu, as on audio.cpp. */}
+              {Object.values(
+                catalogue.reduce<Record<string, CatalogueModelItem[]>>((groups, entry) => {
+                  (groups[entry.name] ||= []).push(entry);
+                  return groups;
+                }, {}),
+              ).map((group) => {
+                const name = group[0].name;
+                const entry =
+                  group.find((item) => item.key === catalogueChoice[name]) ||
+                  group.find((item) => item.installed) ||
+                  group.find((item) => /^Q8/i.test(item.quant || "")) ||
+                  group[0];
+                const sizes = group
+                  .map((item) => item.size_bytes)
+                  .filter((value): value is number => Boolean(value));
+                const low = Math.min(...sizes);
+                const high = Math.max(...sizes);
+                return (
+                  <div key={name} className="rf-panel rounded-xl overflow-hidden flex flex-col">
+                    <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                      {entry.category === "chat" ? (
+                        <MessageSquare
+                          aria-hidden="true"
+                          className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
+                        />
+                      ) : (
+                        <Layers
+                          aria-hidden="true"
+                          className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
+                        />
+                      )}
+                      {entry.preview_url && (
+                        <img
+                          src={mediaUrl(entry.preview_url)}
+                          alt={name}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                          className="relative w-full h-full object-cover"
+                        />
+                      )}
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
+                        {entry.category}
+                      </span>
                     </div>
-                    <button
-                      disabled={entry.installed}
-                      onClick={async () => {
-                        try {
-                          await apiFetch("/api/v1/models/downloads", {
-                            method: "POST",
-                            body: JSON.stringify({ key: entry.key }),
-                          });
-                          pushToast("info", `Started download: ${entry.filename}`);
-                        } catch (err) {
-                          pushToast(
-                            "error",
-                            err instanceof Error ? err.message : "Download failed to start.",
-                          );
-                        }
-                      }}
-                      className={`w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
-                        entry.installed ? "rf-btn-secondary opacity-60" : "rf-btn-primary"
-                      }`}
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{entry.installed ? t("Installed") : t("Download")}</span>
-                    </button>
+                    <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <div className="text-xs font-medium line-clamp-2 [overflow-wrap:anywhere]">
+                          {name}
+                        </div>
+                        <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                          {sizes.length === 0
+                            ? ""
+                            : low === high
+                              ? formatBytes(low)
+                              : `${formatBytes(low)}–${formatBytes(high)}`}
+                        </div>
+                        {group.length > 1 && (
+                          <RfSelect
+                            size="sm"
+                            value={entry.key}
+                            onChange={(key) =>
+                              setCatalogueChoice((prev) => ({ ...prev, [name]: key }))
+                            }
+                            options={group.map((item) => ({
+                              value: item.key,
+                              label: [
+                                item.quant || item.filename,
+                                formatBytes(item.size_bytes),
+                                item.installed ? `✓ ${t("Installed")}` : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" · "),
+                            }))}
+                            className="w-full"
+                          />
+                        )}
+                      </div>
+                      <button
+                        disabled={entry.installed}
+                        onClick={async () => {
+                          try {
+                            await apiFetch("/api/v1/models/downloads", {
+                              method: "POST",
+                              body: JSON.stringify({ key: entry.key }),
+                            });
+                            pushToast("info", `Started download: ${entry.filename}`);
+                          } catch (err) {
+                            pushToast(
+                              "error",
+                              err instanceof Error ? err.message : "Download failed to start.",
+                            );
+                          }
+                        }}
+                        className={`w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                          entry.installed ? "rf-btn-secondary opacity-60" : "rf-btn-primary"
+                        }`}
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{entry.installed ? t("Installed") : t("Download")}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="space-y-3">

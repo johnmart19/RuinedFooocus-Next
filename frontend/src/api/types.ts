@@ -416,7 +416,10 @@ export interface InstalledModelItem {
 
 export interface CatalogueModelItem {
   key: string;
+  /** The model's name without folder, extension or quantization. */
   name: string;
+  /** Its quantization ("Q8_0"), or "" when the file name gives none. */
+  quant?: string;
   category: string;
   filename: string;
   path_key: string;

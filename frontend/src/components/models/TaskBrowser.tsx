@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Box,
-  CheckCircle2,
   Clapperboard,
   Cpu,
   Image,
@@ -220,9 +219,21 @@ export function TaskBrowser({
                     ? Clapperboard
                     : Image;
             return (
-              <button
+              // A panel that opens the details; its own button downloads, like Civitai's cards.
+              <div
                 key={row.template}
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelected(row.template)}
+                onKeyDown={(event) => {
+                  if (
+                    event.target === event.currentTarget &&
+                    (event.key === "Enter" || event.key === " ")
+                  ) {
+                    event.preventDefault();
+                    setSelected(row.template);
+                  }
+                }}
                 className={`rf-panel rounded-xl overflow-hidden flex flex-col text-left cursor-pointer border-2 ${
                   selected === row.template ? "border-[var(--rf-accent)]" : "border-transparent"
                 }`}
@@ -285,17 +296,13 @@ export function TaskBrowser({
                 <div className="p-2.5 space-y-1 text-[0.6875rem]">
                   <div className="text-xs font-medium line-clamp-2">{row.title}</div>
                   <div className="flex items-center justify-between text-[var(--rf-text-dim)]">
+                    {/* Download size, or the size on disk once installed. */}
                     <span className="flex items-center gap-1">
-                      {row.installed ? (
-                        <>
-                          <CheckCircle2 className="w-3 h-3 text-[var(--rf-success,#22c55e)]" />
-                          {t("Installed")}
-                        </>
-                      ) : (
-                        <>
-                          <HardDrive className="w-3 h-3" />
-                          {gib(row.missing_bytes)}
-                        </>
+                      <HardDrive className="w-3 h-3" />
+                      {gib(
+                        row.installed
+                          ? row.files.reduce((sum, file) => sum + (file.bytes ?? 0), 0) || null
+                          : row.missing_bytes,
                       )}
                     </span>
                     <span
@@ -308,8 +315,22 @@ export function TaskBrowser({
                       {gib(row.vram_bytes)}
                     </span>
                   </div>
+                  <button
+                    type="button"
+                    disabled={row.installed}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void download(row);
+                    }}
+                    className={`mt-1.5 w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                      row.installed ? "rf-btn-secondary opacity-60" : "rf-btn-primary"
+                    }`}
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{row.installed ? t("Installed") : t("Download")}</span>
+                  </button>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
