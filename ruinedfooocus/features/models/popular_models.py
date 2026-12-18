@@ -36,7 +36,7 @@ CHAT_QUANTIZATIONS = ("Q4_K_M", "Q5_K_M", "Q4_K_S", "Q6_K", "Q8_0", "Q4_0")
 
 SOURCES = ("Civitai", "Hugging Face", "ComfyUI")
 CATEGORIES = {
-    "Civitai": ("Image models", "LoRAs"),
+    "Civitai": ("Image models", "LoRAs", "Embeddings", "VAE", "ControlNet", "Upscalers"),
     "Hugging Face": ("Chat models",),
     "ComfyUI": tuple(comfy_template_catalogue.CATEGORIES),
 }
@@ -54,7 +54,26 @@ SORTS = {
     "ComfyUI": {"Most used": "Most used", "Newest": "Newest", "Name": "Name"},
 }
 PERIODS = {"This week": "Week", "This month": "Month", "All time": "AllTime"}
-_CIVITAI_TYPES = {"Image models": "Checkpoint", "LoRAs": "LORA"}
+# Civitai's model types per category (its own names: LyCORIS is "LoCon").
+_CIVITAI_TYPES = {
+    "Image models": ("Checkpoint",),
+    "LoRAs": ("LORA", "LoCon", "DoRA"),
+    "Embeddings": ("TextualInversion",),
+    "VAE": ("VAE",),
+    "ControlNet": ("Controlnet",),
+    "Upscalers": ("Upscaler",),
+}
+# The model folder each category's files go to.
+CIVITAI_FOLDERS = {
+    "Image models": ("checkpoints", "diffusion_models"),
+    "LoRAs": ("loras",),
+    "Embeddings": ("embeddings",),
+    "VAE": ("vae",),
+    "ControlNet": ("controlnet",),
+    "Upscalers": ("upscale_models",),
+}
+# Categories whose files work without a model family (an upscaler is not "for" one).
+_FAMILY_FREE = ("Upscalers",)
 # Base-model names Civitai uses that the family table spells differently.
 _EXTRA_FAMILIES = {"qwen21": "QwenImage21", "flux3": "Flux3", "flux2": "Flux2"}
 _locks, _locks_guard = {}, threading.Lock()
@@ -111,7 +130,7 @@ def parse_civitai(items, category, *, include_mature=False):
     """Listed models this application can run, each with one verifiable file."""
     entries = []
     for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict) or item.get("type") != _CIVITAI_TYPES[category]:
+        if not isinstance(item, dict) or item.get("type") not in _CIVITAI_TYPES[category]:
             continue
         if item.get("nsfw") and not include_mature:
             continue
@@ -120,7 +139,7 @@ def parse_civitai(items, category, *, include_mature=False):
             (version, family, file)
             for version in versions
             if version.get("availability", "Public") == "Public"
-            and (family := supported_family(version.get("baseModel")))
+            and ((family := supported_family(version.get("baseModel"))) or category in _FAMILY_FREE)
             for file in sorted(
                 (f for f in version.get("files") or [] if isinstance(f, dict)),
                 key=lambda file: not file.get("primary"),
@@ -180,7 +199,10 @@ def parse_civitai(items, category, *, include_mature=False):
 
 
 def _civitai_weight(file, category):
-    suffixes = (".safetensors",) if category == "LoRAs" else (".safetensors", ".gguf")
+    suffixes = {
+        "Image models": (".safetensors", ".gguf"),
+        "Upscalers": (".safetensors", ".pth"),
+    }.get(category, (".safetensors",))
     if category == "Workflows":
         suffixes = (".json", ".zip")
     url = file.get("downloadUrl")
@@ -338,19 +360,46 @@ def resolve_civitai_download(url):
     raise ValueError("This Civitai version has no verified model or workflow file RF can download.")
 
 
-def query(source, category, sort, period, *, include_mature=False):
+def civitai_base_models(cache_dir=None):
+    """Civitai's base-model names ("SDXL 1.0", "Anima"...), read from its enums once a
+    day and kept on disk; [] when never read."""
+    path = Path(cache_dir or ".") / "popular-models" / "civitai-base-models.json"
+    saved = _saved(path)
+    if saved and (offline() or _fresh(saved, time.time())):
+        return saved["entries"]
+    if offline():
+        return []
+    try:
+        names = [
+            n for n in _get_json("https://civitai.com/api/v1/enums", {}).get("BaseModel") or []
+        ]
+    except Exception:
+        return saved["entries"] if saved else []
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(dict(time=time.time(), entries=names)), encoding="utf-8")
+    return names
+
+
+def base_models_for(model_class, cache_dir=None):
+    """Civitai's base-model names that are this ComfyUI model class."""
+    return [
+        name for name in civitai_base_models(cache_dir) if supported_family(name) == model_class
+    ]
+
+
+def query(source, category, sort, period, *, include_mature=False, bases=()):
     """One request to a public listing; returns its raw item list."""
     if source == "Civitai":
-        data = _get_json(
-            "https://civitai.com/api/v1/models",
-            dict(
-                types=_CIVITAI_TYPES[category],
-                sort=SORTS[source][sort],
-                period=PERIODS[period],
-                limit=LIST_LIMIT,
-                nsfw="true" if include_mature else "false",
-            ),
+        params = dict(
+            types=list(_CIVITAI_TYPES[category]),
+            sort=SORTS[source][sort],
+            period=PERIODS[period],
+            limit=LIST_LIMIT,
+            nsfw="true" if include_mature else "false",
         )
+        if bases:
+            params["baseModels"] = list(bases)
+        data = _get_json("https://civitai.com/api/v1/models", params)
         return data.get("items") if isinstance(data, dict) else []
     return _get_json(
         "https://huggingface.co/api/models",
@@ -365,10 +414,9 @@ def query(source, category, sort, period, *, include_mature=False):
     )
 
 
-def _cache_file(cache_dir, source, category, sort, period, include_mature):
-    name = hashlib.sha256(
-        json.dumps([source, category, sort, period, bool(include_mature)]).encode()
-    ).hexdigest()[:20]
+def _cache_file(cache_dir, source, category, sort, period, include_mature, base=None):
+    key = [source, category, sort, period, bool(include_mature)] + ([base] if base else [])
+    name = hashlib.sha256(json.dumps(key).encode()).hexdigest()[:20]
     return Path(cache_dir) / "popular-models" / f"{name}.json"
 
 
@@ -530,7 +578,17 @@ def _fresh(saved, now):
     return age is not None and 0 <= age < MAX_AGE_SECONDS
 
 
-def peek(source, category, sort, period="This month", *, cache_dir, include_mature=False, now=None):
+def peek(
+    source,
+    category,
+    sort,
+    period="This month",
+    *,
+    cache_dir,
+    include_mature=False,
+    now=None,
+    base=None,
+):
     """The saved list for one selection without any request, or None.
 
     `stale` says it is older than `MAX_AGE_SECONDS` and due for a refresh.
@@ -538,7 +596,7 @@ def peek(source, category, sort, period="This month", *, cache_dir, include_matu
     _check_selection(source, category, sort, period)
     if source == "ComfyUI":
         return _templates(category, sort)
-    saved = _saved(_cache_file(cache_dir, source, category, sort, period, include_mature))
+    saved = _saved(_cache_file(cache_dir, source, category, sort, period, include_mature, base))
     if saved is None:
         return None
     return dict(
@@ -561,8 +619,11 @@ def load(
     is_offline=None,
     fetch_items=None,
     now=None,
+    base=None,
 ):
     """The list for one selection: fresh when possible, otherwise the last good one.
+
+    ``base`` (a ComfyUI model class) lists only what is made for that model.
 
     Returns `entries`, `fetched` (UTC text or None), `stale` and `error`. Artwork
     is fetched separately by `fetch_artwork`, so a list never waits for pictures.
@@ -571,7 +632,7 @@ def load(
     if source == "ComfyUI":
         return _templates(category, sort)
     now = time.time() if now is None else now
-    path = _cache_file(cache_dir, source, category, sort, period, include_mature)
+    path = _cache_file(cache_dir, source, category, sort, period, include_mature, base)
     saved = _saved(path)
     blocked = (offline if is_offline is None else is_offline)()
     if (
@@ -603,13 +664,23 @@ def load(
             items = (
                 fetch_items(source, category, sort, period)
                 if fetch_items is not None
-                else query(source, category, sort, period, include_mature=include_mature)
+                else query(
+                    source,
+                    category,
+                    sort,
+                    period,
+                    include_mature=include_mature,
+                    bases=base_models_for(base, cache_dir) if base else (),
+                )
             )
             entries = (
                 parse_civitai(items, category, include_mature=include_mature)
                 if source == "Civitai"
                 else parse_huggingface(items)
             )
+            if base:
+                # Only what is made for that model (Civitai's base names can be wider).
+                entries = [e for e in entries if e.get("family") == base]
             fetched = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix(".tmp")
@@ -666,9 +737,7 @@ def installed_path(entry, manager):
         root = manager.model_paths["llm_path"]
         root = root[0] if isinstance(root, (list, tuple)) else root
         return Path(root) / name
-    folders = (
-        ("checkpoints", "diffusion_models") if entry["category"] == "Image models" else ("loras",)
-    )
+    folders = CIVITAI_FOLDERS.get(entry["category"], ("loras",))
     for folder in folders:
         for root in manager.get_model_folders(folder):
             if (Path(root) / name).is_file():

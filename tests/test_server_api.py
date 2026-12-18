@@ -1074,6 +1074,43 @@ class CivitaiClassTests(unittest.TestCase):
             path = popular_models.installed_path(entry, manager)
         self.assertEqual(Path(path).as_posix(), "models/video/loras/slider.safetensors")
 
+    def test_civitai_lycoris_counts_as_a_lora_and_upscalers_need_no_family(self):
+        from ruinedfooocus.features.models import popular_models
+
+        def item(kind, base, name, url_id):
+            return {
+                "type": kind,
+                "name": name,
+                "modelVersions": [
+                    {
+                        "id": url_id,
+                        "baseModel": base,
+                        "files": [
+                            {
+                                "name": name,
+                                "type": "Model",
+                                "hashes": {"SHA256": "c" * 64},
+                                "downloadUrl": f"https://civitai.com/api/download/models/{url_id}",
+                            }
+                        ],
+                    }
+                ],
+            }
+
+        with patch.object(
+            popular_models,
+            "supported_family",
+            side_effect=lambda base: "SDXL" if base == "SDXL 1.0" else None,
+        ):
+            loras = popular_models.parse_civitai(
+                [item("LoCon", "SDXL 1.0", "lycoris.safetensors", 7)], "LoRAs"
+            )
+            upscalers = popular_models.parse_civitai(
+                [item("Upscaler", "Upscaler", "4x.pth", 8)], "Upscalers"
+            )
+        self.assertEqual([e["file"] for e in loras], ["lycoris.safetensors"])
+        self.assertEqual([e["file"] for e in upscalers], ["4x.pth"])
+
     def test_civitai_workflow_links_resolve_to_a_download_only_archive(self):
         from ruinedfooocus.features.models import popular_models
 
