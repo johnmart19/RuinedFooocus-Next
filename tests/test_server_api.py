@@ -657,7 +657,13 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         detect_gpus.return_value = [
             {"vendor": "intel", "name": "11th Gen Core Processor GT2 [Iris Xe Graphics]"}
         ]
-        response = self.client.get("/api/v1/hardware", headers=self.headers)
+        # Unsupported rows are hidden unless asked for (Settings' switch).
+        hidden = self.client.get("/api/v1/hardware", headers=self.headers).json()
+        image = next(g for g in hidden["support_matrix"]["groups"] if g["id"] == "image")
+        self.assertNotIn("image:xpu", [row["id"] for row in image["rows"]])
+        response = self.client.get(
+            "/api/v1/hardware?include_unavailable=true", headers=self.headers
+        )
         self.assertEqual(response.status_code, 200)
         image = next(
             group for group in response.json()["support_matrix"]["groups"] if group["id"] == "image"

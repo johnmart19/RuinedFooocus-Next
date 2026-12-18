@@ -645,7 +645,7 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
 
 
 @router.get("/hardware", dependencies=[Depends(require_owner_mode)])
-def get_hardware(include_unavailable: bool = Query(True)):
+def get_hardware(include_unavailable: bool = Query(False)):
     return _hardware_payload(include_unavailable=include_unavailable)
 
 
@@ -663,7 +663,7 @@ def _require_intel_candidate(option):
 @router.post("/hardware/select", dependencies=[Depends(require_owner_mode)])
 def select_hardware_target(
     payload: HardwareTargetRequest,
-    include_unavailable: bool = Query(True),
+    include_unavailable: bool = Query(False),
 ):
     import ruinedfooocus.app.state as shared
 
@@ -703,7 +703,7 @@ def select_hardware_target(
 @router.post("/hardware/install", dependencies=[Depends(require_owner_mode)])
 def install_hardware_target(
     payload: HardwareTargetRequest,
-    include_unavailable: bool = Query(True),
+    include_unavailable: bool = Query(False),
 ):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args

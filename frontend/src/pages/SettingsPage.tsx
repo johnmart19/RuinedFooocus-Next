@@ -230,7 +230,7 @@ export const SettingsPage: React.FC = () => {
     [key: string]: unknown;
   } | null>(null);
   const [supportOpen, setSupportOpen] = useState(true);
-  const [showUnavailable, setShowUnavailable] = useState(true);
+  const [showUnavailable, setShowUnavailable] = useState(false);
   const [hwBusyId, setHwBusyId] = useState<string | null>(null);
   const [settingsSearch, setSettingsSearch] = useState("");
   const [cacheStats, setCacheStats] = useState<{
