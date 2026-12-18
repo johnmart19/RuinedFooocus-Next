@@ -150,6 +150,18 @@ def combined_evidence(values):
     return False if False in values else None if not values or None in values else True
 
 
+def xpu_device_family_supported(name):
+    """Recognize supported Intel families in PCI and display-driver names."""
+    return bool(
+        re.search(
+            r"\b(?:Arc.*(?:[AB]\d{2,3}[ME]?|\d{3}[VTH])\b|DG2\s+\[Arc Xe Graphics\]|"
+            r"Core.*Ultra\b|(?:Meteor|Arrow|Lunar|Panther)[ -]?Lake\b)",
+            name,
+            re.I,
+        )
+    )
+
+
 def windows_recipe_evidence(recipe, adapters, inventory):
     """Return known/unknown compatibility per physical adapter, with reasons.
 
@@ -194,13 +206,7 @@ def windows_recipe_evidence(recipe, adapters, inventory):
             os_ok = None if build is None or build >= 28000 else build >= 26200
             source = "AMD ROCm 10.2 matrix / RN-RAD-ROCM-10-01"
         elif recipe == "xpu":
-            hardware = bool(
-                re.search(
-                    r"(?:Arc.*(?:[AB]\d{3}|\d{3}[VTH])|Core.*Ultra|Meteor Lake|Arrow Lake|Lunar Lake|Panther Lake)",
-                    name,
-                    re.I,
-                )
-            )
+            hardware = xpu_device_family_supported(name)
             driver_ok = None if driver is None else driver >= (32, 0, 101, 8801)
             os_ok = None if build is None else build >= 22000
             source = "Intel PyTorch 2.14 prerequisites 2026-08-21"
@@ -510,17 +516,7 @@ def linux_recipe_evidence(
                 hardware = combined_evidence((hardware, os_ok))
             source = "AMD ROCm 10.2 released matrix / WSL technical preview"
         elif recipe == "xpu":
-            hardware = (
-                bool(
-                    re.search(
-                        r"Arc.*(?:[AB]\d{3}|\d{3}[VTH])|Core.*Ultra|Meteor[ -]?Lake|Arrow[ -]?Lake|Lunar[ -]?Lake|Panther[ -]?Lake",
-                        name,
-                        re.I,
-                    )
-                )
-                if name
-                else None
-            )
+            hardware = xpu_device_family_supported(name) if name else None
             os_ok = (
                 None
                 if distro is None or release is None

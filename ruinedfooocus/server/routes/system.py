@@ -320,12 +320,7 @@ def _build_support_matrix(
             if not include_unavailable:
                 hidden_unsupported += 1
                 continue
-            note = matrix._unavailable_note(
-                raw_adapters,
-                matrix.IMAGE_VENDORS[value],
-                os_name,
-                ("Windows", "Linux", "WSL"),
-            )
+            note = matrix.image_unavailable_note(raw_adapters, value, os_name)
             image_rows.append(
                 {
                     "id": f"image:{value}",
@@ -647,6 +642,16 @@ def get_hardware(include_unavailable: bool = Query(True)):
     return _hardware_payload(include_unavailable=include_unavailable)
 
 
+def _require_xpu_candidate(option):
+    if option != "xpu":
+        return
+    from ruinedfooocus.packaging.hardware_inventory import detect_gpus, image_backend_choices
+    from ruinedfooocus.packaging.support_matrix import XPU_DEVICE_NOTE
+
+    if "xpu" not in image_backend_choices(detect_gpus()):
+        raise HTTPException(400, XPU_DEVICE_NOTE)
+
+
 @router.post("/hardware/select", dependencies=[Depends(require_owner_mode)])
 def select_hardware_target(
     payload: HardwareTargetRequest,
@@ -662,6 +667,7 @@ def select_hardware_target(
     if kind == "image":
         if option not in ("auto", "cuda", "rocm", "xpu", "cpu"):
             raise HTTPException(400, f"Unknown image backend: {option}")
+        _require_xpu_candidate(option)
         shared.settings.default_settings["image_backend"] = option
         message = f"Saved image backend: {option}. Restart if switching GPU runtimes."
     elif kind == "llama":
@@ -715,6 +721,7 @@ def install_hardware_target(
     if kind == "image":
         if option not in ("cuda", "rocm", "xpu"):
             raise HTTPException(400, f"No installation needed for image backend: {option}")
+        _require_xpu_candidate(option)
         shared.settings.default_settings["image_backend"] = option
         shared.settings.save_settings()
         marker = data_path("reinstalltorch")

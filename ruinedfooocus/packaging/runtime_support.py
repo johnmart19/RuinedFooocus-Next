@@ -759,7 +759,14 @@ def select_torch_platform(
         if os_platform == "Linux":
             gpus = wsl_device_infos(torchruntime, gpus)
         from ruinedfooocus.packaging.cuda_selection import select_cuda, nvidia_info
+        from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
 
+        if os_platform in ("Windows", "Linux"):
+            gpus = [
+                gpu
+                for gpu in gpus
+                if gpu.vendor_id.lower() != "8086" or xpu_device_family_supported(gpu.device_name)
+            ]
         nvidia = any(gpu.vendor_id.lower() == "10de" for gpu in gpus)
         if not nvidia and os_platform in ("Windows", "Linux"):
             # WSL and virtual machines may not expose NVIDIA in the PCI list.

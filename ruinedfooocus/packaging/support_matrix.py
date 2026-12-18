@@ -28,6 +28,7 @@ XLLAMA_VENDORS = {
 }
 # WSL exposes the GPU to Vulkan only through Mesa's Dozen (dzn) driver.
 WSL_VULKAN_NOTE = "Needs Mesa's Dozen Vulkan driver in WSL"
+XPU_DEVICE_NOTE = "Needs a supported Intel Arc or Core Ultra GPU"
 VENDOR_NEEDS = {
     "nvidia": "Needs an NVIDIA GPU",
     "amd": "Needs an AMD GPU",
@@ -61,6 +62,12 @@ def _unavailable_note(gpus, vendor, os_name, needs_os=None):
     return "Not supported on this PC"
 
 
+def image_unavailable_note(gpus, backend, os_name):
+    if backend == "xpu" and os_name in ("Windows", "Linux", "WSL"):
+        return XPU_DEVICE_NOTE
+    return _unavailable_note(gpus, IMAGE_VENDORS[backend], os_name, ("Windows", "Linux", "WSL"))
+
+
 def image_rows(gpus, system, os_name, installed, machine):
     kind = installed.get("kind")
     choices = set(inventory.image_backend_choices(gpus, system, installed, machine))
@@ -83,12 +90,7 @@ def image_rows(gpus, system, os_name, installed, machine):
                     )
                 )
         else:
-            note = _unavailable_note(
-                gpus,
-                IMAGE_VENDORS[value],
-                os_name,
-                ("Windows", "Linux", "WSL"),
-            )
+            note = image_unavailable_note(gpus, value, os_name)
             rows.append(_row(COMPONENTS[0], label, "Not available", note))
     return rows
 

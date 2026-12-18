@@ -223,9 +223,14 @@ def image_backend_choices(gpus, os_platform=None, installed=None, machine=None, 
     # calls the AMD installer helpers because they may install a detection package.
     if supported_os and ((has_vendor(gpus, "amd") and x64) or kind == "rocm"):
         choices.append("rocm")
-    # Intel Arc / Core Ultra GPUs use the official PyTorch XPU wheels (x64 only).
-    if supported_os and ((has_vendor(gpus, "intel") and x64) or kind == "xpu"):
-        choices.append("xpu")
+    if supported_os and x64:
+        from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
+
+        if any(
+            gpu.get("vendor") == "intel" and xpu_device_family_supported(gpu.get("name", ""))
+            for gpu in gpus
+        ):
+            choices.append("xpu")
     choices.append("cpu")
     return choices
 

@@ -340,6 +340,10 @@ listed Arc/Core Ultra families, Windows 11 and driver 32.0.101.8801 or later fro
 [Intel's versioned prerequisites](https://www.intel.com/content/www/us/en/developer/articles/tool/pytorch-prerequisites-for-intel-gpu/2-14.html).
 Linux/WSL require separate released
 OS/driver and guest-visibility evidence; a Windows host record is insufficient.
+Hardware & backends offers XPU installation only for a detected Intel GPU in the supported
+device families. Older Iris Xe integrated graphics, such as Tiger Lake
+(`8086:9a49`), use CPU for ComfyUI when no other compatible GPU is present.
+Chat can independently use a compatible Vulkan device.
 Native Linux metadata uses physical KFD/DRM PCI identities, the released
 distro/kernel rows and loaded-versus-installed module source identity. AMD's
 vendor-driver branches and documented APU inbox-driver route remain distinct;

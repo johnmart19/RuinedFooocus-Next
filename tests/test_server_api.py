@@ -652,6 +652,24 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             sel_resp.json().get("support_matrix", {}).get("groups", [{}])[0].get("id"), "image"
         )
 
+    @patch("ruinedfooocus.packaging.hardware_inventory.detect_gpus")
+    def test_hardware_does_not_offer_xpu_on_older_iris_xe(self, detect_gpus):
+        detect_gpus.return_value = [
+            {"vendor": "intel", "name": "11th Gen Core Processor GT2 [Iris Xe Graphics]"}
+        ]
+        response = self.client.get("/api/v1/hardware", headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        image = next(
+            group for group in response.json()["support_matrix"]["groups"] if group["id"] == "image"
+        )
+        xpu = next(row for row in image["rows"] if row["id"] == "image:xpu")
+        self.assertEqual(xpu["status"], "unavailable")
+        self.assertFalse(xpu["canInstall"])
+        refused = self.client.post(
+            "/api/v1/hardware/select", json={"target_id": "image:xpu"}, headers=self.headers
+        )
+        self.assertEqual(refused.status_code, 400)
+
     def test_styles_changelog_cache_stats_and_editor_transform_capabilities(self) -> None:
         styles_resp = self.client.get("/api/v1/prompting/styles", headers=self.headers)
         self.assertEqual(styles_resp.status_code, 200)
