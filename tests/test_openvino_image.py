@@ -6,7 +6,7 @@ from ruinedfooocus.packaging.backend_preferences import openvino_selected, torch
 
 
 class OpenVINOImageTests(unittest.TestCase):
-    def test_anima_sampling_reads_the_default_switch_branch(self):
+    def test_switch_linked_sampling_reads_the_default_branch(self):
         from ruinedfooocus.features.generation.comfy_templates import roles
 
         flow = SimpleNamespace(
@@ -22,8 +22,10 @@ class OpenVINOImageTests(unittest.TestCase):
                 "4": {"class_type": "KSampler", "inputs": {"steps": ["3", 0]}},
             },
         )
-        self.assertNotIn("steps", roles(flow))
-        steps = roles(flow, linked_sampling=True)["steps"]
+        # Any template's switch-linked sampling (a Turbo/Lightning toggle) reads the
+        # default branch, as ComfyUI runs it.
+        self.assertNotIn("steps", roles(flow, linked_sampling=False))
+        steps = roles(flow)["steps"]
         self.assertEqual((steps.node, steps.widget, steps.default), ("4", "steps", 30))
 
     def test_template_keeps_the_sampler_and_original_model_link(self):

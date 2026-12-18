@@ -2279,7 +2279,7 @@ def audio_duration_controls(prompt):
     ]
 
 
-def roles(flow, *, linked_sampling=False):
+def roles(flow, *, linked_sampling=True):
     """{role: control} for the controls RF fills in."""
     consumers = {}
     for key, node in flow.prompt.items():
@@ -2452,11 +2452,7 @@ def template_roles(model, picked=""):
     """
     try:
         template = picked or template_for(model)
-        return (
-            frozenset(roles(workflow(template), linked_sampling=template == "image_anima_base_v1"))
-            if template
-            else None
-        )
+        return frozenset(roles(workflow(template))) if template else None
     except Exception:  # No template data or ComfyUI not initialised: native controls.
         return None
 
@@ -2472,12 +2468,9 @@ def template_sampling(model, picked=""):
         if not template:
             return {}
         flow = workflow(template)
-        prompt = (
-            wt.prune(flow.prompt, flow.outputs)
-            if template == "image_anima_base_v1"
-            else flow.prompt
-        )
-        return sampling_used(prompt)
+        # A switch's default branch decides linked values (a Turbo/Lightning toggle that
+        # picks steps and CFG), as ComfyUI runs the template.
+        return sampling_used(wt.prune(flow.prompt, flow.outputs))
     except Exception:  # No template data or ComfyUI not initialised.
         return {}
 
@@ -3427,7 +3420,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         flow = workflow(template_id, with_image)
     else:
         flow = workflow(template_id)
-    found = roles(flow, linked_sampling=template_id == "image_anima_base_v1")
+    found = roles(flow)
     model = found.get("model")
     if model is None:
         # Several model loaders (Pixal3D's workflow loads Pixal3D and TRELLIS.2): the
